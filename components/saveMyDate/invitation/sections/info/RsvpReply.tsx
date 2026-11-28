@@ -1,6 +1,6 @@
 'use client';
 
-import { RsvpForm } from '@/components/saveMyDate/invitation/sections/info/RsvpForm';
+import { RsvpForm, RsvpThanks } from '@/components/saveMyDate/invitation/sections/info/RsvpForm';
 import { useRsvpDialog } from '@/hooks/useRsvpDialog';
 import type { InvitationLabels } from '@/lib/invitation/labels';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
@@ -22,7 +22,7 @@ export function RsvpReply({ title, labels, send, sessions }: RsvpReplyProps) {
         <>
             {/* Answers, or the thanks once the reply is saved */}
             {sent && opened === null ? (
-                <div className="rsvp-thankyou-card">{labels.rsvpThanks}</div>
+                <RsvpThanks label={labels.rsvpThanks} />
             ) : (
                 <div className="rsvp-choices">
                     <button type="button" className="theme-btn rsvp-btn" onClick={attend}>

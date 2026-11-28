@@ -286,6 +286,20 @@ export const OnDarkBackground: Story = {
     args: { section: onDark(section) },
 };
 
+// The thanks left in the block once the pop-up is closed, on a dark page.
+export const AnsweredOnDark: Story = {
+    args: { section: onDark(section), sendRsvp: fn(async (): Promise<RsvpOutcome> => ({ ok: true })) },
+    play: async ({ canvasElement, globals }) => {
+        const labels = labelsFor(globals);
+        const dialog = await fillIn(canvasElement, globals);
+        await submit(dialog, globals);
+        await dialog.findByText(labels.rsvpThanks);
+        await userEvent.click(dialog.getByRole('button', { name: labels.close }));
+        await waitFor(() => expect(canvasElement.querySelector('.rsvp-dialog-body')).toBeNull());
+        await expect(within(canvasElement).getByRole('img', { name: labels.rsvpThanks })).toBeVisible();
+    },
+};
+
 // Light labels the host picked for a dark page read as ink in the white pop-up.
 export const OnDarkBackgroundOpen: Story = {
     args: { section: onDark(storySection('rsvp', { formStyle: { labelColor: '#ffffff' } })) },

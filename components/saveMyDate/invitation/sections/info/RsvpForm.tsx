@@ -126,7 +126,7 @@ export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttendin
 
 // The thanks once the reply is saved: an envelope in the invitation's colour above the line.
 // One image named by the line, so a screen reader says it once.
-function RsvpThanks({ label }: { label: string }) {
+export function RsvpThanks({ label }: { label: string }) {
     return (
         <div className="rsvp-thanks" role="img" aria-label={label}>
             {/* Envelope */}

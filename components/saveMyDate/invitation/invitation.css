@@ -109,7 +109,7 @@
    section follows that fill, and the fills that let the page through stay dark under white text. */
 .smd-invitation .section.smd-page-text .faq-item { color: var(--faq-fill-text, inherit); --site-text: var(--faq-fill-text, inherit); --site-muted: var(--faq-fill-text, inherit); }
 .smd-invitation .section.smd-page-text .stay-item { color: var(--stay-fill-text, inherit); --site-text: var(--stay-fill-text, inherit); --site-muted: var(--stay-fill-text, inherit); }
-.smd-invitation .section.smd-page-text :is(.rsvp-form :is(input, select, textarea), .rsvp-option, .rsvp-thankyou-card) { color: var(--rsvp-field-text, #241f1a); --site-text: var(--rsvp-field-text, #241f1a); --site-muted: var(--rsvp-field-text, #241f1a); }
+.smd-invitation .section.smd-page-text :is(.rsvp-form :is(input, select, textarea), .rsvp-option) { color: var(--rsvp-field-text, #241f1a); --site-text: var(--rsvp-field-text, #241f1a); --site-muted: var(--rsvp-field-text, #241f1a); }
 .smd-invitation .section.smd-page-text .program-icons-node { color: var(--program-icon-color, var(--program-color, #241f1a)); }
 .smd-invitation .section.smd-page-text :is(.faq-chevron, .gift-copy-btn) { color: currentColor; }
 .smd-invitation .section.smd-page-text :is(.rsvp-status.ok, .rsvp-status.error) { color: inherit; }
@@ -707,7 +707,6 @@
 .smd-invitation .rsvp-status { font-size: 13px; min-height: 18px; margin-top: 2px; text-align: center; }
 .smd-invitation .rsvp-status.ok { color: #2f7a4f; }
 .smd-invitation .rsvp-status.error { color: #b3462f; }
-.smd-invitation .rsvp-thankyou-card { max-width: 500px; margin: 16px auto 0; padding: 34px 24px; border-radius: 16px; background: var(--rsvp-field-fill-color, #efefef); text-align: center; font-size: 20px; line-height: 1.4; }
 /* The compact block (KAN-298): two answers that open the form in a pop-up, or a closed line (KAN-297). */
 .smd-invitation .rsvp-choices { display: grid; gap: 10px; max-width: 500px; margin: 16px auto 0; }
 @container smd-invitation (min-width: 600px) { .smd-invitation .rsvp-choices { grid-template-columns: 1fr 1fr; } }
@@ -723,10 +722,10 @@
 .smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog :is(.rsvp-sessions-hint) { color: #5f544a !important; }
 .smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-status.error { color: #b3462f !important; }
 .smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-status.ok { color: #2f7a4f !important; }
-.smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-thankyou-card { color: var(--rsvp-field-text, #241f1a) !important; }
 .smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-thanks-text { color: #241f1a !important; }
 /* The thanks in the pop-up: an envelope tinted by the invitation's button colour, its lines darkened to read on white. */
-.smd-invitation .rsvp-thanks { --rsvp-thanks-tint: var(--rsvp-btn-bg, var(--btn-bg, var(--primary, #8fb3a3))); padding: 4px 0 12px; }
+.smd-invitation .rsvp-thanks { max-width: 500px; margin: 16px auto 0; text-align: center; --rsvp-thanks-tint: var(--rsvp-btn-bg, var(--btn-bg, var(--primary, #8fb3a3))); padding: 4px 0 12px; }
+.smd-invitation .rsvp-dialog .rsvp-thanks { margin-top: 0; }
 .smd-invitation .rsvp-thanks-art { display: block; width: 170px; height: 130px; margin: 0 auto; }
 .smd-invitation .rsvp-thanks-glow { fill: color-mix(in srgb, var(--rsvp-thanks-tint) 22%, #fff); }
 .smd-invitation .rsvp-thanks-line { stroke: color-mix(in srgb, var(--rsvp-thanks-tint) 65%, #241f1a); }
