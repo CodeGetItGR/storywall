@@ -42,7 +42,7 @@ export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttendin
         onSent,
     });
 
-    if (sent) return <div className="rsvp-thankyou-card">{labels.rsvpThanks}</div>;
+    if (sent) return <RsvpThanks label={labels.rsvpThanks} />;
 
     return (
         <form className="rsvp-form" onSubmit={submit}>
@@ -121,5 +121,24 @@ export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttendin
                 {status?.message}
             </div>
         </form>
+    );
+}
+
+// The thanks once the reply is saved: an envelope in the invitation's colour above the line.
+// One image named by the line, so a screen reader says it once.
+function RsvpThanks({ label }: { label: string }) {
+    return (
+        <div className="rsvp-thanks" role="img" aria-label={label}>
+            {/* Envelope */}
+            <svg className="rsvp-thanks-art" viewBox="0 0 170 130" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle className="rsvp-thanks-glow" cx="85" cy="70" r="56" />
+                <rect className="rsvp-thanks-line" x="45" y="48" width="80" height="54" rx="6" fill="#fff" />
+                <path className="rsvp-thanks-line" d="M45 52l40 28 40-28" />
+                <path className="rsvp-thanks-line rsvp-thanks-heart" d="M85 72c-6-7-15-2-11 5l11 10 11-10c4-7-5-12-11-5z" />
+                <path className="rsvp-thanks-line" d="M30 30l4 4M34 30l-4 4M140 26v8M136 30h8M146 92l3 3M149 92l-3 3M22 84h6" />
+            </svg>
+            {/* Line */}
+            <p className="rsvp-thanks-text">{label}</p>
+        </div>
     );
 }

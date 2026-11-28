@@ -724,6 +724,16 @@
 .smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-status.error { color: #b3462f !important; }
 .smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-status.ok { color: #2f7a4f !important; }
 .smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-thankyou-card { color: var(--rsvp-field-text, #241f1a) !important; }
+.smd-invitation .section .section-inner .rsvp-dialog.rsvp-dialog .rsvp-thanks-text { color: #241f1a !important; }
+/* The thanks in the pop-up: an envelope tinted by the invitation's button colour, its lines darkened to read on white. */
+.smd-invitation .rsvp-thanks { --rsvp-thanks-tint: var(--rsvp-btn-bg, var(--btn-bg, var(--primary, #8fb3a3))); padding: 4px 0 12px; }
+.smd-invitation .rsvp-thanks-art { display: block; width: 170px; height: 130px; margin: 0 auto; }
+.smd-invitation .rsvp-thanks-glow { fill: color-mix(in srgb, var(--rsvp-thanks-tint) 22%, #fff); }
+.smd-invitation .rsvp-thanks-line { stroke: color-mix(in srgb, var(--rsvp-thanks-tint) 65%, #241f1a); }
+.smd-invitation .rsvp-thanks-heart { fill: var(--rsvp-thanks-tint); }
+.smd-invitation .rsvp-thanks-text { margin: 14px 0 0; font-size: 22px; line-height: 1.3; }
+@media (prefers-reduced-motion: no-preference) { .smd-invitation .rsvp-thanks-art { animation: rsvp-thanks-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; } }
+@keyframes rsvp-thanks-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
 .smd-invitation .rsvp-dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
 .smd-invitation .rsvp-dialog-head { display: flex; align-items: center; gap: 12px; padding: 16px 12px 8px 20px; }
 .smd-invitation .rsvp-dialog-title { flex: 1; min-width: 0; margin: 0; font-family: var(--title-font); font-size: 24px; line-height: 1.2; text-align: left; overflow-wrap: anywhere; }
