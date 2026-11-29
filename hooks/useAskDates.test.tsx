@@ -108,7 +108,7 @@ describe('useAskDates', () => {
     });
 
     it('shows the server error in the sheet', async () => {
-        post.mockRejectedValue(new ApiError(409, { status: 409, errorCode: ERROR_CODES.INQUIRY_ALREADY_SENT, detail: 'already' }));
+        post.mockRejectedValue(new ApiError(500, { status: 500, detail: 'boom' }));
         const { result } = renderHook(() => useAskDates('evt-1'), { wrapper });
         act(() => {
             result.current.openForVendor('v1', 'Lens & Light');
@@ -118,7 +118,7 @@ describe('useAskDates', () => {
         await act(() => result.current.submit());
 
         expect(result.current.sent).toBe(false);
-        expect(result.current.sendError).toBe('You already asked them.');
+        expect(result.current.sendError).not.toBeNull();
     });
 
     function fill(result: { current: ReturnType<typeof useAskDates> }, kind: 'vendor' | 'card') {
@@ -167,7 +167,9 @@ describe('useAskDates', () => {
         fill(result, 'vendor');
         await act(() => result.current.submit());
 
-        expect(result.current.sendError).toBe('You already asked them.');
+        expect(result.current.sendError).toBeNull();
+        expect(result.current.sent).toBe(true);
+        expect(result.current.sentBefore).toBe(true);
         expect(invalidate).toHaveBeenCalledWith({ queryKey: vendorKeys.list('evt-1') });
         expect(invalidate).toHaveBeenCalledWith({ queryKey: eventKeys.detail('evt-1'), exact: true });
         expect(client.getQueryState(['events', 'evt-1', 'posts'])?.isInvalidated).toBe(false);

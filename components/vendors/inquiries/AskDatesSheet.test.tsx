@@ -19,6 +19,7 @@ function renderSheet(overrides: Partial<ComponentProps<typeof AskDatesSheet>> = 
         contactError: null,
         sendError: null,
         sent: false,
+        sentBefore: false,
         isSending: false,
         canSend: false,
         onDateChangeAction: vi.fn(),
@@ -64,6 +65,12 @@ describe('AskDatesSheet', () => {
         renderSheet({ dateError: 'Pick a date.', contactError: 'Add a phone or an email.' });
         expect(screen.getByLabelText('Your event date')).toHaveAccessibleDescription('Pick a date.');
         expect(screen.getByText('Add a phone or an email.')).toBeInTheDocument();
+    });
+
+    it('says the request went out before when the partner was already asked', () => {
+        renderSheet({ sent: true, sentBefore: true });
+        expect(screen.getByRole('status')).toHaveTextContent("You've already sent your request. Lens & Light will contact you.");
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('replaces the form with a confirmation once sent', () => {

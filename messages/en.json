@@ -9951,6 +9951,7 @@
             "send": "Send",
             "sending": "Sending…",
             "sent": "Sent. {name} will contact you.",
+            "sentBefore": "You've already sent your request. {name} will contact you.",
             "close": "Close"
         }
     },
