@@ -10,6 +10,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
 import { feedEventData, feedEventDetails, withEventDates, withEventDetails } from '@/lib/feedEventDetails';
+import { withGraduates } from '@/lib/feedGraduates';
 import { type FeedFrame, feedFrame, usesInvitationLook, withoutSaveMyDateSections } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
@@ -89,14 +90,19 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
 
     const ctx = useMemo(() => {
         const plain = buildRenderContext(document, theme, media);
-        return withEventDetails(
-            {
-                ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
-                labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
-                ownBackgrounds: true,
-                centerText: true,
-            },
-            details,
+        // The Graduates cards read the cover's list (KAN-306); in edit mode, the draft's.
+        const cover = document.sections.find((section) => section.type === 'feedCover');
+        return withGraduates(
+            withEventDetails(
+                {
+                    ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
+                    labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
+                    ownBackgrounds: true,
+                    centerText: true,
+                },
+                details,
+            ),
+            cover,
         );
     }, [document, theme, media, locale, backdrop, details]);
 

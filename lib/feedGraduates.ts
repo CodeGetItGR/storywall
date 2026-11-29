@@ -1,5 +1,7 @@
+import type { EventTypeConvention } from '@/lib/api/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import type { InvitationSection } from '@/lib/invitation/sections';
+import type { RenderContext } from '@/lib/invitation/render';
+import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 
 // A Graduation event's graduates live on the feed's cover block, where they replace the
 // banner (KAN-306). Spec: docs/superpowers/specs/2026-11-29-graduates-top-design.md.
@@ -38,4 +40,50 @@ export function moveSectionGraduatesToCover(document: InvitationDocument): Invit
         ...document,
         sections: document.sections.map((section) => (section === cover ? movedCover : section === old ? keptSection : section)),
     };
+}
+
+const NO_GRADUATES: readonly Graduate[] = [];
+
+// How many tiles each row of the graduates top holds. Up to three share one row; more take as
+// few rows of three as they need, with rows of two at the edges to even them out (or one in the
+// middle, when an odd number of rows has a single row of two).
+export function graduateRows(count: number): number[] {
+    const n = Math.max(0, Math.floor(count));
+    if (n === 0) return [];
+    if (n <= 3) return [n];
+    const rowCount = Math.ceil(n / 3);
+    const twos = rowCount * 3 - n;
+    const rows = Array.from({ length: rowCount }, () => 3);
+    if (twos === 2) {
+        rows[0] = 2;
+        rows[rowCount - 1] = 2;
+    } else if (twos === 1) {
+        rows[rowCount % 2 === 1 ? (rowCount - 1) / 2 : 0] = 2;
+    }
+    return rows;
+}
+
+// The first letters of a graduate's first and last names, for a tile without a photo.
+export function graduateInitials(name: string): string {
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return '';
+    const first = (word: string) => Array.from(word)[0] ?? '';
+    const letters = words.length === 1 ? first(words[0]) : first(words[0]) + first(words[words.length - 1]);
+    return letters.toLocaleUpperCase('el');
+}
+
+// The cover's graduates that draw something (a name or a photo), in order.
+export function coverGraduates(cover: InvitationSection | undefined): readonly Graduate[] {
+    if (cover?.type !== 'feedCover' || !cover.data.graduates) return NO_GRADUATES;
+    return cover.data.graduates.filter((graduate) => graduate.name.trim() !== '' || graduate.photo !== undefined);
+}
+
+// Whether the graduates take the banner's place: a Graduation event with at least one.
+export function showsGraduatesTop(eventType: EventTypeConvention | null | undefined, graduates: readonly Graduate[]): boolean {
+    return eventType === 'GRADUATION' && graduates.length > 0;
+}
+
+// The render context of a feed: its Graduates cards read the cover's list.
+export function withGraduates<C extends RenderContext>(ctx: C, cover: InvitationSection | undefined): C {
+    return { ...ctx, graduates: coverGraduates(cover) };
 }

@@ -90,6 +90,16 @@ describe('useFeedTop while editing', () => {
         expect(result.current.pageBackground).toBe('#F5E6D3');
     });
 
+    it("hands the edited cover's graduates to the render context (KAN-306)", () => {
+        const maria = { id: 'g1', name: 'Μαρία', degree: 'Πτυχίο Νομικής', university: 'ΑΠΘ' };
+        const document = produce(editing, (draft) => {
+            const cover = draft.sections.find((section) => section.type === 'feedCover')!;
+            if (cover.type === 'feedCover') cover.data.graduates = [maria];
+        });
+        const { result } = renderHook(() => useFeedTop(smdEvent, { document, theme, media }), { wrapper });
+        expect(result.current.ctx.graduates).toEqual([maria]);
+    });
+
     it('keeps the read-only rules without it', () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper });
         expect(result.current.frame.middle).toEqual([]);

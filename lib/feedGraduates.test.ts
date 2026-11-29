@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FeedLayoutDto } from '@/lib/api/types';
-import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
-import { defaultFeedLayout, readFeedLayout } from '@/lib/feedLayout';
+import {
+    coverGraduates,
+    graduateInitials,
+    graduateRows,
+    moveSectionGraduatesToCover,
+    showsGraduatesTop,
+    withGraduates,
+} from '@/lib/feedGraduates';
+import { defaultFeedLayout, readFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { buildRenderContext } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -69,5 +77,73 @@ describe('moveSectionGraduatesToCover', () => {
         const { document } = readFeedLayout(dto, null);
         expect(find(document, 'feedCover').data).toEqual({ graduates: [maria, nikos] });
         expect(find(document, 'graduates').data).not.toHaveProperty('graduates');
+    });
+});
+
+// The cover with this list of graduates.
+const coverWith = (graduates: unknown[]) => ({ ...find(defaultFeedLayout(), 'feedCover'), data: { graduates } }) as InvitationSection;
+
+describe('graduateRows', () => {
+    it.each([
+        [0, []],
+        [1, [1]],
+        [2, [2]],
+        [3, [3]],
+        [4, [2, 2]],
+        [5, [2, 3]],
+        [6, [3, 3]],
+        [7, [2, 3, 2]],
+        [8, [3, 2, 3]],
+        [9, [3, 3, 3]],
+        [10, [2, 3, 3, 2]],
+    ])('puts %i graduates in rows of %j', (count, rows) => {
+        expect(graduateRows(count)).toEqual(rows);
+    });
+});
+
+describe('graduateInitials', () => {
+    it.each([
+        ['Μαρία Παπαδοπούλου', 'ΜΠ'],
+        ['Νίκος', 'Ν'],
+        ['  ', ''],
+        ['anna maria smith', 'AS'],
+    ])('gives %j the initials %j', (name, initials) => {
+        expect(graduateInitials(name)).toBe(initials);
+    });
+});
+
+describe('coverGraduates', () => {
+    const photo = { source: 'media' as const, mediaId: 'm-1' };
+
+    it("gives the cover's graduates with a name or a photo, in order", () => {
+        const noName = { ...graduate('g3', '  '), photo };
+        const blank = graduate('g4', ' ');
+        expect(coverGraduates(coverWith([nikos, blank, noName, maria]))).toEqual([nikos, noName, maria]);
+    });
+
+    it('gives none without a cover, a list, or on another section', () => {
+        expect(coverGraduates(undefined)).toEqual([]);
+        expect(coverGraduates(find(defaultFeedLayout(), 'feedCover'))).toEqual([]);
+        expect(coverGraduates(oldSection)).toEqual([]);
+    });
+});
+
+describe('showsGraduatesTop', () => {
+    it('is true only on a Graduation event with at least one graduate', () => {
+        expect(showsGraduatesTop('GRADUATION', [maria])).toBe(true);
+        expect(showsGraduatesTop('GRADUATION', [])).toBe(false);
+        expect(showsGraduatesTop('WEDDING', [maria])).toBe(false);
+        expect(showsGraduatesTop(null, [maria])).toBe(false);
+        expect(showsGraduatesTop(undefined, [maria])).toBe(false);
+    });
+});
+
+describe('withGraduates', () => {
+    it("puts the cover's graduates on the render context", () => {
+        const ctx = buildRenderContext(defaultFeedLayout(), wallThemeDesign(null), () => undefined);
+        const shown = withGraduates(ctx, coverWith([maria, nikos]));
+        expect(shown.graduates).toEqual([maria, nikos]);
+        expect(shown.theme).toBe(ctx.theme);
+        expect(withGraduates(ctx, undefined).graduates).toEqual([]);
     });
 });
