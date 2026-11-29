@@ -4,7 +4,17 @@ import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
 import type { BusinessOverviewDto } from '@/lib/api/types';
 import type { PartnerPortalResponseDto } from '@/lib/api/types';
-import { businessEarnings, businessHasNumbers, businessInsightKeys, businessSections, monthLabel, trendListLabel } from '@/lib/business';
+import {
+    businessEarnings,
+    businessEventTools,
+    businessHasNumbers,
+    businessInsightKeys,
+    businessSections,
+    businessServiceRows,
+    eventDateTile,
+    monthLabel,
+    trendListLabel,
+} from '@/lib/business';
 
 const base: BusinessOverviewDto = {
     partner: false,
@@ -25,10 +35,9 @@ describe('businessInsightKeys', () => {
 });
 
 describe('businessSections', () => {
-    it('shows content and the sneak peek sample only with a Pro album', () => {
-        expect(businessSections(base, null)).toMatchObject({ content: false, sneakPeekSample: false, printPrices: false });
-        const photo = { ...base, vendorType: 'PHOTOGRAPHER' as const, content: { proItems: 1, sneakPeeks: 0, proUsedBytes: 10 } };
-        expect(businessSections(photo, null)).toMatchObject({ content: true, sneakPeekSample: true, printPrices: true });
+    it('shows print prices only to photographers', () => {
+        expect(businessSections(base, null).printPrices).toBe(false);
+        expect(businessSections({ ...base, vendorType: 'PHOTOGRAPHER' }, null).printPrices).toBe(true);
     });
 
     it('shows the feed card only when the partner has one', () => {
@@ -36,13 +45,90 @@ describe('businessSections', () => {
         expect(businessSections({ ...base, partner: true }, { variant: 'FEATURE_CARD' } as never).feedCard).toBe(true);
     });
 
-    it('hides the previews section when it would be empty', () => {
-        expect(businessSections(base, null).previews).toBe(false);
-    });
-
     it('shows the partner prompt only when the server says so', () => {
         expect(businessSections(base, null).partnerPrompt).toBe(false);
         expect(businessSections({ ...base, showPartnerPrompt: true }, null).partnerPrompt).toBe(true);
+    });
+});
+
+describe('businessServiceRows', () => {
+    const rows = (overview: BusinessOverviewDto, data: Partial<Parameters<typeof businessServiceRows>[1]> = {}) =>
+        businessServiceRows(overview, {
+            sections: businessSections(overview, null),
+            hasNewInquiry: false,
+            priceCount: 0,
+            earnings: { state: 'hidden' },
+            ...data,
+        });
+    const keys = (list: ReturnType<typeof businessServiceRows>) => list.map((row) => row.key);
+    const partner: BusinessOverviewDto = { ...base, partner: true, vendorType: 'PHOTOGRAPHER', totals: { ...base.totals, proViews: 900 } };
+
+    it('lists every service for a non-partner, partner ones marked, coming-soon ones last', () => {
+        const list = rows(base);
+        expect(keys(list)).toEqual(['inquiries', 'reach', 'feedCard', 'discount', 'printKit', 'eventPacks']);
+        expect(list.find((row) => row.key === 'inquiries')).toEqual({ key: 'inquiries', value: { kind: 'partnersOnly' }, opens: 'sheet' });
+        expect(list.find((row) => row.key === 'reach')).toEqual({ key: 'reach', value: null, opens: 'sheet' });
+        expect(list.find((row) => row.key === 'printKit')).toMatchObject({ comingSoon: true, opens: null });
+    });
+
+    it('lets a locked perk open "Become a partner" only when the server offers it', () => {
+        expect(rows(base).find((row) => row.key === 'discount')?.opens).toBeNull();
+        const offered = { ...base, showPartnerPrompt: true };
+        expect(rows(offered).find((row) => row.key === 'discount')?.opens).toBe('becomePartner');
+        expect(rows(offered).find((row) => row.key === 'feedCard')?.opens).toBe('becomePartner');
+    });
+
+    it('adds print prices for photographers', () => {
+        expect(keys(rows({ ...base, vendorType: 'PHOTOGRAPHER' }))).toContain('printPrices');
+    });
+
+    it('gives a partner live values', () => {
+        const earnings = { state: 'ready' as const, balances: [{ currency: 'EUR', earnedMinor: 15000, paidMinor: 3000, owedMinor: 12000 }], tierProgress: null };
+        const list = rows(partner, { hasNewInquiry: true, priceCount: 3, earnings });
+        expect(list.find((row) => row.key === 'inquiries')?.value).toEqual({ kind: 'new' });
+        expect(list.find((row) => row.key === 'printPrices')?.value).toEqual({ kind: 'count', count: 3 });
+        expect(list.find((row) => row.key === 'reach')?.value).toEqual({ kind: 'views', count: 900 });
+        expect(list.find((row) => row.key === 'discount')?.value).toEqual({ kind: 'owed', minor: 12000, currency: 'EUR' });
+    });
+
+    it('shows a partner no value where there is nothing to say yet', () => {
+        const list = rows(partner, { earnings: { state: 'loading' } });
+        expect(list.find((row) => row.key === 'inquiries')?.value).toBeNull();
+        expect(list.find((row) => row.key === 'printPrices')?.value).toBeNull();
+        expect(list.find((row) => row.key === 'discount')?.value).toBeNull();
+    });
+
+    it('leaves the feed card out for a partner without one', () => {
+        expect(keys(rows(partner))).not.toContain('feedCard');
+        const withCard = businessServiceRows(partner, {
+            sections: businessSections(partner, { variant: 'FEATURE_CARD' } as never),
+            hasNewInquiry: false,
+            priceCount: 0,
+            earnings: { state: 'hidden' },
+        });
+        expect(withCard.find((row) => row.key === 'feedCard')).toEqual({ key: 'feedCard', value: null, opens: 'sheet' });
+    });
+});
+
+describe('businessEventTools', () => {
+    it('lists the tools each type gets inside an event', () => {
+        expect(businessEventTools('PHOTOGRAPHER')).toEqual(['proAlbum', 'sneakPeek', 'prints']);
+        expect(businessEventTools('VIDEOGRAPHER')).toEqual(['proAlbum', 'sneakPeek']);
+        expect(businessEventTools('PLANNER')).toEqual(['schedule', 'announce', 'rsvpReport', 'shareLinks']);
+        expect(businessEventTools('MUSIC')).toEqual(['liveRequests']);
+        expect(businessEventTools('OTHER')).toEqual([]);
+        expect(businessEventTools(undefined)).toEqual([]);
+    });
+});
+
+describe('eventDateTile', () => {
+    it('splits the date into a day and a short month', () => {
+        expect(eventDateTile('en', '2026-06-12T15:00:00Z')).toEqual({ day: '12', month: 'Jun' });
+        expect(eventDateTile('el', '2026-06-12T15:00:00Z')?.day).toBe('12');
+    });
+
+    it('has nothing for an event without a date', () => {
+        expect(eventDateTile('en', null)).toBeNull();
     });
 });
 

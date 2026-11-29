@@ -7,9 +7,8 @@ import { usePartnerBrandingCard } from '@/hooks/usePartnerBrandingCard';
 import type { BrandingVariant, PartnerBrandingDto } from '@/lib/api/types';
 
 const PREVIEW_VARIANTS: readonly BrandingVariant[] = ['FEATURE_CARD', 'COMPACT_ROW', 'CREDIT'];
-// The cover's real width here: the 22rem side column less the section's and the card's padding on desktop (about
-// 296px); the page width less the same padding below that.
-const PREVIEW_COVER_SIZES = '(min-width: 1024px) 296px, calc(100vw - 5rem)';
+// The cover's real width here: the sheet (at most 42rem) less its padding.
+const PREVIEW_COVER_SIZES = '(min-width: 640px) 624px, calc(100vw - 3rem)';
 
 // The three styles the feed can pick for the partner's card, drawn with the real feed components from the same
 // content. No link: a tap on a preview must not count as a click.

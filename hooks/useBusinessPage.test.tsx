@@ -18,7 +18,7 @@ vi.mock('@/hooks/useGuestInquiries', () => ({ useGuestInquiries: inquiriesQuery 
 const profileQuery = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useVendorProfile', () => ({ useVendorProfile: profileQuery }));
 vi.mock('@/hooks/useBusinessSectionTarget', () => ({ useBusinessSectionTarget: () => undefined }));
-vi.mock('@/hooks/useVendorServicesSection', () => ({ useVendorServicesSection: () => ({}) }));
+vi.mock('@/hooks/useVendorServicesSection', () => ({ useVendorServicesSection: () => ({ sizes: [] }) }));
 vi.mock('@/hooks/useBusinessContact', () => ({ useBusinessContact: () => ({}) }));
 vi.mock('@/hooks/useBecomePartner', () => ({ useBecomePartner: () => ({}) }));
 

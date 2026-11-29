@@ -4,7 +4,6 @@ import { Inbox } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { BusinessEmptyState } from '@/components/business/BusinessEmptyState';
-import { BusinessSectionIcon } from '@/components/business/BusinessSectionIcon';
 import { InquiryRow } from '@/components/business/InquiryRow';
 import { Button } from '@/components/ui/button';
 import { LockedPreview } from '@/components/vendors/me/LockedPreview';
@@ -15,8 +14,8 @@ import { formatInquiryDate, SAMPLE_INQUIRIES } from '@/lib/inquiries';
 
 const noop = () => {};
 
-// Guests' questions about the partner's dates, newest first. Non-partners see a locked sample; the page's one
-// "Become a partner" prompt is in Insights, so this one only says it's for partners.
+// Guests' questions about the partner's dates, newest first, shown in their own sheet. Non-partners see a locked
+// sample; the page's one "Become a partner" link is by Your services, so this one only says it's for partners.
 export function GuestInquiriesSection({
     partner,
     inquiries,
@@ -46,7 +45,7 @@ export function GuestInquiriesSection({
         <VendorMeSection
             id="business-inquiries-title"
             title={t('title')}
-            icon={<BusinessSectionIcon section="inquiries" />}
+            plain
             busy={partner && isLoading}
         >
             {!partner ? (

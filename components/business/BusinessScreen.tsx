@@ -5,31 +5,28 @@ import { useTranslations } from 'next-intl';
 
 import { BusinessContactSection } from '@/components/business/BusinessContactSection';
 import { BusinessContactSheet } from '@/components/business/BusinessContactSheet';
-import { BusinessContentSection } from '@/components/business/BusinessContentSection';
-import { BusinessEarnings } from '@/components/business/BusinessEarnings';
 import { BusinessEventsSection } from '@/components/business/BusinessEventsSection';
 import { BusinessHero } from '@/components/business/BusinessHero';
-import { BusinessInsightsSection } from '@/components/business/BusinessInsightsSection';
+import { BusinessInEventSection } from '@/components/business/BusinessInEventSection';
 import { BusinessLoadFailed } from '@/components/business/BusinessLoadFailed';
 import { BusinessNotVendor } from '@/components/business/BusinessNotVendor';
-import { BusinessPreviewsSection } from '@/components/business/BusinessPreviewsSection';
 import { BusinessProfileSetupCard } from '@/components/business/BusinessProfileSetupCard';
-import { BusinessSectionIcon } from '@/components/business/BusinessSectionIcon';
+import { BusinessServiceSheet } from '@/components/business/BusinessServiceSheet';
+import { BusinessServicesSection } from '@/components/business/BusinessServicesSection';
 import { BusinessSkeleton } from '@/components/business/BusinessSkeleton';
-import { GuestInquiriesSection } from '@/components/business/GuestInquiriesSection';
 import { InquirySheet } from '@/components/business/InquirySheet';
 import { ModulePageShell } from '@/components/tools/ModulePageShell';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { BecomePartnerSheet } from '@/components/vendors/BecomePartnerSheet';
 import { ServiceSheet } from '@/components/vendors/me/ServiceSheet';
-import { ServicesSection } from '@/components/vendors/me/ServicesSection';
 import { VendorProfileSheet } from '@/components/vendors/VendorProfileSheet';
 import { useAuth } from '@/hooks/useAuth';
 import { useBusinessPage } from '@/hooks/useBusinessPage';
-import { BUSINESS_SECTION_IDS } from '@/lib/business';
+import { useBusinessRowAction } from '@/hooks/useBusinessRowAction';
 import { routes } from '@/lib/routes';
 
-// "My business": one page across all of a vendor's (or partner's) events.
+// "My business": who the business is, its events, the tools it gets in each event, and every service StoryWall gives it,
+// one row each. A row opens that service in its own sheet.
 export function BusinessScreen() {
     const t = useTranslations('BusinessPage');
     const tServices = useTranslations('Vendors.services');
@@ -37,6 +34,7 @@ export function BusinessScreen() {
     const page = useBusinessPage();
     const { overview, sections, profile, services, contact, becomePartner } = page;
     const logoUrl = profile?.logoUrl ?? null;
+    const openRow = useBusinessRowAction(page.openService, becomePartner.openSheet);
 
     return (
         <ModulePageShell maxWidth="5xl" title={t('title')} icon={BriefcaseBusiness} backLabel={t('back')} backHref={routes.profile}>
@@ -49,8 +47,8 @@ export function BusinessScreen() {
                 /* Failed */
                 <BusinessLoadFailed onRetryAction={page.retry} />
             ) : (
-                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                    {/* Top card */}
+                <div className="flex flex-col gap-8 pb-4 lg:gap-9">
+                    {/* Header */}
                     <BusinessHero
                         name={page.name}
                         logoUrl={logoUrl}
@@ -60,91 +58,51 @@ export function BusinessScreen() {
                         canEdit={!page.needsProfile}
                         onEditAction={page.openProfile}
                         onRetryProfileAction={page.retryProfile}
-                    >
-                        {/* Earnings */}
-                        <BusinessEarnings earnings={page.earnings} onRetryAction={page.retryEarnings} onContactAction={contact.openSheet} />
-                    </BusinessHero>
+                    />
 
                     {/* Profile setup */}
                     {page.needsProfile && <BusinessProfileSetupCard onSetUpAction={page.openProfile} />}
 
-                    {/* Main: numbers and events */}
-                    <div className="flex min-w-0 flex-col gap-4">
-                        {/* Insights */}
-                        <BusinessInsightsSection
-                            overview={overview}
-                            showPartnerPrompt={sections.partnerPrompt}
-                            onBecomePartnerAction={becomePartner.openSheet}
-                        />
-
-                        {/* Events */}
-                        <BusinessEventsSection
-                            events={page.events.events}
-                            isLoading={page.events.isLoading}
-                            loadFailed={page.events.loadFailed}
-                            hasMore={page.events.hasMore}
-                            isLoadingMore={page.events.isLoadingMore}
-                            onLoadMoreAction={page.events.loadMore}
-                            onRetryAction={page.events.retry}
-                        />
-
-                        {/* Guest inquiries */}
-                        <GuestInquiriesSection
-                            partner={overview.partner}
-                            inquiries={page.inquiries.inquiries}
-                            isLoading={page.inquiries.isLoading}
-                            loadFailed={page.inquiries.loadFailed}
-                            hasMore={page.inquiries.hasMore}
-                            isLoadingMore={page.inquiries.isLoadingMore}
-                            onOpenAction={page.inquiries.open}
-                            onLoadMoreAction={page.inquiries.loadMore}
-                            onRetryAction={page.inquiries.retry}
-                        />
-
-                        {/* Content */}
-                        {sections.content && overview.content && <BusinessContentSection content={overview.content} />}
-                    </div>
-
-                    {/* Side: what they offer, how guests see them, contact */}
-                    <div className="flex min-w-0 flex-col gap-4">
-                        {/* Print prices */}
-                        {sections.printPrices && (
-                            <div id={BUSINESS_SECTION_IDS.printPrices} className="scroll-mt-4">
-                                <ServicesSection
-                                    approved={services.approved}
-                                    sizes={services.sizes}
-                                    canAdd={services.canAdd}
-                                    needsProfile={services.needsProfile}
-                                    profileLoading={services.profileLoading}
-                                    isLoading={services.isLoading}
-                                    loadFailed={services.loadFailed}
-                                    error={services.sectionError}
-                                    includedRow={null}
-                                    // The page's one "Become a partner" prompt is in Insights.
-                                    canApply={false}
-                                    icon={<BusinessSectionIcon section="printPrices" />}
-                                    onAddAction={services.openNew}
-                                    onEditAction={services.openEdit}
-                                    onBecomePartnerAction={becomePartner.openSheet}
-                                />
-                            </div>
-                        )}
-
-                        {/* Previews */}
-                        {sections.previews && (
-                            <BusinessPreviewsSection
-                                cardPreview={sections.feedCard ? page.cardPreview : null}
-                                showSneakPeek={sections.sneakPeekSample}
-                                name={page.name ?? t('unnamed')}
-                                logoUrl={logoUrl}
+                    {/* Phones: events, tools, services, contact. Desktop: services on the left, the rest on the right. */}
+                    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-16">
+                        {/* Events and tools */}
+                        <div className="flex min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-1">
+                            {/* Events */}
+                            <BusinessEventsSection
+                                events={page.events.events}
+                                businessType={overview.vendorType ?? null}
+                                isLoading={page.events.isLoading}
+                                loadFailed={page.events.loadFailed}
+                                hasMore={page.events.hasMore}
+                                isLoadingMore={page.events.isLoadingMore}
+                                onLoadMoreAction={page.events.loadMore}
+                                onRetryAction={page.events.retry}
                             />
-                        )}
+
+                            {/* In each event */}
+                            {page.eventTools.length > 0 && <BusinessInEventSection tools={page.eventTools} />}
+                        </div>
+
+                        {/* Services */}
+                        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+                            <BusinessServicesSection
+                                rows={page.serviceRows}
+                                showPartnerPrompt={sections.partnerPrompt}
+                                onOpenAction={openRow}
+                                onBecomePartnerAction={becomePartner.openSheet}
+                            />
+                        </div>
 
                         {/* Contact */}
-                        <BusinessContactSection onOpenAction={contact.openSheet} />
+                        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+                            <BusinessContactSection onOpenAction={contact.openSheet} />
+                        </div>
                     </div>
                 </div>
             )}
+
+            {/* Service sheet */}
+            {page.service && <BusinessServiceSheet service={page.service} page={page} />}
 
             {/* Details sheet */}
             {page.profileOpen && overview && (
