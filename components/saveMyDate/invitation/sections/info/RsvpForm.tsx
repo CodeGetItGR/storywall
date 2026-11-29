@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useId } from 'react';
 
+import { RsvpSessionRows } from '@/components/saveMyDate/invitation/sections/info/RsvpSessionRows';
 import { useInvitationRsvp } from '@/hooks/useInvitationRsvp';
 import type { InvitationLabels } from '@/lib/invitation/labels';
 import {
@@ -17,19 +18,31 @@ import {
     rsvpCountOptions,
     type RsvpSender,
 } from '@/lib/invitation/rsvp';
+import type { RsvpSessionChoice } from '@/lib/invitation/rsvpSessions';
 
 type RsvpFormProps = {
     labels: InvitationLabels;
     send?: RsvpSender;
+    // The sessions with RSVP turned on, asked about while the guest is attending.
+    sessions?: RsvpSessionChoice[];
+    // The answer picked when the form opens.
+    initialAttending?: boolean;
+    onSent?: () => void;
 };
+
+const NO_SESSIONS: RsvpSessionChoice[] = [];
 
 const HONEYPOT_STYLE: CSSProperties = { position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' };
 
-export function RsvpForm({ labels, send }: RsvpFormProps) {
+export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttending, onSent }: RsvpFormProps) {
     const id = useId();
-    const { attending, attend, decline, sending, sent, status, submit } = useInvitationRsvp(send, labels);
+    const { attending, attend, decline, sending, sent, status, submit } = useInvitationRsvp(send, labels, {
+        sessionIds: sessions.map((session) => session.id),
+        initialAttending,
+        onSent,
+    });
 
-    if (sent) return <div className="rsvp-thankyou-card">{labels.rsvpThanks}</div>;
+    if (sent) return <RsvpThanks label={labels.rsvpThanks} />;
 
     return (
         <form className="rsvp-form" onSubmit={submit}>
@@ -62,6 +75,12 @@ export function RsvpForm({ labels, send }: RsvpFormProps) {
                     </label>
                 </div>
             </div>
+            {/* Sessions */}
+            {sessions.length > 0 && (
+                <div style={attending ? undefined : { display: 'none' }}>
+                    <RsvpSessionRows id={id} labels={labels} sessions={sessions} />
+                </div>
+            )}
             {/* Guests */}
             <div className="rsvp-counts" style={attending ? undefined : { display: 'none' }}>
                 <div>
@@ -102,5 +121,24 @@ export function RsvpForm({ labels, send }: RsvpFormProps) {
                 {status?.message}
             </div>
         </form>
+    );
+}
+
+// The thanks once the reply is saved: an envelope in the invitation's colour above the line.
+// One image named by the line, so a screen reader says it once.
+export function RsvpThanks({ label }: { label: string }) {
+    return (
+        <div className="rsvp-thanks" role="img" aria-label={label}>
+            {/* Envelope */}
+            <svg className="rsvp-thanks-art" viewBox="0 0 170 130" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle className="rsvp-thanks-glow" cx="85" cy="70" r="56" />
+                <rect className="rsvp-thanks-line" x="45" y="48" width="80" height="54" rx="6" fill="#fff" />
+                <path className="rsvp-thanks-line" d="M45 52l40 28 40-28" />
+                <path className="rsvp-thanks-line rsvp-thanks-heart" d="M85 72c-6-7-15-2-11 5l11 10 11-10c4-7-5-12-11-5z" />
+                <path className="rsvp-thanks-line" d="M30 30l4 4M34 30l-4 4M140 26v8M136 30h8M146 92l3 3M149 92l-3 3M22 84h6" />
+            </svg>
+            {/* Line */}
+            <p className="rsvp-thanks-text">{label}</p>
+        </div>
     );
 }
