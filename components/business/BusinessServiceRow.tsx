@@ -20,11 +20,13 @@ export function BusinessServiceRow({ row, onOpenAction }: { row: Row; onOpenActi
     const tBenefits = useTranslations('Vendors.partner.benefits');
     const tServices = useTranslations('BusinessPage.services');
     const comingSoon = 'comingSoon' in row;
+    // A partner perk for a non-partner: its drawing fades and the "For partners" heading above says why.
+    const locked = row.value?.kind === 'partnersOnly';
     const open = useCallback(() => onOpenAction(row), [onOpenAction, row]);
     const body = (
         <>
             {/* Drawing */}
-            <BusinessArt art={SERVICE_ART[row.key]} size="row" muted={comingSoon} />
+            <BusinessArt art={SERVICE_ART[row.key]} size="row" muted={comingSoon || locked} />
 
             {/* Title and description */}
             <span className={cn('min-w-0 flex-1', comingSoon && 'opacity-60')}>
@@ -34,7 +36,7 @@ export function BusinessServiceRow({ row, onOpenAction }: { row: Row; onOpenActi
 
             {/* Value */}
             {comingSoon ? <span className={QUIET_PILL}>{tServices('comingSoon')}</span> : <RowValue value={row.value} />}
-            {row.opens && row.value?.kind !== 'partnersOnly' && <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />}
+            {row.opens && !locked && <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />}
         </>
     );
     const layout = 'flex min-h-19 w-full items-center gap-3.5 py-2 text-left lg:-mx-3 lg:w-[calc(100%+1.5rem)] lg:rounded-2xl lg:px-3';
@@ -54,7 +56,6 @@ export function BusinessServiceRow({ row, onOpenAction }: { row: Row; onOpenActi
 
 function RowValue({ value }: { value: BusinessServiceValue }) {
     const t = useTranslations('BusinessPage');
-    const tPartner = useTranslations('Vendors.partner');
     const locale = useLocale();
     if (!value) return null;
 
@@ -62,7 +63,7 @@ function RowValue({ value }: { value: BusinessServiceValue }) {
         case 'new':
             return <span className={cn(PILL, 'bg-primary text-white')}>{t('inquiries.new')}</span>;
         case 'partnersOnly':
-            return <span className={QUIET_PILL}>{tPartner('partnersOnly')}</span>;
+            return null;
         case 'count':
             return <span className="shrink-0 text-[13px] font-bold text-ink tabular-nums">{formatReachCount(locale, value.count)}</span>;
         case 'views':

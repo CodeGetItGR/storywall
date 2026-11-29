@@ -12,6 +12,7 @@ import {
     businessSections,
     businessServiceRows,
     eventDateTile,
+    groupServiceRows,
     monthLabel,
     trendListLabel,
 } from '@/lib/business';
@@ -107,6 +108,25 @@ describe('businessServiceRows', () => {
             earnings: { state: 'hidden' },
         });
         expect(withCard.find((row) => row.key === 'feedCard')).toEqual({ key: 'feedCard', value: null, opens: 'sheet' });
+    });
+});
+
+describe('groupServiceRows', () => {
+    const rowsFor = (overview: BusinessOverviewDto) =>
+        businessServiceRows(overview, { sections: businessSections(overview, null), hasNewInquiry: false, priceCount: 0, earnings: { state: 'hidden' } });
+    const keys = (list: { key: string }[]) => list.map((row) => row.key);
+
+    it('puts what a non-partner can use first, then the partner rows, then what is coming', () => {
+        const groups = groupServiceRows(rowsFor({ ...base, vendorType: 'PHOTOGRAPHER' }));
+        expect(keys(groups.available)).toEqual(['reach']);
+        expect(keys(groups.locked)).toEqual(['inquiries', 'printPrices', 'feedCard', 'discount']);
+        expect(keys(groups.comingSoon)).toEqual(['printKit', 'eventPacks']);
+    });
+
+    it('locks nothing for a partner', () => {
+        const groups = groupServiceRows(rowsFor({ ...base, partner: true }));
+        expect(groups.locked).toEqual([]);
+        expect(keys(groups.available)).toEqual(['inquiries', 'reach', 'discount']);
     });
 });
 

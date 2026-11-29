@@ -220,6 +220,23 @@ describe('BusinessScreen', () => {
         expect(screen.queryByRole('button', { name: /Event packs/ })).not.toBeInTheDocument();
     });
 
+    it('shows a non-partner what they can use first, then the partner services under a locked heading', () => {
+        page.value = pageFor({ ...MUSIC, showPartnerPrompt: true });
+        renderScreen();
+        const partnerList = screen.getByRole('list', { name: 'For partners' });
+        expect(within(partnerList).getByRole('button', { name: /Guest inquiries/ })).toBeInTheDocument();
+        expect(within(partnerList).queryByText('For partners')).not.toBeInTheDocument();
+        const order = screen.getAllByRole('button', { name: /Full reach report|Guest inquiries/ }).map((button) => button.textContent);
+        expect(order[0]).toMatch(/Full reach report/);
+        expect(screen.getByRole('heading', { name: 'For partners' })).toBeInTheDocument();
+    });
+
+    it('shows a partner no locked heading', () => {
+        page.value = pageFor({ ...MUSIC, partner: true });
+        renderScreen();
+        expect(screen.queryByRole('heading', { name: 'For partners' })).not.toBeInTheDocument();
+    });
+
     it('shows "Become a partner" only when the server says so, and lets a partner perk open it', () => {
         page.value = pageFor(MUSIC);
         renderScreen();

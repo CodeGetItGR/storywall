@@ -75,6 +75,17 @@ export function businessServiceRows(
     return rows;
 }
 
+// The rows in the order a non-partner reads them: what they can use, then the partner ones (locked), then what isn't
+// out yet. A partner has no locked rows.
+export function groupServiceRows(rows: BusinessServiceRow[]) {
+    const isLocked = (row: BusinessServiceRow) => row.value?.kind === 'partnersOnly';
+    return {
+        available: rows.filter((row) => !('comingSoon' in row) && !isLocked(row)),
+        locked: rows.filter(isLocked),
+        comingSoon: rows.filter((row) => 'comingSoon' in row),
+    };
+}
+
 // What the partner is still owed, once it has loaded and is above zero. The first currency is the main one.
 function owedValue(earnings: BusinessEarnings): BusinessServiceValue {
     if (earnings.state !== 'ready') return null;
