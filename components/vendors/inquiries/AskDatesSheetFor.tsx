@@ -19,6 +19,7 @@ export function AskDatesSheetFor({ ask }: { ask: ReturnType<typeof useAskDates> 
             contactError={ask.contactError}
             sendError={ask.sendError}
             sent={ask.sent}
+            sentBefore={ask.sentBefore}
             isSending={ask.isSending}
             canSend={ask.canSend}
             onDateChangeAction={ask.setDate}
