@@ -44,7 +44,7 @@ describe('AskDatesSheet', () => {
     it('keeps Send off until the guest agrees to share their details', () => {
         renderSheet();
         expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
-        expect(screen.getByRole('checkbox', { name: 'Share my name and contact details with Lens & Light.' })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Share my name, contact details and this request with Lens & Light.' })).not.toBeChecked();
     });
 
     it('limits the date to today and three years ahead', () => {

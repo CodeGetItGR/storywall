@@ -9945,7 +9945,7 @@
             "phone": "Phone",
             "email": "Email",
             "note": "Message (optional)",
-            "consent": "Share my name and contact details with {name}.",
+            "consent": "Share my name, contact details and this request with {name}.",
             "dateRequired": "Pick a date.",
             "contactRequired": "Add a phone or an email.",
             "send": "Send",
