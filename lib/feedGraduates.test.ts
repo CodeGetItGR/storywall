@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { FeedLayoutDto } from '@/lib/api/types';
 import {
     coverGraduates,
+    coverTakesEditTaps,
+    coverTopKind,
     graduateInitials,
     graduateNameSize,
+    graduatePhotoSlot,
     graduateRowLook,
     graduateRows,
     graduatesInRows,
@@ -220,5 +223,40 @@ describe('graduateTilePhoto', () => {
     it('gives no URL without a photo, and the fixed photo label for a graduate with no name', () => {
         expect(graduateTilePhoto(maria, ctx).src).toBeUndefined();
         expect(graduateTilePhoto({ ...maria, name: ' ' }, ctx).alt).toBe(ctx.labels.photoAlt);
+    });
+});
+
+describe('coverTopKind', () => {
+    it('draws the graduates on a Graduation event with at least one', () => {
+        expect(coverTopKind('GRADUATION', [maria], true)).toBe('graduates');
+        expect(coverTopKind('GRADUATION', [maria], false)).toBe('graduates');
+    });
+
+    it("offers the host the first graduate's add, and shows guests the banner", () => {
+        expect(coverTopKind('GRADUATION', [], true)).toBe('addGraduate');
+        expect(coverTopKind('GRADUATION', [], false)).toBe('banner');
+    });
+
+    it('keeps the banner on every other event type', () => {
+        expect(coverTopKind('WEDDING', [maria], true)).toBe('banner');
+        expect(coverTopKind('WEDDING', [], true)).toBe('banner');
+        expect(coverTopKind(null, [], true)).toBe('banner');
+    });
+});
+
+describe('coverTakesEditTaps', () => {
+    const cover = { ...SAMPLE_SECTIONS.feedCover, id: 'cover' } as InvitationSection;
+    const prompt = { ...SAMPLE_SECTIONS.feedPrompt, id: 'p' } as InvitationSection;
+
+    it("lets the host reach the graduates' tools on a Graduation event's cover", () => {
+        expect(coverTakesEditTaps(cover, 'GRADUATION')).toBe(true);
+        expect(coverTakesEditTaps(cover, 'WEDDING')).toBe(false);
+        expect(coverTakesEditTaps(prompt, 'GRADUATION')).toBe(false);
+    });
+});
+
+describe('graduatePhotoSlot', () => {
+    it("is the graduate's photo field on the cover", () => {
+        expect(graduatePhotoSlot('cover', 'g1')).toEqual({ kind: 'field', sectionId: 'cover', path: 'graduates.g1.photo' });
     });
 });

@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { storyEvent, storyPhotos } from '@/.storybook/fixtures';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import { buildRenderContext } from '@/lib/invitation/render';
+import type { Graduate } from '@/lib/invitation/sections';
 import en from '@/messages/en.json';
 
 vi.mock('@/hooks/useFeedCoverBlock', () => ({
@@ -104,5 +107,57 @@ describe('FeedCoverBlock with the Places section on the page (KAN-293)', () => {
         expect(session('secondarySession')).toBeNull();
         expect(addPhoto()).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Gifts' })).toBeTruthy();
+    });
+});
+
+describe('FeedCoverBlock on a Graduation event (KAN-306)', () => {
+    const graduation = storyEvent({ eventType: 'GRADUATION' });
+    const graduatesCtx = buildRenderContext(defaultFeedLayout(), wallThemeDesign(null), (mediaId) => `https://media.example/${mediaId}.webp`);
+    const graduates: Graduate[] = [
+        { id: 'g1', name: 'Μαρία Παπαδοπούλου', degree: 'Πτυχίο Νομικής', university: 'ΑΠΘ', photo: { source: 'media', mediaId: 'm-1' } },
+        { id: 'g2', name: 'Νίκος', degree: 'Πτυχίο Νομικής', university: 'ΑΠΘ' },
+    ];
+    const banner = () => document.querySelector('.graduates-top') === null;
+    const addGraduate = () => screen.queryByRole('button', { name: en.InvitationEditor.sectionSettings.addGraduate });
+
+    it('draws the graduates in the banner\'s place, with the title and the buttons', () => {
+        renderCover({ event: graduation, graduates, graduatesCtx });
+        expect(document.querySelectorAll('[data-graduate-tile]')).toHaveLength(2);
+        expect(screen.getByRole('img', { name: 'Μαρία Παπαδοπούλου' })).toHaveAttribute('src', 'https://media.example/m-1.webp');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(graduation.title);
+        expect(session('mainSession')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Gifts' })).toBeTruthy();
+        expect(addPhoto()).toBeNull();
+    });
+
+    it('wraps each photo in the photo tool', () => {
+        const graduatePhotoTool = vi.fn((graduate: Graduate, photo: ReactNode) => <div data-testid={`tool-${graduate.id}`}>{photo}</div>);
+        renderCover({ event: graduation, graduates, graduatesCtx, editing: true, graduatePhotoTool });
+        expect(screen.getByTestId('tool-g1')).toBeTruthy();
+        expect(screen.getByTestId('tool-g2')).toBeTruthy();
+    });
+
+    it('offers the host the first graduate in place of the banner', () => {
+        const onAddGraduate = vi.fn();
+        renderCover({ event: graduation, graduates: [], graduatesCtx, onAddGraduate });
+        fireEvent.click(addGraduate()!);
+        expect(onAddGraduate).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(graduation.title);
+        expect(addPhoto()).toBeNull();
+    });
+
+    it('shows a guest the banner until there is a graduate', () => {
+        renderCover({ event: graduation, isHost: false, graduates: [], graduatesCtx });
+        expect(banner()).toBe(true);
+        expect(addGraduate()).toBeNull();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(graduation.title);
+    });
+
+    it('keeps the banner on other event types', () => {
+        const onAddGraduate = vi.fn();
+        renderCover({ event: storyEvent({ eventType: 'WEDDING' }), graduates, graduatesCtx, onAddGraduate });
+        expect(banner()).toBe(true);
+        expect(addGraduate()).toBeNull();
+        expect(addPhoto()).toBeTruthy();
     });
 });

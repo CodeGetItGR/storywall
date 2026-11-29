@@ -18,6 +18,7 @@ import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
+import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
 import { PostModal } from '@/components/feed/PostModal';
 import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
@@ -40,9 +41,11 @@ import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { showsPlaces } from '@/lib/feedEventDetails';
+import { coverGraduates } from '@/lib/feedGraduates';
 import { feedPlaceHref } from '@/lib/feedMode';
 import { hasFeedSection } from '@/lib/feedSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
+import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
 
 import { useFeedPage } from './FeedPageContext';
@@ -91,8 +94,10 @@ export function FeedPageContent() {
         ));
     // While the invitation shows its own Places, the cover leaves out its place buttons (KAN-293).
     const coverPlaces = !(invitation && showsPlaces(top.frame.middle));
+    // A Graduation event's empty top starts edit mode, where the cover's settings hold the graduates (KAN-306).
+    const addGraduate = editMode.canEdit && !editMode.editing && editMode.scope === 'all' ? startEditing : undefined;
     const topParts = {
-        cover: (topArt: FeedTopArt | null) => (
+        cover: (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
             <FeedCoverBlock
                 event={coverEvent}
                 topArt={topArt}
@@ -101,6 +106,10 @@ export function FeedPageContent() {
                 clearPill={Boolean(modeSwitch)}
                 editing={editMode.editing}
                 places={coverPlaces}
+                graduates={coverGraduates(coverSection)}
+                graduatesCtx={coverTop.ctx}
+                onAddGraduate={coverTop.onAddGraduate ?? addGraduate}
+                graduatePhotoTool={coverTop.graduatePhotoTool}
             />
         ),
         // Social Feed mode only (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
@@ -124,7 +133,7 @@ export function FeedPageContent() {
 
     // What guests see differently from the host editing, for edit mode's preview.
     const guestParts = {
-        cover: (topArt: FeedTopArt | null) => (
+        cover: (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
             <FeedCoverBlock
                 event={coverEvent}
                 topArt={topArt}
@@ -132,6 +141,8 @@ export function FeedPageContent() {
                 wishlist={moduleFlags.wishlist}
                 clearPill={Boolean(modeSwitch)}
                 places={coverPlaces}
+                graduates={coverGraduates(coverSection)}
+                graduatesCtx={coverTop.ctx}
             />
         ),
         rsvp: moduleFlags.rsvp ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,

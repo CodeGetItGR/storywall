@@ -1,6 +1,8 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
+import { graduatePhotoSlot } from '@/lib/feedGraduates';
+import { defaultFeedLayout } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { isPhotoField, photoFieldSlot, photoFrameSlot, photoSlotKey, removeFieldPhoto, setSlotPhoto } from '@/lib/invitation/photoSlots';
 import { sampleDraftDocument } from '@/lib/invitation/sampleDraft';
@@ -92,5 +94,24 @@ describe('photo slots', () => {
         expect(produce(document, setSlotPhoto(photoFieldSlot(baby.id, 'babyName'), PHOTO, SIZE))).toBe(document);
         const godparents = sectionOf(document, 'godparents');
         expect(produce(document, setSlotPhoto(photoFieldSlot(godparents.id, 'godparents.gone.photo'), PHOTO, SIZE))).toBe(document);
+    });
+
+    it("puts a graduate's photo on the feed's cover, and takes it out again (KAN-306)", () => {
+        const layout = defaultFeedLayout();
+        const cover = sectionOf(layout, 'feedCover');
+        const graduates = [
+            { id: 'g1', name: 'Μαρία', degree: '', university: '' },
+            { id: 'g2', name: 'Νίκος', degree: '', university: '' },
+        ];
+        const document = produce(layout, (draft) => {
+            sectionOf(draft, 'feedCover').data.graduates = graduates;
+        });
+        const slot = graduatePhotoSlot(cover.id, 'g2');
+
+        const filled = produce(document, setSlotPhoto(slot, PHOTO, SIZE));
+        expect(sectionOf(filled, 'feedCover').data.graduates).toEqual([graduates[0], { ...graduates[1], photo: PHOTO }]);
+
+        const emptied = produce(filled, removeFieldPhoto(slot.sectionId, slot.path));
+        expect(sectionOf(emptied, 'feedCover').data.graduates).toEqual(graduates);
     });
 });

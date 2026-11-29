@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react';
+
 import type { EventTypeConvention } from '@/lib/api/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { type PhotoFieldSlot,photoFieldSlot } from '@/lib/invitation/photoSlots';
 import { type RenderContext, resolveImage } from '@/lib/invitation/render';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 
@@ -148,3 +151,26 @@ export function showsGraduatesTop(eventType: EventTypeConvention | null | undefi
 export function withGraduates<C extends RenderContext>(ctx: C, cover: InvitationSection | undefined): C {
     return { ...ctx, graduates: coverGraduates(cover) };
 }
+
+// What takes the top of the feed's cover block: the graduates, the host's tile that adds the first one, or the banner
+// (every other event type, and guests until there is a graduate).
+export type CoverTopKind = 'graduates' | 'addGraduate' | 'banner';
+
+export function coverTopKind(eventType: EventTypeConvention | null | undefined, graduates: readonly Graduate[], canAdd: boolean): CoverTopKind {
+    if (showsGraduatesTop(eventType, graduates)) return 'graduates';
+    return eventType === 'GRADUATION' && canAdd ? 'addGraduate' : 'banner';
+}
+
+// In edit mode the feed's own blocks take no taps, but a Graduation event's cover holds the graduates' photo tools
+// and the first graduate's add.
+export function coverTakesEditTaps(section: InvitationSection, eventType: EventTypeConvention | null | undefined): boolean {
+    return section.type === 'feedCover' && eventType === 'GRADUATION';
+}
+
+// Where a graduate's photo on the top is kept: its field on the cover block.
+export function graduatePhotoSlot(coverId: string, graduateId: string): PhotoFieldSlot {
+    return photoFieldSlot(coverId, `${GRADUATES_PATH}${graduateId}.photo`);
+}
+
+// Edit mode wraps a graduate's photo on the top (or its empty place) in the photo tools.
+export type GraduatePhotoTool = (graduate: Graduate, photo: ReactNode) => ReactNode;

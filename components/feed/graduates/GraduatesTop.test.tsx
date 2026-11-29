@@ -72,6 +72,13 @@ describe('GraduatesTop', () => {
         }
     });
 
+    it("leaves the initials' place to the photo tool's camera in edit mode", () => {
+        const { container } = renderTop(graduates(2, false), { photoTool: (graduate, photo) => <div key={graduate.id}>{photo}</div> });
+        const [first] = Array.from(container.querySelectorAll('[data-graduate-tile]')) as HTMLElement[];
+        expect(within(first).queryByText('ΜΠ')).toBeNull();
+        expect(within(first).getByText('Μαρία Παπαδοπούλου')).toBeTruthy();
+    });
+
     it('shows the university only when there is one graduate', () => {
         renderTop(graduates(1));
         expect(screen.getByText('ΑΠΘ')).toBeTruthy();

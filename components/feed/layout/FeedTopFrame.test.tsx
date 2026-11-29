@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FeedTopFrame, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
+import { type FeedCoverTop, FeedTopFrame, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import type { FeedAddPlace } from '@/lib/feedEditing';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
@@ -190,5 +190,26 @@ describe("the theme's top illustration", () => {
         ['single', 'no art'],
     ])('goes to the cover in %s mode: %s', (mode, shown) => {
         expect(coverOf(mode)).toBe(shown);
+    });
+});
+
+describe('the cover block', () => {
+    const layout = defaultFeedLayout();
+    const ctx = { theme: SAMPLE_THEME, media: (id: string) => `/${id}` };
+    const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections, ctx } as unknown as FeedTopView;
+
+    it("goes to the cover with the top's context and what edit mode adds (KAN-306)", () => {
+        const cover = vi.fn<(topArt: FeedTopArt | null, section: InvitationSection, top: FeedCoverTop) => ReactNode>(() => <span>cover</span>);
+        const onAddGraduate = vi.fn();
+        render(
+            <FeedTopFrame view={view} mode="feed" parts={PLAIN_PARTS} cover={cover} coverTools={{ onAddGraduate }} stories={null} description={null} rsvp={null} />,
+        );
+        expect(cover).toHaveBeenCalledWith(null, view.frame.cover, { ctx, onAddGraduate });
+    });
+
+    it('gives the cover only the context without edit mode', () => {
+        const cover = vi.fn<(topArt: FeedTopArt | null, section: InvitationSection, top: FeedCoverTop) => ReactNode>(() => <span>cover</span>);
+        render(<FeedTopFrame view={view} mode="feed" parts={PLAIN_PARTS} cover={cover} stories={null} description={null} rsvp={null} />);
+        expect(cover).toHaveBeenCalledWith(null, view.frame.cover, { ctx });
     });
 });

@@ -16,8 +16,9 @@ type GraduateTileProps = {
     photoTool?: (graduate: Graduate, photo: ReactNode) => ReactNode;
 };
 
-// One graduate on the top: the photo filling the tile (or the initials on the theme colour), with the name and the
-// degree over a dark gradient at the bottom.
+// One graduate on the top: the photo filling the tile (or the initials on a deeper shade of the theme colour, which
+// white keeps clear on a pale theme), with the name and the degree over a dark gradient at the bottom. In edit mode
+// the photo tools' camera takes the initials' place.
 export function GraduateTile({ graduate, look, rowLength, showUniversity, media, photoTool }: GraduateTileProps) {
     const photo = graduateTilePhoto(graduate, media);
     const area = (
@@ -26,10 +27,12 @@ export function GraduateTile({ graduate, look, rowLength, showUniversity, media,
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo.src} alt={photo.alt} className="block h-full w-full object-cover object-[50%_20%]" />
             ) : (
-                <div className="flex h-full w-full items-center justify-center bg-primary pb-6">
-                    <span className="event-heading alegreya-light text-[44px] leading-none tracking-normal text-white/90">
-                        {graduateInitials(graduate.name)}
-                    </span>
+                <div className="flex h-full w-full items-center justify-center bg-[color-mix(in_oklab,var(--color-primary)_62%,black)] pb-6">
+                    {!photoTool && (
+                        <span className="event-heading alegreya-light text-[44px] leading-none tracking-normal text-white/90">
+                            {graduateInitials(graduate.name)}
+                        </span>
+                    )}
                 </div>
             )}
         </div>
