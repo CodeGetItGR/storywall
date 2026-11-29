@@ -44,7 +44,7 @@ export function GraduatesSection({ section, contrast, ctx }: GraduatesSectionPro
                 </div>
                 {/* Graduates */}
                 <div className="family-godparents-list">
-                    {visibleItems(section.data.graduates, graduateHasContent, ctx).map((graduate, index) => (
+                    {visibleItems(section.data.graduates ?? [], graduateHasContent, ctx).map((graduate, index) => (
                         <GraduateItem key={graduate.id} section={section} graduate={graduate} index={index} contrast={contrast} ctx={ctx} />
                     ))}
                 </div>

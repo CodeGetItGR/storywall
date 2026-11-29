@@ -184,8 +184,9 @@ describe('useSortableDrag with the list lines', () => {
 });
 
 describe('GraduatesSettings', () => {
-    const graduates = () =>
-        renderSettings(SAMPLE_SECTIONS.graduates, (scope) => <GraduatesSettings scope={scope as SettingsScope<SectionOf<'graduates'>>} />);
+    // The section's own list, as before KAN-306 moved it to the cover; the cover's settings take it over later.
+    const section = { ...SAMPLE_SECTIONS.graduates, data: { ...SAMPLE_SECTIONS.graduates.data, graduates: SAMPLE_SECTIONS.feedCover.data.graduates } };
+    const graduates = () => renderSettings(section, (scope) => <GraduatesSettings scope={scope as SettingsScope<SectionOf<'graduates'>>} />);
 
     it('lists the graduates by name and adds one with its name, degree and university', () => {
         graduates();

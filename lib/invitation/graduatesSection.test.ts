@@ -9,7 +9,7 @@ import { createSection } from '@/lib/invitation/newSection';
 import { isPhotoField } from '@/lib/invitation/photoSlots';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import { addableSectionTypes } from '@/lib/invitation/sectionRules';
-import { MULTI_INSTANCE_SECTION_TYPES, SECTION_DATA_SCHEMAS, sectionSchema } from '@/lib/invitation/sections';
+import { GRADUATE_MAX_FACTS, MULTI_INSTANCE_SECTION_TYPES, SECTION_DATA_SCHEMAS, sectionSchema } from '@/lib/invitation/sections';
 
 const graduate = (id: string) => ({ id, name: 'Μαρία', degree: 'Πτυχίο Νομικής', university: 'ΑΠΘ' });
 
@@ -111,5 +111,36 @@ describe('graduates style', () => {
         let n = 0;
         const made = createSection('graduates', 'GRADUATION', () => `id-${++n}`);
         expect(made.type === 'graduates' && made.data.style).toBe('cap');
+    });
+});
+
+// Spec 2026-11-29-graduates-top-design.md: the list lives on the feed's cover block (KAN-306).
+describe("the cover's graduates", () => {
+    const cover = SECTION_DATA_SCHEMAS.feedCover;
+    const graduatesData = SECTION_DATA_SCHEMAS.graduates;
+
+    it('gives each graduate up to three one-line fun facts', () => {
+        const withFacts = (facts: string[]) => ({ graduates: [{ ...graduate('g1'), facts }] });
+        expect(GRADUATE_MAX_FACTS).toBe(3);
+        expect(cover.safeParse(withFacts(['a', 'b', 'c'])).success).toBe(true);
+        expect(cover.safeParse(withFacts(['a', 'b', 'c', 'd'])).success).toBe(false);
+        expect(cover.safeParse(withFacts(['x'.repeat(301)])).success).toBe(false);
+    });
+
+    it('holds up to ten graduates, or none at all', () => {
+        expect(cover.safeParse({ graduates: Array.from({ length: 10 }, (_, i) => graduate(`g${i}`)) }).success).toBe(true);
+        expect(cover.safeParse({ graduates: Array.from({ length: 11 }, (_, i) => graduate(`g${i}`)) }).success).toBe(false);
+        expect(cover.safeParse({}).success).toBe(true);
+        expect(cover.safeParse(SAMPLE_SECTIONS.feedCover.data).success).toBe(true);
+    });
+
+    it('leaves the Graduates section with only its title and style', () => {
+        expect(graduatesData.safeParse({ title: 'Οι απόφοιτοί μας', style: 'cap' }).success).toBe(true);
+        expect(SAMPLE_SECTIONS.graduates.data).toEqual({ title: 'Οι απόφοιτοί μας', style: 'cap' });
+    });
+
+    it("keeps each graduate's photo in its own slot on the cover", () => {
+        expect(isPhotoField('feedCover', 'graduates.g1.photo')).toBe(true);
+        expect(isPhotoField('feedCover', 'graduates.g1.name')).toBe(false);
     });
 });

@@ -30,6 +30,7 @@ const PHOTO_FIELDS: Partial<Record<SectionType, readonly string[]>> = {
     godparents: ['godparents.*.photo'],
     weddingSponsors: ['sponsors.*.photo'],
     graduates: ['graduates.*.photo'],
+    feedCover: ['graduates.*.photo'],
     coupleProfiles: ['partnerA.photo', 'partnerB.photo'],
 };
 

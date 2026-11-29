@@ -1,10 +1,10 @@
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import { showsText } from '@/lib/invitation/listContent';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
-import type { InvitationSection } from '@/lib/invitation/sections';
+import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 
 export type GraduatesBlock = Extract<InvitationSection, { type: 'graduates' }>;
-export type Graduate = GraduatesBlock['data']['graduates'][number];
+export type { Graduate };
 
 export type GraduateProps = {
     section: GraduatesBlock;

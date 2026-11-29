@@ -1,12 +1,11 @@
 import { placeMapUrl } from '@/lib/invitation/mapLinks';
 import type { RenderContext } from '@/lib/invitation/render';
-import type { InvitationSection } from '@/lib/invitation/sections';
+import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 
 type SectionData<T extends InvitationSection['type']> = Extract<InvitationSection, { type: T }>['data'];
 type FaqItem = SectionData<'faq'>['items'][number];
 type Stay = SectionData<'accommodation'>['items'][number];
 type Person = SectionData<'godparents'>['godparents'][number] | SectionData<'parentsSimple'>['godparents'][number];
-type Graduate = SectionData<'graduates'>['graduates'][number];
 
 const filled = (...values: (string | undefined)[]) => values.some((value) => Boolean(value?.trim()));
 
