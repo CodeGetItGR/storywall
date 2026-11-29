@@ -121,15 +121,20 @@ export function useAskDates(eventId: string) {
             markSent(target, result.sentAt);
             setSent(true);
         } catch (error) {
-            const alreadySent = getErrorCode(error) === ERROR_CODES.INQUIRY_ALREADY_SENT;
+            const code = getErrorCode(error);
+            const alreadySent = code === ERROR_CODES.INQUIRY_ALREADY_SENT;
+            // A plain 404 too: the partner left the event between the list loading and the send.
+            const unavailable = code === ERROR_CODES.INQUIRY_PARTNER_UNAVAILABLE || isNotFoundError(error);
             if (alreadySent) {
                 setSentBefore(true);
                 setSent(true);
+            } else if (unavailable) {
+                setSendError(t('partnerUnavailable', { name: target.name }));
             } else {
                 setSendError(toErrorMessage(error));
             }
             // Already asked, or the partner is no longer shown: both surfaces pick up the server's state.
-            if (alreadySent || isNotFoundError(error)) {
+            if (alreadySent || unavailable) {
                 void refreshVendors();
                 void refreshEvent();
             }

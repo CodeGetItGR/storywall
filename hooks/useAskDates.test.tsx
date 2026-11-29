@@ -121,6 +121,24 @@ describe('useAskDates', () => {
         expect(result.current.sendError).not.toBeNull();
     });
 
+    it('names the partner when they can no longer be asked', async () => {
+        post.mockRejectedValue(new ApiError(404, { status: 404, errorCode: ERROR_CODES.INQUIRY_PARTNER_UNAVAILABLE, detail: 'gone' }));
+        const { result } = renderHook(() => useAskDates('evt-1'), { wrapper });
+        fill(result, 'vendor');
+        await act(() => result.current.submit());
+
+        expect(result.current.sendError).toBe("Lens & Light can't take requests here anymore.");
+    });
+
+    it("says the guest has used up today's requests", async () => {
+        post.mockRejectedValue(new ApiError(429, { status: 429, errorCode: ERROR_CODES.INQUIRY_DAILY_LIMIT_REACHED, detail: 'many' }));
+        const { result } = renderHook(() => useAskDates('evt-1'), { wrapper });
+        fill(result, 'vendor');
+        await act(() => result.current.submit());
+
+        expect(result.current.sendError).toBe("You've sent the most requests for today. Try again tomorrow.");
+    });
+
     function fill(result: { current: ReturnType<typeof useAskDates> }, kind: 'vendor' | 'card') {
         act(() => {
             if (kind === 'vendor') result.current.openForVendor('v1', 'Lens & Light');

@@ -7458,7 +7458,8 @@
         "inquiryDateOutOfRange": "Διάλεξε ημερομηνία από σήμερα έως τρία χρόνια μετά.",
         "inquiryContactRequired": "Πρόσθεσε τηλέφωνο ή email.",
         "inquiryConsentRequired": "Τσέκαρε το κουτί για να στείλεις.",
-        "inquiryAlreadySent": "Έχεις ήδη ρωτήσει."
+        "inquiryAlreadySent": "Έχεις ήδη ρωτήσει.",
+        "inquiryDailyLimitReached": "Έστειλες όσα αιτήματα επιτρέπονται για σήμερα. Δοκίμασε ξανά αύριο."
     },
     "LiteHome": {
         "actionsTitle": "Γρήγορες ενέργειες",
@@ -9969,6 +9970,7 @@
             "sending": "Αποστολή…",
             "sent": "Στάλθηκε. Θα επικοινωνήσουν μαζί σου από {name}.",
             "sentBefore": "Έχεις ήδη στείλει το αίτημά σου. Θα επικοινωνήσουν μαζί σου από {name}.",
+            "partnerUnavailable": "Ο/Η {name} δεν δέχεται πια αιτήματα εδώ.",
             "close": "Κλείσιμο"
         }
     },

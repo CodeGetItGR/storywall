@@ -54,7 +54,7 @@ export const Errors: Story = {
 
 export const SendError: Story = {
     args: { date: '2027-06-12', consent: true, canSend: true },
-    render: (args, { globals }) => <AskDatesSheet {...args} sendError={copyFor(globals).ApiErrors.generic} />,
+    render: (args, { globals }) => <AskDatesSheet {...args} sendError={copyFor(globals).ApiErrors.inquiryDailyLimitReached} />,
 };
 
 // The visual check runs with reduced motion, so the envelope is captured at rest.

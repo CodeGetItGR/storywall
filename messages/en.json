@@ -7513,7 +7513,8 @@
         "inquiryDateOutOfRange": "Pick a date from today up to three years ahead.",
         "inquiryContactRequired": "Add a phone or an email.",
         "inquiryConsentRequired": "Tick the box to send.",
-        "inquiryAlreadySent": "You already asked them."
+        "inquiryAlreadySent": "You already asked them.",
+        "inquiryDailyLimitReached": "You've sent the most requests for today. Try again tomorrow."
     },
     "LandingPage": {
         "forBusiness": {
@@ -9952,6 +9953,7 @@
             "sending": "Sending…",
             "sent": "Sent. {name} will contact you.",
             "sentBefore": "You've already sent your request. {name} will contact you.",
+            "partnerUnavailable": "{name} can't take requests here anymore.",
             "close": "Close"
         }
     },
