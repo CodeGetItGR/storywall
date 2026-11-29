@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
-import { EVERY_SECTION_DOCUMENT, onlySection, storyInvitationMedia } from '@/.storybook/invitation';
+import { EVERY_SECTION_DOCUMENT, onlySection, storyInvitationMedia, withSampleGraduates } from '@/.storybook/invitation';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 
@@ -46,6 +46,6 @@ export const WeddingSponsors = only('s-weddingSponsors');
 export const CoupleProfiles = only('s-coupleProfiles');
 export const CoupleProfilesSimple = only('s-coupleProfilesSimple');
 export const WeddingSponsorsSimple = only('s-weddingSponsorsSimple');
-export const Graduates = only('s-graduates');
+export const Graduates: Story = { args: { document: withSampleGraduates(onlySection(EVERY_SECTION_DOCUMENT, 's-graduates')) } };
 export const PhotoFrame = only('s-photoFrame');
 export const Footer = only('s-footer');

@@ -185,25 +185,9 @@ describe('useSortableDrag with the list lines', () => {
 });
 
 describe('GraduatesSettings', () => {
-    // The section's own list, as before KAN-306 moved it to the cover; the cover's settings take it over later.
+    // A section saved with its own list before KAN-306: the cover's settings edit the list now.
     const section = { ...SAMPLE_SECTIONS.graduates, data: { ...SAMPLE_SECTIONS.graduates.data, graduates: SAMPLE_SECTIONS.feedCover.data.graduates } };
     const graduates = () => renderSettings(section, (scope) => <GraduatesSettings scope={scope as SettingsScope<SectionOf<'graduates'>>} />);
-
-    it('lists the graduates by name and adds one with its name, degree and university', () => {
-        graduates();
-        expect(screen.getByRole('heading', { name: en.InvitationEditor.sectionNames.graduates })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Μαρία' })).toBeInTheDocument();
-
-        fireEvent.click(screen.getByRole('button', { name: copy.addGraduate }));
-        type(copy.name, 'Ελένη');
-        type(copy.degree, 'Πτυχίο Ιατρικής');
-        type(copy.university, 'ΕΚΠΑ');
-        expect(items().graduates).toEqual([
-            expect.objectContaining({ id: 'g1' }),
-            expect.objectContaining({ id: 'g2' }),
-            expect.objectContaining({ name: 'Ελένη', degree: 'Πτυχίο Ιατρικής', university: 'ΕΚΠΑ' }),
-        ]);
-    });
 
     it('shows the five styles, cap selected, and saves the one picked', () => {
         graduates();
@@ -216,11 +200,12 @@ describe('GraduatesSettings', () => {
         expect(screen.getByRole('radio', { name: names.polaroids })).toHaveAttribute('aria-checked', 'true');
     });
 
-    it('deletes a graduate with the shared Delete button', () => {
+    it('has no list of graduates: the top and the cover edit them', () => {
         graduates();
-        fireEvent.click(screen.getByRole('button', { name: 'Νίκος' }));
-        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.delete }));
-        expect(items().graduates).toEqual([expect.objectContaining({ id: 'g1' })]);
+        expect(screen.queryByRole('heading', { name: en.InvitationEditor.sectionNames.graduates })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Μαρία' })).toBeNull();
+        expect(screen.queryByRole('button', { name: copy.addGraduate })).toBeNull();
+        expect(screen.queryByLabelText(copy.name)).toBeNull();
     });
 });
 

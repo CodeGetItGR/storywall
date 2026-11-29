@@ -50,6 +50,13 @@ export function storyGraduates(count: number, withPhotos = true) {
     }));
 }
 
+const FUN_FACTS = ['Παίζει κιθάρα', 'Έχει ταξιδέψει σε 12 χώρες', 'Θέλει να γίνει δικαστής'];
+
+// The Graduates cards' fun facts (KAN-306): three for the first graduate, one for the second, none for the rest.
+export function withStoryFacts<T extends object>(graduates: T[]): (T & { facts?: string[] })[] {
+    return graduates.map((graduate, index) => (index < 2 ? { ...graduate, facts: FUN_FACTS.slice(0, index === 0 ? 3 : 1) } : graduate));
+}
+
 export const LONG_UNIVERSITY = 'Εθνικό και Καποδιστριακό Πανεπιστήμιο Αθηνών';
 export const LONG_NAME = 'Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου';
 export const LONG_TEXT =
@@ -118,6 +125,16 @@ export function storyDocument(sections: InvitationSection[], overrides: Invitati
 // full page, and a change to it shows up in its own story only.
 export function onlySection(document: InvitationDocument, id: string): InvitationDocument {
     return { ...document, sections: document.sections.map((section) => ({ ...section, visible: section.id === id })) };
+}
+
+// The sample's graduates are the feed cover's (KAN-306). An invitation on its own shows them from its Graduates
+// section, as one saved before the list moved to the cover.
+export function withSampleGraduates(document: InvitationDocument): InvitationDocument {
+    const { graduates } = SAMPLE_SECTIONS.feedCover.data;
+    return {
+        ...document,
+        sections: document.sections.map((section) => (section.type === 'graduates' ? { ...section, data: { ...section.data, graduates } } : section)),
+    };
 }
 
 // The ids of the sections a document shows.

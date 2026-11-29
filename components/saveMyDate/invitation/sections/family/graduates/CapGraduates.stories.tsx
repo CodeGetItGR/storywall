@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
-import { HOST_TOOLS, LONG_NAME, LONG_UNIVERSITY, onDark, SectionStory, storyGraduates, storySection } from '@/.storybook/invitation';
+import { LONG_NAME, LONG_UNIVERSITY, onDark, SectionStory, storyGraduates, storySection, withStoryFacts } from '@/.storybook/invitation';
 
 const noStyles = { textStyles: {} };
 const graduates = (list: ReturnType<typeof storyGraduates>) => storySection('graduates', { style: 'cap', graduates: list }, noStyles);
@@ -17,6 +17,8 @@ type Story = StoryObj<typeof meta>;
 
 export const TwoGraduates: Story = {};
 
+export const FunFacts: Story = { args: { section: graduates(withStoryFacts(storyGraduates(3))) } };
+
 export const OneGraduate: Story = { args: { section: graduates(storyGraduates(1)) } };
 
 export const SixGraduates: Story = { args: { section: graduates(storyGraduates(6)) } };
@@ -25,14 +27,9 @@ export const LongTexts: Story = {
     args: { section: graduates(storyGraduates(2).map((graduate) => ({ ...graduate, name: LONG_NAME, university: LONG_UNIVERSITY }))) },
 };
 
-// A guest sees a graduate without a photo as text only.
+// A graduate without a photo: a card of texts only, for a host too, since the cards are read-only (KAN-306).
 export const WithoutPhotoGuest: Story = {
     args: { section: graduates([storyGraduates(1)[0], storyGraduates(2, false)[1]]) },
-};
-
-// A host sees the empty photo where one can go.
-export const WithoutPhotoHost: Story = {
-    args: { section: graduates([storyGraduates(1)[0], storyGraduates(2, false)[1]]), canvasTools: HOST_TOOLS },
 };
 
 export const OnDarkBackground: Story = { args: { section: onDark(graduates(storyGraduates(2))) } };

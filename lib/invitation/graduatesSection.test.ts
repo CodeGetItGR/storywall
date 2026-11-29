@@ -30,11 +30,12 @@ describe('the graduates section', () => {
         expect(MULTI_INSTANCE_SECTION_TYPES.has('graduates')).toBe(false);
     });
 
-    it('starts titled in Greek with one empty graduate', () => {
-        const ids = ['s1', 'g1'];
+    // The graduates are the cover's (KAN-306): a new block has only its title and style.
+    it('starts titled in Greek, with no list of its own', () => {
+        const ids = ['s1'];
         const section = createSection('graduates', 'GRADUATION', () => ids.shift()!);
         expect(section).toMatchObject({ id: 's1', type: 'graduates', name: 'Απόφοιτοι' });
-        expect(section.data).toEqual({ title: 'Οι απόφοιτοί μας', style: 'cap', graduates: [{ id: 'g1', name: '', degree: '', university: '' }] });
+        expect(section.data).toEqual({ title: 'Οι απόφοιτοί μας', style: 'cap' });
     });
 
     it("keeps each graduate's photo in its own slot", () => {
@@ -42,9 +43,9 @@ describe('the graduates section', () => {
         expect(isPhotoField('graduates', 'graduates.g1.name')).toBe(false);
     });
 
-    it('is an editable list of at most ten, whose repeated ids are made unique', () => {
-        expect(EDITABLE_LISTS.graduates).toMatchObject({ type: 'graduates', key: 'graduates', max: 10 });
-        expect(EDITABLE_LISTS.graduates.blank('n1')).toEqual({ id: 'n1', name: '', degree: '', university: '' });
+    it("has no list to edit (the cover's is the one), and an old list's repeated ids are made unique", () => {
+        expect(EDITABLE_LISTS).not.toHaveProperty('graduates');
+        expect(EDITABLE_LISTS.coverGraduates).toMatchObject({ type: 'feedCover', key: 'graduates', max: 10 });
         const twice = { ...SAMPLE_SECTIONS.graduates, data: { title: 't', graduates: [graduate('g1'), graduate('g1')] } };
         expect(uniqueListItemIds(twice).data).toMatchObject({ graduates: [{ id: 'g1' }, { id: 'g1-2' }] });
     });
