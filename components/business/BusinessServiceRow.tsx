@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
@@ -20,23 +20,29 @@ export function BusinessServiceRow({ row, onOpenAction }: { row: Row; onOpenActi
     const tBenefits = useTranslations('Vendors.partner.benefits');
     const tServices = useTranslations('BusinessPage.services');
     const comingSoon = 'comingSoon' in row;
-    // A partner perk for a non-partner: its drawing fades and the "For partners" heading above says why.
+    // A partner perk for a non-partner: greyed out with a lock where the arrow goes; the "For partners" heading says why.
     const locked = row.value?.kind === 'partnersOnly';
     const open = useCallback(() => onOpenAction(row), [onOpenAction, row]);
     const body = (
         <>
             {/* Drawing */}
-            <BusinessArt art={SERVICE_ART[row.key]} size="row" muted={comingSoon || locked} />
+            <span className={cn('shrink-0', locked && 'opacity-50 grayscale')}>
+                <BusinessArt art={SERVICE_ART[row.key]} size="row" muted={comingSoon} />
+            </span>
 
             {/* Title and description */}
-            <span className={cn('min-w-0 flex-1', comingSoon && 'opacity-60')}>
+            <span className={cn('min-w-0 flex-1', comingSoon && 'opacity-60', locked && 'opacity-55')}>
                 <span className="block text-[15px] font-semibold text-ink">{tBenefits(`${row.key}.title`)}</span>
                 <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">{tBenefits(`${row.key}.body`)}</span>
             </span>
 
             {/* Value */}
             {comingSoon ? <span className={QUIET_PILL}>{tServices('comingSoon')}</span> : <RowValue value={row.value} />}
-            {row.opens && !locked && <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />}
+            {locked ? (
+                <Lock className="size-4 shrink-0 text-ink-muted" aria-hidden="true" strokeWidth={2.5} />
+            ) : (
+                row.opens && <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+            )}
         </>
     );
     const layout = 'flex min-h-19 w-full items-center gap-3.5 py-2 text-left lg:-mx-3 lg:w-[calc(100%+1.5rem)] lg:rounded-2xl lg:px-3';
