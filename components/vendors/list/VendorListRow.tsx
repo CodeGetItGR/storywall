@@ -17,16 +17,19 @@ export function VendorListRow({
     vendor,
     onOpenAction,
     onAskAction,
+    onOpenSentAction,
 }: {
     vendor: VendorRowDto;
     onOpenAction: (vendor: VendorRowDto) => void;
     onAskAction: (vendor: VendorRowDto) => void;
+    onOpenSentAction: (vendor: VendorRowDto) => void;
 }) {
     const t = useTranslations('Vendors');
     const name = vendor.businessName ?? '';
     const tags = useMemo(() => serviceTagsForType(vendor.serviceTags, vendor.vendorType), [vendor.serviceTags, vendor.vendorType]);
     const actions = useMemo(() => vendorCardActions(vendor), [vendor]);
     const ask = useCallback(() => onAskAction(vendor), [onAskAction, vendor]);
+    const openSent = useCallback(() => onOpenSentAction(vendor), [onOpenSentAction, vendor]);
 
     return (
         <li className="flex flex-col overflow-hidden rounded-[1.75rem] bg-card shadow-xs ring-1 ring-ink/5">
@@ -68,7 +71,7 @@ export function VendorListRow({
                         {actions.map((action) => (
                             <VendorCardAction key={action.kind} action={action} vendor={vendor} onOpenAction={onOpenAction} />
                         ))}
-                        {vendor.inquiry && <AskDatesButton state={vendor.inquiry} onAskAction={ask} />}
+                        {vendor.inquiry && <AskDatesButton state={vendor.inquiry} onAskAction={ask} onOpenSentAction={openSent} />}
                     </div>
                 )}
             </div>

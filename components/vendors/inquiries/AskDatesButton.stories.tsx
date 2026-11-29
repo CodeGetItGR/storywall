@@ -6,7 +6,7 @@ import { AskDatesButton } from '@/components/vendors/inquiries/AskDatesButton';
 const meta = {
     title: 'Vendors/Inquiries/AskDatesButton',
     component: AskDatesButton,
-    args: { state: { canAsk: true, sentAt: null }, onAskAction: fn() },
+    args: { state: { canAsk: true, sentAt: null }, onAskAction: fn(), onOpenSentAction: fn() },
     decorators: [
         (Story) => (
             <div className="p-4">

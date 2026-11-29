@@ -19,6 +19,9 @@ vi.mock('@/hooks/useVendors', () => ({
     useRecordVendorClick: () => recordClick,
 }));
 
+vi.mock('@/hooks/useOwnInquiry', () => ({
+    useOwnInquiry: () => ({ target: null, openForVendor: vi.fn() }),
+}));
 vi.mock('@/hooks/useAskDates', () => ({
     useAskDates: () => ({ target: null, openForVendor: vi.fn() }),
 }));

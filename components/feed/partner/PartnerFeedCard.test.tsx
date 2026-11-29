@@ -8,6 +8,11 @@ import type { PartnerBrandingDto } from '@/lib/api/types';
 import messages from '@/messages/en.json';
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { email: 'maria@example.com' } }) }));
+const get = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/client', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/api/client')>();
+    return { ...actual, api: { ...actual.api, get } };
+});
 
 const BRANDING: PartnerBrandingDto = {
     variant: 'FEATURE_CARD',
@@ -40,6 +45,14 @@ describe('PartnerFeedCard asking', () => {
         expect(ask.closest('a')).toBeNull();
         fireEvent.click(ask);
         expect(screen.getByRole('dialog', { name: 'Ask Aegean Weddings' })).toBeInTheDocument();
+    });
+
+    it('opens what was sent from the sent button', async () => {
+        get.mockResolvedValue({ eventDate: '2027-06-12', phone: null, email: 'maria@example.com', note: null, sentAt: '2026-11-23T10:00:00Z' });
+        renderCard({ ...BRANDING, inquiry: { canAsk: false, sentAt: '2026-11-23T10:00:00Z' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Already sent' }));
+        expect(await screen.findByText('maria@example.com')).toBeInTheDocument();
+        expect(get).toHaveBeenCalledWith('/api/events/evt-1/partner-branding/inquiries/mine');
     });
 
     it('offers no ask without an inquiry state', () => {

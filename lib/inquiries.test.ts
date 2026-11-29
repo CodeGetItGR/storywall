@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventDetailResponseDto, PartnerBrandingDto, VendorRowDto } from '@/lib/api/types';
-import { formatInquiryDate, inquiryDateBounds, markCardInquirySent, markVendorInquirySent } from '@/lib/inquiries';
+import {
+    formatInquiryDate,
+    inquiryDateBounds,
+    markCardInquiryOpen,
+    markCardInquirySent,
+    markVendorInquiryOpen,
+    markVendorInquirySent,
+} from '@/lib/inquiries';
 
 describe('inquiryDateBounds', () => {
     it('runs from the local today to three years ahead', () => {
@@ -39,5 +46,31 @@ describe('markCardInquirySent', () => {
     it('leaves an event without a card alone', () => {
         const event = { partnerBranding: null } as EventDetailResponseDto;
         expect(markCardInquirySent(event, 'x')).toBe(event);
+    });
+});
+
+describe('markVendorInquiryOpen', () => {
+    it('reopens the ask on that vendor only', () => {
+        const rows = [
+            { id: 'a', inquiry: { canAsk: false, sentAt: '2026-11-23T10:00:00Z' } },
+            { id: 'b', inquiry: { canAsk: false, sentAt: '2026-11-23T10:00:00Z' } },
+        ] as VendorRowDto[];
+        const next = markVendorInquiryOpen(rows, 'a');
+        expect(next?.[0].inquiry).toEqual({ canAsk: true, sentAt: null });
+        expect(next?.[1].inquiry).toEqual({ canAsk: false, sentAt: '2026-11-23T10:00:00Z' });
+    });
+});
+
+describe('markCardInquiryOpen', () => {
+    it('reopens the ask on the feed card', () => {
+        const event = {
+            partnerBranding: { inquiry: { canAsk: false, sentAt: '2026-11-23T10:00:00Z' } } as PartnerBrandingDto,
+        } as EventDetailResponseDto;
+        expect(markCardInquiryOpen(event)?.partnerBranding?.inquiry).toEqual({ canAsk: true, sentAt: null });
+    });
+
+    it('leaves an event without a card alone', () => {
+        const event = { partnerBranding: null } as EventDetailResponseDto;
+        expect(markCardInquiryOpen(event)).toBe(event);
     });
 });

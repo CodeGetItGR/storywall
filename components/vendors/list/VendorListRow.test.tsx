@@ -25,7 +25,7 @@ function renderRow(vendor: VendorRowDto, onAsk = vi.fn()) {
     render(
         <NextIntlClientProvider locale="en" messages={messages} timeZone="Europe/Athens">
             <ul>
-                <VendorListRow vendor={vendor} onOpenAction={vi.fn()} onAskAction={onAsk} />
+                <VendorListRow vendor={vendor} onOpenAction={vi.fn()} onAskAction={onAsk} onOpenSentAction={vi.fn()} />
             </ul>
         </NextIntlClientProvider>,
     );

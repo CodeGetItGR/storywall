@@ -1450,6 +1450,15 @@ export interface GuestInquirySentDto {
     sentAt: string;
 }
 
+// GET …/vendors/{vendorId}/inquiries/mine and …/partner-branding/inquiries/mine: what the guest sent.
+export interface GuestOwnInquiryDto {
+    eventDate: string;
+    phone: string | null;
+    email: string | null;
+    note: string | null;
+    sentAt: string;
+}
+
 export type GuestInquiryStatus = 'NEW' | 'DONE';
 
 // GET /api/me/business/inquiries — one row of the partner's list.

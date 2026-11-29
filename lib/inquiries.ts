@@ -34,6 +34,19 @@ export function markCardInquirySent(event: EventDetailResponseDto | undefined, s
     return { ...event, partnerBranding: { ...event.partnerBranding, inquiry: sent(sentAt) } };
 }
 
+const open = { canAsk: true, sentAt: null };
+
+// The vendor list with one vendor's ask open again, after the guest withdrew their inquiry.
+export function markVendorInquiryOpen(rows: VendorRowDto[] | undefined, vendorId: string): VendorRowDto[] | undefined {
+    return rows?.map((row) => (row.id === vendorId && row.inquiry ? { ...row, inquiry: open } : row));
+}
+
+// The event with its feed card's ask open again, after the guest withdrew their inquiry.
+export function markCardInquiryOpen(event: EventDetailResponseDto | undefined): EventDetailResponseDto | undefined {
+    if (!event?.partnerBranding?.inquiry) return event;
+    return { ...event, partnerBranding: { ...event.partnerBranding, inquiry: open } };
+}
+
 // Made-up rows behind the locked list on My business. Blurred and hidden from assistive tech; never real data.
 export const SAMPLE_INQUIRIES: readonly { guestName: string; eventDate: string }[] = [
     { guestName: 'Maria P.', eventDate: '2027-06-12' },

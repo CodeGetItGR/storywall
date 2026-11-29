@@ -9951,7 +9951,13 @@
             "send": "Send",
             "sending": "Sending…",
             "sent": "Sent. {name} will contact you.",
-            "close": "Close"
+            "close": "Close",
+            "withdraw": "Withdraw",
+            "withdrawing": "Withdrawing…",
+            "withdrawTitle": "Withdraw this inquiry?",
+            "withdrawBody": "It's deleted from StoryWall. The email already sent can't be recalled.",
+            "withdrawConfirm": "Withdraw",
+            "keep": "Keep it"
         }
     },
     "ImageAlt": {

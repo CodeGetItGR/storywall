@@ -245,6 +245,8 @@ export const endpoints = {
         vendorMe: (eventId: string) => `/api/events/${eventId}/vendors/me`,
         vendorInquiries: (eventId: string, vendorId: string) => `/api/events/${eventId}/vendors/${vendorId}/inquiries`,
         partnerBrandingInquiries: (eventId: string) => `/api/events/${eventId}/partner-branding/inquiries`,
+        vendorInquiryMine: (eventId: string, vendorId: string) => `/api/events/${eventId}/vendors/${vendorId}/inquiries/mine`,
+        partnerBrandingInquiryMine: (eventId: string) => `/api/events/${eventId}/partner-branding/inquiries/mine`,
         printPicks: (eventId: string) => `/api/events/${eventId}/print-picks`,
         hostPrintList: (eventId: string, vendorId: string) => `/api/events/${eventId}/print-lists/host?vendorId=${encodeURIComponent(vendorId)}`,
         hostPrintItems: (eventId: string) => `/api/events/${eventId}/print-lists/host/items`,
