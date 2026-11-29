@@ -31,6 +31,7 @@ import { useFeedEditCoverStart } from '@/hooks/useFeedEditCoverStart';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import { useFeedEditTrigger } from '@/hooks/useFeedEditTrigger';
+import { useFeedGraduatesRowPart } from '@/hooks/useFeedGraduatesRowPart';
 import { useFeedItems } from '@/hooks/useFeedItems';
 import { useFeedMode } from '@/hooks/useFeedMode';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
@@ -104,6 +105,8 @@ export function FeedPageContent() {
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
     const coverStart = useFeedEditCoverStart(startEditing, editMode.editing);
     const addGraduate = editMode.canEdit && !editMode.editing && editMode.scope === 'all' ? coverStart.startCoverEditing : undefined;
+    // A Graduation event's date and place row, with its buttons, under the graduates (KAN-306).
+    const graduatesRow = useFeedGraduatesRowPart(coverEvent, moduleFlags.wishlist, editMode.editing);
     const topParts = {
         cover: (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
             <FeedCoverBlock
@@ -123,6 +126,7 @@ export function FeedPageContent() {
         ),
         // Social Feed mode only (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-3 w-full px-4" />,
+        graduatesRow,
         stories: moduleFlags.stories && (
             // On a Save my date theme the row sits on the page's own background: inside the scope that draws
             // the backdrop, so it follows a theme held in edit mode too.

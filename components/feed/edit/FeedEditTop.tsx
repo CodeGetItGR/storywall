@@ -90,6 +90,7 @@ export function FeedEditTop({
     mode = 'single',
     modeSwitch,
     dateRow,
+    graduatesRow,
     cover,
     stories,
     description,
@@ -277,6 +278,7 @@ export function FeedEditTop({
             modeSwitch={modeSwitch}
             editRow={editRow}
             dateRow={dateRow}
+            graduatesRow={graduatesRow}
             parts={previewing ? feedPreviewParts(base) : editParts}
             cover={cover}
             // Without Save my date the cover has no settings to add graduates in.

@@ -1,15 +1,14 @@
 'use client';
 
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
 import { Banner } from '@/components/feed/Banner';
 import { BannerTitle } from '@/components/feed/BannerTitle';
 import { EventSessionActionButtons } from '@/components/feed/EventSessionActionButtons';
 import { FeedCoverArt } from '@/components/feed/FeedCoverArt';
+import { FeedGiftButton } from '@/components/feed/FeedGiftButton';
 import { GraduatesEmptyTop } from '@/components/feed/graduates/GraduatesEmptyTop';
 import { GraduatesTop } from '@/components/feed/graduates/GraduatesTop';
-import { AppLink } from '@/components/ui/AppLink';
 import { useFeedCoverBlock } from '@/hooks/useFeedCoverBlock';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { coverTopKind, type GraduatePhotoContext, type GraduatePhotoTool } from '@/lib/feedGraduates';
@@ -67,14 +66,7 @@ export function FeedCoverBlock({
         <>
             {places && <EventSessionActionButtons event={event} />}
             {/* Gift account */}
-            {cover.giftHref && (
-                <AppLink
-                    href={cover.giftHref}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-background/92 text-ink shadow-[0_8px_22px_rgba(36,31,26,0.18)] transition-transform hover:-translate-y-0.5"
-                >
-                    <Image src="/icons/present.svg" alt={cover.giftName} width={22} height={22} className="h-5 w-5" unoptimized />
-                </AppLink>
-            )}
+            {cover.giftHref && <FeedGiftButton href={cover.giftHref} name={cover.giftName} />}
         </>
     );
 
@@ -85,7 +77,6 @@ export function FeedCoverBlock({
                     graduates={graduates}
                     title={event.title}
                     media={graduatesCtx}
-                    actions={actions}
                     clearPill={clearPill}
                     photoTool={graduatePhotoTool}
                 />

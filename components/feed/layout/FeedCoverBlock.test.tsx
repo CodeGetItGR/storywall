@@ -120,13 +120,12 @@ describe('FeedCoverBlock on a Graduation event (KAN-306)', () => {
     const banner = () => document.querySelector('.graduates-top') === null;
     const addGraduate = () => screen.queryByRole('button', { name: en.InvitationEditor.sectionSettings.addGraduate });
 
-    it('draws the graduates in the banner\'s place, with the title and the buttons', () => {
+    it("draws the graduates in the banner's place with the title, and no buttons on the photos", () => {
         renderCover({ event: graduation, graduates, graduatesCtx });
         expect(document.querySelectorAll('[data-graduate-tile]')).toHaveLength(2);
         expect(screen.getByRole('img', { name: 'Μαρία Παπαδοπούλου' })).toHaveAttribute('src', 'https://media.example/m-1.webp');
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(graduation.title);
-        expect(session('mainSession')).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Gifts' })).toBeTruthy();
+        expect(screen.queryAllByRole('link')).toEqual([]);
         expect(addPhoto()).toBeNull();
     });
 

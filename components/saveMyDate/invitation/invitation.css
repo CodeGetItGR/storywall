@@ -533,6 +533,10 @@
 }
 /* Degree and university share one line. */
 .smd-invitation .grad-joined-detail .text-block { display: inline; }
+/* A white card keeps its dark text on a dark section, whose light text would vanish on it (KAN-306). */
+.smd-invitation .section .section-inner :is(.grad-card-surface, .grad-polaroid) :is(.text-block, h2, p, span, small) { color: var(--grad-ink) !important; }
+.smd-invitation .section .section-inner :is(.grad-card-surface, .grad-polaroid) .grad-joined-detail :is(.text-block, span) { color: color-mix(in srgb, var(--grad-ink) 62%, transparent) !important; }
+.smd-invitation .section .section-inner :is(.grad-card-surface, .grad-polaroid) .grad-fact-number { color: var(--primary) !important; }
 
 /* Graduates cards: fun facts, numbered in the title font and the theme's colour */
 .smd-invitation .grad-facts { display: grid; gap: 9px; margin: 14px 0 0; padding: 0; list-style: none; }

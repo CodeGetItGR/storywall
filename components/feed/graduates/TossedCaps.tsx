@@ -10,19 +10,14 @@ function Cap({ className }: { className: string }) {
     );
 }
 
-type TossedCapsProps = {
-    // The top's buttons take its top-right corner: the right cap moves in, clear of them.
-    besideActions?: boolean;
-};
-
 // Two small caps tossed in the air over the top corners of the graduates' photos. Decoration only.
-export function TossedCaps({ besideActions = false }: TossedCapsProps) {
+export function TossedCaps() {
     return (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[90px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]">
             {/* Top left */}
             <Cap className="top-3.5 left-2.5 origin-top-left -rotate-20" />
             {/* Top right */}
-            <Cap className={cn('top-[18px] origin-top-left rotate-22', besideActions ? 'right-16' : 'right-5')} />
+            <Cap className="top-[18px] right-5 origin-top-left rotate-22" />
         </div>
     );
 }

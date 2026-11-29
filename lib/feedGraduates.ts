@@ -78,12 +78,11 @@ export function graduatesInRows<T>(graduates: readonly T[]): T[][] {
 
 // How a row of the graduates top looks, by how many tiles it holds and how many rows there are. Heights at phone
 // width, ×1.25 from sm: one graduate keeps the banner's shape but at least 300px; a lone row of two or three is
-// 300px; with several rows, rows of two are 200px and rows of three 175px. Names are 21px, 17px in rows of three.
+// 300px; with several rows, rows of two are 200px and rows of three 175px. Names are 18px, 15px in rows of three.
 export type GraduateRowLook = {
     height: string;
-    // Where the name and degree sit in the tile.
+    // Where the name sits in the tile.
     text: string;
-    degree: string;
     nameSize: number;
 };
 
@@ -99,15 +98,14 @@ export function graduateRowLook(rowLength: number, rowCount: number): GraduateRo
               : 'h-[200px] sm:h-[250px]';
     return {
         height,
-        text: [trio ? 'pl-2 pr-1.5' : 'px-3', rowCount === 1 ? 'pb-6' : 'pb-3'].join(' '),
-        degree: trio ? 'text-[8.5px]' : 'text-[9.5px]',
-        nameSize: trio ? 17 : 21,
+        text: [trio ? 'pl-2 pr-1.5' : 'px-3', rowCount === 1 ? 'pb-4' : 'pb-2.5'].join(' '),
+        nameSize: trio ? 15 : 18,
     };
 }
 
 // The letters of a name's longest word that fit a tile's width at full size, at phone width. A longer word
 // shrinks the name so it wraps only between words, never inside one.
-const FITTING_LETTERS: Record<number, number> = { 1: 28, 2: 14, 3: 11 };
+const FITTING_LETTERS: Record<number, number> = { 1: 32, 2: 16, 3: 12 };
 const SMALLEST_NAME_SIZE = 11;
 
 export function graduateNameSize(name: string, rowLength: number): number {
@@ -176,3 +174,13 @@ export function graduatePhotoSlot(coverId: string, graduateId: string): PhotoFie
 
 // Edit mode wraps a graduate's photo on the top (or its empty place) in the photo tools.
 export type GraduatePhotoTool = (graduate: Graduate, photo: ReactNode) => ReactNode;
+
+// The round buttons under a Graduation event's top (KAN-306): the Graduates sheet's with two or more graduates (one
+// has the degree and university under the photo already), and the gift list's. A lone button sits in the middle of
+// the date and place row; two sit on a centred line under it.
+export type GraduatesRowButton = 'graduates' | 'gift';
+
+export function graduatesRowButtons(graduateCount: number, gift: boolean): { middle: GraduatesRowButton[]; below: GraduatesRowButton[] } {
+    const buttons: GraduatesRowButton[] = [...(graduateCount > 1 ? (['graduates'] as const) : []), ...(gift ? (['gift'] as const) : [])];
+    return buttons.length > 1 ? { middle: [], below: buttons } : { middle: buttons, below: [] };
+}

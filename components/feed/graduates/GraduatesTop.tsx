@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { BannerTitle } from '@/components/feed/BannerTitle';
 import { GraduateTile } from '@/components/feed/graduates/GraduateTile';
+import { LoneGraduateInfo } from '@/components/feed/graduates/LoneGraduateInfo';
 import { TossedCaps } from '@/components/feed/graduates/TossedCaps';
 import { type GraduatePhotoContext, graduateRowLook, graduatesInRows } from '@/lib/feedGraduates';
 import type { Graduate } from '@/lib/invitation/sections';
@@ -13,8 +14,6 @@ type GraduatesTopProps = {
     title: string;
     // The layout's media and theme, to turn each photo into a URL.
     media: GraduatePhotoContext;
-    // The session and gift buttons, where the banner has them.
-    actions?: ReactNode;
     // The Invitation | Social Feed pill sits under the top: the title leaves it room.
     clearPill?: boolean;
     // Edit mode wraps each photo (or its empty place) in the photo tools.
@@ -30,10 +29,12 @@ const PHOTO_TOOLS = [
 ].join(' ');
 
 // A Graduation event's top (KAN-306): the graduates' photos in the banner's place, in rows of up to three, with two
-// caps tossed over the corners and the event's title underneath.
-export function GraduatesTop({ graduates, title, media, actions, clearPill = false, photoTool }: GraduatesTopProps) {
+// caps tossed over the corners and the event's title underneath. Each tile carries only the name; a graduate alone on
+// the top has the photo to themselves, with the name, degree and university under it. The ceremony, venue and gift
+// buttons live in the date and place row under the top, so nothing on a photo reads as one graduate's.
+export function GraduatesTop({ graduates, title, media, clearPill = false, photoTool }: GraduatesTopProps) {
     const rows = graduatesInRows(graduates);
-    const showUniversity = graduates.length === 1;
+    const alone = graduates.length === 1;
 
     return (
         <div className={cn('graduates-top relative w-full px-2', photoTool && PHOTO_TOOLS)}>
@@ -50,7 +51,7 @@ export function GraduatesTop({ graduates, title, media, actions, clearPill = fal
                                         graduate={graduate}
                                         look={look}
                                         rowLength={row.length}
-                                        showUniversity={showUniversity}
+                                        showName={!alone}
                                         media={media}
                                         photoTool={photoTool}
                                     />
@@ -61,16 +62,14 @@ export function GraduatesTop({ graduates, title, media, actions, clearPill = fal
                 </div>
 
                 {/* Caps */}
-                <TossedCaps besideActions={Boolean(actions)} />
-
-                {/* Actions */}
-                <div className="absolute inset-y-0 right-0 z-20 flex flex-col justify-between p-3">
-                    <div className="flex h-full flex-col items-end justify-between gap-2">{actions}</div>
-                </div>
+                <TossedCaps />
             </div>
 
+            {/* Name, degree and university */}
+            {alone && <LoneGraduateInfo graduate={graduates[0]} />}
+
             {/* Title */}
-            <BannerTitle title={title} clearPill={clearPill} />
+            <BannerTitle title={title} clearPill={clearPill} subdued={alone} />
         </div>
     );
 }

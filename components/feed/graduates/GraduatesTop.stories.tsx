@@ -3,9 +3,7 @@ import { useLocale } from 'next-intl';
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
 
-import { storyEvent } from '@/.storybook/fixtures';
 import { LONG_NAME, STORY_THEME, storyGraduates, storyInvitationMedia } from '@/.storybook/invitation';
-import { EventSessionActionButtons } from '@/components/feed/EventSessionActionButtons';
 import { GraduatesEmptyTop } from '@/components/feed/graduates/GraduatesEmptyTop';
 import { GraduatesTop } from '@/components/feed/graduates/GraduatesTop';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
@@ -45,7 +43,6 @@ const meta = {
         title: 'Δοκιμή αποφοίτησης',
         media: ctx,
         clearPill: true,
-        actions: <EventSessionActionButtons event={storyEvent({ eventType: 'GRADUATION' })} />,
     },
     parameters: { layout: 'fullscreen' },
     decorators: [
@@ -60,7 +57,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// One graduate fills the top, with the university.
+// One graduate fills the top; the name, degree and university sit under the photo.
 export const One: Story = {};
 
 export const Two: Story = { args: { graduates: SEVEN.slice(0, 2) } };
@@ -75,7 +72,7 @@ export const Seven: Story = { args: { graduates: SEVEN } };
 // The initials on the theme colour.
 export const NoPhotos: Story = { args: { graduates: storyGraduates(3, false) } };
 
-// Long names and degrees wrap between words and stay inside their tiles.
+// Long names wrap between words, two lines at most, and stay inside their tiles.
 export const LongNames: Story = { args: { graduates: LONG_NAMES } };
 
 const onAdd = fn();

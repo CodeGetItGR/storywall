@@ -72,6 +72,34 @@ describe('FeedTopFrame', () => {
         ]);
     });
 
+    it("draws a Graduation event's row in the date row's place, in both modes (KAN-306)", () => {
+        const layout = defaultFeedLayout();
+        const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
+        const draw = (mode: FeedPageMode, graduatesRow: () => ReactNode) => {
+            render(
+                <FeedTopFrame
+                    view={view}
+                    mode={mode}
+                    parts={PLAIN_PARTS}
+                    cover={<span>cover</span>}
+                    stories={<span>stories</span>}
+                    description={<span>description</span>}
+                    rsvp={null}
+                    dateRow={<span>date</span>}
+                    graduatesRow={graduatesRow}
+                />,
+            );
+            const texts = Array.from(document.body.querySelectorAll('span'), (node) => node.textContent);
+            cleanup();
+            return texts;
+        };
+        const graduates = () => <span>graduates row</span>;
+        expect(draw('invitation', graduates)).toEqual(['cover', 'graduates row', 'description']);
+        expect(draw('feed', graduates)).toEqual(['cover', 'graduates row', 'stories']);
+        expect(draw('feed', () => null)).toEqual(['cover', 'date', 'stories']);
+        expect(draw('invitation', () => null)).toEqual(['cover', 'description']);
+    });
+
     it('draws RSVP where the host put it on Save my date, in Invitation mode only', () => {
         const document = defaultFeedLayout();
         const [cover, details, description, rsvp] = document.sections;

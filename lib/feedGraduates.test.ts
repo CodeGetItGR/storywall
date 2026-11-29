@@ -11,6 +11,7 @@ import {
     graduateRowLook,
     graduateRows,
     graduatesInRows,
+    graduatesRowButtons,
     graduateTilePhoto,
     moveSectionGraduatesToCover,
     showsGraduatesTop,
@@ -190,29 +191,27 @@ describe('graduateRowLook', () => {
     });
 
     it('writes names smaller in rows of three', () => {
-        expect(graduateRowLook(1, 1).nameSize).toBe(21);
-        expect(graduateRowLook(2, 2).nameSize).toBe(21);
-        expect(graduateRowLook(3, 2).nameSize).toBe(17);
-        expect(graduateRowLook(2, 2).degree).toContain('text-[9.5px]');
-        expect(graduateRowLook(3, 2).degree).toContain('text-[8.5px]');
+        expect(graduateRowLook(1, 1).nameSize).toBe(18);
+        expect(graduateRowLook(2, 2).nameSize).toBe(18);
+        expect(graduateRowLook(3, 2).nameSize).toBe(15);
     });
 });
 
 describe('graduateNameSize', () => {
     it('keeps a name whose words fit at full size', () => {
-        expect(graduateNameSize('Μαρία Παπαδοπούλου', 2)).toBe(21);
-        expect(graduateNameSize('Νίκος', 3)).toBe(17);
+        expect(graduateNameSize('Μαρία Παπαδοπούλου', 2)).toBe(18);
+        expect(graduateNameSize('Νίκος', 3)).toBe(15);
     });
 
     it('shrinks a name whose longest word would not fit the tile, never below 11px', () => {
-        expect(graduateNameSize('Παπαδημητροπούλου', 3)).toBeLessThan(17);
+        expect(graduateNameSize('Παπαδημητροπούλου', 3)).toBeLessThan(15);
         expect(graduateNameSize('Παπαδημητροπούλου', 3)).toBeGreaterThanOrEqual(11);
-        expect(graduateNameSize('Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου', 2)).toBeLessThan(21);
+        expect(graduateNameSize('Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου', 2)).toBeLessThan(18);
         expect(graduateNameSize('Α'.repeat(60), 3)).toBe(11);
     });
 
     it('breaks words at hyphens too', () => {
-        expect(graduateNameSize('Άννα-Μαρία', 3)).toBe(17);
+        expect(graduateNameSize('Άννα-Μαρία', 3)).toBe(15);
     });
 });
 
@@ -264,5 +263,20 @@ describe('coverTakesEditTaps', () => {
 describe('graduatePhotoSlot', () => {
     it("is the graduate's photo field on the cover", () => {
         expect(graduatePhotoSlot('cover', 'g1')).toEqual({ kind: 'field', sectionId: 'cover', path: 'graduates.g1.photo' });
+    });
+});
+
+describe('graduatesRowButtons', () => {
+    it('puts a lone button in the middle of the date and place row', () => {
+        expect(graduatesRowButtons(3, false)).toEqual({ middle: ['graduates'], below: [] });
+        expect(graduatesRowButtons(1, true)).toEqual({ middle: ['gift'], below: [] });
+    });
+
+    it('puts two buttons on a line under the row', () => {
+        expect(graduatesRowButtons(2, true)).toEqual({ middle: [], below: ['graduates', 'gift'] });
+    });
+
+    it('has no Graduates button for a lone graduate, whose details are under the photo', () => {
+        expect(graduatesRowButtons(1, false)).toEqual({ middle: [], below: [] });
     });
 });

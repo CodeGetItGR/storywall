@@ -79,18 +79,23 @@ describe('GraduatesTop', () => {
         expect(within(first).getByText('Μαρία Παπαδοπούλου')).toBeTruthy();
     });
 
-    it('shows the university only when there is one graduate', () => {
-        renderTop(graduates(1));
-        expect(screen.getByText('ΑΠΘ')).toBeTruthy();
-        cleanup();
-        renderTop(graduates(2));
-        expect(screen.queryByText('ΑΠΘ')).toBeNull();
+    it('puts only the names on the photos when there are two or more graduates', () => {
+        const { container } = renderTop(graduates(2));
+        const [first] = Array.from(container.querySelectorAll('[data-graduate-tile]')) as HTMLElement[];
+        expect(within(first).getByText('Μαρία Παπαδοπούλου')).toBeTruthy();
+        expect(screen.queryByText(/Πτυχίο Νομικής/)).toBeNull();
+        expect(screen.getByRole('heading', { name: 'Δοκιμή αποφοίτησης' })).toBeTruthy();
     });
 
-    it('shows the degree and the title', () => {
-        renderTop(graduates(2));
-        expect(screen.getAllByText('Πτυχίο Νομικής')).toHaveLength(2);
-        expect(screen.getByRole('heading', { name: 'Δοκιμή αποφοίτησης' })).toBeTruthy();
+    it("shows a lone graduate's name, degree and university under the photo, then the title", () => {
+        const { container } = renderTop(graduates(1));
+        const tile = container.querySelector('[data-graduate-tile]') as HTMLElement;
+        expect(within(tile).queryByText('Μαρία Παπαδοπούλου')).toBeNull();
+        const name = screen.getByText('Μαρία Παπαδοπούλου');
+        const details = screen.getByText('Πτυχίο Νομικής · ΑΠΘ');
+        const title = screen.getByRole('heading', { name: 'Δοκιμή αποφοίτησης' });
+        expect(name.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(details.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 });
 

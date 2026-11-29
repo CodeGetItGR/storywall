@@ -28,6 +28,9 @@ export type FeedTopProps = {
     editRow?: ReactNode;
     // Social Feed mode's date + place row, under the pill.
     dateRow?: ReactNode;
+    // A Graduation event's date + place row with its buttons (KAN-306), given the layout's cover block and the top's
+    // context; null when the graduates don't take the top. It takes the date row's place, in both modes.
+    graduatesRow?: (coverSection: InvitationSection, ctx: RenderContext) => ReactNode;
     // A function is given the theme's top illustration in the invitation (null elsewhere), the layout's cover block
     // and the top's context.
     cover: ReactNode | ((topArt: FeedTopArt | null, coverSection: InvitationSection, top: FeedCoverTop) => ReactNode);
@@ -76,6 +79,7 @@ export function FeedTopFrame({
     modeSwitch,
     editRow,
     dateRow,
+    graduatesRow,
     cover,
     coverTools,
     stories,
@@ -89,6 +93,7 @@ export function FeedTopFrame({
 }: FeedTopProps & { parts: FeedTopParts }) {
     const { frame } = view;
     const invitation = mode !== 'feed';
+    const graduatesDateRow = graduatesRow?.(frame.cover, view.ctx) ?? null;
     const coverContent =
         typeof cover === 'function' ? cover(mode === 'invitation' ? feedTopArt(view.ctx) : null, frame.cover, { ...coverTools, ctx: view.ctx }) : cover;
     // RSVP is in the middle on Save my date (lib/feedLayout feedFrame); it draws only while today's rules ask.
@@ -126,7 +131,7 @@ export function FeedTopFrame({
             {editRow && parts.native(editRow)}
 
             {/* Date and place */}
-            {mode === 'feed' && dateRow && parts.native(dateRow)}
+            {graduatesDateRow ? parts.native(graduatesDateRow) : mode === 'feed' && dateRow && parts.native(dateRow)}
 
             {/* Stories */}
             {mode !== 'invitation' && stories && parts.native(stories)}

@@ -9,17 +9,17 @@ type GraduateTileProps = {
     look: GraduateRowLook;
     // How many tiles share the row: the name shrinks to fit a narrow tile.
     rowLength: number;
-    // Only a graduate alone on the top shows the university.
-    showUniversity: boolean;
+    // A graduate alone on the top has the name under the photo instead.
+    showName: boolean;
     media: GraduatePhotoContext;
     // Edit mode wraps the photo (or its empty place) in the photo tools.
     photoTool?: (graduate: Graduate, photo: ReactNode) => ReactNode;
 };
 
 // One graduate on the top: the photo filling the tile (or the initials on a deeper shade of the theme colour, which
-// white keeps clear on a pale theme), with the name and the degree over a dark gradient at the bottom. In edit mode
-// the photo tools' camera takes the initials' place.
-export function GraduateTile({ graduate, look, rowLength, showUniversity, media, photoTool }: GraduateTileProps) {
+// white keeps clear on a pale theme), with the name over a dark gradient at the bottom, in two lines at most. The degree
+// and university are a tap away, in the Graduates sheet. In edit mode the photo tools' camera takes the initials' place.
+export function GraduateTile({ graduate, look, rowLength, showName, media, photoTool }: GraduateTileProps) {
     const photo = graduateTilePhoto(graduate, media);
     const area = (
         <div className="h-full w-full">
@@ -43,31 +43,24 @@ export function GraduateTile({ graduate, look, rowLength, showUniversity, media,
             {/* Photo */}
             {photoTool ? photoTool(graduate, area) : area}
 
-            {/* Shade */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(20,16,12,0.78),rgba(20,16,12,0.08)_55%,transparent)]"
-            />
-
-            {/* Name and degree */}
-            <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 text-white', look.text)}>
-                <p
-                    className="event-heading m-0 alegreya-light leading-[1.1] tracking-normal text-balance [overflow-wrap:normal] [word-break:normal] text-white"
-                    style={{ fontSize: graduateNameSize(graduate.name, rowLength) }}
-                >
-                    {graduate.name}
-                </p>
-                {graduate.degree.trim() && (
-                    <p className={cn('m-0 mt-1 font-sans leading-tight font-medium tracking-[0.14em] text-white/86 uppercase', look.degree)}>
-                        {graduate.degree}
+            {/* Shade and name */}
+            {showName && (
+                <>
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(20,16,12,0.7),rgba(20,16,12,0.05)_42%,transparent)]"
+                    />
+                    <p
+                        className={cn(
+                            'event-heading pointer-events-none absolute inset-x-0 bottom-0 m-0 line-clamp-2 alegreya-light leading-[1.1] tracking-normal text-balance [overflow-wrap:normal] [word-break:normal] text-white',
+                            look.text,
+                        )}
+                        style={{ fontSize: graduateNameSize(graduate.name, rowLength) }}
+                    >
+                        {graduate.name}
                     </p>
-                )}
-                {showUniversity && graduate.university.trim() && (
-                    <p className="m-0 mt-0.5 font-sans text-[8.5px] leading-tight font-medium tracking-[0.12em] text-white/70 uppercase">
-                        {graduate.university}
-                    </p>
-                )}
-            </div>
+                </>
+            )}
         </div>
     );
 }
