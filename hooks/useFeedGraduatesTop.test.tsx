@@ -35,12 +35,12 @@ function setup() {
 }
 
 describe('useFeedGraduatesTop', () => {
-    it("adds a graduate to the cover and opens the cover's settings", () => {
+    it("adds a graduate to the cover and opens the cover's settings on it", () => {
         const { cover, openSettings, coverGraduates, result } = setup();
         act(() => result.current.onAddGraduate());
         expect(coverGraduates()).toHaveLength(1);
         expect(coverGraduates()[0]).toMatchObject({ name: '', degree: '', university: '' });
-        expect(openSettings).toHaveBeenCalledWith(cover.id);
+        expect(openSettings).toHaveBeenCalledWith(cover.id, coverGraduates()[0].id);
 
         act(() => result.current.onAddGraduate());
         expect(new Set(coverGraduates().map((graduate) => graduate.id)).size).toBe(2);

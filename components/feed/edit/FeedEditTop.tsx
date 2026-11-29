@@ -67,13 +67,14 @@ const MODIFIERS = [restrictToVerticalAxis];
 export type FeedGuestParts = Pick<FeedTopProps, 'cover' | 'rsvp'>;
 
 // scope: what may change (useFeedEditMode). guest: for the preview. cancelRef: the Cancel pill, which takes focus as
-// edit mode opens.
+// edit mode opens. startOnCover: edit mode opens on the cover's settings (a Graduation event's empty top started it).
 type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'editRow'> & {
     event: EventDetailResponseDto;
     scope: FeedEditScope;
     guest: FeedGuestParts;
     onDone: () => void;
     cancelRef?: Ref<HTMLButtonElement>;
+    startOnCover?: boolean;
 };
 
 // The top of the feed in edit mode: the same frame as the feed, Theme / Cancel / Save under the cover, every block
@@ -85,6 +86,7 @@ export function FeedEditTop({
     guest,
     onDone,
     cancelRef,
+    startOnCover = false,
     mode = 'single',
     modeSwitch,
     dateRow,
@@ -132,7 +134,10 @@ export function FeedEditTop({
     const feedSection = useFeedEditSectionPart(event, uploads.media);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation);
     const preview = useSettingsPreview(event, true, true);
-    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads);
+    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads, {
+        eventType: event.eventType,
+        startOn: startOnCover ? view.frame.cover.id : null,
+    });
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
     const drag = useSectionDrag(sortableIds.length, actions.reorder);

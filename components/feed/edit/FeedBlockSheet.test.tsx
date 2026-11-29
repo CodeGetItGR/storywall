@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FeedBlockSheet } from '@/components/feed/edit/FeedBlockSheet';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
-import { feedSettingsGroups } from '@/lib/feedEditing';
+import { feedBlockGroups, feedSettingsGroups } from '@/lib/feedEditing';
 import { draftImageUploader } from '@/lib/invitation/editorUploads';
 import { createPhotoUploadStore } from '@/lib/invitation/photoUploadStore';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -136,7 +136,13 @@ describe('FeedBlockSheet order', () => {
     const [textColor, background] = [en.InvitationEditor.textColor, en.FeedEditor.background];
 
     function renderSection(section: InvitationSection) {
-        const scope: SettingsScope = {
+        const scope = sheetScope(section);
+        const groups = feedSettingsGroups(settingsGroups(section, 'host', SAMPLE_THEME));
+        renderSheet(false, vi.fn(), { scope, groups, content });
+    }
+
+    function sheetScope(section: InvitationSection): SettingsScope {
+        return {
             section,
             edit: vi.fn(),
             mode: 'host',
@@ -150,8 +156,6 @@ describe('FeedBlockSheet order', () => {
             eventSamples: null,
             eventFieldLinks: null,
         };
-        const groups = feedSettingsGroups(settingsGroups(section, 'host', SAMPLE_THEME));
-        renderSheet(false, vi.fn(), { scope, groups, content });
     }
 
     // Each text's place in the sheet, which must only grow.
@@ -190,6 +194,26 @@ describe('FeedBlockSheet order', () => {
         renderSection(SAMPLE_SECTIONS.contact);
         const field = screen.getByRole('textbox', { name: settings.contactLinks.facebook });
         expect(field.previousElementSibling?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it("shows a Graduation event's graduates above the cover's photo and title, and a Wedding's cover without them", () => {
+        const cover = SAMPLE_SECTIONS.feedCover;
+        const sheet = (eventType: 'GRADUATION' | 'WEDDING') => {
+            const scope = sheetScope(cover);
+            const groups = feedBlockGroups(cover, settingsGroups(cover, 'host', SAMPLE_THEME), eventType);
+            const partLabels = { cover: 'Cover photo', title: 'Title' } as never;
+            renderSheet(null, vi.fn(), { scope, groups, parts: ['cover', 'title'], partLabels });
+        };
+        const graduates = en.InvitationEditor.sectionNames.graduates;
+
+        sheet('GRADUATION');
+        expect(screen.getByRole('heading', { name: graduates })).toBeTruthy();
+        expectInOrder([graduates, 'Μαρία', settings.addGraduate, 'Cover photo', 'Title']);
+        cleanup();
+
+        sheet('WEDDING');
+        expect(screen.queryByRole('heading', { name: graduates })).toBeNull();
+        expect(screen.getByText('Cover photo')).toBeTruthy();
     });
 
     it("puts the event's rows and the prompt before Members only", () => {

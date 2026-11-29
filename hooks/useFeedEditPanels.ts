@@ -6,7 +6,8 @@ import type { FeedAddKind, FeedAddPlace } from '@/lib/feedEditing';
 
 // Edit mode shows one settings surface at a time: the theme sheet, one block's settings, or the Add section sheet.
 export function useFeedEditPanels(
-    openSettingsFor: (id: string) => void,
+    // itemId: one item of the block's list to open with it.
+    openSettingsFor: (id: string, itemId?: string | null) => void,
     closeSettings: () => void,
     openAddSection: (kind: FeedAddKind, at?: FeedAddPlace) => void,
 ) {
@@ -17,9 +18,9 @@ export function useFeedEditPanels(
     }, [closeSettings]);
     const closeTheme = useCallback(() => setThemeOpen(false), []);
     const openSettings = useCallback(
-        (id: string) => {
+        (id: string, itemId?: string | null) => {
             setThemeOpen(false);
-            openSettingsFor(id);
+            openSettingsFor(id, itemId);
         },
         [openSettingsFor],
     );

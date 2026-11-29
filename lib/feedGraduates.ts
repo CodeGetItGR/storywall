@@ -136,9 +136,11 @@ export function graduateInitials(name: string): string {
     return letters.toLocaleUpperCase('el');
 }
 
-// The cover's graduates that draw something (a name or a photo), in order.
-export function coverGraduates(cover: InvitationSection | undefined): readonly Graduate[] {
+// The cover's graduates that draw something (a name or a photo), in order. Edit mode keeps the blank ones too
+// (withBlanks): a graduate just added waits there for its photo, and its name from the settings.
+export function coverGraduates(cover: InvitationSection | undefined, { withBlanks = false }: { withBlanks?: boolean } = {}): readonly Graduate[] {
     if (cover?.type !== 'feedCover' || !cover.data.graduates) return NO_GRADUATES;
+    if (withBlanks) return cover.data.graduates;
     return cover.data.graduates.filter((graduate) => graduate.name.trim() !== '' || graduate.photo !== undefined);
 }
 

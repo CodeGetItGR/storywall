@@ -294,3 +294,18 @@ export const InvitationModeGraduatesEmpty: Story = {
     args: { event: graduation, mode: 'invitation', graduates: [] },
     parameters: { app: { event: graduation, member: storyHostMember } },
 };
+
+// The empty top's add: a blank graduate on the top, open in the cover's settings with its name and a fun fact typed.
+export const InvitationModeGraduatesAdded: Story = {
+    ...InvitationModeGraduatesEmpty,
+    tags: ['visual-mobile-only'],
+    play: async ({ canvasElement, globals }) => {
+        const copy = copyFor(globals).InvitationEditor.sectionSettings;
+        await userEvent.click(await within(canvasElement).findByRole('button', { name: copy.addGraduate }));
+        const sheet = within(await waitForOpen('dialog'));
+        await userEvent.type(sheet.getByLabelText(copy.name), 'Ελένη Παπαδοπούλου');
+        await userEvent.click(sheet.getByRole('button', { name: copy.addFunFact }));
+        await userEvent.type(sheet.getByLabelText('1.'), 'Παίζει κιθάρα');
+        await userEvent.tab();
+    },
+};

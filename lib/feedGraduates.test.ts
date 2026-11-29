@@ -128,6 +128,12 @@ describe('coverGraduates', () => {
         expect(coverGraduates(coverWith([nikos, blank, noName, maria]))).toEqual([nikos, noName, maria]);
     });
 
+    it('keeps the blank ones too in edit mode, where a graduate just added waits for its name and photo', () => {
+        const blank = graduate('g4', ' ');
+        expect(coverGraduates(coverWith([nikos, blank, maria]), { withBlanks: true })).toEqual([nikos, blank, maria]);
+        expect(coverGraduates(undefined, { withBlanks: true })).toEqual([]);
+    });
+
     it('gives none without a cover, a list, or on another section', () => {
         expect(coverGraduates(undefined)).toEqual([]);
         expect(coverGraduates(find(defaultFeedLayout(), 'feedCover'))).toEqual([]);

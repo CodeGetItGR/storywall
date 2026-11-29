@@ -27,6 +27,7 @@ import { StoriesRow } from '@/components/feed/StoriesRow';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
+import { useFeedEditCoverStart } from '@/hooks/useFeedEditCoverStart';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import { useFeedEditTrigger } from '@/hooks/useFeedEditTrigger';
@@ -94,8 +95,9 @@ export function FeedPageContent() {
         ));
     // While the invitation shows its own Places, the cover leaves out its place buttons (KAN-293).
     const coverPlaces = !(invitation && showsPlaces(top.frame.middle));
-    // A Graduation event's empty top starts edit mode, where the cover's settings hold the graduates (KAN-306).
-    const addGraduate = editMode.canEdit && !editMode.editing && editMode.scope === 'all' ? startEditing : undefined;
+    // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
+    const coverStart = useFeedEditCoverStart(startEditing, editMode.editing);
+    const addGraduate = editMode.canEdit && !editMode.editing && editMode.scope === 'all' ? coverStart.startCoverEditing : undefined;
     const topParts = {
         cover: (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
             <FeedCoverBlock
@@ -106,7 +108,8 @@ export function FeedPageContent() {
                 clearPill={Boolean(modeSwitch)}
                 editing={editMode.editing}
                 places={coverPlaces}
-                graduates={coverGraduates(coverSection)}
+                // With edit mode's photo tools, a graduate just added shows before it has a name or a photo.
+                graduates={coverGraduates(coverSection, { withBlanks: Boolean(coverTop.graduatePhotoTool) })}
                 graduatesCtx={coverTop.ctx}
                 onAddGraduate={coverTop.onAddGraduate ?? addGraduate}
                 graduatePhotoTool={coverTop.graduatePhotoTool}
@@ -197,6 +200,7 @@ export function FeedPageContent() {
                     guest={guestParts}
                     onDone={finishEditing}
                     cancelRef={cancelPill}
+                    startOnCover={coverStart.startOnCover}
                     fallback={feedTop}
                     mode={pageMode}
                     modeSwitch={modeSwitch}
