@@ -1,6 +1,6 @@
 import type { EventTypeConvention } from '@/lib/api/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import type { RenderContext } from '@/lib/invitation/render';
+import { type RenderContext, resolveImage } from '@/lib/invitation/render';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 
 // A Graduation event's graduates live on the feed's cover block, where they replace the
@@ -61,6 +61,67 @@ export function graduateRows(count: number): number[] {
         rows[rowCount % 2 === 1 ? (rowCount - 1) / 2 : 0] = 2;
     }
     return rows;
+}
+
+// The graduates top's rows: the list split as graduateRows says, in order.
+export function graduatesInRows<T>(graduates: readonly T[]): T[][] {
+    let start = 0;
+    return graduateRows(graduates.length).map((length) => {
+        const row = graduates.slice(start, start + length);
+        start += length;
+        return row;
+    });
+}
+
+// How a row of the graduates top looks, by how many tiles it holds and how many rows there are. Heights at phone
+// width, ×1.25 from sm: one graduate keeps the banner's shape but at least 300px; a lone row of two or three is
+// 300px; with several rows, rows of two are 200px and rows of three 175px. Names are 21px, 17px in rows of three.
+export type GraduateRowLook = {
+    height: string;
+    // Where the name and degree sit in the tile.
+    text: string;
+    degree: string;
+    nameSize: number;
+};
+
+export function graduateRowLook(rowLength: number, rowCount: number): GraduateRowLook {
+    const trio = rowLength >= 3;
+    const height =
+        rowCount === 1
+            ? rowLength === 1
+                ? 'aspect-16/11 min-h-[300px] sm:min-h-[375px]'
+                : 'h-[300px] sm:h-[375px]'
+            : trio
+              ? 'h-[175px] sm:h-[219px]'
+              : 'h-[200px] sm:h-[250px]';
+    return {
+        height,
+        text: [trio ? 'pl-2 pr-1.5' : 'px-3', rowCount === 1 ? 'pb-6' : 'pb-3'].join(' '),
+        degree: trio ? 'text-[8.5px]' : 'text-[9.5px]',
+        nameSize: trio ? 17 : 21,
+    };
+}
+
+// The letters of a name's longest word that fit a tile's width at full size, at phone width. A longer word
+// shrinks the name so it wraps only between words, never inside one.
+const FITTING_LETTERS: Record<number, number> = { 1: 28, 2: 14, 3: 11 };
+const SMALLEST_NAME_SIZE = 11;
+
+export function graduateNameSize(name: string, rowLength: number): number {
+    const size = graduateRowLook(rowLength, 2).nameSize;
+    const longest = Math.max(0, ...name.split(/[\s-]+/).map((word) => Array.from(word).length));
+    const fitting = FITTING_LETTERS[Math.min(3, Math.max(1, rowLength))];
+    if (longest <= fitting) return size;
+    return Math.max(SMALLEST_NAME_SIZE, Math.floor((size * fitting) / longest));
+}
+
+// What the graduates top needs to draw a photo: the layout's media and theme (a photo can be a theme asset) and the
+// fixed labels, for the alt of a photo with no name yet.
+export type GraduatePhotoContext = Pick<RenderContext, 'theme' | 'media' | 'labels'>;
+
+// A graduate's photo on the top: its URL (none without a photo) and its alt, the graduate's name.
+export function graduateTilePhoto(graduate: Graduate, ctx: GraduatePhotoContext): { src: string | undefined; alt: string } {
+    return { src: resolveImage(graduate.photo, ctx), alt: graduate.name.trim() || ctx.labels.photoAlt };
 }
 
 // The first letters of a graduate's first and last names, for a tile without a photo.

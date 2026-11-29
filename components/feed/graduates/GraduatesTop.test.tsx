@@ -1,0 +1,101 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { GraduatesEmptyTop } from '@/components/feed/graduates/GraduatesEmptyTop';
+import { GraduatesTop } from '@/components/feed/graduates/GraduatesTop';
+import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import { buildRenderContext } from '@/lib/invitation/render';
+import type { Graduate } from '@/lib/invitation/sections';
+import messages from '@/messages/en.json';
+
+afterEach(cleanup);
+
+const media = buildRenderContext(defaultFeedLayout(), wallThemeDesign(null), (mediaId) => `https://media.example/${mediaId}.webp`);
+
+const NAMES = ['Μαρία Παπαδοπούλου', 'Νίκος', 'Ελένη', 'Γιώργος', 'Άννα', 'Κώστας', 'Σοφία'];
+
+function graduates(count: number, withPhotos = true): Graduate[] {
+    return NAMES.slice(0, count).map((name, index) => ({
+        id: `g${index}`,
+        name,
+        degree: 'Πτυχίο Νομικής',
+        university: 'ΑΠΘ',
+        ...(withPhotos ? { photo: { source: 'media' as const, mediaId: `m-${index}` } } : {}),
+    }));
+}
+
+function renderTop(list: Graduate[], extra: { photoTool?: (graduate: Graduate, photo: ReactNode) => ReactNode } = {}) {
+    return render(
+        <NextIntlClientProvider locale="en" messages={messages}>
+            <GraduatesTop graduates={list} title="Δοκιμή αποφοίτησης" media={media} {...extra} />
+        </NextIntlClientProvider>,
+    );
+}
+
+const rowsOf = (container: HTMLElement) => Array.from(container.querySelectorAll('[data-graduates-row]'));
+
+describe('GraduatesTop', () => {
+    it.each([
+        [1, [1]],
+        [2, [2]],
+        [3, [3]],
+        [5, [2, 3]],
+        [7, [2, 3, 2]],
+    ])('puts %i graduates in rows of %j', (count, rows) => {
+        const { container } = renderTop(graduates(count));
+        expect(rowsOf(container).map((row) => row.querySelectorAll('[data-graduate-tile]').length)).toEqual(rows);
+        expect(screen.getAllByRole('img')).toHaveLength(count);
+    });
+
+    it("gives each photo the graduate's name as alt", () => {
+        renderTop(graduates(2));
+        expect(screen.getByRole('img', { name: 'Μαρία Παπαδοπούλου' }).getAttribute('src')).toBe('https://media.example/m-0.webp');
+        expect(screen.getByRole('img', { name: 'Νίκος' })).toBeTruthy();
+    });
+
+    it('shows initials and no image for a graduate without a photo', () => {
+        const { container } = renderTop(graduates(2, false));
+        expect(screen.queryAllByRole('img')).toHaveLength(0);
+        const [first] = Array.from(container.querySelectorAll('[data-graduate-tile]')) as HTMLElement[];
+        expect(within(first).getByText('ΜΠ')).toBeTruthy();
+        expect(within(first).getByText('Μαρία Παπαδοπούλου')).toBeTruthy();
+    });
+
+    it('wraps each photo in the photo tool', () => {
+        const photoTool = vi.fn((graduate: Graduate, photo: ReactNode) => <div data-testid={`tool-${graduate.id}`}>{photo}</div>);
+        renderTop(graduates(3), { photoTool });
+        expect(photoTool).toHaveBeenCalledTimes(3);
+        for (const [index, name] of NAMES.slice(0, 3).entries()) {
+            expect(within(screen.getByTestId(`tool-g${index}`)).getByRole('img', { name })).toBeTruthy();
+        }
+    });
+
+    it('shows the university only when there is one graduate', () => {
+        renderTop(graduates(1));
+        expect(screen.getByText('ΑΠΘ')).toBeTruthy();
+        cleanup();
+        renderTop(graduates(2));
+        expect(screen.queryByText('ΑΠΘ')).toBeNull();
+    });
+
+    it('shows the degree and the title', () => {
+        renderTop(graduates(2));
+        expect(screen.getAllByText('Πτυχίο Νομικής')).toHaveLength(2);
+        expect(screen.getByRole('heading', { name: 'Δοκιμή αποφοίτησης' })).toBeTruthy();
+    });
+});
+
+describe('GraduatesEmptyTop', () => {
+    it('adds a graduate', () => {
+        const onAdd = vi.fn();
+        render(
+            <NextIntlClientProvider locale="en" messages={messages}>
+                <GraduatesEmptyTop onAdd={onAdd} />
+            </NextIntlClientProvider>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Add graduate' }));
+        expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+});

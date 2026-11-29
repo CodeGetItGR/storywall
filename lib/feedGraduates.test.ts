@@ -4,7 +4,11 @@ import type { FeedLayoutDto } from '@/lib/api/types';
 import {
     coverGraduates,
     graduateInitials,
+    graduateNameSize,
+    graduateRowLook,
     graduateRows,
+    graduatesInRows,
+    graduateTilePhoto,
     moveSectionGraduatesToCover,
     showsGraduatesTop,
     withGraduates,
@@ -145,5 +149,76 @@ describe('withGraduates', () => {
         expect(shown.graduates).toEqual([maria, nikos]);
         expect(shown.theme).toBe(ctx.theme);
         expect(withGraduates(ctx, undefined).graduates).toEqual([]);
+    });
+});
+
+describe('graduatesInRows', () => {
+    it('splits the graduates into the rows graduateRows gives, in order', () => {
+        const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+        expect(graduatesInRows(names)).toEqual([
+            ['a', 'b'],
+            ['c', 'd', 'e'],
+            ['f', 'g'],
+        ]);
+        expect(graduatesInRows(['a'])).toEqual([['a']]);
+        expect(graduatesInRows([])).toEqual([]);
+    });
+});
+
+describe('graduateRowLook', () => {
+    it('gives one graduate the banner shape, at least 300px tall', () => {
+        expect(graduateRowLook(1, 1).height).toBe('aspect-16/11 min-h-[300px] sm:min-h-[375px]');
+    });
+
+    it('gives a lone row of two or three 300px', () => {
+        expect(graduateRowLook(2, 1).height).toBe('h-[300px] sm:h-[375px]');
+        expect(graduateRowLook(3, 1).height).toBe('h-[300px] sm:h-[375px]');
+    });
+
+    it('gives rows of two 200px and rows of three 175px when there are several', () => {
+        expect(graduateRowLook(2, 3).height).toBe('h-[200px] sm:h-[250px]');
+        expect(graduateRowLook(3, 2).height).toBe('h-[175px] sm:h-[219px]');
+    });
+
+    it('writes names smaller in rows of three', () => {
+        expect(graduateRowLook(1, 1).nameSize).toBe(21);
+        expect(graduateRowLook(2, 2).nameSize).toBe(21);
+        expect(graduateRowLook(3, 2).nameSize).toBe(17);
+        expect(graduateRowLook(2, 2).degree).toContain('text-[9.5px]');
+        expect(graduateRowLook(3, 2).degree).toContain('text-[8.5px]');
+    });
+});
+
+describe('graduateNameSize', () => {
+    it('keeps a name whose words fit at full size', () => {
+        expect(graduateNameSize('Μαρία Παπαδοπούλου', 2)).toBe(21);
+        expect(graduateNameSize('Νίκος', 3)).toBe(17);
+    });
+
+    it('shrinks a name whose longest word would not fit the tile, never below 11px', () => {
+        expect(graduateNameSize('Παπαδημητροπούλου', 3)).toBeLessThan(17);
+        expect(graduateNameSize('Παπαδημητροπούλου', 3)).toBeGreaterThanOrEqual(11);
+        expect(graduateNameSize('Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου', 2)).toBeLessThan(21);
+        expect(graduateNameSize('Α'.repeat(60), 3)).toBe(11);
+    });
+
+    it('breaks words at hyphens too', () => {
+        expect(graduateNameSize('Άννα-Μαρία', 3)).toBe(17);
+    });
+});
+
+describe('graduateTilePhoto', () => {
+    const ctx = buildRenderContext(defaultFeedLayout(), wallThemeDesign(null), (mediaId) => `https://media.example/${mediaId}`);
+
+    it("gives the photo's URL and the graduate's name as alt", () => {
+        expect(graduateTilePhoto({ ...maria, photo: { source: 'media', mediaId: 'm-1' } }, ctx)).toEqual({
+            src: 'https://media.example/m-1',
+            alt: 'Μαρία',
+        });
+    });
+
+    it('gives no URL without a photo, and the fixed photo label for a graduate with no name', () => {
+        expect(graduateTilePhoto(maria, ctx).src).toBeUndefined();
+        expect(graduateTilePhoto({ ...maria, name: ' ' }, ctx).alt).toBe(ctx.labels.photoAlt);
     });
 });
