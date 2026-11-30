@@ -21,9 +21,9 @@ const NO_ITEMS: readonly never[] = [];
 
 // One list of a section in its settings: rows, one item open at a time, added at the
 // end, deleted from its own settings and dragged to another place. Each change is one undo step.
-export function useListSettings<L extends EditableList>({ section, edit }: SettingsScope, list: L, labelOf: (item: ListItem<L>) => string) {
+export function useListSettings<L extends EditableList>({ section, edit, openItemId = null }: SettingsScope, list: L, labelOf: (item: ListItem<L>) => string) {
     const items = listItems(section, list) ?? NO_ITEMS;
-    const { item, open, close } = useSettingsItem(items);
+    const { item, open, close } = useSettingsItem(items, openItemId);
 
     const rows = useMemo(() => items.map((entry) => ({ id: entry.id, label: labelOf(entry) })), [items, labelOf]);
 

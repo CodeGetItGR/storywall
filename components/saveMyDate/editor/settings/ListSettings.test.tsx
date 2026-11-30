@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { type ReactNode, useCallback, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { CoverGraduatesSettings } from '@/components/saveMyDate/editor/settings/CoverGraduatesSettings';
 import { FaqItemsSettings } from '@/components/saveMyDate/editor/settings/FaqItemsSettings';
 import { GraduatesSettings } from '@/components/saveMyDate/editor/settings/GraduatesSettings';
 import { PeopleSettings } from '@/components/saveMyDate/editor/settings/PeopleSettings';
@@ -14,7 +15,7 @@ import { LIST_DRAG_MESSAGES, useSortableDrag } from '@/hooks/useSortableDrag';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { draftImageUploader } from '@/lib/invitation/editorUploads';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
-import type { InvitationSection } from '@/lib/invitation/sections';
+import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 import type { DocumentRecipe } from '@/lib/invitation/sectionSettings';
 import en from '@/messages/en.json';
 
@@ -184,24 +185,9 @@ describe('useSortableDrag with the list lines', () => {
 });
 
 describe('GraduatesSettings', () => {
-    const graduates = () =>
-        renderSettings(SAMPLE_SECTIONS.graduates, (scope) => <GraduatesSettings scope={scope as SettingsScope<SectionOf<'graduates'>>} />);
-
-    it('lists the graduates by name and adds one with its name, degree and university', () => {
-        graduates();
-        expect(screen.getByRole('heading', { name: en.InvitationEditor.sectionNames.graduates })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Μαρία' })).toBeInTheDocument();
-
-        fireEvent.click(screen.getByRole('button', { name: copy.addGraduate }));
-        type(copy.name, 'Ελένη');
-        type(copy.degree, 'Πτυχίο Ιατρικής');
-        type(copy.university, 'ΕΚΠΑ');
-        expect(items().graduates).toEqual([
-            expect.objectContaining({ id: 'g1' }),
-            expect.objectContaining({ id: 'g2' }),
-            expect.objectContaining({ name: 'Ελένη', degree: 'Πτυχίο Ιατρικής', university: 'ΕΚΠΑ' }),
-        ]);
-    });
+    // A section saved with its own list before KAN-306: the cover's settings edit the list now.
+    const section = { ...SAMPLE_SECTIONS.graduates, data: { ...SAMPLE_SECTIONS.graduates.data, graduates: SAMPLE_SECTIONS.feedCover.data.graduates } };
+    const graduates = () => renderSettings(section, (scope) => <GraduatesSettings scope={scope as SettingsScope<SectionOf<'graduates'>>} />);
 
     it('shows the five styles, cap selected, and saves the one picked', () => {
         graduates();
@@ -214,10 +200,59 @@ describe('GraduatesSettings', () => {
         expect(screen.getByRole('radio', { name: names.polaroids })).toHaveAttribute('aria-checked', 'true');
     });
 
-    it('deletes a graduate with the shared Delete button', () => {
+    it('has no list of graduates: the top and the cover edit them', () => {
         graduates();
+        expect(screen.queryByRole('heading', { name: en.InvitationEditor.sectionNames.graduates })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Μαρία' })).toBeNull();
+        expect(screen.queryByRole('button', { name: copy.addGraduate })).toBeNull();
+        expect(screen.queryByLabelText(copy.name)).toBeNull();
+    });
+});
+
+describe('CoverGraduatesSettings', () => {
+    const cover = (extra: Partial<SettingsScope> = {}) =>
+        renderSettings(SAMPLE_SECTIONS.feedCover, (scope) => (
+            <CoverGraduatesSettings scope={{ ...scope, ...extra } as SettingsScope<SectionOf<'feedCover'>>} />
+        ));
+    const graduates = () => (latest.sections[0].data as { graduates: Graduate[] }).graduates;
+    const factField = (number: number) => screen.getByLabelText(`${number}.`);
+
+    it('adds a graduate with a name and three fun facts, and no fourth', () => {
+        cover();
+        expect(screen.getByRole('heading', { name: en.InvitationEditor.sectionNames.graduates })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: copy.addGraduate }));
+        type(copy.name, 'Ελένη');
+        expect(screen.getByRole('heading', { name: copy.funFacts })).toBeInTheDocument();
+
+        for (const number of [1, 2, 3]) {
+            fireEvent.click(screen.getByRole('button', { name: copy.addFunFact }));
+            type(`${number}.`, `Fact ${number}`);
+        }
+        expect(screen.queryByRole('button', { name: copy.addFunFact })).toBeNull();
+        expect(graduates()[2]).toMatchObject({ name: 'Ελένη', facts: ['Fact 1', 'Fact 2', 'Fact 3'] });
+    });
+
+    it('changes one fun fact and removes another, the ones after it moving up', () => {
+        cover();
         fireEvent.click(screen.getByRole('button', { name: 'Νίκος' }));
-        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.delete }));
-        expect(items().graduates).toEqual([expect.objectContaining({ id: 'g1' })]);
+        for (const number of [1, 2, 3]) {
+            fireEvent.click(screen.getByRole('button', { name: copy.addFunFact }));
+            type(`${number}.`, `Fact ${number}`);
+        }
+        type('2.', 'Changed');
+        expect(graduates()[1].facts).toEqual(['Fact 1', 'Changed', 'Fact 3']);
+
+        fireEvent.click(screen.getAllByRole('button', { name: copy.remove })[0]);
+        expect(graduates()[1].facts).toEqual(['Changed', 'Fact 3']);
+        expect(factField(1)).toHaveValue('Changed');
+        expect(factField(2)).toHaveValue('Fact 3');
+        expect(screen.queryByLabelText('3.')).toBeNull();
+        expect(screen.getByRole('button', { name: copy.addFunFact })).toBeInTheDocument();
+    });
+
+    it('opens the graduate the top just added', () => {
+        cover({ openItemId: 'g2' });
+        expect(screen.getByRole('group', { name: 'Νίκος' })).toBeInTheDocument();
+        expect(screen.getByLabelText(copy.name)).toHaveValue('Νίκος');
     });
 });

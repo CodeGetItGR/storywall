@@ -1,9 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { http, HttpResponse } from 'msw';
+import { fn } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { storyEvent, storyHostMember, storyPhotos } from '@/.storybook/fixtures';
+import { STORY_THEME, storyGraduates, storyInvitationMedia } from '@/.storybook/invitation';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { defaultFeedLayout } from '@/lib/feedLayout';
+import { buildRenderContext } from '@/lib/invitation/render';
 
 const event = storyEvent();
 const withPhoto = storyEvent({ coverMedia: storyPhotos[0] });
@@ -65,3 +69,12 @@ export const WithoutPlacesNarrow: Story = {
     args: { places: false },
     decorators: NoCoverHostNarrow.decorators,
 };
+
+// A Graduation event (KAN-306): the graduates take the banner's place, with the title and the buttons.
+const graduation = storyEvent({ eventType: 'GRADUATION' });
+const graduatesCtx = buildRenderContext(defaultFeedLayout(), STORY_THEME, storyInvitationMedia);
+export const Graduates: Story = { args: { event: graduation, graduates: storyGraduates(3), graduatesCtx, clearPill: true } };
+
+// No graduates yet: the host adds the first one; a guest sees the banner.
+export const GraduatesHostEmpty: Story = { args: { event: graduation, graduates: [], graduatesCtx, onAddGraduate: fn(), clearPill: true } };
+export const GraduatesGuestEmpty: Story = { args: { event: graduation, isHost: false, graduates: [], graduatesCtx, clearPill: true } };

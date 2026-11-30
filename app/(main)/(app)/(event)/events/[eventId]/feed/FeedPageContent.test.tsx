@@ -166,11 +166,26 @@ type FeedOptions = {
     feedPosts?: unknown[];
     hasNextPage?: boolean;
     takesGuests?: boolean;
+    eventType?: string;
 };
 
 function renderFeed(
     illustrationUrl: string | null,
-    { description = null, endAt = null, layout, flag = false, isHost = false, modules = [], stories = false, startAt = null, posts = false, feedPosts = [], hasNextPage = false, takesGuests = true }: FeedOptions = {},
+    {
+        description = null,
+        endAt = null,
+        layout,
+        flag = false,
+        isHost = false,
+        modules = [],
+        stories = false,
+        startAt = null,
+        posts = false,
+        feedPosts = [],
+        hasNextPage = false,
+        takesGuests = true,
+        eventType = 'WEDDING',
+    }: FeedOptions = {},
 ) {
     // staleTime: the seeded layout counts as fresh, so nothing is fetched for real.
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -180,7 +195,7 @@ function renderFeed(
         id: 'e-1',
         title: 'Baptism',
         status: 'ACTIVE',
-        eventType: 'WEDDING',
+        eventType,
         hosts: [],
         partnerBrandingPrompt: null,
         modules,
@@ -769,5 +784,32 @@ describe('FeedPageContent end of the feed', () => {
             expect(room()).toContain('pb-24');
             unmount();
         }
+    });
+});
+
+describe('FeedPageContent graduates top', { timeout: 15_000 }, () => {
+    const graduation = { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z', eventType: 'GRADUATION' };
+    const tiles = () => document.querySelectorAll('[data-graduate-tile]');
+
+    it("starts edit mode on the cover's settings from the host's empty top", async () => {
+        renderFeed(null, graduation);
+        fireEvent.click(await screen.findByRole('button', { name: 'addGraduate' }));
+        const sheet = await screen.findByRole('dialog', {}, LAZY_LOOK);
+        expect(within(sheet).getByRole('heading', { name: 'sectionNames.graduates' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
+    });
+
+    it("shows a graduate just added in edit mode as a blank tile, open in the cover's settings", async () => {
+        renderFeed(null, graduation);
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const cover = await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(within(cover).getByRole('button', { name: 'addGraduate' }));
+
+        await waitFor(() => expect(tiles()).toHaveLength(1));
+        expect(within(cover).queryByRole('button', { name: 'addGraduate' })).toBeNull();
+        const sheet = await screen.findByRole('dialog');
+        expect(within(sheet).getByRole('textbox', { name: 'name' })).toHaveValue('');
+        expect(within(sheet).getByRole('button', { name: 'addFunFact' })).toBeTruthy();
     });
 });

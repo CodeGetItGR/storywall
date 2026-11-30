@@ -3,6 +3,7 @@
 import { BackgroundSettings } from '@/components/saveMyDate/editor/settings/BackgroundSettings';
 import { ContactSettings } from '@/components/saveMyDate/editor/settings/ContactSettings';
 import { CoupleContactSettings } from '@/components/saveMyDate/editor/settings/CoupleContactSettings';
+import { CoverGraduatesSettings } from '@/components/saveMyDate/editor/settings/CoverGraduatesSettings';
 import { DateLanguageSetting, DateLayoutSetting, DateSettings } from '@/components/saveMyDate/editor/settings/DateSettings';
 import { DressCodeSettings } from '@/components/saveMyDate/editor/settings/DressCodeSettings';
 import { EffectSettings, TransitionSettings } from '@/components/saveMyDate/editor/settings/EffectSettings';
@@ -127,6 +128,10 @@ function SettingsGroupContent({ scope, group }: { scope: SettingsScope; group: S
             if (graduates) return <GraduatesSettings scope={graduates} />;
             const people = peopleScope(scope);
             return people && <PeopleSettings scope={people} />;
+        }
+        case 'coverGraduates': {
+            const cover = scopeOf(scope, 'feedCover');
+            return cover && <CoverGraduatesSettings scope={cover} />;
         }
         case 'buttons':
             return <LinkButtonsSettings scope={scope} />;
