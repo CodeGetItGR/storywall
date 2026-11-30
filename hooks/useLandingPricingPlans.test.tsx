@@ -110,6 +110,7 @@ function makeConfig(): AppConfigResponseDto {
         withdrawal: { termsVersion: '1' } as AppConfigResponseDto['withdrawal'],
         coverage: { minDaysAfterStart: 30, defaultEventDurationHours: 24 },
         contentLimits: {} as AppConfigResponseDto['contentLimits'],
+        contentTranslation: { available: false, languages: ['en', 'el'] },
         reactionTypesByEventType: {},
         memberRolesByEventType: {},
         landingCategories: [],
