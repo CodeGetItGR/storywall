@@ -174,12 +174,16 @@ type SectionStoryProps = {
     rsvp?: InvitationRsvpState;
     // The editor's tools, for a story of what a host sees.
     canvasTools?: CanvasTools;
+    // Draw it as the host sees it in the editor, with the grey hints of its empty fields for an event of this type
+    // (KAN-294). Guests see nothing of a section that holds only its headings.
+    hostEventType?: string;
 };
 
 // One section drawn by the real renderer. Its fixed labels follow the toolbar's
 // language; its host-written texts are sample data and stay as they are.
-export function SectionStory({ section, before, theme = STORY_THEME, sendRsvp, joinUrl, rsvp, canvasTools }: SectionStoryProps) {
+export function SectionStory({ section, before, theme = STORY_THEME, sendRsvp, joinUrl, rsvp, canvasTools, hostEventType }: SectionStoryProps) {
     const locale = useLocale();
+    const hint = useSectionHinter(hostEventType);
     const lead = before ?? [section.type === 'date' ? hiddenBlank : hiddenDate(locale)];
 
     return (
@@ -191,6 +195,7 @@ export function SectionStory({ section, before, theme = STORY_THEME, sendRsvp, j
             joinUrl={joinUrl}
             rsvp={rsvp}
             canvasTools={canvasTools}
+            hint={hostEventType ? hint : undefined}
         />
     );
 }

@@ -30,8 +30,9 @@ export const EvenRowCount: Story = {
     args: { section: storySection('program', { items: rows }) },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const NoRows: Story = {
-    args: { section: storySection('program', { items: [] }) },
+    args: { hostEventType: 'WEDDING', section: storySection('program', { items: [] }) },
 };
 
 export const LongContent: Story = {
