@@ -30,7 +30,7 @@ A release merges `staging` into `main` in **guestwall-be first, then storywall**
 4. **Checks on the frozen commits.** Any failure gets fixed in a normal PR into `staging`, then you start again from step 1.
    - **storywall:** `tsc --noEmit`, `eslint .`, `vitest run`, `next build`.
      - Vercel's build of that commit counts: `gh api repos/CodeGetItGR/storywall/commits/<sha>/status`.
-     - A local production-settings build needs `MEDIA_IMAGE_HOSTS=storywall.gr VERCEL_ENV=production NEXT_PUBLIC_APP_ENV=production NEXT_PUBLIC_API_BASE_URL=https://api.storywall.gr NEXT_PUBLIC_SITE_URL=https://www.storywall.gr`.
+     - A local production-settings build needs `MEDIA_IMAGE_HOSTS=storywall.gr VERCEL_ENV=production NEXT_PUBLIC_APP_ENV=production NEXT_PUBLIC_API_BASE_URL=https://api.storywall.gr NEXT_PUBLIC_SITE_URL=https://www.storywall.gr`, plus `NODE_OPTIONS=--max-old-space-size=9000` (it runs out of memory at the default heap) and `--webpack` when `node_modules` is a junction.
      - If a save-my-date editor test times out, rerun that file alone once. If it passes alone, say so in **Checks**. If not, it's a real failure.
    - **Backend:** `./gradlew test` and `./gradlew build`, in a backend worktree at its frozen commit.
 5. **Test cases.** Write one row per change (steps and expected result) before running anything. Then run each one on https://staging.storywall.gr:

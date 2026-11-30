@@ -24,7 +24,7 @@ Feature and fix PRs merge into `staging` with a plain merge commit. The rules ar
    - A conflict in landing, for-business or occasion page text or metadata: stop and ask. That copy is off-limits.
    - If the PR removes keys, files or exports, grep for them on the updated branch.
    - If `package-lock.json` changed, check `node_modules` against it (`starting-work-in-a-worktree`) before the checks.
-4. **Checks on the head you will merge**, even when the branch was already up to date: `npx tsc --noEmit`, `npx eslint .`, `npx vitest run`, `npx next build`. Add `--webpack` to the build when `node_modules` is a junction, because Turbopack rejects it. Vercel builds only `main` and `staging` (`vercel.json`), so nothing else builds the PR. If the PR adds or changes a route, check it against `docs/seo-guidelines.md`. Push only if you merged something.
+4. **Checks on the head you will merge**, even when the branch was already up to date: `npx tsc --noEmit`, `npx eslint .`, `npx vitest run`, `NODE_OPTIONS=--max-old-space-size=9000 npx next build`. The build runs out of memory at the default heap. Add `--webpack` to it when `node_modules` is a junction, because Turbopack rejects it. Vercel builds only `main` and `staging` (`vercel.json`), so nothing else builds the PR. If the PR adds or changes a route, check it against `docs/seo-guidelines.md`. Push only if you merged something.
 5. **Visual check**, by the script's verdict:
    - **green:** go on.
    - **wait:** the check is still running on the current head. Don't merge on an older head's result.
