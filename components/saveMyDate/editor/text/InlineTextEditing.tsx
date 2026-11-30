@@ -6,13 +6,14 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useRef } from 'react';
 
 import { EditableText } from '@/components/saveMyDate/editor/text/EditableText';
-import { EditableTextContext } from '@/components/saveMyDate/editor/text/EditableTextContext';
+import { EditableHintContext, EditableTextContext } from '@/components/saveMyDate/editor/text/EditableTextContext';
 import { FeedTextToolbar } from '@/components/saveMyDate/editor/text/FeedTextToolbar';
 import { TextEditingContext } from '@/components/saveMyDate/editor/text/TextEditingContext';
 import { TextToolbar } from '@/components/saveMyDate/editor/text/TextToolbar';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { useDeactivateOnOutsideTap } from '@/hooks/useDeactivateOnOutsideTap';
 import { useInlineTextEdit } from '@/hooks/useInlineTextEdit';
+import { useSectionHinter } from '@/hooks/useSectionHinter';
 import { useTextToolbar } from '@/hooks/useTextToolbar';
 import type { TextStylePresetDto } from '@/lib/api/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -31,6 +32,8 @@ type InlineTextEditingProps = {
     // What the event fills, which the host changes on the event (KAN-84); null on no event.
     event?: InvitationEventData | null;
     fieldLinks?: EventFieldLinks | null;
+    // The event's type, which picks the hints of empty fields (KAN-294). A theme has none.
+    eventType?: string | null;
     // 'feed': the feed's toolbar (FeedTextToolbar) instead of the invitation editor's.
     variant?: 'invitation' | 'feed';
     // The feed's Style presets.
@@ -54,6 +57,7 @@ export function InlineTextEditing({
     uploadedFonts,
     event = null,
     fieldLinks = null,
+    eventType = null,
     variant = 'invitation',
     presets,
     onLinkAdded,
@@ -62,6 +66,7 @@ export function InlineTextEditing({
 }: InlineTextEditingProps) {
     const t = useTranslations('InvitationEditor');
     const edit = useInlineTextEdit(store, document, event);
+    const hinter = useSectionHinter(eventType ?? event?.eventType);
     const toolbar = useTextToolbar(edit, document, theme, uploadedFonts, fieldLinks);
     const root = useRef<HTMLDivElement>(null);
     useDeactivateOnOutsideTap(root, edit.active !== null, edit.deactivate);
@@ -75,9 +80,11 @@ export function InlineTextEditing({
         <TextEditingContext.Provider value={edit}>
             {/* Canvas */}
             <EditableTextContext.Provider value={renderEditableText}>
-                <div ref={root} className="smd-text-editing contents">
-                    {children}
-                </div>
+                <EditableHintContext.Provider value={hinter}>
+                    <div ref={root} className="smd-text-editing contents">
+                        {children}
+                    </div>
+                </EditableHintContext.Provider>
             </EditableTextContext.Provider>
 
             {/* Text toolbar */}

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useDeleteSectionConfirm } from '@/hooks/useDeleteSectionConfirm';
 import { HE_OR_SHE_MODULE } from '@/hooks/useHeOrShe';
+import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import {
@@ -57,6 +58,7 @@ export function useFeedBlockActions(
     );
     const showAddFeed = addableFeed.length > 0;
     const [adding, setAdding] = useState<FeedAdding | null>(null);
+    const text = useSectionCopy();
 
     const find = useCallback((id: string) => document.sections.find((section) => section.id === id) ?? null, [document]);
     const toggleVisible = useCallback(
@@ -92,11 +94,11 @@ export function useFeedBlockActions(
     );
     const add = useCallback(
         (type: NewSectionType | FeedModeSectionType) => {
-            if (!isFeedModeSectionType(type)) place(createSection(type, event.eventType));
+            if (!isFeedModeSectionType(type)) place(createSection(type, event.eventType, undefined, text));
             // Each feed section once: a second tap while the sheet closes adds nothing.
             else if (addableFeed.includes(type)) place(createFeedModeSection(type));
         },
-        [addableFeed, event.eventType, place],
+        [addableFeed, event.eventType, place, text],
     );
     // A Premium tile that adds: RSVP's own block, or the module's block (lib/feedModuleBlocks), in the sheet's place.
     const addModule = useCallback(

@@ -1,6 +1,6 @@
 import { useCanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHandlesContext';
 import { EditorSections, type SectionSettingsOpener } from '@/components/saveMyDate/editor/sections/EditorSections';
-import { useEditableTextRenderer } from '@/components/saveMyDate/editor/text/EditableTextContext';
+import { useEditableHinter, useEditableTextRenderer } from '@/components/saveMyDate/editor/text/EditableTextContext';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
 import type { SectionActions } from '@/hooks/useSectionActions';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -23,6 +23,7 @@ type EditorCanvasProps = {
 // The invitation being edited, drawn by the same renderer guests see. It scrolls on its own.
 export function EditorCanvas({ document, theme, media, uploadedFonts, sections, sectionSettings, eventType }: EditorCanvasProps) {
     const renderText = useEditableTextRenderer();
+    const hint = useEditableHinter();
     const canvasTools = useCanvasHandles()?.tools;
     const renderer = (wrapSection?: Parameters<typeof InvitationRenderer>[0]['wrapSection']) => (
         <InvitationRenderer
@@ -33,6 +34,7 @@ export function EditorCanvas({ document, theme, media, uploadedFonts, sections, 
             showHidden={wrapSection !== undefined}
             wrapSection={wrapSection}
             renderText={renderText}
+            hint={hint}
             canvasTools={canvasTools}
         />
     );

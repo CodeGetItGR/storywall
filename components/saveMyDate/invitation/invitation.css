@@ -927,3 +927,6 @@
 .smd-invitation .section.photo-frame .photo-frame-inner { width: 100%; max-width: 420px; }
 .smd-invitation .photo-frame-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .smd-invitation .wedart-el-wrap img.photo-frame-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+
+/* A host-only hint in an empty field (KAN-294): the text's own look, faded. Guests never get one. */
+.smd-invitation .smd-text-hint { opacity: .45; white-space: pre-wrap; }

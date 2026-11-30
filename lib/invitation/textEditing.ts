@@ -23,6 +23,8 @@ export type InvitationTextProps = {
     value: string;
     // What guests read, when it differs from what is stored (date labels in capitals).
     display?: string;
+    // The grey hint the host sees while the text is empty (KAN-294). Guests never see it.
+    hint?: string;
     tag: ElementType;
     className: string;
     style: CSSProperties;

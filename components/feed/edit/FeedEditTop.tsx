@@ -310,6 +310,7 @@ export function FeedEditTop({
                 variant="feed"
                 event={textLock.event}
                 fieldLinks={textLock.fieldLinks}
+                eventType={event.eventType}
                 presets={textPresets.presets}
                 onLinkAdded={panels.openSettings}
                 paused={previewing}

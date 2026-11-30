@@ -1,6 +1,6 @@
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
-import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
+import { createSection, type NewSectionType, type SectionCopy } from '@/lib/invitation/newSection';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
@@ -42,9 +42,9 @@ export function starterSectionTypes(event: StarterEvent): NewSectionType[] {
 }
 
 // The starting sections, hidden. Their ids are fixed, so the default layout reads the same on every render until the
-// host's first save keeps it.
-export function starterSections(event: StarterEvent): InvitationSection[] {
-    return starterSectionTypes(event).map((type) => ({ ...createSection(type, event.eventType, starterIds(type)), visible: false }));
+// host's first save keeps it. Their headings are in the host's language (`text`); nothing else is filled in (KAN-294).
+export function starterSections(event: StarterEvent, text: SectionCopy): InvitationSection[] {
+    return starterSectionTypes(event).map((type) => ({ ...createSection(type, event.eventType, starterIds(type), text), visible: false }));
 }
 
 function starterIds(type: NewSectionType): () => string {

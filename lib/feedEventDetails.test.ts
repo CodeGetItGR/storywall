@@ -51,7 +51,9 @@ describe("the feed's event details (KAN-293)", () => {
         const none = withEventDetails({} as RenderContext, { iso: null, places: [] });
         const some = withEventDetails({} as RenderContext, feedEventDetails(feedEventData(detail('2030-06-20T15:30:00Z'))));
         for (const type of ['date', 'countdown', 'locations'] as const) {
-            const section = createSection(type, 'WEDDING');
+            // A new Places section starts empty and is hidden on its own (KAN-294): fill its ceremony in.
+            const created = createSection(type, 'WEDDING');
+            const section = created.type === 'locations' ? { ...created, data: { ...created.data, ceremony: 'Town hall' } } : created;
             expect(isEmptyForGuests(section, none)).toBe(true);
             expect(isEmptyForGuests(section, some)).toBe(false);
             // The Save my date page keeps its own rules.

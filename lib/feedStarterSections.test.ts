@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { EventModuleResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedFrame, readFeedLayout } from '@/lib/feedLayout';
 import { STARTER_SECTIONS_SINCE, type StarterEvent, starterSections, starterSectionTypes } from '@/lib/feedStarterSections';
+import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import { invitationDocumentSchema } from '@/lib/invitation/document';
 
 const on = (moduleKey: string) => ({ moduleKey, isAvailable: true }) as EventModuleResponseDto;
@@ -49,14 +50,14 @@ describe('starterSectionTypes (KAN-295)', () => {
 
 describe('starterSections (KAN-295)', () => {
     it('makes every section hidden, with fixed ids', () => {
-        const sections = starterSections(event('BAPTISM'));
+        const sections = starterSections(event('BAPTISM'), sectionCopy('el'));
         expect(sections.every((section) => !section.visible)).toBe(true);
-        expect(sections.map((section) => section.id)).toEqual(starterSections(event('BAPTISM')).map((section) => section.id));
+        expect(sections.map((section) => section.id)).toEqual(starterSections(event('BAPTISM'), sectionCopy('el')).map((section) => section.id));
         expect(sections[0].id).toBe('feed-start-baby');
     });
 
     it('goes into a new feed before RSVP, which stays last, and nothing of it draws', () => {
-        const layout = defaultFeedLayout({ sections: starterSections(event('WEDDING')) });
+        const layout = defaultFeedLayout({ sections: starterSections(event('WEDDING'), sectionCopy('el')) });
         expect(layout.sections.map((section) => section.type)).toEqual([
             'feedCover',
             'feedDetails',
@@ -75,15 +76,15 @@ describe('starterSections (KAN-295)', () => {
 
     it("gives every type a valid layout; Graduation's Graduates section takes its people from the cover (KAN-306)", () => {
         for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GRADUATION']) {
-            expect(invitationDocumentSchema.safeParse(defaultFeedLayout({ sections: starterSections(event(type)) })).success).toBe(true);
+            expect(invitationDocumentSchema.safeParse(defaultFeedLayout({ sections: starterSections(event(type), sectionCopy('el')) })).success).toBe(true);
         }
-        const graduates = starterSections(event('GRADUATION')).find((section) => section.type === 'graduates');
+        const graduates = starterSections(event('GRADUATION'), sectionCopy('el')).find((section) => section.type === 'graduates');
         expect(graduates).toMatchObject({ id: 'feed-start-graduates', visible: false });
         expect(graduates?.data).not.toHaveProperty('graduates');
     });
 
     it('is the stand-in for an event with no saved layout, never over a saved one', () => {
-        const sections = starterSections(event('BIRTHDAY'));
+        const sections = starterSections(event('BIRTHDAY'), sectionCopy('el'));
         expect(readFeedLayout(null, null, { sections }).document.sections).toHaveLength(4 + BIRTHDAY.length);
         const saved: FeedLayoutDto = { themeSlug: null, revision: 2, document: defaultFeedLayout(), design: null, imageUrls: {}, updatedAt: '' };
         expect(readFeedLayout(saved, null, { sections }).document.sections).toHaveLength(4);
