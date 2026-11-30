@@ -1,8 +1,10 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { useDisclosure } from '@/hooks/useDisclosure';
 
-type FaqItemProps = { question: string; answer: string };
+type FaqItemProps = { question: ReactNode; answer: ReactNode };
 
 // One question; tapping it opens or closes its answer.
 export function FaqItem({ question, answer }: FaqItemProps) {

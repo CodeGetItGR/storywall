@@ -56,8 +56,10 @@ export const OnePlaceEmpty: Story = {
     },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const Empty: Story = {
     args: {
+        hostEventType: 'WEDDING',
         section: storySection('locations', { ceremony: '', ceremonyAddress: '', ceremonyMap: '', reception: '', receptionAddress: '' }),
     },
 };

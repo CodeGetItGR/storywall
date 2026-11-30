@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FEED_ADD_TYPES, feedAddList } from '@/lib/feedAddList';
 import { defaultFeedLayout, PAID_FEED_SECTION_TYPES } from '@/lib/feedLayout';
+import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import { graduateHasContent } from '@/lib/invitation/listContent';
 import { EDITABLE_LISTS } from '@/lib/invitation/listEdits';
 import { uniqueListItemIds } from '@/lib/invitation/listIds';
@@ -31,11 +32,12 @@ describe('the graduates section', () => {
     });
 
     // The graduates are the cover's (KAN-306): a new block has only its title and style.
-    it('starts titled in Greek, with no list of its own', () => {
+    it("starts titled in the host's language, with no list of its own", () => {
         const ids = ['s1'];
-        const section = createSection('graduates', 'GRADUATION', () => ids.shift()!);
+        const section = createSection('graduates', 'GRADUATION', () => ids.shift()!, sectionCopy('el'));
         expect(section).toMatchObject({ id: 's1', type: 'graduates', name: 'Απόφοιτοι' });
         expect(section.data).toEqual({ title: 'Οι απόφοιτοί μας', style: 'cap' });
+        expect(createSection('graduates', 'GRADUATION', undefined, sectionCopy('en')).data).toEqual({ title: 'Our graduates', style: 'cap' });
     });
 
     it("keeps each graduate's photo in its own slot", () => {

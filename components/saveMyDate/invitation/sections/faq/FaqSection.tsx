@@ -1,5 +1,6 @@
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
 import { FaqItem } from '@/components/saveMyDate/invitation/sections/faq/FaqItem';
+import { HintedValue } from '@/components/saveMyDate/invitation/sections/HintedValue';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import { faqItemHasContent, visibleItems } from '@/lib/invitation/listContent';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
@@ -22,7 +23,11 @@ export function FaqSection({ section, contrast, ctx }: FaqSectionProps) {
             {/* Questions */}
             <div className="faq-list" style={faqVars(data, contrast, ctx)}>
                 {visibleItems(data.items, faqItemHasContent, ctx).map((item) => (
-                    <FaqItem key={item.id} question={item.question} answer={item.answer} />
+                    <FaqItem
+                        key={item.id}
+                        question={<HintedValue section={section} path={`items.${item.id}.question`} value={item.question} ctx={ctx} />}
+                        answer={<HintedValue section={section} path={`items.${item.id}.answer`} value={item.answer} ctx={ctx} />}
+                    />
                 ))}
             </div>
             {/* Elements */}

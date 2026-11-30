@@ -1,6 +1,6 @@
 import { getErrorCode } from '@/lib/api/errors';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
-import { createSection, newSectionId,type NewSectionType } from '@/lib/invitation/newSection';
+import { createSection, newSectionId, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { sectionsForEventType } from '@/lib/invitation/sectionRules';
 import { isSaveMyDateSectionType } from '@/lib/invitation/sections';
@@ -277,15 +277,15 @@ export const BLANK_THEME_DESIGN: ThemeDesign = {
     transitions: [],
 };
 
-// The event type's default sections, filled the way the old editor filled new ones, then the footer.
-export function blankThemeDocument(eventType: string, slug: string, newId: () => string = newSectionId): InvitationDocument {
+// The event type's default sections, with their headings in the admin's language and nothing to fill in, then the footer.
+export function blankThemeDocument(eventType: string, slug: string, newId: () => string = newSectionId, text: SectionCopy = NO_COPY): InvitationDocument {
     const types = sectionsForEventType(eventType).default.filter((type): type is NewSectionType => type !== 'footer' && isSaveMyDateSectionType(type));
     return {
         schemaVersion: INVITATION_SCHEMA_VERSION,
         themeId: slug,
         overrides: {},
         sections: [
-            ...types.map((type) => createSection(type, eventType, newId)),
+            ...types.map((type) => createSection(type, eventType, newId, text)),
             { ...SAMPLE_SECTIONS.footer, id: newId() },
         ],
     };
@@ -294,6 +294,7 @@ export function blankThemeDocument(eventType: string, slug: string, newId: () =>
 export function themeCreateRequest(
     { name, eventType }: { name: string; eventType: string },
     takenSlugs: Iterable<string>,
+    text: SectionCopy = NO_COPY,
 ): AdminInvitationThemeRequestDto {
     const slug = uniqueThemeSlug(slugifyThemeName(name), takenSlugs);
     return {
@@ -303,7 +304,7 @@ export function themeCreateRequest(
         slug,
         productPhotos: [],
         design: BLANK_THEME_DESIGN as unknown as Record<string, unknown>,
-        document: blankThemeDocument(eventType, slug) as unknown as Record<string, unknown>,
+        document: blankThemeDocument(eventType, slug, newSectionId, text) as unknown as Record<string, unknown>,
     };
 }
 

@@ -32,14 +32,18 @@ const FIELD_ICONS: Record<ContactLinkKey, { Icon: IconType; color: string }> = {
 type ContactLinkFieldsProps = {
     fields: ContactFields;
     onSave: (key: ContactLinkKey, value: string) => void;
+    // Each field's grey hint (KAN-294).
+    placeholder?: (key: ContactLinkKey) => string | undefined;
 };
 
 // One contact person's six ways to be reached.
-export function ContactLinkFields({ fields, onSave }: ContactLinkFieldsProps) {
-    return CONTACT_LINK_KEYS.map((key) => <ContactLinkField key={key} linkKey={key} value={fields[key]} onSave={onSave} />);
+export function ContactLinkFields({ fields, onSave, placeholder }: ContactLinkFieldsProps) {
+    return CONTACT_LINK_KEYS.map((key) => <ContactLinkField key={key} linkKey={key} value={fields[key]} onSave={onSave} placeholder={placeholder?.(key)} />);
 }
 
-function ContactLinkField({ linkKey, value, onSave }: { linkKey: ContactLinkKey; value: string; onSave: ContactLinkFieldsProps['onSave'] }) {
+type ContactLinkFieldProps = { linkKey: ContactLinkKey; value: string; onSave: ContactLinkFieldsProps['onSave']; placeholder?: string };
+
+function ContactLinkField({ linkKey, value, onSave, placeholder }: ContactLinkFieldProps) {
     const t = useTranslations('InvitationEditor.sectionSettings.contactLinks');
     const save = useCallback((next: string) => onSave(linkKey, next), [linkKey, onSave]);
     const { type, isLink } = FIELD_TYPES[linkKey];
@@ -52,6 +56,7 @@ function ContactLinkField({ linkKey, value, onSave }: { linkKey: ContactLinkKey;
             icon={<Icon aria-hidden="true" className={cn('h-4 w-4 shrink-0', color)} />}
             value={value}
             onSave={save}
+            placeholder={placeholder}
             type={type}
             isLink={isLink}
             maxLength={isLink ? 5000 : 300}

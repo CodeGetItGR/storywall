@@ -16,7 +16,9 @@ vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATIO
 
 afterEach(cleanup);
 
-const section = createSection('locations', 'WEDDING');
+// A new section starts empty (KAN-294); this one has its ceremony filled in.
+const created = createSection('locations', 'WEDDING');
+const section = created.type === 'locations' ? { ...created, data: { ...created.data, ceremony: 'Holy Trinity' } } : created;
 const document: InvitationDocument = { ...SAMPLE_DOCUMENT, sections: [section] };
 const labels = INVITATION_LABELS.en;
 const places: EventPlace[] = [

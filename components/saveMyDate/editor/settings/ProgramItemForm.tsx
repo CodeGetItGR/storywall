@@ -11,6 +11,7 @@ import { SettingsItemView } from '@/components/saveMyDate/editor/settings/Settin
 import { SettingsTextField } from '@/components/saveMyDate/editor/settings/SettingsTextField';
 import type { ProgramSection } from '@/hooks/useProgramItemsSettings';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
+import { useSettingsHint } from '@/hooks/useSettingsHint';
 import type { EventFieldSource } from '@/lib/invitation/eventLinks';
 import type { ProgramItemPatch } from '@/lib/invitation/sectionSettingsEdits';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,7 @@ export function ProgramItemForm({ scope, item, lock = null, lockHref, onChange, 
     const setLabel = useCallback((label: string) => onChange(item.id, { label }), [item.id, onChange]);
     const setDescription = useCallback((description: string) => onChange(item.id, { description }), [item.id, onChange]);
     const remove = useCallback(() => onDelete(item.id), [item.id, onDelete]);
+    const hint = useSettingsHint(scope);
 
     return (
         <SettingsItemView title={t('sectionSettings.moment')} onDone={onDone}>
@@ -45,12 +47,12 @@ export function ProgramItemForm({ scope, item, lock = null, lockHref, onChange, 
             ) : (
                 <>
                     {/* Time */}
-                    <SettingsTextField label={t('sectionSettings.time')} value={item.time} onSave={setTime} maxLength={300} />
+                    <SettingsTextField label={t('sectionSettings.time')} value={item.time} onSave={setTime} placeholder={hint(`items.${item.id}.time`)} maxLength={300} />
 
                     {/* Words */}
-                    <SettingsTextField label={t(hasIcons ? 'sectionSettings.title' : 'sectionSettings.text')} value={item.label} onSave={setLabel} />
+                    <SettingsTextField label={t(hasIcons ? 'sectionSettings.title' : 'sectionSettings.text')} value={item.label} onSave={setLabel} placeholder={hint(`items.${item.id}.label`)} />
                     {'description' in item && (
-                        <SettingsTextField label={t('sectionSettings.description')} value={item.description} onSave={setDescription} multiline />
+                        <SettingsTextField label={t('sectionSettings.description')} value={item.description} onSave={setDescription} placeholder={hint(`items.${item.id}.description`)} multiline />
                     )}
                 </>
             )}

@@ -263,7 +263,7 @@ describe('Invitation editor page', { timeout: EDITOR_FLOW_TIMEOUT_MS }, () => {
 
     it('adds above the first section', async () => {
         await openEditor();
-        const [above] = addButtons('Top section');
+        const [above] = addButtons('Top');
         fireEvent.click(above);
         fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Blank section' }));
 
@@ -275,7 +275,7 @@ describe('Invitation editor page', { timeout: EDITOR_FLOW_TIMEOUT_MS }, () => {
     it('closes the add list when an undo takes its section away', async () => {
         await openEditor();
         const before = sectionOrder();
-        fireEvent.click(addButtons('Top section').at(-1)!);
+        fireEvent.click(addButtons('Top').at(-1)!);
         fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Blank section' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         const added = sectionOrder()[1]!;
@@ -291,7 +291,7 @@ describe('Invitation editor page', { timeout: EDITOR_FLOW_TIMEOUT_MS }, () => {
     it('adds a section below the "+" and saves it', async () => {
         await openEditor();
         const count = sectionOrder().length;
-        fireEvent.click(addButtons('Top section').at(-1)!);
+        fireEvent.click(addButtons('Top').at(-1)!);
 
         // Every section this wedding may have once is on the page already.
         const sheet = await screen.findByRole('dialog');
