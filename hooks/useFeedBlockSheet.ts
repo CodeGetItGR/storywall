@@ -5,7 +5,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useFeedPinnedEdits } from '@/hooks/useFeedPinnedEdits';
 import type { SettingsEdit } from '@/hooks/useSectionSettings';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
-import { feedBlockParts, feedSettingsGroups } from '@/lib/feedEditing';
+import type { EventTypeConvention } from '@/lib/api/types';
+import { feedBlockGroups, feedBlockParts } from '@/lib/feedEditing';
 import { canBeMembersOnly, setFeedBlockMembersOnly } from '@/lib/feedMembersOnly';
 import { pinnedPhotos } from '@/lib/feedPinned';
 import { canHaveBackground } from '@/lib/feedSectionBackground';
@@ -24,6 +25,10 @@ import type { SettingsPart } from '@/lib/settingsPreview';
 // Photos upload to the feed (plan 7b's uploader); each one is remembered so it shows before the next read signs it.
 export type FeedSheetUploads = { uploadImage: ImageUploader; remember: (image: Pick<UploadedImage, 'mediaId' | 'url'>) => void };
 
+// eventType: a Graduation event's cover holds the graduates (KAN-306). startOn: the block open as edit mode starts
+// (the empty top's add, outside edit mode, starts it on the cover).
+export type FeedSheetOptions = { eventType?: EventTypeConvention | null; startOn?: string | null };
+
 // The block whose pencil is open: its event parts (saved on the event at once) and its style
 // groups (saved with the layout). It closes by itself when the block goes away or has nothing to set.
 export function useFeedBlockSheet(
@@ -34,9 +39,15 @@ export function useFeedBlockSheet(
     uploadedFonts: InvitationFontDto[] | undefined,
     eventParts: SettingsPart[],
     { uploadImage, remember }: FeedSheetUploads,
+    { eventType = null, startOn = null }: FeedSheetOptions = {},
 ) {
-    const [openId, setOpenId] = useState<string | null>(null);
-    const groupsOf = useCallback((section: InvitationSection) => feedSettingsGroups(settingsGroups(section, 'host', theme)), [theme]);
+    const [openId, setOpenId] = useState<string | null>(startOn);
+    // One item of the block's list to open with it: the graduate the top just added.
+    const [openItemId, setOpenItemId] = useState<string | null>(null);
+    const groupsOf = useCallback(
+        (section: InvitationSection) => feedBlockGroups(section, settingsGroups(section, 'host', theme), eventType),
+        [eventType, theme],
+    );
     const partsOf = useCallback((section: InvitationSection) => feedBlockParts(section.type, eventParts), [eventParts]);
     // A block with no style or event field still opens for its members-only setting, the photo prompt for its line and
     // Pinned photos for its photos; a Save my date section for its photo, text colour and background.
@@ -90,9 +101,10 @@ export function useFeedBlockSheet(
                       event: null,
                       eventSamples: null,
                       eventFieldLinks: null,
+                      openItemId,
                   }
                 : null,
-        [addUploaded, edit, fonts, media, section, theme, upload],
+        [addUploaded, edit, fonts, media, openItemId, section, theme, upload],
     );
 
     // null: this block can't be members only.
@@ -117,7 +129,10 @@ export function useFeedBlockSheet(
     const pinned = section?.type === 'feedPinned' ? pinnedPhotos(section) : null;
     const pinnedEdits = useFeedPinnedEdits(store, openId, upload);
 
-    const openFor = useCallback((id: string) => setOpenId(id), []);
+    const openFor = useCallback((id: string, itemId: string | null = null) => {
+        setOpenId(id);
+        setOpenItemId(itemId);
+    }, []);
     const close = useCallback(() => setOpenId(null), []);
 
     return {

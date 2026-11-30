@@ -32,10 +32,25 @@ const namedPhotoSchema = z
     .object({ id: idSchema, name: text, photo: imageRefSchema.optional() })
     .strict();
 
-// One graduate in the Graduates block (KAN-302).
+// A graduate's fun facts: one line each (KAN-306).
+export const GRADUATE_MAX_FACTS = 3;
+
+// One graduate on the feed's top and in the Graduates cards (KAN-302, KAN-306).
 const graduateSchema = z
-    .object({ id: idSchema, name: text, degree: text, university: text, photo: imageRefSchema.optional() })
+    .object({
+        id: idSchema,
+        name: text,
+        degree: text,
+        university: text,
+        photo: imageRefSchema.optional(),
+        facts: z.array(shortTextSchema).max(GRADUATE_MAX_FACTS).optional(),
+    })
     .strict();
+
+export type Graduate = z.infer<typeof graduateSchema>;
+
+// The most graduates one event lists.
+const GRADUATES_MAX = 10;
 
 const parentSchema = z
     .object({ label: text, name: text, photo: imageRefSchema.optional() })
@@ -316,7 +331,14 @@ export const SECTION_DATA_SCHEMAS = {
     weddingSponsors: z
         .object({ sponsorsTitle: text, sponsors: z.array(namedPhotoSchema).max(20) })
         .strict(),
-    graduates: z.object({ title: text, style: z.enum(GRADUATES_STYLES).optional(), graduates: z.array(graduateSchema).max(10) }).strict(),
+    graduates: z
+        .object({
+            title: text,
+            style: z.enum(GRADUATES_STYLES).optional(),
+            // Kept only so layouts saved before KAN-306 still read: the feed moves it to the cover on read.
+            graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional(),
+        })
+        .strict(),
     coupleProfiles: z
         .object({
             partnerA: partnerProfileSchema.extend({ photo: imageRefSchema.optional() }).strict(),
@@ -342,8 +364,9 @@ export const SECTION_DATA_SCHEMAS = {
         .strict(),
     // The feed's own blocks (customizable feed, KAN-242). They store no data: they draw the
     // event's live cover and title, details and countdown, description and RSVP. Only their
-    // style and text styles live in the document.
-    feedCover: z.object({}).strict(),
+    // style and text styles live in the document. The cover alone holds a Graduation event's
+    // graduates, which replace the banner (KAN-306).
+    feedCover: z.object({ graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional() }).strict(),
     feedDetails: z.object({}).strict(),
     feedDescription: z.object({}).strict(),
     feedRsvp: z.object({}).strict(),

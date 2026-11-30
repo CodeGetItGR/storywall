@@ -55,6 +55,9 @@ export function isEmptyForGuests(section: InvitationSection, ctx: RenderContext)
     const details = ctx.eventDetails;
     if (details && (section.type === 'date' || section.type === 'countdown')) return details.iso === null;
     if (details && section.type === 'locations') return details.places.length === 0;
+    // On the feed the Graduates cards read the cover's list (KAN-306): nothing to show without a graduate.
+    // The editor keeps the title, so the host can still find the section.
+    if (section.type === 'graduates' && ctx.graduates) return !ctx.canvasTools && ctx.graduates.length === 0;
     if (section.type === 'photoFrame' || section.type === 'blank') {
         const { elements } = section;
         return elements.length > 0 && elements.every((element) => element.kind === 'photoFrame' && !isFrameShown(element, ctx));

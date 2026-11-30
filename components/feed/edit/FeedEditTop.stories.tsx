@@ -7,20 +7,23 @@ import { fn, userEvent, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { storyEvent, storyHostMember, storyModules, storyPhotos, storySession } from '@/.storybook/fixtures';
+import { storyGraduates } from '@/.storybook/invitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import { EventDescription } from '@/components/feed/EventDescription';
 import { EventInfo } from '@/components/feed/EventInfo';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import type { FeedEditScope } from '@/lib/feedEditing';
+import { coverGraduates } from '@/lib/feedGraduates';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { createFeedModeSection } from '@/lib/feedSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
-import type { InvitationSection } from '@/lib/invitation/sections';
+import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 // Stand-ins for today's feed blocks; their own stories cover how they look.
@@ -30,6 +33,7 @@ const PHOTOS: Record<string, string> = {
     florals: '/images/post-florals.png',
     cake: '/images/post-cake.png',
     flowers: '/images/post-flowers.png',
+    ...Object.fromEntries([1, 2, 3].map((n) => [`m-grad-${n}`, `/storybook-assets/graduation/grad-${n}.webp`])),
 };
 
 const sectionsWith = (promptText: string): InvitationSection[] => [
@@ -42,14 +46,19 @@ const sectionsWith = (promptText: string): InvitationSection[] => [
 ];
 
 // The saved layout, already in the cache when edit mode opens.
-function Saved({ event, sections, sectionsFirst, children }: Pick<EditArgs, 'event' | 'sections' | 'sectionsFirst'> & { children: ReactNode }) {
+function Saved({ event, sections, sectionsFirst, graduates, children }: Pick<EditArgs, 'event' | 'sections' | 'sectionsFirst' | 'graduates'> & { children: ReactNode }) {
     const queryClient = useQueryClient();
     useState(() => {
         const base = defaultFeedLayout();
+        const [cover, ...rest] = base.sections;
+        const ownSections = [
+            graduates && cover.type === 'feedCover' ? { ...cover, data: { ...cover.data, graduates } } : cover,
+            ...rest,
+        ];
         const layout: FeedLayoutDto = {
             themeSlug: null,
             revision: 1,
-            document: { ...base, sections: sectionsFirst ? [base.sections[0], ...sections, ...base.sections.slice(1)] : [...base.sections, ...sections] },
+            document: { ...base, sections: sectionsFirst ? [ownSections[0], ...sections, ...ownSections.slice(1)] : [...ownSections, ...sections] },
             design: null,
             imageUrls: PHOTOS,
             updatedAt: '2026-06-01T10:00:00Z',
@@ -67,18 +76,38 @@ type EditArgs = {
     sectionsFirst?: boolean;
     mode: FeedPageMode;
     scope: FeedEditScope;
+    // A Graduation event's graduates on the cover: the cover draws them, with edit mode's tools (KAN-306).
+    graduates?: Graduate[];
 };
 
-function EditStory({ event, sections, sectionsFirst, mode, scope }: EditArgs) {
+function EditStory({ event, sections, sectionsFirst, mode, scope, graduates }: EditArgs) {
+    const graduatesCover = (editing: boolean) =>
+        function GraduatesCover(_topArt: unknown, coverSection: InvitationSection, top: FeedCoverTop) {
+            return (
+                <FeedCoverBlock
+                    event={event}
+                    isHost={editing}
+                    wishlist={false}
+                    editing={editing}
+                    graduates={coverGraduates(coverSection)}
+                    graduatesCtx={top.ctx}
+                    onAddGraduate={top.onAddGraduate}
+                    graduatePhotoTool={top.graduatePhotoTool}
+                />
+            );
+        };
     return (
-        <Saved event={event} sections={sections} sectionsFirst={sectionsFirst}>
+        <Saved event={event} sections={sections} sectionsFirst={sectionsFirst} graduates={graduates}>
             <FeedEditTop
                 event={event}
                 mode={mode}
                 scope={scope}
-                guest={{ cover: <FeedCoverBlock event={event} isHost={false} wishlist={false} />, rsvp: <Box label="RSVP" /> }}
+                guest={{
+                    cover: graduates ? graduatesCover(false) : <FeedCoverBlock event={event} isHost={false} wishlist={false} />,
+                    rsvp: <Box label="RSVP" />,
+                }}
                 onDone={fn()}
-                cover={<FeedCoverBlock event={event} isHost wishlist={false} editing />}
+                cover={graduates ? graduatesCover(true) : <FeedCoverBlock event={event} isHost wishlist={false} editing />}
                 dateRow={<EventInfo date={Date.UTC(2026, 6, 4)} place="Rhodes" className="mt-3 w-full px-4" />}
                 stories={<Box label="Stories" />}
                 description={<EventDescription eventId={event.id} description={event.description ?? ''} keepShown />}
@@ -236,4 +265,47 @@ export const Preview: Story = {
 // Just added: nothing to show yet, so each one is drawn by its name.
 export const FeedModeEmptySections: Story = {
     args: { sections: [createFeedModeSection('feedPrompt', () => 'prompt'), createFeedModeSection('feedPinned', () => 'pinned')] },
+};
+
+// A Graduation event's top in edit mode (KAN-306): each graduate's photo with its change and delete, and the camera on
+// a graduate without a photo.
+const graduation = storyEvent({ eventType: 'GRADUATION', modules: withSaveMyDate.modules });
+const GRADUATES = [...storyGraduates(3), ...storyGraduates(5, false).slice(3)];
+
+export const InvitationModeGraduates: Story = {
+    args: { event: graduation, mode: 'invitation', graduates: GRADUATES },
+    parameters: { app: { event: graduation, member: storyHostMember } },
+};
+
+export const InvitationModeGraduatesNarrow: Story = {
+    ...InvitationModeGraduates,
+    tags: ['visual-mobile-only'],
+    decorators: [
+        (Story) => (
+            <div className="w-[375px]">
+                <Story />
+            </div>
+        ),
+    ],
+};
+
+// No graduates yet: the top adds the first one.
+export const InvitationModeGraduatesEmpty: Story = {
+    args: { event: graduation, mode: 'invitation', graduates: [] },
+    parameters: { app: { event: graduation, member: storyHostMember } },
+};
+
+// The empty top's add: a blank graduate on the top, open in the cover's settings with its name and a fun fact typed.
+export const InvitationModeGraduatesAdded: Story = {
+    ...InvitationModeGraduatesEmpty,
+    tags: ['visual-mobile-only'],
+    play: async ({ canvasElement, globals }) => {
+        const copy = copyFor(globals).InvitationEditor.sectionSettings;
+        await userEvent.click(await within(canvasElement).findByRole('button', { name: copy.addGraduate }));
+        const sheet = within(await waitForOpen('dialog'));
+        await userEvent.type(sheet.getByLabelText(copy.name), 'Ελένη Παπαδοπούλου');
+        await userEvent.click(sheet.getByRole('button', { name: copy.addFunFact }));
+        await userEvent.type(sheet.getByLabelText('1.'), 'Παίζει κιθάρα');
+        await userEvent.tab();
+    },
 };

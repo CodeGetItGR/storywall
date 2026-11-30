@@ -5,7 +5,7 @@ import { InvitationRenderer } from '@/components/saveMyDate/invitation/Invitatio
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
-import type { GraduatesStyle, InvitationSection } from '@/lib/invitation/sections';
+import { type Graduate, GRADUATES_STYLES, type GraduatesStyle, type InvitationSection } from '@/lib/invitation/sections';
 
 vi.mock('embla-carousel-react', () => ({
     default: () => [vi.fn(), { scrollPrev: vi.fn(), scrollNext: vi.fn(), on: vi.fn(), off: vi.fn(), selectedScrollSnap: () => 0 }],
@@ -18,7 +18,7 @@ const media = (id: string) => `/files/${id}.png`;
 const WITH_PHOTO = { id: 'g1', name: 'Μαρία', degree: 'Πτυχίο Νομικής', university: 'ΑΠΘ', photo: { source: 'media' as const, mediaId: 'm-g1' } };
 const NO_PHOTO = { id: 'g2', name: 'Νίκος', degree: 'Πτυχίο Πληροφορικής', university: 'ΕΚΠΑ' };
 
-function renderStyle(style: GraduatesStyle, graduates = [WITH_PHOTO, NO_PHOTO], host = false) {
+function renderStyle(style: GraduatesStyle, graduates: Graduate[] = [WITH_PHOTO, NO_PHOTO], host = false) {
     const section = { ...SAMPLE_SECTIONS.graduates, data: { title: 'Οι απόφοιτοί μας', style, graduates } } as InvitationSection;
     const document: InvitationDocument = { ...SAMPLE_DOCUMENT, sections: [section] };
     const canvasTools = host ? ({ photo: () => null } as unknown as CanvasTools) : undefined;
@@ -28,6 +28,12 @@ function renderStyle(style: GraduatesStyle, graduates = [WITH_PHOTO, NO_PHOTO], 
 afterEach(cleanup);
 
 describe('Graduates styles', () => {
+    it.each(GRADUATES_STYLES)('%s: one card per graduate, with its fun facts', (style) => {
+        renderStyle(style, [{ ...WITH_PHOTO, facts: ['Παίζει κιθάρα'] }, NO_PHOTO, { ...WITH_PHOTO, id: 'g3', name: 'Ελένη' }]);
+        expect(document.querySelectorAll('[data-graduate-card]')).toHaveLength(3);
+        expect(screen.getByRole('listitem').textContent).toBe('1Παίζει κιθάρα');
+    });
+
     it('stickers: decorates the title and each photo, by position', () => {
         renderStyle('stickers', [WITH_PHOTO, { ...WITH_PHOTO, id: 'g3', name: 'Ελένη' }]);
         // Title: a star and confetti. First graduate: diploma and star. Second: books and champagne.
@@ -49,9 +55,10 @@ describe('Graduates styles', () => {
         expect(screen.getByText('ΕΚΠΑ')).toBeTruthy();
     });
 
-    it('cap: shows the empty photo with its cap to a host', () => {
+    // The cards are read-only: a host adds the photos on the top.
+    it('cap: no empty photo or cap for a host either', () => {
         renderStyle('cap', [NO_PHOTO], true);
-        expect(screen.getByRole('img', { name: 'Καπέλο αποφοίτησης' })).toBeTruthy();
+        expect(screen.queryByRole('img', { name: 'Καπέλο αποφοίτησης' })).toBeNull();
     });
 
     it('polaroids: the name in the polaroid, degree and university on one line under it', () => {
@@ -68,9 +75,9 @@ describe('Graduates styles', () => {
         expect(screen.getByText('Νίκος')).toBeTruthy();
     });
 
-    it('polaroids: an empty polaroid for a host', () => {
+    it('polaroids: no empty polaroid for a host either', () => {
         renderStyle('polaroids', [NO_PHOTO], true);
-        expect(document.querySelector('.grad-polaroid')).toBeTruthy();
+        expect(document.querySelector('.grad-polaroid')).toBeNull();
     });
 
     it('cover: university at the top, name and degree at the bottom, over the photo', () => {
@@ -93,8 +100,14 @@ describe('Graduates styles', () => {
         expect(screen.getByText('ΕΚΠΑ')).toBeTruthy();
     });
 
-    it('cover: an empty cover for a host', () => {
+    it('cover: no empty cover for a host either', () => {
         renderStyle('cover', [NO_PHOTO], true);
-        expect(document.querySelector('.grad-cover')).toBeTruthy();
+        expect(document.querySelector('.grad-cover')).toBeNull();
+    });
+
+    it('cover: the fun facts over the photo, under the name and degree', () => {
+        renderStyle('cover', [{ ...WITH_PHOTO, facts: ['Παίζει κιθάρα', 'Έχει ταξιδέψει σε 12 χώρες'] }]);
+        const bottom = document.querySelector('.grad-cover .grad-cover-bottom');
+        expect(bottom?.querySelectorAll('li')).toHaveLength(2);
     });
 });

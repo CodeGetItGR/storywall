@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    cardGraduates,
     coverNameScale,
+    graduateCardContext,
     graduatesStyleOf,
+    shownFacts,
     showsGraduatePhoto,
     STICKER_ARRANGEMENTS,
     stickerArrangement,
@@ -49,5 +52,45 @@ describe('coverNameScale', () => {
         expect(coverNameScale('Μαρία')).toBe(1);
         expect(coverNameScale('Αλεξάνδρα-Παναγιώτα')).toBeLessThan(1);
         expect(coverNameScale('Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου')).toBe(0.6);
+    });
+});
+
+// Spec 2026-11-29-graduates-top-design.md, "The cards section" (KAN-306).
+describe('cardGraduates', () => {
+    const maria = { id: 'g1', name: 'Μαρία', degree: '', university: '' };
+    const blank = { id: 'g2', name: '', degree: '', university: '' };
+    const nikos = { id: 'g3', name: 'Νίκος', degree: '', university: '' };
+    const block = (graduates?: (typeof maria)[]) => ({ data: { title: 't', ...(graduates ? { graduates } : {}) } });
+
+    it("reads the feed's cover list, leaving out a graduate with nothing in it", () => {
+        const feed = { ...ctx(() => undefined), graduates: [maria, blank] } as RenderContext;
+        expect(cardGraduates(block([nikos]), feed)).toEqual([maria]);
+    });
+
+    it('falls back to a list saved on the section, and to none', () => {
+        expect(cardGraduates(block([blank, nikos]), ctx(() => undefined))).toEqual([nikos]);
+        expect(cardGraduates(block(), ctx(() => undefined))).toEqual([]);
+    });
+
+    it('leaves out blank graduates in the editor too: the cards are read-only', () => {
+        const editor = { ...ctx(() => undefined), graduates: [blank, maria], renderText: () => null } as unknown as RenderContext;
+        expect(cardGraduates(block(), editor)).toEqual([maria]);
+    });
+});
+
+describe('shownFacts', () => {
+    it('keeps the typed facts in order and skips blank ones', () => {
+        expect(shownFacts({ id: 'g', name: '', degree: '', university: '', facts: ['Κιθάρα', '', '  ', 'Ταξίδια'] })).toEqual(['Κιθάρα', 'Ταξίδια']);
+        expect(shownFacts({ id: 'g', name: '', degree: '', university: '' })).toEqual([]);
+    });
+});
+
+describe('graduateCardContext', () => {
+    it('drops the editing tools: the list is edited on the top and in its settings', () => {
+        const editor = { ...ctx(() => undefined, true), renderText: () => null } as unknown as RenderContext;
+        const card = graduateCardContext(editor);
+        expect(card.renderText).toBeUndefined();
+        expect(card.canvasTools).toBeUndefined();
+        expect(card.media).toBe(editor.media);
     });
 });

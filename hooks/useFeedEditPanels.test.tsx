@@ -17,7 +17,13 @@ describe('useFeedEditPanels', () => {
         expect(closeSettings).toHaveBeenCalledTimes(1);
         act(() => hook.result.current.openSettings('s-1'));
         expect(hook.result.current.themeOpen).toBe(false);
-        expect(openSettingsFor).toHaveBeenCalledWith('s-1');
+        expect(openSettingsFor).toHaveBeenCalledWith('s-1', undefined);
+    });
+
+    it("opens a block's settings on one item of its list", () => {
+        const { hook, openSettingsFor } = renderPanels();
+        act(() => hook.result.current.openSettings('cover', 'g-1'));
+        expect(openSettingsFor).toHaveBeenCalledWith('cover', 'g-1');
     });
 
     it('closes the theme sheet and block settings before Add section opens', () => {

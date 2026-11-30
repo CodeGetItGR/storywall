@@ -1,5 +1,6 @@
 import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { themeFontFamily } from '@/lib/eventTheme';
+import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver } from '@/lib/invitation/render';
@@ -218,7 +219,7 @@ export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeD
 
     let document: InvitationDocument;
     try {
-        document = upgradeInvitationDocument(dto.document);
+        document = moveSectionGraduatesToCover(upgradeInvitationDocument(dto.document));
     } catch {
         return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, revision, themeSlug: null };
     }

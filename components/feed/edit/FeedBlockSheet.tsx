@@ -14,9 +14,10 @@ import { SectionSettingsPanel } from '@/components/saveMyDate/editor/settings/Se
 import { SettingsToggle } from '@/components/saveMyDate/editor/settings/SettingsControls';
 import type { FeedSectionContent } from '@/hooks/useFeedSectionContent';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
+import { feedSheetGroups } from '@/lib/feedEditing';
 import type { PinnedPhoto } from '@/lib/feedPinned';
 import type { MediaResolver } from '@/lib/invitation/render';
-import { groupsOfKind, type SettingsGroup } from '@/lib/invitation/sectionSettings';
+import type { SettingsGroup } from '@/lib/invitation/sectionSettings';
 import type { SettingsPart } from '@/lib/settingsPreview';
 
 type FeedBlockSheetProps = {
@@ -71,10 +72,12 @@ export function FeedBlockSheet({
     onClose,
 }: FeedBlockSheetProps) {
     const t = useTranslations('FeedLayout');
-    const inputs = groupsOfKind(groups, 'inputs');
-    const style = groupsOfKind(groups, 'style');
+    const { beforeParts, inputs, style } = feedSheetGroups(groups);
     const body = (
         <div className="flex flex-col gap-5">
+            {/* Graduates: above the cover's photo and title */}
+            {scope && beforeParts.length > 0 && <SectionSettingsPanel scope={scope} groups={beforeParts} />}
+
             {/* Prompt */}
             {promptText !== null && <FeedPromptField text={promptText} onChange={onPromptText} />}
 
