@@ -139,6 +139,30 @@ describe('useContentTranslation', () => {
         expect(calls).toBe(2);
     });
 
+    it('keeps every button after Azure fails (502 / 9006) and tries again on the next tap', async () => {
+        let calls = 0;
+        server.use(
+            http.get(`${API}/api/posts/p1/translation`, () => {
+                calls++;
+                return calls === 1
+                    ? HttpResponse.json({ status: 502, title: 'Translation failed', errorCode: 9006 }, { status: 502 })
+                    : answer(true);
+            }),
+        );
+        const { hook, other } = setup();
+
+        act(() => hook.result.current.toggle());
+        await waitFor(() => expect(hook.result.current.error).toBe(true));
+        expect(hook.result.current.isUnavailable).toBe(false);
+        expect(hook.result.current.canTranslate).toBe(true);
+        expect(other.result.current.canTranslate).toBe(true);
+
+        act(() => hook.result.current.toggle());
+        await waitFor(() => expect(hook.result.current.isShowingTranslation).toBe(true));
+        expect(hook.result.current.error).toBe(false);
+        expect(calls).toBe(2);
+    });
+
     it('does not translate an edit until the person taps again', async () => {
         const calls: string[] = [];
         server.use(

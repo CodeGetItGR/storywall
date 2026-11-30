@@ -38,8 +38,8 @@ export function textFingerprint(text: string): string {
 // toggle, in its own words.
 const TRANSLATION_UNAVAILABLE_CODE = 9005;
 
-// Translation was switched off, ran out of this month's budget, or Azure failed. A busy server (503 / 5119) is not
-// this: it gets the "Try again" message.
+// Translation was switched off or ran out of this month's budget. An Azure failure (502 / 9006) and a busy server
+// (503 / 5119) are not this: they keep the button and get the "Try again" message.
 export function isTranslationUnavailableError(error: unknown): boolean {
     return error instanceof ApiError && error.status === 503 && getErrorCode(error) === TRANSLATION_UNAVAILABLE_CODE;
 }
