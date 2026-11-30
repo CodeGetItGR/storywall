@@ -9,31 +9,31 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(m
 vi.mock('@/lib/overlayHistory', () => ({ replacePageUrl: mocks.replacePageUrl }));
 
 describe('useBusinessSectionTarget', () => {
-    const scrollIntoView = vi.fn();
+    const onArrive = vi.fn();
 
     beforeEach(() => {
         mocks.replacePageUrl.mockReset();
-        scrollIntoView.mockReset();
+        onArrive.mockReset();
         window.history.replaceState(null, '', '/business?section=printPrices');
-        document.body.innerHTML = '<div id="print-prices"></div>';
-        document.getElementById('print-prices')!.scrollIntoView = scrollIntoView;
     });
     afterEach(cleanup);
 
-    it('waits for the sections, then scrolls to print prices and drops the param', () => {
+    it('waits for the page, then opens print prices and drops the param', () => {
         mocks.section = 'printPrices';
-        const { rerender } = renderHook((ready: boolean) => useBusinessSectionTarget(ready), { initialProps: false });
-        expect(scrollIntoView).not.toHaveBeenCalled();
+        const { rerender } = renderHook((ready: boolean) => useBusinessSectionTarget(ready, onArrive), { initialProps: false });
+        expect(onArrive).not.toHaveBeenCalled();
 
         rerender(true);
-        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(onArrive).toHaveBeenCalledWith('printPrices');
         expect(mocks.replacePageUrl).toHaveBeenCalledWith('/business');
+        rerender(true);
+        expect(onArrive).toHaveBeenCalledTimes(1);
     });
 
-    it('ignores anything that is not a section of the page', () => {
+    it('ignores anything that is not a part of the page', () => {
         mocks.section = 'schedule';
-        renderHook(() => useBusinessSectionTarget(true));
-        expect(scrollIntoView).not.toHaveBeenCalled();
+        renderHook(() => useBusinessSectionTarget(true, onArrive));
+        expect(onArrive).not.toHaveBeenCalled();
         expect(mocks.replacePageUrl).not.toHaveBeenCalled();
     });
 });

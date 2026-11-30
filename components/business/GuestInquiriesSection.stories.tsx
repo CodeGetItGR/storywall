@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
 
+import { BusinessArt } from '@/components/business/BusinessArt';
+import { SERVICE_ART } from '@/components/business/businessServiceArt';
 import { GuestInquiriesSection } from '@/components/business/GuestInquiriesSection';
 import type { GuestInquiryDto } from '@/lib/api/types';
 
@@ -53,6 +55,7 @@ const meta = {
         onOpenAction: fn(),
         onLoadMoreAction: fn(),
         onRetryAction: fn(),
+        icon: <BusinessArt art={SERVICE_ART.inquiries} size="row" />,
     },
     decorators: [
         (Story) => (

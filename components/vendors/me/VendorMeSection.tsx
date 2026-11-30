@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 export const VENDOR_SECTION_SURFACE = 'rounded-[1.75rem] bg-card shadow-xs ring-1 ring-ink/5';
 
 // One section of the vendor page: a surface with a title, a one-line hint about what the section is for, and its content.
-// Every section uses this frame, so the page reads as one set of blocks.
+// Every section uses this frame, so the page reads as one set of blocks. Plain drops the surface, for a section shown on
+// its own inside a sheet.
 export function VendorMeSection({
     id,
     title,
@@ -14,6 +15,7 @@ export function VendorMeSection({
     action,
     icon,
     busy = false,
+    plain = false,
     children,
     className,
 }: {
@@ -23,11 +25,12 @@ export function VendorMeSection({
     action?: ReactNode;
     icon?: ReactNode;
     busy?: boolean;
+    plain?: boolean;
     children?: ReactNode;
     className?: string;
 }) {
     return (
-        <section aria-labelledby={id} aria-busy={busy || undefined} className={cn(VENDOR_SECTION_SURFACE, 'p-4 sm:p-5', className)}>
+        <section aria-labelledby={id} aria-busy={busy || undefined} className={cn(!plain && VENDOR_SECTION_SURFACE, plain ? 'pr-8' : 'p-4 sm:p-5', className)}>
             {/* Header */}
             {/* The action drops below the title when the column is too narrow for both. */}
             <div className="flex flex-wrap items-start justify-between gap-3">

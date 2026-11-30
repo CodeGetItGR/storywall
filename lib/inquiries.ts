@@ -21,6 +21,13 @@ export function formatInquiryDate(locale: string, isoDate: string): string {
     return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
+// The asked-about date in full, with its weekday and year, so a date years away never reads as this year's.
+export function formatInquiryDateLong(locale: string, isoDate: string): string {
+    return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(`${isoDate}T00:00:00Z`),
+    );
+}
+
 const sent = (sentAt: string) => ({ canAsk: false, sentAt });
 
 // The vendor list with one vendor's ask closed.

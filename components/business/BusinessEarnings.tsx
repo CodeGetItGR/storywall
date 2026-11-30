@@ -10,7 +10,6 @@ import { useResendVerificationEmail } from '@/hooks/useResendVerificationEmail';
 import type { BusinessEarnings as Earnings } from '@/lib/business';
 import { cn } from '@/lib/utils';
 
-const FRAME = 'relative mt-7 border-t border-border pt-6';
 
 // The partner's email isn't verified: say so and offer the confirmation email again.
 function NotVerified() {
@@ -33,7 +32,7 @@ function NotVerified() {
     );
 }
 
-// The top card's money part for partners: what is owed and the commission, or why it can't be shown.
+// The partner's money, in the discount sheet: what is owed and the commission, or why it can't be shown.
 // Nothing for non-partners or while it loads.
 export function BusinessEarnings({
     earnings,
@@ -51,7 +50,7 @@ export function BusinessEarnings({
     if (earnings.state === 'ready') {
         const { balances, tierProgress } = earnings;
         return (
-            <div className={cn(FRAME, 'grid gap-7', tierProgress && 'sm:grid-cols-2 sm:gap-0')}>
+            <div className={cn('grid gap-7', tierProgress && 'sm:grid-cols-2 sm:gap-0')}>
                 {/* Balances */}
                 <div className={cn(tierProgress && 'sm:pr-8')}>
                     <PartnerBalances balances={balances} />
@@ -64,7 +63,7 @@ export function BusinessEarnings({
     }
 
     return (
-        <div className={FRAME}>
+        <div>
             {earnings.state === 'notVerified' ? (
                 /* Not verified */
                 <NotVerified />

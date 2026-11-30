@@ -2,9 +2,9 @@
 
 import { Inbox } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { BusinessEmptyState } from '@/components/business/BusinessEmptyState';
-import { BusinessSectionIcon } from '@/components/business/BusinessSectionIcon';
 import { InquiryRow } from '@/components/business/InquiryRow';
 import { Button } from '@/components/ui/button';
 import { LockedPreview } from '@/components/vendors/me/LockedPreview';
@@ -15,8 +15,8 @@ import { formatInquiryDate, SAMPLE_INQUIRIES } from '@/lib/inquiries';
 
 const noop = () => {};
 
-// Guests' questions about the partner's dates, newest first. Non-partners see a locked sample; the page's one
-// "Become a partner" prompt is in Insights, so this one only says it's for partners.
+// Guests' questions about the partner's dates, newest first, shown in their own sheet. Non-partners see a locked
+// sample; the page's one "Become a partner" link is by Your services, so this one only says it's for partners.
 export function GuestInquiriesSection({
     partner,
     inquiries,
@@ -27,6 +27,7 @@ export function GuestInquiriesSection({
     onOpenAction,
     onLoadMoreAction,
     onRetryAction,
+    icon,
 }: {
     partner: boolean;
     inquiries: GuestInquiryDto[];
@@ -37,16 +38,20 @@ export function GuestInquiriesSection({
     onOpenAction: (id: string) => void;
     onLoadMoreAction: () => void;
     onRetryAction: () => void;
+    icon?: ReactNode;
 }) {
     const t = useTranslations('BusinessPage.inquiries');
     const tEvents = useTranslations('BusinessPage.events');
+    const tBenefits = useTranslations('Vendors.partner.benefits');
     const locale = useLocale();
 
     return (
         <VendorMeSection
             id="business-inquiries-title"
             title={t('title')}
-            icon={<BusinessSectionIcon section="inquiries" />}
+            hint={tBenefits('inquiries.body')}
+            icon={icon}
+            plain
             busy={partner && isLoading}
         >
             {!partner ? (
@@ -77,7 +82,7 @@ export function GuestInquiriesSection({
             ) : (
                 <>
                     {/* Rows */}
-                    <ul className="-my-3 divide-y divide-border">
+                    <ul className="-my-2 divide-y divide-border">
                         {inquiries.map((inquiry) => (
                             <InquiryRow key={inquiry.id} inquiry={inquiry} onOpenAction={onOpenAction} />
                         ))}

@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventDetailResponseDto, PartnerBrandingDto, VendorRowDto } from '@/lib/api/types';
-import { formatInquiryDate, inquiryDateBounds, markCardInquirySent, markVendorInquirySent } from '@/lib/inquiries';
+import { formatInquiryDate, formatInquiryDateLong, inquiryDateBounds, markCardInquirySent, markVendorInquirySent } from '@/lib/inquiries';
 
 describe('inquiryDateBounds', () => {
     it('runs from the local today to three years ahead', () => {
         expect(inquiryDateBounds(new Date(2026, 10, 23, 23, 30))).toEqual({ min: '2026-11-23', max: '2029-11-23' });
+    });
+});
+
+describe('formatInquiryDateLong', () => {
+    it('spells out the weekday, month and year', () => {
+        expect(formatInquiryDateLong('en', '2027-06-12')).toBe('Sat, June 12, 2027');
     });
 });
 

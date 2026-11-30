@@ -10554,9 +10554,7 @@
             "trendLabel": "Views per month: {values}",
             "trendPoint": "{month}: {views}",
             "emptyTitle": "No numbers yet",
-            "emptyBody": "Your numbers show up here once guests see you at an event.",
-            "partnerPrompt": "Partners also see views and card taps.",
-            "becomePartner": "Become a partner"
+            "emptyBody": "Your numbers show up here once guests see you at an event."
         },
         "events": {
             "title": "Your events",
@@ -10569,20 +10567,19 @@
             "loadFailed": "Couldn't load your events.",
             "retry": "Try again"
         },
-        "content": {
-            "title": "Your content",
-            "proItems": "Photos and videos",
-            "storage": "Storage used"
+        "inEvent": {
+            "title": "In each event"
+        },
+        "services": {
+            "title": "Your services",
+            "comingSoon": "Coming soon"
         },
         "previews": {
-            "title": "How guests see you",
-            "feedCard": "Your card in the feed",
             "variants": {
                 "FEATURE_CARD": "Large card",
                 "COMPACT_ROW": "Compact row",
                 "CREDIT": "Credit line"
             },
-            "sneakPeek": "A first look post",
             "sampleCaption": "A first look at the day."
         },
         "contact": {
