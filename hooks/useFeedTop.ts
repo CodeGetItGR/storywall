@@ -10,10 +10,12 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
 import { feedEventData, feedEventDetails, withEventDates, withEventDetails } from '@/lib/feedEventDetails';
+import { withGraduates } from '@/lib/feedGraduates';
 import { type FeedFrame, feedFrame, usesInvitationLook, withoutSaveMyDateSections } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
+import { lacksThemeFrame } from '@/lib/feedThemeFrame';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
@@ -88,20 +90,26 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
 
     const ctx = useMemo(() => {
         const plain = buildRenderContext(document, theme, media);
-        return withEventDetails(
-            {
-                ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
-                labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
-                ownBackgrounds: true,
-                centerText: true,
-            },
-            details,
+        // The Graduates cards read the cover's list (KAN-306); in edit mode, the draft's.
+        const cover = document.sections.find((section) => section.type === 'feedCover');
+        return withGraduates(
+            withEventDetails(
+                {
+                    ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
+                    labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
+                    ownBackgrounds: true,
+                    centerText: true,
+                },
+                details,
+            ),
+            cover,
         );
     }, [document, theme, media, locale, backdrop, details]);
 
     const frame = useMemo(() => {
         const edited = isEditing ? feedEditFrame(document, { rsvpMoves }) : null;
-        if (edited && saveMyDate) return edited;
+        // Edit mode draws everything, but for a framed photo with no frame on this theme.
+        if (edited && saveMyDate) return { ...edited, middle: edited.middle.filter((section) => !lacksThemeFrame(section, ctx)) };
         const split = feedFrame(document, { ended, rsvpMoves });
         const over = (section: InvitationSection) => now !== null && scheduleIsOver(section, event, new Date(now));
         const draws = (section: InvitationSection) => {

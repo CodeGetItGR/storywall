@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
 
 import { useFeedBlockActions } from '@/hooks/useFeedBlockActions';
@@ -32,6 +32,18 @@ function setup(extra: InvitationSection[] = [dressCode], on = event) {
     });
     return { store, ...hook };
 }
+
+// New sections' headings and hints read next-intl, which these tests do not provide: the real Greek messages stand in (KAN-294).
+vi.mock('@/hooks/useSectionCopy', async () => {
+    const { sectionCopy } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const copy = sectionCopy('el');
+    return { useSectionCopy: () => copy };
+});
+vi.mock('@/hooks/useSectionHinter', async () => {
+    const { sectionHinter } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const hinter = sectionHinter('el', 'wedding');
+    return { useSectionHinter: () => hinter };
+});
 
 describe('useFeedBlockActions', () => {
     it('hides and shows a block', () => {

@@ -12,7 +12,9 @@ import { INVITATION_LABELS, type InvitationLabels, invitationLanguage } from '@/
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { ImageRef, TextStyle } from '@/lib/invitation/primitives';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
-import { type InvitationSection, isSaveMyDateSectionType } from '@/lib/invitation/sections';
+import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
+import type { SectionHinter } from '@/lib/invitation/sectionHints';
+import { type Graduate, type InvitationSection, isSaveMyDateSectionType } from '@/lib/invitation/sections';
 import type { TextRenderer } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { PHOTO_SHAPES } from '@/lib/invitation/theme';
@@ -57,6 +59,8 @@ export type RenderContext = {
     // The customizable feed (KAN-293): Date, Countdown and Places read the event, whatever the sections hold. iso is
     // null while the event has no date.
     eventDetails?: { iso: string | null; places: readonly EventPlace[] };
+    // The feed's Graduates cards read the cover's list (KAN-306).
+    graduates?: readonly Graduate[];
     // Sections touching a transition's art.
     transitionAdjacent: ReadonlySet<string>;
     // Fixed labels in the invitation's own language.
@@ -67,8 +71,13 @@ export type RenderContext = {
     // The event's guest link, for the RSVP section's "Join the event" button (KAN-84). Only while the event's plan has
     // the wall and the link is active.
     joinUrl?: string;
+    // Whether replies have closed, and the sessions the RSVP form asks about (KAN-297, KAN-298). Only the published
+    // page knows; elsewhere the form is open and asks about none.
+    rsvp?: InvitationRsvpState;
     // The editor draws every text so it can be typed in; guests get plain text.
     renderText?: TextRenderer;
+    // The grey hint of an empty field, for the host only (KAN-294). Guests' pages have none.
+    hint?: SectionHinter;
     // The editor's handles and arrows inside the invitation.
     canvasTools?: CanvasTools;
 };
@@ -439,6 +448,9 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
         transition: sectionTransitionArt(section, ctx),
     };
 }
+
+// Base width of a theme's top illustration, before its own scale.
+export const MAIN_ART_BASE = 420;
 
 // Theme art (main art, location icons) never outgrows its container.
 export function artImageStyle(base: number, scale: number, isIcon = false): CSSProperties {

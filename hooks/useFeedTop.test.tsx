@@ -9,6 +9,7 @@ import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedLayoutKeys, wallThemeDesign } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
@@ -41,6 +42,18 @@ const wrapper = wrapperWith(null);
 
 // The starter prompt reads next-intl, which these tests do not provide.
 vi.mock('@/hooks/useFeedStarterPrompt', () => ({ useFeedStarterPrompt: () => undefined }));
+
+// New sections' headings and hints read next-intl, which these tests do not provide: the real Greek messages stand in (KAN-294).
+vi.mock('@/hooks/useSectionCopy', async () => {
+    const { sectionCopy } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const copy = sectionCopy('el');
+    return { useSectionCopy: () => copy };
+});
+vi.mock('@/hooks/useSectionHinter', async () => {
+    const { sectionHinter } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const hinter = sectionHinter('el', 'wedding');
+    return { useSectionHinter: () => hinter };
+});
 
 describe('useFeedTop while editing', () => {
     const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
@@ -87,6 +100,16 @@ describe('useFeedTop while editing', () => {
         expect(result.current.ctx.theme).toBe(theme);
         expect(result.current.ctx.media('m-1')).toBe('https://example.test/held.jpg');
         expect(result.current.pageBackground).toBe('#F5E6D3');
+    });
+
+    it("hands the edited cover's graduates to the render context (KAN-306)", () => {
+        const maria = { id: 'g1', name: 'Μαρία', degree: 'Πτυχίο Νομικής', university: 'ΑΠΘ' };
+        const document = produce(editing, (draft) => {
+            const cover = draft.sections.find((section) => section.type === 'feedCover')!;
+            if (cover.type === 'feedCover') cover.data.graduates = [maria];
+        });
+        const { result } = renderHook(() => useFeedTop(smdEvent, { document, theme, media }), { wrapper });
+        expect(result.current.ctx.graduates).toEqual([maria]);
     });
 
     it('keeps the read-only rules without it', () => {
@@ -230,5 +253,33 @@ describe('useFeedTop and a schedule with no sessions', () => {
         expect(idsOf(eventWith({ schedule: { startAt: '2020-01-01T00:00:00Z', timezone: 'Europe/Athens', endAt: '2020-01-02T00:00:00Z' } }))).toEqual(
             [],
         );
+    });
+});
+
+describe("useFeedTop and the theme's framed photo", () => {
+    const base = defaultFeedLayout();
+    const PHOTO = { source: 'media', mediaId: 'mine' };
+    const framed = (photo: unknown) => {
+        const section = createSection('photoFrame', 'WEDDING', () => 'framed');
+        return { ...section, elements: section.elements.map((element) => ({ ...element, frameId: 'fr-oval', photo })) } as InvitationSection;
+    };
+    const open = { ...smdEvent, schedule: { endAt: null } } as unknown as EventDetailResponseDto;
+    const media = (id: string) => `/${id}`;
+    const draws = (section: InvitationSection, { theme = SAMPLE_THEME, asGuest = false }) => {
+        const document = { ...base, sections: [...base.sections, section] };
+        const { result } = renderHook(() => useFeedTop(open, { document, theme, media, asGuest }), { wrapper });
+        return result.current.frame.middle.some((item) => item.id === 'framed');
+    };
+
+    it('shows the host its empty place, and guests nothing until a photo is in it', () => {
+        expect(draws(framed(undefined), {})).toBe(true);
+        expect(draws(framed(undefined), { asGuest: true })).toBe(false);
+        expect(draws(framed(PHOTO), { asGuest: true })).toBe(true);
+    });
+
+    it('shows nobody anything on a theme without its frame', () => {
+        const theme = { ...SAMPLE_THEME, frames: [] };
+        expect(draws(framed(PHOTO), { theme })).toBe(false);
+        expect(draws(framed(PHOTO), { theme, asGuest: true })).toBe(false);
     });
 });

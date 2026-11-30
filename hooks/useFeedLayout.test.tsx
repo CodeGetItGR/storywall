@@ -27,6 +27,18 @@ afterEach(() => get.mockReset());
 // The starter prompt reads next-intl, which these tests do not provide.
 vi.mock('@/hooks/useFeedStarterPrompt', () => ({ useFeedStarterPrompt: () => undefined }));
 
+// New sections' headings and hints read next-intl, which these tests do not provide: the real Greek messages stand in (KAN-294).
+vi.mock('@/hooks/useSectionCopy', async () => {
+    const { sectionCopy } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const copy = sectionCopy('el');
+    return { useSectionCopy: () => copy };
+});
+vi.mock('@/hooks/useSectionHinter', async () => {
+    const { sectionHinter } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const hinter = sectionHinter('el', 'wedding');
+    return { useSectionHinter: () => hinter };
+});
+
 describe('useFeedLayout', () => {
     it('asks nothing and draws the default layout while the flag is off', () => {
         const { result } = renderHook(() => useFeedLayout(event, { enabled: false }), { wrapper });
@@ -70,6 +82,21 @@ describe('useFeedLayout', () => {
         const { result } = renderHook(() => useFeedLayout(event, { enabled: true }), { wrapper });
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         expect(result.current.document).toEqual(defaultFeedLayout());
+    });
+
+    it("starts a new Save my date event's feed with its type's sections, hidden (KAN-295)", async () => {
+        get.mockRejectedValue(new ApiError(404, null));
+        const fresh = {
+            ...event,
+            eventType: 'WEDDING',
+            modules: [{ moduleKey: 'save_my_date', isAvailable: true }],
+            createdAt: '2026-12-01T10:00:00Z',
+        } as unknown as EventDetailResponseDto;
+        const { result } = renderHook(() => useFeedLayout(fresh, { enabled: true }), { wrapper });
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        const started = result.current.document.sections.filter((section) => section.id.startsWith('feed-start-'));
+        expect(started.map((section) => section.type)).toEqual(['invitation', 'date', 'countdown', 'locations', 'gallery', 'contact']);
+        expect(started.every((section) => !section.visible)).toBe(true);
     });
 
     it('draws the default layout when the call fails', async () => {

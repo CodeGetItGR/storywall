@@ -31,8 +31,10 @@ export const AllLinks: Story = {
     args: { section: allLinks },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const NoLinks: Story = {
     args: {
+        hostEventType: 'WEDDING',
         section: storySection('coupleContact', {
             partnerA: { name: 'Μαρία', ...NO_CONTACT_LINKS },
             partnerB: { name: 'Γιάννης', ...NO_CONTACT_LINKS },

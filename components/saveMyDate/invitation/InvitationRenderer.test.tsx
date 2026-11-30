@@ -62,6 +62,7 @@ const SECTION_STORIES: Record<Exclude<SectionType, FeedSectionType | FeedModeSec
     godparents: 'sections/family/PhotoPeopleSection.stories.tsx',
     weddingSponsors: 'sections/family/PhotoPeopleSection.stories.tsx',
     weddingSponsorsSimple: 'sections/couple/WeddingSponsorsSimpleSection.stories.tsx',
+    graduates: 'sections/family/GraduatesSection.stories.tsx',
     coupleProfiles: 'sections/couple/CoupleProfilesSection.stories.tsx',
     coupleProfilesSimple: 'sections/couple/CoupleProfilesSimpleSection.stories.tsx',
     ourStoryProposal: 'sections/couple/OurStoryProposalSection.stories.tsx',
@@ -199,10 +200,12 @@ describe('Lists on the guest page', () => {
         const sponsors = { ...SAMPLE_SECTIONS.weddingSponsors, data: { ...SAMPLE_SECTIONS.weddingSponsors.data, sponsors: [{ id: 'k1', name: '' }] } };
         const parents = { ...SAMPLE_SECTIONS.parentsSimple, data: { ...SAMPLE_SECTIONS.parentsSimple.data, godparents: [...SAMPLE_SECTIONS.parentsSimple.data.godparents, { id: 'g2', name: '  ' }] } };
         const { container } = renderInvitation(documentIn('el', [godparents, sponsors, parents]));
-        const section = (id: string) => container.querySelector(`[data-section-id="${id}"]`)!;
+        const find = (id: string) => container.querySelector(`[data-section-id="${id}"]`);
+        const section = (id: string) => find(id)!;
 
         expect(section(godparents.id).querySelectorAll('.family-godparent')).toHaveLength(3);
-        expect(section(sponsors.id).querySelectorAll('.family-godparent')).toHaveLength(0);
+        // Sponsors with no one named: only the heading is left, so the section is not drawn (KAN-294).
+        expect(find(sponsors.id)).toBeNull();
         expect(Array.from(section(parents.id).querySelectorAll('.family-godparent-simple-item')).map((item) => item.textContent)).toEqual(['Γιώργος']);
         expect(Array.from(container.querySelectorAll('h2')).filter((heading) => !heading.textContent?.trim())).toEqual([]);
     });
@@ -227,6 +230,8 @@ describe('RSVP through the whole invitation', () => {
         const { container } = renderInvitation(SAMPLE_DOCUMENT, { sendRsvp });
         const form = rsvpForm(container);
 
+        // The block's answers open the form in its pop-up (KAN-298).
+        fireEvent.click(form.getByRole('button', { name: labels.rsvpYes }));
         fillIn(form);
         fireEvent.change(form.getByLabelText(labels.rsvpAdults), { target: { value: '3' } });
         fireEvent.change(form.getByLabelText(labels.rsvpChildren), { target: { value: '0' } });
@@ -252,8 +257,9 @@ describe('RSVP through the whole invitation', () => {
         const { container } = renderInvitation(SAMPLE_DOCUMENT, { sendRsvp });
         const form = rsvpForm(container);
 
+        fireEvent.click(form.getByRole('button', { name: labels.rsvpNo }));
+        expect(form.getByLabelText<HTMLInputElement>(labels.rsvpNo).checked).toBe(true);
         fillIn(form);
-        fireEvent.click(form.getByLabelText(labels.rsvpNo));
         fireEvent.click(form.getByRole('button', { name: labels.rsvpSubmit }));
 
         await form.findByText(labels.rsvpThanks);

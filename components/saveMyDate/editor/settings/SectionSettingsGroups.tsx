@@ -3,6 +3,7 @@
 import { BackgroundSettings } from '@/components/saveMyDate/editor/settings/BackgroundSettings';
 import { ContactSettings } from '@/components/saveMyDate/editor/settings/ContactSettings';
 import { CoupleContactSettings } from '@/components/saveMyDate/editor/settings/CoupleContactSettings';
+import { CoverGraduatesSettings } from '@/components/saveMyDate/editor/settings/CoverGraduatesSettings';
 import { DateLanguageSetting, DateLayoutSetting, DateSettings } from '@/components/saveMyDate/editor/settings/DateSettings';
 import { DressCodeSettings } from '@/components/saveMyDate/editor/settings/DressCodeSettings';
 import { EffectSettings, TransitionSettings } from '@/components/saveMyDate/editor/settings/EffectSettings';
@@ -10,6 +11,7 @@ import { FaqItemsSettings } from '@/components/saveMyDate/editor/settings/FaqIte
 import { FollowEventSettings } from '@/components/saveMyDate/editor/settings/FollowEventSettings';
 import { FooterSettings } from '@/components/saveMyDate/editor/settings/FooterSettings';
 import { GalleryLayoutSettings, GalleryPhotosSettings, GallerySettings } from '@/components/saveMyDate/editor/settings/GallerySettings';
+import { GraduatesSettings } from '@/components/saveMyDate/editor/settings/GraduatesSettings';
 import { LinkButtonsSettings } from '@/components/saveMyDate/editor/settings/LinkButtonsSettings';
 import { LocationsSettings } from '@/components/saveMyDate/editor/settings/LocationsSettings';
 import { PeopleSettings } from '@/components/saveMyDate/editor/settings/PeopleSettings';
@@ -122,8 +124,14 @@ function SettingsGroupContent({ scope, group }: { scope: SettingsScope; group: S
             return dressCode && <DressCodeSettings scope={dressCode} />;
         }
         case 'people': {
+            const graduates = scopeOf(scope, 'graduates');
+            if (graduates) return <GraduatesSettings scope={graduates} />;
             const people = peopleScope(scope);
             return people && <PeopleSettings scope={people} />;
+        }
+        case 'coverGraduates': {
+            const cover = scopeOf(scope, 'feedCover');
+            return cover && <CoverGraduatesSettings scope={cover} />;
         }
         case 'buttons':
             return <LinkButtonsSettings scope={scope} />;

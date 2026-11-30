@@ -13,9 +13,11 @@ import {
     deleteFeedBlock,
     draggableFeedBlocks,
     feedBlockControls,
+    feedBlockGroups,
     feedBlockParts,
     feedEditFrame,
     feedSettingsGroups,
+    feedSheetGroups,
     insertFeedSection,
     isHostBlock,
     moveFeedBlock,
@@ -83,6 +85,13 @@ describe('which block may do what', () => {
     it('deletes only Save my date blocks without Save my date', () => {
         expect([cover, details, description, rsvp].some((section) => canDeleteFeedBlock(section, OFF))).toBe(false);
         expect(canDeleteFeedBlock(dressCode, OFF)).toBe(true);
+    });
+
+    it("hides and moves the theme's framed photo, never deletes it", () => {
+        const framed = createSection('photoFrame', 'WEDDING');
+        const on = { rsvpMoves: true };
+        expect(feedBlockControls(layout(framed).sections, framed, on)).toMatchObject({ canHide: true, canDelete: false, movable: true });
+        expect(produce(layout(framed), deleteFeedBlock(framed.id, on)).sections).toHaveLength(layout(framed).sections.length);
     });
 
     it('moves only middle blocks, and only among themselves', () => {
@@ -206,6 +215,27 @@ describe('the pencil sheet', () => {
     it("keeps the gallery's layout, and shows the date's language and layout apart", () => {
         expect(feedSettingsGroups(['gallery', 'follow', 'background', 'buttons'])).toEqual(['galleryPhotos', 'galleryLayout', 'buttons']);
         expect(feedSettingsGroups(['date'])).toEqual(['dateLanguage', 'dateLayout']);
+    });
+
+    it("gives a Graduation event's cover its graduates first, and no other block or event type", () => {
+        const sections = defaultFeedLayout().sections;
+        const cover = sections.find((section) => section.type === 'feedCover')!;
+        const details = sections.find((section) => section.type === 'feedDetails')!;
+        expect(feedBlockGroups(cover, ['follow', 'buttons'], 'GRADUATION')).toEqual(['coverGraduates', 'buttons']);
+        expect(feedBlockGroups(cover, [], 'GRADUATION')).toEqual(['coverGraduates']);
+        expect(feedBlockGroups(cover, [], 'WEDDING')).toEqual([]);
+        expect(feedBlockGroups(cover, [], null)).toEqual([]);
+        expect(feedBlockGroups(details, [], 'GRADUATION')).toEqual([]);
+        expect(feedBlockGroups(SAMPLE_SECTIONS.date, ['date'], 'GRADUATION')).toEqual(['dateLanguage', 'dateLayout']);
+    });
+
+    it('puts the graduates above the event parts, then the inputs, then the styling', () => {
+        expect(feedSheetGroups(['coverGraduates', 'dateLanguage', 'dateLayout'])).toEqual({
+            beforeParts: ['coverGraduates'],
+            inputs: ['dateLanguage'],
+            style: ['dateLayout'],
+        });
+        expect(feedSheetGroups(['faqItems', 'faq'])).toEqual({ beforeParts: [], inputs: ['faqItems'], style: ['faq'] });
     });
 });
 

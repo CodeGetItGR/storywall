@@ -1,5 +1,6 @@
 import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { themeFontFamily } from '@/lib/eventTheme';
+import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver } from '@/lib/invitation/render';
@@ -24,7 +25,7 @@ import { type ThemeDesign, themeDesignSchema } from '@/lib/invitation/theme';
 export const WALL_THEME_ID = 'wall';
 
 // The Save my date blocks a feed may hold. They need the save_my_date module. The list's types (lib/feedAddList)
-// and the older ones a saved layout may still hold (parents, program).
+// and the older ones a saved layout may still hold (parents, program), and the theme's framed photo (lib/feedThemeFrame).
 export const PAID_FEED_SECTION_TYPES = [
     'coupleNames',
     'coupleProfilesSimple',
@@ -51,6 +52,8 @@ export const PAID_FEED_SECTION_TYPES = [
     'contact',
     'baby',
     'parentsPhoto',
+    'graduates',
+    'photoFrame',
 ] as const satisfies readonly SectionType[];
 
 // Shared with the server prefetch, so it lives here rather than in the 'use client' hook.
@@ -89,12 +92,18 @@ export function newFeedBlock(type: FeedSectionType): InvitationSection {
     } as InvitationSection;
 }
 
+// What a new feed starts with besides the feed's own blocks. promptText: the photo prompt a new event of some types
+// starts with (hooks/useFeedStarterPrompt), shown in Feed mode until the host changes it. sections: the hidden Save my
+// date sections a new event of its type starts with (lib/feedStarterSections).
+export type FeedStart = { promptText?: string; sections?: readonly InvitationSection[] };
+
 // What an event with no saved layout draws: today's feed. Each block draws only when it has
-// something to show (a description, an RSVP to ask for). promptText: the photo prompt a new event of
-// some types starts with (hooks/useFeedStarterPrompt), shown in Feed mode until the host changes it.
-export function defaultFeedLayout(promptText?: string): InvitationDocument {
-    const sections = FEED_SECTION_TYPES.map(newFeedBlock);
-    if (promptText) sections.push(starterPrompt(promptText));
+// something to show (a description, an RSVP to ask for). The start's sections go in order before RSVP, which stays last.
+export function defaultFeedLayout(start: FeedStart = {}): InvitationDocument {
+    const blocks = FEED_SECTION_TYPES.map(newFeedBlock);
+    const rsvp = blocks.findIndex((section) => section.type === 'feedRsvp');
+    const sections = [...blocks.slice(0, rsvp), ...(start.sections ?? []), ...blocks.slice(rsvp)];
+    if (start.promptText) sections.push(starterPrompt(start.promptText));
     return { schemaVersion: INVITATION_SCHEMA_VERSION, themeId: WALL_THEME_ID, overrides: {}, sections };
 }
 
@@ -200,19 +209,19 @@ export type FeedLayoutView = {
 
 // The API answer as the feed draws it. Nothing saved, or a document it can't read, draws the
 // default layout; a theme design it can't read draws the wall look. Never throws.
-// promptText: see defaultFeedLayout; it only shows while nothing is saved.
-export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeDto | null, promptText?: string): FeedLayoutView {
+// start: see defaultFeedLayout; it only shows while nothing is saved.
+export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeDto | null, start?: FeedStart): FeedLayoutView {
     const urls = dto?.imageUrls ?? {};
     const media: MediaResolver = (mediaId) => urls[mediaId];
     const wall = wallThemeDesign(wallTheme);
     const revision = dto?.revision ?? 0;
-    if (!dto) return { document: defaultFeedLayout(promptText), theme: wall, media, pageTone: null, revision, themeSlug: null };
+    if (!dto) return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, revision, themeSlug: null };
 
     let document: InvitationDocument;
     try {
-        document = upgradeInvitationDocument(dto.document);
+        document = moveSectionGraduatesToCover(upgradeInvitationDocument(dto.document));
     } catch {
-        return { document: defaultFeedLayout(promptText), theme: wall, media, pageTone: null, revision, themeSlug: null };
+        return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, revision, themeSlug: null };
     }
     if (document.themeId === WALL_THEME_ID) return { document, theme: wall, media, pageTone: null, revision, themeSlug: null };
 

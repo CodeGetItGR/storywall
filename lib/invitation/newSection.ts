@@ -17,52 +17,98 @@ const THEME_STYLE: SectionStyle = {
 
 const NO_CONTACTS = { phone: '', sms: '', email: '', facebook: '', instagram: '', tiktok: '' };
 
-type EventKind = 'wedding' | 'baptism' | 'other';
+export type EventKind = 'wedding' | 'baptism' | 'other';
 
-function eventKind(eventType: string): EventKind {
+export function eventKind(eventType: string | null | undefined): EventKind {
     if (eventType === 'WEDDING') return 'wedding';
     if (eventType === 'BAPTISM') return 'baptism';
     return 'other';
 }
 
-// The starting content of each new section, word for word from the old
-// editor's section factories (section-runtime.js). Only the schedules change
-// with the event type, as there.
-const DEFAULTS: { [T in NewSectionType]: (newId: () => string, kind: EventKind) => NewSection<T> } = {
+// The headings a new section starts with, in the host's language: SectionStart.text in messages (KAN-294).
+export const SECTION_TEXT_KEYS = [
+    'contactTitleBaptism',
+    'contactTitle',
+    'galleryTitle',
+    'giftTitleBaptism',
+    'giftTitle',
+    'dad',
+    'mom',
+    'myParents',
+    'godparents',
+    'parents',
+    'graduatesTitle',
+    'countdownLabel',
+    'rsvpTitle',
+    'stayTitle',
+    'staySubtitle',
+    'programWedding',
+    'programBaptism',
+    'programEvent',
+    'programIcons',
+    'programSubtitle',
+    'programSubtitleBaptism',
+    'faqTitle',
+    'groom',
+    'bride',
+    'family',
+    'coupleContactTitle',
+    'coupleContactBride',
+    'coupleContactGroom',
+    'sponsorsTitle',
+    'storyHowWeMet',
+    'storyProposal',
+    'dressCodeNote',
+] as const;
+
+export type SectionTextKey = (typeof SECTION_TEXT_KEYS)[number];
+
+export type SectionCopy = (key: SectionTextKey) => string;
+
+// No headings: for sections made where no language is at hand (a photo, a frame). Never sample words.
+export const NO_COPY: SectionCopy = () => '';
+
+// How many rows a new list starts with. The rows are empty: the host sees each one's hint (lib/invitation/sectionHints).
+export const PROGRAM_ROWS: Record<EventKind, number> = { wedding: 3, baptism: 2, other: 1 };
+export const PROGRAM_ICON_ROWS: Record<EventKind, number> = { wedding: 5, baptism: 5, other: 3 };
+export const FAQ_ROWS = 2;
+
+function emptyRows<T>(count: number, row: () => T): T[] {
+    return Array.from({ length: count }, row);
+}
+
+type Make<T extends NewSectionType> = (newId: () => string, kind: EventKind, text: SectionCopy) => NewSection<T>;
+
+// The starting content of each new section. Headings are real words in the host's language; everything the host
+// must fill in (names, numbers, places, rows) starts empty and shows the host a hint instead, so no sample value can
+// be saved or reach guests (KAN-294, owner 2026-11-30).
+const DEFAULTS: { [T in NewSectionType]: Make<T> } = {
     top: () => ({ name: 'TOP Section', data: {} }),
-    baby: () => ({
-        name: 'Μωρό',
-        data: {
-            babyName: 'Οδυσσέας',
-            babyMessage: 'Ήρθα στον κόσμο με πολλή αγάπη και θα χαρώ πολύ να γιορτάσουμε μαζί τη βάπτισή μου.',
-        },
-    }),
-    parentsPhoto: () => ({
+    baby: () => ({ name: 'Μωρό', data: { babyName: '', babyMessage: '' } }),
+    parentsPhoto: (_newId, _kind, text) => ({
         name: 'Γονείς',
         data: {
-            parentsTitle: 'Οι γονείς μου',
-            parentA: { label: 'Ο μπαμπάς', name: 'Νίκος Παπαδόπουλος' },
-            parentB: { label: 'Η μαμά', name: 'Μαρία Ιωάννου' },
+            parentsTitle: text('myParents'),
+            parentA: { label: text('dad'), name: '' },
+            parentB: { label: text('mom'), name: '' },
         },
     }),
-    godparents: (newId) => ({
+    godparents: (newId, _kind, text) => ({
         name: 'Νονοί',
-        data: { godparentsTitle: 'Οι νονοί', godparents: [{ id: newId(), name: 'Ελένη Δημητρίου' }] },
+        data: { godparentsTitle: text('godparents'), godparents: [{ id: newId(), name: '' }] },
     }),
-    parentsSimple: (newId) => ({
+    parentsSimple: (newId, _kind, text) => ({
         name: 'Γονείς & Νονοί (απλό)',
         data: {
-            parentsTitle: 'Οι γονείς',
-            parentAName: 'Νίκος Παπαδόπουλος',
-            parentBName: 'Μαρία Ιωάννου',
-            godparentsTitle: 'Οι νονοί',
-            godparents: [{ id: newId(), name: 'Ελένη Δημητρίου' }],
+            parentsTitle: text('parents'),
+            parentAName: '',
+            parentBName: '',
+            godparentsTitle: text('godparents'),
+            godparents: [{ id: newId(), name: '' }],
         },
     }),
-    invitation: () => ({
-        name: 'Κείμενο πρόσκλησης',
-        data: { text: 'Με μεγάλη χαρά σας προσκαλούμε στη βάπτιση του μικρού μας.' },
-    }),
+    invitation: () => ({ name: 'Κείμενο πρόσκλησης', data: { text: '' } }),
+    // On the feed the date comes from the event (KAN-293).
     date: () => ({
         name: 'Ημερομηνία',
         data: {
@@ -79,157 +125,115 @@ const DEFAULTS: { [T in NewSectionType]: (newId: () => string, kind: EventKind) 
             yearShort: '26',
         },
     }),
-    // The old factory left the label empty and the page showed this one.
-    countdown: () => ({ name: 'Αντίστροφη μέτρηση', data: { label: 'Ραντεβού σε...' } }),
+    countdown: (_newId, _kind, text) => ({ name: 'Αντίστροφη μέτρηση', data: { label: text('countdownLabel') } }),
+    // On the feed the places come from the event (KAN-293).
     locations: () => ({
         name: 'Εκκλησία & Δεξίωση',
         data: {
-            ceremony: 'Ιερός Ναός Αγίου Νικολάου',
-            ceremonyAddress: 'Παραλία Ρόδου',
+            ceremony: '',
+            ceremonyAddress: '',
             ceremonyMap: '',
             welcomeEnabled: false,
             welcome: 'Welcome Party',
             welcomeAddress: '',
             welcomeMap: '',
-            note: 'Θα ακολουθήσει δεξίωση στον ίδιο χώρο',
-            reception: 'Κτήμα Αύρα',
-            receptionAddress: 'Λεωφόρος Ρόδου 12',
+            note: '',
+            reception: '',
+            receptionAddress: '',
             receptionMap: '',
             desktopColumns: 2,
         },
     }),
-    parents: () => ({ name: 'Γονείς & Νονοί', data: { parents: 'Μαρία & Νίκος', godparents: 'Άννα & Γιώργος' } }),
-    rsvp: () => ({ name: 'RSVP', data: { title: 'Θα χαρούμε να είστε μαζί μας', deadline: 'Απαντήστε έως 5 Ιουλίου' } }),
-    gift: () => ({
+    parents: () => ({ name: 'Γονείς & Νονοί', data: { parents: '', godparents: '' } }),
+    rsvp: (_newId, _kind, text) => ({ name: 'RSVP', data: { title: text('rsvpTitle'), deadline: '' } }),
+    gift: (_newId, kind, text) => ({
         name: 'Λίστα βάπτισης',
-        data: { title: 'Προαιρετική Λίστα βάπτισης', bank: 'Τράπεζα Demo', iban: 'GR00 0000 0000 0000 0000 0000 000' },
+        data: { title: text(kind === 'baptism' ? 'giftTitleBaptism' : 'giftTitle'), bank: '', iban: '' },
     }),
-    accommodation: (newId) => ({
+    accommodation: (newId, _kind, text) => ({
         name: 'Διαμονή',
         data: {
-            title: 'Διαμονή',
-            subtitle: 'Για όσους έρχονται από μακριά, προτείνουμε τα παρακάτω καταλύματα.',
-            items: [
-                {
-                    id: newId(),
-                    name: 'Ξενοδοχείο Demo',
-                    address: 'Λεωφόρος Παραδείγματος 12, Αθήνα',
-                    phone: '210 1234567',
-                    email: 'info@example.gr',
-                    website: '',
-                    mapUrl: '',
-                },
-            ],
+            title: text('stayTitle'),
+            subtitle: text('staySubtitle'),
+            items: [{ id: newId(), name: '', address: '', phone: '', email: '', website: '', mapUrl: '' }],
         },
     }),
-    program: (newId, kind) => {
-        const rows: [string, string][] = {
-            baptism: [['11:00', 'Μυστήριο Βάπτισης'], ['12:00', 'Δεξίωση']] as [string, string][],
-            wedding: [['16:30', 'Τελετή Γάμου'], ['18:30', 'Δεξίωση'], ['20:00', 'Χορός & Διασκέδαση']] as [string, string][],
-            other: [['18:00', 'Έναρξη εκδήλωσης']] as [string, string][],
-        }[kind];
-        const title = { baptism: 'Πρόγραμμα Βάπτισης', wedding: 'Πρόγραμμα Γάμου', other: 'Πρόγραμμα Εκδήλωσης' }[kind];
-        return { name: 'Πρόγραμμα', data: { title, items: rows.map(([time, label]) => ({ id: newId(), time, label })) } };
+    program: (newId, kind, text) => {
+        const title = text(({ baptism: 'programBaptism', wedding: 'programWedding', other: 'programEvent' } as const)[kind]);
+        return { name: 'Πρόγραμμα', data: { title, items: emptyRows(PROGRAM_ROWS[kind], () => ({ id: newId(), time: '', label: '' })) } };
     },
-    programIcons: (newId, kind) => {
-        const rows: [string, string, string][] = {
-            baptism: [
-                ['11:00', 'Μυστήριο', 'Ιερός Ναός'],
-                ['12:30', 'Υποδοχή', 'Καλωσόρισμα καλεσμένων'],
-                ['13:00', 'Γεύμα / Κέρασμα', 'Στον χώρο της δεξίωσης'],
-                ['15:00', 'Τούρτα', 'Ώρα για γλυκό'],
-                ['16:00', 'Party', 'Ώρα για διασκέδαση!'],
-            ] as [string, string, string][],
-            wedding: [
-                ['17:00', 'Τελετή', 'Ιερός Ναός'],
-                ['18:30', 'Welcome Drink', 'Καλωσόρισμα καλεσμένων'],
-                ['20:00', 'Δεξίωση', 'Στον χώρο της δεξίωσης'],
-                ['22:00', 'First Dance', 'Η πρώτη μας μελωδία'],
-                ['23:00', 'Party Time', 'Ώρα για διασκέδαση!'],
-            ] as [string, string, string][],
-            other: [
-                ['18:00', 'Έναρξη', 'Καλωσόρισμα καλεσμένων'],
-                ['20:00', 'Κύρια στιγμή', ''],
-                ['22:00', 'Party', 'Ώρα για διασκέδαση!'],
-            ] as [string, string, string][],
-        }[kind];
-        return {
-            name: 'Πρόγραμμα Timeline Icons',
-            data: {
-                title: 'Πρόγραμμα',
-                subtitle: kind === 'baptism' ? 'Η ροή της ημέρας της βάπτισης' : 'Η ροή της ημέρας μας',
-                items: rows.map(([time, label, description]) => ({ id: newId(), time, label, description, icon: { kind: 'auto' as const } })),
-            },
-        };
-    },
-    contact: () => ({
-        name: 'Επικοινωνία',
-        data: { title: 'Επικοινωνήστε με τους γονείς μου', ...NO_CONTACTS, phone: '6900000000', sms: '6900000000' },
-    }),
-    gallery: () => ({ name: 'Photo Gallery', data: { title: 'Οι φωτογραφίες μας', images: [], layout: 'grid', shape: 'roundedSquare' } }),
-    faq: (newId) => ({
-        name: 'Συχνές Ερωτήσεις',
+    programIcons: (newId, kind, text) => ({
+        name: 'Πρόγραμμα Timeline Icons',
         data: {
-            title: 'Συχνές Ερωτήσεις',
-            items: [
-                { id: newId(), question: 'Τι να φορέσω;', answer: 'Ό,τι σας κάνει να νιώθετε άνετα και όμορφα!' },
-                { id: newId(), question: 'Υπάρχει πάρκινγκ;', answer: 'Ναι, υπάρχει διαθέσιμος χώρος στάθμευσης κοντά στον χώρο.' },
-            ],
+            title: text('programIcons'),
+            subtitle: text(kind === 'baptism' ? 'programSubtitleBaptism' : 'programSubtitle'),
+            items: emptyRows(PROGRAM_ICON_ROWS[kind], () => ({ id: newId(), time: '', label: '', description: '', icon: { kind: 'auto' as const } })),
         },
+    }),
+    contact: (_newId, kind, text) => ({
+        name: 'Επικοινωνία',
+        data: { title: text(kind === 'baptism' ? 'contactTitleBaptism' : 'contactTitle'), ...NO_CONTACTS },
+    }),
+    gallery: (_newId, _kind, text) => ({
+        name: 'Photo Gallery',
+        data: { title: text('galleryTitle'), images: [], layout: 'grid', shape: 'roundedSquare' },
+    }),
+    faq: (newId, _kind, text) => ({
+        name: 'Συχνές Ερωτήσεις',
+        data: { title: text('faqTitle'), items: emptyRows(FAQ_ROWS, () => ({ id: newId(), question: '', answer: '' })) },
     }),
     blank: () => ({ name: 'Κενό Section', data: {} }),
     photo: () => ({ name: 'Φωτογραφία', data: { imageY: 50 }, style: { minHeight: 420 } }),
-    coupleNames: () => ({ name: 'Ονόματα Ζευγαριού', data: { partnerAName: 'Μαριάννα', partnerBName: 'Ζαχαρίας' } }),
-    ourStoryProposal: () => ({
+    coupleNames: () => ({ name: 'Ονόματα Ζευγαριού', data: { partnerAName: '', partnerBName: '' } }),
+    // The block titles "Our Story" and "The proposal" stay as they were (owner, 2026-11-30).
+    ourStoryProposal: (_newId, _kind, text) => ({
         name: 'Η ιστορία μας',
         data: {
             block1Title: 'Our Story',
-            block1Subtitle: 'Η γνωριμία μας',
-            block1Body: 'Γνωριστήκαμε μέσω κοινών φίλων!\n\nΓράψτε εδώ τη δική σας ιστορία...',
+            block1Subtitle: text('storyHowWeMet'),
+            block1Body: '',
             block2Title: 'The proposal',
-            block2Subtitle: 'Η πρόταση',
-            block2Body: 'Μετά από χρόνια σχέσης... επιτέλους ήρθε και η πρόταση γάμου!',
+            block2Subtitle: text('storyProposal'),
+            block2Body: '',
         },
     }),
-    dressCode: () => ({
+    dressCode: (_newId, _kind, text) => ({
         name: 'Dress Code',
-        data: {
-            title: 'DRESS CODE',
-            note: 'Σας προτρέπουμε να φορέσετε αυτά τα χρώματα για τη μεγάλη μας μέρα',
-            colors: ['#4c5c3a', '#8fa17a', '#c97b83', '#a08974', '#e3c5ad'],
-        },
+        data: { title: 'DRESS CODE', note: text('dressCodeNote'), colors: ['#4c5c3a', '#8fa17a', '#c97b83', '#a08974', '#e3c5ad'] },
     }),
-    coupleContact: () => ({
+    coupleContact: (_newId, _kind, text) => ({
         name: 'Επικοινωνία Ζευγαριού',
         data: {
-            title: 'Επικοινωνία με το ζευγάρι',
-            partnerA: { name: 'Νύφη', ...NO_CONTACTS },
-            partnerB: { name: 'Γαμπρός', ...NO_CONTACTS },
+            title: text('coupleContactTitle'),
+            partnerA: { name: text('coupleContactBride'), ...NO_CONTACTS },
+            partnerB: { name: text('coupleContactGroom'), ...NO_CONTACTS },
         },
     }),
-    weddingSponsors: (newId) => ({
+    weddingSponsors: (newId, _kind, text) => ({
         name: 'Κουμπάροι',
-        data: { sponsorsTitle: 'Οι κουμπάροι', sponsors: [{ id: newId(), name: 'Ελένη Δημητρίου' }] },
+        data: { sponsorsTitle: text('sponsorsTitle'), sponsors: [{ id: newId(), name: '' }] },
     }),
-    coupleProfiles: () => ({
+    // Its graduates are the feed cover's (KAN-306).
+    graduates: (_newId, _kind, text) => ({ name: 'Απόφοιτοι', data: { title: text('graduatesTitle'), style: 'cap' } }),
+    coupleProfiles: (_newId, _kind, text) => ({
         name: 'Το ζευγάρι',
         data: {
-            partnerA: { name: 'Σάκης Ζάρρας', role: 'Ο γαμπρός', familyLabel: 'Οικογένεια', familyNames: 'Αθηναγόρα & Γεωργίας Ζάρρα' },
-            partnerB: { name: 'Λυδία Πάσχου', role: 'Η νύφη', familyLabel: 'Οικογένεια', familyNames: 'Γεωργίου & Μαρίας Πάσχου' },
+            partnerA: { name: '', role: text('groom'), familyLabel: text('family'), familyNames: '' },
+            partnerB: { name: '', role: text('bride'), familyLabel: text('family'), familyNames: '' },
             desktopColumns: 2,
         },
     }),
-    coupleProfilesSimple: () => ({
+    coupleProfilesSimple: (_newId, _kind, text) => ({
         name: 'Το ζευγάρι (χωρίς φωτο)',
         data: {
-            partnerA: { name: 'Σάκης Ζάρρας', role: 'Ο γαμπρός', familyLabel: 'Οικογένεια', familyNames: 'Αθηναγόρα & Γεωργίας Ζάρρα' },
-            partnerB: { name: 'Λυδία Πάσχου', role: 'Η νύφη', familyLabel: 'Οικογένεια', familyNames: 'Γεωργίου & Μαρίας Πάσχου' },
+            partnerA: { name: '', role: text('groom'), familyLabel: text('family'), familyNames: '' },
+            partnerB: { name: '', role: text('bride'), familyLabel: text('family'), familyNames: '' },
             desktopColumns: 2,
         },
     }),
-    weddingSponsorsSimple: () => ({
+    weddingSponsorsSimple: (_newId, _kind, text) => ({
         name: 'Κουμπάροι (χωρίς φωτο)',
-        data: { sponsorsTitle: 'Οι κουμπάροι', sponsorsNames: 'Ελένη Δημητρίου\nΓιώργος Κωνσταντίνου' },
+        data: { sponsorsTitle: text('sponsorsTitle'), sponsorsNames: '' },
     }),
     // Starts with one empty frame for the admin to pick.
     photoFrame: (newId) => ({
@@ -255,11 +259,16 @@ const DEFAULTS: { [T in NewSectionType]: (newId: () => string, kind: EventKind) 
 
 export const newSectionId = () => crypto.randomUUID();
 
-// A new section of the given type, filled the way the old editor filled it.
+// A new section of the given type: headings from `text` (the host's language), nothing to fill in.
 // `newId` makes the section's id first, then its items' ids in order.
-export function createSection(type: NewSectionType, eventType: string, newId: () => string = newSectionId): InvitationSection {
+export function createSection(
+    type: NewSectionType,
+    eventType: string,
+    newId: () => string = newSectionId,
+    text: SectionCopy = NO_COPY,
+): InvitationSection {
     const id = newId();
-    const made = (DEFAULTS[type] as (newId: () => string, kind: EventKind) => NewSection<NewSectionType>)(newId, eventKind(eventType));
+    const made = (DEFAULTS[type] as Make<NewSectionType>)(newId, eventKind(eventType), text);
     return {
         id,
         type,

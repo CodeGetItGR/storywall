@@ -155,6 +155,9 @@ export const SAMPLE_SECTIONS: { [T in SectionType]: SectionOf<T> } = {
         desktopColumns: 2,
     }),
     weddingSponsorsSimple: section('weddingSponsorsSimple', { sponsorsTitle: 'Κουμπάροι', sponsorsNames: 'Κώστας\nΔήμητρα' }),
+    // Late in the list, so fewer sample sections change their alternating background.
+    // Its graduates are the cover's (KAN-306).
+    graduates: section('graduates', { title: 'Οι απόφοιτοί μας', style: 'cap' }),
     photoFrame: section('photoFrame', {}, {
         elements: [{
             id: 'e-frame',
@@ -175,7 +178,20 @@ export const SAMPLE_SECTIONS: { [T in SectionType]: SectionOf<T> } = {
         locked: true,
         style: { ...themeStyle, background: { kind: 'color', color: '#efe7ec' } },
     }),
-    feedCover: section('feedCover', {}),
+    // A Graduation event's graduates, drawn in place of the banner (KAN-306).
+    feedCover: section('feedCover', {
+        graduates: [
+            {
+                id: 'g1',
+                name: 'Μαρία',
+                degree: 'Πτυχίο Νομικής',
+                university: 'ΑΠΘ',
+                photo: photo('m-grad-1'),
+                facts: ['Παίζει κιθάρα', 'Έχει ταξιδέψει σε 12 χώρες'],
+            },
+            { id: 'g2', name: 'Νίκος', degree: 'Πτυχίο Πληροφορικής', university: 'ΑΠΘ', photo: photo('m-grad-2') },
+        ],
+    }),
     feedDetails: section('feedDetails', {}),
     feedDescription: section('feedDescription', {}),
     feedRsvp: section('feedRsvp', {}),

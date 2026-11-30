@@ -63,8 +63,9 @@ export const NoTheme: Story = {
     },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const NoStays: Story = {
-    args: { section: storySection('accommodation', { items: [] }) },
+    args: { hostEventType: 'WEDDING', section: storySection('accommodation', { items: [] }) },
 };
 
 export const LongContent: Story = {

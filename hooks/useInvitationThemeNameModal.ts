@@ -4,6 +4,7 @@ import { type ChangeEvent, type SubmitEvent, useCallback, useRef, useState } fro
 
 import { useCreateInvitationTheme, useDuplicateInvitationTheme } from '@/hooks/useAdminInvitationThemes';
 import type { InvitationThemeNameModalState } from '@/hooks/useInvitationThemesCatalog';
+import { useSectionCopy } from '@/hooks/useSectionCopy';
 import {
     type AdminInvitationThemeDto,
     type AdminInvitationThemeSummaryDto,
@@ -29,6 +30,7 @@ export function useInvitationThemeNameModal({
     const create = useCreateInvitationTheme();
     const duplicate = useDuplicateInvitationTheme();
     const [name, setName] = useState(state.mode === 'duplicate' ? state.sourceName : '');
+    const text = useSectionCopy();
     const [eventType, setEventType] = useState<string>(INVITATION_THEME_EVENT_TYPES[0]);
     const [submitted, setSubmitted] = useState(false);
     const [failure, setFailure] = useState<InvitationThemeSaveFailure | null>(null);
@@ -63,10 +65,10 @@ export function useInvitationThemeNameModal({
             if (state.mode === 'duplicate') {
                 duplicate.mutate({ id: state.sourceId, input: themeDuplicateRequest(name, takenSlugs) }, callbacks);
             } else {
-                create.mutate(themeCreateRequest({ name, eventType }, takenSlugs), callbacks);
+                create.mutate(themeCreateRequest({ name, eventType }, takenSlugs, text), callbacks);
             }
         },
-        [create, duplicate, eventType, name, onNamedAction, state, themes],
+        [create, duplicate, eventType, name, onNamedAction, state, themes, text],
     );
 
     return {

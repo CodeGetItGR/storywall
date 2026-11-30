@@ -15,12 +15,14 @@ import { PostReactionPicker } from '@/components/feed/post/PostReactionPicker';
 import { isAnnouncementPost, isSneakPeekPost } from '@/components/feed/post/postUtils';
 import { ReactionSummary } from '@/components/feed/post/ReactionSummary';
 import { SneakPeekLabel } from '@/components/feed/post/SneakPeekLabel';
+import { TranslateToggle } from '@/components/feed/post/TranslateToggle';
 import { AuthorRoleChip } from '@/components/memberRoles/AuthorRoleChip';
 import { ReportTargetModal } from '@/components/reports/ReportTargetModal';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useContentAccess } from '@/hooks/useContentAccess';
+import { useContentTranslation } from '@/hooks/useContentTranslation';
 import { useCustomRoleReport } from '@/hooks/useCustomRoleReport';
 import { useMemberAvatarUrl } from '@/hooks/useMemberAvatarUrl';
 import { openPostModal } from '@/hooks/usePostModal';
@@ -73,6 +75,7 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false,
     const toErrorMessage = useApiErrorMessage();
     const deletePost = useDeletePost(post.eventId);
     const updatePost = useUpdatePost(post.eventId);
+    const translation = useContentTranslation({ kind: 'post', id: post.id, text: post.content });
     const canWrite = isEventWritable(activeEvent?.status);
     const isMyPost = activeMember?.id !== undefined && post.authorMemberId === activeMember.id;
     const isLocked = contentAccess.isLocked(post.id);
@@ -243,7 +246,10 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false,
             {/* Post text */}
             {post.content && (
                 <div className="px-4 pb-3">
-                    <p className={cn('leading-relaxed text-ink', isAnnouncement ? 'text-base font-medium' : 'text-sm')}>{post.content}</p>
+                    <p className={cn('leading-relaxed text-ink', isAnnouncement ? 'text-base font-medium' : 'text-sm')}>
+                        {translation.displayText}
+                    </p>
+                    {translation.canTranslate && <TranslateToggle translation={translation} />}
                 </div>
             )}
 

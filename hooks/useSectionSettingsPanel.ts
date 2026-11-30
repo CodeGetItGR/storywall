@@ -33,6 +33,8 @@ export type SettingsScope<S extends InvitationSection = InvitationSection> = {
     eventSamples: SampleSections | null;
     // Where the host changes what the event fills; null on no event.
     eventFieldLinks: EventFieldLinks | null;
+    // An item of the section's list to open as the settings open, or when it changes (the graduate the feed's top just added).
+    openItemId?: string | null;
 };
 
 export type SectionOf<T extends InvitationSection['type']> = Extract<InvitationSection, { type: T }>;

@@ -351,11 +351,13 @@ export const endpoints = {
         comments: (postId: string) => `/api/posts/${postId}/comments`,
         reactions: (postId: string) => `/api/posts/${postId}/reactions`,
         media: (postId: string) => `/api/posts/${postId}/media`,
+        translation: (postId: string, lang: string) => `/api/posts/${postId}/translation?lang=${encodeURIComponent(lang)}`,
     },
 
     comments: {
         create: '/api/comments',
         byId: (id: string) => `/api/comments/${id}`,
+        translation: (commentId: string, lang: string) => `/api/comments/${commentId}/translation?lang=${encodeURIComponent(lang)}`,
     },
 
     reactions: {
@@ -470,6 +472,13 @@ export const endpoints = {
                 if (filters.planCode) params.set('planCode', filters.planCode);
                 const query = params.toString();
                 return `/api/admin/metrics/module-usage${query ? `?${query}` : ''}`;
+            },
+            translations: (range: { since: string | null; until: string | null }) => {
+                const params = new URLSearchParams();
+                if (range.since) params.set('since', range.since);
+                if (range.until) params.set('until', range.until);
+                const query = params.toString();
+                return `/api/admin/metrics/translations${query ? `?${query}` : ''}`;
             },
         },
         orders: {

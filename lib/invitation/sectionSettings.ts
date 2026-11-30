@@ -37,6 +37,7 @@ export type SettingsGroup =
     | 'locations'
     | 'dressCode'
     | 'people'
+    | 'coverGraduates'
     | 'buttons'
     | 'footer'
     | 'background'
@@ -59,6 +60,7 @@ const TYPE_GROUPS: Partial<Record<SectionType, SettingsGroup[]>> = {
     godparents: ['people'],
     parentsSimple: ['people'],
     weddingSponsors: ['people'],
+    graduates: ['people'],
 };
 
 // Whether a group is what the section says or how it looks.
@@ -87,6 +89,8 @@ const GROUP_KINDS: Record<SettingsGroup, SettingsGroupKind> = {
     locations: 'inputs',
     dressCode: 'inputs',
     people: 'inputs',
+    // A Graduation event's graduates on the feed's cover (KAN-306): added by the feed's sheet, never by the section's type.
+    coverGraduates: 'inputs',
     buttons: 'inputs',
     footer: 'inputs',
     background: 'style',

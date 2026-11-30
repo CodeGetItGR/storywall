@@ -11,6 +11,8 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import { invitationLanguage } from '@/lib/invitation/labels';
 import { buildRenderContext, type MediaResolver, themeCssVars, type TypographyPreset } from '@/lib/invitation/render';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
+import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
+import type { SectionHinter } from '@/lib/invitation/sectionHints';
 import type { InvitationSection as Section } from '@/lib/invitation/sections';
 import type { TextRenderer } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -28,12 +30,16 @@ type InvitationRendererProps = {
     sendRsvp?: RsvpSender;
     // The event's guest link, for the "Join the event" button.
     joinUrl?: string;
+    // Whether replies have closed, and the sessions the RSVP form asks about.
+    rsvp?: InvitationRsvpState;
     // The editor draws hidden sections too, so the host can show them again.
     showHidden?: boolean;
     // The editor puts its tools around each section.
     wrapSection?: (section: Section, index: number, content: ReactNode) => ReactNode;
     // The editor's drawing of each text, so it can be typed in place.
     renderText?: TextRenderer;
+    // The hints of empty fields, for the host (KAN-294).
+    hint?: SectionHinter;
     // The editor's handles and arrows inside the invitation.
     canvasTools?: CanvasTools;
 };
@@ -48,12 +54,14 @@ export function InvitationRenderer({
     uploadedFonts = [],
     sendRsvp,
     joinUrl,
+    rsvp,
     showHidden = false,
     wrapSection,
     renderText,
+    hint,
     canvasTools,
 }: InvitationRendererProps) {
-    const ctx = { ...buildRenderContext(document, theme, media, hostPreset, sendRsvp), joinUrl, renderText, canvasTools };
+    const ctx = { ...buildRenderContext(document, theme, media, hostPreset, sendRsvp), joinUrl, rsvp, renderText, hint, canvasTools };
     const fontFaces = uploadedFontFaceCss(uploadedFonts, [document, theme, hostPreset]);
 
     return (

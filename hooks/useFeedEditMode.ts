@@ -12,7 +12,7 @@ import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 // on any feed plan, once the saved layout is in. `scope`: what edit mode may change (Save my date opens all of it).
 // `settled`: the role and the layout are known, so a request to edit (?edit=blocks) can be answered.
 export function useFeedEditMode(
-    event: Pick<EventDetailResponseDto, 'id' | 'theme' | 'status' | 'modules' | 'eventType'>,
+    event: Pick<EventDetailResponseDto, 'id' | 'theme' | 'status' | 'modules' | 'eventType' | 'createdAt'>,
     isHost: boolean,
     isRoleLoading = false,
 ) {

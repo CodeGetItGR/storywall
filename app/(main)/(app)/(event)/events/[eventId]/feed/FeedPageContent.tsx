@@ -18,6 +18,7 @@ import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
+import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
 import { PostModal } from '@/components/feed/PostModal';
 import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
@@ -26,9 +27,11 @@ import { StoriesRow } from '@/components/feed/StoriesRow';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
+import { useFeedEditCoverStart } from '@/hooks/useFeedEditCoverStart';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import { useFeedEditTrigger } from '@/hooks/useFeedEditTrigger';
+import { useFeedGraduatesRowPart } from '@/hooks/useFeedGraduatesRowPart';
 import { useFeedItems } from '@/hooks/useFeedItems';
 import { useFeedMode } from '@/hooks/useFeedMode';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
@@ -40,8 +43,11 @@ import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { showsPlaces } from '@/lib/feedEventDetails';
+import { coverGraduates } from '@/lib/feedGraduates';
 import { feedPlaceHref } from '@/lib/feedMode';
 import { hasFeedSection } from '@/lib/feedSections';
+import type { FeedTopArt } from '@/lib/feedTopArt';
+import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
 
 import { useFeedPage } from './FeedPageContext';
@@ -53,7 +59,13 @@ export function FeedPageContent() {
     const feedItems = useFeedItems(posts, event.partnerBranding);
     const endsWithPost = feedEndsWithPost(feedItems, hasNextPage);
     const [storyId, setStoryId] = useState<string | null>(null);
-    const shouldShowRSVP = useRsvpPromptVisible({ eventId, isHost, rsvpAvailable: moduleFlags.rsvp, rsvpId: currentMemberRsvpId });
+    const shouldShowRSVP = useRsvpPromptVisible({
+        eventId,
+        isHost,
+        rsvpAvailable: moduleFlags.rsvp,
+        rsvpId: currentMemberRsvpId,
+        deadline: event.schedule.rsvpDeadline ?? null,
+    });
     const top = useFeedTop(event);
     const moduleBlock = useFeedModuleBlockPart(event);
     const feedSection = useFeedSectionPart(event, top.ctx.media);
@@ -90,19 +102,31 @@ export function FeedPageContent() {
         ));
     // While the invitation shows its own Places, the cover leaves out its place buttons (KAN-293).
     const coverPlaces = !(invitation && showsPlaces(top.frame.middle));
+    // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
+    const coverStart = useFeedEditCoverStart(startEditing, editMode.editing);
+    const addGraduate = editMode.canEdit && !editMode.editing && editMode.scope === 'all' ? coverStart.startCoverEditing : undefined;
+    // A Graduation event's date and place row, with its buttons, under the graduates (KAN-306).
+    const graduatesRow = useFeedGraduatesRowPart(coverEvent, moduleFlags.wishlist, editMode.editing);
     const topParts = {
-        cover: (
+        cover: (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
             <FeedCoverBlock
                 event={coverEvent}
+                topArt={topArt}
                 isHost={isHost}
                 wishlist={moduleFlags.wishlist}
                 clearPill={Boolean(modeSwitch)}
                 editing={editMode.editing}
                 places={coverPlaces}
+                // With edit mode's photo tools, a graduate just added shows before it has a name or a photo.
+                graduates={coverGraduates(coverSection, { withBlanks: Boolean(coverTop.graduatePhotoTool) })}
+                graduatesCtx={coverTop.ctx}
+                onAddGraduate={coverTop.onAddGraduate ?? addGraduate}
+                graduatePhotoTool={coverTop.graduatePhotoTool}
             />
         ),
         // Social Feed mode only (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-3 w-full px-4" />,
+        graduatesRow,
         stories: moduleFlags.stories && (
             // On a Save my date theme the row sits on the page's own background: inside the scope that draws
             // the backdrop, so it follows a theme held in edit mode too.
@@ -122,8 +146,17 @@ export function FeedPageContent() {
 
     // What guests see differently from the host editing, for edit mode's preview.
     const guestParts = {
-        cover: (
-            <FeedCoverBlock event={coverEvent} isHost={false} wishlist={moduleFlags.wishlist} clearPill={Boolean(modeSwitch)} places={coverPlaces} />
+        cover: (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
+            <FeedCoverBlock
+                event={coverEvent}
+                topArt={topArt}
+                isHost={false}
+                wishlist={moduleFlags.wishlist}
+                clearPill={Boolean(modeSwitch)}
+                places={coverPlaces}
+                graduates={coverGraduates(coverSection)}
+                graduatesCtx={coverTop.ctx}
+            />
         ),
         rsvp: moduleFlags.rsvp ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
     };
@@ -177,6 +210,7 @@ export function FeedPageContent() {
                     guest={guestParts}
                     onDone={finishEditing}
                     cancelRef={cancelPill}
+                    startOnCover={coverStart.startOnCover}
                     fallback={feedTop}
                     mode={pageMode}
                     modeSwitch={modeSwitch}

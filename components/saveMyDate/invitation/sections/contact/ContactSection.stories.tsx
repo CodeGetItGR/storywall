@@ -29,8 +29,9 @@ export const OddLinkCount: Story = {
     args: { section: storySection('contact', { ...NO_CONTACT_LINKS, phone: ALL_CONTACT_LINKS.phone, email: ALL_CONTACT_LINKS.email, instagram: ALL_CONTACT_LINKS.instagram }) },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const NoLinks: Story = {
-    args: { section: storySection('contact', NO_CONTACT_LINKS) },
+    args: { hostEventType: 'WEDDING', section: storySection('contact', NO_CONTACT_LINKS) },
 };
 
 export const LongContent: Story = {

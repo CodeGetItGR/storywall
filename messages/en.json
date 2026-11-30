@@ -136,6 +136,7 @@
         "emptyPostsTitle": "No posts yet",
         "emptyPostsBody": "Be the first to share a memory, message, or photo.",
         "close": "Close",
+        "graduates": "Graduates",
         "addToCalendar": "Add to calendar",
         "calendarEntry": "Choose what to add",
         "calendarGoogle": "Google Calendar",
@@ -1021,6 +1022,12 @@
         "cancel": "Cancel",
         "deleteCommentFailed": "Couldn't delete this comment. Please try again.",
         "reportComment": "Report comment"
+    },
+    "PostTranslation": {
+        "translate": "Translate",
+        "showOriginal": "Show original",
+        "failed": "Couldn't translate. Try again.",
+        "unavailable": "Translation isn't available right now."
     },
     "StoryPage": {
         "closeStory": "Close story",
@@ -4968,6 +4975,23 @@
                 "qrUploads": "QR uploads per event"
             }
         },
+        "translations": {
+            "title": "Translations",
+            "monthLine": "This month: {used} of {budget} characters",
+            "events": "Events: {count}",
+            "empty": "No translations in this range.",
+            "columns": {
+                "languages": "Languages",
+                "taps": "Taps",
+                "savedCopyTaps": "From saved copy",
+                "newTranslations": "New translations",
+                "charsSent": "Characters"
+            },
+            "kinds": {
+                "POST": "Posts",
+                "COMMENT": "Comments"
+            }
+        },
         "funnel": {
             "source": {
                 "label": "Source",
@@ -6725,6 +6749,93 @@
             }
         }
     },
+    "SectionStart": {
+        "text": {
+            "contactTitleBaptism": "Get in touch with my parents",
+            "contactTitle": "Get in touch with us",
+            "galleryTitle": "Our photos",
+            "giftTitleBaptism": "Optional baptism gift list",
+            "giftTitle": "Optional gift list",
+            "dad": "Dad",
+            "mom": "Mom",
+            "myParents": "My parents",
+            "godparents": "Godparents",
+            "parents": "Parents",
+            "graduatesTitle": "Our graduates",
+            "countdownLabel": "See you in...",
+            "rsvpTitle": "We'd love to have you with us",
+            "stayTitle": "Stay",
+            "staySubtitle": "For guests coming from afar, here are some places to stay.",
+            "programWedding": "Wedding schedule",
+            "programBaptism": "Baptism schedule",
+            "programEvent": "Event schedule",
+            "programIcons": "Schedule",
+            "programSubtitle": "Our day at a glance",
+            "programSubtitleBaptism": "The baptism day at a glance",
+            "faqTitle": "FAQ",
+            "groom": "The groom",
+            "bride": "The bride",
+            "family": "Family",
+            "coupleContactTitle": "Contact the couple",
+            "coupleContactBride": "Bride",
+            "coupleContactGroom": "Groom",
+            "sponsorsTitle": "Wedding sponsors",
+            "storyHowWeMet": "How we met",
+            "storyProposal": "The proposal",
+            "dressCodeNote": "We'd love you to wear these colours on our big day."
+        },
+        "hints": {
+            "invitationWedding": "We'd love you to join us at our wedding.",
+            "invitationBaptism": "We'd love you to join us at our little one's baptism.",
+            "invitationOther": "We'd love you to join us at our event.",
+            "phone": "Phone",
+            "bank": "Bank",
+            "iban": "IBAN",
+            "babyName": "Baby's name",
+            "babyMessage": "I came into the world with lots of love and can't wait to celebrate my baptism with you.",
+            "fullName": "Full name",
+            "names": "Names",
+            "venueName": "Venue name",
+            "address": "Address",
+            "receptionNote": "Reception follows at the same venue.",
+            "rsvpDeadline": "Please reply by…",
+            "placeName": "Place name",
+            "email": "Email",
+            "name": "Name",
+            "parentsNames": "Parents' names",
+            "sponsorsList": "One name per line",
+            "storyHowWeMet": "We met through friends! Write your own story here…",
+            "storyProposal": "After years together, the proposal finally came!",
+            "faqQuestion1": "What should I wear?",
+            "faqAnswer1": "Whatever makes you feel comfortable.",
+            "faqQuestion2": "Is there parking?",
+            "faqAnswer2": "Yes, there's parking near the venue.",
+            "program": {
+                "weddingCeremony": "Wedding ceremony",
+                "reception": "Reception",
+                "dancing": "Dancing & party",
+                "baptismCeremony": "Baptism ceremony",
+                "eventStarts": "Event starts",
+                "sacrament": "Ceremony",
+                "ceremony": "Ceremony",
+                "church": "Church",
+                "welcome": "Welcome",
+                "welcomingGuests": "Welcoming guests",
+                "lunch": "Lunch / Treats",
+                "atReception": "At the reception venue",
+                "cake": "Cake",
+                "dessert": "Time for dessert",
+                "party": "Party",
+                "timeToParty": "Time to party!",
+                "welcomeDrink": "Welcome Drink",
+                "firstDance": "First Dance",
+                "firstSong": "Our first song",
+                "partyTime": "Party Time",
+                "start": "Start",
+                "mainMoment": "Main moment"
+            }
+        }
+    },
     "FeedSections": {
         "schedule": {
             "attending": "Attending",
@@ -7513,7 +7624,8 @@
         "inquiryDateOutOfRange": "Pick a date from today up to three years ahead.",
         "inquiryContactRequired": "Add a phone or an email.",
         "inquiryConsentRequired": "Tick the box to send.",
-        "inquiryAlreadySent": "You already asked them."
+        "inquiryAlreadySent": "You already asked them.",
+        "inquiryDailyLimitReached": "You've sent the most requests for today. Try again tomorrow."
     },
     "LandingPage": {
         "forBusiness": {
@@ -9945,12 +10057,14 @@
             "phone": "Phone",
             "email": "Email",
             "note": "Message (optional)",
-            "consent": "Share my name and contact details with {name}.",
+            "consent": "Share my name, contact details and this request with {name}.",
             "dateRequired": "Pick a date.",
             "contactRequired": "Add a phone or an email.",
             "send": "Send",
             "sending": "Sending…",
             "sent": "Sent. {name} will contact you.",
+            "sentBefore": "You've already sent your request. {name} will contact you.",
+            "partnerUnavailable": "{name} can't take requests here anymore.",
             "close": "Close"
         }
     },
@@ -10743,7 +10857,7 @@
             "cancelled": "The {name} section is back where it was."
         },
         "sectionNames": {
-            "top": "Top section",
+            "top": "Top",
             "baby": "Baby",
             "parentsPhoto": "Parents",
             "godparents": "Godparents",
@@ -10761,7 +10875,7 @@
             "programBaptism": "Baptism schedule",
             "programIcons": "Schedule with icons",
             "contact": "Contact",
-            "gallery": "Photo Gallery",
+            "gallery": "Gallery",
             "faq": "FAQ",
             "blank": "Blank section",
             "photo": "Photo",
@@ -10770,6 +10884,7 @@
             "dressCode": "Dress code",
             "coupleContact": "Couple contact",
             "weddingSponsors": "Wedding sponsors",
+            "graduates": "Graduates",
             "coupleProfiles": "The couple",
             "coupleProfilesSimple": "The couple (no photos)",
             "weddingSponsorsSimple": "Wedding sponsors (no photos)",
@@ -10878,6 +10993,14 @@
                 "triple": "Triple",
                 "calendar": "Calendar"
             },
+            "graduatesStyle": "Style",
+            "graduatesStyles": {
+                "plain": "Plain",
+                "cap": "Cap",
+                "stickers": "Stickers",
+                "polaroids": "Polaroids",
+                "cover": "Cover"
+            },
             "language": "Language",
             "languages": {
                 "el": "Ελληνικά",
@@ -10973,6 +11096,11 @@
             "address": "Address",
             "addGodparent": "Add godparent",
             "addSponsor": "Add sponsor",
+            "addGraduate": "Add graduate",
+            "funFacts": "Fun facts",
+            "addFunFact": "Add fun fact",
+            "degree": "Degree",
+            "university": "University",
             "untitled": "Untitled",
             "reorder": "Drag to reorder",
             "listDrag": {

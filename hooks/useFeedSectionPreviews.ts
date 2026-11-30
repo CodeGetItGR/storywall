@@ -4,6 +4,8 @@ import { useLocale } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
+import { useSectionCopy } from '@/hooks/useSectionCopy';
+import { useSectionHinter } from '@/hooks/useSectionHinter';
 import { useThemeSampleSections } from '@/hooks/useThemeSampleSections';
 import { buildFeedSectionPreviews, type FeedSectionPreviews } from '@/lib/feedSectionPreview';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -38,13 +40,15 @@ export function useFeedSectionPreviews({
     enabled,
 }: FeedSectionPreviewsInput): FeedSectionPreviews | null {
     const locale = useLocale();
+    const text = useSectionCopy();
+    const hint = useSectionHinter(eventType);
     const samples = useThemeSampleSections(themeSlug || null);
     const fonts = useInvitationFonts(true);
     const fontList = fonts.data;
 
     const live = useMemo(
-        () => (enabled ? buildFeedSectionPreviews({ types, document, theme, media, eventType, samples, fonts: fontList ?? [], locale }) : null),
-        [enabled, types, document, theme, media, eventType, samples, fontList, locale],
+        () => (enabled ? buildFeedSectionPreviews({ types, document, theme, media, eventType, samples, fonts: fontList ?? [], locale, text, hint }) : null),
+        [enabled, types, document, theme, media, eventType, samples, fontList, locale, text, hint],
     );
     const [last, setLast] = useState(live);
     if (live && live !== last) setLast(live);

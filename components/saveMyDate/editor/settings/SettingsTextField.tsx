@@ -16,6 +16,8 @@ type SettingsTextFieldProps = {
     // Checked as a web, mail, phone or text-message link when left.
     isLink?: boolean;
     hint?: string;
+    // Grey in the empty field: the section's own hint for it (KAN-294).
+    placeholder?: string;
     type?: 'text' | 'url' | 'tel' | 'email';
     multiline?: boolean;
     maxLength?: number;
@@ -29,6 +31,7 @@ export function SettingsTextField({
     onSave,
     isLink = false,
     hint,
+    placeholder,
     type = 'text',
     multiline = false,
     maxLength,
@@ -43,6 +46,7 @@ export function SettingsTextField({
         onChange: field.onChange,
         onBlur: field.onBlur,
         maxLength,
+        placeholder,
         'aria-invalid': field.isInvalid || undefined,
         'aria-describedby': field.isInvalid || hint ? hintId : undefined,
     };

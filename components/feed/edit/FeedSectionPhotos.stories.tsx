@@ -5,7 +5,17 @@ import { expect, userEvent, within } from 'storybook/test';
 import { useStore } from 'zustand';
 
 import { copyFor } from '@/.storybook/copy';
-import { LONG_NAME, onDark, STORY_THEME, storyInvitationMedia, storyPeople, storySection } from '@/.storybook/invitation';
+import {
+    LONG_NAME,
+    LONG_UNIVERSITY,
+    onDark,
+    STORY_THEME,
+    storyGraduates,
+    storyInvitationMedia,
+    storyPeople,
+    storySection,
+    withStoryFacts,
+} from '@/.storybook/invitation';
 import { feedCanvasTools } from '@/components/feed/edit/feedCanvasTools';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
@@ -15,14 +25,17 @@ import type { PhotoIssue } from '@/hooks/usePhotoSlotUploads';
 import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { feedBlockControls } from '@/lib/feedEditing';
+import { withGraduates } from '@/lib/feedGraduates';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { feedBackdropSurface, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
+import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
-import { type PhotoFieldSlot, removeFieldPhoto } from '@/lib/invitation/photoSlots';
+import { createSection } from '@/lib/invitation/newSection';
+import { type PhotoFieldSlot, photoFrameSlot, photoSlotKey, removeFieldPhoto } from '@/lib/invitation/photoSlots';
 import { createPhotoUploadStore } from '@/lib/invitation/photoUploadStore';
 import { buildRenderContext, onPageBackdrop } from '@/lib/invitation/render';
-import type { InvitationSection as Section } from '@/lib/invitation/sections';
+import type { GraduatesStyle, InvitationSection as Section } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
 
@@ -45,14 +58,17 @@ type PhotosStoryProps = {
     uploading?: string;
     issue?: PhotoIssue;
     darkPage?: boolean;
+    // A Graduation event's cover, in the layout's own cover's place: its graduates are the Graduates cards'.
+    cover?: Section;
 };
 
 // One of the feed's photo sections in edit mode, with its photo tools working but for the upload itself.
-function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, issue, darkPage = false }: PhotosStoryProps) {
+function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, issue, darkPage = false, cover }: PhotosStoryProps) {
     const locale = useLocale();
     const [store] = useState(() => {
         const base = defaultFeedLayout();
-        return createInvitationEditorStore({ ...base, themeId: 'story', sections: [...base.sections, section] });
+        const sections = cover ? base.sections.map((item) => (item.type === 'feedCover' ? cover : item)) : base.sections;
+        return createInvitationEditorStore({ ...base, themeId: 'story', sections: [...sections, section] });
     });
     const document = useStore(store, (state) => state.document);
     const [slots] = useState<PhotoUploadSlots>(() => {
@@ -63,7 +79,10 @@ function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, i
     const backdrop = useMemo(() => (darkPage ? feedPageBackdrop(document, DARK, darkMedia, DARK_TONE) : null), [darkPage, document]);
     const { tone } = feedPageTheme(null, undefined, backdrop);
     const ctx = useMemo(() => {
-        const plain = buildRenderContext(document, theme, storyInvitationMedia);
+        const plain = withGraduates(
+            buildRenderContext(document, theme, storyInvitationMedia),
+            document.sections.find((item) => item.type === 'feedCover'),
+        );
         const built = backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain;
         if (guest) return built;
         const onRemovePhoto = (slot: PhotoFieldSlot) => store.getState().edit(removeFieldPhoto(slot.sectionId, slot.path));
@@ -133,6 +152,29 @@ export const CoupleEmptyAsGuest: Story = {
         await expect(canvasElement.querySelector('.family-photo')).toBeNull();
     },
 };
+// The theme's framed photo: empty, with its photo, on a dark page, a photo on its way and one too large.
+const framedPhoto = (mediaId: string | undefined) => {
+    const photo = mediaId ? ({ source: 'media', mediaId } as const) : undefined;
+    const section = createSection('photoFrame', 'WEDDING', () => 'framed');
+    return onPage({ ...section, style: FEED_BLOCK_FALLBACK_STYLE, elements: section.elements.map((element) => ({ ...element, frameId: 'fr-oval', photo })) } as Section);
+};
+const PLAIN: ThemeDesign = {
+    ...STORY_THEME,
+    backgrounds: {
+        top: { mode: 'cover', stableRepeat: false },
+        content: { mode: 'cover', stableRepeat: false },
+        extra: { mode: 'cover', stableRepeat: false },
+    },
+};
+const frameKey = photoSlotKey(photoFrameSlot('framed'));
+export const FrameEmpty: Story = { args: { section: framedPhoto(undefined), theme: PLAIN } };
+export const FrameEmptyOnDarkPage: Story = { args: { section: framedPhoto(undefined), theme: PLAIN, darkPage: true } };
+export const FrameFilled: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN } };
+export const FrameFilledOnDarkPage: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN, darkPage: true } };
+export const FrameUploading: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN, uploading: frameKey } };
+export const FrameTooLarge: Story = { args: { section: framedPhoto(undefined), theme: PLAIN, issue: { problem: 'size', sectionId: null, key: frameKey } } };
+export const FrameAsGuest: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN, guest: true } };
+
 export const CoupleLongNames: Story = {
     args: {
         section: storySection('coupleProfiles', {
@@ -185,3 +227,28 @@ export const GalleryEmptyAsGuest: Story = {
 // On a theme's dark page, the section having no background of its own.
 export const DarkPage: Story = { args: { section: onPage(bothPhotos), darkPage: true } };
 export const DarkPageEmpty: Story = { args: { section: onPage(noPhotos), darkPage: true } };
+
+// Graduates in the feed: a card per graduate of the cover's, swiping sideways, read-only in edit mode too. Two of them
+// list fun facts.
+const graduatesBlock = (style: GraduatesStyle) => storySection('graduates', { style });
+const cover = (graduates: ReturnType<typeof storyGraduates>) => storySection('feedCover', { graduates });
+export const GraduatesPlain: Story = { args: { section: graduatesBlock('plain'), cover: cover(withStoryFacts(storyGraduates(2))) } };
+export const GraduatesCap: Story = { args: { section: graduatesBlock('cap'), cover: cover(storyGraduates(2)) } };
+export const GraduatesCapEmpty: Story = { args: { section: graduatesBlock('cap'), cover: cover(storyGraduates(2, false)) } };
+export const GraduatesStickers: Story = { args: { section: graduatesBlock('stickers'), cover: cover(storyGraduates(3)) } };
+export const GraduatesPolaroids: Story = { args: { section: graduatesBlock('polaroids'), cover: cover(storyGraduates(2)) } };
+export const GraduatesCover: Story = { args: { section: graduatesBlock('cover'), cover: cover(withStoryFacts(storyGraduates(2))) } };
+export const GraduatesCoverLongTexts: Story = {
+    args: {
+        section: graduatesBlock('cover'),
+        cover: cover(
+            storyGraduates(1).map((graduate) => ({
+                ...graduate,
+                name: LONG_NAME,
+                university: LONG_UNIVERSITY,
+                facts: ['Έχει διαβάσει όλο τον Αστικό Κώδικα δύο φορές, και τις δύο μέσα σε ένα καλοκαίρι', 'Θέλει να γίνει δικαστής'],
+            })),
+        ),
+    },
+};
+export const GraduatesCoverAsGuest: Story = { args: { section: graduatesBlock('cover'), cover: cover(storyGraduates(2)), guest: true } };

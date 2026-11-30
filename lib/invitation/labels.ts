@@ -27,6 +27,14 @@ export type InvitationLabels = {
     parents: string;
     godparents: string;
     photoAlt: string;
+    // The Graduates block's drawings (KAN-302).
+    graduationCap: string;
+    diploma: string;
+    books: string;
+    champagne: string;
+    star: string;
+    confetti: string;
+    tape: string;
     eventPhotoAlt: string;
     galleryPhotoAlt: string;
     galleryDot: string;
@@ -55,6 +63,11 @@ export type InvitationLabels = {
     rsvpPhoneMissing: string;
     rsvpPhoneInvalid: string;
     rsvpClosed: string;
+    // The sessions a guest answers for on their own (KAN-298), as the signed-in RSVP page asks.
+    rsvpSessionsTitle: string;
+    rsvpSessionsRequired: string;
+    rsvpSessionYes: string;
+    rsvpSessionNo: string;
     // The RSVP line written from the event's reply-by date (KAN-84).
     rsvpDeadline: string;
     // The button to the event's guest link (KAN-84).
@@ -92,6 +105,13 @@ export const INVITATION_LABELS: Record<DateLanguage, InvitationLabels> = {
         parents: 'Γονείς',
         godparents: 'Νονοί',
         photoAlt: 'Φωτογραφία προσώπου',
+        graduationCap: 'Καπέλο αποφοίτησης',
+        diploma: 'Δίπλωμα',
+        books: 'Βιβλία',
+        champagne: 'Σαμπάνια',
+        star: 'Αστέρι',
+        confetti: 'Κομφετί',
+        tape: 'Ταινία',
         eventPhotoAlt: 'Φωτογραφία της εκδήλωσης',
         galleryPhotoAlt: 'Φωτογραφία {n} από {total}',
         galleryDot: 'Φωτογραφία {n}',
@@ -119,6 +139,10 @@ export const INVITATION_LABELS: Record<DateLanguage, InvitationLabels> = {
         rsvpPhoneMissing: 'Συμπλήρωσε το τηλέφωνο επικοινωνίας.',
         rsvpPhoneInvalid: 'Έλεγξε το τηλέφωνο επικοινωνίας.',
         rsvpClosed: 'Η εκδήλωση δεν δέχεται πλέον απαντήσεις.',
+        rsvpSessionsTitle: 'Σε ποια μέρη θα παρευρεθείτε;',
+        rsvpSessionsRequired: 'Απαντήστε σε όλα για να στείλετε την απάντησή σας.',
+        rsvpSessionYes: 'Ναι',
+        rsvpSessionNo: 'Όχι',
         rsvpDeadline: 'Απαντήστε έως {date}',
         joinEvent: 'Συμμετοχή στην εκδήλωση',
         newTitle: 'Νέος τίτλος',
@@ -139,6 +163,13 @@ export const INVITATION_LABELS: Record<DateLanguage, InvitationLabels> = {
         parents: 'Parents',
         godparents: 'Godparents',
         photoAlt: 'Photo of a person',
+        graduationCap: 'Graduation cap',
+        diploma: 'Diploma',
+        books: 'Books',
+        champagne: 'Champagne',
+        star: 'Star',
+        confetti: 'Confetti',
+        tape: 'Tape',
         eventPhotoAlt: 'Event photo',
         galleryPhotoAlt: 'Photo {n} of {total}',
         galleryDot: 'Photo {n}',
@@ -166,6 +197,10 @@ export const INVITATION_LABELS: Record<DateLanguage, InvitationLabels> = {
         rsvpPhoneMissing: 'Fill in your contact phone.',
         rsvpPhoneInvalid: 'Check your contact phone.',
         rsvpClosed: 'This event is no longer accepting replies.',
+        rsvpSessionsTitle: 'Which parts will you attend?',
+        rsvpSessionsRequired: 'Answer each one to send your RSVP.',
+        rsvpSessionYes: 'Yes',
+        rsvpSessionNo: 'No',
         rsvpDeadline: 'Please reply by {date}',
         joinEvent: 'Join the event',
         newTitle: 'New title',
