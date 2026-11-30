@@ -7,7 +7,9 @@ import { useMemo, useState } from 'react';
 import { PostAuthorAvatar } from '@/components/feed/post/PostAuthorAvatar';
 import { PostReactionPicker } from '@/components/feed/post/PostReactionPicker';
 import { ReactionSummary } from '@/components/feed/post/ReactionSummary';
+import { TranslateToggle } from '@/components/feed/post/TranslateToggle';
 import { useAppConfig } from '@/hooks/useAppConfig';
+import { useContentTranslation } from '@/hooks/useContentTranslation';
 import { useMemberAvatarUrl } from '@/hooks/useMemberAvatarUrl';
 import { openPostModal } from '@/hooks/usePostModal';
 import type { PostResponseDto } from '@/lib/api/types';
@@ -21,19 +23,26 @@ interface PostMediaViewerInfoProps {
 
 // Expandable caption: clamped to 3 lines, tapping the text toggles it open
 // (scrolling if it's still too long) and closed again.
-function PostMediaCaption({ content }: { content: string }) {
+function PostMediaCaption({ postId, content }: { postId: string; content: string }) {
     const [expanded, setExpanded] = useState(false);
+    const translation = useContentTranslation({ kind: 'post', id: postId, text: content });
 
     function toggleExpanded() {
         setExpanded((value) => !value);
     }
 
     return (
-        <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="mt-2 block w-full text-left">
-            <p className={cn('text-sm leading-relaxed whitespace-pre-wrap text-white', expanded ? 'max-h-40 overflow-y-auto' : 'line-clamp-3')}>
-                {content}
-            </p>
-        </button>
+        <div className="mt-2">
+            {/* Caption text */}
+            <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="block w-full text-left">
+                <p className={cn('text-sm leading-relaxed whitespace-pre-wrap text-white', expanded ? 'max-h-40 overflow-y-auto' : 'line-clamp-3')}>
+                    {translation.isShowingTranslation ? translation.translatedText : content}
+                </p>
+            </button>
+
+            {/* Translate */}
+            {translation.canTranslate && <TranslateToggle translation={translation} tone="onDark" />}
+        </div>
     );
 }
 
@@ -58,7 +67,7 @@ export function PostMediaViewerInfo({ post }: PostMediaViewerInfoProps) {
             <PostAuthorAvatar avatarUrl={memberAvatarUrl(post.authorMemberId, post.author?.avatarUrl)} name={authorName} timeAgo={timeAgo} />
 
             {/* Caption */}
-            {post.content && <PostMediaCaption content={post.content} />}
+            {post.content && <PostMediaCaption postId={post.id} content={post.content} />}
 
             {/* Engagement actions */}
             <div className="mt-3 flex items-center justify-between">
