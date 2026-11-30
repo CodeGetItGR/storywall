@@ -18,7 +18,7 @@ import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 
 // One visit to edit mode: a copy of the saved layout to change, and a theme pick, stored only on Save.
 // Leaving with changes (Cancel, phone Back, an in-app link, closing the tab) asks first.
-export function useFeedEditSession(event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme'>, onDone: () => void) {
+export function useFeedEditSession(event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>, onDone: () => void) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const layout = useFeedLayout(event, { enabled: true });

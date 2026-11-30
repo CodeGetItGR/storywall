@@ -207,7 +207,7 @@ describe('the starter prompt (KAN-303)', () => {
 
     it('adds a shown prompt with the text after the four feed blocks, only when given one', () => {
         expect(prompt(defaultFeedLayout())).toBeUndefined();
-        const layout = defaultFeedLayout('Then & now: post an old photo with the graduate');
+        const layout = defaultFeedLayout({ promptText: 'Then & now: post an old photo with the graduate' });
         expect(layout.sections.map((section) => section.type)).toEqual(['feedCover', 'feedDetails', 'feedDescription', 'feedRsvp', 'feedPrompt']);
         expect(prompt(layout)).toMatchObject({
             id: 'feed-feedPrompt',
@@ -218,12 +218,14 @@ describe('the starter prompt (KAN-303)', () => {
     });
 
     it('draws the prompt in Feed mode', () => {
-        expect(feedFrame(defaultFeedLayout('Then & now'), { ended: false }).feed.map((section) => section.type)).toEqual(['feedPrompt']);
+        expect(feedFrame(defaultFeedLayout({ promptText: 'Then & now' }), { ended: false }).feed.map((section) => section.type)).toEqual([
+            'feedPrompt',
+        ]);
     });
 
     it('is the stand-in for an event with no saved layout, never over a saved one', () => {
-        expect(prompt(readFeedLayout(null, null, 'Then & now').document)).toBeDefined();
+        expect(prompt(readFeedLayout(null, null, { promptText: 'Then & now' }).document)).toBeDefined();
         const saved: FeedLayoutDto = { themeSlug: null, revision: 3, document: defaultFeedLayout(), design: null, imageUrls: {}, updatedAt: '' };
-        expect(prompt(readFeedLayout(saved, null, 'Then & now').document)).toBeUndefined();
+        expect(prompt(readFeedLayout(saved, null, { promptText: 'Then & now' }).document)).toBeUndefined();
     });
 });

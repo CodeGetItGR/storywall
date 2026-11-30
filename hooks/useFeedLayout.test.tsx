@@ -72,6 +72,21 @@ describe('useFeedLayout', () => {
         expect(result.current.document).toEqual(defaultFeedLayout());
     });
 
+    it("starts a new Save my date event's feed with its type's sections, hidden (KAN-295)", async () => {
+        get.mockRejectedValue(new ApiError(404, null));
+        const fresh = {
+            ...event,
+            eventType: 'WEDDING',
+            modules: [{ moduleKey: 'save_my_date', isAvailable: true }],
+            createdAt: '2026-12-01T10:00:00Z',
+        } as unknown as EventDetailResponseDto;
+        const { result } = renderHook(() => useFeedLayout(fresh, { enabled: true }), { wrapper });
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        const started = result.current.document.sections.filter((section) => section.id.startsWith('feed-start-'));
+        expect(started.map((section) => section.type)).toEqual(['invitation', 'date', 'countdown', 'locations', 'gallery', 'contact']);
+        expect(started.every((section) => !section.visible)).toBe(true);
+    });
+
     it('draws the default layout when the call fails', async () => {
         get.mockRejectedValue(new ApiError(500, null));
         const { result } = renderHook(() => useFeedLayout(event, { enabled: true }), { wrapper });
