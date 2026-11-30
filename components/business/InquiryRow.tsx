@@ -1,37 +1,37 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
 import type { GuestInquiryDto } from '@/lib/api/types';
-import { formatInquiryDate } from '@/lib/inquiries';
+import { formatInquiryDateLong } from '@/lib/inquiries';
+import { cn } from '@/lib/utils';
 
-// One inquiry: who asked, the date they asked about and from which event, and New until the partner marks it done.
-// Same height, type and open marker as an event row, so the two lists read alike.
+// One inquiry: the date asked about in full (weekday and year), who asked, from which event, and the start of their
+// message. New until the partner marks it done; done ones fade. Opens the inquiry's own sheet.
 export function InquiryRow({ inquiry, onOpenAction }: { inquiry: GuestInquiryDto; onOpenAction: (id: string) => void }) {
     const t = useTranslations('BusinessPage.inquiries');
     const locale = useLocale();
     const handleClick = useCallback(() => onOpenAction(inquiry.id), [onOpenAction, inquiry.id]);
+    const isNew = inquiry.status === 'NEW';
 
     return (
         <li>
-            <button type="button" onClick={handleClick} className="flex min-h-14 w-full items-center gap-3 py-3 text-left focus-ring">
-                {/* Guest and date */}
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{inquiry.guestName}</p>
-                    <p className="truncate text-xs leading-snug text-ink-muted">
-                        {formatInquiryDate(locale, inquiry.eventDate)} · {inquiry.eventTitle}
-                    </p>
-                </div>
+            <button type="button" onClick={handleClick} className={cn('flex w-full flex-col py-3 text-left focus-ring', !isNew && 'opacity-55')}>
+                {/* Date */}
+                <span className="text-xs font-bold text-primary-dark">{formatInquiryDateLong(locale, inquiry.eventDate)}</span>
 
-                {/* Status */}
-                {inquiry.status === 'NEW' && (
-                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark">{t('new')}</span>
-                )}
+                {/* Guest and status */}
+                <span className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">{inquiry.guestName}</span>
+                    {isNew && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">{t('new')}</span>}
+                </span>
 
-                {/* Open marker */}
-                <ChevronRight className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                {/* Event */}
+                <span className="truncate text-[13px] text-ink-muted">{inquiry.eventTitle}</span>
+
+                {/* Message */}
+                {inquiry.note && <span className="mt-1.5 line-clamp-2 text-sm break-words text-ink">{inquiry.note}</span>}
             </button>
         </li>
     );

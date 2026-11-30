@@ -2,6 +2,7 @@
 
 import { ChartNoAxesColumn } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { BusinessEmptyState } from '@/components/business/BusinessEmptyState';
 import { BusinessTrendChart } from '@/components/business/BusinessTrendChart';
@@ -13,7 +14,7 @@ import { formatReachCount } from '@/lib/vendorReach';
 
 // The vendor's numbers across their events, in the reach report's sheet. Partners see every count and the monthly
 // chart; others see three.
-export function BusinessInsightsSection({ overview, title }: { overview: BusinessOverviewDto; title: string }) {
+export function BusinessInsightsSection({ overview, title, icon }: { overview: BusinessOverviewDto; title: string; icon?: ReactNode }) {
     const t = useTranslations('BusinessPage.insights');
     const locale = useLocale();
     const items = businessInsightKeys(overview).map((key) => ({
@@ -23,7 +24,7 @@ export function BusinessInsightsSection({ overview, title }: { overview: Busines
     }));
 
     return (
-        <VendorMeSection id="business-insights-title" title={title} plain>
+        <VendorMeSection id="business-insights-title" title={title} icon={icon} plain>
             {businessHasNumbers(overview) ? (
                 <>
                     {/* Counts */}

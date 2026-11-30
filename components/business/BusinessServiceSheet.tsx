@@ -2,9 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 
+import { BusinessArt } from '@/components/business/BusinessArt';
 import { BusinessEarnings } from '@/components/business/BusinessEarnings';
 import { BusinessFeedCardPreview } from '@/components/business/BusinessFeedCardPreview';
 import { BusinessInsightsSection } from '@/components/business/BusinessInsightsSection';
+import { SERVICE_ART } from '@/components/business/businessServiceArt';
 import { GuestInquiriesSection } from '@/components/business/GuestInquiriesSection';
 import { Modal } from '@/components/ui/modal';
 import { ServicesSection } from '@/components/vendors/me/ServicesSection';
@@ -33,6 +35,8 @@ export function BusinessServiceSheet({ service, page }: { service: BusinessServi
 function ServiceContent({ service, title, page }: { service: BusinessService; title: string; page: Page }) {
     const { overview, inquiries, services, becomePartner, contact } = page;
     if (!overview) return null;
+    // The service's drawing from its row on the page, beside the sheet's title.
+    const icon = <BusinessArt art={SERVICE_ART[service]} size="row" />;
 
     switch (service) {
         case 'inquiries':
@@ -47,6 +51,7 @@ function ServiceContent({ service, title, page }: { service: BusinessService; ti
                     onOpenAction={inquiries.open}
                     onLoadMoreAction={inquiries.loadMore}
                     onRetryAction={inquiries.retry}
+                    icon={icon}
                 />
             );
         case 'printPrices':
@@ -64,22 +69,23 @@ function ServiceContent({ service, title, page }: { service: BusinessService; ti
                     // The page's one "Become a partner" link is by Your services.
                     canApply={false}
                     plain
+                    icon={icon}
                     onAddAction={services.openNew}
                     onEditAction={services.openEdit}
                     onBecomePartnerAction={becomePartner.openSheet}
                 />
             );
         case 'reach':
-            return <BusinessInsightsSection overview={overview} title={title} />;
+            return <BusinessInsightsSection overview={overview} title={title} icon={icon} />;
         case 'feedCard':
             return (
-                <VendorMeSection id="business-feed-card-title" title={title} plain>
+                <VendorMeSection id="business-feed-card-title" title={title} icon={icon} plain>
                     {page.cardPreview && <BusinessFeedCardPreview branding={page.cardPreview} />}
                 </VendorMeSection>
             );
         case 'discount':
             return (
-                <VendorMeSection id="business-discount-title" title={title} plain>
+                <VendorMeSection id="business-discount-title" title={title} icon={icon} plain>
                     {page.earnings.state === 'loading' && <VendorRowsSkeleton rows={2} />}
                     <BusinessEarnings earnings={page.earnings} onRetryAction={page.retryEarnings} onContactAction={contact.openSheet} />
                 </VendorMeSection>

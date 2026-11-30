@@ -2,6 +2,7 @@
 
 import { Inbox } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { BusinessEmptyState } from '@/components/business/BusinessEmptyState';
 import { InquiryRow } from '@/components/business/InquiryRow';
@@ -26,6 +27,7 @@ export function GuestInquiriesSection({
     onOpenAction,
     onLoadMoreAction,
     onRetryAction,
+    icon,
 }: {
     partner: boolean;
     inquiries: GuestInquiryDto[];
@@ -36,15 +38,19 @@ export function GuestInquiriesSection({
     onOpenAction: (id: string) => void;
     onLoadMoreAction: () => void;
     onRetryAction: () => void;
+    icon?: ReactNode;
 }) {
     const t = useTranslations('BusinessPage.inquiries');
     const tEvents = useTranslations('BusinessPage.events');
+    const tBenefits = useTranslations('Vendors.partner.benefits');
     const locale = useLocale();
 
     return (
         <VendorMeSection
             id="business-inquiries-title"
             title={t('title')}
+            hint={tBenefits('inquiries.body')}
+            icon={icon}
             plain
             busy={partner && isLoading}
         >
@@ -76,7 +82,7 @@ export function GuestInquiriesSection({
             ) : (
                 <>
                     {/* Rows */}
-                    <ul className="-my-3 divide-y divide-border">
+                    <ul className="-my-2 divide-y divide-border">
                         {inquiries.map((inquiry) => (
                             <InquiryRow key={inquiry.id} inquiry={inquiry} onOpenAction={onOpenAction} />
                         ))}
