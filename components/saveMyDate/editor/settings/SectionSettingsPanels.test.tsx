@@ -7,17 +7,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackgroundSettings } from '@/components/saveMyDate/editor/settings/BackgroundSettings';
 import { ContactSettings } from '@/components/saveMyDate/editor/settings/ContactSettings';
 import { DressCodeSettings } from '@/components/saveMyDate/editor/settings/DressCodeSettings';
+import { FaqItemsSettings } from '@/components/saveMyDate/editor/settings/FaqItemsSettings';
 import { FollowEventSettings } from '@/components/saveMyDate/editor/settings/FollowEventSettings';
 import { LocationsSettings } from '@/components/saveMyDate/editor/settings/LocationsSettings';
+import { PeopleSettings } from '@/components/saveMyDate/editor/settings/PeopleSettings';
 import { ProgramItemsSettings } from '@/components/saveMyDate/editor/settings/ProgramItemsSettings';
 import { SettingsTextField } from '@/components/saveMyDate/editor/settings/SettingsTextField';
+import { StaysSettings } from '@/components/saveMyDate/editor/settings/StaysSettings';
 import { StyleFields } from '@/components/saveMyDate/editor/settings/StyleFields';
 import type { SectionOf, SettingsScope } from '@/hooks/useSectionSettingsPanel';
+import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { readEditableDraft } from '@/lib/invitation/drafts';
 import { draftImageUploader } from '@/lib/invitation/editorUploads';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import { createSection } from '@/lib/invitation/newSection';
 import { sampleDraftDto } from '@/lib/invitation/sampleDraft';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { type DocumentRecipe, settingsGroups } from '@/lib/invitation/sectionSettings';
@@ -307,6 +312,36 @@ describe('ContactSettings', () => {
         renderIn(<ContactSettings scope={scopeFor('contact').scope} />);
         expect(screen.getByLabelText('Text message (SMS)')).toHaveAttribute('placeholder', en.SectionStart.hints.phone);
         expect(screen.getByLabelText('Email')).not.toHaveAttribute('placeholder');
+    });
+});
+
+describe('Empty rows in a settings list (KAN-294)', () => {
+    // A new section as the host adds it: its rows start empty.
+    function newScope<T extends 'faq' | 'accommodation' | 'godparents'>(type: T) {
+        const { scope } = scopeFor(type);
+        return { ...scope, section: createSection(type, 'WEDDING', undefined, sectionCopy('en')) as SectionOf<T> };
+    }
+
+    const rowLabels = () => Array.from(document.querySelectorAll('li button:not([aria-label]) span.truncate'), (label) => [label.textContent, label.classList.contains('text-(--smd-editor-muted)')]);
+
+    it("labels each empty row with its grey hint, and a filled row with its own words", () => {
+        const scope = newScope('faq');
+        if (scope.section.type !== 'faq') throw new Error('expected a FAQ');
+        const [first, second] = scope.section.data.items;
+        const filled = { ...scope, section: { ...scope.section, data: { ...scope.section.data, items: [first, { ...second, question: 'Is there parking?' }] } } };
+        renderIn(<FaqItemsSettings scope={filled} />);
+        expect(rowLabels()).toEqual([
+            [en.SectionStart.hints.faqQuestion1, true],
+            ['Is there parking?', false],
+        ]);
+    });
+
+    it('labels an empty stay and an empty godparent with their hints', () => {
+        renderIn(<StaysSettings scope={newScope('accommodation')} />);
+        expect(rowLabels()).toEqual([[en.SectionStart.hints.placeName, true]]);
+        cleanup();
+        renderIn(<PeopleSettings scope={newScope('godparents')} />);
+        expect(rowLabels()).toEqual([[en.SectionStart.hints.fullName, true]]);
     });
 });
 
