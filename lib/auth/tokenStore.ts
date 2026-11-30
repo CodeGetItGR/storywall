@@ -78,6 +78,8 @@ export function getAuthState(): AuthState {
 // expiresInMs: what's left of the token's lifetime. Only a token the server
 // handed over on page load (lib/auth/sessionHandoff.ts) can be part-way through it.
 export function setSession(session: AuthSessionDto, expiresInMs = ACCESS_TOKEN_LIFETIME_MS) {
+    // A refresh for the same account keeps what /api/me said about its email.
+    const sameAccount = state.userId !== null && state.userId === session.userId && state.email === session.email;
     state = {
         accessToken: session.accessToken,
         userId: session.userId,
@@ -90,10 +92,11 @@ export function setSession(session: AuthSessionDto, expiresInMs = ACCESS_TOKEN_L
         isGuestAccount: session.isGuestAccount,
         status: session.status,
         createdAt: session.createdAt,
-        // Reset on every new session — the previous account's verification
-        // state must never leak onto whoever this session now belongs to.
-        // Re-populated once /api/me resolves for the new session.
-        emailVerified: null,
+        // Reset whenever the session belongs to another account (or the email
+        // changed) — the previous account's verification state must never leak
+        // onto whoever this session now belongs to. Re-populated once /api/me
+        // resolves for the new session.
+        emailVerified: sameAccount ? state.emailVerified : null,
         expiresAt: Date.now() + expiresInMs,
     };
     emit();

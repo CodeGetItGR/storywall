@@ -3,6 +3,7 @@ import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventFormController } from '@/hooks/useCreateEventFormController';
+import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import { readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }));
@@ -10,7 +11,7 @@ const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 const auth = vi.hoisted(() => ({
     current: { isAuthenticated: false, isBootstrapping: false, user: null as null | { emailVerified: boolean | null; role: string } },
 }));
-const plansEnabled = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+const plansEnabled = vi.hoisted(() => ({ calls: [] as unknown[][], data: [] as unknown[] }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: () => params.current }));
 vi.mock('next-intl', () => ({ useTranslations: () => Object.assign((key: string) => key, { has: () => false }), useLocale: () => 'en' }));
@@ -33,7 +34,7 @@ vi.mock('@/hooks/useAppConfig', () => ({
 vi.mock('@/hooks/usePlanTiersForEventType', () => ({
     usePlanTiersForEventType: (...args: unknown[]) => {
         plansEnabled.calls.push(args);
-        return { data: [], isLoading: false, refetch: vi.fn() };
+        return { data: plansEnabled.data, isLoading: false, refetch: vi.fn() };
     },
 }));
 vi.mock('@/hooks/useEventTheme', () => ({ useThemePresetsForType: () => ({ data: undefined, isLoading: false, error: null, refetch: vi.fn() }) }));
@@ -71,6 +72,7 @@ beforeEach(() => {
     window.history.replaceState(null, '', '/?create=1&run=r1');
     params.current = new URLSearchParams('create=1&run=r1');
     plansEnabled.calls = [];
+    plansEnabled.data = [];
     auth.current = { isAuthenticated: false, isBootstrapping: false, user: null };
 });
 
@@ -178,6 +180,21 @@ describe('useCreateEventFormController in wizard mode', () => {
         writeCreateEventWizardDraft({ ...savedDraft, accountStepShown: true });
         const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
         expect(result.current.steps).toContain('account');
+    });
+
+    it('sends an unverified account from review to the account step', () => {
+        const option = { id: 'QR-6', kind: 'INITIAL', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null, sortOrder: 0, active: true };
+        plansEnabled.data = [
+            { code: 'QR', name: 'QR', moduleKeys: ['gallery'], requirements: planRequirementsOf(['gallery']), coverageOptions: [option], initialOptions: [option] },
+        ];
+        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode: 'QR' });
+        window.history.replaceState(null, '', '/?create=1&run=r1&step=overview');
+        params.current = new URLSearchParams('create=1&run=r1&step=overview');
+        auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: false, role: 'USER' } };
+
+        renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+
+        expect(window.location.search).toContain('step=account');
     });
 
     it('never shows the account step in the old flow', () => {
