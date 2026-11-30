@@ -25,6 +25,7 @@ export function AskDatesSheet({
     contactError,
     sendError,
     sent,
+    sentBefore,
     isSending,
     canSend,
     onDateChangeAction,
@@ -46,6 +47,7 @@ export function AskDatesSheet({
     contactError: string | null;
     sendError: string | null;
     sent: boolean;
+    sentBefore: boolean;
     isSending: boolean;
     canSend: boolean;
     onDateChangeAction: (value: string) => void;
@@ -101,7 +103,7 @@ export function AskDatesSheet({
                     <div className="mt-4 flex flex-col gap-4">
                         <InquirySentArt />
                         <p ref={sentRef} role="status" tabIndex={-1} className="text-center text-sm text-ink outline-none">
-                            {t('sent', { name })}
+                            {t(sentBefore ? 'sentBefore' : 'sent', { name })}
                         </p>
                         <Button type="button" size="lg" onClick={onCloseAction}>
                             {t('close')}

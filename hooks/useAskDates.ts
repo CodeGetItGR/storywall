@@ -32,6 +32,8 @@ export function useAskDates(eventId: string) {
     const [contactError, setContactError] = useState<string | null>(null);
     const [sendError, setSendError] = useState<string | null>(null);
     const [sent, setSent] = useState(false);
+    // The partner was asked before (another tab or phone): the sheet shows the sent screen, not an error.
+    const [sentBefore, setSentBefore] = useState(false);
     // Fixed for the screen's life: a sheet left open past midnight still lets the server have the last word.
     const dateBounds = useMemo(() => inquiryDateBounds(), []);
     const send = useMutation({
@@ -54,6 +56,7 @@ export function useAskDates(eventId: string) {
             setContactError(null);
             setSendError(null);
             setSent(false);
+            setSentBefore(false);
         },
         [user?.email],
     );
@@ -118,9 +121,20 @@ export function useAskDates(eventId: string) {
             markSent(target, result.sentAt);
             setSent(true);
         } catch (error) {
-            setSendError(toErrorMessage(error));
+            const code = getErrorCode(error);
+            const alreadySent = code === ERROR_CODES.INQUIRY_ALREADY_SENT;
+            // A plain 404 too: the partner left the event between the list loading and the send.
+            const unavailable = code === ERROR_CODES.INQUIRY_PARTNER_UNAVAILABLE || isNotFoundError(error);
+            if (alreadySent) {
+                setSentBefore(true);
+                setSent(true);
+            } else if (unavailable) {
+                setSendError(t('partnerUnavailable', { name: target.name }));
+            } else {
+                setSendError(toErrorMessage(error));
+            }
             // Already asked, or the partner is no longer shown: both surfaces pick up the server's state.
-            if (getErrorCode(error) === ERROR_CODES.INQUIRY_ALREADY_SENT || isNotFoundError(error)) {
+            if (alreadySent || unavailable) {
                 void refreshVendors();
                 void refreshEvent();
             }
@@ -146,6 +160,7 @@ export function useAskDates(eventId: string) {
         contactError,
         sendError,
         sent,
+        sentBefore,
         isSending: send.isPending,
         // Send stays off until the guest agrees to share their details.
         canSend: consent && !send.isPending,
