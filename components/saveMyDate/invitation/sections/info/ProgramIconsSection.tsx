@@ -1,6 +1,8 @@
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
+import { HintedValue } from '@/components/saveMyDate/invitation/sections/HintedValue';
 import { ProgramRowIcon } from '@/components/saveMyDate/invitation/sections/info/ProgramRowIcon';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
+import { programItemHasContent, visibleItems } from '@/lib/invitation/listContent';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
 import { programVars } from '@/lib/invitation/sectionCss';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -19,6 +21,8 @@ function edgeClass(index: number, count: number) {
 // The day's schedule with an icon for each moment.
 export function ProgramIconsSection({ section, contrast, ctx }: ProgramIconsSectionProps) {
     const { data } = section;
+    const items = visibleItems(data.items, programItemHasContent, ctx);
+    const path = (id: string, field: string) => `items.${id}.${field}`;
 
     return (
         <div className="section-inner program-icons-section">
@@ -27,22 +31,34 @@ export function ProgramIconsSection({ section, contrast, ctx }: ProgramIconsSect
             <SectionText section={section} path="subtitle" value={data.subtitle} tag="p" className="program-icons-subtitle" contrast={contrast} ctx={ctx} />
             {/* Timeline */}
             <div className="program-icons-list" style={programVars(data.programStyle, contrast, ctx)}>
-                {data.items.map((item, index) => (
-                    <div key={item.id} className="program-icons-item">
-                        <div className="program-icons-time">{item.time}</div>
-                        <div className={`program-icons-node-cell${edgeClass(index, data.items.length)}`}>
-                            <div className="program-icons-node">
-                                <span className="program-icons-icon">
-                                    <ProgramRowIcon icon={item.icon} label={item.label} ctx={ctx} />
-                                </span>
+                {items.map((item, index) => {
+                    const hasDescription = Boolean(item.description || ctx.hint?.(section, path(item.id, 'description')));
+                    return (
+                        <div key={item.id} className="program-icons-item">
+                            <div className="program-icons-time">
+                                <HintedValue section={section} path={path(item.id, 'time')} value={item.time} ctx={ctx} />
+                            </div>
+                            <div className={`program-icons-node-cell${edgeClass(index, items.length)}`}>
+                                <div className="program-icons-node">
+                                    <span className="program-icons-icon">
+                                        {/* An empty row's automatic icon follows its hint, as the sample row's did */}
+                                        <ProgramRowIcon icon={item.icon} label={item.label || (ctx.hint?.(section, path(item.id, 'label')) ?? '')} ctx={ctx} />
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="program-icons-copy">
+                                <div className="program-icons-label">
+                                    <HintedValue section={section} path={path(item.id, 'label')} value={item.label} ctx={ctx} />
+                                </div>
+                                {hasDescription && (
+                                    <div className="program-icons-description">
+                                        <HintedValue section={section} path={path(item.id, 'description')} value={item.description} ctx={ctx} />
+                                    </div>
+                                )}
                             </div>
                         </div>
-                        <div className="program-icons-copy">
-                            <div className="program-icons-label">{item.label}</div>
-                            {item.description && <div className="program-icons-description">{item.description}</div>}
-                        </div>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
             {/* Elements */}
             <InvitationElements elements={section.elements} contrast={contrast} ctx={ctx} />

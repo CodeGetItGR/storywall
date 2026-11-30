@@ -136,6 +136,7 @@
         "emptyPostsTitle": "Δεν υπάρχουν δημοσιεύσεις ακόμη",
         "emptyPostsBody": "Μοιραστείτε πρώτοι ένα μήνυμα ή μια φωτογραφία.",
         "close": "Κλείσιμο",
+        "graduates": "Απόφοιτοι",
         "addToCalendar": "Προσθήκη στο ημερολόγιο",
         "calendarEntry": "Επιλέξτε τι θα προσθέσετε",
         "calendarGoogle": "Google Calendar",
@@ -1148,6 +1149,12 @@
         "replyingTo": "Απάντηση σε {name}",
         "replyPlaceholder": "Προσθέστε μια απάντηση...",
         "cancelReply": "Ακύρωση απάντησης"
+    },
+    "PostTranslation": {
+        "translate": "Μετάφραση",
+        "showOriginal": "Εμφάνιση πρωτοτύπου",
+        "failed": "Η μετάφραση απέτυχε. Δοκίμασε ξανά.",
+        "unavailable": "Η μετάφραση δεν είναι διαθέσιμη τώρα."
     },
     "StoryPage": {
         "closeStory": "Κλείσιμο ιστορίας",
@@ -6231,6 +6238,23 @@
                 "qrUploads": "Ανεβάσματα μέσω QR ανά εκδήλωση"
             }
         },
+        "translations": {
+            "title": "Μεταφράσεις",
+            "monthLine": "Αυτόν τον μήνα: {used} από {budget} χαρακτήρες",
+            "events": "Εκδηλώσεις: {count}",
+            "empty": "Καμία μετάφραση σε αυτό το διάστημα.",
+            "columns": {
+                "languages": "Γλώσσες",
+                "taps": "Πατήματα",
+                "savedCopyTaps": "Από αποθηκευμένο",
+                "newTranslations": "Νέες μεταφράσεις",
+                "charsSent": "Χαρακτήρες"
+            },
+            "kinds": {
+                "POST": "Αναρτήσεις",
+                "COMMENT": "Σχόλια"
+            }
+        },
         "funnel": {
             "source": {
                 "label": "Προέλευση",
@@ -6854,6 +6878,93 @@
             }
         }
     },
+    "SectionStart": {
+        "text": {
+            "contactTitleBaptism": "Επικοινωνήστε με τους γονείς μου",
+            "contactTitle": "Επικοινωνήστε μαζί μας",
+            "galleryTitle": "Οι φωτογραφίες μας",
+            "giftTitleBaptism": "Προαιρετική λίστα βάπτισης",
+            "giftTitle": "Προαιρετική λίστα δώρων",
+            "dad": "Ο μπαμπάς",
+            "mom": "Η μαμά",
+            "myParents": "Οι γονείς μου",
+            "godparents": "Οι νονοί",
+            "parents": "Οι γονείς",
+            "graduatesTitle": "Οι απόφοιτοί μας",
+            "countdownLabel": "Ραντεβού σε...",
+            "rsvpTitle": "Θα χαρούμε να είστε μαζί μας",
+            "stayTitle": "Διαμονή",
+            "staySubtitle": "Για όσους έρχονται από μακριά, προτείνουμε τα παρακάτω καταλύματα.",
+            "programWedding": "Πρόγραμμα Γάμου",
+            "programBaptism": "Πρόγραμμα Βάπτισης",
+            "programEvent": "Πρόγραμμα Εκδήλωσης",
+            "programIcons": "Πρόγραμμα",
+            "programSubtitle": "Η ροή της ημέρας μας",
+            "programSubtitleBaptism": "Η ροή της ημέρας της βάπτισης",
+            "faqTitle": "Συχνές Ερωτήσεις",
+            "groom": "Ο γαμπρός",
+            "bride": "Η νύφη",
+            "family": "Οικογένεια",
+            "coupleContactTitle": "Επικοινωνία με το ζευγάρι",
+            "coupleContactBride": "Νύφη",
+            "coupleContactGroom": "Γαμπρός",
+            "sponsorsTitle": "Οι κουμπάροι",
+            "storyHowWeMet": "Η γνωριμία μας",
+            "storyProposal": "Η πρόταση",
+            "dressCodeNote": "Σας προτρέπουμε να φορέσετε αυτά τα χρώματα για τη μεγάλη μας μέρα"
+        },
+        "hints": {
+            "invitationWedding": "Με χαρά σας προσκαλούμε στον γάμο μας.",
+            "invitationBaptism": "Με χαρά σας προσκαλούμε στη βάπτιση του μικρού μας.",
+            "invitationOther": "Με χαρά σας προσκαλούμε στην εκδήλωσή μας.",
+            "phone": "Τηλέφωνο",
+            "bank": "Τράπεζα",
+            "iban": "IBAN",
+            "babyName": "Όνομα μωρού",
+            "babyMessage": "Ήρθα στον κόσμο με πολλή αγάπη και θα χαρώ πολύ να γιορτάσουμε μαζί τη βάπτισή μου.",
+            "fullName": "Ονοματεπώνυμο",
+            "names": "Ονόματα",
+            "venueName": "Όνομα χώρου",
+            "address": "Διεύθυνση",
+            "receptionNote": "Θα ακολουθήσει δεξίωση στον ίδιο χώρο",
+            "rsvpDeadline": "Απαντήστε έως…",
+            "placeName": "Όνομα καταλύματος",
+            "email": "Email",
+            "name": "Όνομα",
+            "parentsNames": "Ονόματα γονιών",
+            "sponsorsList": "Ένα όνομα ανά γραμμή",
+            "storyHowWeMet": "Γνωριστήκαμε μέσω κοινών φίλων!\n\nΓράψτε εδώ τη δική σας ιστορία...",
+            "storyProposal": "Μετά από χρόνια σχέσης... επιτέλους ήρθε και η πρόταση γάμου!",
+            "faqQuestion1": "Τι να φορέσω;",
+            "faqAnswer1": "Ό,τι σας κάνει να νιώθετε άνετα και όμορφα!",
+            "faqQuestion2": "Υπάρχει πάρκινγκ;",
+            "faqAnswer2": "Ναι, υπάρχει διαθέσιμος χώρος στάθμευσης κοντά στον χώρο.",
+            "program": {
+                "weddingCeremony": "Τελετή Γάμου",
+                "reception": "Δεξίωση",
+                "dancing": "Χορός & Διασκέδαση",
+                "baptismCeremony": "Μυστήριο Βάπτισης",
+                "eventStarts": "Έναρξη εκδήλωσης",
+                "sacrament": "Μυστήριο",
+                "ceremony": "Τελετή",
+                "church": "Ιερός Ναός",
+                "welcome": "Υποδοχή",
+                "welcomingGuests": "Καλωσόρισμα καλεσμένων",
+                "lunch": "Γεύμα / Κέρασμα",
+                "atReception": "Στον χώρο της δεξίωσης",
+                "cake": "Τούρτα",
+                "dessert": "Ώρα για γλυκό",
+                "party": "Party",
+                "timeToParty": "Ώρα για διασκέδαση!",
+                "welcomeDrink": "Welcome Drink",
+                "firstDance": "First Dance",
+                "firstSong": "Η πρώτη μας μελωδία",
+                "partyTime": "Party Time",
+                "start": "Έναρξη",
+                "mainMoment": "Κύρια στιγμή"
+            }
+        }
+    },
     "FeedSections": {
         "schedule": {
             "attending": "Θα παρευρεθείτε",
@@ -7458,7 +7569,8 @@
         "inquiryDateOutOfRange": "Διάλεξε ημερομηνία από σήμερα έως τρία χρόνια μετά.",
         "inquiryContactRequired": "Πρόσθεσε τηλέφωνο ή email.",
         "inquiryConsentRequired": "Τσέκαρε το κουτί για να στείλεις.",
-        "inquiryAlreadySent": "Έχεις ήδη ρωτήσει."
+        "inquiryAlreadySent": "Έχεις ήδη ρωτήσει.",
+        "inquiryDailyLimitReached": "Έστειλες όσα αιτήματα επιτρέπονται για σήμερα. Δοκίμασε ξανά αύριο."
     },
     "LiteHome": {
         "actionsTitle": "Γρήγορες ενέργειες",
@@ -9962,12 +10074,14 @@
             "phone": "Τηλέφωνο",
             "email": "Email",
             "note": "Μήνυμα (προαιρετικό)",
-            "consent": "Να δοθούν το όνομα και τα στοιχεία επικοινωνίας μου σε: {name}.",
+            "consent": "Να δοθούν το όνομα, τα στοιχεία επικοινωνίας μου και αυτό το αίτημα σε: {name}.",
             "dateRequired": "Διάλεξε ημερομηνία.",
             "contactRequired": "Πρόσθεσε τηλέφωνο ή email.",
             "send": "Αποστολή",
             "sending": "Αποστολή…",
             "sent": "Στάλθηκε. Θα επικοινωνήσουν μαζί σου από {name}.",
+            "sentBefore": "Έχεις ήδη στείλει το αίτημά σου. Θα επικοινωνήσουν μαζί σου από {name}.",
+            "partnerUnavailable": "Ο/Η {name} δεν δέχεται πια αιτήματα εδώ.",
             "close": "Κλείσιμο"
         }
     },
@@ -10766,7 +10880,7 @@
             "cancelled": "Η ενότητα {name} γύρισε στη θέση της."
         },
         "sectionNames": {
-            "top": "TOP Section",
+            "top": "Κορυφή",
             "baby": "Μωρό",
             "parentsPhoto": "Γονείς",
             "godparents": "Νονοί",
@@ -10782,11 +10896,11 @@
             "program": "Πρόγραμμα εκδήλωσης",
             "programWedding": "Πρόγραμμα γάμου",
             "programBaptism": "Πρόγραμμα βάπτισης",
-            "programIcons": "Πρόγραμμα Timeline Icons",
+            "programIcons": "Πρόγραμμα με εικονίδια",
             "contact": "Επικοινωνία",
-            "gallery": "Photo Gallery",
+            "gallery": "Συλλογή",
             "faq": "Συχνές ερωτήσεις",
-            "blank": "Κενό Section",
+            "blank": "Κενή ενότητα",
             "photo": "Φωτογραφία",
             "coupleNames": "Ονόματα Ζευγαριού",
             "ourStoryProposal": "Our Story - The proposal",
@@ -11006,6 +11120,8 @@
             "addGodparent": "Προσθήκη νονού/νονάς",
             "addSponsor": "Προσθήκη κουμπάρου/κουμπάρας",
             "addGraduate": "Προσθήκη αποφοίτου",
+            "funFacts": "Fun facts",
+            "addFunFact": "Προσθήκη fun fact",
             "degree": "Πτυχίο",
             "university": "Πανεπιστήμιο",
             "untitled": "Χωρίς τίτλο",

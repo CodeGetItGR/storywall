@@ -86,6 +86,27 @@ describe('isEmptyForGuests', () => {
         expect(isEmptyForGuests({ ...gallery, data: { ...gallery.data, images: [] } }, editing)).toBe(false);
     });
 
+    describe('the Graduates cards (KAN-306)', () => {
+        const section = SAMPLE_SECTIONS.graduates;
+        const graduate = { id: 'g1', name: 'Μαρία', degree: 'Νομική', university: 'ΑΠΘ' };
+
+        it('is hidden for guests on the feed with no graduate on the cover', () => {
+            expect(isEmptyForGuests(section, { ...ctx, graduates: [] })).toBe(true);
+        });
+
+        it('shows with a graduate', () => {
+            expect(isEmptyForGuests(section, { ...ctx, graduates: [graduate] })).toBe(false);
+        });
+
+        it('keeps its title in the editor', () => {
+            expect(isEmptyForGuests(section, { ...ctx, graduates: [], canvasTools: { photo: () => null } })).toBe(false);
+        });
+
+        it('is left alone outside the feed', () => {
+            expect(isEmptyForGuests(section, ctx)).toBe(false);
+        });
+    });
+
     describe('a frame section', () => {
         const section = SAMPLE_SECTIONS.photoFrame;
         const withFrame = (frameId: string) => ({

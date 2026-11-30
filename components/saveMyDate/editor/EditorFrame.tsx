@@ -114,6 +114,7 @@ export function EditorFrame({
                     uploadedFonts={uploadedFonts}
                     event={event}
                     fieldLinks={fieldLinks}
+                    eventType={eventType}
                 >
                     <CanvasHandles store={editor.store} frames={editor.theme.frames}>
                         <EditorCanvas

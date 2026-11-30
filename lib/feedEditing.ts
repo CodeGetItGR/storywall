@@ -1,6 +1,6 @@
 import type { Draft } from 'immer';
 
-import type { EventModuleResponseDto } from '@/lib/api/types';
+import type { EventModuleResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { feedAddList } from '@/lib/feedAddList';
 import { type FeedFrame, feedFrame } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
@@ -16,7 +16,7 @@ import {
     isFeedSectionType,
     type SectionType,
 } from '@/lib/invitation/sections';
-import type { SettingsGroup } from '@/lib/invitation/sectionSettings';
+import { groupsOfKind, type SettingsGroup } from '@/lib/invitation/sectionSettings';
 import type { SettingsPart } from '@/lib/settingsPreview';
 
 // Edit mode on the feed (KAN-245). The cover and details keep their places, RSVP too without Save my date; the host
@@ -232,6 +232,30 @@ const ON_FEED: Partial<Record<SettingsGroup, readonly SettingsGroup[]>> = {
 
 export function feedSettingsGroups(groups: readonly SettingsGroup[]): SettingsGroup[] {
     return groups.filter((group) => !LEFT_OUT.includes(group)).flatMap((group) => ON_FEED[group] ?? [group]);
+}
+
+// One feed block's settings groups: the section's own as the feed shows them, and on a Graduation event's cover its
+// graduates first (KAN-306). The list lives on the cover, so the section's type doesn't name the group.
+export function feedBlockGroups(
+    section: InvitationSection,
+    groups: readonly SettingsGroup[],
+    eventType: EventTypeConvention | null | undefined,
+): SettingsGroup[] {
+    const shown = feedSettingsGroups(groups);
+    return section.type === 'feedCover' && eventType === 'GRADUATION' ? ['coverGraduates', ...shown] : shown;
+}
+
+// What the pencil sheet shows above the block's event parts: the graduates come before the cover's photo and title.
+const BEFORE_PARTS: readonly SettingsGroup[] = ['coverGraduates'];
+
+// The pencil sheet's groups in its order: those above the event parts, then the section's inputs, then its styling.
+export function feedSheetGroups(groups: readonly SettingsGroup[]) {
+    const rest = groups.filter((group) => !BEFORE_PARTS.includes(group));
+    return {
+        beforeParts: groups.filter((group) => BEFORE_PARTS.includes(group)),
+        inputs: groupsOfKind(rest, 'inputs'),
+        style: groupsOfKind(rest, 'style'),
+    };
 }
 
 // What keeps its own job when tapped inside a block: anything the host presses or types in,

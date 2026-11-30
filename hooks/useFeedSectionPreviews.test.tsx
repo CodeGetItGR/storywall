@@ -17,6 +17,18 @@ const theme = wallThemeDesign(null);
 const media = () => undefined;
 const props = (enabled: boolean, types: NewSectionType[]) => ({ types, themeSlug: 'olive', document, theme, media, eventType: 'WEDDING', enabled });
 
+// New sections' headings and hints read next-intl, which these tests do not provide: the real Greek messages stand in (KAN-294).
+vi.mock('@/hooks/useSectionCopy', async () => {
+    const { sectionCopy } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const copy = sectionCopy('el');
+    return { useSectionCopy: () => copy };
+});
+vi.mock('@/hooks/useSectionHinter', async () => {
+    const { sectionHinter } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const hinter = sectionHinter('el', 'wedding');
+    return { useSectionHinter: () => hinter };
+});
+
 describe('useFeedSectionPreviews', () => {
     it('builds nothing until the picker first opens, but loads the samples already', () => {
         const { result } = renderHook(() => useFeedSectionPreviews(props(false, ['faq'])));

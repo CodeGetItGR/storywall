@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 
+import type { SettingsItemRow } from '@/components/saveMyDate/editor/settings/SettingsItemRows';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
 import { useSettingsItem } from '@/hooks/useSettingsItem';
 import {
@@ -21,11 +22,24 @@ const NO_ITEMS: readonly never[] = [];
 
 // One list of a section in its settings: rows, one item open at a time, added at the
 // end, deleted from its own settings and dragged to another place. Each change is one undo step.
-export function useListSettings<L extends EditableList>({ section, edit }: SettingsScope, list: L, labelOf: (item: ListItem<L>) => string) {
+// hintOf gives an empty item's grey hint, shown as its row's label in place of labelOf's (KAN-294).
+export function useListSettings<L extends EditableList>(
+    { section, edit, openItemId = null }: SettingsScope,
+    list: L,
+    labelOf: (item: ListItem<L>) => string,
+    hintOf?: (item: ListItem<L>) => string | undefined,
+) {
     const items = listItems(section, list) ?? NO_ITEMS;
-    const { item, open, close } = useSettingsItem(items);
+    const { item, open, close } = useSettingsItem(items, openItemId);
 
-    const rows = useMemo(() => items.map((entry) => ({ id: entry.id, label: labelOf(entry) })), [items, labelOf]);
+    const rows = useMemo(
+        () =>
+            items.map((entry): SettingsItemRow => {
+                const hint = hintOf?.(entry);
+                return hint ? { id: entry.id, label: hint, isHint: true } : { id: entry.id, label: labelOf(entry) };
+            }),
+        [items, labelOf, hintOf],
+    );
 
     const add = useCallback(() => {
         const itemId = newSectionId();

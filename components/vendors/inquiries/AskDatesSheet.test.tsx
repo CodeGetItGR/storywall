@@ -19,6 +19,7 @@ function renderSheet(overrides: Partial<ComponentProps<typeof AskDatesSheet>> = 
         contactError: null,
         sendError: null,
         sent: false,
+        sentBefore: false,
         isSending: false,
         canSend: false,
         onDateChangeAction: vi.fn(),
@@ -44,7 +45,7 @@ describe('AskDatesSheet', () => {
     it('keeps Send off until the guest agrees to share their details', () => {
         renderSheet();
         expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
-        expect(screen.getByRole('checkbox', { name: 'Share my name and contact details with Lens & Light.' })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Share my name, contact details and this request with Lens & Light.' })).not.toBeChecked();
     });
 
     it('limits the date to today and three years ahead', () => {
@@ -64,6 +65,12 @@ describe('AskDatesSheet', () => {
         renderSheet({ dateError: 'Pick a date.', contactError: 'Add a phone or an email.' });
         expect(screen.getByLabelText('Your event date')).toHaveAccessibleDescription('Pick a date.');
         expect(screen.getByText('Add a phone or an email.')).toBeInTheDocument();
+    });
+
+    it('says the request went out before when the partner was already asked', () => {
+        renderSheet({ sent: true, sentBefore: true });
+        expect(screen.getByRole('status')).toHaveTextContent("You've already sent your request. Lens & Light will contact you.");
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('replaces the form with a confirmation once sent', () => {

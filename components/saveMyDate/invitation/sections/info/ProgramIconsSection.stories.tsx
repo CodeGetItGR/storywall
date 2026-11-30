@@ -42,8 +42,9 @@ export const CustomImageIcon: Story = {
     },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const NoRows: Story = {
-    args: { section: storySection('programIcons', { items: [] }, { textStyles: {} }) },
+    args: { hostEventType: 'WEDDING', section: storySection('programIcons', { items: [] }, { textStyles: {} }) },
 };
 
 export const LongContent: Story = {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { EventInfo } from '@/components/feed/EventInfo';
@@ -15,11 +16,14 @@ type EventInfoSectionProps = {
     // The main session's place page for a member; null for a signed-out visitor, who can't open it.
     placeHref: string | null;
     className?: string;
+    // A Graduation event's top (KAN-306): one round button centred in the row, or two on a centred line under it.
+    middle?: ReactNode;
+    below?: ReactNode;
 };
 
 // The date + place row under the pill in Social Feed mode, and under the cover for a signed-out visitor (KAN-246).
 // Tapping the date opens Add to calendar while the event has something to add.
-export function EventInfoSection({ event, placeHref, className = 'w-full px-4' }: EventInfoSectionProps) {
+export function EventInfoSection({ event, placeHref, className = 'w-full px-4', middle, below }: EventInfoSectionProps) {
     const t = useTranslations('FeedPage');
     const calendar = useAddToCalendar(event.id, event);
 
@@ -33,7 +37,14 @@ export function EventInfoSection({ event, placeHref, className = 'w-full px-4' }
                 onDateClick={calendar.available ? calendar.openSheet : undefined}
                 dateLabel={t('addToCalendar')}
                 placeHref={placeHref}
+                middle={middle}
             />
+            {/* Buttons under the row */}
+            {below && (
+                <div data-row-below className="on-page mt-3 flex justify-center gap-3">
+                    {below}
+                </div>
+            )}
             {/* Add to calendar */}
             {calendar.available && (
                 <AddToCalendarSheet

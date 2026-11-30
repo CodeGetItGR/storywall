@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
 
-import { useFeedBlockSheet } from '@/hooks/useFeedBlockSheet';
+import { type FeedSheetOptions, useFeedBlockSheet } from '@/hooks/useFeedBlockSheet';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { createFeedModeSection } from '@/lib/feedSections';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -19,13 +19,13 @@ const prompt = createFeedModeSection('feedPrompt', () => 'prompt');
 const pinned = createFeedModeSection('feedPinned', () => 'pinned');
 const image = { mediaId: 'm1', url: 'https://cdn.example/m1.jpg', width: 10, height: 10 };
 
-function setup() {
+function setup(options: FeedSheetOptions = {}) {
     const base = defaultFeedLayout();
     const store = createInvitationEditorStore({ ...base, sections: [...base.sections, dressCode, gallery, prompt, pinned] });
     const uploads = { uploadImage: vi.fn().mockResolvedValue(image), remember: vi.fn() };
     const hook = renderHook(() => {
         const document = useStore(store, (state) => state.document);
-        return useFeedBlockSheet(store, document, theme, media, [], allParts, uploads);
+        return useFeedBlockSheet(store, document, theme, media, [], allParts, uploads, options);
     });
     return { ...hook, store, uploads };
 }
@@ -124,5 +124,30 @@ describe('useFeedBlockSheet', () => {
         act(() => result.current.openFor('dress'));
         act(() => result.current.close());
         expect(result.current.section).toBeNull();
+    });
+
+    it("gives a Graduation event's cover its graduates above its event parts, and a Wedding's cover none", () => {
+        const graduation = setup({ eventType: 'GRADUATION' }).result;
+        act(() => graduation.current.openFor('feed-feedCover'));
+        expect(graduation.current.groups).toEqual(['coverGraduates']);
+        expect(graduation.current.parts).toEqual(['cover', 'title']);
+
+        const wedding = setup({ eventType: 'WEDDING' }).result;
+        act(() => wedding.current.openFor('feed-feedCover'));
+        expect(wedding.current.groups).toEqual([]);
+    });
+
+    it('opens one item of the block, and forgets it on the next open', () => {
+        const { result } = setup({ eventType: 'GRADUATION' });
+        act(() => result.current.openFor('feed-feedCover', 'g-new'));
+        expect(result.current.scope?.openItemId).toBe('g-new');
+        act(() => result.current.openFor('feed-feedCover'));
+        expect(result.current.scope?.openItemId).toBeNull();
+    });
+
+    it('starts open on the block edit mode was started for', () => {
+        const { result } = setup({ eventType: 'GRADUATION', startOn: 'feed-feedCover' });
+        expect(result.current.section?.id).toBe('feed-feedCover');
+        expect(result.current.groups).toContain('coverGraduates');
     });
 });

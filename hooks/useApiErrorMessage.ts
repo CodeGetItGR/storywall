@@ -62,6 +62,9 @@ export function useApiErrorMessage() {
                     : t('mediaArchiveDailyLimitReached');
             }
 
+            // A 429 with a reason of its own: the guest's daily inquiry allowance.
+            if (getErrorCode(error) === ERROR_CODES.INQUIRY_DAILY_LIMIT_REACHED) return t('inquiryDailyLimitReached');
+
             if (isRateLimitedError(error)) {
                 const message = rateLimitedMessage(getRetryAfterSeconds(error));
                 return t(message.key, message.values);

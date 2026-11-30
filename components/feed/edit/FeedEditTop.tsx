@@ -33,6 +33,7 @@ import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
 import { useFeedEditSectionPart } from '@/hooks/useFeedEditSectionPart';
 import { useFeedEditSession } from '@/hooks/useFeedEditSession';
+import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
 import { useFeedModeAddItems } from '@/hooks/useFeedModeAddItems';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
@@ -53,6 +54,7 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
+import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
 import { feedImageUploader } from '@/lib/invitation/editorUploads';
@@ -65,13 +67,14 @@ const MODIFIERS = [restrictToVerticalAxis];
 export type FeedGuestParts = Pick<FeedTopProps, 'cover' | 'rsvp'>;
 
 // scope: what may change (useFeedEditMode). guest: for the preview. cancelRef: the Cancel pill, which takes focus as
-// edit mode opens.
+// edit mode opens. startOnCover: edit mode opens on the cover's settings (a Graduation event's empty top started it).
 type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'editRow'> & {
     event: EventDetailResponseDto;
     scope: FeedEditScope;
     guest: FeedGuestParts;
     onDone: () => void;
     cancelRef?: Ref<HTMLButtonElement>;
+    startOnCover?: boolean;
 };
 
 // The top of the feed in edit mode: the same frame as the feed, Theme / Cancel / Save under the cover, every block
@@ -83,9 +86,11 @@ export function FeedEditTop({
     guest,
     onDone,
     cancelRef,
+    startOnCover = false,
     mode = 'single',
     modeSwitch,
     dateRow,
+    graduatesRow,
     cover,
     stories,
     description,
@@ -130,7 +135,10 @@ export function FeedEditTop({
     const feedSection = useFeedEditSectionPart(event, uploads.media);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation);
     const preview = useSettingsPreview(event, true, true);
-    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads);
+    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads, {
+        eventType: event.eventType,
+        startOn: startOnCover ? view.frame.cover.id : null,
+    });
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
     const drag = useSectionDrag(sortableIds.length, actions.reorder);
@@ -140,6 +148,13 @@ export function FeedEditTop({
         document: session.document,
         ctx: view.ctx,
         remember: uploads.remember,
+    });
+    // A Graduation event's top: the first graduate's add and the photo tools on each graduate (KAN-306).
+    const graduatesTop = useFeedGraduatesTop({
+        store: session.store,
+        coverId: view.frame.cover.id,
+        openSettings: panels.openSettings,
+        canvasTools: blockTools.ctx.canvasTools,
     });
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
@@ -202,9 +217,10 @@ export function FeedEditTop({
     const base = view.look ? feedLookParts(view) : PLAIN_PARTS;
     const editParts: FeedTopParts = {
         // The feed's own blocks are set on the event, not typed here: their content takes no taps, but for the empty schedule's
-        // button to its editor (leaving with changes asks first).
+        // button to its editor (leaving with changes asks first) and a Graduation event's graduates on the cover.
         block: (section, content) => {
-            const block = base.block(section, <div inert={!drawsScheduleCard(section, event)}>{content}</div>);
+            const takesTaps = drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType);
+            const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
             return feedOnly ? block : wrap(section, block);
         },
         native: base.native,
@@ -246,7 +262,14 @@ export function FeedEditTop({
     const editedDescription = description ? <div className="pt-12">{description}</div> : placeholder(t('sectionNames.feedDescription'));
     const shownDescription = feedOnly ? description : editedDescription;
 
-    const guestPieces: Partial<FeedTopProps> = { ...guest, description, feedSection: guestFeedSection, between: undefined, afterFeed: undefined };
+    const guestPieces: Partial<FeedTopProps> = {
+        ...guest,
+        description,
+        feedSection: guestFeedSection,
+        between: undefined,
+        afterFeed: undefined,
+        coverTools: undefined,
+    };
 
     const frame = (
         <FeedTopFrame
@@ -255,8 +278,11 @@ export function FeedEditTop({
             modeSwitch={modeSwitch}
             editRow={editRow}
             dateRow={dateRow}
+            graduatesRow={graduatesRow}
             parts={previewing ? feedPreviewParts(base) : editParts}
             cover={cover}
+            // Without Save my date the cover has no settings to add graduates in.
+            coverTools={feedOnly ? undefined : graduatesTop}
             stories={stories}
             description={shownDescription}
             rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
@@ -284,6 +310,7 @@ export function FeedEditTop({
                 variant="feed"
                 event={textLock.event}
                 fieldLinks={textLock.fieldLinks}
+                eventType={event.eventType}
                 presets={textPresets.presets}
                 onLinkAdded={panels.openSettings}
                 paused={previewing}

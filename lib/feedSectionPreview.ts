@@ -2,8 +2,9 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import type { SampleSections } from '@/lib/invitation/eventLinks';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
-import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
+import { createSection, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
 import { buildRenderContext, type MediaResolver, type RenderContext } from '@/lib/invitation/render';
+import type { SectionHinter } from '@/lib/invitation/sectionHints';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { type InvitationFontDto, uploadedFontFaceCss } from '@/lib/invitation/uploadedFonts';
@@ -22,9 +23,9 @@ export function stillSection(section: InvitationSection): InvitationSection {
 
 // One Add section card's picture: the theme's own sample of that type (its look and sample content), else a
 // new section, still.
-export function feedSectionPreview(type: NewSectionType, samples: SampleSections | null, eventType: string): InvitationSection {
+export function feedSectionPreview(type: NewSectionType, samples: SampleSections | null, eventType: string, text: SectionCopy = NO_COPY): InvitationSection {
     const sample = samples ? [...samples.values()].find((section) => section.type === type) : undefined;
-    const section = sample ?? createSection(type, eventType);
+    const section = sample ?? createSection(type, eventType, undefined, text);
     return stillSection({ ...section, id: `preview-${type}`, visible: true } as InvitationSection);
 }
 
@@ -42,6 +43,9 @@ type FeedSectionPreviewsInput = {
     samples: { sections: SampleSections; imageUrls: Readonly<Record<string, string>> } | null;
     fonts: InvitationFontDto[];
     locale: string;
+    // A new section's headings, and the hints in its empty fields (KAN-294): the cards are the host's.
+    text?: SectionCopy;
+    hint?: SectionHinter;
 };
 
 // Every Add section card's picture, drawn in the given theme with no text animation, and the uploaded fonts
@@ -55,14 +59,17 @@ export function buildFeedSectionPreviews({
     samples,
     fonts,
     locale,
+    text,
+    hint,
 }: FeedSectionPreviewsInput): FeedSectionPreviews {
     const sampleMedia: MediaResolver = (mediaId) => samples?.imageUrls[mediaId] ?? media(mediaId);
     const ctx: RenderContext = {
         ...buildRenderContext(document, { ...theme, textAnimation: 'none' }, sampleMedia),
         labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
+        hint,
     };
     const items = types.map((type) => {
-        const section = feedSectionPreview(type, samples?.sections ?? null, eventType);
+        const section = feedSectionPreview(type, samples?.sections ?? null, eventType, text);
         return { type, section, placeholder: feedPreviewNeedsPlaceholder(section, ctx) };
     });
     const fontFaces = uploadedFontFaceCss(fonts, [document, theme, items.map((item) => item.section)]);

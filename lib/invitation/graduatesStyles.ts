@@ -1,11 +1,31 @@
+import { graduateHasContent } from '@/lib/invitation/listContent';
 import type { ImageRef } from '@/lib/invitation/primitives';
 import { type RenderContext, resolveImage } from '@/lib/invitation/render';
-import type { GraduatesStyle } from '@/lib/invitation/sections';
+import type { Graduate, GraduatesStyle } from '@/lib/invitation/sections';
 
 // The Graduates block's looks (KAN-302): which one a block draws, and the fixed parts of each.
 
 export function graduatesStyleOf(data: { style?: GraduatesStyle }): GraduatesStyle {
     return data.style ?? 'plain';
+}
+
+const NO_GRADUATES: readonly Graduate[] = [];
+
+// The graduates the cards show (KAN-306): the feed's cover list, else a list saved on the section before the list
+// moved to the cover. The cards are read-only, so a graduate with nothing in it is left out in the editor too.
+export function cardGraduates(section: { data: { graduates?: readonly Graduate[] } }, ctx: RenderContext): readonly Graduate[] {
+    return (ctx.graduates ?? section.data.graduates ?? NO_GRADUATES).filter(graduateHasContent);
+}
+
+// A graduate's fun facts as a card shows them: the typed ones, in order (an added fact stays blank until typed).
+export function shownFacts(graduate: Graduate): readonly string[] {
+    return (graduate.facts ?? []).filter((fact) => fact.trim() !== '');
+}
+
+// The cards draw their texts and photos without the editor's tools: the host edits the list on the top and in the
+// cover's settings.
+export function graduateCardContext(ctx: RenderContext): RenderContext {
+    return { ...ctx, renderText: undefined, canvasTools: undefined };
 }
 
 // Guests see a photo only when there is one; a host editing the feed also sees the empty

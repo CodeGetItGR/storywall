@@ -1,6 +1,8 @@
 import type { InvitationLabels } from '@/lib/invitation/labels';
+import { isHostView } from '@/lib/invitation/listContent';
 import { type PhotoFrameElement, resolveFrameArt, resolvePhotoFrame } from '@/lib/invitation/photoFrame';
 import { type RenderContext, resolveImage } from '@/lib/invitation/render';
+import { holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 export type GalleryData = Extract<InvitationSection, { type: 'gallery' }>['data'];
@@ -55,11 +57,16 @@ export function isEmptyForGuests(section: InvitationSection, ctx: RenderContext)
     const details = ctx.eventDetails;
     if (details && (section.type === 'date' || section.type === 'countdown')) return details.iso === null;
     if (details && section.type === 'locations') return details.places.length === 0;
+    // On the feed the Graduates cards read the cover's list (KAN-306): nothing to show without a graduate.
+    // The editor keeps the title, so the host can still find the section.
+    if (section.type === 'graduates' && ctx.graduates) return !ctx.canvasTools && ctx.graduates.length === 0;
     if (section.type === 'photoFrame' || section.type === 'blank') {
         const { elements } = section;
         return elements.length > 0 && elements.every((element) => element.kind === 'photoFrame' && !isFrameShown(element, ctx));
     }
-    return false;
+    // A section with only its headings filled in (a new one, KAN-294) shows guests nothing. The editor draws it, with
+    // its hints, so the host can fill it.
+    return !isHostView(ctx) && holdsOnlyHeadings(section);
 }
 
 // What PhotoFrame draws: guests a frame with its photo; the editor an empty frame

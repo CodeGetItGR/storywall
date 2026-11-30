@@ -1,5 +1,6 @@
 import { Calendar, CalendarPlus, ChevronRight, MapPin } from 'lucide-react';
 import { useLocale } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { AppLink } from '@/components/ui/AppLink';
 import { formatDate } from '@/lib/datetime';
@@ -15,6 +16,7 @@ export function EventInfo({
     onDateClick,
     dateLabel,
     placeHref,
+    middle,
 }: {
     date: number;
     place: string;
@@ -24,6 +26,8 @@ export function EventInfo({
     dateLabel?: string;
     // The main session's location page; without it the place is plain text.
     placeHref?: string | null;
+    // One round button centred between the date and the place (a Graduation event's top, KAN-306).
+    middle?: ReactNode;
 }) {
     const locale = useLocale();
 
@@ -52,7 +56,14 @@ export function EventInfo({
     );
 
     return (
-        <div className={cn(className, 'on-page flex items-center justify-between gap-3')}>
+        <div
+            className={cn(
+                className,
+                'on-page items-center gap-3',
+                // With a middle button, it sits centred in the room the date and the place leave.
+                middle ? 'grid grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)]' : 'flex justify-between',
+            )}
+        >
             {/* Date */}
             {onDateClick ? (
                 <button
@@ -65,6 +76,12 @@ export function EventInfo({
                 </button>
             ) : (
                 <div className="flex shrink-0 items-center gap-1">{dateContent}</div>
+            )}
+            {/* Middle button */}
+            {middle && (
+                <div data-row-middle className="flex justify-center">
+                    {middle}
+                </div>
             )}
             {/* Place */}
             {place &&
