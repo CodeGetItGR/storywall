@@ -73,6 +73,15 @@ describe('starterSections (KAN-295)', () => {
         expect(feedFrame(layout, { ended: false, rsvpMoves: true }).middle.map((section) => section.type)).toEqual(['feedDescription', 'feedRsvp']);
     });
 
+    it("gives every type a valid layout; Graduation's Graduates section takes its people from the cover (KAN-306)", () => {
+        for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GRADUATION']) {
+            expect(invitationDocumentSchema.safeParse(defaultFeedLayout({ sections: starterSections(event(type)) })).success).toBe(true);
+        }
+        const graduates = starterSections(event('GRADUATION')).find((section) => section.type === 'graduates');
+        expect(graduates).toMatchObject({ id: 'feed-start-graduates', visible: false });
+        expect(graduates?.data).not.toHaveProperty('graduates');
+    });
+
     it('is the stand-in for an event with no saved layout, never over a saved one', () => {
         const sections = starterSections(event('BIRTHDAY'));
         expect(readFeedLayout(null, null, { sections }).document.sections).toHaveLength(4 + BIRTHDAY.length);
