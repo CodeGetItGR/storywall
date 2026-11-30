@@ -3,10 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useFeedStarterPrompt } from '@/hooks/useFeedStarterPrompt';
+import { useFeedStart } from '@/hooks/useFeedStart';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import type { EventDetailResponseDto, EventTypeConvention, FeedLayoutDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { feedLayoutKeys, readFeedLayout } from '@/lib/feedLayout';
 
 export { feedLayoutKeys };
@@ -24,7 +24,7 @@ export async function fetchFeedLayout(eventId: string): Promise<FeedLayoutDto | 
 // The event's feed layout as the feed draws it. Off, loading or failed, it is the default layout,
 // which is today's feed.
 export function useFeedLayout(
-    event: Pick<EventDetailResponseDto, 'id' | 'theme'> & { eventType?: EventTypeConvention },
+    event: Pick<EventDetailResponseDto, 'id' | 'theme' | 'eventType' | 'modules' | 'createdAt'>,
     { enabled }: { enabled: boolean },
 ) {
     const query = useQuery({
@@ -34,8 +34,8 @@ export function useFeedLayout(
     });
     // A disabled query still hands back cached data, so the flag decides here too.
     const saved = enabled ? (query.data ?? null) : null;
-    const promptText = useFeedStarterPrompt(event.eventType);
-    const view = useMemo(() => readFeedLayout(saved, event.theme, promptText), [saved, event.theme, promptText]);
+    const start = useFeedStart(event);
+    const view = useMemo(() => readFeedLayout(saved, event.theme, start), [saved, event.theme, start]);
     // isLoaded: the saved layout (or its 404) is in. A later failed refetch keeps it loaded. Edit mode waits for it, so it never edits the stand-in.
     return { ...view, isLoading: enabled && query.isLoading, isLoaded: enabled && query.data !== undefined };
 }

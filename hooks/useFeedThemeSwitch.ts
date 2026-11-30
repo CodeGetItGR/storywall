@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { fetchFeedLayout } from '@/hooks/useFeedLayout';
 import { useFeedLayoutSave } from '@/hooks/useFeedLayoutSave';
-import { useFeedStarterPrompt } from '@/hooks/useFeedStarterPrompt';
+import { useFeedStart } from '@/hooks/useFeedStart';
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedLayoutKeys, type FeedLayoutView, readFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
@@ -20,10 +20,13 @@ type LayoutState = Pick<FeedLayoutView, 'document' | 'revision' | 'themeSlug'>;
 // Moves the feed layout onto a Save my date theme (a slug) or back to the wall theme (null), and saves
 // it. A save another tab made first is read and the switch made again on top of it, once. Any other
 // refusal is shown, the previous layout stays and is read again. Resolves to whether it saved.
-export function useFeedThemeSwitch(event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme'>, current: LayoutState) {
+export function useFeedThemeSwitch(
+    event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
+    current: LayoutState,
+) {
     const queryClient = useQueryClient();
     const save = useFeedLayoutSave(event.id);
-    const promptText = useFeedStarterPrompt(event.eventType);
+    const start = useFeedStart(event);
     // Set synchronously: two clicks in one tick both see isSaving false.
     const inFlight = useRef(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -57,8 +60,8 @@ export function useFeedThemeSwitch(event: Pick<EventDetailResponseDto, 'id' | 'e
             queryFn: () => fetchFeedLayout(event.id),
             staleTime: 0,
         });
-        return readFeedLayout(dto, event.theme, promptText);
-    }, [event.id, event.theme, promptText, queryClient]);
+        return readFeedLayout(dto, event.theme, start);
+    }, [event.id, event.theme, start, queryClient]);
 
     const switchTo = useCallback(
         async (slug: string | null): Promise<boolean> => {
