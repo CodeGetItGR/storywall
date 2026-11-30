@@ -46,6 +46,7 @@ import type {
     PlatformModuleResponseDto,
     ReactionTypeResponseDto,
     SignupChannel,
+    TranslationMetricsResponseDto,
     UnprocessedWebhookDto,
     VisitorMetricsDto,
     VoidCollaborationRedemptionRequestDto,
@@ -78,6 +79,7 @@ export const adminKeys = {
     linkClicks: (since: string | null, until: string | null) => ['admin', 'metrics', 'link-clicks', since, until] as const,
     moduleUsage: (filters: AdminModuleUsageFilters) =>
         ['admin', 'metrics', 'module-usage', filters.since, filters.until, filters.eventTypeKey, filters.planCode] as const,
+    translations: (since: string | null, until: string | null) => ['admin', 'metrics', 'translations', since, until] as const,
     paidServices: (kind?: PaidServiceKind, includeArchived?: boolean) => ['admin', 'paid-services', kind ?? 'ALL', Boolean(includeArchived)] as const,
     collaborators: ['admin', 'collaborators'] as const,
     collaboratorCodes: (id: string) => ['admin', 'collaborators', id, 'codes'] as const,
@@ -326,6 +328,15 @@ export function useAdminModuleUsage(filters: AdminModuleUsageFilters, options: {
     return useQuery({
         queryKey: adminKeys.moduleUsage(filters),
         queryFn: () => api.get<ModuleUsageResponseDto>(endpoints.admin.metrics.moduleUsage(filters)),
+        placeholderData: keepPreviousData,
+        enabled: options.enabled ?? true,
+    });
+}
+
+export function useAdminTranslationUsage(range: { since: string | null; until: string | null }, options: { enabled?: boolean } = {}) {
+    return useQuery({
+        queryKey: adminKeys.translations(range.since, range.until),
+        queryFn: () => api.get<TranslationMetricsResponseDto>(endpoints.admin.metrics.translations(range)),
         placeholderData: keepPreviousData,
         enabled: options.enabled ?? true,
     });

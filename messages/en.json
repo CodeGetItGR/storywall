@@ -1023,6 +1023,12 @@
         "deleteCommentFailed": "Couldn't delete this comment. Please try again.",
         "reportComment": "Report comment"
     },
+    "PostTranslation": {
+        "translate": "Translate",
+        "showOriginal": "Show original",
+        "failed": "Couldn't translate. Try again.",
+        "unavailable": "Translation isn't available right now."
+    },
     "StoryPage": {
         "closeStory": "Close story",
         "userStory": "{name}'s story",
@@ -4967,6 +4973,23 @@
                 "wishes": "Wishes per event",
                 "qrJoins": "QR joins per event",
                 "qrUploads": "QR uploads per event"
+            }
+        },
+        "translations": {
+            "title": "Translations",
+            "monthLine": "This month: {used} of {budget} characters",
+            "events": "Events: {count}",
+            "empty": "No translations in this range.",
+            "columns": {
+                "languages": "Languages",
+                "taps": "Taps",
+                "savedCopyTaps": "From saved copy",
+                "newTranslations": "New translations",
+                "charsSent": "Characters"
+            },
+            "kinds": {
+                "POST": "Posts",
+                "COMMENT": "Comments"
             }
         },
         "funnel": {

@@ -1150,6 +1150,12 @@
         "replyPlaceholder": "Προσθέστε μια απάντηση...",
         "cancelReply": "Ακύρωση απάντησης"
     },
+    "PostTranslation": {
+        "translate": "Μετάφραση",
+        "showOriginal": "Εμφάνιση πρωτοτύπου",
+        "failed": "Η μετάφραση απέτυχε. Δοκίμασε ξανά.",
+        "unavailable": "Η μετάφραση δεν είναι διαθέσιμη τώρα."
+    },
     "StoryPage": {
         "closeStory": "Κλείσιμο ιστορίας",
         "userStory": "Ιστορία του/της {name}",
@@ -6230,6 +6236,23 @@
                 "wishes": "Ευχές ανά εκδήλωση",
                 "qrJoins": "Συμμετοχές μέσω QR ανά εκδήλωση",
                 "qrUploads": "Ανεβάσματα μέσω QR ανά εκδήλωση"
+            }
+        },
+        "translations": {
+            "title": "Μεταφράσεις",
+            "monthLine": "Αυτόν τον μήνα: {used} από {budget} χαρακτήρες",
+            "events": "Εκδηλώσεις: {count}",
+            "empty": "Καμία μετάφραση σε αυτό το διάστημα.",
+            "columns": {
+                "languages": "Γλώσσες",
+                "taps": "Πατήματα",
+                "savedCopyTaps": "Από αποθηκευμένο",
+                "newTranslations": "Νέες μεταφράσεις",
+                "charsSent": "Χαρακτήρες"
+            },
+            "kinds": {
+                "POST": "Αναρτήσεις",
+                "COMMENT": "Σχόλια"
             }
         },
         "funnel": {
