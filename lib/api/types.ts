@@ -662,6 +662,23 @@ export interface InviartCollectionDto {
     collectionHandle: string;
 }
 
+// GET /api/config → contentTranslation (content-translation-fe-integration.md). `available` false means hide
+// every Translate button: switched off, or this month's budget is down to its margin.
+export interface AppContentTranslationConfigDto {
+    available: boolean;
+    // Target languages the API accepts.
+    languages: string[];
+}
+
+// GET /api/posts/{id}/translation?lang= and GET /api/comments/{id}/translation?lang=.
+export interface ContentTranslationDto {
+    text: string;
+    sourceLanguage: string | null;
+    targetLanguage: string;
+    // GET /api/config's contentTranslation.available as of this answer.
+    available: boolean;
+}
+
 export interface AppConfigResponseDto {
     featureFlags: PlatformFeatureFlagResponseDto[];
     media: AppMediaConfigDto;
@@ -677,6 +694,7 @@ export interface AppConfigResponseDto {
     withdrawal: AppWithdrawalConfigDto;
     coverage: AppCoverageConfigDto;
     contentLimits: AppContentLimitsDto;
+    contentTranslation: AppContentTranslationConfigDto;
     reactionTypesByEventType: Record<string, ReactionTypeResponseDto[]>;
     memberRolesByEventType: Record<string, MemberRoleCatalogDto[]>;
     landingCategories: AppLandingCategoryDto[];
@@ -3218,6 +3236,27 @@ export interface ModuleUsageResponseDto {
     /** Null when fewer than `minEvents` events match; every row is then suppressed. */
     eventsInScope: number | null;
     modules: ModuleUsageRowDto[];
+}
+
+export interface TranslationMetricsRowDto {
+    kind: 'POST' | 'COMMENT';
+    /** `und` when unknown. */
+    sourceLanguage: string;
+    targetLanguage: string;
+    taps: number;
+    savedCopyTaps: number;
+    newTranslations: number;
+    charsSent: number;
+}
+
+/** GET /api/admin/metrics/translations?since&until — anonymous counts over UTC days, `until` exclusive. */
+export interface TranslationMetricsResponseDto {
+    monthCharsUsed: number;
+    monthCharBudget: number;
+    minEvents: number;
+    /** Null when fewer than `minEvents` events used translation in the range. */
+    events: number | null;
+    rows: TranslationMetricsRowDto[];
 }
 
 export interface PlatformNewsletterMetricsDto {
