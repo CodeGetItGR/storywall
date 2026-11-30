@@ -14,7 +14,7 @@ const meta = {
     component: TranslationUsageSection,
     decorators: [withAdminShell],
     globals: { viewport: { value: 'desktop' } },
-    args: { view: translationUsageView('en', translationUsageFixture()), error: null },
+    args: { view: translationUsageView('en', translationUsageFixture()), isLoading: false, error: null },
 } satisfies Meta<typeof TranslationUsageSection>;
 
 export default meta;
@@ -26,6 +26,11 @@ export const Default: Story = { tags: ['visual-desktop-only'] };
 export const EventsHidden: Story = {
     tags: ['visual-desktop-only'],
     args: { view: translationUsageView('en', hiddenEventsTranslationUsageFixture()) },
+};
+
+export const Loading: Story = {
+    tags: ['visual-desktop-only'],
+    args: { view: undefined, isLoading: true },
 };
 
 export const Empty: Story = {

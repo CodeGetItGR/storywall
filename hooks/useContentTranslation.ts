@@ -38,6 +38,8 @@ export interface ContentTranslationState {
     canTranslate: boolean;
     isShowingTranslation: boolean;
     translatedText: string | null;
+    // What to render: the translation while it is shown, otherwise the original text.
+    displayText: string;
     isPending: boolean;
     // A failure worth trying again (429, network, busy server).
     error: boolean;
@@ -69,7 +71,8 @@ export function useContentTranslation({ kind, id, text }: { kind: TranslationKin
                 throw error;
             }
         },
-        enabled: requested && offered,
+        // Only while the translation is shown, so an edit never fetches for someone reading the original.
+        enabled: requested && showing && offered,
         staleTime: Infinity,
         retry: false,
     });
@@ -87,13 +90,18 @@ export function useContentTranslation({ kind, id, text }: { kind: TranslationKin
         setShowing((value) => !requested || !value);
     }, [isError, refetch, requested]);
 
+    const isShowingTranslation = showing && query.data !== undefined;
+    const translatedText = query.data?.text ?? null;
+
     return {
         // Once tapped, this item keeps its toggle so the original is always one tap away.
         canTranslate: offered && (config?.available === true || requested),
-        isShowingTranslation: showing && query.data !== undefined,
-        translatedText: query.data?.text ?? null,
+        isShowingTranslation,
+        translatedText,
+        displayText: isShowingTranslation && translatedText !== null ? translatedText : (text ?? ''),
         isPending: query.isFetching,
-        error: query.isError && !isUnavailable,
+        // Another copy of the same post shares the cached failure; only the copy that was tapped shows it.
+        error: requested && query.isError && !isUnavailable,
         isUnavailable,
         toggle,
     };

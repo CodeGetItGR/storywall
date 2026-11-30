@@ -13,10 +13,11 @@ vi.mock('@/components/memberRoles/AuthorRoleChip', () => ({ AuthorRoleChip: () =
 
 const offered = vi.hoisted(() => ({ ids: new Set<string>() }));
 vi.mock('@/hooks/useContentTranslation', () => ({
-    useContentTranslation: ({ id }: { id: string }) => ({
+    useContentTranslation: ({ id, text }: { id: string; text: string | null }) => ({
         canTranslate: offered.ids.has(id),
         isShowingTranslation: false,
         translatedText: null,
+        displayText: text ?? '',
         isPending: false,
         error: false,
         isUnavailable: false,

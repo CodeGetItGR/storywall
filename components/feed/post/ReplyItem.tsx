@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { CommentActionsMenu } from '@/components/feed/post/CommentActionsMenu';
-import { TranslateToggle } from '@/components/feed/post/TranslateToggle';
+import { TranslateError, TranslateToggle } from '@/components/feed/post/TranslateToggle';
 import { AuthorRoleChip } from '@/components/memberRoles/AuthorRoleChip';
 import Avatar from '@/components/ui/avatar';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
@@ -54,7 +54,7 @@ export function ReplyItem({ reply, parentCommentId, onReply }: ReplyItemProps) {
                             {timeAgo.unit === 'now' ? t('justNow') : t(`timeAgo.${timeAgo.unit}`, { count: timeAgo.value })}
                         </span>
                     </div>
-                    <p className="text-xs leading-relaxed wrap-break-word text-ink">{translation.isShowingTranslation ? translation.translatedText : reply.content}</p>
+                    <p className="text-xs leading-relaxed wrap-break-word text-ink">{translation.displayText}</p>
                 </div>
                 {(onReply || translation.canTranslate) && (
                     <div className={'mt-2 flex items-center gap-2'}>
@@ -68,11 +68,14 @@ export function ReplyItem({ reply, parentCommentId, onReply }: ReplyItemProps) {
                             </button>
                         )}
                         {/* Translate */}
-                        {translation.canTranslate && <TranslateToggle translation={translation} className={onReply ? 'mt-1' : 'mt-1 px-3'} />}
+                        {translation.canTranslate && <TranslateToggle translation={translation} showError={false} className={onReply ? 'mt-1' : 'mt-1 px-3'} />}
                         {/* Reply actions */}
                         {onReply && <CommentActionsMenu comment={reply} wrapperClassName="mt-1 flex justify-end px-1" />}
                     </div>
                 )}
+
+                {/* Translate error */}
+                <TranslateError translation={translation} className="px-3" />
             </div>
         </div>
     );

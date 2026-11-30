@@ -9,6 +9,7 @@ const idle: ContentTranslationState = {
     canTranslate: true,
     isShowingTranslation: false,
     translatedText: null,
+    displayText: 'Να ζήσετε!',
     isPending: false,
     error: false,
     isUnavailable: false,
@@ -41,7 +42,7 @@ export const Pending: Story = {
 };
 
 export const Translated: Story = {
-    args: { translation: { ...idle, isShowingTranslation: true, translatedText: 'Congratulations!' } },
+    args: { translation: { ...idle, isShowingTranslation: true, translatedText: 'Congratulations!', displayText: 'Congratulations!' } },
 };
 
 export const Failed: Story = {

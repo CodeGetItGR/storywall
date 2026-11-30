@@ -37,6 +37,7 @@ const translation = vi.hoisted(() => ({
         canTranslate: false,
         isShowingTranslation: false,
         translatedText: null as string | null,
+        displayText: 'Να ζήσετε!',
         isPending: false,
         error: false,
         isUnavailable: false,
@@ -162,7 +163,7 @@ describe('PostCard at the end of the page', () => {
 describe('PostCard translation', () => {
     afterEach(() => {
         cleanup();
-        translation.state = { ...translation.state, canTranslate: false, isShowingTranslation: false, translatedText: null };
+        translation.state = { ...translation.state, canTranslate: false, isShowingTranslation: false, translatedText: null, displayText: 'Να ζήσετε!' };
     });
 
     it('offers Translate only when the hook says so', () => {
@@ -176,7 +177,7 @@ describe('PostCard translation', () => {
     });
 
     it('shows the translation in place of the text', () => {
-        translation.state = { ...translation.state, canTranslate: true, isShowingTranslation: true, translatedText: 'Congratulations!' };
+        translation.state = { ...translation.state, canTranslate: true, isShowingTranslation: true, translatedText: 'Congratulations!', displayText: 'Congratulations!' };
         render(<PostCard post={{ ...post('TEXT'), content: 'Να ζήσετε!' }} />);
 
         expect(screen.getByText('Congratulations!')).toBeInTheDocument();

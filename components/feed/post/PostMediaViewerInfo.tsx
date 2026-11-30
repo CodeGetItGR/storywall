@@ -36,7 +36,7 @@ function PostMediaCaption({ postId, content }: { postId: string; content: string
             {/* Caption text */}
             <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="block w-full text-left">
                 <p className={cn('text-sm leading-relaxed whitespace-pre-wrap text-white', expanded ? 'max-h-40 overflow-y-auto' : 'line-clamp-3')}>
-                    {translation.isShowingTranslation ? translation.translatedText : content}
+                    {translation.displayText}
                 </p>
             </button>
 

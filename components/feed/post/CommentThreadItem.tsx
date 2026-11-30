@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { CommentActionsMenu } from '@/components/feed/post/CommentActionsMenu';
 import { ReplyItem } from '@/components/feed/post/ReplyItem';
-import { TranslateToggle } from '@/components/feed/post/TranslateToggle';
+import { TranslateError, TranslateToggle } from '@/components/feed/post/TranslateToggle';
 import { AuthorRoleChip } from '@/components/memberRoles/AuthorRoleChip';
 import Avatar from '@/components/ui/avatar';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
@@ -58,7 +58,7 @@ export function CommentThreadItem({ thread, onReply, isExpanded, onToggleReplies
                                 {commentTimeAgo.unit === 'now' ? t('justNow') : t(`timeAgo.${commentTimeAgo.unit}`, { count: commentTimeAgo.value })}
                             </span>
                         </div>
-                        <p className="text-sm leading-relaxed text-ink">{translation.isShowingTranslation ? translation.translatedText : comment.content}</p>
+                        <p className="text-sm leading-relaxed text-ink">{translation.displayText}</p>
                     </div>
 
                     {(onReply || translation.canTranslate) && (
@@ -73,7 +73,7 @@ export function CommentThreadItem({ thread, onReply, isExpanded, onToggleReplies
                                 </button>
                             )}
                             {/* Translate */}
-                            {translation.canTranslate && <TranslateToggle translation={translation} />}
+                            {translation.canTranslate && <TranslateToggle translation={translation} showError={false} />}
                             {/* Keep the toggle visible while expanded even if replies.length
                                 is momentarily 0 (e.g. the only reply was just deleted) — an
                                 expanded section must always offer a way to collapse it. */}
@@ -90,6 +90,9 @@ export function CommentThreadItem({ thread, onReply, isExpanded, onToggleReplies
                             {onReply && <CommentActionsMenu comment={comment} wrapperClassName="mt-1 flex justify-end px-1" />}
                         </div>
                     )}
+
+                    {/* Translate error */}
+                    <TranslateError translation={translation} className="px-4" />
                 </div>
             </div>
 

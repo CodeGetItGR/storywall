@@ -3,15 +3,17 @@
 import { useTranslations } from 'next-intl';
 
 import { TranslationUsageTable } from '@/components/admin/moduleUsage/TranslationUsageTable';
+import { LoadingState } from '@/components/ui/LoadingState';
 import type { TranslationUsageView } from '@/lib/adminTranslationUsage';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
 
 interface TranslationUsageSectionProps {
     view: TranslationUsageView | undefined;
+    isLoading: boolean;
     error: unknown;
 }
 
-export function TranslationUsageSection({ view, error }: TranslationUsageSectionProps) {
+export function TranslationUsageSection({ view, isLoading, error }: TranslationUsageSectionProps) {
     const t = useTranslations('AdminPage');
 
     return (
@@ -20,6 +22,8 @@ export function TranslationUsageSection({ view, error }: TranslationUsageSection
             <h2 id="translation-usage-heading" className="text-base font-bold text-ink">
                 {t('translations.title')}
             </h2>
+
+            {isLoading && <LoadingState label={t('moduleUsage.loading')} className="justify-start" />}
 
             {Boolean(error) && <p className="text-sm text-status-danger">{t(`errors.${adminErrorMessageKey(error)}`)}</p>}
 

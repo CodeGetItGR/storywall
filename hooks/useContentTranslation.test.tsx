@@ -38,9 +38,13 @@ function setup({ available = true, text = GREEK }: { available?: boolean; text?:
             </QueryClientProvider>
         </NextIntlClientProvider>
     );
-    const hook = renderHook(() => useContentTranslation({ kind: 'post', id: 'p1', text }), { wrapper });
+    const hook = renderHook(({ value }: { value: string | null }) => useContentTranslation({ kind: 'post', id: 'p1', text: value }), {
+        wrapper,
+        initialProps: { value: text },
+    });
     const other = renderHook(() => useContentTranslation({ kind: 'comment', id: 'c1', text: GREEK }), { wrapper });
-    return { hook, other, queryClient };
+    const copy = renderHook(() => useContentTranslation({ kind: 'post', id: 'p1', text }), { wrapper });
+    return { hook, other, copy, queryClient };
 }
 
 function answer(available: boolean) {
@@ -133,5 +137,40 @@ describe('useContentTranslation', () => {
         await waitFor(() => expect(hook.result.current.isShowingTranslation).toBe(true));
         expect(hook.result.current.error).toBe(false);
         expect(calls).toBe(2);
+    });
+
+    it('does not translate an edit until the person taps again', async () => {
+        const calls: string[] = [];
+        server.use(
+            http.get(`${API}/api/posts/p1/translation`, () => {
+                calls.push('call');
+                return answer(true);
+            }),
+        );
+        const { hook } = setup();
+
+        act(() => hook.result.current.toggle());
+        await waitFor(() => expect(hook.result.current.isShowingTranslation).toBe(true));
+        expect(hook.result.current.displayText).toBe('Congratulations!');
+        act(() => hook.result.current.toggle());
+        expect(hook.result.current.displayText).toBe(GREEK);
+
+        hook.rerender({ value: `${GREEK} Και πολλά φιλιά.` });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(calls).toHaveLength(1);
+        expect(hook.result.current.isShowingTranslation).toBe(false);
+
+        act(() => hook.result.current.toggle());
+        await waitFor(() => expect(hook.result.current.isShowingTranslation).toBe(true));
+        expect(calls).toHaveLength(2);
+    });
+
+    it('shows a failure only on the copy that was tapped', async () => {
+        server.use(http.get(`${API}/api/posts/p1/translation`, () => HttpResponse.json({ status: 429, title: 'Too many' }, { status: 429 })));
+        const { hook, copy } = setup();
+
+        act(() => hook.result.current.toggle());
+        await waitFor(() => expect(hook.result.current.error).toBe(true));
+        expect(copy.result.current.error).toBe(false);
     });
 });

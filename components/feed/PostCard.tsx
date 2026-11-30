@@ -247,7 +247,7 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false,
             {post.content && (
                 <div className="px-4 pb-3">
                     <p className={cn('leading-relaxed text-ink', isAnnouncement ? 'text-base font-medium' : 'text-sm')}>
-                        {translation.isShowingTranslation ? translation.translatedText : post.content}
+                        {translation.displayText}
                     </p>
                     {translation.canTranslate && <TranslateToggle translation={translation} />}
                 </div>

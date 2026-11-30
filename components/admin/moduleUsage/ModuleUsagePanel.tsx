@@ -39,7 +39,7 @@ export function ModuleUsagePanel() {
                 {rows && <ModuleUsageTable rows={rows} />}
 
                 {/* Translations */}
-                <TranslationUsageSection view={translations.view} error={translations.error} />
+                <TranslationUsageSection view={translations.view} isLoading={translations.isLoading} error={translations.error} />
             </div>
         </div>
     );
