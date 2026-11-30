@@ -3,8 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import { CommentActionsMenu } from '@/components/feed/post/CommentActionsMenu';
+import { TranslateToggle } from '@/components/feed/post/TranslateToggle';
 import { AuthorRoleChip } from '@/components/memberRoles/AuthorRoleChip';
 import Avatar from '@/components/ui/avatar';
+import { useContentTranslation } from '@/hooks/useContentTranslation';
 import { useMemberAvatarUrl } from '@/hooks/useMemberAvatarUrl';
 import type { CommentResponseDto } from '@/lib/api/types';
 import { authorNameFor } from '@/lib/comments';
@@ -21,6 +23,7 @@ export function ReplyItem({ reply, parentCommentId, onReply }: ReplyItemProps) {
     const memberAvatarUrl = useMemberAvatarUrl();
     const name = authorNameFor(reply, t('unknownAuthor'));
     const timeAgo = timeAgoParts(reply.createdAt);
+    const translation = useContentTranslation({ kind: 'comment', id: reply.id, text: reply.content });
 
     function handleReply() {
         // Replies are flattened to one level (see lib/comments.ts), so this
@@ -51,19 +54,23 @@ export function ReplyItem({ reply, parentCommentId, onReply }: ReplyItemProps) {
                             {timeAgo.unit === 'now' ? t('justNow') : t(`timeAgo.${timeAgo.unit}`, { count: timeAgo.value })}
                         </span>
                     </div>
-                    <p className="text-xs leading-relaxed wrap-break-word text-ink">{reply.content}</p>
+                    <p className="text-xs leading-relaxed wrap-break-word text-ink">{translation.isShowingTranslation ? translation.translatedText : reply.content}</p>
                 </div>
-                {onReply && (
+                {(onReply || translation.canTranslate) && (
                     <div className={'mt-2 flex items-center gap-2'}>
-                        <button
-                            type="button"
-                            onClick={handleReply}
-                            className="mt-1 px-3 text-xs font-semibold text-ink-faint transition-colors hover:text-ink"
-                        >
-                            {t('reply')}
-                        </button>
+                        {onReply && (
+                            <button
+                                type="button"
+                                onClick={handleReply}
+                                className="mt-1 px-3 text-xs font-semibold text-ink-faint transition-colors hover:text-ink"
+                            >
+                                {t('reply')}
+                            </button>
+                        )}
+                        {/* Translate */}
+                        {translation.canTranslate && <TranslateToggle translation={translation} className={onReply ? 'mt-1' : 'mt-1 px-3'} />}
                         {/* Reply actions */}
-                        <CommentActionsMenu comment={reply} wrapperClassName="mt-1 flex justify-end px-1" />
+                        {onReply && <CommentActionsMenu comment={reply} wrapperClassName="mt-1 flex justify-end px-1" />}
                     </div>
                 )}
             </div>

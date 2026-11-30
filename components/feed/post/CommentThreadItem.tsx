@@ -4,8 +4,10 @@ import { useTranslations } from 'next-intl';
 
 import { CommentActionsMenu } from '@/components/feed/post/CommentActionsMenu';
 import { ReplyItem } from '@/components/feed/post/ReplyItem';
+import { TranslateToggle } from '@/components/feed/post/TranslateToggle';
 import { AuthorRoleChip } from '@/components/memberRoles/AuthorRoleChip';
 import Avatar from '@/components/ui/avatar';
+import { useContentTranslation } from '@/hooks/useContentTranslation';
 import { useMemberAvatarUrl } from '@/hooks/useMemberAvatarUrl';
 import { authorNameFor, type CommentThread } from '@/lib/comments';
 import { avatarColorFromId, initialsFromName, timeAgoParts } from '@/lib/utils';
@@ -23,6 +25,7 @@ export function CommentThreadItem({ thread, onReply, isExpanded, onToggleReplies
     const memberAvatarUrl = useMemberAvatarUrl();
     const name = authorNameFor(comment, t('unknownAuthor'));
     const commentTimeAgo = timeAgoParts(comment.createdAt);
+    const translation = useContentTranslation({ kind: 'comment', id: comment.id, text: comment.content });
 
     function handleReply() {
         onReply?.(comment.id, name);
@@ -55,22 +58,26 @@ export function CommentThreadItem({ thread, onReply, isExpanded, onToggleReplies
                                 {commentTimeAgo.unit === 'now' ? t('justNow') : t(`timeAgo.${commentTimeAgo.unit}`, { count: commentTimeAgo.value })}
                             </span>
                         </div>
-                        <p className="text-sm leading-relaxed text-ink">{comment.content}</p>
+                        <p className="text-sm leading-relaxed text-ink">{translation.isShowingTranslation ? translation.translatedText : comment.content}</p>
                     </div>
 
-                    {onReply && (
+                    {(onReply || translation.canTranslate) && (
                         <div className="mt-1 flex items-center gap-3 px-4">
-                            <button
-                                type="button"
-                                onClick={handleReply}
-                                className="text-xs font-semibold text-ink-faint transition-colors hover:text-ink"
-                            >
-                                {t('reply')}
-                            </button>
+                            {onReply && (
+                                <button
+                                    type="button"
+                                    onClick={handleReply}
+                                    className="text-xs font-semibold text-ink-faint transition-colors hover:text-ink"
+                                >
+                                    {t('reply')}
+                                </button>
+                            )}
+                            {/* Translate */}
+                            {translation.canTranslate && <TranslateToggle translation={translation} />}
                             {/* Keep the toggle visible while expanded even if replies.length
                                 is momentarily 0 (e.g. the only reply was just deleted) — an
                                 expanded section must always offer a way to collapse it. */}
-                            {(replies.length > 0 || isExpanded) && (
+                            {onReply && (replies.length > 0 || isExpanded) && (
                                 <button
                                     type="button"
                                     onClick={handleToggleReplies}
@@ -80,7 +87,7 @@ export function CommentThreadItem({ thread, onReply, isExpanded, onToggleReplies
                                 </button>
                             )}
                             {/* Comment actions */}
-                            <CommentActionsMenu comment={comment} wrapperClassName="mt-1 flex justify-end px-1" />
+                            {onReply && <CommentActionsMenu comment={comment} wrapperClassName="mt-1 flex justify-end px-1" />}
                         </div>
                     )}
                 </div>
