@@ -1,11 +1,13 @@
 import { useLocale } from 'next-intl';
+import { useMemo } from 'react';
 import type { Globals } from 'storybook/internal/types';
 
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
+import { useSectionHinter } from '@/hooks/useSectionHinter';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { INVITATION_LABELS, type InvitationLabels } from '@/lib/invitation/labels';
-import type { MediaResolver } from '@/lib/invitation/render';
+import { buildRenderContext, type MediaResolver, type RenderContext } from '@/lib/invitation/render';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
 import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -195,3 +197,13 @@ export function SectionStory({ section, before, theme = STORY_THEME, sendRsvp, j
 
 // What a host sees in the editor: an empty photo shape where a photo can go.
 export const HOST_TOOLS: CanvasTools = { photo: () => null };
+
+// A render context for one section, as the host sees it (with its grey hints, in the story's language) or as a guest
+// does (none). KAN-294.
+export function useStoryHintContext(section: InvitationSection, eventType: string, asHost: boolean): RenderContext {
+    const hint = useSectionHinter(eventType);
+    return useMemo(() => {
+        const ctx = buildRenderContext(storyDocument([section]), STORY_THEME, storyInvitationMedia);
+        return asHost ? { ...ctx, hint } : ctx;
+    }, [asHost, hint, section]);
+}
