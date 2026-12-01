@@ -13,7 +13,6 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 function sectionIcon(section: InvitationSection): string {
     if (section.type === 'feedModule') return `/icons/modules/${moduleOfBlock(section) ?? 'schedule'}.svg`;
     if (section.type === 'feedRsvp') return '/icons/modules/rsvp.svg';
-    if (section.type === 'feedDescription') return '/icons/sections/invitation.svg';
     return `/icons/sections/${section.type}.svg`;
 }
 

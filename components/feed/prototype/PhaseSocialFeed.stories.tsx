@@ -8,16 +8,15 @@ import { fn, userEvent, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { guestAuthor, storyAuthor, storyComment, storyEvent, storyMedia, storyPost, storySession, storyStory } from '@/.storybook/fixtures';
-import { stagingThemeMedia, WEDDING_001_THEME } from '@/.storybook/stagingThemes';
+import { WEDDING_001_THEME } from '@/.storybook/stagingThemes';
 import { waitForOpen } from '@/.storybook/waitForOpen';
-import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import type { FeedMosaicTile } from '@/components/feed/modules/FeedGalleryMosaic';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { withPartnerCards } from '@/lib/feed/partnerBranding';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
-import { feedBackdropClassName, feedBackdropStyle, feedPageBackdrop } from '@/lib/feedPageBackdrop';
+import { feedBackdropClassName, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -34,7 +33,7 @@ import { PhaseSocialFeed } from './PhaseSocialFeed';
 
 const W = '/landing/qr-wedding';
 
-// The host's sections in their order (☰), on the staging preview's theme with a light picture repeating down the page.
+// The host's sections in their order (☰), on Γάμος 001's colour.
 const sample = (type: SectionType) => ({ ...(SAMPLE_SECTIONS[type] as InvitationSection), id: `s-${type}` }) as InvitationSection;
 const base = defaultFeedLayout();
 const cover = base.sections.find((section) => section.type === 'feedCover') as InvitationSection;
@@ -53,21 +52,19 @@ const HOST_SECTIONS: InvitationSection[] = [
     feedModuleSection('wishbook', () => 's-wishbook'),
 ];
 const LAYOUT: InvitationDocument = { ...base, themeId: 'story-theme', sections: [cover, ...HOST_SECTIONS] };
-// Γάμος 001 from staging, with its painted backgrounds.
-const PAGE = feedPageTheme(null, undefined, feedPageBackdrop(LAYOUT, WEDDING_001_THEME, stagingThemeMedia));
+// Γάμος 001 from staging: the feed takes its colour, never a picture (KAN-327).
+const PAGE = feedPageTheme(null, undefined, feedPageBackdrop(LAYOUT, WEDDING_001_THEME));
 
-// The page's backdrop as EventThemeScope draws it.
+// The page's colour as EventThemeScope draws it.
 function Scope({ children }: { children: ReactNode }) {
     const { backdrop = null, cardColor, tone } = PAGE;
     const style = {
         ...eventThemeStyle(PAGE.theme?.backgroundColor, { cardColor, toned: Boolean(tone) }),
-        ...feedBackdropStyle(backdrop),
         ...pageToneStyle(tone),
     } as CSSProperties;
     return (
         <div data-event-scope="" {...pageToneProps(tone)} className={cn(feedBackdropClassName(backdrop), 'min-h-full bg-event')} style={style}>
-            {backdrop?.fixed && <FeedBackdropLayer />}
-            <div className="feed-backdrop-content">{children}</div>
+            {children}
         </div>
     );
 }
@@ -252,16 +249,17 @@ export const SignedOutJoin: Story = {
 };
 
 // Desktop option 2: no bar; the actions and the sections live in the right panel.
-const panel: Pick<Story, 'tags' | 'globals'> = { tags: ['visual-desktop-only'], globals: { viewport: { value: 'desktop' } } };
-export const PanelBefore: Story = { ...panel, args: { desktop: 'panel' } };
-export const PanelOnTheDay: Story = { ...panel, ...OnTheDay, args: { ...OnTheDay.args, desktop: 'panel' } };
-export const PanelAfter: Story = { ...panel, ...After, args: { ...After.args, desktop: 'panel' } };
-export const PanelSignedOut: Story = { ...panel, ...SignedOut, args: { signedOut: true, desktop: 'panel' } };
+// The visual tool reads tags written on each story, not through a spread.
+const panel: Pick<Story, 'globals'> = { globals: { viewport: { value: 'desktop' } } };
+export const PanelBefore: Story = { ...panel, args: { desktop: 'panel' }, tags: ['visual-desktop-only'] };
+export const PanelOnTheDay: Story = { ...panel, ...OnTheDay, args: { ...OnTheDay.args, desktop: 'panel' }, tags: ['visual-desktop-only'] };
+export const PanelAfter: Story = { ...panel, ...After, args: { ...After.args, desktop: 'panel' }, tags: ['visual-desktop-only'] };
+export const PanelSignedOut: Story = { ...panel, ...SignedOut, args: { signedOut: true, desktop: 'panel' }, tags: ['visual-desktop-only'] };
 
 // Phones, the bar in place of the tab bar: Home and the account join the bar; Playlist and Tools move into ☰.
-const barNav: Pick<Story, 'tags' | 'globals'> = { tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
-export const BarNavBefore: Story = { ...barNav, args: { phoneNav: 'bar' } };
-export const BarNavBeforeReplied: Story = { ...barNav, args: { ...BeforeReplied.args, phoneNav: 'bar' } };
-export const BarNavOnTheDay: Story = { ...barNav, parameters: OnTheDay.parameters, args: { ...OnTheDay.args, phoneNav: 'bar' } };
-export const BarNavAfter: Story = { ...barNav, parameters: After.parameters, args: { ...After.args, phoneNav: 'bar' } };
-export const BarNavSectionsSheet: Story = { ...barNav, args: { phoneNav: 'bar' }, play: SectionsSheet.play };
+const barNav: Pick<Story, 'globals'> = { globals: { viewport: { value: 'mobile' } } };
+export const BarNavBefore: Story = { ...barNav, args: { phoneNav: 'bar' }, tags: ['visual-mobile-only'] };
+export const BarNavBeforeReplied: Story = { ...barNav, args: { ...BeforeReplied.args, phoneNav: 'bar' }, tags: ['visual-mobile-only'] };
+export const BarNavOnTheDay: Story = { ...barNav, parameters: OnTheDay.parameters, args: { ...OnTheDay.args, phoneNav: 'bar' }, tags: ['visual-mobile-only'] };
+export const BarNavAfter: Story = { ...barNav, parameters: After.parameters, args: { ...After.args, phoneNav: 'bar' }, tags: ['visual-mobile-only'] };
+export const BarNavSectionsSheet: Story = { ...barNav, args: { phoneNav: 'bar' }, play: SectionsSheet.play, tags: ['visual-mobile-only'] };
