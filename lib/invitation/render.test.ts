@@ -260,9 +260,10 @@ describe('a feed page that draws the theme background itself', () => {
         for (const section of [pickedTop, coloured, photo]) expect(sectionBackground(section, 1, page)).toEqual(transparent);
     });
 
-    it("reads the photo tint off the page's content background, whatever the section stored", () => {
+    it("has no photo behind any section, so no photo tint, whatever the section stored (KAN-327)", () => {
         for (const section of [auto, pickedTop, coloured, photo]) {
-            expect(sectionBackgroundPhotos(section, 2, page)).toEqual({ desktop: media('m-content'), mobile: media('m-content') });
+            expect(sectionBackgroundPhotos(section, 2, page)).toBeUndefined();
+            expect(sectionPhotoTint({ ...section, style: { ...section.style, textContrast: 'auto' } }, 2, page)).toBeUndefined();
         }
     });
 
@@ -291,18 +292,33 @@ describe("a feed section's own background", () => {
         ({ ...section, style: { ...section.style, background, textContrast: 'auto' } }) as InvitationSection;
     const photo = withBackground({ kind: 'image', image: { source: 'media', mediaId: 'mine' } });
 
-    it('is drawn over the page, the backdrop and the feed colour', () => {
+    it('is a colour drawn over the page, the backdrop and the feed colour', () => {
         const coloured = withBackground({ kind: 'color', color: '#B5BFA6' });
         for (const look of [feedLook, { ...feedLook, pageBackdrop: false, backgroundColor: '#FFEEDD' }]) {
             expect(sectionBackground(coloured, 0, look).style).toEqual({ background: '#b5bfa6' });
-            expect(sectionBackground(photo, 0, look).style).toMatchObject({ backgroundImage: 'url("https://cdn.test/mine")', backgroundSize: 'cover' });
-            expect(sectionBackgroundPhotos(photo, 0, look)).toEqual({ desktop: 'https://cdn.test/mine', mobile: 'https://cdn.test/mine' });
             expect(sectionBackgroundPhotos(coloured, 0, look)).toBeUndefined();
         }
     });
 
-    it('shows the page for a photo that cannot be found', () => {
-        expect(sectionBackground(photo, 0, { ...feedLook, media: () => undefined }).style).toEqual({ background: 'transparent' });
+    it('never draws a photo saved before KAN-327: the section shows the colour behind it', () => {
+        expect(sectionBackground(photo, 0, feedLook).style).toEqual({ background: 'transparent' });
+        expect(sectionBackground(photo, 0, { ...feedLook, pageBackdrop: false, backgroundColor: '#FFEEDD' }).style).toEqual({ background: '#FFEEDD' });
+        // The wall theme's page: the section takes the colour it would have without the photo.
+        const onWall = { ...buildRenderContext(SAMPLE_DOCUMENT, wallThemeDesign(null), media), ownBackgrounds: true };
+        const plain = withBackground({ kind: 'theme', slot: 'auto' });
+        expect(sectionBackground(photo, 1, onWall)).toEqual(sectionBackground(plain, 1, onWall));
+        expect(sectionBackground(photo, 1, onWall).style).not.toHaveProperty('backgroundImage');
+        for (const look of [feedLook, onWall]) {
+            expect(sectionBackgroundPhotos(photo, 0, look)).toBeUndefined();
+            expect(sectionPhotoTint(photo, 0, look)).toBeUndefined();
+        }
+    });
+
+    it("never draws a theme's picture behind a section on the feed", () => {
+        const onTheme = { ...buildRenderContext(SAMPLE_DOCUMENT, SAMPLE_THEME, media), ownBackgrounds: true };
+        const top = withBackground({ kind: 'theme', slot: 'top' });
+        expect(sectionBackground(top, 0, onTheme).hasThemeImage).toBe(false);
+        expect(sectionBackground(top, 0, onTheme).style).not.toHaveProperty('--smd-bg-desktop');
     });
 
     it('is drawn as picked, and its text reads on it', () => {
@@ -325,19 +341,18 @@ describe('the text on a feed page', () => {
     const own = (color: string) =>
         ({ ...blank, style: { ...blank.style, background: { kind: 'color', color }, textContrast: 'auto' } }) as InvitationSection;
     const shown = { ...blank, style: { ...blank.style, background: { kind: 'theme', slot: 'auto' }, textContrast: 'auto' } } as InvitationSection;
-    const dark = { mean: 0.03, dark: 0.01, light: 0.08 };
+    const dark = '#111111';
     const onDark = { ...onPageBackdrop(ctx, dark), ownBackgrounds: true };
 
-    it('is white on a dark picture, with no shade over the picture', () => {
+    it('is white on a dark colour, with no photo tint', () => {
         const shell = sectionShell(shown, 0, onDark);
         expect(shell.style.color).toBe('#FFFFFF');
         expect(shell.className).toContain('smd-page-text-light');
         expect(sectionPhotoTint(shown, 0, onDark)).toBeUndefined();
     });
 
-    it('keeps the theme colour on a light picture, or one not measured yet', () => {
-        expect(onPageBackdrop(ctx, { mean: 0.8, dark: 0.7, light: 0.9 }).textColor).toBe(ctx.textColor);
-        expect(onPageBackdrop(ctx, null)).toEqual({ ...ctx, pageBackdrop: true });
+    it('keeps the theme colour on a light colour', () => {
+        expect(onPageBackdrop(ctx, '#FFFFFF')).toEqual({ ...ctx, pageBackdrop: true });
     });
 
     it("goes back to the theme's colour on a light background of the section's own", () => {

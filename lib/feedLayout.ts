@@ -2,7 +2,6 @@ import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { themeFontFamily } from '@/lib/eventTheme';
 import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
-import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver } from '@/lib/invitation/render';
 import {
     FEED_PROMPT_MAX_LENGTH,
@@ -18,7 +17,7 @@ import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 import { type ThemeDesign, themeDesignSchema } from '@/lib/invitation/theme';
 
 // The customizable feed (KAN-242). The top of the feed is an invitation document: the feed's own
-// blocks (cover, details, description, RSVP) and Save my date blocks, each with its style. Cover and details keep
+// blocks (cover, details, RSVP) and Save my date blocks, each with its style. Cover and details keep
 // fixed places, and RSVP too without Save my date; the host's order places the rest.
 
 // document.themeId for a layout on the event's own wall theme.
@@ -98,7 +97,7 @@ export function newFeedBlock(type: FeedSectionType): InvitationSection {
 export type FeedStart = { promptText?: string; sections?: readonly InvitationSection[] };
 
 // What an event with no saved layout draws: today's feed. Each block draws only when it has
-// something to show (a description, an RSVP to ask for). The start's sections go in order before RSVP, which stays last.
+// something to show (an RSVP to ask for). The start's sections go in order before RSVP, which stays last.
 export function defaultFeedLayout(start: FeedStart = {}): InvitationDocument {
     const blocks = FEED_SECTION_TYPES.map(newFeedBlock);
     const rsvp = blocks.findIndex((section) => section.type === 'feedRsvp');
@@ -125,8 +124,8 @@ function starterPrompt(text: string): InvitationSection {
 export type FeedFrame = {
     // Always drawn: the cover can't be hidden.
     cover: InvitationSection;
-    // The host-ordered blocks between stories and the end: the description, the Save my date blocks, and RSVP on an
-    // event with Save my date.
+    // The host-ordered blocks between stories and the end: the Save my date blocks, and RSVP on an event with Save
+    // my date.
     middle: InvitationSection[];
     // RSVP's fixed place, last; null when it is one of the middle blocks.
     rsvp: InvitationSection | null;
@@ -137,18 +136,17 @@ export type FeedFrame = {
 // rsvpMoves: the event has Save my date, so RSVP is one of the host's blocks (spec item 17).
 export type FeedFrameOptions = { ended: boolean; rsvpMoves?: boolean };
 
-// The layout split into the page's fixed places. After the event only the cover and Feed mode's sections stay.
+// The layout split into the page's fixed places. After the event the page stays the same but for RSVP, which
+// leaves it, wherever it sits (KAN-323).
 // The details block isn't drawn: the date and place live in the header and the schedule. It stays in the
 // layout, shown, because the public view shares the event's date, sessions and place while it is.
 export function feedFrame(layout: InvitationDocument, { ended, rsvpMoves = false }: FeedFrameOptions): FeedFrame {
     const shown = (type: FeedSectionType) => layout.sections.find((section) => section.type === type && section.visible) ?? null;
     const isMiddle = (section: InvitationSection) =>
-        section.type === 'feedDescription' ||
-        (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) ||
-        (rsvpMoves && section.type === 'feedRsvp');
+        (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) || (rsvpMoves && !ended && section.type === 'feedRsvp');
     return {
         cover: layout.sections.find((section) => section.type === 'feedCover') ?? newFeedBlock('feedCover'),
-        middle: ended ? [] : layout.sections.filter((section) => section.visible && isMiddle(section)),
+        middle: layout.sections.filter((section) => section.visible && isMiddle(section)),
         rsvp: ended || rsvpMoves ? null : shown('feedRsvp'),
         feed: layout.sections.filter((section) => section.visible && isFeedModeSectionType(section.type)),
     };
@@ -199,8 +197,6 @@ export type FeedLayoutView = {
     document: InvitationDocument;
     theme: ThemeDesign;
     media: MediaResolver;
-    // How light the theme's page picture is; null on the wall theme, without a picture, or until measured.
-    pageTone: PhotoTone | null;
     // The revision the next save names: 0 before the first save.
     revision: number;
     // null on the wall theme.
@@ -215,17 +211,17 @@ export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeD
     const media: MediaResolver = (mediaId) => urls[mediaId];
     const wall = wallThemeDesign(wallTheme);
     const revision = dto?.revision ?? 0;
-    if (!dto) return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, revision, themeSlug: null };
+    if (!dto) return { document: defaultFeedLayout(start), theme: wall, media, revision, themeSlug: null };
 
     let document: InvitationDocument;
     try {
         document = moveSectionGraduatesToCover(upgradeInvitationDocument(dto.document));
     } catch {
-        return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, revision, themeSlug: null };
+        return { document: defaultFeedLayout(start), theme: wall, media, revision, themeSlug: null };
     }
-    if (document.themeId === WALL_THEME_ID) return { document, theme: wall, media, pageTone: null, revision, themeSlug: null };
+    if (document.themeId === WALL_THEME_ID) return { document, theme: wall, media, revision, themeSlug: null };
 
     const design = themeDesignSchema.safeParse(dto.design);
-    if (!design.success) return { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, pageTone: null, revision, themeSlug: null };
-    return { document, theme: design.data, media, pageTone: dto.pageTone ?? null, revision, themeSlug: dto.themeSlug };
+    if (!design.success) return { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, revision, themeSlug: null };
+    return { document, theme: design.data, media, revision, themeSlug: dto.themeSlug };
 }

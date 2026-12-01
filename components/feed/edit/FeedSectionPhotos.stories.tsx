@@ -27,7 +27,7 @@ import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { feedBlockControls } from '@/lib/feedEditing';
 import { withGraduates } from '@/lib/feedGraduates';
 import { defaultFeedLayout } from '@/lib/feedLayout';
-import { feedBackdropSurface, feedPageBackdrop } from '@/lib/feedPageBackdrop';
+import { feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
 import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -41,12 +41,8 @@ import type { ThemeDesign } from '@/lib/invitation/theme';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
 
 const noop = () => {};
-const DARK: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false } },
-};
-const DARK_TONE = { mean: 0.022, dark: 0.005, light: 0.067 };
-const darkMedia = () => '/storybook-assets/dark-photo.jpg';
+// A theme whose page colour is dark.
+const DARK: ThemeDesign = { ...STORY_THEME, colors: { ...STORY_THEME.colors, secondary: '#2F2B2D' } };
 const onPage = <T extends Section>(section: T): T => ({ ...section, style: { ...section.style, background: { kind: 'theme', slot: 'auto' } } });
 const ACTIONS = { onToggleVisible: noop, onDelete: noop, onOpenSettings: noop, onMenuOpenChange: noop };
 
@@ -77,14 +73,14 @@ function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, i
         if (uploading) uploads.getState().set(uploading, { percent: 45 });
         return { uploads, upload: async () => {}, canPick: () => false, report: noop, issue };
     });
-    const backdrop = useMemo(() => (darkPage ? feedPageBackdrop(document, DARK, darkMedia, DARK_TONE) : null), [darkPage, document]);
+    const backdrop = useMemo(() => (darkPage ? feedPageBackdrop(document, DARK) : null), [darkPage, document]);
     const { tone } = feedPageTheme(null, undefined, backdrop);
     const ctx = useMemo(() => {
         const plain = withGraduates(
             buildRenderContext(document, theme, storyInvitationMedia),
             document.sections.find((item) => item.type === 'feedCover'),
         );
-        const built = backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain;
+        const built = backdrop ? onPageBackdrop(plain, backdrop.color) : plain;
         if (guest) return built;
         const onRemovePhoto = (slot: PhotoFieldSlot) => store.getState().edit(removeFieldPhoto(slot.sectionId, slot.path));
         return { ...built, canvasTools: feedCanvasTools({ edit: store.getState().edit, onRemoveElement: noop, onRemovePhoto, fieldLinks: eventFieldLinks('e1') }) };
