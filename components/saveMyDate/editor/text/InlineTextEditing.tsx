@@ -20,6 +20,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { EventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import type { EditorMode } from '@/lib/invitation/sectionRules';
 import type { InvitationTextProps } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
@@ -32,6 +33,8 @@ type InlineTextEditingProps = {
     // What the event fills, which the host changes on the event (KAN-84); null on no event.
     event?: InvitationEventData | null;
     fieldLinks?: EventFieldLinks | null;
+    // A host's schedule rows are locked from the start; only an admin types a theme's sample rows (KAN-326).
+    mode?: EditorMode;
     // The event's type, which picks the hints of empty fields (KAN-294). A theme has none.
     eventType?: string | null;
     // 'feed': the feed's toolbar (FeedTextToolbar) instead of the invitation editor's.
@@ -57,6 +60,7 @@ export function InlineTextEditing({
     uploadedFonts,
     event = null,
     fieldLinks = null,
+    mode = 'host',
     eventType = null,
     variant = 'invitation',
     presets,
@@ -65,7 +69,7 @@ export function InlineTextEditing({
     children,
 }: InlineTextEditingProps) {
     const t = useTranslations('InvitationEditor');
-    const edit = useInlineTextEdit(store, document, event);
+    const edit = useInlineTextEdit(store, document, event, mode);
     const hinter = useSectionHinter(eventType ?? event?.eventType);
     const toolbar = useTextToolbar(edit, document, theme, uploadedFonts, fieldLinks);
     const root = useRef<HTMLDivElement>(null);

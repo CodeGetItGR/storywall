@@ -45,11 +45,24 @@ const DOCKED_STYLE = 'gap-0.5 px-1.5';
 const DOCKED_SELECT = 'appearance-none px-2 text-center';
 
 // The feed's text toolbar (spec item 9): +, Style, size, colour (this text only), bold, italic, delete. No font,
-// alignment or line spacing: on the feed every text is centred and its font comes from its Style. It floats over the
+// alignment or line spacing: on the feed every text is centred and its font comes from its Style. A list row (an FAQ
+// answer, a schedule line) gets + and delete only: its look comes from its section's style group (KAN-326); a schedule
+// line, the event's, gets neither. It floats over the
 // text on a computer and docks above the keyboard on a phone, as the invitation editor's does.
 // It renders on the page's body: the desktop shell's <main> has a transform, so a fixed toolbar inside it would be
 // placed against <main> (shifted by the nav rail and the scroll) instead of the screen.
-export function FeedTextToolbar({ toolbar, anchor, canAdd, presets, text, onPreset, onAddLink, onDelete, toolbarRef, onKeyDown }: FeedTextToolbarProps) {
+export function FeedTextToolbar({
+    toolbar,
+    anchor,
+    canAdd,
+    presets,
+    text,
+    onPreset,
+    onAddLink,
+    onDelete,
+    toolbarRef,
+    onKeyDown,
+}: FeedTextToolbarProps) {
     const t = useTranslations('InvitationEditor');
     const ownRef = useRef<HTMLDivElement>(null);
     const ref = toolbarRef ?? ownRef;
@@ -75,42 +88,60 @@ export function FeedTextToolbar({ toolbar, anchor, canAdd, presets, text, onPres
 
             {/* Tools */}
             <div className={cn('-m-1.5 flex items-center overflow-x-auto p-1.5', docked ? 'justify-between gap-0.5' : 'gap-1')}>
-                {/* Add */}
-                <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} onAddLink={onAddLink} className={docked ? DOCKED_TOOL : undefined} />
-                <Divider docked={docked} />
+                {/* Add: nothing for a schedule row, which is the event's */}
+                {!toolbar.lockedRow && (
+                    <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} onAddLink={onAddLink} className={docked ? DOCKED_TOOL : undefined} />
+                )}
 
-                {/* Style and size */}
-                <TextStyleMenu presets={presets} text={text} onPick={onPreset} className={docked ? DOCKED_STYLE : undefined} />
-                <TextToolbarSelect
-                    label={t('fontSize')}
-                    value={toolbar.size ? String(toolbar.size) : ''}
-                    onChange={toolbar.setSize}
-                    className={docked ? DOCKED_SELECT : undefined}
-                >
-                    {toolbar.sizes.map((size) => (
-                        <option key={size} value={size}>
-                            {size}
-                        </option>
-                    ))}
-                </TextToolbarSelect>
+                {/* Style, size, colour and weight: not for a list row */}
+                {!toolbar.wordsOnly && (
+                    <>
+                        <Divider docked={docked} />
 
-                {/* Colour: this text only (the block's droplet colours all of them) */}
-                <TextColorPicker
-                    value={toolbar.color}
-                    themeColors={toolbar.themeColors}
-                    onPick={toolbar.pickColor}
-                    scopes={COLOR_SCOPES}
-                    className={docked ? DOCKED_COLOR : undefined}
-                />
-                <Divider docked={docked} />
+                        {/* Style and size */}
+                        <TextStyleMenu presets={presets} text={text} onPick={onPreset} className={docked ? DOCKED_STYLE : undefined} />
+                        <TextToolbarSelect
+                            label={t('fontSize')}
+                            value={toolbar.size ? String(toolbar.size) : ''}
+                            onChange={toolbar.setSize}
+                            className={docked ? DOCKED_SELECT : undefined}
+                        >
+                            {toolbar.sizes.map((size) => (
+                                <option key={size} value={size}>
+                                    {size}
+                                </option>
+                            ))}
+                        </TextToolbarSelect>
 
-                {/* Weight and slant */}
-                <TextToolbarButton label={t('bold')} pressed={toolbar.bold} onClick={toolbar.toggleBold} className={docked ? DOCKED_TOOL : undefined}>
-                    <Bold aria-hidden="true" />
-                </TextToolbarButton>
-                <TextToolbarButton label={t('italic')} pressed={toolbar.italic} onClick={toolbar.toggleItalic} className={docked ? DOCKED_TOOL : undefined}>
-                    <Italic aria-hidden="true" />
-                </TextToolbarButton>
+                        {/* Colour: this text only (the block's droplet colours all of them) */}
+                        <TextColorPicker
+                            value={toolbar.color}
+                            themeColors={toolbar.themeColors}
+                            onPick={toolbar.pickColor}
+                            scopes={COLOR_SCOPES}
+                            className={docked ? DOCKED_COLOR : undefined}
+                        />
+                        <Divider docked={docked} />
+
+                        {/* Weight and slant */}
+                        <TextToolbarButton
+                            label={t('bold')}
+                            pressed={toolbar.bold}
+                            onClick={toolbar.toggleBold}
+                            className={docked ? DOCKED_TOOL : undefined}
+                        >
+                            <Bold aria-hidden="true" />
+                        </TextToolbarButton>
+                        <TextToolbarButton
+                            label={t('italic')}
+                            pressed={toolbar.italic}
+                            onClick={toolbar.toggleItalic}
+                            className={docked ? DOCKED_TOOL : undefined}
+                        >
+                            <Italic aria-hidden="true" />
+                        </TextToolbarButton>
+                    </>
+                )}
 
                 {/* Delete */}
                 {!toolbar.lock && (

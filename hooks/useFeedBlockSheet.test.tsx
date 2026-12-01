@@ -50,6 +50,15 @@ describe('useFeedBlockSheet', () => {
         expect(result.current.parts).toEqual([]);
     });
 
+    it("tells a block where the event's schedule is changed (KAN-326)", () => {
+        const { result } = setup({ eventId: 'e-1' });
+        act(() => result.current.openFor('dress'));
+        expect(result.current.scope?.eventFieldLinks?.schedule).toBe('/events/e-1/tools/schedule');
+        const plain = setup();
+        act(() => plain.result.current.openFor('dress'));
+        expect(plain.result.current.scope?.eventFieldLinks).toBeNull();
+    });
+
     it('uploads photos to the feed and remembers each one', async () => {
         const { result, uploads } = setup();
         act(() => result.current.openFor('gallery'));

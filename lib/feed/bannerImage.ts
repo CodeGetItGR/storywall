@@ -4,8 +4,6 @@ import { preload } from 'react-dom';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 
 export const BANNER_IMAGE_SIZES = '(max-width: 1024px) 100vw, 800px';
-// The banner as a picture on the Overview's feed banner: never preloaded. Full width on phones, a 320px column on desktop.
-export const BANNER_THUMBNAIL_SIZES = '(max-width: 1024px) 100vw, 320px';
 
 // The theme's illustration takes the cover's place on the banner.
 export function bannerImageSrc(event: Pick<EventDetailResponseDto, 'coverMedia' | 'theme'>): string | null {
