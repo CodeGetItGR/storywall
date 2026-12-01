@@ -7031,6 +7031,9 @@
         "theme": {
             "name": "Theme",
             "description": "An illustration and background colour for the event."
+        },
+        "vendors": {
+            "name": "Vendors"
         }
     },
     "Durations": {

@@ -15,6 +15,7 @@ export const PREMIUM_TILE_MODULES = [
     'schedule',
     'wishlist',
     'gallery',
+    'vendors',
 ] as const satisfies readonly TileModuleKey[];
 
 // One row shows; the down arrow shows the rest.
