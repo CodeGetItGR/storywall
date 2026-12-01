@@ -45,6 +45,11 @@ type Story = StoryObj<typeof meta>;
 // G2: one big photo, two small ones, the last saying how many more.
 export const WithPhotos: Story = {};
 
+// A near-white last photo (a screenshot): the +N must stay readable on it.
+export const LightLastPhoto: Story = {
+    args: { tiles: [PHOTOS[0], PHOTOS[1], photo('p4', '/landing/blurred-comment.webp')], more: 19 },
+};
+
 // A video's still with its play mark, among photos.
 export const WithVideo: Story = {
     args: {

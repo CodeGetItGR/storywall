@@ -30,6 +30,8 @@ const toolbar: TextToolbarState = {
     applyPreset: fn(),
     lock: null,
     lockHref: undefined,
+    wordsOnly: false,
+    lockedRow: false,
 };
 
 const meta = {

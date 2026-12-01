@@ -8,7 +8,7 @@ import { useSectionHinter } from '@/hooks/useSectionHinter';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { INVITATION_LABELS, type InvitationLabels } from '@/lib/invitation/labels';
-import { buildRenderContext, type MediaResolver, type RenderContext } from '@/lib/invitation/render';
+import { buildRenderContext, type MediaResolver, type RenderContext, type ScheduleNoter } from '@/lib/invitation/render';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
 import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -183,6 +183,8 @@ type SectionStoryProps = {
     rsvp?: InvitationRsvpState;
     // The editor's tools, for a story of what a host sees.
     canvasTools?: CanvasTools;
+    // The host's note under a schedule's rows (KAN-326).
+    scheduleNote?: ScheduleNoter;
     // Draw it as the host sees it in the editor, with the grey hints of its empty fields for an event of this type
     // (KAN-294). Guests see nothing of a section that holds only its headings.
     hostEventType?: string;
@@ -190,7 +192,7 @@ type SectionStoryProps = {
 
 // One section drawn by the real renderer. Its fixed labels follow the toolbar's
 // language; its host-written texts are sample data and stay as they are.
-export function SectionStory({ section, before, theme = STORY_THEME, sendRsvp, joinUrl, rsvp, canvasTools, hostEventType }: SectionStoryProps) {
+export function SectionStory({ section, before, theme = STORY_THEME, sendRsvp, joinUrl, rsvp, canvasTools, scheduleNote, hostEventType }: SectionStoryProps) {
     const locale = useLocale();
     const hint = useSectionHinter(hostEventType);
     const lead = before ?? [section.type === 'date' ? hiddenBlank : hiddenDate(locale)];
@@ -204,6 +206,7 @@ export function SectionStory({ section, before, theme = STORY_THEME, sendRsvp, j
             joinUrl={joinUrl}
             rsvp={rsvp}
             canvasTools={canvasTools}
+            scheduleNote={scheduleNote}
             hint={hostEventType ? hint : undefined}
         />
     );
