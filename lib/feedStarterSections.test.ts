@@ -61,7 +61,6 @@ describe('starterSections (KAN-295)', () => {
         expect(layout.sections.map((section) => section.type)).toEqual([
             'feedCover',
             'feedDetails',
-            'feedDescription',
             'invitation',
             'date',
             'countdown',
@@ -71,7 +70,7 @@ describe('starterSections (KAN-295)', () => {
             'feedRsvp',
         ]);
         expect(invitationDocumentSchema.safeParse(layout).success).toBe(true);
-        expect(feedFrame(layout, { ended: false, rsvpMoves: true }).middle.map((section) => section.type)).toEqual(['feedDescription', 'feedRsvp']);
+        expect(feedFrame(layout, { ended: false, rsvpMoves: true }).middle.map((section) => section.type)).toEqual(['feedRsvp']);
     });
 
     it("gives every type a valid layout; Graduation's Graduates section takes its people from the cover (KAN-306)", () => {
@@ -85,8 +84,8 @@ describe('starterSections (KAN-295)', () => {
 
     it('is the stand-in for an event with no saved layout, never over a saved one', () => {
         const sections = starterSections(event('BIRTHDAY'), sectionCopy('el'));
-        expect(readFeedLayout(null, null, { sections }).document.sections).toHaveLength(4 + BIRTHDAY.length);
+        expect(readFeedLayout(null, null, { sections }).document.sections).toHaveLength(3 + BIRTHDAY.length);
         const saved: FeedLayoutDto = { themeSlug: null, revision: 2, document: defaultFeedLayout(), design: null, imageUrls: {}, updatedAt: '' };
-        expect(readFeedLayout(saved, null, { sections }).document.sections).toHaveLength(4);
+        expect(readFeedLayout(saved, null, { sections }).document.sections).toHaveLength(3);
     });
 });

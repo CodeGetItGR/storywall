@@ -380,14 +380,13 @@ export const SECTION_DATA_SCHEMAS = {
         .object({ text, textColor: colorSchema.optional(), font: fontSchema.optional(), link: linkSchema })
         .strict(),
     // The feed's own blocks (customizable feed, KAN-242). They store no data: they draw the
-    // event's live cover and title, details and countdown, description and RSVP. Only their
+    // event's live cover and title, details and countdown, and RSVP. Only their
     // style and text styles live in the document. The cover alone holds a Graduation event's
     // graduates, which replace the banner (KAN-306).
     feedCover: z
         .object({ graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional(), framePhoto: coverFramePhotoSchema.optional() })
         .strict(),
     feedDetails: z.object({}).strict(),
-    feedDescription: z.object({}).strict(),
     feedRsvp: z.object({}).strict(),
     // A module's compact block on the feed (plan 7c): its icon, name and a button that opens the tool. Added from the
     // Add section sheet's Premium tiles, Save my date events only. Stores which module, nothing else.
@@ -414,7 +413,7 @@ export const LINKABLE_SECTION_TYPES: ReadonlySet<SectionType> = new Set([
 export const MULTI_INSTANCE_SECTION_TYPES: ReadonlySet<SectionType> = new Set(['blank', 'photo', 'photoFrame', 'feedModule']);
 
 // The feed's own blocks, in their default order. Never offered in the invitation editor.
-export const FEED_SECTION_TYPES = ['feedCover', 'feedDetails', 'feedDescription', 'feedRsvp'] as const satisfies readonly SectionType[];
+export const FEED_SECTION_TYPES = ['feedCover', 'feedDetails', 'feedRsvp'] as const satisfies readonly SectionType[];
 export type FeedSectionType = (typeof FEED_SECTION_TYPES)[number];
 
 export function isFeedSectionType(type: SectionType): type is FeedSectionType {

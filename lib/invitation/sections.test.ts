@@ -11,7 +11,6 @@ describe('kinds of section', () => {
         expect(isSaveMyDateSectionType('faq')).toBe(true);
         expect(isSaveMyDateSectionType('feedPrompt')).toBe(false);
         expect(isSaveMyDateSectionType('feedHeOrShe')).toBe(false);
-        expect(isSaveMyDateSectionType('feedDescription')).toBe(false);
         expect(isSaveMyDateSectionType('feedModule')).toBe(false);
         expect(isFeedModeSectionType('feedPinned')).toBe(true);
         expect(isSaveMyDateSectionType('feedPinned')).toBe(false);
