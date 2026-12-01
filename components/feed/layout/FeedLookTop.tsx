@@ -5,7 +5,7 @@ import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps } from '@/components/feed/layout/FeedTopFrame';
 import { InvitationSection } from '@/components/saveMyDate/invitation/InvitationSection';
 import type { FeedTopView } from '@/hooks/useFeedTop';
-import { shellsFeedBlock } from '@/lib/feedLayout';
+import { feedSectionIndex, shellsFeedBlock } from '@/lib/feedLayout';
 import type { InvitationSection as Section } from '@/lib/invitation/sections';
 
 // How the invitation look draws each piece of the frame. Edit mode wraps these in its tools.
@@ -15,14 +15,14 @@ export function feedLookParts(view: FeedTopView): FeedTopParts {
     return {
         block: (section: Section, content: ReactNode) =>
             shellsFeedBlock(themeId, section) ? (
-                <FeedBlockShell key={section.id} section={section} index={sections.indexOf(section)} ctx={ctx}>
+                <FeedBlockShell key={section.id} section={section} index={feedSectionIndex(sections, section)} ctx={ctx}>
                     {native(content)}
                 </FeedBlockShell>
             ) : (
                 <Fragment key={section.id}>{native(content)}</Fragment>
             ),
         native,
-        invitation: (section: Section) => <InvitationSection key={section.id} section={section} index={sections.indexOf(section)} ctx={ctx} />,
+        invitation: (section: Section) => <InvitationSection key={section.id} section={section} index={feedSectionIndex(sections, section)} ctx={ctx} />,
         feed: (section: Section, content: ReactNode) => <FeedNative key={section.id}>{content}</FeedNative>,
     };
 }

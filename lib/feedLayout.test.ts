@@ -5,6 +5,7 @@ import { FEED_ADD_TYPES } from '@/lib/feedAddList';
 import {
     defaultFeedLayout,
     feedFrame,
+    feedSectionIndex,
     PAID_FEED_SECTION_TYPES,
     readFeedLayout,
     shellsFeedBlock,
@@ -172,6 +173,15 @@ describe('feedFrame with a movable RSVP', () => {
             sections: layout.sections.map((section) => (section.type === 'feedRsvp' ? { ...section, visible: false } : section)),
         };
         expect(feedFrame(hidden, { ended: false, rsvpMoves: true }).middle.some((section) => section.type === 'feedRsvp')).toBe(false);
+    });
+});
+
+describe('feedSectionIndex', () => {
+    it("counts the Description block's old place after details, so no section changes tone (KAN-324)", () => {
+        const dress = { ...dressCode, id: 'dress' };
+        const sections = layoutWith(dress).sections;
+        const [cover, details, rsvp] = sections;
+        expect([cover, details, rsvp, dress].map((section) => feedSectionIndex(sections, section))).toEqual([0, 1, 3, 4]);
     });
 });
 

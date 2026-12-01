@@ -55,6 +55,7 @@ import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
+import { feedSectionIndex } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
 import { feedImageUploader } from '@/lib/invitation/editorUploads';
@@ -244,7 +245,7 @@ export function FeedEditTop({
             wrap(
                 section,
                 view.look ? (
-                    <FeedEditInvitationSection section={section} index={view.sections.indexOf(section)} ctx={blockTools.ctx} />
+                    <FeedEditInvitationSection section={section} index={feedSectionIndex(view.sections, section)} ctx={blockTools.ctx} />
                 ) : (
                     base.invitation(section)
                 ),

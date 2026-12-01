@@ -26,7 +26,7 @@ import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { feedBlockControls } from '@/lib/feedEditing';
 import { withGraduates } from '@/lib/feedGraduates';
-import { defaultFeedLayout } from '@/lib/feedLayout';
+import { defaultFeedLayout, feedSectionIndex } from '@/lib/feedLayout';
 import { feedBackdropSurface, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
 import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
@@ -88,8 +88,8 @@ function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, i
         const onRemovePhoto = (slot: PhotoFieldSlot) => store.getState().edit(removeFieldPhoto(slot.sectionId, slot.path));
         return { ...built, canvasTools: feedCanvasTools({ edit: store.getState().edit, onRemoveElement: noop, onRemovePhoto }) };
     }, [backdrop, document, guest, store, theme]);
-    const index = document.sections.findIndex((item) => item.id === section.id);
-    const current = document.sections[index];
+    const current = document.sections.find((item) => item.id === section.id)!;
+    const index = feedSectionIndex(document.sections, current);
 
     return (
         <PhotoUploadsContext.Provider value={slots}>
