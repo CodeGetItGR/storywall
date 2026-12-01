@@ -137,7 +137,8 @@ export type FeedFrame = {
 // rsvpMoves: the event has Save my date, so RSVP is one of the host's blocks (spec item 17).
 export type FeedFrameOptions = { ended: boolean; rsvpMoves?: boolean };
 
-// The layout split into the page's fixed places. After the event only the cover and Feed mode's sections stay.
+// The layout split into the page's fixed places. After the event the page stays the same but for RSVP, which
+// leaves it, wherever it sits (KAN-323).
 // The details block isn't drawn: the date and place live in the header and the schedule. It stays in the
 // layout, shown, because the public view shares the event's date, sessions and place while it is.
 export function feedFrame(layout: InvitationDocument, { ended, rsvpMoves = false }: FeedFrameOptions): FeedFrame {
@@ -145,10 +146,10 @@ export function feedFrame(layout: InvitationDocument, { ended, rsvpMoves = false
     const isMiddle = (section: InvitationSection) =>
         section.type === 'feedDescription' ||
         (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) ||
-        (rsvpMoves && section.type === 'feedRsvp');
+        (rsvpMoves && !ended && section.type === 'feedRsvp');
     return {
         cover: layout.sections.find((section) => section.type === 'feedCover') ?? newFeedBlock('feedCover'),
-        middle: ended ? [] : layout.sections.filter((section) => section.visible && isMiddle(section)),
+        middle: layout.sections.filter((section) => section.visible && isMiddle(section)),
         rsvp: ended || rsvpMoves ? null : shown('feedRsvp'),
         feed: layout.sections.filter((section) => section.visible && isFeedModeSectionType(section.type)),
     };

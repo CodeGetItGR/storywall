@@ -55,9 +55,11 @@ describe('feedFrame', () => {
         expect(frame.middle).toEqual([]);
     });
 
-    it('keeps only the cover once the event has ended', () => {
-        const frame = feedFrame(layoutWith(dressCode), { ended: true });
-        expect(frame.middle).toEqual([]);
+    it('keeps the shown blocks in order once the event has ended, but drops RSVP (KAN-323)', () => {
+        const layout = layoutWith(dressCode, { ...faq, visible: false });
+        const frame = feedFrame(layout, { ended: true });
+        expect(frame.middle.map((section) => section.type)).toEqual(['feedDescription', 'dressCode']);
+        expect(frame.middle).toEqual(feedFrame(layout, { ended: false }).middle);
         expect(frame.rsvp).toBeNull();
     });
 });
@@ -163,6 +165,12 @@ describe('feedFrame with a movable RSVP', () => {
             sections: layout.sections.map((section) => (section.type === 'feedRsvp' ? { ...section, visible: false } : section)),
         };
         expect(feedFrame(hidden, { ended: false, rsvpMoves: true }).middle.some((section) => section.type === 'feedRsvp')).toBe(false);
+    });
+
+    it('drops RSVP from the middle after the event, keeping the rest in order (KAN-323)', () => {
+        const frame = feedFrame(layout, { ended: true, rsvpMoves: true });
+        expect(frame.middle.map((section) => section.id)).toEqual(['feed-feedDescription', 'dress']);
+        expect(frame.rsvp).toBeNull();
     });
 });
 
