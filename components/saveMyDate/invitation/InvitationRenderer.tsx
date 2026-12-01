@@ -9,7 +9,7 @@ import { InvitationSection } from '@/components/saveMyDate/invitation/Invitation
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { invitationLanguage } from '@/lib/invitation/labels';
-import { buildRenderContext, type MediaResolver, themeCssVars, type TypographyPreset } from '@/lib/invitation/render';
+import { buildRenderContext, type MediaResolver, type ScheduleNoter, themeCssVars, type TypographyPreset } from '@/lib/invitation/render';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
 import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
 import type { SectionHinter } from '@/lib/invitation/sectionHints';
@@ -42,6 +42,8 @@ type InvitationRendererProps = {
     hint?: SectionHinter;
     // The editor's handles and arrows inside the invitation.
     canvasTools?: CanvasTools;
+    // The host's note under a schedule's rows (KAN-326).
+    scheduleNote?: ScheduleNoter;
 };
 
 // The invitation as guests see it. The staging preview, the editor canvas and
@@ -60,8 +62,9 @@ export function InvitationRenderer({
     renderText,
     hint,
     canvasTools,
+    scheduleNote,
 }: InvitationRendererProps) {
-    const ctx = { ...buildRenderContext(document, theme, media, hostPreset, sendRsvp), joinUrl, rsvp, renderText, hint, canvasTools };
+    const ctx = { ...buildRenderContext(document, theme, media, hostPreset, sendRsvp), joinUrl, rsvp, renderText, hint, canvasTools, scheduleNote };
     const fontFaces = uploadedFontFaceCss(uploadedFonts, [document, theme, hostPreset]);
 
     return (

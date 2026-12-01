@@ -62,9 +62,9 @@ export function FeedGalleryMosaic({ tiles, more, href, empty, name }: FeedGaller
                             sizes={index === 0 ? '(min-width: 640px) 320px, 66vw' : '(min-width: 640px) 160px, 33vw'}
                             className="object-cover"
                         />
-                        {/* How many more */}
+                        {/* How many more: the 50% layer keeps the white count at about 4:1 even on a white photo */}
                         {last && (
-                            <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-[26px] font-semibold text-white">
+                            <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-[26px] font-semibold text-white">
                                 <span aria-hidden="true">+{more}</span>
                                 <span className="sr-only">{t('galleryMore', { count: more })}</span>
                             </span>

@@ -33,6 +33,8 @@ function toolbarState(overrides: Partial<TextToolbarState> = {}): TextToolbarSta
         applyPreset: vi.fn(),
         lock: null,
         lockHref: undefined,
+        wordsOnly: false,
+        lockedRow: false,
         ...overrides,
     };
 }
@@ -118,6 +120,30 @@ describe('TextToolbar', () => {
         renderToolbar();
         expect(screen.queryByText(copy.note, { exact: false })).toBeNull();
         expect(screen.getByRole('button', { name: 'Delete text' })).toBeInTheDocument();
+    });
+
+    it('offers words only for a list row: add and delete, no style controls', () => {
+        const { bar } = renderToolbar(toolbarState({ wordsOnly: true }));
+        expect(within(bar).getByRole('button', { name: 'Add text' })).toBeInTheDocument();
+        expect(within(bar).getByRole('button', { name: 'Delete text' })).toBeInTheDocument();
+        expect(within(bar).queryByRole('button', { name: 'Font' })).toBeNull();
+        for (const label of ['Size', 'Line spacing']) expect(within(bar).queryByLabelText(label)).toBeNull();
+        for (const name of ['Bold', 'Italic', 'Align center', 'Align left', 'Align right']) {
+            expect(within(bar).queryByRole('button', { name })).toBeNull();
+        }
+        expect(within(bar).queryByRole('button', { name: en.InvitationEditor.textColor })).toBeNull();
+    });
+
+    it("offers neither add nor delete on a schedule row, the event's, but both on an FAQ row", () => {
+        const copy = en.InvitationEditor.eventLock;
+        const { bar } = renderToolbar(toolbarState({ wordsOnly: true, lock: 'schedule', lockedRow: true, lockHref: '/events/e1/tools/schedule' }));
+        expect(within(bar).queryByRole('button', { name: 'Add text' })).toBeNull();
+        expect(within(bar).queryByRole('button', { name: 'Delete text' })).toBeNull();
+        expect(within(bar).getByRole('link', { name: copy.schedule })).toHaveAttribute('href', '/events/e1/tools/schedule');
+        cleanup();
+        const faq = renderToolbar(toolbarState({ wordsOnly: true }));
+        expect(within(faq.bar).getByRole('button', { name: 'Add text' })).toBeInTheDocument();
+        expect(within(faq.bar).getByRole('button', { name: 'Delete text' })).toBeInTheDocument();
     });
 
     it('cannot add a text where the section takes no more', () => {
