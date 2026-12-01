@@ -16,6 +16,7 @@ import {
     storySection,
     withStoryFacts,
 } from '@/.storybook/invitation';
+import { stagingSlot, stagingThemeMedia } from '@/.storybook/stagingThemes';
 import { feedCanvasTools } from '@/components/feed/edit/feedCanvasTools';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
@@ -40,12 +41,9 @@ import type { ThemeDesign } from '@/lib/invitation/theme';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
 
 const noop = () => {};
-const DARK: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false } },
-};
-const DARK_TONE = { mean: 0.022, dark: 0.005, light: 0.067 };
-const darkMedia = () => '/storybook-assets/dark-photo.jpg';
+// Γάμος 005's dark page background, from staging.
+const DARK: ThemeDesign = { ...STORY_THEME, backgrounds: { ...STORY_THEME.backgrounds, content: stagingSlot('wedding-005-content') } };
+const DARK_TONE = { mean: 0.13, dark: 0.11, light: 0.14 };
 const onPage = <T extends Section>(section: T): T => ({ ...section, style: { ...section.style, background: { kind: 'theme', slot: 'auto' } } });
 const ACTIONS = { onToggleVisible: noop, onDelete: noop, onOpenSettings: noop, onMenuOpenChange: noop };
 
@@ -76,7 +74,7 @@ function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, i
         if (uploading) uploads.getState().set(uploading, { percent: 45 });
         return { uploads, upload: async () => {}, canPick: () => false, report: noop, issue };
     });
-    const backdrop = useMemo(() => (darkPage ? feedPageBackdrop(document, DARK, darkMedia, DARK_TONE) : null), [darkPage, document]);
+    const backdrop = useMemo(() => (darkPage ? feedPageBackdrop(document, DARK, stagingThemeMedia, DARK_TONE) : null), [darkPage, document]);
     const { tone } = feedPageTheme(null, undefined, backdrop);
     const ctx = useMemo(() => {
         const plain = withGraduates(

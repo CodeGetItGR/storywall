@@ -6,12 +6,15 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { CSSProperties } from 'react';
 import { fn } from 'storybook/test';
 
+import { stagingBackground } from '@/.storybook/stagingThemes';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { newFeedBlock } from '@/lib/feedLayout';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
+// Γάμος 001's page background, from staging.
+const PAGE = stagingBackground('wedding-001-content');
 const section = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
 
 const meta = {
@@ -71,8 +74,8 @@ export const OnThemedPage: Story = {
                 style={
                     {
                         ...eventThemeStyle('#EFE7EC'),
-                        '--feed-backdrop-mobile': 'url("/storybook-assets/light-photo.jpg")',
-                        '--feed-backdrop-desktop': 'url("/storybook-assets/light-photo.jpg")',
+                        '--feed-backdrop-mobile': `url("${PAGE.mobile}")`,
+                        '--feed-backdrop-desktop': `url("${PAGE.desktop}")`,
                         '--feed-backdrop-size': '100% auto',
                         '--feed-backdrop-repeat': 'repeat-y',
                         '--feed-backdrop-position': 'center top',

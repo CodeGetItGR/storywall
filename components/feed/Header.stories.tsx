@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ComponentProps, CSSProperties } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
+import { stagingBackground } from '@/.storybook/stagingThemes';
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { Header } from '@/components/feed/Header';
 import { eventThemeStyle } from '@/lib/eventTheme';
@@ -9,7 +10,8 @@ import { feedBackdropClassName, feedBackdropStyle, feedBackdropSurface, type Fee
 import { pageToneOf, pageToneProps, pageToneStyle } from '@/lib/pageTone';
 import { cn } from '@/lib/utils';
 
-const IMAGE = '/storybook-assets/light-photo.jpg';
+// Γάμος 001's light page background and 005's dark one, from staging.
+const IMAGE = stagingBackground('wedding-001-content');
 const SOLID: FeedPageBackdrop = {
     color: '#dfe9e4',
     image: null,
@@ -22,22 +24,21 @@ const SOLID: FeedPageBackdrop = {
 };
 const TILED: FeedPageBackdrop = {
     ...SOLID,
-    image: { desktop: IMAGE, mobile: IMAGE },
+    image: IMAGE,
     size: 'var(--smd-bg-tile-size) auto',
     repeat: 'repeat',
     position: 'center top',
     tiled: true,
 };
-const COVER: FeedPageBackdrop = { ...SOLID, image: { desktop: IMAGE, mobile: IMAGE }, fixed: true };
+const COVER: FeedPageBackdrop = { ...SOLID, image: IMAGE, fixed: true };
 
 const NAVY: FeedPageBackdrop = { ...SOLID, color: '#1B2A4A' };
 const CORAL: FeedPageBackdrop = { ...SOLID, color: '#FF7A59' };
-const DARK_IMAGE = '/storybook-assets/dark-photo.jpg';
 const DARK_COVER: FeedPageBackdrop = {
     ...COVER,
     color: '#2F2B2D',
-    image: { desktop: DARK_IMAGE, mobile: DARK_IMAGE },
-    pictureTone: { mean: 0.03, dark: 0.01, light: 0.08 },
+    image: stagingBackground('wedding-005-content'),
+    pictureTone: { mean: 0.13, dark: 0.11, light: 0.14 },
 };
 
 const BLOCKS = ['bg-primary', 'bg-ink', 'bg-white', 'bg-primary', 'bg-ink', 'bg-white'];

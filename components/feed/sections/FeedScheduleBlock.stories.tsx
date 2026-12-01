@@ -10,6 +10,7 @@ import { fn } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { storyEvent, storyHostMember, storyMember, storyModules, storySession } from '@/.storybook/fixtures';
 import { onDarkPage, onMiddlePage } from '@/.storybook/pageTone';
+import { stagingBackground } from '@/.storybook/stagingThemes';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import { useFeedEditSectionPart } from '@/hooks/useFeedEditSectionPart';
@@ -87,7 +88,8 @@ function Page({ event, mode, editing = false, backdrop = false }: PageArgs) {
 const PAGE = {
     color: '#dfe9e4',
     cardColor: '#f2f6f4',
-    image: { desktop: '/storybook-assets/light-photo.jpg', mobile: '/storybook-assets/light-photo.jpg' },
+    // Γάμος 001's page background, from staging.
+    image: stagingBackground('wedding-001-content'),
     size: '100% auto',
     repeat: 'repeat-y',
     position: 'center top',

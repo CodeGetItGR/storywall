@@ -8,6 +8,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { storyHostMember, storyPhotos, storyPost } from '@/.storybook/fixtures';
 import { hostPanelHandlers } from '@/.storybook/handlers';
 import { STORY_THEME } from '@/.storybook/invitation';
+import { stagingSlot, stagingThemeMedia } from '@/.storybook/stagingThemes';
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedPostList } from '@/components/feed/FeedPostList';
 import { Header } from '@/components/feed/Header';
@@ -35,55 +36,51 @@ import { cn } from '@/lib/utils';
 // Stand-ins for today's feed blocks; their own stories cover how they look.
 const Box = ({ label }: { label: string }) => <div className="on-page mx-4 my-3 p-4 text-sm text-ink">{label}</div>;
 
-const LIGHT: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-light' }, mode: 'repeat', stableRepeat: true } },
-};
+// Page backgrounds from the wedding themes on staging: 001 light, 002 tall and busy, 005 dark.
+// No top picture unless a theme below names one.
+const BASE: ThemeDesign = { ...STORY_THEME, backgrounds: { ...STORY_THEME.backgrounds, top: { mode: 'cover', stableRepeat: false } } };
+const REPEATING_LIGHT = { ...stagingSlot('wedding-001-content', 'repeat'), stableRepeat: true };
+const LIGHT: ThemeDesign = { ...BASE, backgrounds: { ...BASE.backgrounds, content: REPEATING_LIGHT } };
 const TEXTURE: ThemeDesign = {
-    ...STORY_THEME,
+    ...BASE,
     colors: { ...STORY_THEME.colors, secondary: '#dfe9e4' },
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-dark' }, mode: 'texture', stableRepeat: false } },
+    backgrounds: { ...BASE.backgrounds, content: stagingSlot('wedding-001-content', 'texture') },
 };
 // Different top and content images: a block that drew its own would show a seam against the page.
 const TWO_IMAGES: ThemeDesign = {
-    ...STORY_THEME,
+    ...BASE,
     backgrounds: {
-        ...STORY_THEME.backgrounds,
-        top: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false },
-        content: { desktop: { mediaId: 'page-light' }, mode: 'repeat', stableRepeat: true },
+        ...BASE.backgrounds,
+        top: stagingSlot('wedding-005-top'),
+        content: REPEATING_LIGHT,
     },
 };
 // A tall content picture that doesn't repeat (like Γάμος 002): it fills the screen and stays still while the
 // page scrolls over it, so it never repeats into a seam.
 const COVER: ThemeDesign = {
-    ...STORY_THEME,
+    ...BASE,
     backgrounds: {
-        ...STORY_THEME.backgrounds,
-        top: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false },
-        content: { desktop: { mediaId: 'page-tall' }, mode: 'cover', stableRepeat: false },
+        ...BASE.backgrounds,
+        top: stagingSlot('wedding-005-top'),
+        content: stagingSlot('wedding-002-content'),
     },
 };
 // A dark picture that fills the screen, a busy one tiled over the page, and a theme with a colour and no picture.
 const DARK: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false } },
+    ...BASE,
+    backgrounds: { ...BASE.backgrounds, content: stagingSlot('wedding-005-content') },
 };
 const BUSY: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-tall' }, mode: 'texture', stableRepeat: false } },
+    ...BASE,
+    backgrounds: { ...BASE.backgrounds, content: stagingSlot('wedding-002-content', 'texture') },
 };
-const DARK_TONE = { mean: 0.022, dark: 0.005, light: 0.067 };
+const DARK_TONE = { mean: 0.13, dark: 0.11, light: 0.14 };
 const SOLID: ThemeDesign = {
-    ...STORY_THEME,
+    ...BASE,
     colors: { ...STORY_THEME.colors, secondary: '#dfe9e4' },
-    backgrounds: { ...STORY_THEME.backgrounds, content: { mode: 'cover', stableRepeat: false } },
+    backgrounds: { ...BASE.backgrounds, content: { mode: 'cover', stableRepeat: false } },
 };
-const PAGE_IMAGES: Record<string, string> = {
-    'page-light': '/storybook-assets/light-photo.jpg',
-    'page-dark': '/storybook-assets/dark-photo.jpg',
-    'page-tall': '/landing/qr-wedding/guest-photo-reception-dancing.webp',
-};
-const media = (id: string) => PAGE_IMAGES[id];
+const media = stagingThemeMedia;
 
 const autoDressCode = {
     ...(SAMPLE_SECTIONS.dressCode as InvitationSection),

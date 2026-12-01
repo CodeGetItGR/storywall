@@ -148,6 +148,7 @@ Use these sections, in this order:
 - Editable collections must render as compact, read-only rows by default, using labels and formatted text instead of always-visible inputs. Open a modal, popover, or focused sheet to edit one selected item at a time.
 - Never render one full edit form per item in a collection. Keep browsing and editing as distinct modes so long lists remain scannable.
 - Destructive actions for an editable item should live in its focused edit flow and require confirmation when the action is difficult to undo.
+- Never use a photo as a page background (feed backdrop, themed page, theme backgrounds) in stories, prototypes or visuals. Use a real theme's painted background from staging via [.storybook/stagingThemes.ts](.storybook/stagingThemes.ts). Photos belong inside posts, covers and photo sections only.
 
 ## Cleanup
 
