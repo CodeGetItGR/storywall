@@ -56,7 +56,7 @@ describe('useFeedBlockSheet', () => {
 
     it('gives a block a pencil only when it has something to set', () => {
         const { result } = setup();
-        const rsvp = defaultFeedLayout().sections[3];
+        const rsvp = defaultFeedLayout().sections[2];
         expect(result.current.hasSettings(rsvp)).toBe(result.current.groupsOf(rsvp).length > 0);
     });
 

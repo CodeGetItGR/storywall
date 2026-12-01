@@ -24,7 +24,7 @@ type FeedInlineFieldProps = {
     hint?: string;
 };
 
-// The event's title or Description on the feed in edit mode: drawn as on the feed with a faint dashed outline, a tap
+// The event's title on the feed in edit mode: drawn as on the feed with a faint dashed outline, a tap
 // opens it for typing in place, in the same look.
 export function FeedInlineField({ text, tag: Tag, className, singleLine = false, hint }: FeedInlineFieldProps) {
     const { active, boxRef, open, openWithKey, change, keyDown, close } = useFeedInlineField({

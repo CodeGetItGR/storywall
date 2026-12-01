@@ -96,8 +96,8 @@ describe('settingsGroups', () => {
         expect(groups).toEqual(['faqItems', 'buttons', 'faq', 'background']);
         expect(groupsOfKind(groups, 'inputs')).toEqual(['faqItems', 'buttons']);
         expect(groupsOfKind(groups, 'style')).toEqual(['faq', 'background']);
-        expect(settingsGroups(SAMPLE_SECTIONS.contact, 'host', SAMPLE_THEME)).toEqual(['contact', 'contactStyle', 'background']);
-        expect(settingsGroups(SAMPLE_SECTIONS.coupleContact, 'host', SAMPLE_THEME)).toEqual(['coupleContact', 'contactStyle', 'background']);
+        expect(settingsGroups(SAMPLE_SECTIONS.contact, 'host', SAMPLE_THEME)).toEqual(['contactStyle', 'background']);
+        expect(settingsGroups(SAMPLE_SECTIONS.coupleContact, 'host', SAMPLE_THEME)).toEqual(['contactStyle', 'background']);
     });
 
     it('leaves out the transition when the theme has none', () => {

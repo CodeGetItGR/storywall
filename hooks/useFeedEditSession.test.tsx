@@ -144,7 +144,7 @@ describe('useFeedEditSession', () => {
         expect(onDone).toHaveBeenCalledOnce();
     });
 
-    // The title and Description typed on the feed (KAN-279) count as a change and are saved after the layout.
+    // The title typed on the feed (KAN-279) count as a change and are saved after the layout.
     it('saves the typed event text after the layout, then leaves', async () => {
         const order: string[] = [];
         mocks.put.mockImplementation(async () => {

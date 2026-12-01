@@ -16,7 +16,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedLayoutKeys } from '@/lib/feedLayout';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 
-// Changes kept outside the layout until Save: the event's own title and Description typed on the feed (KAN-279).
+// Changes kept outside the layout until Save: the event's own title typed on the feed (KAN-279).
 export type FeedHeldEdits = { dirty: boolean; save: () => Promise<void> };
 
 const NOTHING_HELD: FeedHeldEdits = { dirty: false, save: async () => {} };
@@ -91,7 +91,7 @@ export function useFeedEditSession(
     useInAppLeaveGuard(dirty && onLeave === null && !conflict, leaveTo);
     useUnsavedChangesWarning(dirty);
 
-    // The layout first (with the held Save my date slug), then the event's typed title and Description, then a held wall
+    // The layout first (with the held Save my date slug), then the event's typed title, then a held wall
     // preset. A layout that went through is not sent again: after a failed theme write, Save again writes only the theme.
     // Save is ignored while a picked theme is still loading, so the pick is not lost (the grid is also disabled then).
     const { heldWall, isSwitching } = themes;
@@ -139,7 +139,6 @@ export function useFeedEditSession(
         themeSlug,
         theme: themes.theme,
         media: themes.media,
-        pageTone: themes.pageTone,
         heldWall,
         wallTheme: themes.wallTheme,
         switching: themes.switching,

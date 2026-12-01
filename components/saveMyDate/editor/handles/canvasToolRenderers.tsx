@@ -8,6 +8,7 @@ import { type FrameChoice, FrameSettingsTool } from '@/components/saveMyDate/edi
 import { GalleryEmptyTool } from '@/components/saveMyDate/editor/photos/gallery/GalleryEmptyTool';
 import { PhotoBandMoveTool } from '@/components/saveMyDate/editor/photos/PhotoBandMoveTool';
 import { PhotoSlotTool } from '@/components/saveMyDate/editor/photos/PhotoSlotTool';
+import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
 import { isSizedElement } from '@/lib/invitation/canvasHandles';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationEditorState, InvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -41,6 +42,11 @@ export function canvasToolRenderers(
         },
         photo: withPhotos ? (slot, hasPhoto) => <PhotoSlotTool slot={slot} hasPhoto={hasPhoto} /> : undefined,
         gallery: withPhotos ? (sectionId, images) => <GalleryEmptyTool sectionId={sectionId} images={images} edit={edit} /> : undefined,
+        contactLink: (target, icon) => (
+            <ContactLinkTool target={target} edit={edit}>
+                {icon}
+            </ContactLinkTool>
+        ),
         framePhoto: (element) => <FramePhotoTools element={element} edit={edit} />,
         frameSettings: isAdmin ? (element) => <FrameSettingsTool element={element} frames={frames} edit={edit} /> : undefined,
         photoBand: (sectionId, imageY) => <PhotoBandMoveTool sectionId={sectionId} imageY={imageY} edit={edit} />,

@@ -10,14 +10,14 @@ import { MULTI_INSTANCE_SECTION_TYPES } from '@/lib/invitation/sections';
 const BEFORE: readonly NewSectionType[] = ['date', 'countdown', 'locations', 'gallery'];
 const AFTER: readonly NewSectionType[] = ['photo', 'blank'];
 
+// One section per kind (KAN-326): the photo version, whose photos are optional. The "without photo" versions already
+// on a layout stay.
 const WEDDING: readonly NewSectionType[] = [
     'invitation',
     'coupleNames',
     'coupleProfiles',
-    'coupleProfilesSimple',
-    'parentsSimple',
+    'parentsPhoto',
     'weddingSponsors',
-    'weddingSponsorsSimple',
     ...BEFORE,
     'ourStoryProposal',
     'dressCode',
@@ -32,7 +32,6 @@ const BAPTISM: readonly NewSectionType[] = [
     'invitation',
     'baby',
     'parentsPhoto',
-    'parentsSimple',
     'godparents',
     ...BEFORE,
     'faq',

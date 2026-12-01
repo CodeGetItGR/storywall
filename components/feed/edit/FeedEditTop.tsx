@@ -11,13 +11,11 @@ import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet'
 import { FeedBlockPlaceholder } from '@/components/feed/edit/FeedBlockPlaceholder';
 import { FeedBlockSheet } from '@/components/feed/edit/FeedBlockSheet';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
-import { FeedEditDescription } from '@/components/feed/edit/FeedEditDescription';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
 import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
 import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { feedPreviewParts } from '@/components/feed/edit/feedPreviewParts';
-import { EventDescription } from '@/components/feed/EventDescription';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
@@ -99,15 +97,14 @@ export function FeedEditTop({
     graduatesRow,
     cover,
     stories,
-    description,
     rsvp,
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
     const feedOnly = scope === 'feedSections';
     const { blockName } = useFeedSectionName(event.eventType);
     const preview = useSettingsPreview(event, true, true);
-    // The title and Description typed on the feed, held until Save (KAN-279). Without Save my date they aren't typed here.
-    const eventText = useFeedEventTextEdits(event, preview.labels);
+    // The title typed on the feed, held until Save (KAN-279). Without Save my date it isn't typed here.
+    const eventText = useFeedEventTextEdits(event, preview.labels.title);
     const session = useFeedEditSession(event, onDone, eventText);
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
@@ -119,7 +116,6 @@ export function FeedEditTop({
         document: session.document,
         theme: session.theme,
         media: uploads.media,
-        pageTone: session.pageTone,
         asGuest: previewing,
     });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);
@@ -263,29 +259,15 @@ export function FeedEditTop({
     };
 
     const guestFeedSection = useFeedSectionPart(event, uploads.media, true);
-    // The description starts 24 px down on the feed and a placeholder 12: the rest is room for their tools (FEED_TOOLS_ROOM).
+    // A placeholder starts 12 px down: the rest is room for its tools (FEED_TOOLS_ROOM).
     const placeholder = (name: string) => (
         <div className="pt-15">
             <FeedBlockPlaceholder name={name} />
         </div>
     );
-    const editedDescription = eventText.hasSavedDescription ? (
-        <div className="pt-12">
-            <FeedEditDescription text={eventText.descriptionText} />
-        </div>
-    ) : (
-        placeholder(t('sectionNames.feedDescription'))
-    );
-    const shownDescription = feedOnly ? description : editedDescription;
 
     const guestPieces: Partial<FeedTopProps> = {
         ...guest,
-        // What the host typed, as guests will see it once saved.
-        description: feedOnly
-            ? description
-            : eventText.descriptionText.value.trim() && (
-                  <EventDescription eventId={event.id} description={eventText.descriptionText.value} keepShown />
-              ),
         feedSection: guestFeedSection,
         between: undefined,
         afterFeed: undefined,
@@ -306,7 +288,6 @@ export function FeedEditTop({
                 // Without Save my date the cover has no settings to add graduates in.
                 coverTools={feedOnly ? undefined : graduatesTop}
                 stories={stories}
-                description={shownDescription}
                 rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
                 moduleBlock={moduleBlock}
                 between={actions.showAdd && !feedOnly ? addRow : undefined}

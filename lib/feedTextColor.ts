@@ -4,16 +4,10 @@ import type { CSSProperties } from 'react';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 
-// The one text colour the host gives a feed block (KAN-279): the cover (title, date and place), the Description and
+// The one text colour the host gives a feed block (KAN-279): the cover (title, date and place) and
 // Feed mode's sections with text. Held in the block's data; without one the text follows the page.
 
-export const FEED_TEXT_COLOR_TYPES = [
-    'feedCover',
-    'feedDescription',
-    'feedSchedule',
-    'feedPrompt',
-    'feedHeOrShe',
-] as const satisfies readonly SectionType[];
+export const FEED_TEXT_COLOR_TYPES = ['feedCover', 'feedSchedule', 'feedPrompt', 'feedHeOrShe'] as const satisfies readonly SectionType[];
 
 type ColoredType = (typeof FEED_TEXT_COLOR_TYPES)[number];
 
@@ -26,9 +20,9 @@ export function feedTextColor(section: Pick<InvitationSection, 'type' | 'data'> 
     return (section.data as { textColor?: string }).textColor;
 }
 
-// The cover and the Description draw the event's own title and Description, typed on them in edit mode (KAN-279).
+// The cover draws the event's own title, typed on it in edit mode (KAN-279).
 export function typesEventText(section: Pick<InvitationSection, 'type'>): boolean {
-    return section.type === 'feedCover' || section.type === 'feedDescription';
+    return section.type === 'feedCover';
 }
 
 // undefined: back to the page's text colour.

@@ -62,7 +62,6 @@ function TopStory({ extra, ended = false, styledDetails = false, mode = 'single'
             dateRow={<EventInfo date={Date.UTC(2026, 11, 30)} place="Rhodes" className="mt-3 w-full px-4" />}
             cover={<Box label="Cover + title" />}
             stories={<Box label="Stories" />}
-            description={<Box label="Description" />}
             rsvp={<Box label="RSVP" />}
             feedSection={feedSection}
         />

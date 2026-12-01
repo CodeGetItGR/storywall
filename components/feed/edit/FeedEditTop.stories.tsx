@@ -10,7 +10,6 @@ import { storyEvent, storyHostMember, storyModules, storyPhotos, storySession } 
 import { storyGraduates } from '@/.storybook/invitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
-import { EventDescription } from '@/components/feed/EventDescription';
 import { EventInfo } from '@/components/feed/EventInfo';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
@@ -110,7 +109,6 @@ function EditStory({ event, sections, sectionsFirst, mode, scope, graduates }: E
                 cover={graduates ? graduatesCover(true) : <FeedCoverBlock event={event} isHost wishlist={false} editing />}
                 dateRow={<EventInfo date={Date.UTC(2026, 6, 4)} place="Rhodes" className="mt-3 w-full px-4" />}
                 stories={<Box label="Stories" />}
-                description={<EventDescription eventId={event.id} description={event.description ?? ''} keepShown />}
                 // In Invitation mode it has tools: none here, so it is drawn by its name.
                 rsvp={mode === 'invitation' ? null : <Box label="RSVP" />}
             />
@@ -184,7 +182,7 @@ export const FeedModeNoSessions: Story = {
     args: { event: withSchedule([]), sections: [createFeedModeSection('feedSchedule', () => 'schedule')] },
 };
 
-// A section with nothing in it yet is barely taller than its tools: they keep off Add section and the description's own.
+// A section with nothing in it yet is barely taller than its tools: they keep off Add section.
 export const InvitationModeShortSection: Story = {
     args: {
         mode: 'invitation',
@@ -212,17 +210,6 @@ export const InvitationModeSections: Story = {
             { ...SAMPLE_SECTIONS.photo, data: { photo: { source: 'media', mediaId: 'florals' }, imageY: 50 } },
             SAMPLE_SECTIONS.footer,
         ] as InvitationSection[],
-    },
-};
-
-// A description starts below its eye and name.
-export const InvitationModeDescription: Story = {
-    args: {
-        mode: 'invitation',
-        event: storyEvent({
-            modules: withSaveMyDate.modules,
-            description: 'Join us for a summer wedding by the sea. Dinner starts at sunset, and the dancing goes on until the morning boat.',
-        }),
     },
 };
 

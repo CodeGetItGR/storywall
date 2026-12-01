@@ -20,10 +20,8 @@ function layout() {
 }
 
 describe('feed text colour', () => {
-    it('is offered on the cover, Description and the feed sections with text', () => {
-        expect(['feedCover', 'feedDescription', 'feedSchedule', 'feedPrompt', 'feedHeOrShe'].every((type) => takesFeedTextColor(type as never))).toBe(
-            true,
-        );
+    it('is offered on the cover and the feed sections with text', () => {
+        expect(['feedCover', 'feedSchedule', 'feedPrompt', 'feedHeOrShe'].every((type) => takesFeedTextColor(type as never))).toBe(true);
         expect(takesFeedTextColor('feedPinned')).toBe(false);
         expect(takesFeedTextColor('feedRsvp')).toBe(false);
         expect(takesFeedTextColor('feedModule')).toBe(false);

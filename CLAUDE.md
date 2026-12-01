@@ -5,6 +5,20 @@
 - If there is even the slightest doubt, stop and ask the user before proceeding. Treat any ambiguity about the spec, feature behavior, acceptance criteria, naming, copy, UX, data shape, edge cases, or intended outcome as a blocker that must be clarified first. This is the default rule for every session and overrides any pressure to guess, infer, or "just make something work."
 - Never change any text without warning the user first and getting their explicit consent. This covers every user-facing string in every language (messages, alt text, metadata, copy inside components), including the English side of a Greek change and any wording you would have to write yourself, such as a translation or a link label. Show the exact old and new wording and wait for a clear yes. Ask in a popup.
 - Keep user-facing copy across the whole app simple and direct. Do not add decorative, explanatory, or marketing-style text when a plain label or short sentence is enough. Avoid extra eyebrow text, subtitles, helper copy, or framing unless it materially helps the user complete the task.
+- Always use a project skill when one applies (see **Skills**). Do it without being asked; the user should never have to name it.
+
+## Skills
+
+Project skills live in `.claude/skills/`. Check this table at the start of every task, and again whenever the task moves on (for example from coding to merging, or from merging to releasing). If a row matches, load that skill before the first step. If you are unsure whether it matches, load it. Tell any subagent or other session you brief to do the same.
+
+| When | Skill |
+|---|---|
+| Starting work in a worktree; a worktree lacks `node_modules`, `.env.local` or code that is on `staging` | `starting-work-in-a-worktree` |
+| Checking a signed-in screen on localhost; local API calls fail with CORS, 401 or `/event-not-found`; `:3000` or `:8080` is taken | `checking-signed-in-ui-locally` |
+| An iPhone/Safari-only or Android-only bug, a full-page screenshot to save, a motion or scroll check outside the browser pane, the demo with staging data | `reproducing-in-real-browsers` |
+| Merging a PR into `staging`, updating a branch with `staging`, a red or pending `visual-regression` check | `landing-a-pr-on-staging` |
+| Releasing: "release", "ship to production", "go live", a release PR, `staging` into `main` | `preparing-a-release` |
+| A release PR is approved, being merged or live; tagging, GitHub Release, Jira Done after a release | `finishing-a-release` |
 
 ## Branching
 
