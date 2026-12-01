@@ -18,6 +18,7 @@ import { CanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHand
 import { SectionSettings } from '@/components/saveMyDate/editor/settings/SectionSettings';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import type { useEditorLeave } from '@/hooks/useEditorLeave';
+import { useEditorMode } from '@/hooks/useEditorMode';
 import type { EditorWorkspace } from '@/hooks/useEditorWorkspace';
 import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
@@ -79,6 +80,7 @@ export function EditorFrame({
     children,
 }: EditorFrameProps) {
     const t = useTranslations('InvitationEditor');
+    const mode = useEditorMode();
     const { sectionSettings } = editor;
 
     return (
@@ -114,6 +116,7 @@ export function EditorFrame({
                     uploadedFonts={uploadedFonts}
                     event={event}
                     fieldLinks={fieldLinks}
+                    mode={mode}
                     eventType={eventType}
                 >
                     <CanvasHandles store={editor.store} frames={editor.theme.frames}>

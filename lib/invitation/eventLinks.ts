@@ -516,11 +516,7 @@ export function textLock(
     event: InvitationEventData | null,
 ): EventFieldSource | null {
     if (!event) return null;
-    // A schedule's rows are always the event's sessions (KAN-326): locked even before the event has any. Their icons
-    // stay the host's.
-    if (isProgramSection(section)) {
-        return target.kind === 'field' && target.path.split('.')[0] === 'items' && !target.path.endsWith('.icon') ? 'schedule' : null;
-    }
+    if (isProgramSection(section)) return programRowLock(target);
     if (!isLocked(section, event)) return null;
     if (target.kind === 'element') {
         return section.type === 'top' && topNameElements(section).some((element) => element.id === target.elementId) ? 'settings' : null;
@@ -562,11 +558,25 @@ export function isSessionlessProgram(section: Section, event: InvitationEventDat
     return isProgramSection(section) && !event?.sessions?.length;
 }
 
-// The same as textLock, for the text being edited anywhere in the document.
-export function editedTextLock(document: InvitationDocument, target: TextTarget | null, event: InvitationEventData | null): EventFieldSource | null {
-    if (!target || !event) return null;
+// A schedule's rows are always the event's sessions (KAN-326): locked even before the event has any. Their icons stay
+// the host's.
+function programRowLock(target: { kind: 'field'; path: string } | { kind: 'element'; elementId: string }): EventFieldSource | null {
+    return target.kind === 'field' && target.path.split('.')[0] === 'items' && !target.path.endsWith('.icon') ? 'schedule' : null;
+}
+
+// The same as textLock, for the text being edited anywhere in the document. A host's schedule rows are locked from the
+// start, while the event is still loading too; only the admin types a theme's sample rows.
+export function editedTextLock(
+    document: InvitationDocument,
+    target: TextTarget | null,
+    event: InvitationEventData | null,
+    mode: EditorMode = 'host',
+): EventFieldSource | null {
+    if (!target) return null;
     const sectionId = textSectionId(document, target);
     const section = document.sections.find((item) => item.id === sectionId);
     if (!section) return null;
+    if (isProgramSection(section)) return mode === 'admin' ? null : programRowLock(target.kind === 'field' ? { kind: 'field', path: target.path } : target);
+    if (!event) return null;
     return textLock(section, target.kind === 'field' ? { kind: 'field', path: target.path } : target, event);
 }

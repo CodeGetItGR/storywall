@@ -645,6 +645,17 @@ describe('locked fields', () => {
         expect(editedTextLock(document, null, event)).toBeNull();
         expect(editedTextLock(document, { kind: 'element', elementId: 'e-a' }, null)).toBeNull();
     });
+
+    it("locks a host's schedule rows while the event is still loading, but not an admin's", () => {
+        const document = sampleDocument();
+        const program = find(document, 'programIcons');
+        const row = program.type === 'programIcons' ? program.data.items[0].id : '';
+        const label = { kind: 'field', sectionId: program.id, path: `items.${row}.label` } as const;
+        expect(editedTextLock(document, label, null)).toBe('schedule');
+        expect(editedTextLock(document, { ...label, path: `items.${row}.icon` }, null)).toBeNull();
+        expect(editedTextLock(document, label, null, 'admin')).toBeNull();
+        expect(editedTextLock(document, label, eventData(), 'admin')).toBeNull();
+    });
 });
 
 describe("the feed's schedules", () => {

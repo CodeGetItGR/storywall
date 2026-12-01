@@ -9,6 +9,7 @@ import type { InvitationEditorState, InvitationEditorStore } from '@/lib/invitat
 import { editedTextLock, type InvitationEventData } from '@/lib/invitation/eventLinks';
 import { INVITATION_LABELS, invitationLanguage } from '@/lib/invitation/labels';
 import { isRowText } from '@/lib/invitation/rowText';
+import type { EditorMode } from '@/lib/invitation/sectionRules';
 import {
     addTextElement,
     canAddText,
@@ -43,7 +44,12 @@ function newElementId(): string {
 // The text being edited in place and every change the toolbar makes to it. All of it goes
 // through the editor store, so undo, redo and autosave cover it. A text the event fills (KAN-84) keeps its words:
 // only its look changes here.
-export function useInlineTextEdit(store: InvitationEditorStore, document: InvitationDocument, event: InvitationEventData | null = null) {
+export function useInlineTextEdit(
+    store: InvitationEditorStore,
+    document: InvitationDocument,
+    event: InvitationEventData | null = null,
+    mode: EditorMode = 'host',
+) {
     const [target, setTarget] = useState<TextTarget | null>(null);
     const [caret, setCaret] = useState<CaretRequest>('end');
     const [element, setElement] = useState<HTMLElement | null>(null);
@@ -57,7 +63,7 @@ export function useInlineTextEdit(store: InvitationEditorStore, document: Invita
     const activeKey = active ? textTargetKey(active) : null;
     const sectionId = active ? textSectionId(document, active) : undefined;
     // Where the host changes the open text's words, when the event fills them.
-    const lock = useMemo(() => editedTextLock(document, active, event), [active, document, event]);
+    const lock = useMemo(() => editedTextLock(document, active, event, mode), [active, document, event, mode]);
     // A list row's look comes from its section's style group: the toolbar offers its words only (KAN-326).
     const wordsOnly = isRowText(document, active);
 
