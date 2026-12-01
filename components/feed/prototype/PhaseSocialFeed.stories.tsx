@@ -8,7 +8,7 @@ import { fn, userEvent, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { guestAuthor, storyAuthor, storyComment, storyEvent, storyMedia, storyPost, storySession, storyStory } from '@/.storybook/fixtures';
-import { STORY_THEME } from '@/.storybook/invitation';
+import { stagingThemeMedia, WEDDING_001_THEME } from '@/.storybook/stagingThemes';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import type { FeedMosaicTile } from '@/components/feed/modules/FeedGalleryMosaic';
@@ -22,7 +22,6 @@ import { feedPageTheme } from '@/lib/feedPageTheme';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
-import type { ThemeDesign } from '@/lib/invitation/theme';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
 import { cn } from '@/lib/utils';
 
@@ -54,12 +53,8 @@ const HOST_SECTIONS: InvitationSection[] = [
     feedModuleSection('wishbook', () => 's-wishbook'),
 ];
 const LAYOUT: InvitationDocument = { ...base, themeId: 'story-theme', sections: [cover, ...HOST_SECTIONS] };
-const THEME: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-light' }, mode: 'repeat', stableRepeat: true } },
-};
-const media = (id: string) => (id === 'page-light' ? '/storybook-assets/light-photo.jpg' : undefined);
-const PAGE = feedPageTheme(null, undefined, feedPageBackdrop(LAYOUT, THEME, media));
+// Γάμος 001 from staging, with its painted backgrounds.
+const PAGE = feedPageTheme(null, undefined, feedPageBackdrop(LAYOUT, WEDDING_001_THEME, stagingThemeMedia));
 
 // The page's backdrop as EventThemeScope draws it.
 function Scope({ children }: { children: ReactNode }) {
