@@ -253,10 +253,10 @@ describe('Invitation editor: section settings', { timeout: EDITOR_FLOW_TIMEOUT_M
 
     it('keeps a bad link out and saves a good one', async () => {
         await openEditor();
-        openSettings('Accommodation');
-        const settings = panel('Accommodation');
-        fireEvent.click(within(settings).getByRole('button', { name: /Ξενοδοχείο/ }));
-        const website = within(settings).getByLabelText('Website');
+        // The stay's website is typed in the popup of its button on the page (KAN-326).
+        fireEvent.click(within(section('Accommodation')).getAllByRole('button', { name: /^(Ιστοσελίδα|Website)$/ })[0]);
+        const settings = screen.getByRole('dialog');
+        const website = within(settings).getByRole('textbox');
 
         fireEvent.change(website, { target: { value: 'not a link' } });
         fireEvent.blur(website);
