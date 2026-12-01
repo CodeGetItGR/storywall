@@ -11075,8 +11075,6 @@
             },
             "titleFont": "Title font",
             "iconTitleColor": "Icon and title color",
-            "bride": "Bride",
-            "groom": "Groom",
             "places": {
                 "ceremony": "Ceremony",
                 "welcome": "Welcome",
