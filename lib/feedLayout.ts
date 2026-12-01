@@ -137,15 +137,6 @@ export type FeedFrame = {
 // rsvpMoves: the event has Save my date, so RSVP is one of the host's blocks (spec item 17).
 export type FeedFrameOptions = { ended: boolean; rsvpMoves?: boolean };
 
-// The place a section's tone counts from. Save my date sections alternate their theme background by place
-// (lib/invitation/render themeSlot). Until KAN-324 a Description block sat right after the details block, so the
-// feed still counts that place: no section changes tone now that the block is gone.
-export function feedSectionIndex(sections: readonly InvitationSection[], section: InvitationSection): number {
-    const at = sections.indexOf(section);
-    const details = sections.findIndex((item) => item.type === 'feedDetails');
-    return details >= 0 && at > details ? at + 1 : at;
-}
-
 // The layout split into the page's fixed places. After the event only the cover and Feed mode's sections stay.
 // The details block isn't drawn: the date and place live in the header and the schedule. It stays in the
 // layout, shown, because the public view shares the event's date, sessions and place while it is.
