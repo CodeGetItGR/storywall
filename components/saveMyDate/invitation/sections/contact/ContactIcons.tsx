@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 
-import { type ContactFields, contactIconKeys,type ContactLinkKey, type ContactLinkTarget } from '@/lib/invitation/contactLinks';
+import { type ContactFields, contactIconKeys, type ContactLinkKey, type ContactLinkTarget } from '@/lib/invitation/contactLinks';
 import type { InvitationLabels } from '@/lib/invitation/labels';
 import type { RenderContext } from '@/lib/invitation/render';
 
