@@ -112,16 +112,17 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         if (edited && saveMyDate) return { ...edited, middle: edited.middle.filter((section) => !lacksThemeFrame(section, ctx)) };
         const split = feedFrame(document, { ended, rsvpMoves });
         const over = (section: InvitationSection) => now !== null && scheduleIsOver(section, event, new Date(now));
+        // A schedule with no sessions draws only the hosts' card, and only until the event; one that is over, nothing.
+        const drawsSchedule = (section: InvitationSection) => ((asHost && !ended) || !drawsScheduleCard(section, event)) && !over(section);
         const draws = (section: InvitationSection) => {
             if (section.type === 'feedDescription') return Boolean(event.description);
             if (section.type === 'feedRsvp') return true;
             // A module block draws only while the event has the module.
             const key = moduleOfBlock(section);
-            if (key) return isModuleAvailable(event.modules, key) && (asHost || !drawsScheduleCard(section, event)) && !over(section);
+            if (key) return isModuleAvailable(event.modules, key) && drawsSchedule(section);
             return !isEmptyForGuests(section, ctx);
         };
-        const drawsFeed = (section: InvitationSection) => ((asHost && !ended) || !drawsScheduleCard(section, event)) && !over(section);
-        return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsFeed) };
+        return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsSchedule) };
     }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, asHost, ctx, now]);
 
     return {
