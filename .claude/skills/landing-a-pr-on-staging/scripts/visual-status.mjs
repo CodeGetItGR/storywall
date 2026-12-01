@@ -58,7 +58,8 @@ console.log(`visual-regression: ${checkState}`);
 const comment = [...view.comments].reverse().find((c) => c.body.includes('<!-- visual-regression '));
 if (!comment) {
     console.log('No visual comment yet (the check is still running, or nothing changed).');
-    console.log(checkState === 'SUCCESS' ? '\nVerdict: green.' : '\nVerdict: wait for the check to finish.');
+    if (checkState !== 'SUCCESS') console.log('\nVerdict: wait for the check to finish.');
+    else console.log(cmp.behind ? '\nVerdict: green, but update the branch and rerun the checks first.' : '\nVerdict: green.');
     process.exit(0);
 }
 const meta = JSON.parse(comment.body.match(/<!-- visual-regression (\{.*?\}) -->/)[1]);
