@@ -26,6 +26,7 @@ import type { FeedPhase, PhaseCardKind } from './phaseActions';
 import { PhaseCard, type PhaseCardData } from './PhaseCard';
 import { PhaseJoinSheet, PhaseSectionsSheet } from './PhaseSheets';
 import { PhaseSidePanel } from './PhaseSidePanel';
+import { usePhaseNav } from './usePhaseNav';
 import { usePhaseSheets } from './usePhaseSheets';
 
 export type PhaseSocialFeedProps = {
@@ -42,17 +43,34 @@ export type PhaseSocialFeedProps = {
     // The page's theme scope (the event's backdrop), as EventThemeScope draws it in the app.
     Scope: ComponentType<{ children: ReactNode }>;
     joinHref: string;
+    // Phones: the bar floats above today's tab bar, or takes its place (Home and the account join the bar).
+    phoneNav?: 'tabBar' | 'bar';
 };
 
 function noop() {}
 
 // KAN-320 prototype: the Social Feed with the posts first, one phase card above them and the action bar. Built from
 // the real cover, stories, composer and posts.
-export function PhaseSocialFeed({ event, phase, card, cardData, sections, items, signedOut, desktop, Scope, joinHref }: PhaseSocialFeedProps) {
+export function PhaseSocialFeed({
+    event,
+    phase,
+    card,
+    cardData,
+    sections,
+    items,
+    signedOut,
+    desktop,
+    Scope,
+    joinHref,
+    phoneNav = 'tabBar',
+}: PhaseSocialFeedProps) {
     const t = useTranslations('FeedLayout.locked');
     const sheets = usePhaseSheets();
     // The bar's main button takes over from the floating compose button: one less thing floating over the feed.
     useHideComposerFab('kan-320-prototype');
+    const phoneNavigation = usePhaseNav(event);
+    // Signed out there is no tab bar to replace.
+    const replacesTabBar = phoneNav === 'bar' && !signedOut;
     const bar = { eventId: event.id, phase, signedOut, onOpenSections: sheets.openSections, onGated: sheets.openJoin };
 
     return (
@@ -130,14 +148,21 @@ export function PhaseSocialFeed({ event, phase, card, cardData, sections, items,
             <div
                 className={cn(
                     'fixed inset-x-3 z-40 md:hidden',
-                    signedOut ? 'bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]' : 'bottom-[calc(var(--tab-bar-h)+0.5rem)]',
+                    signedOut || replacesTabBar ? 'bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]' : 'bottom-[calc(var(--tab-bar-h)+0.5rem)]',
                 )}
             >
-                <PhaseActionBar {...bar} look="float" />
+                <PhaseActionBar {...bar} look="float" nav={replacesTabBar ? phoneNavigation.nav : null} />
             </div>
 
             {/* Tab bar */}
-            {!signedOut && <MobileTabBar />}
+            {!signedOut &&
+                (replacesTabBar ? (
+                    <div className="hidden md:block">
+                        <MobileTabBar />
+                    </div>
+                ) : (
+                    <MobileTabBar />
+                ))}
 
             {/* ☰ sheet and the join step */}
             <PhaseSectionsSheet
@@ -146,6 +171,7 @@ export function PhaseSocialFeed({ event, phase, card, cardData, sections, items,
                 sections={sections}
                 eventType={event.eventType}
                 onSelect={sheets.selectSection}
+                links={replacesTabBar ? phoneNavigation.links : []}
             />
             <PhaseJoinSheet action={sheets.joinAction} onClose={sheets.close} joinHref={joinHref} />
         </div>

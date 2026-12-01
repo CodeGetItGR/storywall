@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useCallback } from 'react';
 
 import { AppLink } from '@/components/ui/AppLink';
+import Avatar from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
 import type { FeedPhase } from './phaseActions';
@@ -20,20 +21,41 @@ type PhaseActionBarProps = {
     onOpenSections: () => void;
     // A signed-out guest tapped an action that needs an account.
     onGated: (action: PhaseAction) => void;
+    // The phone bar in place of the tab bar: Home first, the account last (the tab bar's other items go to ☰).
+    nav?: PhaseBarNav | null;
+};
+
+export type PhaseBarNav = {
+    homeHref: string;
+    homeLabel: string;
+    accountLabel: string;
+    initials: string;
+    avatarUrl: string | null;
+    onOpenAccount: () => void;
 };
 
 // KAN-320 prototype: ☰, the phase's main button and one icon button.
-export function PhaseActionBar({ eventId, phase, signedOut, look, onOpenSections, onGated }: PhaseActionBarProps) {
+export function PhaseActionBar({ eventId, phase, signedOut, look, onOpenSections, onGated, nav = null }: PhaseActionBarProps) {
     const { main, second, menuLabel, sectionsLabel } = usePhaseActions(eventId, phase, signedOut);
 
     return (
         <div
             data-testid={`phase-bar-${look}`}
-            className={cn('flex items-center gap-2 font-sans', {
+            className={cn('flex items-center font-sans', nav ? 'gap-1.5' : 'gap-2', {
                 'rounded-full bg-white/95 p-1.5 shadow-[0_6px_24px_rgba(0,0,0,0.16)] backdrop-blur-sm': look === 'float',
                 'px-4 py-2': look === 'row',
             })}
         >
+            {/* Home */}
+            {nav && (
+                <AppLink
+                    href={nav.homeHref}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full focus-ring transition-colors hover:bg-surface-muted"
+                >
+                    <Image src="/icons/home.svg" alt={nav.homeLabel} width={24} height={24} className="size-6" unoptimized />
+                </AppLink>
+            )}
+
             {/* Sections */}
             {look === 'float' && (
                 <button
@@ -82,6 +104,18 @@ export function PhaseActionBar({ eventId, phase, signedOut, look, onOpenSections
                     <CalendarPlus className="size-5" aria-hidden="true" />
                 )}
             </ActionLink>
+
+            {/* Account */}
+            {nav && (
+                <button
+                    type="button"
+                    onClick={nav.onOpenAccount}
+                    aria-label={nav.accountLabel}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full focus-ring"
+                >
+                    <Avatar src={nav.avatarUrl} initials={nav.initials} size="md" alt={nav.accountLabel} />
+                </button>
+            )}
         </div>
     );
 }

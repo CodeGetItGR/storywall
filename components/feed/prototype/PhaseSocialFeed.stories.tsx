@@ -262,3 +262,11 @@ export const PanelBefore: Story = { ...panel, args: { desktop: 'panel' } };
 export const PanelOnTheDay: Story = { ...panel, ...OnTheDay, args: { ...OnTheDay.args, desktop: 'panel' } };
 export const PanelAfter: Story = { ...panel, ...After, args: { ...After.args, desktop: 'panel' } };
 export const PanelSignedOut: Story = { ...panel, ...SignedOut, args: { signedOut: true, desktop: 'panel' } };
+
+// Phones, the bar in place of the tab bar: Home and the account join the bar; Playlist and Tools move into ☰.
+const barNav: Pick<Story, 'tags' | 'globals'> = { tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
+export const BarNavBefore: Story = { ...barNav, args: { phoneNav: 'bar' } };
+export const BarNavBeforeReplied: Story = { ...barNav, args: { ...BeforeReplied.args, phoneNav: 'bar' } };
+export const BarNavOnTheDay: Story = { ...barNav, parameters: OnTheDay.parameters, args: { ...OnTheDay.args, phoneNav: 'bar' } };
+export const BarNavAfter: Story = { ...barNav, parameters: After.parameters, args: { ...After.args, phoneNav: 'bar' } };
+export const BarNavSectionsSheet: Story = { ...barNav, args: { phoneNav: 'bar' }, play: SectionsSheet.play };
