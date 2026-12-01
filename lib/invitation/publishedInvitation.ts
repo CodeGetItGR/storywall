@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
-import { type InvitationEventData, resolveLinkedSections } from '@/lib/invitation/eventLinks';
+import { type InvitationEventData, isSessionlessProgram, resolveLinkedSections } from '@/lib/invitation/eventLinks';
 import { invitationLanguage } from '@/lib/invitation/labels';
 import type { MediaResolver } from '@/lib/invitation/render';
 import { type InvitationRsvpState, invitationRsvpState } from '@/lib/invitation/rsvpSessions';
@@ -124,7 +124,7 @@ export function publicInvitationRsvpEndpoint(slug: string): string {
 export function readPublishedInvitation(dto: PublicInvitationDto, now = Date.now()): PublishedInvitation {
     const imageUrls = dto.imageUrls ?? {};
     const event = readInvitationEventData(dto.event);
-    const document = resolveLinkedSections(upgradeInvitationDocument(dto.document), event);
+    const document = withoutSessionlessProgram(resolveLinkedSections(upgradeInvitationDocument(dto.document), event), event);
     return {
         document: dto.rsvpOpen === false ? withoutRsvp(document) : document,
         theme: themeDesignSchema.parse(dto.design),
@@ -138,6 +138,13 @@ export function readPublishedInvitation(dto: PublicInvitationDto, now = Date.now
 // The copy with its RSVP section hidden, for an event that takes no replies.
 export function withoutRsvp(document: InvitationDocument): InvitationDocument {
     return { ...document, sections: document.sections.map((section) => (section.type === 'rsvp' ? { ...section, visible: false } : section)) };
+}
+
+// The copy with its schedules hidden while the event has no session, or sent none (KAN-326): their rows are only
+// ever the event's sessions.
+export function withoutSessionlessProgram(document: InvitationDocument, event: InvitationEventData | null): InvitationDocument {
+    if (!document.sections.some((section) => isSessionlessProgram(section, event))) return document;
+    return { ...document, sections: document.sections.map((section) => (isSessionlessProgram(section, event) ? { ...section, visible: false } : section)) };
 }
 
 // The backend answers 404 for a link that isn't live and 410 (5221) once it has expired.

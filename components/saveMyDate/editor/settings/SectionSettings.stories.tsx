@@ -47,9 +47,9 @@ export const Rsvp: Story = { args: { sectionId: 's-rsvp' } };
 
 export const Program: Story = { args: { sectionId: 's-program' } };
 
-// Each moment has a handle to move it.
+// The admin's sample moments: each has a handle to move it. A host's moments are the event's (KAN-326).
 export const ProgramIcons: Story = {
-    args: { sectionId: 's-programIcons' },
+    args: { sectionId: 's-programIcons', isAdmin: true },
     play: async ({ globals }) => {
         const copy = copyFor(globals).InvitationEditor.sectionSettings;
         const sheet = await openSheet();
@@ -78,9 +78,9 @@ export const DressCode: Story = { args: { sectionId: 's-dressCode' } };
 // A section with a button in it.
 export const Buttons: Story = { args: { sectionId: 's-blank-1' } };
 
-// One moment open on its own.
+// One moment open on its own: the admin types its time and words.
 export const ProgramMomentOpen: Story = {
-    args: { sectionId: 's-program' },
+    args: { sectionId: 's-program', isAdmin: true },
     play: async ({ globals }) => {
         const copy = copyFor(globals).InvitationEditor.sectionSettings;
         const sheet = await openSheet();

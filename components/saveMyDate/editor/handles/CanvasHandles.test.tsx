@@ -333,3 +333,40 @@ describe('Link button tool', () => {
         expect(screen.getByRole('textbox')).toBeTruthy();
     });
 });
+
+describe("the schedule's note in the Save my date editor (KAN-326)", () => {
+    const LINKS = { settings: '/settings', rsvp: '/rsvp', schedule: '/events/e-1/tools/schedule' };
+    const sessionless = { sessions: [] } as unknown as InvitationEventData;
+    const withSession = { sessions: [{ id: 'church' }] } as unknown as InvitationEventData;
+
+    function NoteProbe() {
+        return <div data-testid="probe">{useCanvasHandles()?.scheduleNote?.('s-program')}</div>;
+    }
+
+    function renderNote(event: InvitationEventData | null, auth: AuthContextValue | null = null) {
+        const store = createInvitationEditorStore(draft.document);
+        render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                <AuthContext.Provider value={auth}>
+                    <CanvasHandles store={store} event={event} fieldLinks={LINKS}>
+                        <NoteProbe />
+                    </CanvasHandles>
+                </AuthContext.Provider>
+            </NextIntlClientProvider>,
+        );
+        return screen.getByTestId('probe');
+    }
+
+    it("gives a host's canvas the note, linking to the event's schedule, while the event has no session", () => {
+        const probe = renderNote(sessionless);
+        expect(within(probe).getByRole('link', { name: 'Event schedule' })).toHaveAttribute('href', LINKS.schedule);
+    });
+
+    it('gives none once the event has a session, while it loads, or to an admin', () => {
+        expect(renderNote(withSession)).toBeEmptyDOMElement();
+        cleanup();
+        expect(renderNote(null)).toBeEmptyDOMElement();
+        cleanup();
+        expect(renderNote(sessionless, admin)).toBeEmptyDOMElement();
+    });
+});

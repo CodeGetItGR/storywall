@@ -466,6 +466,9 @@
 .smd-invitation .faq-chevron.open { transform: rotate(180deg); }
 .smd-invitation .faq-a { max-height: 0; overflow: hidden; padding: 0 14px; font-family: var(--faq-a-font, var(--body-font)); font-size: var(--faq-a-size, 14px); color: var(--faq-a-color, inherit); opacity: 0.85; transition: max-height 0.2s ease, padding 0.2s ease; }
 .smd-invitation .faq-a.open { max-height: 400px; padding: 0 14px 14px; }
+/* The editor (KAN-326): the question is text, not a button, and a long answer being typed is never cut off. */
+.smd-invitation .faq-item.is-editing .faq-q { cursor: auto; }
+.smd-invitation .faq-item.is-editing .faq-a { max-height: none; transition: none; }
 
 /* Footer */
 .smd-invitation .footer .footer-link { display: inline-block; padding: 0; border-radius: 0; background: transparent; text-decoration: none; color: inherit; font-weight: 600; }
