@@ -33,7 +33,7 @@ function setup(section: InvitationSection | null = dress, { failed = null as Fee
 describe('useFeedSectionContent', () => {
     it('is only for a Save my date section the host may change', () => {
         expect(setup(null).content).toBeNull();
-        expect(setup(newFeedBlock('feedDescription')).content).toBeNull();
+        expect(setup(newFeedBlock('feedDetails')).content).toBeNull();
         expect(setup({ ...dress, locked: true }).content).toBeNull();
         expect(setup().content).not.toBeNull();
     });

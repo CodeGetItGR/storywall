@@ -115,7 +115,6 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         // A schedule with no sessions draws only the hosts' card, and only until the event; one that is over, nothing.
         const drawsSchedule = (section: InvitationSection) => ((asHost && !ended) || !drawsScheduleCard(section, event)) && !over(section);
         const draws = (section: InvitationSection) => {
-            if (section.type === 'feedDescription') return Boolean(event.description);
             if (section.type === 'feedRsvp') return true;
             // A module block draws only while the event has the module.
             const key = moduleOfBlock(section);
