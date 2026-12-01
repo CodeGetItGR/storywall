@@ -383,8 +383,13 @@ export const SECTION_DATA_SCHEMAS = {
     // event's live cover and title, details and countdown, and RSVP. Only their
     // style and text styles live in the document. The cover alone holds a Graduation event's
     // graduates, which replace the banner (KAN-306).
+    // textColor: the host's one colour for the block's text (KAN-279); without it the text follows the page.
     feedCover: z
-        .object({ graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional(), framePhoto: coverFramePhotoSchema.optional() })
+        .object({
+            graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional(),
+            framePhoto: coverFramePhotoSchema.optional(),
+            textColor: colorSchema.optional(),
+        })
         .strict(),
     feedDetails: z.object({}).strict(),
     feedRsvp: z.object({}).strict(),
@@ -393,9 +398,9 @@ export const SECTION_DATA_SCHEMAS = {
     feedModule: z.object({ module: z.enum(FEED_MODULE_KEYS) }).strict(),
     // Feed mode's own sections (the Invitation | Feed switch): short, in the app's own look, free on every feed plan.
     // The schedule draws the event's own sessions and Boy or Girl the event's own vote, so they store nothing.
-    feedSchedule: z.object({}).strict(),
-    feedPrompt: z.object({ text: z.string().max(FEED_PROMPT_MAX_LENGTH) }).strict(),
-    feedHeOrShe: z.object({}).strict(),
+    feedSchedule: z.object({ textColor: colorSchema.optional() }).strict(),
+    feedPrompt: z.object({ text: z.string().max(FEED_PROMPT_MAX_LENGTH), textColor: colorSchema.optional() }).strict(),
+    feedHeOrShe: z.object({ textColor: colorSchema.optional() }).strict(),
     // A small row of photos the host uploads just for it (KAN-261).
     feedPinned: z.object({ photos: z.array(pinnedPhotoSchema).max(FEED_PINNED_MAX_PHOTOS) }).strict(),
 } as const;
