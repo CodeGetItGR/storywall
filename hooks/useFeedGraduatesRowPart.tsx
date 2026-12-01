@@ -24,7 +24,7 @@ export function useFeedGraduatesRowPart(event: EventDetailResponseDto, wishlist:
                     graduates={graduates}
                     media={ctx}
                     editing={editing}
-                    className="mt-3 w-full px-4"
+                    className="w-full px-4"
                 />
             );
         },

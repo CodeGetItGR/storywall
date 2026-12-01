@@ -1,6 +1,6 @@
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
 import { ContactHint } from '@/components/saveMyDate/invitation/sections/contact/ContactHint';
-import { ContactIcons } from '@/components/saveMyDate/invitation/sections/contact/ContactIcons';
+import { contactEditLink, ContactIcons } from '@/components/saveMyDate/invitation/sections/contact/ContactIcons';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
 import { contactVars } from '@/lib/invitation/sectionCss';
@@ -20,7 +20,7 @@ export function ContactSection({ section, contrast, ctx }: ContactSectionProps) 
             {/* Contact */}
             <div className="contact-wrap" style={contactVars(data.iconStyle, ctx)}>
                 <SectionText section={section} path="title" value={data.title} tag="h3" className="contact-title" contrast={contrast} ctx={ctx} />
-                <ContactIcons fields={data} labels={ctx.labels} />
+                <ContactIcons fields={data} labels={ctx.labels} editLink={contactEditLink(ctx, section, data)} />
                 {/* The host's hint while no way to reach them is filled in */}
                 <ContactHint section={section} fields={data} ctx={ctx} />
             </div>

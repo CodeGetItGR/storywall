@@ -43,11 +43,14 @@ function Look({ children }: { children: ReactNode }) {
 }
 
 // A Graduation event's top with the date and place row under it (KAN-306).
-function TopWithRow({ graduates }: { graduates: readonly Graduate[] }) {
+// place: a place name other than the event's; nextBlock: a positioned white block right under the row, as the page's next section.
+function TopWithRow({ graduates, place, nextBlock }: { graduates: readonly Graduate[]; place?: string; nextBlock?: boolean }) {
+    const shown = place ? { ...event, location: { ...event.location!, name: place } } : event;
     return (
         <Look>
             <GraduatesTop graduates={graduates} title={event.title} media={ctx} />
-            <GraduatesDateRow event={event} placeHref="/events/evt-story/location/main" wishlist graduates={graduates} media={ctx} editing={false} className="mt-3 w-full px-4" />
+            <GraduatesDateRow event={shown} placeHref="/events/evt-story/location/main" wishlist graduates={graduates} media={ctx} editing={false} className="w-full px-4" />
+            {nextBlock && <section className="relative h-24 bg-white" />}
         </Look>
     );
 }
@@ -91,5 +94,17 @@ export const SheetOpen: Story = {
         await userEvent.click(await within(canvasElement).findByRole('button', { name: /^(Απόφοιτοι|Graduates)$/ }));
         const sheet = await waitForOpen('dialog');
         await expect(within(sheet).getByText('Πτυχίο Πληροφορικής · ΑΠΘ')).toBeInTheDocument();
+    },
+};
+
+// A long place name shortens; the Graduates button keeps its size, centred in the row, its shadow over the next block.
+export const LongPlace: Story = {
+    args: { place: 'Αμφιθέατρο Εθνικού και Καποδιστριακού Πανεπιστημίου Αθηνών', nextBlock: true },
+    play: async ({ canvasElement }) => {
+        const button = await within(canvasElement).findByRole('button', { name: /^(Απόφοιτοι|Graduates)$/ });
+        const row = canvasElement.querySelector<HTMLElement>('[data-row-middle]')!.parentElement!.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        await expect(box.width).toBeGreaterThanOrEqual(44);
+        await expect(Math.abs(box.left + box.width / 2 - (row.left + row.width / 2))).toBeLessThan(2);
     },
 };
