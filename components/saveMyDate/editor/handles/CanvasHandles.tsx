@@ -20,7 +20,7 @@ type CanvasHandlesProps = {
     store: InvitationEditorStore;
     // The theme's frames, for the admin's frame list.
     frames?: readonly FrameChoice[];
-    // A host's event and where its details are set, for the note under a schedule with no session (KAN-326). A theme has none.
+    // The host's event and its pages: for the locks in the link popups, and the note under a schedule with no session (KAN-326). A theme has none.
     event?: InvitationEventData | null;
     fieldLinks?: EventFieldLinks | null;
     // The canvas: its sections, spacers, images and frames get their handles.
@@ -38,8 +38,8 @@ export function CanvasHandles({ store, frames = NO_FRAMES, event = null, fieldLi
     const scheduleNote = useScheduleNote(mode === 'admin' ? null : event, fieldLinks?.schedule);
     const value = useMemo<CanvasHandlesValue>(() => {
         const { edit } = store.getState();
-        return { mode, edit, tools: canvasToolRenderers(mode, edit, { withPhotos, frames, store }), scheduleNote };
-    }, [frames, mode, store, withPhotos, scheduleNote]);
+        return { mode, edit, tools: canvasToolRenderers(mode, edit, { withPhotos, frames, store, event, fieldLinks }), scheduleNote };
+    }, [event, fieldLinks, frames, mode, store, withPhotos, scheduleNote]);
     const text = useContext(TextEditingContext);
 
     return (

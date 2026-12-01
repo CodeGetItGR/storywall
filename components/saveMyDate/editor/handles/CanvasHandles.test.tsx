@@ -5,10 +5,12 @@ import { useStore } from 'zustand';
 
 import { CanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHandles';
 import { useCanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHandlesContext';
+import { canvasToolRenderers } from '@/components/saveMyDate/editor/handles/canvasToolRenderers';
 import { SectionHeightHandle } from '@/components/saveMyDate/editor/handles/SectionHeightHandle';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
 import { readEditableDraft } from '@/lib/invitation/drafts';
 import { createInvitationEditorStore, type InvitationEditorStore } from '@/lib/invitation/editorStore';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import { sampleDraftDto } from '@/lib/invitation/sampleDraft';
 import { previewMedia } from '@/lib/saveMyDatePreview';
@@ -292,6 +294,43 @@ describe('Theme canvas tools', () => {
         fireEvent.keyDown(handle, { key: 'ArrowLeft', shiftKey: true });
         expect(store.getState().theme?.art.main?.scale).toBe(1.2);
         expect(handle).toHaveAttribute('aria-valuetext', '120%');
+    });
+});
+
+describe('Link button tool', () => {
+    const event = {
+        eventType: 'WEDDING',
+        title: 'Event',
+        timezone: 'UTC',
+        startAt: null,
+        rsvp: null,
+        cover: null,
+        location: { name: 'Church', address: null, mapsUrl: 'https://maps.example/x' },
+        sessions: null,
+        joinUrl: null,
+    } as InvitationEventData;
+    const edit = (() => {}) as never;
+
+    function renderLink(field: 'ceremonyMap', withEvent: boolean) {
+        const tools = canvasToolRenderers('host', edit, { event: withEvent ? event : null, fieldLinks: eventFieldLinks('e1') });
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+        render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                {tools.linkButton?.({ kind: 'place', sectionId: 's1', field, value: '', label: 'Map' }, 'btn')}
+            </NextIntlClientProvider>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+    }
+
+    it('shows the event note, and no field, for a place the event fills', () => {
+        renderLink('ceremonyMap', true);
+        expect(screen.getByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeTruthy();
+        expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('shows the field when the event has no place', () => {
+        renderLink('ceremonyMap', false);
+        expect(screen.getByRole('textbox')).toBeTruthy();
     });
 });
 

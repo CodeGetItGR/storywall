@@ -75,3 +75,17 @@ export function withViewParam(pathname: string, search: string, mode: FeedMode):
 export function feedPlaceHref(event: Pick<EventDetailResponseDto, 'id' | 'sessions'>): string | null {
     return (event.sessions ?? []).some((session) => session.isMain) ? routes.events.location(event.id, 'main') : null;
 }
+
+type InvitationBlocks = { middle: readonly { type: string }[]; rsvp: unknown };
+
+// Whether the invitation draws any block. RSVP draws only while its prompt shows (useRsvpPromptVisible).
+export function drawsInvitationBlocks(frame: InvitationBlocks, rsvpShown: boolean): boolean {
+    return frame.middle.some((section) => section.type !== 'feedRsvp' || rsvpShown) || Boolean(frame.rsvp && rsvpShown);
+}
+
+type EmptyInvitationInput = { invitation: boolean; canEdit: boolean; editing: boolean; drawsBlocks: boolean };
+
+// The card that asks a host to press Edit: hosts and co-hosts only, in Invitation mode, out of edit mode, while no block draws.
+export function showsEmptyInvitation({ invitation, canEdit, editing, drawsBlocks }: EmptyInvitationInput): boolean {
+    return invitation && canEdit && !editing && !drawsBlocks;
+}
