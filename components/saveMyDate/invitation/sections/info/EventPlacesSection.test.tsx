@@ -52,6 +52,18 @@ describe('Places on the feed (KAN-293)', () => {
         if (section.type === 'locations' && section.data.ceremony) expect(screen.queryByText(section.data.ceremony)).toBeNull();
     });
 
+    it('hands each map button to the editor tool with the place source', () => {
+        const linkButton: NonNullable<RenderContext['canvasTools']>['linkButton'] = (target, className) => (
+            <button type="button" className={className} data-source={target.kind === 'eventPlace' ? target.source : ''}>
+                {target.label}
+            </button>
+        );
+        const container = draw({ ...base, canvasTools: { linkButton }, eventDetails: { iso: null, places } });
+        const buttons = [...container.querySelectorAll('button[data-source]')];
+        expect(buttons.map((button) => button.getAttribute('data-source'))).toEqual(['schedule', 'schedule']);
+        expect(screen.queryAllByRole('link', { name: labels.map })).toHaveLength(0);
+    });
+
     it('takes the whole width with one place', () => {
         const grid = draw({ ...base, eventDetails: { iso: null, places: places.slice(0, 1) } }).querySelector('.location-grid') as HTMLElement;
         expect(grid.style.gridTemplateColumns).toBe('minmax(0, 1fr)');

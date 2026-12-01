@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
+import { LinkButton } from '@/components/saveMyDate/invitation/sections/info/LinkButton';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import { ThemeArtImage } from '@/components/saveMyDate/invitation/sections/ThemeArtImage';
 import { placeMapUrl } from '@/lib/invitation/mapLinks';
@@ -77,11 +78,14 @@ function LocationCard({ section, place, contrast, ctx }: LocationCardProps) {
             <SectionText section={section} path={place} value={name} tag="h3" contrast={contrast} ctx={ctx} />
             <SectionText section={section} path={`${place}Address`} value={address} tag="p" contrast={contrast} ctx={ctx} />
             {/* Map */}
-            {map && (
+            {(map || ctx.canvasTools?.linkButton) && (
                 <div className="location-map-row">
-                    <a className="theme-btn" href={map} target="_blank" rel="noopener">
-                        {ctx.labels.map}
-                    </a>
+                    <LinkButton
+                        target={{ kind: 'place', sectionId: section.id, field: `${place}Map`, value: data[`${place}Map`], label: ctx.labels.map }}
+                        href={map}
+                        className="theme-btn"
+                        ctx={ctx}
+                    />
                 </div>
             )}
         </div>
