@@ -22,8 +22,8 @@ const section = created.type === 'locations' ? { ...created, data: { ...created.
 const document: InvitationDocument = { ...SAMPLE_DOCUMENT, sections: [section] };
 const labels = INVITATION_LABELS.en;
 const places: EventPlace[] = [
-    { key: 'a', sessions: ['Ceremony'], name: 'St. Nicholas', address: 'Pine 1, Athens', mapUrl: 'https://maps.example/church' },
-    { key: 'b', sessions: ['Reception', 'Party'], name: 'Villa Rosa', address: '', mapUrl: 'https://maps.example/villa' },
+    { key: 'a', sessions: ['Ceremony'], name: 'St. Nicholas', address: 'Pine 1, Athens', mapUrl: 'https://maps.example/church', source: 'schedule' },
+    { key: 'b', sessions: ['Reception', 'Party'], name: 'Villa Rosa', address: '', mapUrl: 'https://maps.example/villa', source: 'schedule' },
 ];
 
 function draw(ctx: RenderContext) {

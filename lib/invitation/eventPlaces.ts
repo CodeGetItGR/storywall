@@ -1,9 +1,17 @@
-import type { InvitationEventData, InvitationEventSession } from '@/lib/invitation/eventLinks';
+import type { EventFieldSource, InvitationEventData, InvitationEventSession } from '@/lib/invitation/eventLinks';
 import { mapsUrl } from '@/lib/invitation/mapLinks';
 
 // One place the feed's Places section lists (KAN-293): the sessions held there, in schedule order, and the place.
 // sessions is empty for the event's own place.
-export type EventPlace = { key: string; sessions: string[]; name: string; address: string; mapUrl: string };
+export type EventPlace = {
+    key: string;
+    sessions: string[];
+    name: string;
+    address: string;
+    mapUrl: string;
+    // Where the host changes it: the schedule for a session's place, the event's settings for its own.
+    source: EventFieldSource;
+};
 
 // Two sessions are at the same place when their name and address read the same, whatever the case or spaces.
 function placeKey(name: string, address: string): string {
@@ -16,7 +24,7 @@ function scheduleOrder(sessions: readonly InvitationEventSession[]): InvitationE
     return [...sessions].sort((a, b) => start(a) - start(b) || a.displayOrder - b.displayOrder);
 }
 
-function place(name: string | null, address: string | null, map: string | null): Omit<EventPlace, 'key' | 'sessions'> | null {
+function place(name: string | null, address: string | null, map: string | null): Omit<EventPlace, 'key' | 'sessions' | 'source'> | null {
     const cleanName = name?.trim() ?? '';
     const cleanAddress = address?.trim() ?? '';
     if (!cleanName && !cleanAddress) return null;
@@ -38,10 +46,10 @@ export function eventPlaces(event: InvitationEventData): EventPlace[] {
         if (known) {
             if (title && !known.sessions.includes(title)) known.sessions.push(title);
         } else {
-            places.set(key, { ...found, key, sessions: title ? [title] : [] });
+            places.set(key, { ...found, key, sessions: title ? [title] : [], source: 'schedule' });
         }
     }
     if (places.size > 0) return [...places.values()];
     const own = place(event.location.name, event.location.address, event.location.mapsUrl);
-    return own ? [{ ...own, key: placeKey(own.name, own.address), sessions: [] }] : [];
+    return own ? [{ ...own, key: placeKey(own.name, own.address), sessions: [], source: 'settings' }] : [];
 }

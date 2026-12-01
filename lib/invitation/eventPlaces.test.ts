@@ -64,7 +64,7 @@ describe('eventPlaces', () => {
 
     it("shows the event's own place without sessions, or without one at a place", () => {
         const location = { name: 'Town hall', address: 'Square 1', mapsUrl: 'https://maps.example/hall' };
-        const own = [{ key: 'town hall|square 1', sessions: [], name: 'Town hall', address: 'Square 1', mapUrl: 'https://maps.example/hall' }];
+        const own = [{ key: 'town hall|square 1', sessions: [], name: 'Town hall', address: 'Square 1', mapUrl: 'https://maps.example/hall', source: 'settings' as const }];
         expect(eventPlaces(event(null, location))).toEqual(own);
         expect(eventPlaces(event([session('Party', '2030-06-20T18:00:00Z')], location))).toEqual(own);
     });
@@ -72,5 +72,12 @@ describe('eventPlaces', () => {
     it('has nothing without any place', () => {
         expect(eventPlaces(event(null))).toEqual([]);
         expect(eventPlaces(event([session('Party', null)]))).toEqual([]);
+    });
+
+    it('says where each place is changed: a session place on the schedule, the event’s own place in its settings', () => {
+        const withSessions = event([session('Ceremony', '2030-06-20T15:00:00Z', church), session('Party', '2030-06-20T18:00:00Z', villa)]);
+        const ownPlaceOnly = event(null, { name: 'Villa Rosa', address: 'Sea road 4', mapsUrl: null });
+        expect(eventPlaces(withSessions).every((place) => place.source === 'schedule')).toBe(true);
+        expect(eventPlaces(ownPlaceOnly)[0].source).toBe('settings');
     });
 });
