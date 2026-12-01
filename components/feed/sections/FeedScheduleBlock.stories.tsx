@@ -109,7 +109,6 @@ function Feed({ event, mode, backdrop }: PageArgs) {
                 mode={mode}
                 cover={<Box label="Cover + title" />}
                 stories={<Box label="Stories" />}
-                description={<Box label="Description" />}
                 rsvp={<Box label="RSVP" />}
                 moduleBlock={moduleBlock}
                 feedSection={feedSection}

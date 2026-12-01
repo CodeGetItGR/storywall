@@ -42,7 +42,7 @@ describe('feed sections', () => {
         const prompt = createFeedModeSection('feedPrompt', () => 'p');
         const layout = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, prompt] };
         const typed = produce(layout, setFeedPromptText('p', 'x'.repeat(90)));
-        expect((typed.sections[4].data as { text: string }).text).toHaveLength(80);
-        expect(produce(layout, setFeedPromptText('feed-feedDescription', 'Hi'))).toBe(layout);
+        expect((typed.sections[3].data as { text: string }).text).toHaveLength(80);
+        expect(produce(layout, setFeedPromptText('feed-feedDetails', 'Hi'))).toBe(layout);
     });
 });

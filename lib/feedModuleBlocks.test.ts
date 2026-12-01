@@ -44,15 +44,15 @@ describe('feedLayoutDrawsModule', () => {
         return { document, revision: 1 } as unknown as FeedLayoutDto;
     };
 
-    it('is true for a shown block on a live Save my date event', () => {
+    it('is true for a shown block on a Save my date event, after the event too (KAN-323)', () => {
         expect(feedLayoutDrawsModule(layout(true), event([smd]), 'gallery')).toBe(true);
+        expect(feedLayoutDrawsModule(layout(true), event([smd], '2000-01-01T00:00:00Z'), 'gallery')).toBe(true);
         expect(feedLayoutDrawsModule(layout(true), event([smd]), 'wishbook')).toBe(false);
     });
 
-    it('is false for a hidden block, without Save my date, after the event or with nothing saved', () => {
+    it('is false for a hidden block, without Save my date or with nothing saved', () => {
         expect(feedLayoutDrawsModule(layout(false), event([smd]), 'gallery')).toBe(false);
         expect(feedLayoutDrawsModule(layout(true), event([]), 'gallery')).toBe(false);
-        expect(feedLayoutDrawsModule(layout(true), event([smd], '2000-01-01T00:00:00Z'), 'gallery')).toBe(false);
         expect(feedLayoutDrawsModule(null, event([smd]), 'gallery')).toBe(false);
     });
 });
