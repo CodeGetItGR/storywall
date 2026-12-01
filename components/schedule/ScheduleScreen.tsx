@@ -47,7 +47,8 @@ export function ScheduleScreen() {
 
     const { data: loadedSessions = [], isLoading: isLoadingSessions } = useEventSessions(eventId);
     // A guest without the Schedule module sees the page as before: no sessions.
-    const sessions = canEdit || scheduleEnabled ? loadedSessions : [];
+    const showsSessions = canEdit || scheduleEnabled;
+    const sessions = useMemo(() => (showsSessions ? loadedSessions : []), [loadedSessions, showsSessions]);
     // The limit reads the host-only usage endpoint; for a planner the server's own 409 still applies.
     const { atSessionLimit, sessionLimitMessage } = useScheduleSessionLimit(eventId, canManageSchedule && isHost, sessions.length);
     const canAddSession = canManageSchedule && !atSessionLimit;
