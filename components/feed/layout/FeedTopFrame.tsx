@@ -47,6 +47,10 @@ export type FeedTopProps = {
     feedSection?: (section: InvitationSection) => ReactNode;
     // Edit mode's Add section row after the feed sections.
     afterFeed?: ReactNode;
+    // The signed-out page (KAN-246): the date row under the cover in every mode, and the locks of members-only
+    // sections, drawn after the block they followed (null: before the first one).
+    signedOut?: boolean;
+    locked?: (after: string | null) => ReactNode;
 };
 
 // How the frame draws its pieces: plainly, or in the invitation look (FeedLookTop).
@@ -87,6 +91,8 @@ export function FeedTopFrame({
     between,
     feedSection,
     afterFeed,
+    signedOut = false,
+    locked,
     parts,
 }: FeedTopProps & { parts: FeedTopParts }) {
     const { frame } = view;
@@ -101,10 +107,16 @@ export function FeedTopFrame({
         return parts.invitation(section);
     };
     const options = { rsvpMoves: view.rsvpMoves };
+    // A lock is the app's own markup, drawn on the page like the switch.
+    const lockAt = (after: string | null) => {
+        const content = locked?.(after);
+        return content ? parts.native(content) : null;
+    };
     const hasHostBlocks = frame.middle.some((section) => isHostBlock(section, options));
     const middle = frame.middle.map((section) => (
         <Fragment key={section.id}>
             {drawMiddle(section)}
+            {lockAt(section.id)}
             {between && isHostBlock(section, options) && between({ after: section.id })}
         </Fragment>
     ));
@@ -128,7 +140,7 @@ export function FeedTopFrame({
             {editRow && parts.native(editRow)}
 
             {/* Date and place */}
-            {graduatesDateRow ? parts.native(graduatesDateRow) : mode === 'feed' && dateRow && parts.native(dateRow)}
+            {graduatesDateRow ? parts.native(graduatesDateRow) : (mode === 'feed' || signedOut) && dateRow && parts.native(dateRow)}
 
             {/* Stories */}
             {mode !== 'invitation' && stories && parts.native(stories)}
@@ -136,7 +148,8 @@ export function FeedTopFrame({
             {/* Feed sections: under the stories in Feed mode */}
             {mode === 'feed' && feed}
 
-            {/* Invitation sections */}
+            {/* Invitation sections, and the locks of members-only ones */}
+            {invitation && lockAt(null)}
             {invitation && middle}
             {invitation && between && !hasHostBlocks && between(null)}
 

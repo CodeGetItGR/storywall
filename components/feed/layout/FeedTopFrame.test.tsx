@@ -233,3 +233,47 @@ describe('the cover block', () => {
         expect(cover).toHaveBeenCalledWith(null, view.frame.cover, { ctx });
     });
 });
+
+// KAN-246: the join link's page for a guest with no account.
+const signedOutBase = defaultFeedLayout();
+const signedOutLayout = {
+    ...signedOutBase,
+    sections: [
+        signedOutBase.sections[0],
+        { ...SAMPLE_SECTIONS.countdown, id: 'countdown' },
+        { ...SAMPLE_SECTIONS.faq, id: 'faq' },
+        ...signedOutBase.sections.slice(1),
+    ] as InvitationSection[],
+};
+const locked = (after: string | null) => (after === null ? <span>lock top</span> : after === 'countdown' ? <span>lock after countdown</span> : null);
+const drawMiddleId = (section: InvitationSection) => <span>{section.id}</span>;
+const signedOutParts = { ...PLAIN_PARTS, invitation: drawMiddleId };
+
+describe('the signed-out page', () => {
+    const view = { frame: feedFrame(signedOutLayout, { ended: false }), sections: signedOutLayout.sections } as unknown as FeedTopView;
+
+    function draw(mode: FeedPageMode) {
+        render(
+            <FeedTopFrame
+                view={view}
+                mode={mode}
+                signedOut
+                parts={signedOutParts}
+                cover={<span>cover</span>}
+                stories={null}
+                rsvp={null}
+                dateRow={<span>date</span>}
+                locked={locked}
+            />,
+        );
+        return Array.from(document.body.querySelectorAll('span'), (node) => node.textContent);
+    }
+
+    it('draws the date row under the cover, and each lock after the block before it', () => {
+        expect(draw('invitation')).toEqual(['cover', 'date', 'lock top', 'countdown', 'lock after countdown', 'faq']);
+    });
+
+    it('draws the date row and the locks on one page too', () => {
+        expect(draw('single')).toEqual(['cover', 'date', 'lock top', 'countdown', 'lock after countdown', 'faq']);
+    });
+});
