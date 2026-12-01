@@ -85,13 +85,13 @@ type Make<T extends NewSectionType> = (newId: () => string, kind: EventKind, tex
 const DEFAULTS: { [T in NewSectionType]: Make<T> } = {
     top: () => ({ name: 'TOP Section', data: {} }),
     baby: () => ({ name: 'Μωρό', data: { babyName: '', babyMessage: '' } }),
-    parentsPhoto: (_newId, _kind, text) => ({
+    // A wedding's parents are the bride's and the groom's (KAN-326); a baptism's are the baby's.
+    parentsPhoto: (_newId, kind, text) => ({
         name: 'Γονείς',
-        data: {
-            parentsTitle: text('myParents'),
-            parentA: { label: text('dad'), name: '' },
-            parentB: { label: text('mom'), name: '' },
-        },
+        data:
+            kind === 'wedding'
+                ? { parentsTitle: text('parents'), parentA: { label: text('bride'), name: '' }, parentB: { label: text('groom'), name: '' } }
+                : { parentsTitle: text('myParents'), parentA: { label: text('dad'), name: '' }, parentB: { label: text('mom'), name: '' } },
     }),
     godparents: (newId, _kind, text) => ({
         name: 'Νονοί',

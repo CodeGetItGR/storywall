@@ -104,16 +104,9 @@ const pinnedStory = (count: number, options: PinnedOptions = {}): Story => ({
 });
 const onPhone: Story = { args: { isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
 
-// A Save my date section: a photo in it, its text's colour, and its own background. Also shows FeedSectionPhotoField,
+// A Save my date section: a photo in it, its text's colour, and its own background colour. Also shows FeedSectionPhotoField,
 // FeedSectionTextColorField and FeedSectionBackgroundFields.
-const noBackground: FeedSectionBackground = {
-    color: undefined,
-    hasPhoto: false,
-    problem: null,
-    onColor: fn(),
-    onPickPhoto: fn(),
-    onRemovePhoto: fn(),
-};
+const noBackground: FeedSectionBackground = { color: undefined, onColor: fn() };
 const contentWith = (background: Partial<FeedSectionBackground> = {}, problem: PhotoProblem | null = null): FeedSectionContent => ({
     textColor: '#4A3B32',
     themeColors: ['#7A3B2E', '#F5E6D3'],
@@ -182,11 +175,10 @@ export const PhotoPromptMobile: Story = onPhone;
 
 export const InvitationSection: Story = sectionWith();
 export const InvitationSectionMobile: Story = { ...sectionWith(), ...onPhone };
-export const InvitationSectionBackgroundPhoto: Story = sectionWith({ hasPhoto: true });
-// The first background photo didn't upload.
-export const InvitationSectionBackgroundFailed: Story = sectionWith({ problem: 'failed' });
-// The background photo picked was a GIF.
-export const InvitationSectionBackgroundWrongType: Story = sectionWith({ problem: 'type' });
+// The photo picked for the section didn't upload.
+export const InvitationSectionPhotoFailed: Story = sectionWith({}, 'failed');
+// The photo picked for the section was a GIF.
+export const InvitationSectionPhotoWrongType: Story = sectionWith({}, 'type');
 // The photo picked for the section was over 10 MB.
 export const InvitationSectionPhotoTooBig: Story = sectionWith({}, 'size');
 export const InvitationSectionPhotoTooBigMobile: Story = { ...sectionWith({}, 'size'), ...onPhone };

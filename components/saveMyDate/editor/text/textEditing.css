@@ -47,3 +47,15 @@
     pointer-events: none;
     white-space: pre-wrap;
 }
+
+/* An unseen copy of the hint gives the empty box its size: a text box fits its content, and the
+   empty one would shrink to the caret and stack the hint one letter per line (KAN-325). It sits
+   over the caret's line, so the box is as tall as the hint, not a line more. */
+.smd-text-editing .smd-invitation .smd-text-active.smd-text-hinted::after {
+    content: var(--smd-hint);
+    display: block;
+    margin-top: -1lh;
+    visibility: hidden;
+    pointer-events: none;
+    white-space: pre-wrap;
+}

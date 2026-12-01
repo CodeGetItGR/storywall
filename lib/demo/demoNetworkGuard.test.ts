@@ -302,6 +302,21 @@ describe('demo network guard', () => {
         expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/maps/resolve?url=https%3A%2F%2Fshare.google%2Fabc' }]);
     });
 
+    it("lets INVIART's cards through to this app's own route", async () => {
+        await send('GET', '/api/inviart/WEDDING', undefined, 'http://localhost');
+        expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/inviart/WEDDING' }]);
+    });
+
+    it('answers the calls a fresh event makes, without contacting the backend', async () => {
+        const json = async (path: string) => (await send('GET', path)).json();
+        expect(await json('/api/events/evt-demo/vendors')).toEqual([]);
+        expect(await json('/api/events/evt-demo/print-picks')).toEqual({ guestScope: 'OFF', photographers: [] });
+        expect(await json('/api/events/evt-demo/withdrawals')).toEqual([]);
+        expect(await json('/api/invitation-drafts')).toEqual([]);
+        expect((await send('GET', '/api/me/business-profile')).status).toBe(404);
+        expect(left).toEqual([]);
+    });
+
     it("lets the QR promo's live discount through to this app", async () => {
         await send('GET', '/api/discount-campaign', undefined, 'http://localhost');
         expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/discount-campaign' }]);

@@ -56,7 +56,7 @@ function renderSheet(membersOnly: boolean | null, onMembersOnly = vi.fn(), props
 }
 
 describe('FeedBlockSheet of a Save my date section', () => {
-    const background = { color: undefined, hasPhoto: false, problem: null, onColor: vi.fn(), onPickPhoto: vi.fn(), onRemovePhoto: vi.fn() };
+    const background = { color: undefined, onColor: vi.fn() };
     const content = {
         textColor: '#4A3B32',
         themeColors: ['#7A3B2E'],
@@ -67,7 +67,7 @@ describe('FeedBlockSheet of a Save my date section', () => {
         background,
     };
     const group = (name: string) => within(screen.getByRole('group', { name }));
-    const { image, color } = en.FeedEditor.background;
+    const { color } = en.FeedEditor.background;
     const errors = en.InvitationEditor.photos.errors;
     const failed = errors.failed;
 
@@ -83,36 +83,25 @@ describe('FeedBlockSheet of a Save my date section', () => {
     it("says when the photo didn't upload, and has none of it on other blocks", () => {
         renderSheet(null, vi.fn(), { content: { ...content, problem: 'failed' } });
         expect(screen.getByText(failed)).toBeTruthy();
-        expect(group(image).queryByText(failed)).toBeNull();
         cleanup();
         renderSheet(null, vi.fn(), { content: null });
         expect(screen.queryByLabelText(en.FeedEditor.addPhoto)).toBeNull();
-        expect(screen.queryByRole('group', { name: image })).toBeNull();
+        expect(screen.queryByText(color)).toBeNull();
     });
 
-    it('sets a background photo, then changes and removes it', async () => {
+    it('offers a background colour and no background photo (KAN-327)', () => {
         renderSheet(null, vi.fn(), { content });
-        const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
-        await userEvent.upload(group(image).getByLabelText(en.FeedEditor.addPhoto), file);
-        expect(background.onPickPhoto).toHaveBeenCalledExactlyOnceWith(file);
-        expect(group(image).queryByRole('button')).toBeNull();
-        cleanup();
-        renderSheet(null, vi.fn(), { content: { ...content, background: { ...background, hasPhoto: true } } });
-        expect(group(image).getByLabelText(en.InvitationEditor.photos.change)).toBeTruthy();
-        await userEvent.click(group(image).getByRole('button', { name: en.ImageDropInput.remove }));
-        expect(background.onRemovePhoto).toHaveBeenCalledOnce();
-    });
-
-    it("takes another background photo after one that didn't upload", () => {
-        renderSheet(null, vi.fn(), { content: { ...content, background: { ...background, problem: 'failed' } } });
-        expect(group(image).getByText(failed)).toBeTruthy();
-        expect(group(image).getByLabelText(en.FeedEditor.addPhoto)).toBeTruthy();
+        expect(screen.getByText(color)).toBeTruthy();
+        expect(screen.getAllByLabelText(en.FeedEditor.addPhoto)).toHaveLength(1);
+        expect(screen.queryByText('Background image')).toBeNull();
     });
 
     it('says why a picked photo was refused: its type, its size, or a feed with no room', () => {
-        renderSheet(null, vi.fn(), { content: { ...content, problem: 'size', background: { ...background, problem: 'type' } } });
-        expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([errors.size, errors.type]);
-        expect(group(image).getByRole('alert')).toHaveTextContent(errors.type);
+        renderSheet(null, vi.fn(), { content: { ...content, problem: 'size' } });
+        expect(screen.getByRole('alert')).toHaveTextContent(errors.size);
+        cleanup();
+        renderSheet(null, vi.fn(), { content: { ...content, problem: 'type' } });
+        expect(screen.getByRole('alert')).toHaveTextContent(errors.type);
         cleanup();
         renderSheet(null, vi.fn(), { content: { ...content, problem: 'full' } });
         expect(screen.getByRole('alert')).toHaveTextContent(errors.full);
@@ -139,7 +128,7 @@ describe('FeedBlockSheet order', () => {
         problem: null,
         onPhoto: vi.fn(),
         onTextColor: vi.fn(),
-        background: { color: undefined, hasPhoto: false, problem: null, onColor: vi.fn(), onPickPhoto: vi.fn(), onRemovePhoto: vi.fn() },
+        background: { color: undefined, onColor: vi.fn() },
     };
     const settings = en.InvitationEditor.sectionSettings;
     const [addPhoto, membersOnly] = [en.FeedEditor.addPhoto, en.FeedLayout.membersOnly];
@@ -179,31 +168,30 @@ describe('FeedBlockSheet order', () => {
         }
     }
 
+    // The links are filled in from the icons on the page, so the sheet starts with Add photo.
+    it.each<[string, InvitationSection]>([
+        ['contact', SAMPLE_SECTIONS.contact],
+        ['couple contact', SAMPLE_SECTIONS.coupleContact],
+    ])("shows a %s section's Add photo, Members only, then its styling", (_, section) => {
+        renderSection(section);
+        expectInOrder([addPhoto, membersOnly, textColor, settings.iconTitleColor, background.color]);
+    });
+
     it.each<[string, InvitationSection, string, string]>([
-        ['contact', SAMPLE_SECTIONS.contact, settings.contactLinks.tiktok, settings.iconTitleColor],
-        ['couple contact', SAMPLE_SECTIONS.coupleContact, settings.contactLinks.tiktok, settings.iconTitleColor],
         ['FAQ', SAMPLE_SECTIONS.faq, settings.addQuestion, settings.fill],
         ['date', SAMPLE_SECTIONS.date, settings.language, settings.dateLayout],
     ])("shows a %s section's inputs, Add photo, Members only, then its styling", (_, section, input, style) => {
         renderSection(section);
-        expectInOrder([input, addPhoto, membersOnly, textColor, style, background.image, background.color]);
+        expectInOrder([input, addPhoto, membersOnly, textColor, style, background.color]);
     });
 
     it("shows the gallery's photos first, and its layout with the styling", () => {
         renderSection(SAMPLE_SECTIONS.gallery);
         const { gallery } = en.InvitationEditor.photos;
-        expectInOrder([gallery.add, membersOnly, textColor, gallery.layout, background.image]);
+        expectInOrder([gallery.add, membersOnly, textColor, gallery.layout, background.color]);
         // One heading, and its photos go in the gallery, not loose in the section.
         expect(screen.getAllByRole('heading', { name: gallery.title })).toHaveLength(1);
-        const loose = screen.getAllByLabelText(addPhoto);
-        expect(loose).toHaveLength(1);
-        expect(within(screen.getByRole('group', { name: background.image })).getByLabelText(addPhoto)).toBe(loose[0]);
-    });
-
-    it('names the contact links by their label alone', () => {
-        renderSection(SAMPLE_SECTIONS.contact);
-        const field = screen.getByRole('textbox', { name: settings.contactLinks.facebook });
-        expect(field.previousElementSibling?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+        expect(screen.queryAllByLabelText(addPhoto)).toHaveLength(0);
     });
 
     it("shows a Graduation event's graduates above the cover's photo and title, and a Wedding's cover without them", () => {

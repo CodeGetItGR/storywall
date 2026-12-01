@@ -93,7 +93,6 @@ export function FeedEditTop({
     graduatesRow,
     cover,
     stories,
-    description,
     rsvp,
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
@@ -110,7 +109,6 @@ export function FeedEditTop({
         document: session.document,
         theme: session.theme,
         media: uploads.media,
-        pageTone: session.pageTone,
         asGuest: previewing,
     });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);
@@ -253,18 +251,15 @@ export function FeedEditTop({
     };
 
     const guestFeedSection = useFeedSectionPart(event, uploads.media, true);
-    // The description starts 24 px down on the feed and a placeholder 12: the rest is room for their tools (FEED_TOOLS_ROOM).
+    // A placeholder starts 12 px down: the rest is room for its tools (FEED_TOOLS_ROOM).
     const placeholder = (name: string) => (
         <div className="pt-15">
             <FeedBlockPlaceholder name={name} />
         </div>
     );
-    const editedDescription = description ? <div className="pt-12">{description}</div> : placeholder(t('sectionNames.feedDescription'));
-    const shownDescription = feedOnly ? description : editedDescription;
 
     const guestPieces: Partial<FeedTopProps> = {
         ...guest,
-        description,
         feedSection: guestFeedSection,
         between: undefined,
         afterFeed: undefined,
@@ -284,7 +279,6 @@ export function FeedEditTop({
             // Without Save my date the cover has no settings to add graduates in.
             coverTools={feedOnly ? undefined : graduatesTop}
             stories={stories}
-            description={shownDescription}
             rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
             moduleBlock={moduleBlock}
             between={actions.showAdd && !feedOnly ? addRow : undefined}

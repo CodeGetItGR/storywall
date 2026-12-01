@@ -127,7 +127,7 @@ export function FeedBlockSheet({
             {scope && style.length > 0 && <SectionSettingsPanel scope={scope} groups={style} />}
 
             {/* Background */}
-            {content && <FeedSectionBackgroundFields {...content.background} themeColors={content.themeColors} uploading={content.uploading} />}
+            {content && <FeedSectionBackgroundFields {...content.background} themeColors={content.themeColors} />}
         </div>
     );
 

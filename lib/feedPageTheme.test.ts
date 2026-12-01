@@ -69,29 +69,16 @@ describe('the published override', () => {
 });
 
 describe('feedPageTheme with a backdrop', () => {
-    const backdrop: FeedPageBackdrop = {
-        color: '#EFE7EC',
-        image: null,
-        size: '100% auto',
-        repeat: 'repeat-y',
-        position: 'center top',
-        tiled: false,
-        fixed: false,
-        cardColor: '#F9F5F7',
-    };
+    const backdrop: FeedPageBackdrop = { color: '#EFE7EC', cardColor: '#F9F5F7' };
     const wall = { presetKey: 'dino', backgroundColor: '#BFE6E2', illustrationUrl: 'https://media.example/dino.webp', titleColor: null, headingFont: null };
 
     it('puts the page colour under the wall theme and carries the backdrop', () => {
         expect(feedPageTheme(wall, null, backdrop)).toEqual({ theme: { ...wall, backgroundColor: '#EFE7EC' }, backdrop, cardColor: '#F9F5F7' });
     });
 
-    it('follows how dark the picture is once that is known', () => {
-        const image = { desktop: 'd.jpg', mobile: 'm.jpg' };
-        expect(feedPageTheme(wall, null, { ...backdrop, image })).not.toHaveProperty('tone');
-        const dark = { ...backdrop, image, pictureTone: { mean: 0.03, dark: 0.01, light: 0.08 } };
-        expect(feedPageTheme(wall, null, dark).tone?.text).toBe('light');
-        const light = { ...backdrop, image, pictureTone: { mean: 0.8, dark: 0.7, light: 0.9 } };
-        expect(feedPageTheme(wall, null, light)).not.toHaveProperty('tone');
+    it("follows how dark the theme's colour is", () => {
+        expect(feedPageTheme(wall, null, backdrop)).not.toHaveProperty('tone');
+        expect(feedPageTheme(wall, null, { ...backdrop, color: '#2F2B2D' }).tone?.text).toBe('light');
     });
 
     it("gives the host's background colour the page instead", () => {

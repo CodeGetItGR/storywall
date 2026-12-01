@@ -8,7 +8,7 @@ vi.mock('browser-image-compression', () => ({ default: async (file: File) => fil
 
 import { useFeedSectionEdits } from '@/hooks/useFeedSectionEdits';
 import { defaultFeedLayout } from '@/lib/feedLayout';
-import { sectionColor, sectionPhoto } from '@/lib/feedSectionBackground';
+import { sectionColor } from '@/lib/feedSectionBackground';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader } from '@/lib/invitation/editorUploads';
 import { PHOTO_MAX_BYTES } from '@/lib/invitation/photoUpload';
@@ -29,30 +29,26 @@ function setup(upload: ImageUploader = vi.fn(async () => ({ mediaId: 'm-1', url:
 }
 
 describe('useFeedSectionEdits', () => {
-    it('puts an uploaded photo behind the section, and takes it away', async () => {
+    it('puts an uploaded photo in the section', async () => {
         const { result, remember, section } = setup();
+        const before = section().elements.length;
         await act(async () => {
-            expect(await result.current.setBackgroundPhoto('dress', file)).toBe(true);
+            expect(await result.current.addPhoto('dress', file)).toBe(true);
         });
         expect(remember).toHaveBeenCalledWith({ mediaId: 'm-1', url: 'https://media/m-1' });
-        expect(sectionPhoto(section())).toBe('m-1');
+        expect(section().elements).toHaveLength(before + 1);
         expect(result.current.uploadingId).toBeNull();
-        act(() => result.current.removeBackgroundPhoto('dress'));
-        expect(sectionPhoto(section())).toBeUndefined();
+        expect(result.current.failed).toBeNull();
     });
 
-    it('leaves the section as it was when the upload fails, and says which photo failed', async () => {
+    it('leaves the section as it was when the upload fails, and says which section it was', async () => {
         const { result, section } = setup(vi.fn(async () => Promise.reject(new Error('offline'))));
         const before = section();
         await act(async () => {
-            expect(await result.current.setBackgroundPhoto('dress', file)).toBe(false);
+            expect(await result.current.addPhoto('dress', file)).toBe(false);
         });
         expect(section()).toEqual(before);
-        expect(result.current.failed).toEqual({ id: 'dress', place: 'background', problem: 'failed' });
-        await act(async () => {
-            await result.current.addPhoto('dress', file);
-        });
-        expect(result.current.failed).toEqual({ id: 'dress', place: 'content', problem: 'failed' });
+        expect(result.current.failed).toEqual({ id: 'dress', problem: 'failed' });
     });
 
     it('sends no photo of the wrong type or over 10 MB, and says which', async () => {
@@ -62,13 +58,13 @@ describe('useFeedSectionEdits', () => {
         const big = new File(['x'], 'big.jpg', { type: 'image/jpeg' });
         Object.defineProperty(big, 'size', { value: PHOTO_MAX_BYTES + 1 });
         await act(async () => {
-            expect(await result.current.setBackgroundPhoto('dress', gif)).toBe(false);
+            expect(await result.current.addPhoto('dress', gif)).toBe(false);
         });
-        expect(result.current.failed).toEqual({ id: 'dress', place: 'background', problem: 'type' });
+        expect(result.current.failed).toEqual({ id: 'dress', problem: 'type' });
         await act(async () => {
             await result.current.addPhoto('dress', big);
         });
-        expect(result.current.failed).toEqual({ id: 'dress', place: 'content', problem: 'size' });
+        expect(result.current.failed).toEqual({ id: 'dress', problem: 'size' });
         expect(upload).not.toHaveBeenCalled();
     });
 
@@ -87,15 +83,16 @@ describe('useFeedSectionEdits', () => {
             .mockRejectedValueOnce(new Error('offline'))
             .mockResolvedValue({ mediaId: 'm-2', url: 'https://media/m-2' });
         const { result, section } = setup(upload);
+        const before = section().elements.length;
         await act(async () => {
-            await result.current.setBackgroundPhoto('dress', file);
+            await result.current.addPhoto('dress', file);
         });
         expect(result.current.failed).not.toBeNull();
         await act(async () => {
-            expect(await result.current.setBackgroundPhoto('dress', file)).toBe(true);
+            expect(await result.current.addPhoto('dress', file)).toBe(true);
         });
         expect(result.current.failed).toBeNull();
-        expect(sectionPhoto(section())).toBe('m-2');
+        expect(section().elements).toHaveLength(before + 1);
     });
 
     it('makes one undo step of a colour being mixed, and one of going back to the default', () => {
