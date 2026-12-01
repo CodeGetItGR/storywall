@@ -68,16 +68,7 @@ export const OnThemedPage: Story = {
         (Story) => (
             <div
                 className="feed-backdrop bg-event p-4"
-                style={
-                    {
-                        ...eventThemeStyle('#EFE7EC'),
-                        '--feed-backdrop-mobile': 'url("/storybook-assets/light-photo.jpg")',
-                        '--feed-backdrop-desktop': 'url("/storybook-assets/light-photo.jpg")',
-                        '--feed-backdrop-size': '100% auto',
-                        '--feed-backdrop-repeat': 'repeat-y',
-                        '--feed-backdrop-position': 'center top',
-                    } as CSSProperties
-                }
+                style={eventThemeStyle('#EFE7EC') as CSSProperties}
             >
                 <Story />
             </div>

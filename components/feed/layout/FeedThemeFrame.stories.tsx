@@ -73,7 +73,6 @@ function Page({ event, photo, mode }: PageProps) {
                 mode={mode}
                 cover={coverOf(event)}
                 stories={null}
-                description={<p className="px-4 py-3 text-center text-sm">{event.description}</p>}
                 rsvp={null}
             />
         </div>
