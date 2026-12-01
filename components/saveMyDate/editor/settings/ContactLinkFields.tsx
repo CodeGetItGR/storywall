@@ -6,7 +6,7 @@ import type { IconType } from 'react-icons';
 import { FaCommentSms, FaEnvelope, FaFacebook, FaInstagram, FaPhone, FaTiktok } from 'react-icons/fa6';
 
 import { SettingsTextField } from '@/components/saveMyDate/editor/settings/SettingsTextField';
-import { CONTACT_LINK_KEYS, type ContactFields, type ContactLinkKey } from '@/lib/invitation/contactLinks';
+import type { ContactLinkKey } from '@/lib/invitation/contactLinks';
 import { cn } from '@/lib/utils';
 
 // Phone, text message and email are typed as they are; the social ones are links.
@@ -28,20 +28,6 @@ const FIELD_ICONS: Record<ContactLinkKey, { Icon: IconType; color: string }> = {
     instagram: { Icon: FaInstagram, color: 'text-[#E4405F]' },
     tiktok: { Icon: FaTiktok, color: 'text-(--smd-editor-strong)' },
 };
-
-type ContactLinkFieldsProps = {
-    fields: ContactFields;
-    onSave: (key: ContactLinkKey, value: string) => void;
-    // Each field's grey hint (KAN-294).
-    placeholder?: (key: ContactLinkKey) => string | undefined;
-};
-
-// One contact person's six ways to be reached.
-export function ContactLinkFields({ fields, onSave, placeholder }: ContactLinkFieldsProps) {
-    return CONTACT_LINK_KEYS.map((key) => (
-        <ContactLinkField key={key} linkKey={key} value={fields[key]} onSave={onSave} placeholder={placeholder?.(key)} />
-    ));
-}
 
 export type ContactLinkFieldProps = {
     linkKey: ContactLinkKey;

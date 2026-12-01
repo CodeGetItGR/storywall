@@ -169,9 +169,16 @@ describe('FeedBlockSheet order', () => {
         }
     }
 
+    // The links are filled in from the icons on the page, so the sheet starts with Add photo.
+    it.each<[string, InvitationSection]>([
+        ['contact', SAMPLE_SECTIONS.contact],
+        ['couple contact', SAMPLE_SECTIONS.coupleContact],
+    ])("shows a %s section's Add photo, Members only, then its styling", (_, section) => {
+        renderSection(section);
+        expectInOrder([addPhoto, membersOnly, textColor, settings.iconTitleColor, background.image, background.color]);
+    });
+
     it.each<[string, InvitationSection, string, string]>([
-        ['contact', SAMPLE_SECTIONS.contact, settings.contactLinks.tiktok, settings.iconTitleColor],
-        ['couple contact', SAMPLE_SECTIONS.coupleContact, settings.contactLinks.tiktok, settings.iconTitleColor],
         ['FAQ', SAMPLE_SECTIONS.faq, settings.addQuestion, settings.fill],
         ['date', SAMPLE_SECTIONS.date, settings.language, settings.dateLayout],
     ])("shows a %s section's inputs, Add photo, Members only, then its styling", (_, section, input, style) => {
@@ -188,12 +195,6 @@ describe('FeedBlockSheet order', () => {
         const loose = screen.getAllByLabelText(addPhoto);
         expect(loose).toHaveLength(1);
         expect(within(screen.getByRole('group', { name: background.image })).getByLabelText(addPhoto)).toBe(loose[0]);
-    });
-
-    it('names the contact links by their label alone', () => {
-        renderSection(SAMPLE_SECTIONS.contact);
-        const field = screen.getByRole('textbox', { name: settings.contactLinks.facebook });
-        expect(field.previousElementSibling?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     });
 
     it("shows a Graduation event's graduates above the cover's photo and title, and a Wedding's cover without them", () => {
