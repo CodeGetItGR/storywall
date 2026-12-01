@@ -18,7 +18,9 @@ export const eventSessionKeys = {
 export function useEventSessions(eventId: string | null) {
     const queryClient = useQueryClient();
     const { isAuthenticated } = useAuth();
+    // Save my date opens the sessions to its host too (KAN-328).
     const scheduleReadable = useModuleReadable(eventId, 'schedule');
+    const saveMyDateReadable = useModuleReadable(eventId, 'save_my_date');
 
     return useQuery({
         queryKey: eventSessionKeys.list(eventId ?? ''),
@@ -31,7 +33,7 @@ export function useEventSessions(eventId: string | null) {
         initialData: () =>
             eventId ? (queryClient.getQueryData<EventDetailResponseDto>(eventKeys.detail(eventId))?.sessions ?? undefined) : undefined,
         initialDataUpdatedAt: () => (eventId ? queryClient.getQueryState(eventKeys.detail(eventId))?.dataUpdatedAt : undefined),
-        enabled: Boolean(eventId) && isAuthenticated && scheduleReadable,
+        enabled: Boolean(eventId) && isAuthenticated && (scheduleReadable || saveMyDateReadable),
     });
 }
 

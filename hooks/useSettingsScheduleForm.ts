@@ -65,6 +65,8 @@ export function useSettingsScheduleForm({ event, onSaved }: { event: EventDetail
 
     const patch: EventPatchDto = {};
     if (!eventHasStarted && startAt && startAt !== initialStartAt) patch.startAt = new Date(startAt).toISOString();
+    // An event created without a date (Save my date on its own) has no time zone yet: the host's own goes with the first one.
+    if (patch.startAt && !event.schedule.timezone) patch.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (endAt && endAt !== initialEndAt) patch.endAt = new Date(endAt).toISOString();
 
     function handleStartAtChange(value: string) {
