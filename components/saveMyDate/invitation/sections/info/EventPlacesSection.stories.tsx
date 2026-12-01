@@ -3,17 +3,18 @@ import '@/components/saveMyDate/invitation/invitation.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
-import { STORY_THEME, storyInvitationMedia, storySection } from '@/.storybook/invitation';
+import { LINK_EDIT_TOOLS, STORY_THEME, storyInvitationMedia, storySection } from '@/.storybook/invitation';
 import { INVITATION_FONT_CLASSES } from '@/components/saveMyDate/invitation/invitationFonts';
 import { InvitationSection } from '@/components/saveMyDate/invitation/InvitationSection';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedEventData, feedEventDetails, withEventDates, withEventDetails } from '@/lib/feedEventDetails';
+import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { buildRenderContext, themeCssVars } from '@/lib/invitation/render';
 import { SAMPLE_DOCUMENT } from '@/lib/invitation/samples';
 
 // The feed's Date, Countdown and Places, drawn from the event as useFeedTop draws them (KAN-293).
-type Args = { event: EventDetailResponseDto };
+type Args = { event: EventDetailResponseDto; canvasTools?: CanvasTools };
 
 const withSchedule = (sessions: EventDetailResponseDto['sessions']) =>
     storyEvent({ sessions, modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp', 'schedule']) });
@@ -28,13 +29,13 @@ const onePlace = withSchedule([storySession({ locationAddress: 'Oia, Santorini' 
 // Without the Schedule module the backend sends no sessions: the event's own place shows.
 const noSessions = storyEvent({ location: { name: 'Santorini town hall', address: 'Fira, Santorini', mapsUrl: null } });
 
-function Page({ event }: Args) {
+function Page({ event, canvasTools }: Args) {
     const data = feedEventData(event);
     const document: InvitationDocument = withEventDates(
         { ...SAMPLE_DOCUMENT, sections: [storySection('date'), storySection('countdown'), storySection('locations')] },
         data,
     );
-    const ctx = withEventDetails(buildRenderContext(document, STORY_THEME, storyInvitationMedia), feedEventDetails(data));
+    const ctx = withEventDetails({ ...buildRenderContext(document, STORY_THEME, storyInvitationMedia), canvasTools }, feedEventDetails(data));
     return (
         <div className={`smd-invitation ${INVITATION_FONT_CLASSES}`} style={themeCssVars(ctx)}>
             {/* Sections */}
@@ -64,3 +65,6 @@ export const OnePlace: Story = { tags: ['visual-desktop-only'], args: { event: o
 export const OnePlaceMobile: Story = { tags: ['visual-mobile-only'], args: { event: onePlace } };
 
 export const EventPlaceOnly: Story = { tags: ['visual-desktop-only'], args: { event: noSessions } };
+
+// What the host sees in the editor: each place's map button, opening a note that the event owns it.
+export const HostEditing: Story = { args: { event: onePlace, canvasTools: LINK_EDIT_TOOLS } };

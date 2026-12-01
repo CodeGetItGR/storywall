@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { LONG_TEXT, LONG_TITLE, onDark, SectionStory, STORY_THEME, storySection } from '@/.storybook/invitation';
+import { LINK_EDIT_TOOLS, LONG_TEXT, LONG_TITLE, onDark, SectionStory, STORY_THEME, storySection } from '@/.storybook/invitation';
 
 const section = storySection('locations');
 const welcome = { welcomeEnabled: true, welcome: 'Καλωσόρισμα', welcomeAddress: 'Λιμάνι Ρόδου', welcomeMap: '' };
@@ -66,4 +66,12 @@ export const Empty: Story = {
 
 export const OnDarkBackground: Story = {
     args: { section: onDark(storySection('locations', welcome)) },
+};
+
+// What the host sees in the editor: both map buttons, the empty one greyed.
+export const HostEditing: Story = {
+    args: {
+        section: storySection('locations', { ceremonyMap: 'https://maps.google.com/?q=Rhodes', receptionMap: '' }),
+        canvasTools: LINK_EDIT_TOOLS,
+    },
 };
