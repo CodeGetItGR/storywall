@@ -1,89 +1,33 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useEditableTextRenderer } from '@/components/saveMyDate/editor/text/EditableTextContext';
-import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
+import { storySection } from '@/.storybook/invitation';
 import { FaqSection } from '@/components/saveMyDate/invitation/sections/faq/FaqSection';
-import { ProgramSection } from '@/components/saveMyDate/invitation/sections/info/ProgramSection';
-import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
-import { buildRenderContext } from '@/lib/invitation/render';
-import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
-import { readText } from '@/lib/invitation/textEditing';
-import en from '@/messages/en.json';
+import type { RenderContext } from '@/lib/invitation/render';
+import type { InvitationTextProps } from '@/lib/invitation/textEditing';
 
-const media = (id: string) => `https://cdn.test/${id}`;
-const ctx = buildRenderContext(SAMPLE_DOCUMENT, SAMPLE_THEME, media);
-const faq = SAMPLE_SECTIONS.faq;
-const program = SAMPLE_SECTIONS.program;
+vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 
-function EditedSections() {
-    const renderText = useEditableTextRenderer();
-    const edited = { ...ctx, renderText };
-    return (
-        <div className="smd-invitation">
-            <FaqSection section={faq} contrast="normal" ctx={edited} />
-            <ProgramSection section={program} contrast="normal" ctx={edited} />
-        </div>
-    );
+afterEach(cleanup);
+
+const section = storySection('faq', { title: 'FAQ', items: [{ id: 'q1', question: 'Parking?', answer: 'Yes, free.' }] });
+const renderText = (props: InvitationTextProps) => <span data-path={'path' in props.target ? props.target.path : ''}>{props.value}</span>;
+
+function renderFaq(ctx: Partial<RenderContext>) {
+    return render(<FaqSection section={section} contrast="base" ctx={ctx as RenderContext} />);
 }
 
-// FAQ questions and answers and schedule rows open for typing in place, like every other text (KAN-279).
-describe('list items in the editor', () => {
-    beforeEach(() => {
-        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
-        vi.stubGlobal(
-            'ResizeObserver',
-            class {
-                observe() {}
-                disconnect() {}
-            },
-        );
+describe('FaqSection', () => {
+    it('gives guests the open-and-close question', () => {
+        renderFaq({});
+        expect(screen.getByRole('button', { name: 'Parking?' }).getAttribute('aria-expanded')).toBe('false');
     });
 
-    afterEach(() => {
-        cleanup();
-        vi.unstubAllGlobals();
-    });
-
-    it('folds a guest answer under its question button', () => {
-        render(<FaqSection section={faq} contrast="normal" ctx={ctx} />);
-        const question = screen.getByRole('button', { name: 'Υπάρχει πάρκινγκ;' });
-        expect(question).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.getByText('Ναι.').closest('.faq-a')).not.toHaveClass('open');
-    });
-
-    it("draws a row's own toolbar style on top of the list's look", () => {
-        const row = program.data.items[0];
-        const styled = { ...program, textStyles: { [`items.${row.id}.label`]: { italic: true, color: '#aa3355' } } };
-        render(<ProgramSection section={styled} contrast="normal" ctx={ctx} />);
-        expect(screen.getByText(row.label)).toHaveStyle({ fontStyle: 'italic', color: '#aa3355' });
-        expect(screen.getByText(row.time)).not.toHaveAttribute('style');
-    });
-
-    it('shows every answer and opens each text for typing', () => {
-        const store = createInvitationEditorStore(SAMPLE_DOCUMENT);
-        render(
-            <NextIntlClientProvider locale="en" messages={en}>
-                <InlineTextEditing store={store} document={SAMPLE_DOCUMENT} theme={SAMPLE_THEME}>
-                    <EditedSections />
-                </InlineTextEditing>
-            </NextIntlClientProvider>,
-        );
-
-        // No fold: the question is a plain row, the answer shows.
-        expect(screen.queryByRole('button', { expanded: false })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Ναι.' }).closest('.faq-a')).toHaveClass('open');
-
-        for (const name of ['Υπάρχει πάρκινγκ;', 'Ναι.', program.data.items[0].label]) {
-            fireEvent.click(screen.getByRole('button', { name }));
-            const active = document.querySelector('.smd-text-active')!;
-            expect(active).toHaveAttribute('contenteditable', 'true');
-            expect(screen.getByRole('toolbar', { name: 'Text tools' })).toBeInTheDocument();
-            act(() => {
-                fireEvent.keyDown(active, { key: 'Escape' });
-            });
-        }
-        expect(readText(store.getState().document, { kind: 'field', sectionId: faq.id, path: 'items.q1.question' })?.text).toBe('Υπάρχει πάρκινγκ;');
+    it('in edit mode shows the question as text and its answer open, both editable', () => {
+        const { container } = renderFaq({ renderText });
+        expect(screen.queryByRole('button', { name: 'Parking?' })).toBeNull();
+        expect(container.querySelector('[data-path="items.q1.question"]')?.textContent).toBe('Parking?');
+        expect(container.querySelector('[data-path="items.q1.answer"]')?.textContent).toBe('Yes, free.');
+        expect(container.querySelector('.faq-a')?.className).toContain('open');
     });
 });

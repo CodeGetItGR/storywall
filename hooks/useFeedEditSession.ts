@@ -15,6 +15,7 @@ import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedLayoutKeys } from '@/lib/feedLayout';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
+import { type InvitationEventData, resolveEventProgram, syncEventProgram } from '@/lib/invitation/eventLinks';
 
 // Changes kept outside the layout until Save: the event's own title typed on the feed (KAN-279).
 export type FeedHeldEdits = { dirty: boolean; save: () => Promise<void> };
@@ -22,20 +23,26 @@ export type FeedHeldEdits = { dirty: boolean; save: () => Promise<void> };
 const NOTHING_HELD: FeedHeldEdits = { dirty: false, save: async () => {} };
 
 // One visit to edit mode: a copy of the saved layout to change, and a theme pick, stored only on Save.
-// Leaving with changes (Cancel, phone Back, an in-app link, closing the tab) asks first.
+// Leaving with changes (Cancel, phone Back, an in-app link, closing the tab) asks first. eventData: what the event
+// tells its schedules (KAN-326); their rows are its sessions from the start, so opening changes nothing to save.
 export function useFeedEditSession(
     event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
     onDone: () => void,
+    eventData: InvitationEventData | null = null,
     held: FeedHeldEdits = NOTHING_HELD,
 ) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const layout = useFeedLayout(event, { enabled: true });
     // What edit mode opened on. A refetch meanwhile changes neither what Save starts from nor what Cancel goes back to.
-    const [opened] = useState(layout);
+    const [opened] = useState(() => (eventData ? { ...layout, document: resolveEventProgram(layout.document, eventData) } : layout));
     // The layout the server holds as far as this visit knows: what it opened on, then each layout save that went through.
     const [base, setBase] = useState(() => ({ revision: opened.revision, document: opened.document, themeSlug: opened.themeSlug ?? '' }));
     const { store, document, themeSlug } = useInvitationEditorStore(opened.document, opened.themeSlug ?? '');
+    // A schedule added, or brought by another theme, while editing shows the sessions too; an icon stays with its session.
+    useEffect(() => {
+        if (eventData) store.getState().sync(syncEventProgram(eventData));
+    }, [document, eventData, store]);
     // A second tap lands before isPending re-renders. Also tells Back, links and theme picks that a save is on its way.
     const inFlight = useRef(false);
     const themes = useFeedEditThemes(event, store, opened, themeSlug, inFlight);

@@ -44,22 +44,6 @@ export function fieldTextCss(
     return textStyleCss(fieldStyle(section, path), { role: fieldTextRole(tag, className), contrast }, ctx);
 }
 
-// A list item's text (a question, a schedule row): only what the host set on it with the text toolbar (KAN-279), so the
-// list's own look (its CSS variables) still draws everything else.
-export function ownFieldTextCss(section: InvitationSection, path: string, contrast: TextContrast, ctx: RenderContext): CSSProperties {
-    const style = fieldStyle(section, path);
-    const css: CSSProperties = {};
-    if (style.font) css.fontFamily = resolveFont(style.font, 'body', ctx);
-    if (style.color) css.color = resolveTextColor(contrast, style.color, ctx);
-    if (style.size) css.fontSize = `${style.size}px`;
-    if (style.lineHeight) css.lineHeight = style.lineHeight;
-    if (style.bold) css.fontWeight = 700;
-    if (style.italic !== undefined) css.fontStyle = style.italic ? 'italic' : 'normal';
-    if (style.letterSpacing !== undefined) css.letterSpacing = `${style.letterSpacing}px`;
-    if (style.uppercase !== undefined) css.textTransform = style.uppercase ? 'uppercase' : 'none';
-    return css;
-}
-
 // Date fields keep their preset's size and spacing; a host's own size and
 // margins come in as variables the preset clamps.
 export function dateTextCss(

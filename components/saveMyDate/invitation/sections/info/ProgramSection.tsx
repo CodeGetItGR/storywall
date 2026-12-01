@@ -1,6 +1,6 @@
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
-import { HintedValue } from '@/components/saveMyDate/invitation/sections/HintedValue';
 import { ProgramTimeline } from '@/components/saveMyDate/invitation/sections/info/ProgramTimeline';
+import { RowText } from '@/components/saveMyDate/invitation/sections/RowText';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import { programItemHasContent, visibleItems } from '@/lib/invitation/listContent';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
@@ -25,11 +25,13 @@ export function ProgramSection({ section, contrast, ctx }: ProgramSectionProps) 
             <ProgramTimeline
                 entries={visibleItems(data.items, programItemHasContent, ctx).map((item) => ({
                     id: item.id,
-                    time: <HintedValue section={section} path={`items.${item.id}.time`} value={item.time} contrast={contrast} ctx={ctx} />,
-                    label: <HintedValue section={section} path={`items.${item.id}.label`} value={item.label} contrast={contrast} ctx={ctx} />,
+                    time: <RowText section={section} path={`items.${item.id}.time`} value={item.time} ctx={ctx} />,
+                    label: <RowText section={section} path={`items.${item.id}.label`} value={item.label} ctx={ctx} />,
                 }))}
                 style={programVars(data.programStyle, contrast, ctx)}
             />
+            {/* Schedule note: the host's only */}
+            {ctx.scheduleNote?.(section.id)}
             {/* Elements */}
             <InvitationElements elements={section.elements} contrast={contrast} ctx={ctx} />
         </div>

@@ -2,7 +2,7 @@ import { type Draft, produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { MAX_TEXT } from '@/lib/invitation/primitives';
+import { MAX_SHORT_TEXT, MAX_TEXT } from '@/lib/invitation/primitives';
 import { SAMPLE_DOCUMENT, SAMPLE_THEME } from '@/lib/invitation/samples';
 import {
     addTextElement,
@@ -128,6 +128,15 @@ describe('writeStyle', () => {
     });
 });
 
+describe('writeText on a schedule time (KAN-326)', () => {
+    it("keeps it within the format's short-text limit", () => {
+        const program = SAMPLE_DOCUMENT.sections.find((section) => section.type === 'program' || section.type === 'programIcons')!;
+        const id = program.type === 'program' || program.type === 'programIcons' ? program.data.items[0].id : '';
+        const next = edit((draft) => writeText(draft, field(program.id, `items.${id}.time`), 'x'.repeat(MAX_SHORT_TEXT + 50)));
+        expect(readText(next, field(program.id, `items.${id}.time`))?.text).toHaveLength(MAX_SHORT_TEXT);
+    });
+});
+
 describe('writeColor', () => {
     it('colours one text', () => {
         const next = edit((draft) => writeColor(draft, INVITATION_TEXT, '#123456', 'text'));
@@ -147,6 +156,14 @@ describe('writeColor', () => {
         const next = edit((draft) => writeColor(draft, field('s-faq', 'title'), '#123456', 'section'));
         const faq = sectionOf(next, 's-faq');
         expect(faq.type === 'faq' && faq.data.faqStyle).toMatchObject({ questionColor: '#123456', answerColor: '#123456', borderWidth: 1 });
+    });
+
+    it('leaves a list row to its style group: no style of its own (KAN-326)', () => {
+        const faq = sectionOf(SAMPLE_DOCUMENT, 's-faq');
+        const rowPath = faq.type === 'faq' ? `items.${faq.data.items[0].id}.question` : '';
+        const next = edit((draft) => writeColor(draft, field('s-faq', 'title'), '#123456', 'section', ['title', rowPath]));
+        expect(sectionOf(next, 's-faq').textStyles[rowPath]).toBeUndefined();
+        expect(readText(next, field('s-faq', 'title'))?.style.color).toBe('#123456');
     });
 
     it('colours every text of the invitation, as the old global text colour', () => {

@@ -200,4 +200,33 @@ describe('useInlineTextEdit', () => {
         act(() => hook.result.current.setText('Μέχρι τέλη Ιουνίου'));
         expect(read(DEADLINE)?.text).toBe('Μέχρι τέλη Ιουνίου');
     });
+
+    it("keeps a schedule row's words and adds nothing after it, even while the event has no session (KAN-326)", () => {
+        const { store, hook, read } = setup(EVENT);
+        const row: TextTarget = { kind: 'field', sectionId: 's-programIcons', path: 'items.p1.label' };
+        act(() => hook.result.current.activate(row));
+        expect(hook.result.current.lock).toBe('schedule');
+        expect(hook.result.current.wordsOnly).toBe(true);
+        act(() => hook.result.current.setText('Γλέντι'));
+        act(() => hook.result.current.addText('paragraph'));
+        let linked: string | null = 'none';
+        act(() => {
+            linked = hook.result.current.addLink();
+        });
+        expect(linked).toBeNull();
+        act(() => hook.result.current.requestDelete());
+        expect(read(row)?.text).toBe('Τελετή');
+        expect(hook.result.current.isConfirmingDelete).toBe(false);
+        expect(steps(store)).toBe(0);
+    });
+
+    it("lets the host type in and add after an FAQ row", () => {
+        const { store, hook, read } = setup(EVENT);
+        const answer: TextTarget = { kind: 'field', sectionId: 's-faq', path: 'items.q1.answer' };
+        act(() => hook.result.current.activate(answer));
+        expect(hook.result.current.lock).toBeNull();
+        act(() => hook.result.current.setText('Όχι.'));
+        expect(read(answer)?.text).toBe('Όχι.');
+        expect(steps(store)).toBe(1);
+    });
 });
