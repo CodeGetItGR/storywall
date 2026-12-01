@@ -51,6 +51,5 @@ export const OnDarkBackground: Story = {
 
 // What the host sees in the editor: all six icons, the five without a link greyed.
 export const HostEditing: Story = {
-    tags: ['visual-mobile-only'],
     args: { section: storySection('contact', { ...NO_CONTACT_LINKS, phone: ALL_CONTACT_LINKS.phone }), canvasTools: CONTACT_EDIT_TOOLS },
 };

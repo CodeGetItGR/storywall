@@ -67,7 +67,6 @@ export const OnDarkBackground: Story = {
 
 // What the host sees in the editor: all six icons for each partner, the ones without a link greyed.
 export const HostEditing: Story = {
-    tags: ['visual-mobile-only'],
     args: {
         canvasTools: CONTACT_EDIT_TOOLS,
         section: storySection('coupleContact', {

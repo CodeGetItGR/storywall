@@ -33,7 +33,6 @@ type Story = StoryObj<typeof meta>;
 
 // A tap on the icon opens the popup on its empty field.
 export const Open: Story = {
-    tags: ['visual-mobile-only'],
     play: async ({ canvasElement }) => {
         await userEvent.click(within(canvasElement).getByRole('button', { name: 'Instagram' }));
         const popup = await waitForOpen('dialog');
@@ -43,7 +42,6 @@ export const Open: Story = {
 
 // A text that is not a link: the field shows its error and the popup stays.
 export const Invalid: Story = {
-    tags: ['visual-mobile-only'],
     play: async ({ canvasElement, globals }) => {
         const copy = copyFor(globals).InvitationEditor.sectionSettings;
         await userEvent.click(within(canvasElement).getByRole('button', { name: 'Instagram' }));
