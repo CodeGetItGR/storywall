@@ -89,7 +89,7 @@ describe('a switch to a theme with frames', () => {
         expect(section.elements).toHaveLength(1);
         expect(frameOf(section)).toMatchObject({ frameId: 'fr-heart', imageX: 50, imageY: 50, zoom: 1 });
         expect(frameOf(section).photo).toBeUndefined();
-        expect(next.sections.map((item) => item.type)).toEqual(['feedCover', 'feedDetails', 'photoFrame', 'feedDescription', 'feedRsvp']);
+        expect(next.sections.map((item) => item.type)).toEqual(['feedCover', 'feedDetails', 'photoFrame', 'feedRsvp']);
     });
 
     it('takes a theme with several framed photos as one', () => {
@@ -130,7 +130,7 @@ describe('a switch to a theme with frames', () => {
     });
 
     it('adds none to a full layout', () => {
-        const blocks = Array.from({ length: MAX_SECTIONS - 4 }, () => createSection('blank', 'WEDDING'));
+        const blocks = Array.from({ length: MAX_SECTIONS - 3 }, () => createSection('blank', 'WEDDING'));
         const next = switchTo(layout(...blocks), ROUND_THEME);
         expect(next.sections).toHaveLength(MAX_SECTIONS);
         expect(framedPhotos(next)).toEqual([]);

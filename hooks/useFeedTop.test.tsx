@@ -66,7 +66,7 @@ describe('useFeedTop while editing', () => {
 
     it('draws the edited document with every block, never folded, even after the event', () => {
         const { result } = renderHook(() => useFeedTop(smdEvent, { document: editing, theme, media }), { wrapper });
-        expect(result.current.frame.middle.map((section) => section.id)).toEqual(['feed-feedDescription', 'feed-feedRsvp', 'dress']);
+        expect(result.current.frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'dress']);
         expect(result.current.frame.rsvp).toBeNull();
         expect(result.current.look).toBe(true);
         expect(result.current.sections).toBe(editing.sections);
@@ -85,11 +85,11 @@ describe('useFeedTop while editing', () => {
         const open = { ...event, description: 'Hello', schedule: { endAt: null } } as unknown as EventDetailResponseDto;
         const frameOf = (shown: EventDetailResponseDto, document = base) =>
             renderHook(() => useFeedTop(shown, { document, theme, media }), { wrapper }).result.current.frame;
-        expect(frameOf(open)).toMatchObject({ middle: [{ type: 'feedDescription' }], rsvp: { type: 'feedRsvp' } });
-        // Hidden or empty: not drawn. After the event the description stays and RSVP leaves (KAN-323).
-        expect(frameOf(open, editing).middle).toEqual([]);
-        expect(frameOf({ ...open, description: null }).middle).toEqual([]);
-        expect(frameOf({ ...event, description: 'Hello' })).toMatchObject({ middle: [{ type: 'feedDescription' }], rsvp: null });
+        // The event's description is never drawn (KAN-324).
+        expect(frameOf(open)).toMatchObject({ middle: [], rsvp: { type: 'feedRsvp' } });
+        // Hidden: not drawn. After the event RSVP leaves (KAN-323).
+        expect(frameOf(open, editing)).toMatchObject({ middle: [], rsvp: null });
+        expect(frameOf(event)).toMatchObject({ middle: [], rsvp: null });
     });
 
     it('draws the held theme and its images, and the picked background colour', () => {
@@ -188,9 +188,10 @@ describe('useFeedTop on a Save my date theme', () => {
         updatedAt: '2026-11-22T10:00:00Z',
     };
 
-    it("hands back the theme's backdrop and tells the renderer the page draws it", () => {
+    it("hands back the theme's colour, never its picture, and tells the renderer the page draws it", () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(saved) });
-        expect(result.current.backdrop?.image?.desktop).toBe('https://media.test/content.jpg');
+        expect(result.current.backdrop).toMatchObject({ color: '#efe7ec' });
+        expect(result.current.backdrop).not.toHaveProperty('image');
         expect(result.current.ctx.pageBackdrop).toBe(true);
     });
 
@@ -200,18 +201,19 @@ describe('useFeedTop on a Save my date theme', () => {
         expect(result.current.ctx.pageBackdrop).toBeFalsy();
     });
 
-    it('puts white text on a picture the backend says is dark', () => {
-        const pageTone = { mean: 0.03, dark: 0.01, light: 0.08 };
-        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, pageTone }) });
-        expect(result.current.backdrop?.pictureTone).toEqual(pageTone);
+    it("puts white text on a theme's dark colour", () => {
+        const dark = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, secondary: '#1B2A4A' } };
+        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, design: dark }) });
+        expect(result.current.backdrop?.color).toBe('#1B2A4A');
         expect(result.current.ctx.textColor).toBe('#FFFFFF');
     });
 
     it('follows the theme held in edit mode', () => {
-        const { result } = renderHook(() => useFeedTop(event, { document: themed, theme: SAMPLE_THEME, media: (id) => `https://held.test/${id}` }), {
+        const held = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, secondary: '#D9E4C8' } };
+        const { result } = renderHook(() => useFeedTop(event, { document: themed, theme: held, media: (id) => `https://held.test/${id}` }), {
             wrapper,
         });
-        expect(result.current.backdrop?.image?.desktop).toBe('https://held.test/m-content');
+        expect(result.current.backdrop?.color).toBe('#D9E4C8');
     });
 });
 

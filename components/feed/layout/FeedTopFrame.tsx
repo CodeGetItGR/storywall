@@ -37,7 +37,6 @@ export type FeedTopProps = {
     // Edit mode's tools on the cover, passed to a cover drawn by a function.
     coverTools?: FeedCoverTools;
     stories: ReactNode;
-    description: ReactNode;
     // null when today's rules don't ask this member to reply.
     rsvp: ReactNode | null;
     // What a feed module block draws (plan 7c). Without it, module blocks draw nothing.
@@ -83,7 +82,6 @@ export function FeedTopFrame({
     cover,
     coverTools,
     stories,
-    description,
     rsvp,
     moduleBlock,
     between,
@@ -98,7 +96,6 @@ export function FeedTopFrame({
         typeof cover === 'function' ? cover(mode === 'invitation' ? feedTopArt(view.ctx) : null, frame.cover, { ...coverTools, ctx: view.ctx }) : cover;
     // RSVP is in the middle on Save my date (lib/feedLayout feedFrame); it draws only while today's rules ask.
     const drawMiddle = (section: InvitationSection) => {
-        if (section.type === 'feedDescription') return parts.block(section, description);
         if (section.type === 'feedRsvp') return rsvp ? parts.block(section, rsvp) : null;
         if (section.type === 'feedModule') return moduleBlock ? parts.block(section, moduleBlock(section)) : null;
         return parts.invitation(section);

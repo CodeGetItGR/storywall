@@ -49,14 +49,14 @@ describe('useFeedBlockActions', () => {
     it('hides and shows a block', () => {
         const { store, result } = setup();
         act(() => result.current.toggleVisible('feed-feedRsvp'));
-        expect(store.getState().document.sections[3].visible).toBe(false);
+        expect(store.getState().document.sections[2].visible).toBe(false);
         act(() => result.current.toggleVisible('feed-feedRsvp'));
-        expect(store.getState().document.sections[3].visible).toBe(true);
+        expect(store.getState().document.sections[2].visible).toBe(true);
     });
 
     it('asks before deleting, and never for a feed block', () => {
         const { result } = setup();
-        act(() => result.current.askDelete('feed-feedDescription'));
+        act(() => result.current.askDelete('feed-feedDetails'));
         expect(result.current.remove.isOpen).toBe(false);
         act(() => result.current.askDelete('dress'));
         expect(result.current.remove.isOpen).toBe(true);
@@ -76,10 +76,10 @@ describe('useFeedBlockActions', () => {
 
     it('puts what was picked at the row the list was opened from', () => {
         const { store, result } = setup();
-        act(() => result.current.openAdd('invitation', { after: 'feed-feedDescription' }));
+        act(() => result.current.openAdd('invitation', { after: 'dress' }));
         act(() => result.current.add('faq'));
         const types = store.getState().document.sections.map((section) => section.type);
-        expect(types.indexOf('faq')).toBe(types.indexOf('feedDescription') + 1);
+        expect(types.indexOf('faq')).toBe(types.indexOf('dressCode') + 1);
     });
 
     it("adds a module's block from its tile, and RSVP's own block", () => {

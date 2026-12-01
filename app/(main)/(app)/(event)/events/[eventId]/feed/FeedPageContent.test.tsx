@@ -69,9 +69,6 @@ vi.mock('@/hooks/useHideMobileTabBar', () => ({
 vi.mock('@/hooks/useHideMobileTabBarOnScroll', () => ({ useHideMobileTabBarOnScroll: () => undefined }));
 vi.mock('@/hooks/useRsvpPromptVisible', () => ({ useRsvpPromptVisible: () => rsvpVisible.value }));
 vi.mock('@/components/feed/ComposerCard', () => ({ ComposerCard: () => null }));
-vi.mock('@/components/feed/EventDescription', () => ({
-    EventDescription: ({ keepShown }: { keepShown?: boolean }) => <div data-testid="description" data-keep-shown={String(Boolean(keepShown))} />,
-}));
 vi.mock('@/components/feed/EventSessionActionButtons', () => ({ EventSessionActionButtons: () => null }));
 vi.mock('@/components/feed/FeedEmptyState', () => ({ FeedEmptyState: () => null }));
 vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => <div data-testid="date-row" /> }));
@@ -132,13 +129,7 @@ function savedLayout(...extra: InvitationSection[]): FeedLayoutDto {
 
 const dressCode = SAMPLE_SECTIONS.dressCode as InvitationSection;
 
-// A layout whose host put RSVP above the description.
-function rsvpFirstLayout(): FeedLayoutDto {
-    const saved = savedLayout(dressCode);
-    const document = saved.document as InvitationDocument;
-    const [cover, details, description, rsvp, ...rest] = document.sections;
-    return { ...saved, document: { ...document, sections: [cover, details, rsvp, description, ...rest] } };
-}
+const dressCodeBlock = () => document.querySelector(`[data-section-id="${dressCode.id}"]`) as HTMLElement | null;
 
 function follows(first: HTMLElement, second: HTMLElement): boolean {
     return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -254,14 +245,14 @@ describe('FeedPageContent theme illustration', () => {
 const LAZY_LOOK = { timeout: 10_000 };
 
 describe('FeedPageContent layout', { timeout: 15_000 }, () => {
-    it('keeps a lone description open on the default layout', () => {
+    it("never draws the event's description, on the default layout either (KAN-324)", () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: null });
-        // Alone, it keeps today's rule: it hides itself after two views.
-        expect(screen.getByTestId('description').dataset.keepShown).toBe('false');
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(screen.queryByText('Hello')).toBeNull();
         expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
     });
 
-    it('opens a Save my date event on Invitation before its day: every block, the description always shown', async () => {
+    it('opens a Save my date event on Invitation before its day: every block', async () => {
         rsvpVisible.value = true;
         renderFeed(null, {
             description: 'Hello',
@@ -271,9 +262,8 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
             startAt: '2099-06-01T15:00:00Z',
             stories: true,
         });
-        expect(await screen.findByTestId('description', {}, LAZY_LOOK)).toBeTruthy();
-        expect(screen.getByTestId('description').dataset.keepShown).toBe('true');
-        expect(screen.getByTestId('rsvp')).toBeTruthy();
+        expect(await screen.findByTestId('rsvp', {}, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByText('Hello')).toBeNull();
         expect(screen.getByRole('button', { name: 'invitation' }).getAttribute('aria-pressed')).toBe('true');
         expect(document.querySelector('#stories')).toBeNull();
         expect(document.querySelector('#posts')).toBeNull();
@@ -293,7 +283,6 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         expect(screen.getByRole('button', { name: 'socialFeed' }).getAttribute('aria-pressed')).toBe('true');
         expect(document.querySelector('#stories')).toBeTruthy();
         expect(document.querySelector('#posts')).toBeTruthy();
-        expect(screen.queryByTestId('description')).toBeNull();
         expect(screen.queryByTestId('rsvp')).toBeNull();
     });
 
@@ -330,10 +319,11 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
     });
 
     it('has no header on Invitation, which ends with the footer, and the header alone on Social Feed', async () => {
+        rsvpVisible.value = true;
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         const socialFeed = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
         expect(screen.queryByTestId('header')).toBeNull();
-        expect(follows(screen.getByTestId('description'), screen.getByTestId('footer'))).toBe(true);
+        expect(follows(screen.getByTestId('rsvp'), screen.getByTestId('footer'))).toBe(true);
         fireEvent.click(socialFeed);
         expect(screen.getByTestId('header')).toBeTruthy();
         expect(screen.queryByTestId('footer')).toBeNull();
@@ -347,7 +337,7 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
 
     it('draws an event sold as an invitation alone as the invitation, with no switch', async () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2020-06-01T15:00:00Z', takesGuests: false });
-        expect(await screen.findByTestId('description', {}, LAZY_LOOK)).toBeTruthy();
+        expect(await screen.findByTestId('footer', {}, LAZY_LOOK)).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'socialFeed' })).toBeNull();
         expect(screen.queryByTestId('header')).toBeNull();
         expect(screen.getByTestId('footer')).toBeTruthy();
@@ -375,7 +365,6 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
     it('draws one page without Save my date: no switch, nothing folded', () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), stories: true });
         expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
-        expect(screen.getByTestId('description')).toBeTruthy();
         expect(document.querySelector('#stories')).toBeTruthy();
     });
 
@@ -384,14 +373,14 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         renderFeed(null, { description: 'Hello', endAt: '2020-01-01T00:00:00Z', flag: true, layout: savedLayout(dressCode) });
         // The look loads lazily; the cover shows once it has.
         expect(await screen.findByTestId('banner', {}, LAZY_LOOK)).toBeTruthy();
-        expect(screen.getByTestId('description')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
         expect(screen.queryByTestId('rsvp')).toBeNull();
     });
 
     it('ignores a saved layout while the flag is off', () => {
         renderFeed(null, { description: 'Hello', flag: false, layout: savedLayout(dressCode) });
-        expect(screen.getByTestId('description')).toBeTruthy();
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(dressCodeBlock()).toBeNull();
         expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
     });
 });
@@ -400,16 +389,17 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
 describe('FeedPageContent RSVP place', { timeout: 15_000 }, () => {
     it('draws RSVP where the host put it on a Save my date event', async () => {
         rsvpVisible.value = true;
-        renderFeed(null, { description: 'Hello', flag: true, layout: rsvpFirstLayout(), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
-        const description = await screen.findByTestId('description', {}, LAZY_LOOK);
-        expect(follows(screen.getByTestId('rsvp'), description)).toBe(true);
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        const rsvp = await screen.findByTestId('rsvp', {}, LAZY_LOOK);
+        await waitFor(() => expect(dressCodeBlock()).toBeTruthy(), LAZY_LOOK);
+        expect(follows(rsvp, dressCodeBlock()!)).toBe(true);
     });
 
     it('keeps RSVP last without Save my date', async () => {
         rsvpVisible.value = true;
-        renderFeed(null, { description: 'Hello', flag: true, layout: rsvpFirstLayout() });
-        const description = await screen.findByTestId('description', {}, LAZY_LOOK);
-        expect(follows(description, screen.getByTestId('rsvp'))).toBe(true);
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), stories: true });
+        const rsvp = await screen.findByTestId('rsvp', {}, LAZY_LOOK);
+        expect(follows(document.querySelector('#stories') as HTMLElement, rsvp)).toBe(true);
     });
 });
 
@@ -581,7 +571,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'themes' })).toBeNull();
 
         // The fixed blocks draw as on the feed and take no taps.
-        for (const id of ['banner', 'description', 'rsvp']) expect(screen.getByTestId(id).closest('[inert]')).toBeTruthy();
+        for (const id of ['banner', 'rsvp']) expect(screen.getByTestId(id).closest('[inert]')).toBeTruthy();
         expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['sectionNames.feedPrompt']);
 
         // One Add section row, for the feed sections.
@@ -611,7 +601,6 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         renderFeed(null, { flag: true, isHost: true, layout: savedLayout(), modules: [] });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
-        expect(screen.queryByText('sectionNames.feedDescription')).toBeNull();
         expect(screen.queryByText('sectionNames.feedRsvp')).toBeNull();
         expect(screen.queryByRole('group')).toBeNull();
     });
@@ -630,7 +619,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
-        for (const type of ['feedDescription', dressCode.type, 'feedRsvp']) {
+        for (const type of [dressCode.type, 'feedRsvp']) {
             const group = screen.getByRole('group', { name: `sectionNames.${type}` });
             const tools = group.querySelector('[data-feed-block-tools]') as HTMLElement;
             expect(within(tools).getByText(`sectionNames.${type}`)).toHaveAttribute('aria-hidden', 'true');
@@ -754,9 +743,9 @@ describe('FeedPageContent on a Save my date theme', { timeout: 15_000 }, () => {
         imageUrls: { 'm-content': 'https://media.test/content.jpg' },
     };
 
-    it("puts the theme's background behind the whole page", () => {
+    it("puts the theme's colour behind the whole page, and none of its pictures (KAN-327)", () => {
         renderFeed(null, { flag: true, layout: themed });
-        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop?.image?.desktop).toBe('https://media.test/content.jpg');
+        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop).toEqual({ color: '#efe7ec', cardColor: expect.any(String) });
     });
 
     it('draws the stories row on the page wherever the page draws a backdrop, and on its own colour elsewhere', () => {
