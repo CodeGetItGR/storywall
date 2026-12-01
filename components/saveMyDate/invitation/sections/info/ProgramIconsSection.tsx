@@ -1,6 +1,6 @@
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
-import { HintedValue } from '@/components/saveMyDate/invitation/sections/HintedValue';
 import { ProgramRowIcon } from '@/components/saveMyDate/invitation/sections/info/ProgramRowIcon';
+import { RowText } from '@/components/saveMyDate/invitation/sections/RowText';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import { programItemHasContent, visibleItems } from '@/lib/invitation/listContent';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
@@ -36,7 +36,7 @@ export function ProgramIconsSection({ section, contrast, ctx }: ProgramIconsSect
                     return (
                         <div key={item.id} className="program-icons-item">
                             <div className="program-icons-time">
-                                <HintedValue section={section} path={path(item.id, 'time')} value={item.time} ctx={ctx} />
+                                <RowText section={section} path={path(item.id, 'time')} value={item.time} ctx={ctx} />
                             </div>
                             <div className={`program-icons-node-cell${edgeClass(index, items.length)}`}>
                                 <div className="program-icons-node">
@@ -48,11 +48,11 @@ export function ProgramIconsSection({ section, contrast, ctx }: ProgramIconsSect
                             </div>
                             <div className="program-icons-copy">
                                 <div className="program-icons-label">
-                                    <HintedValue section={section} path={path(item.id, 'label')} value={item.label} ctx={ctx} />
+                                    <RowText section={section} path={path(item.id, 'label')} value={item.label} ctx={ctx} />
                                 </div>
                                 {hasDescription && (
                                     <div className="program-icons-description">
-                                        <HintedValue section={section} path={path(item.id, 'description')} value={item.description} ctx={ctx} />
+                                        <RowText section={section} path={path(item.id, 'description')} value={item.description} ctx={ctx} />
                                     </div>
                                 )}
                             </div>
