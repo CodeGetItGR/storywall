@@ -46,7 +46,8 @@ const DOCKED_SELECT = 'appearance-none px-2 text-center';
 
 // The feed's text toolbar (spec item 9): +, Style, size, colour (this text only), bold, italic, delete. No font,
 // alignment or line spacing: on the feed every text is centred and its font comes from its Style. A list row (an FAQ
-// answer, a schedule line) gets + and delete only: its look comes from its section's style group (KAN-326). It floats over the
+// answer, a schedule line) gets + and delete only: its look comes from its section's style group (KAN-326); a schedule
+// line, the event's, gets neither. It floats over the
 // text on a computer and docks above the keyboard on a phone, as the invitation editor's does.
 // It renders on the page's body: the desktop shell's <main> has a transform, so a fixed toolbar inside it would be
 // placed against <main> (shifted by the nav rail and the scroll) instead of the screen.
@@ -87,8 +88,10 @@ export function FeedTextToolbar({
 
             {/* Tools */}
             <div className={cn('-m-1.5 flex items-center overflow-x-auto p-1.5', docked ? 'justify-between gap-0.5' : 'gap-1')}>
-                {/* Add */}
-                <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} onAddLink={onAddLink} className={docked ? DOCKED_TOOL : undefined} />
+                {/* Add: nothing for a schedule row, which is the event's */}
+                {!toolbar.lockedRow && (
+                    <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} onAddLink={onAddLink} className={docked ? DOCKED_TOOL : undefined} />
+                )}
 
                 {/* Style, size, colour and weight: not for a list row */}
                 {!toolbar.wordsOnly && (

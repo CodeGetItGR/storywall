@@ -117,24 +117,25 @@ export function useInlineTextEdit(store: InvitationEditorStore, document: Invita
 
     const addText = useCallback(
         (role: TextRole) => {
-            if (!active || !sectionId) return;
+            // A schedule row is the event's: nothing is added after it (KAN-326).
+            if (!active || !sectionId || (wordsOnly && lock)) return;
             const id = newElementId();
             const wording = INVITATION_LABELS[invitationLanguage(document)][NEW_TEXT_WORDING[role]];
             const after = active.kind === 'element' ? active.elementId : undefined;
             edit((draft) => addTextElement(draft, sectionId, { id, role, text: wording }, after));
             activate({ kind: 'element', elementId: id }, 'all');
         },
-        [activate, active, document, edit, sectionId],
+        [activate, active, document, edit, lock, sectionId, wordsOnly],
     );
 
     // The feed's + menu: an empty link after the text being edited (lib/feedBlockEdits). Answers the section it went
     // into, so edit mode can open that block's settings, where the link's text and address are typed.
     const addLink = useCallback((): string | null => {
-        if (!active || !sectionId) return null;
+        if (!active || !sectionId || (wordsOnly && lock)) return null;
         const after = active.kind === 'element' ? active.elementId : undefined;
         edit(addFeedBlockLink(sectionId, `link-${crypto.randomUUID()}`, after));
         return sectionId;
-    }, [active, edit, sectionId]);
+    }, [active, edit, lock, sectionId, wordsOnly]);
 
     // An added text goes at once; a section's own text asks first.
     const requestDelete = useCallback(() => {

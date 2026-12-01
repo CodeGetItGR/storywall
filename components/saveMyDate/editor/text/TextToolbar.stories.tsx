@@ -31,6 +31,7 @@ const toolbar: TextToolbarState = {
     lock: null,
     lockHref: undefined,
     wordsOnly: false,
+    lockedRow: false,
 };
 
 const meta = {

@@ -75,6 +75,8 @@ export function useTextToolbar(
         applyPreset,
         lock,
         wordsOnly,
+        // A schedule row is the event's (KAN-326): nothing is added after it or deleted.
+        lockedRow: Boolean(wordsOnly && lock),
         lockHref,
     };
 }

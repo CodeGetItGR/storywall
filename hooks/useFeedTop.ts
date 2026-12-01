@@ -9,7 +9,7 @@ import { useMinuteClock } from '@/hooks/useMinuteClock';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
-import { feedEventData, feedEventDetails, withEventDates, withEventDetails } from '@/lib/feedEventDetails';
+import { feedEventData, feedEventDetails, withEventDetails, withEventValues } from '@/lib/feedEventDetails';
 import { withGraduates } from '@/lib/feedGraduates';
 import { type FeedFrame, feedFrame, usesInvitationLook, withoutSaveMyDateSections } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
@@ -17,6 +17,7 @@ import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { lacksThemeFrame } from '@/lib/feedThemeFrame';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
@@ -65,11 +66,11 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const isHost = useIsHost();
     const isEditing = editing !== undefined && !editing.asGuest;
     const whole = editing?.document ?? layout.document;
-    // Date, Countdown and Places read the event (KAN-293).
+    // Date, Countdown and Places read the event (KAN-293); a schedule's rows are its sessions (KAN-326).
     const eventData = useMemo(() => feedEventData(event), [event]);
     const details = useMemo(() => feedEventDetails(eventData), [eventData]);
     const document = useMemo(
-        () => (saveMyDate ? withEventDates(whole, eventData) : withoutSaveMyDateSections(whole)),
+        () => (saveMyDate ? withEventValues(whole, eventData) : withoutSaveMyDateSections(whole)),
         [saveMyDate, whole, eventData],
     );
     const theme = editing?.theme ?? layout.theme;
@@ -117,13 +118,15 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         const draws = (section: InvitationSection) => {
             if (section.type === 'feedDescription') return Boolean(event.description);
             if (section.type === 'feedRsvp') return true;
+            // A schedule shows nothing until the event has a session (KAN-326); edit mode still draws it.
+            if (isSessionlessProgram(section, eventData)) return false;
             // A module block draws only while the event has the module.
             const key = moduleOfBlock(section);
             if (key) return isModuleAvailable(event.modules, key) && drawsSchedule(section);
             return !isEmptyForGuests(section, ctx);
         };
         return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsSchedule) };
-    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, asHost, ctx, now]);
+    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, ctx, now]);
 
     return {
         look,

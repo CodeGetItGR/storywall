@@ -9,9 +9,11 @@ import {
     followFromTheStart,
     followState,
     type InvitationEventData,
+    isSessionlessProgram,
     localDateTime,
     placeFieldLock,
     programLock,
+    resolveEventProgram,
     resolveLinkedSections,
     type SampleSections,
     setFollowEvent,
@@ -603,12 +605,34 @@ describe('locked fields', () => {
         expect(placeFieldLock('ceremony', null)).toBeNull();
     });
 
-    it("locks the program's rows while the event has a schedule", () => {
+    it("locks a host's program rows, sessions or not, and leaves the admin's sample rows open", () => {
         const document = synced(sampleDocument());
-        expect(programLock(find(document, 'programIcons'), eventData())).toBe('schedule');
-        expect(programLock(find(document, 'programIcons'), eventData({ sessions: null }))).toBeNull();
-        expect(programLock(find(document, 'date'), eventData())).toBeNull();
-        expect(programLock(find(document, 'programIcons'), null)).toBeNull();
+        expect(programLock(find(document, 'programIcons'), 'host')).toBe('schedule');
+        expect(programLock(SAMPLE_SECTIONS.program, 'host')).toBe('schedule');
+        expect(programLock(find(document, 'date'), 'host')).toBeNull();
+        expect(programLock(find(document, 'programIcons'), 'admin')).toBeNull();
+    });
+
+    it("locks a program row's words even while the event has no session, but not without an event", () => {
+        for (const sessions of [null, []]) {
+            const event = eventData({ sessions });
+            expect(textLock(SAMPLE_SECTIONS.programIcons, { kind: 'field', path: 'items.p1.time' }, event)).toBe('schedule');
+            expect(textLock(SAMPLE_SECTIONS.programIcons, { kind: 'field', path: 'items.p1.description' }, event)).toBe('schedule');
+            expect(textLock(SAMPLE_SECTIONS.program, { kind: 'field', path: 'items.p1.label' }, event)).toBe('schedule');
+            expect(textLock(SAMPLE_SECTIONS.programIcons, { kind: 'field', path: 'items.p1.icon' }, event)).toBeNull();
+            expect(textLock(SAMPLE_SECTIONS.programIcons, { kind: 'field', path: 'title' }, event)).toBeNull();
+        }
+        expect(textLock(SAMPLE_SECTIONS.programIcons, { kind: 'field', path: 'items.p1.label' }, null)).toBeNull();
+        // The FAQ's rows stay the host's.
+        expect(textLock(SAMPLE_SECTIONS.faq, { kind: 'field', path: 'items.q1.answer' }, eventData())).toBeNull();
+    });
+
+    it('tells which schedules guests see nothing of', () => {
+        expect(isSessionlessProgram(SAMPLE_SECTIONS.programIcons, eventData())).toBe(false);
+        expect(isSessionlessProgram(SAMPLE_SECTIONS.program, eventData({ sessions: [] }))).toBe(true);
+        expect(isSessionlessProgram(SAMPLE_SECTIONS.programIcons, eventData({ sessions: null }))).toBe(true);
+        expect(isSessionlessProgram(SAMPLE_SECTIONS.programIcons, null)).toBe(true);
+        expect(isSessionlessProgram(SAMPLE_SECTIONS.faq, null)).toBe(false);
     });
 
     it('finds the section of the text being edited', () => {
@@ -620,5 +644,41 @@ describe('locked fields', () => {
         expect(editedTextLock(document, { kind: 'element', elementId: 'e-missing' }, event)).toBeNull();
         expect(editedTextLock(document, null, event)).toBeNull();
         expect(editedTextLock(document, { kind: 'element', elementId: 'e-a' }, null)).toBeNull();
+    });
+});
+
+describe("the feed's schedules", () => {
+    const withIcon = (document: InvitationDocument) =>
+        produce(document, (draft) => {
+            const section = draft.sections.find((item) => item.type === 'programIcons');
+            if (section?.type === 'programIcons') section.data.items[0].icon = { kind: 'preset', key: 'champagne' };
+        });
+
+    it("writes the event's sessions in as the rows, each icon staying with its session", () => {
+        const first = resolveEventProgram(sampleDocument([SAMPLE_SECTIONS.program]), eventData());
+        const rows = (document: InvitationDocument, type: 'program' | 'programIcons') => {
+            const section = find(document, type);
+            return section.type === type ? section.data.items : [];
+        };
+        expect(rows(first, 'program').map((item) => [item.id, item.time, item.label])).toEqual([
+            ['s-church', '19:30', 'Μυστήριο'],
+            ['s-party', '21:00', 'Δεξίωση'],
+        ]);
+        const picked = withIcon(first);
+        const again = resolveEventProgram(picked, eventData({ sessions: [...eventData().sessions!].reverse() }));
+        expect(again).toBe(picked);
+        const renamed = resolveEventProgram(picked, eventData({ sessions: eventData().sessions!.map((item) => ({ ...item, title: `${item.title}!` })) }));
+        expect(rows(renamed, 'programIcons').map((item) => ['icon' in item ? item.icon : null, item.label])).toEqual([
+            [{ kind: 'preset', key: 'champagne' }, 'Μυστήριο!'],
+            [{ kind: 'auto' }, 'Δεξίωση!'],
+        ]);
+        // Nothing else follows the event here.
+        expect(find(renamed, 'date')).toEqual(find(picked, 'date'));
+    });
+
+    it('keeps the saved rows while the event has no session', () => {
+        const document = sampleDocument();
+        expect(resolveEventProgram(document, eventData({ sessions: null }))).toBe(document);
+        expect(resolveEventProgram(document, eventData({ sessions: [] }))).toBe(document);
     });
 });

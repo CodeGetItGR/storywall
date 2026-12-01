@@ -34,6 +34,7 @@ function toolbarState(overrides: Partial<TextToolbarState> = {}): TextToolbarSta
         lock: null,
         lockHref: undefined,
         wordsOnly: false,
+        lockedRow: false,
         ...overrides,
     };
 }
@@ -131,6 +132,18 @@ describe('TextToolbar', () => {
             expect(within(bar).queryByRole('button', { name })).toBeNull();
         }
         expect(within(bar).queryByRole('button', { name: en.InvitationEditor.textColor })).toBeNull();
+    });
+
+    it("offers neither add nor delete on a schedule row, the event's, but both on an FAQ row", () => {
+        const copy = en.InvitationEditor.eventLock;
+        const { bar } = renderToolbar(toolbarState({ wordsOnly: true, lock: 'schedule', lockedRow: true, lockHref: '/events/e1/tools/schedule' }));
+        expect(within(bar).queryByRole('button', { name: 'Add text' })).toBeNull();
+        expect(within(bar).queryByRole('button', { name: 'Delete text' })).toBeNull();
+        expect(within(bar).getByRole('link', { name: copy.schedule })).toHaveAttribute('href', '/events/e1/tools/schedule');
+        cleanup();
+        const faq = renderToolbar(toolbarState({ wordsOnly: true }));
+        expect(within(faq.bar).getByRole('button', { name: 'Add text' })).toBeInTheDocument();
+        expect(within(faq.bar).getByRole('button', { name: 'Delete text' })).toBeInTheDocument();
     });
 
     it('cannot add a text where the section takes no more', () => {

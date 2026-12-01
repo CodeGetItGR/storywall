@@ -255,18 +255,35 @@ describe('Locked by the event', () => {
         expect(screen.queryByRole('button', { name: en.InvitationEditor.sectionSettings.reorder })).toBeNull();
     });
 
-    it('moves moments while the event has no schedule', async () => {
-        const { scope, edited } = scopeFor('programIcons', { event: { ...event, sessions: null } });
+    it('offers a host no new, moved or deleted moments while the event has no session either', async () => {
+        const { scope } = scopeFor('program', { event: { ...event, sessions: null } });
         renderIn(<ProgramItemsSettings scope={scope} />);
-        layOut(screen.getAllByRole('listitem'));
-        await keyboardDrag(screen.getAllByRole('button', { name: en.InvitationEditor.sectionSettings.reorder })[0], ['ArrowDown']);
-        expect(edited().data.items.map((item) => item.id)).toEqual(['p2', 'p1', 'p3']);
+        const copy = en.InvitationEditor;
+        expect(screen.queryByRole('button', { name: copy.sectionSettings.addMoment })).toBeNull();
+        expect(screen.queryByRole('button', { name: copy.sectionSettings.reorder })).toBeNull();
+        expect(screen.getByRole('link', { name: copy.eventLock.schedule })).toHaveAttribute('href', '/events/e1/tools/schedule');
+        fireEvent.click(screen.getAllByRole('listitem')[0].querySelector('button')!);
+        expect(screen.queryByLabelText(copy.sectionSettings.time)).toBeNull();
+        expect(screen.queryByRole('button', { name: copy.delete })).toBeNull();
     });
 
-    it('adds moments while the event has no schedule', () => {
-        renderIn(<ProgramItemsSettings scope={scopeFor('programIcons', { event: { ...event, sessions: null } }).scope} />);
-        expect(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.addMoment })).toBeInTheDocument();
-        expect(screen.queryByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeNull();
+    // The feed's sheet has no event in its scope, only where the schedule is changed (KAN-326).
+    it("locks the feed's moments too, and still sends the host to the schedule", () => {
+        const { scope } = scopeFor('program');
+        renderIn(<ProgramItemsSettings scope={{ ...scope, eventFieldLinks: eventFieldLinks('e1') }} />);
+        expect(screen.queryByRole('button', { name: en.InvitationEditor.sectionSettings.addMoment })).toBeNull();
+        expect(screen.getByRole('link', { name: en.InvitationEditor.eventLock.schedule })).toHaveAttribute('href', '/events/e1/tools/schedule');
+    });
+
+    it("lets the admin add, move and type a theme's sample moments", async () => {
+        const { scope, edited } = scopeFor('programIcons', { isAdmin: true });
+        renderIn(<ProgramItemsSettings scope={scope} />);
+        const copy = en.InvitationEditor;
+        expect(screen.getByRole('button', { name: copy.sectionSettings.addMoment })).toBeInTheDocument();
+        expect(screen.queryByText(copy.eventLock.note, { exact: false })).toBeNull();
+        layOut(screen.getAllByRole('listitem'));
+        await keyboardDrag(screen.getAllByRole('button', { name: copy.sectionSettings.reorder })[0], ['ArrowDown']);
+        expect(edited().data.items.map((item) => item.id)).toEqual(['p2', 'p1', 'p3']);
     });
 
     it("sends the event's place to its settings, and keeps the map link of a place the event lacks", () => {

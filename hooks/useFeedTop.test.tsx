@@ -272,6 +272,70 @@ describe('useFeedTop and a schedule with no sessions', () => {
     });
 });
 
+describe("useFeedTop and the invitation's schedules (KAN-326)", () => {
+    afterEach(() => {
+        viewer.isHost = false;
+    });
+
+    const base = defaultFeedLayout();
+    const programIcons = { ...(SAMPLE_SECTIONS.programIcons as InvitationSection), id: 'icons' };
+    const document = { ...base, sections: [...base.sections, { ...(SAMPLE_SECTIONS.program as InvitationSection), id: 'plain' }, programIcons] };
+    const saved: FeedLayoutDto = { themeSlug: null, revision: 3, document, design: null, imageUrls: {}, updatedAt: '2026-11-22T10:00:00Z' };
+    const church = {
+        id: 'church',
+        title: 'Church',
+        description: null,
+        startAt: '2030-06-20T16:00:00Z',
+        locationName: null,
+        locationAddress: null,
+        mapsUrl: null,
+        displayOrder: 0,
+        isMain: true,
+        isSecondary: false,
+        deletedAt: null,
+    };
+    const eventWith = (sessions: unknown[] | null) =>
+        ({
+            ...event,
+            title: 'Maria & Nikos',
+            modules: ['save_my_date', 'schedule'].map((moduleKey) => ({ moduleKey, isAvailable: true })),
+            schedule: { startAt: '2030-06-20T16:00:00Z', timezone: 'Europe/Athens', endAt: null },
+            coverMedia: null,
+            sessions,
+        }) as unknown as EventDetailResponseDto;
+    const topOf = (shown: EventDetailResponseDto, asGuest?: boolean) => {
+        const editing = asGuest === undefined ? undefined : { document, theme: wallThemeDesign(null), media: () => undefined, asGuest };
+        return renderHook(() => useFeedTop(shown, editing), { wrapper: wrapperWith(saved) }).result.current;
+    };
+    const schedules = (top: ReturnType<typeof topOf>) => top.frame.middle.filter((section) => section.id === 'plain' || section.id === 'icons');
+
+    it('shows guests, the host on the feed and the guest preview no schedule while the event has no session', () => {
+        for (const sessions of [[], null]) {
+            expect(schedules(topOf(eventWith(sessions)))).toEqual([]);
+            expect(schedules(topOf(eventWith(sessions), true))).toEqual([]);
+            viewer.isHost = true;
+            expect(schedules(topOf(eventWith(sessions)))).toEqual([]);
+            viewer.isHost = false;
+        }
+    });
+
+    it('keeps them in edit mode with the rows they hold', () => {
+        viewer.isHost = true;
+        const shown = schedules(topOf(eventWith([]), false));
+        expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
+        expect(shown[0].type === 'program' && shown[0].data.items).toEqual(SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items);
+    });
+
+    it("draws the event's sessions as the rows once it has one", () => {
+        const shown = schedules(topOf(eventWith([church])));
+        expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
+        for (const section of shown) {
+            if (section.type !== 'program' && section.type !== 'programIcons') throw new Error('Expected a schedule');
+            expect(section.data.items.map((item) => [item.id, item.time, item.label])).toEqual([['church', '19:00', 'Church']]);
+        }
+    });
+});
+
 describe("useFeedTop and the theme's framed photo", () => {
     const base = defaultFeedLayout();
     const PHOTO = { source: 'media', mediaId: 'mine' };

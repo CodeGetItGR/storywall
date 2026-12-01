@@ -14,6 +14,7 @@ import { setFeedPromptText } from '@/lib/feedSections';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader, UploadedImage } from '@/lib/invitation/editorUploads';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { MediaResolver } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { settingMergeKey, settingsGroups } from '@/lib/invitation/sectionSettings';
@@ -26,8 +27,9 @@ import type { SettingsPart } from '@/lib/settingsPreview';
 export type FeedSheetUploads = { uploadImage: ImageUploader; remember: (image: Pick<UploadedImage, 'mediaId' | 'url'>) => void };
 
 // eventType: a Graduation event's cover holds the graduates (KAN-306). startOn: the block open as edit mode starts
-// (the empty top's add, outside edit mode, starts it on the cover).
-export type FeedSheetOptions = { eventType?: EventTypeConvention | null; startOn?: string | null };
+// (the empty top's add, outside edit mode, starts it on the cover). eventId: where a schedule's lock note sends the host
+// (KAN-326).
+export type FeedSheetOptions = { eventType?: EventTypeConvention | null; startOn?: string | null; eventId?: string | null };
 
 // The block whose pencil is open: its event parts (saved on the event at once) and its style
 // groups (saved with the layout). It closes by itself when the block goes away or has nothing to set.
@@ -39,7 +41,7 @@ export function useFeedBlockSheet(
     uploadedFonts: InvitationFontDto[] | undefined,
     eventParts: SettingsPart[],
     { uploadImage, remember }: FeedSheetUploads,
-    { eventType = null, startOn = null }: FeedSheetOptions = {},
+    { eventType = null, startOn = null, eventId = null }: FeedSheetOptions = {},
 ) {
     const [openId, setOpenId] = useState<string | null>(startOn);
     // One item of the block's list to open with it: the graduate the top just added.
@@ -84,6 +86,7 @@ export function useFeedBlockSheet(
         [remember, uploadImage],
     );
     const addUploaded = useCallback((mediaId: string, url: string) => remember({ mediaId, url }), [remember]);
+    const fieldLinks = useMemo(() => (eventId ? eventFieldLinks(eventId) : null), [eventId]);
 
     const scope = useMemo<SettingsScope | null>(
         () =>
@@ -100,11 +103,11 @@ export function useFeedBlockSheet(
                       addUploaded,
                       event: null,
                       eventSamples: null,
-                      eventFieldLinks: null,
+                      eventFieldLinks: fieldLinks,
                       openItemId,
                   }
                 : null,
-        [addUploaded, edit, fonts, media, openItemId, section, theme, upload],
+        [addUploaded, edit, fieldLinks, fonts, media, openItemId, section, theme, upload],
     );
 
     // null: this block can't be members only.

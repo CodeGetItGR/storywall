@@ -33,7 +33,7 @@ const Divider = () => <span aria-hidden="true" className="mx-0.5 h-6 w-px shrink
 
 // Everything that styles the text being edited. It floats over the text on a computer and
 // docks at the bottom, above the keyboard, on a phone. A list row (an FAQ answer, a schedule line) keeps only add and
-// delete: its look comes from its section's style group (KAN-326).
+// delete: its look comes from its section's style group (KAN-326). A schedule row is the event's: it keeps neither.
 export function TextToolbar({ toolbar, anchor, canAdd, onDelete, toolbarRef, onKeyDown }: TextToolbarProps) {
     const t = useTranslations('InvitationEditor');
     const ownRef = useRef<HTMLDivElement>(null);
@@ -103,8 +103,8 @@ export function TextToolbar({ toolbar, anchor, canAdd, onDelete, toolbarRef, onK
                     </>
                 )}
 
-                {/* Add and delete */}
-                <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} />
+                {/* Add and delete: nothing for a schedule row, which is the event's */}
+                {!toolbar.lockedRow && <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} />}
                 {!toolbar.lock && (
                     <TextToolbarButton label={t('deleteText')} onClick={onDelete} className="text-rose-300">
                         <Trash2 aria-hidden="true" />
