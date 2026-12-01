@@ -1,6 +1,6 @@
 import type { Draft } from 'immer';
 
-import type { InvitationDocument } from '@/lib/invitation/document';
+import { type InvitationDocument, isRetiredSection } from '@/lib/invitation/document';
 import { type InvitationSection, isFeedModeSectionType, type SectionType } from '@/lib/invitation/sections';
 
 // Blocks every visitor sees, signed out too: never members only (guestwall-be FeedLayoutRules.NEVER_MEMBERS_ONLY).
@@ -33,10 +33,10 @@ function isMembersOnlyStub(value: unknown): value is Stub {
 }
 
 // The signed-out page's document without its stubs (so it parses as a normal layout), and the locks to draw in their
-// place. A hidden stub is left out: it would not have shown anyway.
+// place. A hidden stub is left out: it would not have shown anyway. So is a retired block's (KAN-324).
 export function splitMembersOnly(raw: unknown): { document: unknown; locked: LockedSection[] } {
     if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { sections?: unknown }).sections)) return { document: raw, locked: [] };
-    const sections = (raw as { sections: unknown[] }).sections;
+    const sections = (raw as { sections: unknown[] }).sections.filter((section) => !isRetiredSection(section));
     const locked: LockedSection[] = [];
     sections.forEach((section, at) => {
         if (isMembersOnlyStub(section) && section.visible !== false) locked.push({ id: section.id, type: section.type, name: section.name, at });

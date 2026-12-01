@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 
-import { EventDescription } from '@/components/feed/EventDescription';
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import { MembersOnlyLock } from '@/components/feed/membersOnly/MembersOnlyLock';
@@ -29,7 +28,6 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
                 cover={cover}
                 dateRow={<EventInfoSection event={event} placeHref={null} className="mt-3 w-full px-4" />}
                 stories={null}
-                description={event.description && <EventDescription eventId={event.id} description={event.description} keepShown />}
                 rsvp={rsvp.shown ? <PublicFeedRsvpBlock eventId={event.id} rsvp={rsvp} /> : null}
                 moduleBlock={moduleBlock}
                 locked={locked}

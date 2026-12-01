@@ -1,11 +1,10 @@
 import type { EventThemeDto } from '@/lib/api/types';
 import { lightTone, MIN_INK_CONTRAST } from '@/lib/contrast';
-import { FEED_CARD_LIGHTEN, feedBackdropSurface, type FeedPageBackdrop } from '@/lib/feedPageBackdrop';
-import type { PhotoTone } from '@/lib/invitation/photoContrast';
+import { FEED_CARD_LIGHTEN, type FeedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { contrastOn, type PageTone, pageToneOf } from '@/lib/pageTone';
 
 // What the event pages draw while the feed overrides the event's wall theme: the feed's background colour
-// (overrides.backgroundColor), a Save my date theme's backdrop, and in edit mode a held wall preset.
+// (overrides.backgroundColor), a Save my date theme's colour, and in edit mode a held wall preset.
 // theme null: no theme, today's look. tone: the colours of the text on a page ink can't be read on; cardColor: the
 // light tone the post cards sit on there.
 export type FeedPageTheme = { theme: EventThemeDto | null; backdrop?: FeedPageBackdrop; tone?: PageTone; cardColor?: string };
@@ -16,18 +15,18 @@ const NO_THEME: EventThemeDto = { presetKey: '', backgroundColor: '#FFFFFF', ill
 export function feedPageTheme(wall: EventThemeDto | null, background: string | null | undefined, backdrop?: FeedPageBackdrop | null): FeedPageTheme {
     // The host's own colour wins over the theme's background.
     if (!background && backdrop) {
-        return { ...onSurface(wall, backdrop.color, feedBackdropSurface(backdrop)), backdrop, cardColor: backdrop.cardColor };
+        return { ...onSurface(wall, backdrop.color), backdrop, cardColor: backdrop.cardColor };
     }
     if (!background) return { theme: wall };
-    const page = onSurface(wall, background, background);
+    const page = onSurface(wall, background);
     return page.tone ? { ...page, cardColor: lightTone(background, FEED_CARD_LIGHTEN) } : page;
 }
 
-function onSurface(wall: EventThemeDto | null, backgroundColor: string, surface: PhotoTone | string | null): FeedPageTheme {
+function onSurface(wall: EventThemeDto | null, backgroundColor: string): FeedPageTheme {
     const base = wall ?? NO_THEME;
     // A title colour that can't be read on the page falls back to the page's text (null: --event-title is left unset).
-    const titleColor = base.titleColor && contrastOn(surface ?? backgroundColor, base.titleColor) >= MIN_INK_CONTRAST ? base.titleColor : null;
-    const tone = pageToneOf(surface);
+    const titleColor = base.titleColor && contrastOn(backgroundColor, base.titleColor) >= MIN_INK_CONTRAST ? base.titleColor : null;
+    const tone = pageToneOf(backgroundColor);
     return { theme: { ...base, backgroundColor, titleColor }, ...(tone && { tone }) };
 }
 

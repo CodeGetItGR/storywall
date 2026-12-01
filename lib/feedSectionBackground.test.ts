@@ -2,7 +2,7 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout } from '@/lib/feedLayout';
-import { canHaveBackground, ownSectionBackground, sectionColor, sectionPhoto, setSectionColor, setSectionPhoto } from '@/lib/feedSectionBackground';
+import { canHaveBackground, ownSectionBackground, sectionColor, sectionPhoto, setSectionColor } from '@/lib/feedSectionBackground';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createSection } from '@/lib/invitation/newSection';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -20,16 +20,20 @@ describe('section backgrounds', () => {
         expect(canHaveBackground(createSection('photoFrame', 'WEDDING'))).toBe(false);
     });
 
-    it('holds one at a time, and goes back to the feed', () => {
+    it('holds a colour, and goes back to the feed', () => {
         const coloured = produce(layout, setSectionColor('faq', '#B5BFA6'));
         expect(sectionColor(faqOf(coloured))).toBe('#B5BFA6');
-        const photo = produce(coloured, setSectionPhoto('faq', 'm1'));
+        expect(faqOf(produce(coloured, setSectionColor('faq', undefined))).style.background).toEqual(PAGE);
+    });
+
+    it('replaces a photo saved before KAN-327 with a colour', () => {
+        const photo = produce(layout, (draft) => {
+            draft.sections.find((section) => section.id === 'faq')!.style.background = { kind: 'image', image: { source: 'media', mediaId: 'm1' } };
+        });
         expect(sectionPhoto(faqOf(photo))).toBe('m1');
-        expect(sectionColor(faqOf(photo))).toBeUndefined();
-        const again = produce(photo, setSectionColor('faq', '#CFB98C'));
-        expect(sectionPhoto(faqOf(again))).toBeUndefined();
-        expect(faqOf(produce(again, setSectionColor('faq', undefined))).style.background).toEqual(PAGE);
-        expect(faqOf(produce(photo, setSectionPhoto('faq', undefined))).style.background).toEqual(PAGE);
+        const coloured = produce(photo, setSectionColor('faq', '#CFB98C'));
+        expect(sectionPhoto(faqOf(coloured))).toBeUndefined();
+        expect(sectionColor(faqOf(coloured))).toBe('#CFB98C');
     });
 
     it('leaves a section that has none alone', () => {
