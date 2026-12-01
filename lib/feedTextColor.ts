@@ -26,6 +26,11 @@ export function feedTextColor(section: Pick<InvitationSection, 'type' | 'data'> 
     return (section.data as { textColor?: string }).textColor;
 }
 
+// The cover and the Description draw the event's own title and Description, typed on them in edit mode (KAN-279).
+export function typesEventText(section: Pick<InvitationSection, 'type'>): boolean {
+    return section.type === 'feedCover' || section.type === 'feedDescription';
+}
+
 // undefined: back to the page's text colour.
 export function setFeedTextColor(sectionId: string, color: string | undefined) {
     return (draft: Draft<InvitationDocument>) => {
@@ -51,5 +56,7 @@ export function feedTextColorStyle(color: string | undefined): CSSProperties | u
         '--event-title': color,
         '--alegreya-color': color,
         '--foreground': color,
+        // A photo cover's title, white unless the host picks a colour.
+        '--feed-text-color': color,
     } as CSSProperties;
 }

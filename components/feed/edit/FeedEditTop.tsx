@@ -11,11 +11,13 @@ import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet'
 import { FeedBlockPlaceholder } from '@/components/feed/edit/FeedBlockPlaceholder';
 import { FeedBlockSheet } from '@/components/feed/edit/FeedBlockSheet';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
+import { FeedEditDescription } from '@/components/feed/edit/FeedEditDescription';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
 import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
 import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { feedPreviewParts } from '@/components/feed/edit/feedPreviewParts';
+import { EventDescription } from '@/components/feed/EventDescription';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
@@ -33,6 +35,8 @@ import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
 import { useFeedEditSectionPart } from '@/hooks/useFeedEditSectionPart';
 import { useFeedEditSession } from '@/hooks/useFeedEditSession';
+import { useFeedEventTextEdits } from '@/hooks/useFeedEventTextEdits';
+import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
 import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
 import { useFeedModeAddItems } from '@/hooks/useFeedModeAddItems';
@@ -45,8 +49,8 @@ import { useFeedSectionContent } from '@/hooks/useFeedSectionContent';
 import { useFeedSectionName } from '@/hooks/useFeedSectionName';
 import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedSectionPreviews } from '@/hooks/useFeedSectionPreviews';
-import { useFeedTextLock } from '@/hooks/useFeedTextLock';
 import { useFeedTextColorField } from '@/hooks/useFeedTextColorField';
+import { useFeedTextLock } from '@/hooks/useFeedTextLock';
 import { useFeedTextPresets } from '@/hooks/useFeedTextPresets';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useFeedUploadedMedia } from '@/hooks/useFeedUploadedMedia';
@@ -58,6 +62,7 @@ import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEdi
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
+import { typesEventText } from '@/lib/feedTextColor';
 import { feedImageUploader } from '@/lib/invitation/editorUploads';
 import { type InvitationSection, isFeedModeSectionType } from '@/lib/invitation/sections';
 import { themeColors } from '@/lib/invitation/textEditing';
@@ -100,7 +105,10 @@ export function FeedEditTop({
     const t = useTranslations('InvitationEditor');
     const feedOnly = scope === 'feedSections';
     const { blockName } = useFeedSectionName(event.eventType);
-    const session = useFeedEditSession(event, onDone);
+    const preview = useSettingsPreview(event, true, true);
+    // The title and Description typed on the feed, held until Save (KAN-279). Without Save my date they aren't typed here.
+    const eventText = useFeedEventTextEdits(event, preview.labels);
+    const session = useFeedEditSession(event, onDone, eventText);
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
     const sheetUploads = useMemo(() => ({ uploadImage: feedImageUploader(event.id), remember: uploads.remember }), [event.id, uploads.remember]);
@@ -135,7 +143,6 @@ export function FeedEditTop({
     const feedItems = useFeedModeAddItems(event, actions.addableFeed, uploads.media, addingFeed);
     const feedSection = useFeedEditSectionPart(event, uploads.media);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation);
-    const preview = useSettingsPreview(event, true, true);
     const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads, {
         eventType: event.eventType,
         startOn: startOnCover ? view.frame.cover.id : null,
@@ -221,7 +228,8 @@ export function FeedEditTop({
         // The feed's own blocks are set on the event, not typed here: their content takes no taps, but for the empty schedule's
         // button to its editor (leaving with changes asks first) and a Graduation event's graduates on the cover.
         block: (section, content) => {
-            const takesTaps = drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType);
+            const takesTaps =
+                drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType) || (!feedOnly && typesEventText(section));
             const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
             return feedOnly ? block : wrap(section, block);
         },
@@ -261,12 +269,23 @@ export function FeedEditTop({
             <FeedBlockPlaceholder name={name} />
         </div>
     );
-    const editedDescription = description ? <div className="pt-12">{description}</div> : placeholder(t('sectionNames.feedDescription'));
+    const editedDescription = eventText.hasSavedDescription ? (
+        <div className="pt-12">
+            <FeedEditDescription text={eventText.descriptionText} />
+        </div>
+    ) : (
+        placeholder(t('sectionNames.feedDescription'))
+    );
     const shownDescription = feedOnly ? description : editedDescription;
 
     const guestPieces: Partial<FeedTopProps> = {
         ...guest,
-        description,
+        // What the host typed, as guests will see it once saved.
+        description: feedOnly
+            ? description
+            : eventText.descriptionText.value.trim() && (
+                  <EventDescription eventId={event.id} description={eventText.descriptionText.value} keepShown />
+              ),
         feedSection: guestFeedSection,
         between: undefined,
         afterFeed: undefined,
@@ -274,32 +293,34 @@ export function FeedEditTop({
     };
 
     const frame = (
-        <FeedTopFrame
-            view={view}
-            mode={mode}
-            modeSwitch={modeSwitch}
-            editRow={editRow}
-            dateRow={dateRow}
-            graduatesRow={graduatesRow}
-            parts={previewing ? feedPreviewParts(base) : editParts}
-            cover={cover}
-            // Without Save my date the cover has no settings to add graduates in.
-            coverTools={feedOnly ? undefined : graduatesTop}
-            stories={stories}
-            description={shownDescription}
-            rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
-            moduleBlock={moduleBlock}
-            between={actions.showAdd && !feedOnly ? addRow : undefined}
-            feedSection={feedSection}
-            afterFeed={
-                actions.showAddFeed && (
-                    <FeedNative className="font-sans">
-                        <FeedAddBetween onAdd={panels.openAddFeed} />
-                    </FeedNative>
-                )
-            }
-            {...(previewing ? guestPieces : undefined)}
-        />
+        <FeedEventTitleContext.Provider value={feedOnly ? null : { text: eventText.titleText, editable: !previewing }}>
+            <FeedTopFrame
+                view={view}
+                mode={mode}
+                modeSwitch={modeSwitch}
+                editRow={editRow}
+                dateRow={dateRow}
+                graduatesRow={graduatesRow}
+                parts={previewing ? feedPreviewParts(base) : editParts}
+                cover={cover}
+                // Without Save my date the cover has no settings to add graduates in.
+                coverTools={feedOnly ? undefined : graduatesTop}
+                stories={stories}
+                description={shownDescription}
+                rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
+                moduleBlock={moduleBlock}
+                between={actions.showAdd && !feedOnly ? addRow : undefined}
+                feedSection={feedSection}
+                afterFeed={
+                    actions.showAddFeed && (
+                        <FeedNative className="font-sans">
+                            <FeedAddBetween onAdd={panels.openAddFeed} />
+                        </FeedNative>
+                    )
+                }
+                {...(previewing ? guestPieces : undefined)}
+            />
+        </FeedEventTitleContext.Provider>
     );
 
     return (

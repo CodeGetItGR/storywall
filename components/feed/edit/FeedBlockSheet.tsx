@@ -4,8 +4,8 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
-import { FeedEditSheetFrame } from '@/components/feed/edit/FeedEditSheetFrame';
 import { FeedBlockTextColorField } from '@/components/feed/edit/FeedBlockTextColorField';
+import { FeedEditSheetFrame } from '@/components/feed/edit/FeedEditSheetFrame';
 import { FeedPinnedField } from '@/components/feed/edit/FeedPinnedField';
 import { FeedPromptField } from '@/components/feed/edit/FeedPromptField';
 import { FeedSectionBackgroundFields } from '@/components/feed/edit/FeedSectionBackgroundFields';
