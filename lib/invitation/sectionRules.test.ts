@@ -11,12 +11,20 @@ function documentWith(...sections: InvitationSection[]): InvitationDocument {
 }
 
 describe('addableSectionTypes', () => {
-    it("lists a wedding's sections in the old editor's order, without the footer or admin-only ones", () => {
+    it("lists a wedding's sections in the old editor's order, without the footer, admin-only or \"without photo\" ones", () => {
         expect(addableSectionTypes(documentWith(), 'WEDDING', 'host')).toEqual([
             'top', 'invitation', 'date', 'countdown', 'locations', 'parents', 'rsvp', 'gift', 'accommodation', 'program',
             'programIcons', 'contact', 'gallery', 'faq', 'blank', 'photo', 'coupleNames', 'ourStoryProposal', 'dressCode',
-            'coupleContact', 'weddingSponsors', 'coupleProfiles', 'coupleProfilesSimple', 'weddingSponsorsSimple',
+            'coupleContact', 'weddingSponsors', 'coupleProfiles',
         ]);
+    });
+
+    it('keeps the "without photo" sections for admins designing a theme (KAN-326)', () => {
+        const admin = addableSectionTypes(documentWith(), 'WEDDING', 'admin');
+        expect(admin).toEqual(expect.arrayContaining(['coupleProfilesSimple', 'weddingSponsorsSimple']));
+        expect(addableSectionTypes(documentWith(), 'BAPTISM', 'admin')).toContain('parentsSimple');
+        expect(addableSectionTypes(documentWith(), 'BAPTISM', 'host')).not.toContain('parentsSimple');
+        expect(addableSectionTypes(documentWith(), 'BAPTISM', 'host')).toContain('parentsPhoto');
     });
 
     it('keeps baptism sections to the baptism list', () => {

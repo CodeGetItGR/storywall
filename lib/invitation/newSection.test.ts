@@ -93,6 +93,21 @@ describe('createSection (KAN-294)', () => {
         expect(iconsSubtitle('WEDDING')).toMatchObject({ subtitle: el.SectionStart.text.programSubtitle });
     });
 
+    it("starts a wedding's parents with the couple's words, a baptism's with the parents' (KAN-326)", () => {
+        const parents = (eventType: string, locale: 'el' | 'en') => createSection('parentsPhoto', eventType, undefined, sectionCopy(locale)).data;
+        expect(parents('WEDDING', 'el')).toMatchObject({
+            parentsTitle: el.SectionStart.text.parents,
+            parentA: { label: el.SectionStart.text.bride, name: '' },
+            parentB: { label: el.SectionStart.text.groom, name: '' },
+        });
+        expect(parents('WEDDING', 'en')).toMatchObject({ parentsTitle: en.SectionStart.text.parents });
+        expect(parents('BAPTISM', 'el')).toMatchObject({
+            parentsTitle: el.SectionStart.text.myParents,
+            parentA: { label: el.SectionStart.text.dad, name: '' },
+            parentB: { label: el.SectionStart.text.mom, name: '' },
+        });
+    });
+
     it('starts lists with empty rows, as many as the old sample rows', () => {
         const rows = (type: 'program' | 'programIcons' | 'faq', eventType: string) => {
             const section = createSection(type, eventType, undefined, sectionCopy('el'));
