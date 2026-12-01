@@ -113,7 +113,6 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         const split = feedFrame(document, { ended, rsvpMoves });
         const over = (section: InvitationSection) => now !== null && scheduleIsOver(section, event, new Date(now));
         const draws = (section: InvitationSection) => {
-            if (section.type === 'feedDescription') return Boolean(event.description);
             if (section.type === 'feedRsvp') return true;
             // A module block draws only while the event has the module.
             const key = moduleOfBlock(section);

@@ -18,7 +18,7 @@ import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 import { type ThemeDesign, themeDesignSchema } from '@/lib/invitation/theme';
 
 // The customizable feed (KAN-242). The top of the feed is an invitation document: the feed's own
-// blocks (cover, details, description, RSVP) and Save my date blocks, each with its style. Cover and details keep
+// blocks (cover, details, RSVP) and Save my date blocks, each with its style. Cover and details keep
 // fixed places, and RSVP too without Save my date; the host's order places the rest.
 
 // document.themeId for a layout on the event's own wall theme.
@@ -98,7 +98,7 @@ export function newFeedBlock(type: FeedSectionType): InvitationSection {
 export type FeedStart = { promptText?: string; sections?: readonly InvitationSection[] };
 
 // What an event with no saved layout draws: today's feed. Each block draws only when it has
-// something to show (a description, an RSVP to ask for). The start's sections go in order before RSVP, which stays last.
+// something to show (an RSVP to ask for). The start's sections go in order before RSVP, which stays last.
 export function defaultFeedLayout(start: FeedStart = {}): InvitationDocument {
     const blocks = FEED_SECTION_TYPES.map(newFeedBlock);
     const rsvp = blocks.findIndex((section) => section.type === 'feedRsvp');
@@ -125,8 +125,8 @@ function starterPrompt(text: string): InvitationSection {
 export type FeedFrame = {
     // Always drawn: the cover can't be hidden.
     cover: InvitationSection;
-    // The host-ordered blocks between stories and the end: the description, the Save my date blocks, and RSVP on an
-    // event with Save my date.
+    // The host-ordered blocks between stories and the end: the Save my date blocks, and RSVP on an event with Save
+    // my date.
     middle: InvitationSection[];
     // RSVP's fixed place, last; null when it is one of the middle blocks.
     rsvp: InvitationSection | null;
@@ -143,9 +143,7 @@ export type FeedFrameOptions = { ended: boolean; rsvpMoves?: boolean };
 export function feedFrame(layout: InvitationDocument, { ended, rsvpMoves = false }: FeedFrameOptions): FeedFrame {
     const shown = (type: FeedSectionType) => layout.sections.find((section) => section.type === type && section.visible) ?? null;
     const isMiddle = (section: InvitationSection) =>
-        section.type === 'feedDescription' ||
-        (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) ||
-        (rsvpMoves && section.type === 'feedRsvp');
+        (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) || (rsvpMoves && section.type === 'feedRsvp');
     return {
         cover: layout.sections.find((section) => section.type === 'feedCover') ?? newFeedBlock('feedCover'),
         middle: ended ? [] : layout.sections.filter((section) => section.visible && isMiddle(section)),

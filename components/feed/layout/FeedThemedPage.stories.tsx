@@ -177,7 +177,6 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps
                 mode={mode}
                 cover={<Box label="Cover + title" />}
                 stories={<Box label="Stories" />}
-                description={<Box label="Description" />}
                 rsvp={<Box label="RSVP" />}
             />
             {/* Posts, in a plain block as FeedPostList draws them */}

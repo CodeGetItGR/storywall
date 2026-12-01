@@ -193,7 +193,6 @@ export const SAMPLE_SECTIONS: { [T in SectionType]: SectionOf<T> } = {
         ],
     }),
     feedDetails: section('feedDetails', {}),
-    feedDescription: section('feedDescription', {}),
     feedRsvp: section('feedRsvp', {}),
     feedModule: section('feedModule', { module: 'playlist' }),
     feedSchedule: section('feedSchedule', {}),

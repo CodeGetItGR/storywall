@@ -27,23 +27,23 @@ function layoutWith(...extra: InvitationSection[]) {
 }
 
 describe('defaultFeedLayout', () => {
-    it('is a valid document on the wall theme with the four feed blocks in order', () => {
+    it('is a valid document on the wall theme with the three feed blocks in order', () => {
         const layout = defaultFeedLayout();
         expect(invitationDocumentSchema.safeParse(layout).success).toBe(true);
         expect(layout.themeId).toBe(WALL_THEME_ID);
-        expect(layout.sections.map((section) => section.type)).toEqual(['feedCover', 'feedDetails', 'feedDescription', 'feedRsvp']);
+        expect(layout.sections.map((section) => section.type)).toEqual(['feedCover', 'feedDetails', 'feedRsvp']);
     });
 });
 
 describe('feedFrame', () => {
     it('puts cover and RSVP in their places whatever the order, and draws no details block', () => {
         const base = defaultFeedLayout();
-        const [cover, details, description, rsvp] = base.sections;
-        const frame = feedFrame({ ...base, sections: [rsvp, dressCode, details, description, cover] }, { ended: false });
+        const [cover, details, rsvp] = base.sections;
+        const frame = feedFrame({ ...base, sections: [rsvp, dressCode, details, faq, cover] }, { ended: false });
         expect(frame.cover.type).toBe('feedCover');
         expect(frame.rsvp?.type).toBe('feedRsvp');
         expect(frame.middle.some((section) => section.type === 'feedDetails')).toBe(false);
-        expect(frame.middle.map((section) => section.type)).toEqual(['dressCode', 'feedDescription']);
+        expect(frame.middle.map((section) => section.type)).toEqual(['dressCode', 'faq']);
     });
 
     it('leaves out hidden blocks but always keeps the cover', () => {
@@ -126,6 +126,14 @@ describe('readFeedLayout', () => {
         expect(view.themeSlug).toBe('olive-garden');
     });
 
+    it('drops the Description block a layout saved before KAN-324 still holds, keeping the rest', () => {
+        const saved = layoutWith(dressCode);
+        const description = { ...saved.sections[0], id: 'feed-feedDescription', type: 'feedDescription', name: 'feedDescription', data: {} };
+        const document = { ...saved, sections: [saved.sections[0], saved.sections[1], description, ...saved.sections.slice(2)] };
+        const view = readFeedLayout(dto({ document }), null);
+        expect(view.document.sections.map((section) => section.type)).toEqual(['feedCover', 'feedDetails', 'feedRsvp', 'dressCode']);
+    });
+
     it('falls back to the default layout for a document it cannot read, keeping the revision', () => {
         const view = readFeedLayout(dto({ document: { schemaVersion: 1, nonsense: true } }), null);
         expect(view.document).toEqual(defaultFeedLayout());
@@ -142,18 +150,19 @@ describe('readFeedLayout', () => {
 
 describe('feedFrame with a movable RSVP', () => {
     const dress = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
-    const [cover, details, description, rsvp] = defaultFeedLayout().sections;
-    const layout = { ...defaultFeedLayout(), sections: [cover, details, rsvp, description, dress] };
+    const faqBlock = { ...faq, id: 'faq' };
+    const [cover, details, rsvp] = defaultFeedLayout().sections;
+    const layout = { ...defaultFeedLayout(), sections: [cover, details, faqBlock, rsvp, dress] };
 
     it('keeps RSVP in its fixed place without Save my date', () => {
         const frame = feedFrame(layout, { ended: false, rsvpMoves: false });
-        expect(frame.middle.map((section) => section.id)).toEqual(['feed-feedDescription', 'dress']);
+        expect(frame.middle.map((section) => section.id)).toEqual(['faq', 'dress']);
         expect(frame.rsvp?.id).toBe('feed-feedRsvp');
     });
 
     it('draws RSVP where the host put it with Save my date', () => {
         const frame = feedFrame(layout, { ended: false, rsvpMoves: true });
-        expect(frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'feed-feedDescription', 'dress']);
+        expect(frame.middle.map((section) => section.id)).toEqual(['faq', 'feed-feedRsvp', 'dress']);
         expect(frame.rsvp).toBeNull();
     });
 
@@ -179,7 +188,7 @@ describe('feed sections in the frame', () => {
         const layout = layoutWith(prompt, hidden);
         const frame = feedFrame(layout, { ended: false });
         expect(frame.feed.map((section) => section.id)).toEqual(['p']);
-        expect(frame.middle.map((section) => section.id)).toEqual(['feed-feedDescription']);
+        expect(frame.middle).toEqual([]);
         expect(feedFrame(layout, { ended: true }).feed.map((section) => section.id)).toEqual(['p']);
     });
 
@@ -192,23 +201,17 @@ describe('feed sections in the frame', () => {
                 prompt,
             ),
         );
-        expect(shown.sections.map((section) => section.id)).toEqual([
-            'feed-feedCover',
-            'feed-feedDetails',
-            'feed-feedDescription',
-            'feed-feedRsvp',
-            'p',
-        ]);
+        expect(shown.sections.map((section) => section.id)).toEqual(['feed-feedCover', 'feed-feedDetails', 'feed-feedRsvp', 'p']);
     });
 });
 
 describe('the starter prompt (KAN-303)', () => {
     const prompt = (layout: ReturnType<typeof defaultFeedLayout>) => layout.sections.find((section) => section.type === 'feedPrompt');
 
-    it('adds a shown prompt with the text after the four feed blocks, only when given one', () => {
+    it('adds a shown prompt with the text after the three feed blocks, only when given one', () => {
         expect(prompt(defaultFeedLayout())).toBeUndefined();
         const layout = defaultFeedLayout({ promptText: 'Then & now: post an old photo with the graduate' });
-        expect(layout.sections.map((section) => section.type)).toEqual(['feedCover', 'feedDetails', 'feedDescription', 'feedRsvp', 'feedPrompt']);
+        expect(layout.sections.map((section) => section.type)).toEqual(['feedCover', 'feedDetails', 'feedRsvp', 'feedPrompt']);
         expect(prompt(layout)).toMatchObject({
             id: 'feed-feedPrompt',
             visible: true,

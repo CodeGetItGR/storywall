@@ -66,7 +66,7 @@ describe('useFeedTop while editing', () => {
 
     it('draws the edited document with every block, never folded, even after the event', () => {
         const { result } = renderHook(() => useFeedTop(smdEvent, { document: editing, theme, media }), { wrapper });
-        expect(result.current.frame.middle.map((section) => section.id)).toEqual(['feed-feedDescription', 'feed-feedRsvp', 'dress']);
+        expect(result.current.frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'dress']);
         expect(result.current.frame.rsvp).toBeNull();
         expect(result.current.look).toBe(true);
         expect(result.current.sections).toBe(editing.sections);
@@ -85,11 +85,11 @@ describe('useFeedTop while editing', () => {
         const open = { ...event, description: 'Hello', schedule: { endAt: null } } as unknown as EventDetailResponseDto;
         const frameOf = (shown: EventDetailResponseDto, document = base) =>
             renderHook(() => useFeedTop(shown, { document, theme, media }), { wrapper }).result.current.frame;
-        expect(frameOf(open)).toMatchObject({ middle: [{ type: 'feedDescription' }], rsvp: { type: 'feedRsvp' } });
-        // Hidden, empty or after the event: not drawn.
-        expect(frameOf(open, editing).middle).toEqual([]);
-        expect(frameOf({ ...open, description: null }).middle).toEqual([]);
-        expect(frameOf({ ...event, description: 'Hello' })).toMatchObject({ middle: [], rsvp: null });
+        // The event's description is never drawn (KAN-324).
+        expect(frameOf(open)).toMatchObject({ middle: [], rsvp: { type: 'feedRsvp' } });
+        // Hidden or after the event: not drawn.
+        expect(frameOf(open, editing)).toMatchObject({ middle: [], rsvp: null });
+        expect(frameOf(event)).toMatchObject({ middle: [], rsvp: null });
     });
 
     it('draws the held theme and its images, and the picked background colour', () => {

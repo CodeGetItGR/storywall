@@ -12,8 +12,8 @@ const layout = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().secti
 
 describe('members-only blocks', () => {
     it('can be any invitation section but the cover, details, RSVP and module blocks', () => {
-        const [cover, details, description, rsvp] = layout.sections;
-        expect([description, dressCode].every(canBeMembersOnly)).toBe(true);
+        const [cover, details, rsvp] = layout.sections;
+        expect(canBeMembersOnly(dressCode)).toBe(true);
         expect([cover, details, rsvp, feedModuleSection('playlist', () => 'm')].some(canBeMembersOnly)).toBe(false);
     });
 
@@ -23,9 +23,9 @@ describe('members-only blocks', () => {
 
     it('sets and clears the flag, never on the cover', () => {
         const marked = produce(layout, setFeedBlockMembersOnly('dress', true));
-        expect(marked.sections[4].membersOnly).toBe(true);
+        expect(marked.sections[3].membersOnly).toBe(true);
         const cleared = produce(marked, setFeedBlockMembersOnly('dress', false));
-        expect('membersOnly' in cleared.sections[4]).toBe(false);
+        expect('membersOnly' in cleared.sections[3]).toBe(false);
         const cover = produce(layout, setFeedBlockMembersOnly('feed-feedCover', true));
         expect(cover.sections[0].membersOnly).toBeUndefined();
     });
@@ -37,8 +37,8 @@ describe('splitMembersOnly', () => {
             ...layout,
             sections: [
                 ...layout.sections.slice(0, 2),
-                { id: 'feed-feedDescription', type: 'feedDescription', name: 'feedDescription', visible: true, membersOnly: true },
-                ...layout.sections.slice(3),
+                { id: 'faq', type: 'faq', name: 'faq', visible: true, membersOnly: true },
+                ...layout.sections.slice(2),
             ],
         };
         const { document, locked } = splitMembersOnly(raw);
@@ -48,7 +48,14 @@ describe('splitMembersOnly', () => {
             'feed-feedRsvp',
             'dress',
         ]);
-        expect(locked).toEqual([{ id: 'feed-feedDescription', type: 'feedDescription', name: 'feedDescription', at: 2 }]);
+        expect(locked).toEqual([{ id: 'faq', type: 'faq', name: 'faq', at: 2 }]);
+    });
+
+    it("draws no lock for a retired Description block's stub (KAN-324)", () => {
+        const stub = { id: 'feed-feedDescription', type: 'feedDescription', name: 'feedDescription', visible: true, membersOnly: true };
+        const { document, locked } = splitMembersOnly({ ...layout, sections: [...layout.sections.slice(0, 2), stub, ...layout.sections.slice(2)] });
+        expect((document as { sections: { id: string }[] }).sections.map((section) => section.id)).toEqual(layout.sections.map((section) => section.id));
+        expect(locked).toEqual([]);
     });
 
     it('leaves out a hidden stub, and a member copy with its content is not a stub', () => {

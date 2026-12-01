@@ -5,7 +5,6 @@ import { useCallback, useState } from 'react';
 import { ComposerCard } from '@/components/feed/ComposerCard';
 import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
-import { EventDescription } from '@/components/feed/EventDescription';
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
 import { FeedEmptyState } from '@/components/feed/FeedEmptyState';
 import { FeedPageSkeleton } from '@/components/feed/FeedPageSkeleton';
@@ -136,9 +135,6 @@ export function FeedPageContent() {
             >
                 <StoriesRow eventId={eventId} onOpenStoryAction={openStoryModal} />
             </section>
-        ),
-        description: event.description && (
-            <EventDescription eventId={event.id} description={event.description} keepShown={invitation || editMode.editing} />
         ),
         rsvp: shouldShowRSVP ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
         moduleBlock,

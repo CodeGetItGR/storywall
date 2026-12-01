@@ -83,6 +83,21 @@ export type PublishedInvitation = z.infer<typeof publishedInvitationSchema>;
 type Upgrade = (document: Record<string, unknown>) => Record<string, unknown>;
 export const INVITATION_UPGRADES: Record<number, Upgrade> = {};
 
+// Section types no longer drawn anywhere. A stored document may still hold them, so they are dropped when it is read:
+// the feed's Description block (KAN-324).
+const RETIRED_SECTION_TYPES: readonly unknown[] = ['feedDescription'];
+
+// Whether a stored section, read as it came, is of a retired type.
+export function isRetiredSection(section: unknown): boolean {
+    return Boolean(section && typeof section === 'object' && RETIRED_SECTION_TYPES.includes((section as { type?: unknown }).type));
+}
+
+function withoutRetiredSections(document: Record<string, unknown>): Record<string, unknown> {
+    if (!Array.isArray(document.sections)) return document;
+    const sections = document.sections.filter((section: unknown) => !isRetiredSection(section));
+    return sections.length === document.sections.length ? document : { ...document, sections };
+}
+
 export function upgradeInvitationDocument(raw: unknown): InvitationDocument {
     let document = z
         .object({ schemaVersion: z.number().int().min(1) })
@@ -93,7 +108,7 @@ export function upgradeInvitationDocument(raw: unknown): InvitationDocument {
         if (!upgrade) throw new Error(`No upgrade from invitation schema ${version}`);
         document = { ...upgrade(document), schemaVersion: version + 1 };
     }
-    return invitationDocumentSchema.parse(document);
+    return invitationDocumentSchema.parse(withoutRetiredSections(document));
 }
 
 // Theme assets an invitation points at must exist in the theme it uses.
