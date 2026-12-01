@@ -41,7 +41,7 @@ export function EventInfoSection({ event, placeHref, className = 'w-full px-4', 
             />
             {/* Buttons under the row */}
             {below && (
-                <div data-row-below className="on-page mt-3 flex justify-center gap-3">
+                <div data-row-below className="on-page relative z-[1] mt-3 flex justify-center gap-3">
                     {below}
                 </div>
             )}
