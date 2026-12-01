@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { setFeedBlockVisible } from '@/lib/feedEditing';
+import type { FeedEditSource } from '@/lib/feedEditSource';
 import { defaultFeedLayout, feedLayoutKeys, WALL_THEME_ID } from '@/lib/feedLayout';
 import { SAMPLE_DOCUMENT, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
@@ -497,5 +498,54 @@ describe('useFeedEditSession', () => {
         const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
         await act(() => result.current.pickWall(P1));
         expect(result.current.store.getState().past).toHaveLength(0);
+    });
+});
+
+describe('useFeedEditSession with a source (KAN-280)', () => {
+    const themeConflict = new ApiError(409, { errorCode: 5201 });
+    function source(overrides: Partial<FeedEditSource> = {}): FeedEditSource {
+        return {
+            layout: { document: defaultFeedLayout(), theme: SAMPLE_THEME, media: () => undefined, pageTone: null, revision: 7, themeSlug: 'rose' },
+            save: vi.fn().mockResolvedValue({ revision: 8 }),
+            isStale: (error) => error === themeConflict,
+            saving: false,
+            reload: vi.fn().mockResolvedValue(undefined),
+            uploadImage: vi.fn(),
+            sendPhoto: vi.fn(),
+            ...overrides,
+        };
+    }
+
+    it("opens on the source's layout and saves to it, never to the event", async () => {
+        const theme = source();
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, theme), { wrapper });
+        expect(result.current.themeSlug).toBe('rose');
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(theme.save).toHaveBeenCalledWith({ revision: 7, themeSlug: 'rose', document: result.current.store.getState().document });
+        expect(mocks.put).not.toHaveBeenCalled();
+        expect(onDone).toHaveBeenCalledOnce();
+    });
+
+    it("opens the conflict dialog on the source's stale revision, and reload stays", async () => {
+        const theme = source({ save: vi.fn().mockRejectedValue(themeConflict) });
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, theme), { wrapper });
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(result.current.conflict).toBe(true);
+        await act(() => result.current.reload());
+        expect(theme.reload).toHaveBeenCalledOnce();
+        expect(result.current.conflict).toBe(false);
+        expect(onDone).not.toHaveBeenCalled();
+    });
+
+    it('says so on any other failure', async () => {
+        const theme = source({ save: vi.fn().mockRejectedValue(new ApiError(500, { errorCode: 5004 })) });
+        const { result } = renderHook(() => useFeedEditSession(event, vi.fn(), theme), { wrapper });
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(result.current).toMatchObject({ failed: true, conflict: false });
     });
 });

@@ -23,6 +23,8 @@ export type InvitationThemePublicDto = {
     assetUrls: Record<string, string>;
     // How light the design's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
     pageTone?: PhotoTone | null;
+    // The theme's feed version (KAN-280): null without one, absent before guestwall-be KAN-280.
+    feedDocument?: unknown;
 };
 
 export type ThemePreview = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone | null };
@@ -52,4 +54,15 @@ export function readThemePreview(dto: InvitationThemePublicDto): ThemePreview {
         media: (mediaId) => assetUrls[mediaId],
         pageTone: dto.pageTone ?? null,
     };
+}
+
+// The theme's feed version (KAN-280), or null without one or when it isn't in a format the feed draws: a host's pick
+// then borrows the looks from the theme's invitation, as before.
+export function readFeedVersion(dto: Pick<InvitationThemePublicDto, 'feedDocument'>): InvitationDocument | null {
+    if (dto.feedDocument === null || dto.feedDocument === undefined) return null;
+    try {
+        return upgradeInvitationDocument(dto.feedDocument);
+    } catch {
+        return null;
+    }
 }

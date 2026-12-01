@@ -12,7 +12,7 @@ import { feedLayoutKeys, type FeedLayoutView, readFeedLayout, wallThemeDesign } 
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
 import { isStaleRevision } from '@/lib/invitation/drafts';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
-import { readThemePreview } from '@/lib/invitation/themePreview';
+import { readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
 
 type LayoutState = Pick<FeedLayoutView, 'document' | 'revision' | 'themeSlug'>;
@@ -49,7 +49,7 @@ export function useFeedThemeSwitch(
                 : new Set<string>();
             if (slug === null) return planFeedWallSwitch(layout.document, wallThemeDesign(event.theme), event.eventType, oldIds);
             const target = await loadTheme(slug);
-            return planFeedThemeSwitch(layout.document, { ...readThemePreview(target), imageIds: themeImageIds(target.assetUrls) }, oldIds);
+            return planFeedThemeSwitch(layout.document, { ...readThemePreview(target), imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) }, oldIds);
         },
         [event.eventType, event.theme, loadTheme],
     );

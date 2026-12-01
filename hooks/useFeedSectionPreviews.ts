@@ -42,7 +42,7 @@ export function useFeedSectionPreviews({
     const locale = useLocale();
     const text = useSectionCopy();
     const hint = useSectionHinter(eventType);
-    const samples = useThemeSampleSections(themeSlug || null);
+    const samples = useThemeSampleSections(themeSlug || null, { feed: true });
     const fonts = useInvitationFonts(true);
     const fontList = fonts.data;
 

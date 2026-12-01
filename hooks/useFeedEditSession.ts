@@ -13,15 +13,22 @@ import { useInvitationEditorStore } from '@/hooks/useInvitationEditorStore';
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedLayoutKeys } from '@/lib/feedLayout';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 
 // One visit to edit mode: a copy of the saved layout to change, and a theme pick, stored only on Save.
 // Leaving with changes (Cancel, phone Back, an in-app link, closing the tab) asks first.
-export function useFeedEditSession(event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>, onDone: () => void) {
+// source: a Save my date theme's feed version instead of the event's layout (KAN-280); see FeedEditSource.
+export function useFeedEditSession(
+    event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
+    onDone: () => void,
+    source?: FeedEditSource,
+) {
     const router = useRouter();
     const queryClient = useQueryClient();
-    const layout = useFeedLayout(event, { enabled: true });
+    const eventLayout = useFeedLayout(event, { enabled: !source });
+    const layout = source?.layout ?? eventLayout;
     // What edit mode opened on. A refetch meanwhile changes neither what Save starts from nor what Cancel goes back to.
     const [opened] = useState(layout);
     // The layout the server holds as far as this visit knows: what it opened on, then each layout save that went through.
@@ -97,22 +104,33 @@ export function useFeedEditSession(event: Pick<EventDetailResponseDto, 'id' | 'e
         try {
             const state = store.getState();
             if (layoutDirty) {
-                const saved = await saveLayout({ revision: base.revision, themeSlug: state.themeSlug || null, document: state.document });
+                const request = { revision: base.revision, themeSlug: state.themeSlug || null, document: state.document };
+                const saved = await (source ? source.save(request) : saveLayout(request));
                 setBase({ revision: saved.revision, document: state.document, themeSlug: state.themeSlug });
             }
             if (heldWall) await saveWallTheme(heldWall.presetId);
             onDone();
         } catch (error) {
-            if (isStaleRevision(error)) setConflict(true);
+            if (source ? source.isStale(error) : isStaleRevision(error)) setConflict(true);
             else setFailed(true);
         } finally {
             inFlight.current = false;
         }
-    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveWallTheme, store]);
+    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveWallTheme, source, store]);
 
     // Someone saved the layout elsewhere: fetch theirs and leave edit mode on it. The held theme goes with it.
+    // A source brings in its stored copy itself, and edit mode stays open on that.
     const reload = useCallback(async () => {
         setReloading(true);
+        if (source) {
+            try {
+                await source.reload();
+            } finally {
+                setReloading(false);
+                setConflict(false);
+            }
+            return;
+        }
         try {
             await queryClient.invalidateQueries({ queryKey: feedLayoutKeys.detail(event.id) });
         } finally {
@@ -120,7 +138,7 @@ export function useFeedEditSession(event: Pick<EventDetailResponseDto, 'id' | 'e
             setConflict(false);
             onDone();
         }
-    }, [event.id, onDone, queryClient]);
+    }, [event.id, onDone, queryClient, source]);
 
     return {
         store,
@@ -138,7 +156,7 @@ export function useFeedEditSession(event: Pick<EventDetailResponseDto, 'id' | 'e
         pickSolid: themes.pickSolid,
         background: document.overrides.backgroundColor,
         dirty,
-        saving: savingLayout || savingWall,
+        saving: savingLayout || savingWall || Boolean(source?.saving),
         failed,
         conflict,
         reloading,
