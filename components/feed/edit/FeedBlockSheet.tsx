@@ -16,6 +16,7 @@ import type { FeedSectionContent } from '@/hooks/useFeedSectionContent';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
 import { feedSheetGroups } from '@/lib/feedEditing';
 import type { PinnedPhoto } from '@/lib/feedPinned';
+import type { PhotoProblem } from '@/lib/invitation/photoUpload';
 import type { MediaResolver } from '@/lib/invitation/render';
 import type { SettingsGroup } from '@/lib/invitation/sectionSettings';
 import type { SettingsPart } from '@/lib/settingsPreview';
@@ -37,6 +38,8 @@ type FeedBlockSheetProps = {
     // Pinned photos' photos; null on every other block.
     pinned: readonly PinnedPhoto[] | null;
     pinnedUploading: boolean;
+    // Why the photo just picked for Pinned photos isn't in it.
+    pinnedProblem?: PhotoProblem | null;
     media: MediaResolver;
     // A Save my date section's photo, text colour and background; null on every other block.
     content?: FeedSectionContent | null;
@@ -63,6 +66,7 @@ export function FeedBlockSheet({
     onPromptText,
     pinned,
     pinnedUploading,
+    pinnedProblem = null,
     media,
     content = null,
     onAddPinned,
@@ -87,6 +91,7 @@ export function FeedBlockSheet({
                     photos={pinned}
                     media={media}
                     uploading={pinnedUploading}
+                    problem={pinnedProblem}
                     onAdd={onAddPinned}
                     onRemove={onRemovePinned}
                     onMove={onMovePinned}
@@ -107,7 +112,7 @@ export function FeedBlockSheet({
 
             {/* Add photo */}
             {content && !groups.includes('galleryPhotos') && (
-                <FeedSectionPhotoField uploading={content.uploading} failed={content.failed} onPhoto={content.onPhoto} />
+                <FeedSectionPhotoField uploading={content.uploading} problem={content.problem} onPhoto={content.onPhoto} />
             )}
 
             {/* Who sees it */}

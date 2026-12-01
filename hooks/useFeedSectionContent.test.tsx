@@ -15,8 +15,7 @@ vi.mock('@/lib/feedBlockEdits', () => ({ blockTextColor: () => '#4A3B32' }));
 
 const dress: InvitationSection = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
 const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
-const edited = (recipe: ReturnType<typeof setSectionColor>) =>
-    produce({ ...defaultFeedLayout(), sections: [dress] }, recipe).sections[0];
+const edited = (recipe: ReturnType<typeof setSectionColor>) => produce({ ...defaultFeedLayout(), sections: [dress] }, recipe).sections[0];
 
 function setup(section: InvitationSection | null = dress, { failed = null as FeedFailedPhoto | null, uploadingId = null as string | null } = {}) {
     const calls = {
@@ -63,11 +62,11 @@ describe('useFeedSectionContent', () => {
     it('shows an error by the photo that failed, in its own section only', () => {
         const at = (failed: FeedFailedPhoto) => {
             const { content } = setup(dress, { failed });
-            return [content?.failed, content?.background.failed];
+            return [content?.problem, content?.background.problem];
         };
-        expect(at({ id: 'dress', place: 'content' })).toEqual([true, false]);
-        expect(at({ id: 'dress', place: 'background' })).toEqual([false, true]);
-        expect(at({ id: 'other', place: 'background' })).toEqual([false, false]);
+        expect(at({ id: 'dress', place: 'content', problem: 'size' })).toEqual(['size', null]);
+        expect(at({ id: 'dress', place: 'background', problem: 'failed' })).toEqual([null, 'failed']);
+        expect(at({ id: 'other', place: 'background', problem: 'failed' })).toEqual([null, null]);
     });
 
     it("is busy while one of the section's photos uploads", () => {

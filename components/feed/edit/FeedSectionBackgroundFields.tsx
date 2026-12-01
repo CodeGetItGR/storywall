@@ -7,12 +7,13 @@ import { useId } from 'react';
 import { FeedPhotoButton } from '@/components/feed/edit/FeedPhotoButton';
 import { FeedSectionColorField } from '@/components/feed/edit/FeedSectionColorField';
 import { SECONDARY_BUTTON_CLASS, SettingsHint } from '@/components/saveMyDate/editor/settings/SettingsControls';
+import type { PhotoProblem } from '@/lib/invitation/photoUpload';
 
 export type FeedSectionBackground = {
     color: string | undefined;
     hasPhoto: boolean;
-    // The background photo didn't upload.
-    failed: boolean;
+    // Why the picked background photo isn't on the page; null when nothing went wrong.
+    problem: PhotoProblem | null;
     onColor: (color: string | undefined) => void;
     onPickPhoto: (file: File) => void;
     onRemovePhoto: () => void;
@@ -28,7 +29,7 @@ export function FeedSectionBackgroundFields({
     themeColors,
     hasPhoto,
     uploading,
-    failed,
+    problem,
     onColor,
     onPickPhoto,
     onRemovePhoto,
@@ -53,7 +54,7 @@ export function FeedSectionBackgroundFields({
                         {tRemove('remove')}
                     </button>
                 )}
-                {failed && <SettingsHint tone="error">{t('errors.failed')}</SettingsHint>}
+                {problem && <SettingsHint tone="error">{t(`errors.${problem}`)}</SettingsHint>}
             </div>
 
             {/* Background colour */}

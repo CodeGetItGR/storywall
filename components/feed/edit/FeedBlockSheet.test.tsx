@@ -56,19 +56,20 @@ function renderSheet(membersOnly: boolean | null, onMembersOnly = vi.fn(), props
 }
 
 describe('FeedBlockSheet of a Save my date section', () => {
-    const background = { color: undefined, hasPhoto: false, failed: false, onColor: vi.fn(), onPickPhoto: vi.fn(), onRemovePhoto: vi.fn() };
+    const background = { color: undefined, hasPhoto: false, problem: null, onColor: vi.fn(), onPickPhoto: vi.fn(), onRemovePhoto: vi.fn() };
     const content = {
         textColor: '#4A3B32',
         themeColors: ['#7A3B2E'],
         uploading: false,
-        failed: false,
+        problem: null,
         onPhoto: vi.fn(),
         onTextColor: vi.fn(),
         background,
     };
     const group = (name: string) => within(screen.getByRole('group', { name }));
     const { image, color } = en.FeedEditor.background;
-    const failed = en.InvitationEditor.photos.errors.failed;
+    const errors = en.InvitationEditor.photos.errors;
+    const failed = errors.failed;
 
     it('adds a photo and colours the text from its settings', async () => {
         renderSheet(null, vi.fn(), { content });
@@ -80,7 +81,7 @@ describe('FeedBlockSheet of a Save my date section', () => {
     });
 
     it("says when the photo didn't upload, and has none of it on other blocks", () => {
-        renderSheet(null, vi.fn(), { content: { ...content, failed: true } });
+        renderSheet(null, vi.fn(), { content: { ...content, problem: 'failed' } });
         expect(screen.getByText(failed)).toBeTruthy();
         expect(group(image).queryByText(failed)).toBeNull();
         cleanup();
@@ -103,9 +104,18 @@ describe('FeedBlockSheet of a Save my date section', () => {
     });
 
     it("takes another background photo after one that didn't upload", () => {
-        renderSheet(null, vi.fn(), { content: { ...content, background: { ...background, failed: true } } });
+        renderSheet(null, vi.fn(), { content: { ...content, background: { ...background, problem: 'failed' } } });
         expect(group(image).getByText(failed)).toBeTruthy();
         expect(group(image).getByLabelText(en.FeedEditor.addPhoto)).toBeTruthy();
+    });
+
+    it('says why a picked photo was refused: its type, its size, or a feed with no room', () => {
+        renderSheet(null, vi.fn(), { content: { ...content, problem: 'size', background: { ...background, problem: 'type' } } });
+        expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([errors.size, errors.type]);
+        expect(group(image).getByRole('alert')).toHaveTextContent(errors.type);
+        cleanup();
+        renderSheet(null, vi.fn(), { content: { ...content, problem: 'full' } });
+        expect(screen.getByRole('alert')).toHaveTextContent(errors.full);
     });
 
     it("picks a background colour from the theme's and the four, and goes back with Default", async () => {
@@ -126,10 +136,10 @@ describe('FeedBlockSheet order', () => {
         textColor: '#4A3B32',
         themeColors: [],
         uploading: false,
-        failed: false,
+        problem: null,
         onPhoto: vi.fn(),
         onTextColor: vi.fn(),
-        background: { color: undefined, hasPhoto: false, failed: false, onColor: vi.fn(), onPickPhoto: vi.fn(), onRemovePhoto: vi.fn() },
+        background: { color: undefined, hasPhoto: false, problem: null, onColor: vi.fn(), onPickPhoto: vi.fn(), onRemovePhoto: vi.fn() },
     };
     const settings = en.InvitationEditor.sectionSettings;
     const [addPhoto, membersOnly] = [en.FeedEditor.addPhoto, en.FeedLayout.membersOnly];
