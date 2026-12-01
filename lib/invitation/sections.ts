@@ -28,11 +28,11 @@ const decorationSchema = z
 
 export type SectionDecoration = z.infer<typeof decorationSchema>;
 
-// Where the event's cover photo sits inside the theme's frame on the feed's cover (KAN-326). mediaId says which photo
+// Where the event's cover photo sits inside the theme's frame on the feed's cover (KAN-326). coverMediaId says which photo
 // the position belongs to: a new cover photo starts centred.
 const coverFramePhotoSchema = z
     .object({
-        mediaId: idSchema,
+        coverMediaId: idSchema,
         imageX: z.number().min(0).max(100),
         imageY: z.number().min(0).max(100),
         zoom: z.number().min(0.1).max(10),
