@@ -8,6 +8,8 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorState, InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { editedTextLock, type InvitationEventData } from '@/lib/invitation/eventLinks';
 import { INVITATION_LABELS, invitationLanguage } from '@/lib/invitation/labels';
+import { isRowText } from '@/lib/invitation/rowText';
+import type { EditorMode } from '@/lib/invitation/sectionRules';
 import {
     addTextElement,
     canAddText,
@@ -42,7 +44,12 @@ function newElementId(): string {
 // The text being edited in place and every change the toolbar makes to it. All of it goes
 // through the editor store, so undo, redo and autosave cover it. A text the event fills (KAN-84) keeps its words:
 // only its look changes here.
-export function useInlineTextEdit(store: InvitationEditorStore, document: InvitationDocument, event: InvitationEventData | null = null) {
+export function useInlineTextEdit(
+    store: InvitationEditorStore,
+    document: InvitationDocument,
+    event: InvitationEventData | null = null,
+    mode: EditorMode = 'host',
+) {
     const [target, setTarget] = useState<TextTarget | null>(null);
     const [caret, setCaret] = useState<CaretRequest>('end');
     const [element, setElement] = useState<HTMLElement | null>(null);
@@ -56,7 +63,9 @@ export function useInlineTextEdit(store: InvitationEditorStore, document: Invita
     const activeKey = active ? textTargetKey(active) : null;
     const sectionId = active ? textSectionId(document, active) : undefined;
     // Where the host changes the open text's words, when the event fills them.
-    const lock = useMemo(() => editedTextLock(document, active, event), [active, document, event]);
+    const lock = useMemo(() => editedTextLock(document, active, event, mode), [active, document, event, mode]);
+    // A list row's look comes from its section's style group: the toolbar offers its words only (KAN-326).
+    const wordsOnly = isRowText(document, active);
 
     const edit = useCallback<InvitationEditorState['edit']>((recipe, mergeKey) => store.getState().edit(recipe, mergeKey), [store]);
 
@@ -114,24 +123,25 @@ export function useInlineTextEdit(store: InvitationEditorStore, document: Invita
 
     const addText = useCallback(
         (role: TextRole) => {
-            if (!active || !sectionId) return;
+            // A schedule row is the event's: nothing is added after it (KAN-326).
+            if (!active || !sectionId || (wordsOnly && lock)) return;
             const id = newElementId();
             const wording = INVITATION_LABELS[invitationLanguage(document)][NEW_TEXT_WORDING[role]];
             const after = active.kind === 'element' ? active.elementId : undefined;
             edit((draft) => addTextElement(draft, sectionId, { id, role, text: wording }, after));
             activate({ kind: 'element', elementId: id }, 'all');
         },
-        [activate, active, document, edit, sectionId],
+        [activate, active, document, edit, lock, sectionId, wordsOnly],
     );
 
     // The feed's + menu: an empty link after the text being edited (lib/feedBlockEdits). Answers the section it went
     // into, so edit mode can open that block's settings, where the link's text and address are typed.
     const addLink = useCallback((): string | null => {
-        if (!active || !sectionId) return null;
+        if (!active || !sectionId || (wordsOnly && lock)) return null;
         const after = active.kind === 'element' ? active.elementId : undefined;
         edit(addFeedBlockLink(sectionId, `link-${crypto.randomUUID()}`, after));
         return sectionId;
-    }, [active, edit, sectionId]);
+    }, [active, edit, lock, sectionId, wordsOnly]);
 
     // An added text goes at once; a section's own text asks first.
     const requestDelete = useCallback(() => {
@@ -178,6 +188,7 @@ export function useInlineTextEdit(store: InvitationEditorStore, document: Invita
             active,
             activeKey,
             lock,
+            wordsOnly,
             snapshot: active ? snapshot : undefined,
             caret,
             element: active ? element : null,
@@ -204,6 +215,7 @@ export function useInlineTextEdit(store: InvitationEditorStore, document: Invita
             active,
             activeKey,
             lock,
+            wordsOnly,
             snapshot,
             caret,
             element,

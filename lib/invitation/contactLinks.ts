@@ -46,3 +46,22 @@ export function emailTextHref(value: string): string {
 export function contactLinks(fields: ContactFields): ContactLink[] {
     return CONTACT_LINK_KEYS.map((key) => ({ key, href: contactHref(key, fields[key]) })).filter((link) => link.href);
 }
+
+// The icons a contact person shows: guests get the filled-in ones; the host in edit mode gets all six, so an empty one
+// can be tapped and filled in (KAN-326). An empty one has no link.
+export function contactIconKeys(fields: ContactFields, editing: boolean): ContactLink[] {
+    if (!editing) return contactLinks(fields);
+    return CONTACT_LINK_KEYS.map((key) => ({ key, href: contactHref(key, fields[key]) }));
+}
+
+// One contact link the host fills in from the page (KAN-326). partner is set for the couple contact section.
+export type ContactLinkTarget = {
+    sectionId: string;
+    partner?: 'partnerA' | 'partnerB';
+    key: ContactLinkKey;
+    value: string;
+    // The icon's name for screen readers, in the invitation's language.
+    label: string;
+    // The field's grey hint while it is empty (KAN-294).
+    placeholder?: string;
+};

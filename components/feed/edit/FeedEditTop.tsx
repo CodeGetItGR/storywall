@@ -54,6 +54,7 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
+import { feedEventData } from '@/lib/feedEventDetails';
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
@@ -93,13 +94,13 @@ export function FeedEditTop({
     graduatesRow,
     cover,
     stories,
-    description,
     rsvp,
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
     const feedOnly = scope === 'feedSections';
     const { blockName } = useFeedSectionName(event.eventType);
-    const session = useFeedEditSession(event, onDone);
+    const eventData = useMemo(() => feedEventData(event), [event]);
+    const session = useFeedEditSession(event, onDone, eventData);
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
     const sheetUploads = useMemo(() => ({ uploadImage: feedImageUploader(event.id), remember: uploads.remember }), [event.id, uploads.remember]);
@@ -110,7 +111,6 @@ export function FeedEditTop({
         document: session.document,
         theme: session.theme,
         media: uploads.media,
-        pageTone: session.pageTone,
         asGuest: previewing,
     });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);
@@ -138,6 +138,7 @@ export function FeedEditTop({
     const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads, {
         eventType: event.eventType,
         startOn: startOnCover ? view.frame.cover.id : null,
+        eventId: event.id,
     });
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
@@ -253,18 +254,15 @@ export function FeedEditTop({
     };
 
     const guestFeedSection = useFeedSectionPart(event, uploads.media, true);
-    // The description starts 24 px down on the feed and a placeholder 12: the rest is room for their tools (FEED_TOOLS_ROOM).
+    // A placeholder starts 12 px down: the rest is room for its tools (FEED_TOOLS_ROOM).
     const placeholder = (name: string) => (
         <div className="pt-15">
             <FeedBlockPlaceholder name={name} />
         </div>
     );
-    const editedDescription = description ? <div className="pt-12">{description}</div> : placeholder(t('sectionNames.feedDescription'));
-    const shownDescription = feedOnly ? description : editedDescription;
 
     const guestPieces: Partial<FeedTopProps> = {
         ...guest,
-        description,
         feedSection: guestFeedSection,
         between: undefined,
         afterFeed: undefined,
@@ -284,7 +282,6 @@ export function FeedEditTop({
             // Without Save my date the cover has no settings to add graduates in.
             coverTools={feedOnly ? undefined : graduatesTop}
             stories={stories}
-            description={shownDescription}
             rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
             moduleBlock={moduleBlock}
             between={actions.showAdd && !feedOnly ? addRow : undefined}

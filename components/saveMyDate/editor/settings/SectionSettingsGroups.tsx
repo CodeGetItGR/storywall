@@ -1,8 +1,6 @@
 'use client';
 
 import { BackgroundSettings } from '@/components/saveMyDate/editor/settings/BackgroundSettings';
-import { ContactSettings } from '@/components/saveMyDate/editor/settings/ContactSettings';
-import { CoupleContactSettings } from '@/components/saveMyDate/editor/settings/CoupleContactSettings';
 import { CoverGraduatesSettings } from '@/components/saveMyDate/editor/settings/CoverGraduatesSettings';
 import { DateLanguageSetting, DateLayoutSetting, DateSettings } from '@/components/saveMyDate/editor/settings/DateSettings';
 import { DressCodeSettings } from '@/components/saveMyDate/editor/settings/DressCodeSettings';
@@ -105,14 +103,6 @@ function SettingsGroupContent({ scope, group }: { scope: SettingsScope; group: S
         }
         case 'stayBox':
             return <SectionStyleSettings scope={scope} groups={STAY_BOX_FIELDS} />;
-        case 'contact': {
-            const contact = scopeOf(scope, 'contact');
-            return contact && <ContactSettings scope={contact} />;
-        }
-        case 'coupleContact': {
-            const couple = scopeOf(scope, 'coupleContact');
-            return couple && <CoupleContactSettings scope={couple} />;
-        }
         case 'contactStyle':
             return <SectionStyleSettings scope={scope} groups={CONTACT_STYLE_FIELDS} />;
         case 'locations': {
