@@ -31,7 +31,6 @@ export function readThemeChoice(choice: string | null): string | null {
 export const FEED_BLOCK_LOOKS: Record<FeedSectionType, readonly SectionType[]> = {
     feedCover: ['top'],
     feedDetails: ['date', 'countdown'],
-    feedDescription: ['invitation'],
     feedRsvp: ['rsvp'],
 };
 

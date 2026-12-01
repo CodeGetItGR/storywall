@@ -63,13 +63,12 @@ describe('planFeedThemeSwitch', () => {
     it("gives each feed block the look of the theme's matching section", () => {
         const next = planFeedThemeSwitch(
             defaultFeedLayout(),
-            target([styled('top', '#111111', 10), styled('date', '#222222', 20), styled('invitation', '#333333', 30), styled('rsvp', '#444444', 40)]),
+            target([styled('top', '#111111', 10), styled('date', '#222222', 20), styled('rsvp', '#444444', 40)]),
             new Set(),
         );
         expect(next.themeId).toBe('rose-garden');
         expect(byType(next, 'feedCover').style.paddingY).toBe(10);
         expect(byType(next, 'feedDetails').style.paddingY).toBe(20);
-        expect(byType(next, 'feedDescription').style.paddingY).toBe(30);
         expect(byType(next, 'feedRsvp').style.paddingY).toBe(40);
     });
 
@@ -124,7 +123,7 @@ describe('planFeedThemeSwitch', () => {
     it('keeps the host order', () => {
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections].reverse() };
         const next = planFeedThemeSwitch(current, target([]), new Set());
-        expect(next.sections.map((section) => section.type)).toEqual(['feedRsvp', 'feedDescription', 'feedDetails', 'feedCover']);
+        expect(next.sections.map((section) => section.type)).toEqual(['feedRsvp', 'feedDetails', 'feedCover']);
     });
 
     it("keeps Feed mode's sections as they are, in the plain feed style", () => {
