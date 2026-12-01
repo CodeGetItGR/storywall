@@ -31,7 +31,7 @@ export function createFeedModeSection(type: FeedModeSectionType, newId: () => st
 export function setFeedPromptText(id: string, text: string) {
     return (draft: Draft<InvitationDocument>) => {
         const section = draft.sections.find((item) => item.id === id);
-        if (section?.type === 'feedPrompt') section.data = { text: text.slice(0, FEED_PROMPT_MAX_LENGTH) };
+        if (section?.type === 'feedPrompt') section.data.text = text.slice(0, FEED_PROMPT_MAX_LENGTH);
     };
 }
 

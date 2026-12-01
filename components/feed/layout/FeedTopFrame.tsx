@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 
+import { FeedTextColor } from '@/components/feed/layout/FeedTextColor';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import { type FeedAddPlace, isHostBlock } from '@/lib/feedEditing';
 import type { GraduatePhotoTool } from '@/lib/feedGraduates';
@@ -95,10 +96,12 @@ export function FeedTopFrame({
     const invitation = mode !== 'feed';
     const graduatesDateRow = graduatesRow?.(frame.cover, view.ctx) ?? null;
     const coverContent =
-        typeof cover === 'function' ? cover(mode === 'invitation' ? feedTopArt(view.ctx) : null, frame.cover, { ...coverTools, ctx: view.ctx }) : cover;
+        typeof cover === 'function'
+            ? cover(mode === 'invitation' ? feedTopArt(view.ctx) : null, frame.cover, { ...coverTools, ctx: view.ctx })
+            : cover;
     // RSVP is in the middle on Save my date (lib/feedLayout feedFrame); it draws only while today's rules ask.
     const drawMiddle = (section: InvitationSection) => {
-        if (section.type === 'feedDescription') return parts.block(section, description);
+        if (section.type === 'feedDescription') return parts.block(section, <FeedTextColor section={section}>{description}</FeedTextColor>);
         if (section.type === 'feedRsvp') return rsvp ? parts.block(section, rsvp) : null;
         if (section.type === 'feedModule') return moduleBlock ? parts.block(section, moduleBlock(section)) : null;
         return parts.invitation(section);
@@ -114,7 +117,7 @@ export function FeedTopFrame({
 
     const feed = (
         <>
-            {feedSection && frame.feed.map((section) => parts.feed(section, feedSection(section)))}
+            {feedSection && frame.feed.map((section) => parts.feed(section, <FeedTextColor section={section}>{feedSection(section)}</FeedTextColor>))}
             {afterFeed}
         </>
     );
@@ -122,7 +125,7 @@ export function FeedTopFrame({
     return (
         <>
             {/* Cover */}
-            {parts.block(frame.cover, coverContent)}
+            {parts.block(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
 
             {/* Invitation | Social Feed switch */}
             {modeSwitch && parts.native(modeSwitch)}
@@ -130,8 +133,10 @@ export function FeedTopFrame({
             {/* Theme, Cancel and Save, or the Edit pencil */}
             {editRow && parts.native(editRow)}
 
-            {/* Date and place */}
-            {graduatesDateRow ? parts.native(graduatesDateRow) : mode === 'feed' && dateRow && parts.native(dateRow)}
+            {/* Date and place: in the cover's text colour */}
+            {graduatesDateRow
+                ? parts.native(<FeedTextColor section={frame.cover}>{graduatesDateRow}</FeedTextColor>)
+                : mode === 'feed' && dateRow && parts.native(<FeedTextColor section={frame.cover}>{dateRow}</FeedTextColor>)}
 
             {/* Stories */}
             {mode !== 'invitation' && stories && parts.native(stories)}

@@ -46,6 +46,7 @@ import { useFeedSectionName } from '@/hooks/useFeedSectionName';
 import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedSectionPreviews } from '@/hooks/useFeedSectionPreviews';
 import { useFeedTextLock } from '@/hooks/useFeedTextLock';
+import { useFeedTextColorField } from '@/hooks/useFeedTextColorField';
 import { useFeedTextPresets } from '@/hooks/useFeedTextPresets';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useFeedUploadedMedia } from '@/hooks/useFeedUploadedMedia';
@@ -158,6 +159,7 @@ export function FeedEditTop({
     });
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
+    const textColor = useFeedTextColorField(session.store, sheet.section, ownColors);
     const menu = useFeedOpenMenu();
     // The preview hides every tool, so whatever is open closes first.
     const { closeAll } = panels;
@@ -358,6 +360,7 @@ export function FeedEditTop({
                     pinnedUploading={sheet.pinnedUploading}
                     media={uploads.media}
                     content={content}
+                    textColor={textColor}
                     onAddPinned={sheet.addPinned}
                     onRemovePinned={sheet.removePinned}
                     onMovePinned={sheet.movePinned}
