@@ -119,7 +119,7 @@ export function EditorFrame({
                     mode={mode}
                     eventType={eventType}
                 >
-                    <CanvasHandles store={editor.store} frames={editor.theme.frames}>
+                    <CanvasHandles store={editor.store} frames={editor.theme.frames} event={event} fieldLinks={fieldLinks}>
                         <EditorCanvas
                             document={editor.document}
                             theme={editor.theme}

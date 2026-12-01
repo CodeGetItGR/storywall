@@ -558,6 +558,12 @@ export function isSessionlessProgram(section: Section, event: InvitationEventDat
     return isProgramSection(section) && !event?.sessions?.length;
 }
 
+// Whether a host's schedule gets the note pointing to the event's schedule: the event is in and has no session yet
+// (KAN-326). Nothing while the event is still loading.
+export function lacksSessions(event: InvitationEventData | null): boolean {
+    return event !== null && !event.sessions?.length;
+}
+
 // A schedule's rows are always the event's sessions (KAN-326): locked even before the event has any. Their icons stay
 // the host's.
 function programRowLock(target: { kind: 'field'; path: string } | { kind: 'element'; elementId: string }): EventFieldSource | null {

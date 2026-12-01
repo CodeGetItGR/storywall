@@ -60,6 +60,8 @@ export function ProgramIconsSection({ section, contrast, ctx }: ProgramIconsSect
                     );
                 })}
             </div>
+            {/* Schedule note: the host's only */}
+            {ctx.scheduleNote?.(section.id)}
             {/* Elements */}
             <InvitationElements elements={section.elements} contrast={contrast} ctx={ctx} />
         </div>

@@ -309,14 +309,35 @@ describe("useFeedTop and the invitation's schedules (KAN-326)", () => {
     };
     const schedules = (top: ReturnType<typeof topOf>) => top.frame.middle.filter((section) => section.id === 'plain' || section.id === 'icons');
 
-    it('shows guests, the host on the feed and the guest preview no schedule while the event has no session', () => {
+    it('shows guests and the guest preview no schedule while the event has no session, nor a note', () => {
         for (const sessions of [[], null]) {
-            expect(schedules(topOf(eventWith(sessions)))).toEqual([]);
-            expect(schedules(topOf(eventWith(sessions), true))).toEqual([]);
+            const member = topOf(eventWith(sessions));
+            expect(schedules(member)).toEqual([]);
+            expect(member.ctx.scheduleNote).toBeUndefined();
             viewer.isHost = true;
-            expect(schedules(topOf(eventWith(sessions)))).toEqual([]);
+            const preview = topOf(eventWith(sessions), true);
+            expect(schedules(preview)).toEqual([]);
+            expect(preview.ctx.scheduleNote).toBeUndefined();
             viewer.isHost = false;
         }
+    });
+
+    it('shows the host on the feed its saved rows, with the note, while the event has no session', () => {
+        viewer.isHost = true;
+        for (const sessions of [[], null]) {
+            const top = topOf(eventWith(sessions));
+            const shown = schedules(top);
+            expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
+            expect(shown[0].type === 'program' && shown[0].data.items).toEqual(SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items);
+            expect(top.ctx.scheduleNote).toBeDefined();
+        }
+    });
+
+    it('gives the note in edit mode too, but not once the event has a session', () => {
+        viewer.isHost = true;
+        expect(topOf(eventWith([]), false).ctx.scheduleNote).toBeDefined();
+        expect(topOf(eventWith([church])).ctx.scheduleNote).toBeUndefined();
+        expect(topOf(eventWith([church]), false).ctx.scheduleNote).toBeUndefined();
     });
 
     it('keeps them in edit mode with the rows they hold', () => {
@@ -326,7 +347,11 @@ describe("useFeedTop and the invitation's schedules (KAN-326)", () => {
         expect(shown[0].type === 'program' && shown[0].data.items).toEqual(SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items);
     });
 
-    it("draws the event's sessions as the rows once it has one", () => {
+    it("draws the event's sessions as the rows once it has one, for everyone", () => {
+        viewer.isHost = true;
+        expect(schedules(topOf(eventWith([church]))).map((section) => section.id)).toEqual(['plain', 'icons']);
+        expect(schedules(topOf(eventWith([church]), true)).map((section) => section.id)).toEqual(['plain', 'icons']);
+        viewer.isHost = false;
         const shown = schedules(topOf(eventWith([church])));
         expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
         for (const section of shown) {

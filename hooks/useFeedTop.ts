@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { useScheduleNote } from '@/hooks/useScheduleNote';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
@@ -17,6 +18,7 @@ import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { lacksThemeFrame } from '@/lib/feedThemeFrame';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
@@ -80,8 +82,10 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     // The font files list is public (the published invitation reads it too).
     const fonts = useInvitationFonts(enabled && look);
     const ended = isEventEnded(event);
-    // Hosts get the card of a schedule with no sessions; guests, and the host previewing as one, no block at all.
+    // Hosts get the card of a schedule with no sessions, and a Save my date schedule's saved rows with a note under them
+    // (KAN-326); guests, and the host previewing as one, no block at all.
     const asHost = isHost && !editing?.asGuest;
+    const scheduleNote = useScheduleNote(asHost ? eventData : null, eventFieldLinks(event.id).schedule);
     // With Save my date, RSVP is one of the host's blocks (spec item 17). Read as useFeedMode does, flag included.
     const rsvpMoves = enabled && saveMyDate;
     // A schedule whose last session is over leaves the page (edit mode keeps it). Null until the browser has the time.
@@ -100,12 +104,13 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
                     labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
                     ownBackgrounds: true,
                     centerText: true,
+                    scheduleNote,
                 },
                 details,
             ),
             cover,
         );
-    }, [document, theme, media, locale, backdrop, details]);
+    }, [document, theme, media, locale, backdrop, details, scheduleNote]);
 
     const frame = useMemo(() => {
         const edited = isEditing ? feedEditFrame(document, { rsvpMoves }) : null;
@@ -118,8 +123,8 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         const draws = (section: InvitationSection) => {
             if (section.type === 'feedDescription') return Boolean(event.description);
             if (section.type === 'feedRsvp') return true;
-            // A schedule shows nothing until the event has a session (KAN-326); edit mode still draws it.
-            if (isSessionlessProgram(section, eventData)) return false;
+            // A schedule shows guests nothing until the event has a session (KAN-326); the host sees its saved rows.
+            if (!asHost && isSessionlessProgram(section, eventData)) return false;
             // A module block draws only while the event has the module.
             const key = moduleOfBlock(section);
             if (key) return isModuleAvailable(event.modules, key) && drawsSchedule(section);

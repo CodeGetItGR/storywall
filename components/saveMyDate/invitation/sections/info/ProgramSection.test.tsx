@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,5 +35,38 @@ describe('schedule rows in edit mode', () => {
             </NextIntlClientProvider>,
         );
         expect(paths(container)).toEqual(expect.arrayContaining(['items.p1.time', 'items.p1.label', 'items.p1.description']));
+    });
+});
+
+// The host's note under the rows (KAN-326): drawn only from the slot the host's views fill.
+function Note() {
+    return <p data-testid="note">note</p>;
+}
+const note = () => <Note />;
+const iconRow = { ...row, icon: { kind: 'auto' as const }, description: '' };
+
+function renderBoth(ctx: RenderContext) {
+    return render(
+        <NextIntlClientProvider locale="en" messages={en}>
+            <ProgramSection section={storySection('program', { items: [row] })} contrast="base" ctx={ctx} />
+            <ProgramIconsSection section={storySection('programIcons', { items: [iconRow] })} contrast="base" ctx={ctx} />
+        </NextIntlClientProvider>,
+    );
+}
+
+describe("the schedule's note", () => {
+    it('draws the slot under the rows of both schedules', () => {
+        const { container } = renderBoth({ ...editing, scheduleNote: note });
+        const notes = screen.getAllByTestId('note');
+        expect(notes).toHaveLength(2);
+        const timeline = container.querySelector('.program-icons-list');
+        expect(timeline && timeline.compareDocumentPosition(notes[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        const label = screen.getAllByText('Ceremony')[0];
+        expect(label.compareDocumentPosition(notes[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('draws nothing without one, as for guests', () => {
+        renderBoth(editing);
+        expect(screen.queryByTestId('note')).toBeNull();
     });
 });
