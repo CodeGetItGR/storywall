@@ -10,7 +10,7 @@ import {
     readThemeChoice,
     themeCardTitleLook,
 } from '@/lib/feedThemes';
-import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
+import { FEED_BLOCK_FALLBACK_STYLE, PAGE_BACKGROUND } from '@/lib/feedThemeStyles';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -63,13 +63,12 @@ describe('planFeedThemeSwitch', () => {
     it("gives each feed block the look of the theme's matching section", () => {
         const next = planFeedThemeSwitch(
             defaultFeedLayout(),
-            target([styled('top', '#111111', 10), styled('date', '#222222', 20), styled('invitation', '#333333', 30), styled('rsvp', '#444444', 40)]),
+            target([styled('top', '#111111', 10), styled('date', '#222222', 20), styled('rsvp', '#444444', 40)]),
             new Set(),
         );
         expect(next.themeId).toBe('rose-garden');
         expect(byType(next, 'feedCover').style.paddingY).toBe(10);
         expect(byType(next, 'feedDetails').style.paddingY).toBe(20);
-        expect(byType(next, 'feedDescription').style.paddingY).toBe(30);
         expect(byType(next, 'feedRsvp').style.paddingY).toBe(40);
     });
 
@@ -124,7 +123,7 @@ describe('planFeedThemeSwitch', () => {
     it('keeps the host order', () => {
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections].reverse() };
         const next = planFeedThemeSwitch(current, target([]), new Set());
-        expect(next.sections.map((section) => section.type)).toEqual(['feedRsvp', 'feedDescription', 'feedDetails', 'feedCover']);
+        expect(next.sections.map((section) => section.type)).toEqual(['feedRsvp', 'feedDetails', 'feedCover']);
     });
 
     it("keeps Feed mode's sections as they are, in the plain feed style", () => {
@@ -163,7 +162,7 @@ describe('planFeedThemeSwitch', () => {
 });
 
 describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
-    // The admin's feed version: the cover on a colour, RSVP on a photo, a FAQ, on a dark page.
+    // The admin's feed version: the cover on a colour, RSVP on a photo saved before KAN-327, a FAQ, on a dark page.
     const feedVersion = (): InvitationDocument => ({
         ...themeDocument([]),
         overrides: { backgroundColor: '#101820' },
@@ -178,7 +177,11 @@ describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
     it("gives each of the host's blocks the look of its counterpart there, background included", () => {
         const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed([styled('top', '#111111', 10)]), new Set());
         expect(byType(next, 'feedCover').style).toMatchObject({ background: { kind: 'color', color: '#AA0000' }, paddingY: 11 });
-        expect(byType(next, 'feedRsvp').style.background).toEqual({ kind: 'image', image: { source: 'media', mediaId: 'theme-rsvp' } });
+    });
+
+    it("gives a block whose counterpart is on a picture the page's colour instead (KAN-327)", () => {
+        const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed(), new Set());
+        expect(byType(next, 'feedRsvp').style.background).toEqual(PAGE_BACKGROUND);
     });
 
     it('adds none of the feed version\'s other blocks', () => {

@@ -2,6 +2,7 @@ import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
 import type { Globals } from 'storybook/internal/types';
 
+import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
 import { useSectionHinter } from '@/hooks/useSectionHinter';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
@@ -26,12 +27,11 @@ export const STORY_THEME = PREVIEW_THEME;
 // Theme art the preview doesn't carry. The sample wave transition needs thin,
 // see-through art, as real transitions are, or it would fall through to the
 // photo below and cover its section.
-const WAVE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 90"><path d="M0 45 C240 0 480 90 720 45 S1200 0 1440 45 V90 H0 Z" fill="#b08d57" fill-opacity=".55"/></svg>';
+const WAVE =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 90"><path d="M0 45 C240 0 480 90 720 45 S1200 0 1440 45 V90 H0 Z" fill="#b08d57" fill-opacity=".55"/></svg>';
 // Graduation photos of fictional Greek graduates (Figma AI, 2026-11-27), so graduation stories
 // never fall back to the wedding picture.
-const GRADUATION_PHOTOS = Object.fromEntries(
-    [1, 2, 3, 4, 5, 6, 7].map((n) => [`m-grad-${n}`, `/storybook-assets/graduation/grad-${n}.webp`]),
-);
+const GRADUATION_PHOTOS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`m-grad-${n}`, `/storybook-assets/graduation/grad-${n}.webp`]));
 
 const STORY_ART: Record<string, string> = { 'm-wave': `data:image/svg+xml,${encodeURIComponent(WAVE)}`, ...GRADUATION_PHOTOS };
 
@@ -212,3 +212,14 @@ export function useStoryHintContext(section: InvitationSection, eventType: strin
         return asHost ? { ...ctx, hint } : ctx;
     }, [asHost, hint, section]);
 }
+
+const noEdit = () => {};
+
+// What a host sees on a contact section: every icon, the empty ones greyed, each opening its popup. Edits go nowhere (KAN-326).
+export const CONTACT_EDIT_TOOLS: CanvasTools = {
+    contactLink: (target, icon) => (
+        <ContactLinkTool target={target} edit={noEdit}>
+            {icon}
+        </ContactLinkTool>
+    ),
+};

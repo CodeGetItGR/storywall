@@ -34,13 +34,9 @@ type Block = Pick<InvitationSection, 'id' | 'type' | 'locked'>;
 // rsvpMoves: the event has Save my date, so RSVP is one of the host's blocks.
 export type HostBlockOptions = { rsvpMoves: boolean };
 
-// The description, every Save my date block, and RSVP with Save my date: what the host orders.
+// Every Save my date block, and RSVP with Save my date: what the host orders.
 export function isHostBlock(section: Pick<InvitationSection, 'type'>, { rsvpMoves }: HostBlockOptions): boolean {
-    return (
-        section.type === 'feedDescription' ||
-        (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) ||
-        (rsvpMoves && section.type === 'feedRsvp')
-    );
+    return (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) || (rsvpMoves && section.type === 'feedRsvp');
 }
 
 // One of Feed mode's sections: what the host orders under the stories.
@@ -78,8 +74,8 @@ export function canHideFeedBlock(section: Block): boolean {
     return section.type !== 'feedCover' && !section.locked;
 }
 
-// A Save my date, module or Feed mode block, and RSVP when it moves (spec item 17). Never the cover, details,
-// description or the theme's framed photo, which the host only hides (KAN-292).
+// A Save my date, module or Feed mode block, and RSVP when it moves (spec item 17). Never the cover, details
+// or the theme's framed photo, which the host only hides (KAN-292).
 export function canDeleteFeedBlock(section: Block, { rsvpMoves }: HostBlockOptions): boolean {
     if (section.locked) return false;
     if (section.type === 'feedRsvp') return rsvpMoves;
@@ -214,7 +210,6 @@ export function addableFeedModeTypes(document: InvitationDocument, { hasSchedule
 const FEED_BLOCK_PARTS: Partial<Record<SectionType, SettingsPart[]>> = {
     feedCover: ['cover', 'title'],
     feedDetails: ['date', 'location'],
-    feedDescription: ['description'],
 };
 
 export function feedBlockParts(type: SectionType, available: readonly SettingsPart[]): SettingsPart[] {

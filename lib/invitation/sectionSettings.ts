@@ -31,8 +31,6 @@ export type SettingsGroup =
     | 'programStyle'
     | 'stays'
     | 'stayBox'
-    | 'contact'
-    | 'coupleContact'
     | 'contactStyle'
     | 'locations'
     | 'dressCode'
@@ -53,8 +51,8 @@ const TYPE_GROUPS: Partial<Record<SectionType, SettingsGroup[]>> = {
     program: ['programItems', 'programStyle'],
     programIcons: ['programItems', 'programStyle'],
     accommodation: ['stays', 'stayBox'],
-    contact: ['contact', 'contactStyle'],
-    coupleContact: ['coupleContact', 'contactStyle'],
+    contact: ['contactStyle'],
+    coupleContact: ['contactStyle'],
     locations: ['locations'],
     dressCode: ['dressCode'],
     godparents: ['people'],
@@ -83,8 +81,6 @@ const GROUP_KINDS: Record<SettingsGroup, SettingsGroupKind> = {
     programStyle: 'style',
     stays: 'inputs',
     stayBox: 'style',
-    contact: 'inputs',
-    coupleContact: 'inputs',
     contactStyle: 'style',
     locations: 'inputs',
     dressCode: 'inputs',

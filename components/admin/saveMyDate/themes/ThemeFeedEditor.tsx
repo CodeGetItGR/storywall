@@ -45,7 +45,6 @@ export function ThemeFeedEditor({ feed, source, onDone }: ThemeFeedEditorProps) 
                     mode="invitation"
                     cover={cover(true)}
                     stories={null}
-                    description={null}
                     rsvp={null}
                 />
             </div>

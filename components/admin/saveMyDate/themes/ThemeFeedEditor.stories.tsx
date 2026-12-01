@@ -8,15 +8,15 @@ import { defaultFeedLayout } from '@/lib/feedLayout';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
-// The theme's feed version: the feed's own blocks with a Dress code after the description, on a background colour.
+// The theme's feed version: the feed's own blocks with a Dress code after the details, on a background colour.
 function feedVersion(themeId: string) {
     const base = defaultFeedLayout();
-    const [cover, details, description, rsvp] = base.sections;
+    const [cover, details, rsvp] = base.sections;
     return {
         ...base,
         themeId,
         overrides: { backgroundColor: '#F4EDE4' },
-        sections: [cover, details, description, { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' }, rsvp],
+        sections: [cover, details, { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' }, rsvp],
     };
 }
 
