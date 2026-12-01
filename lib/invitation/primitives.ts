@@ -10,7 +10,9 @@ export const idSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 
 export const textSchema = z.string().max(MAX_TEXT);
 
-export const shortTextSchema = z.string().max(300);
+export const MAX_SHORT_TEXT = 300;
+
+export const shortTextSchema = z.string().max(MAX_SHORT_TEXT);
 
 export const colorSchema = z.union([
     z.string().regex(/^#[0-9a-fA-F]{3,8}$/),

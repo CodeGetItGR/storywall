@@ -1,4 +1,5 @@
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { MAX_SHORT_TEXT, MAX_TEXT } from '@/lib/invitation/primitives';
 import type { SectionType } from '@/lib/invitation/sections';
 import type { TextTarget } from '@/lib/invitation/textEditing';
 
@@ -11,6 +12,11 @@ export function isRowTextPath(type: SectionType, path: string): boolean {
     const list = ROW_LISTS[type];
     const parts = path.split('.');
     return Boolean(list) && parts.length === 3 && parts[0] === list;
+}
+
+// A schedule time is a short text in the format (shortTextSchema); typing on the page must not go past it.
+export function rowTextMax(type: SectionType, path: string): number {
+    return (type === 'program' || type === 'programIcons') && isRowTextPath(type, path) && path.endsWith('.time') ? MAX_SHORT_TEXT : MAX_TEXT;
 }
 
 // Whether the open text is a list row, so the toolbar offers words only.
