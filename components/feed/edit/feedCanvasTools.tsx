@@ -5,6 +5,7 @@ import { FeedPhotoRemove } from '@/components/feed/edit/FeedPhotoRemove';
 import { FeedPhotoSlotProgress } from '@/components/feed/edit/FeedPhotoSlotProgress';
 import { GalleryEmptyTool } from '@/components/saveMyDate/editor/photos/gallery/GalleryEmptyTool';
 import { PhotoSlotTool } from '@/components/saveMyDate/editor/photos/PhotoSlotTool';
+import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationEditorState } from '@/lib/invitation/editorStore';
 import type { PhotoFieldSlot } from '@/lib/invitation/photoSlots';
@@ -31,6 +32,11 @@ export function feedCanvasTools({ edit, onRemoveElement, onRemovePhoto }: FeedCa
             <FeedPersonPhotoTools slot={slot} hasPhoto={hasPhoto} onRemove={onRemovePhoto}>
                 {photo}
             </FeedPersonPhotoTools>
+        ),
+        contactLink: (target, icon) => (
+            <ContactLinkTool target={target} edit={edit}>
+                {icon}
+            </ContactLinkTool>
         ),
         gallery: (sectionId, images) => (
             <>

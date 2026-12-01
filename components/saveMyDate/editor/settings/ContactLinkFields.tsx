@@ -38,12 +38,20 @@ type ContactLinkFieldsProps = {
 
 // One contact person's six ways to be reached.
 export function ContactLinkFields({ fields, onSave, placeholder }: ContactLinkFieldsProps) {
-    return CONTACT_LINK_KEYS.map((key) => <ContactLinkField key={key} linkKey={key} value={fields[key]} onSave={onSave} placeholder={placeholder?.(key)} />);
+    return CONTACT_LINK_KEYS.map((key) => (
+        <ContactLinkField key={key} linkKey={key} value={fields[key]} onSave={onSave} placeholder={placeholder?.(key)} />
+    ));
 }
 
-type ContactLinkFieldProps = { linkKey: ContactLinkKey; value: string; onSave: ContactLinkFieldsProps['onSave']; placeholder?: string };
+export type ContactLinkFieldProps = {
+    linkKey: ContactLinkKey;
+    value: string;
+    onSave: (key: ContactLinkKey, value: string) => void;
+    placeholder?: string;
+};
 
-function ContactLinkField({ linkKey, value, onSave, placeholder }: ContactLinkFieldProps) {
+// One way to be reached: its brand icon, label and field, with the link check for the social ones.
+export function ContactLinkField({ linkKey, value, onSave, placeholder }: ContactLinkFieldProps) {
     const t = useTranslations('InvitationEditor.sectionSettings.contactLinks');
     const save = useCallback((next: string) => onSave(linkKey, next), [linkKey, onSave]);
     const { type, isLink } = FIELD_TYPES[linkKey];
