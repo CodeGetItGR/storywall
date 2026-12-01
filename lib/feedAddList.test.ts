@@ -13,15 +13,13 @@ const layout = defaultFeedLayout();
 const on = (moduleKey: string) => ({ moduleKey, isAvailable: true }) as EventModuleResponseDto;
 
 describe('feedAddList', () => {
-    it("lists a wedding's sections in the owner's order (KAN-293)", () => {
+    it("lists a wedding's sections in the owner's order (KAN-293), one section per kind (KAN-326)", () => {
         expect(feedAddList(layout, 'WEDDING', [])).toEqual([
             'invitation',
             'coupleNames',
             'coupleProfiles',
-            'coupleProfilesSimple',
-            'parentsSimple',
+            'parentsPhoto',
             'weddingSponsors',
-            'weddingSponsorsSimple',
             'date',
             'countdown',
             'locations',
@@ -43,7 +41,6 @@ describe('feedAddList', () => {
             'invitation',
             'baby',
             'parentsPhoto',
-            'parentsSimple',
             'godparents',
             'date',
             'countdown',
@@ -78,6 +75,17 @@ describe('feedAddList', () => {
             expect(list).not.toContain('program');
             expect(list).not.toContain('programIcons');
         }
+    });
+
+    it('never offers the "without photo" sections (KAN-326)', () => {
+        for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GRADUATION']) {
+            expect(feedAddList(layout, type, [])).not.toEqual(
+                expect.arrayContaining([expect.stringMatching(/^(coupleProfilesSimple|weddingSponsorsSimple|parentsSimple)$/)]),
+            );
+        }
+        expect(FEED_ADD_TYPES).not.toContain('coupleProfilesSimple');
+        expect(FEED_ADD_TYPES).not.toContain('weddingSponsorsSimple');
+        expect(FEED_ADD_TYPES).not.toContain('parentsSimple');
     });
 
     it('offers the photo and the free section again while one is on the page', () => {
