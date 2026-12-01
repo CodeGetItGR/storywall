@@ -353,6 +353,7 @@ export function FeedEditTop({
                     onPromptText={sheet.setPromptText}
                     pinned={sheet.pinned}
                     pinnedUploading={sheet.pinnedUploading}
+                    pinnedProblem={sheet.pinnedProblem}
                     media={uploads.media}
                     content={content}
                     onAddPinned={sheet.addPinned}
