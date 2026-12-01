@@ -23,7 +23,9 @@ foreach ($p in $ports) {
   if (-not $c) { "$p\`tfree"; continue }
   $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($c.OwningProcess)" -ErrorAction SilentlyContinue
   $cmd = if ($proc) { "$($proc.Name) $($proc.CommandLine)" } else { '' }
-  "$p\`t$($c.OwningProcess)\`t$cmd"
+  $parent = if ($proc) { Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.ParentProcessId)" -ErrorAction SilentlyContinue }
+  $pcmd = if ($parent) { "$($parent.ProcessId) $($parent.CommandLine)" } else { '' }
+  "$p\`t$($c.OwningProcess)\`t$cmd\`t$pcmd"
 }`;
 const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' });
 
@@ -41,11 +43,15 @@ function guess(cmd) {
 }
 
 for (const line of out.split(/\r?\n/).filter(Boolean)) {
-    const [port, pid, cmd = ''] = line.split('\t');
+    const [port, pid, cmd = '', parentCmd = ''] = line.split('\t');
     if (pid === 'free') {
         console.log(`:${port}  free`);
         continue;
     }
-    console.log(`:${port}  pid ${pid}  ${guess(cmd)}`);
+    // `next dev` listens from a start-server.js child whose path runs through node_modules, which is
+    // often a link into another worktree. The parent's command line names the real worktree.
+    const nextChild = /start-server\.js/i.test(cmd) && parentCmd;
+    console.log(`:${port}  pid ${pid}  ${guess(nextChild ? parentCmd : cmd)}`);
     if (cmd) console.log(`        ${cmd.slice(0, 220)}`);
+    if (nextChild) console.log(`        parent ${parentCmd.slice(0, 220)}`);
 }

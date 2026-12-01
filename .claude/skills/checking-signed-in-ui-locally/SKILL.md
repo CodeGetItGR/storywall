@@ -22,7 +22,9 @@ The browser pane starts signed out, and the demo's mock worker doesn't run there
 | No Storywall backend runs, the branch needs a newer backend or migration, or the shared accounts keep signing you out | **Isolated:** `node <scripts>/isolated-stack.mjs up [--backend <backend worktree>]`. It starts a throwaway Postgres and prints the backend and dev server commands. |
 
 - Never apply a branch's migration to the shared `storywall-db`: other branches' backends then refuse to start.
-- Run the backend from a worktree of `C:\Users\User\IdeaProjects\event_social_media` at the commit you need. Other sessions switch that main checkout's branch and share its `build/`, and you never check out there. Make one with literal paths: `git -C C:/Users/User/IdeaProjects/event_social_media worktree add --detach <scratchpad>/be-check origin/staging`, or the backend PR's branch. Remove it afterwards.
+- Run the backend from a worktree of `C:\Users\User\IdeaProjects\event_social_media` at the commit you need. Other sessions switch that main checkout's branch and share its `build/`, and you never check out there. Make one with `git -C C:/Users/User/IdeaProjects/event_social_media worktree add --detach <scratchpad>/be-check origin/staging`, or the backend PR's branch. Remove it afterwards.
+  - Run it as one command with literal paths, never chained with `cd` or built from variables. A worktree-isolated session refuses those for another repo.
+  - That sandbox also refuses sourcing the backend's `.env`. If the backend command is refused, ask the user to run it, or switch to a session without that isolation.
 - `isolated-stack.mjs` refuses ports that are taken, and it says which branch the backend is on.
 
 ## 3. Start and open
