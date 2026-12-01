@@ -36,7 +36,7 @@ export function ProgramIconsSection({ section, contrast, ctx }: ProgramIconsSect
                     return (
                         <div key={item.id} className="program-icons-item">
                             <div className="program-icons-time">
-                                <HintedValue section={section} path={path(item.id, 'time')} value={item.time} ctx={ctx} />
+                                <HintedValue section={section} path={path(item.id, 'time')} value={item.time} contrast={contrast} ctx={ctx} />
                             </div>
                             <div className={`program-icons-node-cell${edgeClass(index, items.length)}`}>
                                 <div className="program-icons-node">
@@ -48,11 +48,11 @@ export function ProgramIconsSection({ section, contrast, ctx }: ProgramIconsSect
                             </div>
                             <div className="program-icons-copy">
                                 <div className="program-icons-label">
-                                    <HintedValue section={section} path={path(item.id, 'label')} value={item.label} ctx={ctx} />
+                                    <HintedValue section={section} path={path(item.id, 'label')} value={item.label} contrast={contrast} ctx={ctx} />
                                 </div>
                                 {hasDescription && (
                                     <div className="program-icons-description">
-                                        <HintedValue section={section} path={path(item.id, 'description')} value={item.description} ctx={ctx} />
+                                        <HintedValue section={section} path={path(item.id, 'description')} value={item.description} contrast={contrast} ctx={ctx} />
                                     </div>
                                 )}
                             </div>

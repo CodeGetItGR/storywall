@@ -25,8 +25,8 @@ export function ProgramSection({ section, contrast, ctx }: ProgramSectionProps) 
             <ProgramTimeline
                 entries={visibleItems(data.items, programItemHasContent, ctx).map((item) => ({
                     id: item.id,
-                    time: <HintedValue section={section} path={`items.${item.id}.time`} value={item.time} ctx={ctx} />,
-                    label: <HintedValue section={section} path={`items.${item.id}.label`} value={item.label} ctx={ctx} />,
+                    time: <HintedValue section={section} path={`items.${item.id}.time`} value={item.time} contrast={contrast} ctx={ctx} />,
+                    label: <HintedValue section={section} path={`items.${item.id}.label`} value={item.label} contrast={contrast} ctx={ctx} />,
                 }))}
                 style={programVars(data.programStyle, contrast, ctx)}
             />

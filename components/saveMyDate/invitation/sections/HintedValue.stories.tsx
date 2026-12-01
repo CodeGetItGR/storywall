@@ -28,7 +28,7 @@ function HintedValueStory({ field, eventType, asHost }: HintedValueStoryProps) {
         <div className="smd-invitation p-6">
             {/* Field */}
             <p>
-                <HintedValue section={section} path={path} value="" ctx={ctx} />
+                <HintedValue section={section} path={path} value="" contrast="normal" ctx={ctx} />
             </p>
         </div>
     );

@@ -25,8 +25,9 @@ export function FaqSection({ section, contrast, ctx }: FaqSectionProps) {
                 {visibleItems(data.items, faqItemHasContent, ctx).map((item) => (
                     <FaqItem
                         key={item.id}
-                        question={<HintedValue section={section} path={`items.${item.id}.question`} value={item.question} ctx={ctx} />}
-                        answer={<HintedValue section={section} path={`items.${item.id}.answer`} value={item.answer} ctx={ctx} />}
+                        question={<HintedValue section={section} path={`items.${item.id}.question`} value={item.question} contrast={contrast} ctx={ctx} />}
+                        answer={<HintedValue section={section} path={`items.${item.id}.answer`} value={item.answer} contrast={contrast} ctx={ctx} tag="div" />}
+                        editing={ctx.renderText !== undefined}
                     />
                 ))}
             </div>
