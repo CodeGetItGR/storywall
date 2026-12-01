@@ -9,9 +9,12 @@ import { GalleryEmptyTool } from '@/components/saveMyDate/editor/photos/gallery/
 import { PhotoBandMoveTool } from '@/components/saveMyDate/editor/photos/PhotoBandMoveTool';
 import { PhotoSlotTool } from '@/components/saveMyDate/editor/photos/PhotoSlotTool';
 import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
+import { LinkButtonTool } from '@/components/saveMyDate/editor/popup/LinkButtonTool';
 import { isSizedElement } from '@/lib/invitation/canvasHandles';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationEditorState, InvitationEditorStore } from '@/lib/invitation/editorStore';
+import type { EventFieldLinks } from '@/lib/invitation/eventData';
+import { type InvitationEventData, placeFieldLock } from '@/lib/invitation/eventLinks';
 import type { EditorMode } from '@/lib/invitation/sectionRules';
 
 type CanvasToolOptions = {
@@ -21,6 +24,9 @@ type CanvasToolOptions = {
     frames?: readonly FrameChoice[];
     // An admin's theme editor: its store holds the theme, for the element slots and the art sizes.
     store?: InvitationEditorStore;
+    // The host's event and its pages: a place the event fills is locked in the link popup.
+    event?: InvitationEventData | null;
+    fieldLinks?: EventFieldLinks | null;
 };
 
 // What the renderer draws for the editor inside the invitation, as in the old editor:
@@ -30,7 +36,7 @@ type CanvasToolOptions = {
 export function canvasToolRenderers(
     mode: EditorMode,
     edit: InvitationEditorState['edit'],
-    { withPhotos = false, frames = [], store }: CanvasToolOptions = {},
+    { withPhotos = false, frames = [], store, event = null, fieldLinks = null }: CanvasToolOptions = {},
 ): CanvasTools {
     const isAdmin = mode === 'admin';
     const themeStore = isAdmin && store?.getState().theme ? store : undefined;
@@ -46,6 +52,15 @@ export function canvasToolRenderers(
             <ContactLinkTool target={target} edit={edit}>
                 {icon}
             </ContactLinkTool>
+        ),
+        linkButton: (target, className) => (
+            <LinkButtonTool
+                target={target}
+                edit={edit}
+                className={className}
+                lock={target.kind === 'place' ? placeFieldLock(target.field, event) : null}
+                fieldLinks={fieldLinks}
+            />
         ),
         framePhoto: (element) => <FramePhotoTools element={element} edit={edit} />,
         frameSettings: isAdmin ? (element) => <FrameSettingsTool element={element} frames={frames} edit={edit} /> : undefined,

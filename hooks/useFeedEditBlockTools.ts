@@ -6,6 +6,7 @@ import { feedCanvasTools } from '@/components/feed/edit/feedCanvasTools';
 import { useFeedSectionEdits } from '@/hooks/useFeedSectionEdits';
 import { elementSectionId, removeFeedBlockElement } from '@/lib/feedBlockEdits';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { feedImageUploader, type UploadedImage } from '@/lib/invitation/editorUploads';
 import { type PhotoFieldSlot, removeFieldPhoto } from '@/lib/invitation/photoSlots';
@@ -38,9 +39,10 @@ export function useFeedEditBlockTools({ eventId, store, document, ctx, remember 
         [document, store],
     );
     const removePersonPhoto = useCallback((slot: PhotoFieldSlot) => store.getState().edit(removeFieldPhoto(slot.sectionId, slot.path)), [store]);
+    const fieldLinks = useMemo(() => eventFieldLinks(eventId), [eventId]);
     const canvasTools = useMemo(
-        () => feedCanvasTools({ edit: store.getState().edit, onRemoveElement: removePhoto, onRemovePhoto: removePersonPhoto }),
-        [removePersonPhoto, removePhoto, store],
+        () => feedCanvasTools({ edit: store.getState().edit, onRemoveElement: removePhoto, onRemovePhoto: removePersonPhoto, fieldLinks }),
+        [fieldLinks, removePersonPhoto, removePhoto, store],
     );
     const editCtx = useMemo<RenderContext>(() => ({ ...ctx, canvasTools }), [canvasTools, ctx]);
 

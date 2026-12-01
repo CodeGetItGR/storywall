@@ -6,8 +6,10 @@ import { FeedPhotoSlotProgress } from '@/components/feed/edit/FeedPhotoSlotProgr
 import { GalleryEmptyTool } from '@/components/saveMyDate/editor/photos/gallery/GalleryEmptyTool';
 import { PhotoSlotTool } from '@/components/saveMyDate/editor/photos/PhotoSlotTool';
 import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
+import { LinkButtonTool } from '@/components/saveMyDate/editor/popup/LinkButtonTool';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationEditorState } from '@/lib/invitation/editorStore';
+import type { EventFieldLinks } from '@/lib/invitation/eventData';
 import type { PhotoFieldSlot } from '@/lib/invitation/photoSlots';
 
 type FeedCanvasToolOptions = {
@@ -15,12 +17,14 @@ type FeedCanvasToolOptions = {
     // An added photo's ✕.
     onRemoveElement: (elementId: string) => void;
     onRemovePhoto: (slot: PhotoFieldSlot) => void;
+    // The event's pages, for a place the event fills.
+    fieldLinks: EventFieldLinks;
 };
 
 // Feed edit mode's tools inside a Save my date block: a photo the host added gets a ✕ (Open question 7), a person's
 // photo can be added, changed and deleted, an empty gallery takes its first photos, and the theme's frame takes
 // one to move and zoom. The renderer leaves these places, so guests get none of it.
-export function feedCanvasTools({ edit, onRemoveElement, onRemovePhoto }: FeedCanvasToolOptions): CanvasTools {
+export function feedCanvasTools({ edit, onRemoveElement, onRemovePhoto, fieldLinks }: FeedCanvasToolOptions): CanvasTools {
     return {
         element: (element) => (element.kind === 'image' ? <FeedPhotoRemove elementId={element.id} onRemove={onRemoveElement} /> : null),
         photo: (slot, hasPhoto) => {
@@ -38,6 +42,7 @@ export function feedCanvasTools({ edit, onRemoveElement, onRemovePhoto }: FeedCa
                 {icon}
             </ContactLinkTool>
         ),
+        linkButton: (target, className) => <LinkButtonTool target={target} edit={edit} className={className} fieldLinks={fieldLinks} />,
         gallery: (sectionId, images) => (
             <>
                 <GalleryEmptyTool sectionId={sectionId} images={images} edit={edit} />

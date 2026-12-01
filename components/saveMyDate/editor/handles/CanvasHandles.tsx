@@ -12,11 +12,16 @@ import { TextEditingContext } from '@/components/saveMyDate/editor/text/TextEdit
 import { useEditorMode } from '@/hooks/useEditorMode';
 import { usePhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
+import type { EventFieldLinks } from '@/lib/invitation/eventData';
+import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 
 type CanvasHandlesProps = {
     store: InvitationEditorStore;
     // The theme's frames, for the admin's frame list.
     frames?: readonly FrameChoice[];
+    // The host's event and its pages, for the locks in the link popups.
+    event?: InvitationEventData | null;
+    fieldLinks?: EventFieldLinks | null;
     // The canvas: its sections, spacers, images and frames get their handles.
     children: ReactNode;
 };
@@ -25,13 +30,13 @@ const NO_FRAMES: readonly FrameChoice[] = [];
 
 // The resize and spacing handles of the canvas. Every drag is an edit of the
 // editor store, so it is undone and saved like any other change.
-export function CanvasHandles({ store, frames = NO_FRAMES, children }: CanvasHandlesProps) {
+export function CanvasHandles({ store, frames = NO_FRAMES, event = null, fieldLinks = null, children }: CanvasHandlesProps) {
     const mode = useEditorMode();
     const withPhotos = usePhotoUploadsContext() !== null;
     const value = useMemo<CanvasHandlesValue>(() => {
         const { edit } = store.getState();
-        return { mode, edit, tools: canvasToolRenderers(mode, edit, { withPhotos, frames, store }) };
-    }, [frames, mode, store, withPhotos]);
+        return { mode, edit, tools: canvasToolRenderers(mode, edit, { withPhotos, frames, store, event, fieldLinks }) };
+    }, [event, fieldLinks, frames, mode, store, withPhotos]);
     const text = useContext(TextEditingContext);
 
     return (
