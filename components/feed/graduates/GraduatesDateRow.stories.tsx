@@ -49,7 +49,7 @@ function TopWithRow({ graduates, place, nextBlock }: { graduates: readonly Gradu
     return (
         <Look>
             <GraduatesTop graduates={graduates} title={event.title} media={ctx} />
-            <GraduatesDateRow event={shown} placeHref="/events/evt-story/location/main" wishlist graduates={graduates} media={ctx} editing={false} className="mt-3 w-full px-4" />
+            <GraduatesDateRow event={shown} placeHref="/events/evt-story/location/main" wishlist graduates={graduates} media={ctx} editing={false} className="w-full px-4" />
             {nextBlock && <section className="relative h-24 bg-white" />}
         </Look>
     );

@@ -24,11 +24,13 @@ type GraduatesDateRowProps = {
 
 // The round buttons here are a little larger than the banner's, on the page rather than on a photo.
 const ROUND = 'h-11 w-11 bg-background ring-1 ring-ink/6 shadow-[0_4px_14px_rgba(36,31,26,0.14)]';
+// A round button in the middle of the row needs more room under the switch, or it stacks against the switch's pencil.
+const GAP = { middle: 'mt-7', plain: 'mt-3' };
 
 // The date and place row under a Graduation event's top (KAN-306), in both modes. The place opens the ceremony; the
 // Graduates button (two or more graduates) opens the sheet with each one's degree and university; the gift button
 // joins it. A lone button sits in the middle of the row, two on a line under it.
-export function GraduatesDateRow({ event, placeHref, wishlist, graduates, media, editing, className }: GraduatesDateRowProps) {
+export function GraduatesDateRow({ event, placeHref, wishlist, graduates, media, editing, className = 'w-full px-4' }: GraduatesDateRowProps) {
     const t = useTranslations('FeedPage');
     const gift = useFeedGift(event, wishlist);
     const row = useGraduatesRow({ graduateCount: graduates.length, gift: Boolean(gift.giftHref), editing });
@@ -55,7 +57,7 @@ export function GraduatesDateRow({ event, placeHref, wishlist, graduates, media,
             <EventInfoSection
                 event={event}
                 placeHref={placeHref}
-                className={className}
+                className={`${row.middle.length > 0 ? GAP.middle : GAP.plain} ${className}`}
                 middle={row.middle.length > 0 ? row.middle.map(button) : undefined}
                 below={row.below.length > 0 ? row.below.map(button) : undefined}
             />
