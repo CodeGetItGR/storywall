@@ -368,7 +368,7 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         expect(document.querySelector('#stories')).toBeTruthy();
     });
 
-    it('draws only the cover and details after the event', async () => {
+    it('keeps the sections after the event, but not RSVP (KAN-323)', async () => {
         rsvpVisible.value = true;
         renderFeed(null, { description: 'Hello', endAt: '2020-01-01T00:00:00Z', flag: true, layout: savedLayout(dressCode) });
         // The look loads lazily; the cover shows once it has.

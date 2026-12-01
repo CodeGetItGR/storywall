@@ -19,7 +19,7 @@ const viewer = vi.hoisted(() => ({ isHost: false }));
 vi.mock('@/providers/EventProvider', () => ({ useIsHost: () => viewer.isHost }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => ({ data: [] }) }));
 
-// An event that has ended: the read-only feed keeps only the cover and details.
+// An event that has ended: the read-only feed keeps its sections but RSVP (KAN-323).
 const event = { id: 'e-1', theme: null, description: null, location: { name: null, address: null, mapsUrl: null }, schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
 
 const SMD = [{ moduleKey: 'save_my_date', isAvailable: true }];
@@ -87,7 +87,7 @@ describe('useFeedTop while editing', () => {
             renderHook(() => useFeedTop(shown, { document, theme, media }), { wrapper }).result.current.frame;
         // The event's description is never drawn (KAN-324).
         expect(frameOf(open)).toMatchObject({ middle: [], rsvp: { type: 'feedRsvp' } });
-        // Hidden or after the event: not drawn.
+        // Hidden: not drawn. After the event RSVP leaves (KAN-323).
         expect(frameOf(open, editing)).toMatchObject({ middle: [], rsvp: null });
         expect(frameOf(event)).toMatchObject({ middle: [], rsvp: null });
     });
@@ -150,6 +150,22 @@ describe('useFeedTop and the Save my date module', () => {
         expect(top.frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'faq', 'module']);
         expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
         expect(top.look).toBe(true);
+    });
+
+    it('keeps drawing them after the event, in the same order, without RSVP (KAN-323)', () => {
+        const ended = { ...upcoming(['save_my_date', 'playlist']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
+        expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
+        expect(top.frame.rsvp).toBeNull();
+        expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
+    });
+
+    it('keeps them for the host after the event too (KAN-323)', () => {
+        viewer.isHost = true;
+        const ended = { ...upcoming(['save_my_date', 'playlist']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
+        viewer.isHost = false;
+        expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
     });
 
     it('draws neither without it, only the feed sections', () => {
