@@ -62,7 +62,8 @@ export type FeedTopEditing = { document: InvitationDocument; theme: ThemeDesign;
 export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditing): FeedTopView {
     const enabled = useFeedEditorEnabled();
     const locale = useLocale();
-    const layout = useFeedLayout(event, { enabled });
+    // Edit mode draws its own copy, so the saved layout isn't read (an admin's theme feed has no event to read it for, KAN-280).
+    const layout = useFeedLayout(event, { enabled: enabled && editing === undefined });
     const saveMyDate = isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY);
     const isHost = useIsHost();
     const isEditing = editing !== undefined && !editing.asGuest;

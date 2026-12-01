@@ -54,6 +54,7 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
+import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedEventData } from '@/lib/feedEventDetails';
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
@@ -61,6 +62,7 @@ import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
 import { feedImageUploader } from '@/lib/invitation/editorUploads';
 import { type InvitationSection, isFeedModeSectionType } from '@/lib/invitation/sections';
 import { themeColors } from '@/lib/invitation/textEditing';
+import type { SettingsPart } from '@/lib/settingsPreview';
 
 const MODIFIERS = [restrictToVerticalAxis];
 
@@ -76,7 +78,12 @@ type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'editRow'> & {
     onDone: () => void;
     cancelRef?: Ref<HTMLButtonElement>;
     startOnCover?: boolean;
+    // A Save my date theme's feed version instead of the event's layout (KAN-280), with scope 'theme'.
+    source?: FeedEditSource;
 };
+
+// The event's own fields are set on the event: a theme's feed version has none to set.
+const NO_EVENT_PARTS: SettingsPart[] = [];
 
 // The top of the feed in edit mode: the same frame as the feed, Theme / Cancel / Save under the cover, every block
 // with its tools, Save my date text typed in place, the Add section rows around the host's blocks, and the Theme sheet. All
@@ -88,6 +95,7 @@ export function FeedEditTop({
     onDone,
     cancelRef,
     startOnCover = false,
+    source,
     mode = 'single',
     modeSwitch,
     dateRow,
@@ -98,13 +106,16 @@ export function FeedEditTop({
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
     const feedOnly = scope === 'feedSections';
+    // An admin's theme: its invitation blocks only, no theme to pick, no event fields, no feed sections or module blocks.
+    const themeOnly = scope === 'theme';
     const { blockName } = useFeedSectionName(event.eventType);
     const eventData = useMemo(() => feedEventData(event), [event]);
-    const session = useFeedEditSession(event, onDone, eventData);
+    const session = useFeedEditSession(event, onDone, eventData, source);
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
-    const sheetUploads = useMemo(() => ({ uploadImage: feedImageUploader(event.id), remember: uploads.remember }), [event.id, uploads.remember]);
-    const photoSlots = useFeedPhotoUploads({ eventId: event.id, store: session.store, remember: uploads.remember });
+    const uploadImage = useMemo(() => source?.uploadImage ?? feedImageUploader(event.id), [event.id, source?.uploadImage]);
+    const sheetUploads = useMemo(() => ({ uploadImage, remember: uploads.remember }), [uploadImage, uploads.remember]);
+    const photoSlots = useFeedPhotoUploads({ eventId: event.id, store: session.store, remember: uploads.remember, sendPhoto: source?.sendPhoto });
     const { previewing, toggle: togglePreview } = useFeedEditPreview();
     const moduleBlock = useFeedModuleBlockPart(event, !previewing);
     const view = useFeedTop(event, {
@@ -133,9 +144,9 @@ export function FeedEditTop({
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
     const feedItems = useFeedModeAddItems(event, actions.addableFeed, uploads.media, addingFeed);
     const feedSection = useFeedEditSectionPart(event, uploads.media);
-    const tiles = useFeedModuleTiles(session.document, event, addingInvitation);
+    const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
     const preview = useSettingsPreview(event, true, true);
-    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads, {
+    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, themeOnly ? NO_EVENT_PARTS : preview.parts, sheetUploads, {
         eventType: event.eventType,
         startOn: startOnCover ? view.frame.cover.id : null,
         eventId: event.id,
@@ -149,6 +160,7 @@ export function FeedEditTop({
         document: session.document,
         ctx: view.ctx,
         remember: uploads.remember,
+        uploadImage,
     });
     // A Graduation event's top: the first graduate's add and the photo tools on each graduate (KAN-306).
     const graduatesTop = useFeedGraduatesTop({
@@ -179,7 +191,7 @@ export function FeedEditTop({
         <FeedEditRow
             saving={session.saving}
             failed={session.failed}
-            onTheme={feedOnly ? undefined : panels.openTheme}
+            onTheme={feedOnly || themeOnly ? undefined : panels.openTheme}
             previewing={previewing}
             onPreview={onPreview}
             onCancel={session.cancel}
@@ -287,7 +299,8 @@ export function FeedEditTop({
             between={actions.showAdd && !feedOnly ? addRow : undefined}
             feedSection={feedSection}
             afterFeed={
-                actions.showAddFeed && (
+                actions.showAddFeed &&
+                !themeOnly && (
                     <FeedNative className="font-sans">
                         <FeedAddBetween onAdd={panels.openAddFeed} />
                     </FeedNative>
@@ -371,7 +384,7 @@ export function FeedEditTop({
                 />
 
                 {/* Theme */}
-                {!feedOnly && (
+                {!feedOnly && !themeOnly && (
                     <FeedEditThemeSheet
                         event={event}
                         session={session}
@@ -387,7 +400,8 @@ export function FeedEditTop({
                     open={addingInvitation}
                     items={invitationItems}
                     tiles={
-                        tiles.length > 0 && (
+                        tiles.length > 0 &&
+                        !themeOnly && (
                             <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
                         )
                     }

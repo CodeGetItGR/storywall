@@ -5,7 +5,7 @@ import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { sectionsForEventType } from '@/lib/invitation/sectionRules';
 import { isSaveMyDateSectionType } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
-import { readThemePreview, type ThemePreview } from '@/lib/invitation/themePreview';
+import { type InvitationThemePublicDto, readThemePreview, type ThemePreview } from '@/lib/invitation/themePreview';
 
 // The admin side of Save my date themes: guestwall-be's /api/admin/invitation-themes
 // (InvitationThemeAdminController) and the list, drawer and modal logic around it.
@@ -70,6 +70,8 @@ export type AdminInvitationThemeDto = {
     sortOrder: number;
     design: Record<string, unknown>;
     document: Record<string, unknown>;
+    // The theme's feed version (KAN-280): null until saved, absent before guestwall-be KAN-280.
+    feedDocument?: Record<string, unknown> | null;
     revision: number;
     assets: AdminInvitationThemeAssetDto[];
     updatedAt: string;
@@ -322,12 +324,18 @@ export function themesOfEventType(themes: AdminInvitationThemeSummaryDto[], even
 // What the renderer draws for a theme as the admin API sends it, whatever its status.
 // Throws when the theme isn't in the format the renderer draws.
 export function adminThemePreview(theme: AdminInvitationThemeDto): ThemePreview {
-    return readThemePreview({
+    return readThemePreview(adminThemePublicDto(theme));
+}
+
+// The theme as the public API would answer for it, whatever its status: what the feed editor reads a theme's samples from.
+export function adminThemePublicDto(theme: AdminInvitationThemeDto): InvitationThemePublicDto {
+    return {
         slug: theme.slug,
         name: theme.name,
         eventType: theme.eventType,
         design: theme.design,
         document: theme.document,
+        feedDocument: theme.feedDocument ?? null,
         assetUrls: Object.fromEntries(theme.assets.map((asset) => [asset.assetId, asset.url])),
-    });
+    };
 }

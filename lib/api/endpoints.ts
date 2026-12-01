@@ -541,6 +541,7 @@ export const endpoints = {
             list: '/api/admin/invitation-themes',
             byId: (id: string) => `/api/admin/invitation-themes/${id}`,
             duplicate: (id: string) => `/api/admin/invitation-themes/${id}/duplicate`,
+            feedDocument: (id: string) => `/api/admin/invitation-themes/${id}/feed-document`,
             assets: (id: string) => `/api/admin/invitation-themes/${id}/assets`,
             asset: (id: string, assetId: string) => `/api/admin/invitation-themes/${id}/assets/${encodeURIComponent(assetId)}`,
         },

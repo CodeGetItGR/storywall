@@ -25,7 +25,8 @@ import type { SettingsPart } from '@/lib/settingsPreview';
 
 // What edit mode may change. all: with Save my date. feedSections: without it, only Feed mode's sections; the fixed
 // blocks, the invitation's sections, themes and the background are out of reach.
-export type FeedEditScope = 'all' | 'feedSections';
+// theme: an admin editing a Save my date theme's feed version (KAN-280): its invitation blocks only, no theme pick.
+export type FeedEditScope = 'all' | 'feedSections' | 'theme';
 
 type DocumentDraft = Draft<InvitationDocument>;
 type Block = Pick<InvitationSection, 'id' | 'type' | 'locked'>;
