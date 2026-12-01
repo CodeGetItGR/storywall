@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 
 import { copyFor } from '@/.storybook/copy';
 import { SectionSettingsStory } from '@/.storybook/sectionSettings';
@@ -111,33 +111,6 @@ export const ProgramIconsMomentFromTheEvent: Story = {
         await expect(sheet.getByRole('group', { name: copy.sectionSettings.moment })).toBeVisible();
         await expect(sheet.queryByLabelText(copy.sectionSettings.time)).toBeNull();
         await expect(sheet.queryByRole('button', { name: copy.delete })).toBeNull();
-    },
-};
-
-// The event's places: each says where to change it instead of offering its map link.
-export const LocationsFromTheEvent: Story = {
-    args: { sectionId: 's-locations', onEvent: true },
-    play: async ({ globals }) => {
-        const copy = copyFor(globals).InvitationEditor.eventLock;
-        const sheet = await openSheet();
-        await expect(sheet.getByRole('link', { name: copy.settings })).toHaveAttribute('href', '/events/evt-wedding/manage?tab=settings');
-        await expect(sheet.getByRole('link', { name: copy.schedule })).toHaveAttribute('href', '/events/evt-wedding/tools/schedule');
-    },
-};
-
-// A place to stay with a bad link.
-export const InvalidLink: Story = {
-    args: { sectionId: 's-accommodation' },
-    play: async ({ globals }) => {
-        const copy = copyFor(globals).InvitationEditor.sectionSettings;
-        const sheet = await openSheet();
-        await userEvent.click(sheet.getByRole('button', { name: /Ξενοδοχείο/ }));
-        const website = await sheet.findByLabelText(copy.website);
-        fireEvent.change(website, { target: { value: 'not a link' } });
-        await waitFor(() => expect(website).toHaveValue('not a link'));
-        // Leaving the field checks the link; a capture's page may not have focus to move.
-        fireEvent.focusOut(website);
-        await waitFor(() => expect(website).toHaveAttribute('aria-invalid', 'true'));
     },
 };
 

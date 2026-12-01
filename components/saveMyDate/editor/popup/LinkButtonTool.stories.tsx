@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
+import { copyFor } from '@/.storybook/copy';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { LinkButtonTool } from '@/components/saveMyDate/editor/popup/LinkButtonTool';
 import type { EventFieldSource } from '@/lib/invitation/eventLinks';
@@ -44,6 +45,19 @@ export const Website: Story = {
     },
 };
 
+// A website that is not a link: leaving the field marks it.
+export const InvalidLink: Story = {
+    args: { target: { kind: 'stay', sectionId: 'story-stays', itemId: 'stay-1', field: 'website', value: '', label: 'Website' } },
+    play: async ({ canvasElement }) => {
+        const field = within(await openPopup(canvasElement, 'Website')).getByRole('textbox');
+        fireEvent.change(field, { target: { value: 'not a link' } });
+        await waitFor(() => expect(field).toHaveValue('not a link'));
+        // Leaving the field checks the link; a capture's page may not have focus to move.
+        fireEvent.focusOut(field);
+        await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+    },
+};
+
 // A map link that is filled in: the field shows it, with the map hint under it.
 export const MapLink: Story = {
     args: { target: { kind: 'place', sectionId: 'story-places', field: 'ceremonyMap', value: 'https://maps.app.goo.gl/abc', label: 'Map' } },
@@ -56,17 +70,19 @@ export const MapLink: Story = {
 // A feed place: the popup has only the event note.
 export const EventPlace: Story = {
     args: { target: { kind: 'eventPlace', source: 'settings', label: 'Map' } },
-    play: async ({ canvasElement }) => {
-        const popup = await openPopup(canvasElement, 'Map');
-        await expect(within(popup).queryByRole('textbox')).toBeNull();
+    play: async ({ canvasElement, globals }) => {
+        const popup = within(await openPopup(canvasElement, 'Map'));
+        await expect(popup.queryByRole('textbox')).toBeNull();
+        await expect(popup.getByRole('link', { name: copyFor(globals).InvitationEditor.eventLock.settings })).toHaveAttribute('href', '#settings');
     },
 };
 
 // An invitation place the event fills from its schedule: the note in place of the field.
 export const LockedPlace: Story = {
     args: { target: { kind: 'place', sectionId: 'story-places', field: 'ceremonyMap', value: '', label: 'Map' }, lock: 'schedule' },
-    play: async ({ canvasElement }) => {
-        const popup = await openPopup(canvasElement, 'Map');
-        await expect(within(popup).queryByRole('textbox')).toBeNull();
+    play: async ({ canvasElement, globals }) => {
+        const popup = within(await openPopup(canvasElement, 'Map'));
+        await expect(popup.queryByRole('textbox')).toBeNull();
+        await expect(popup.getByRole('link', { name: copyFor(globals).InvitationEditor.eventLock.schedule })).toHaveAttribute('href', '#schedule');
     },
 };
