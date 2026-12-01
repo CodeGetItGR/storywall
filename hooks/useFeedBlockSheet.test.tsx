@@ -46,6 +46,15 @@ describe('useFeedBlockSheet', () => {
         expect(result.current.parts).toEqual([]);
     });
 
+    it("tells a block where the event's schedule is changed (KAN-326)", () => {
+        const { result } = setup({ eventId: 'e-1' });
+        act(() => result.current.openFor('dress'));
+        expect(result.current.scope?.eventFieldLinks?.schedule).toBe('/events/e-1/tools/schedule');
+        const plain = setup();
+        act(() => plain.result.current.openFor('dress'));
+        expect(plain.result.current.scope?.eventFieldLinks).toBeNull();
+    });
+
     it('uploads photos to the feed and remembers each one', async () => {
         const { result, uploads } = setup();
         act(() => result.current.openFor('gallery'));
@@ -56,7 +65,7 @@ describe('useFeedBlockSheet', () => {
 
     it('gives a block a pencil only when it has something to set', () => {
         const { result } = setup();
-        const rsvp = defaultFeedLayout().sections[3];
+        const rsvp = defaultFeedLayout().sections[2];
         expect(result.current.hasSettings(rsvp)).toBe(result.current.groupsOf(rsvp).length > 0);
     });
 

@@ -1,7 +1,3 @@
-export function eventDescriptionViewsKey(eventId: string) {
-    return `storywall.eventDescriptionViews.${eventId}`;
-}
-
 // Client-writable, non-sensitive cookie (not httpOnly — see lib/auth/authCookies.ts
 // for the actual session cookies) mirroring the last-active event id, so both
 // the browser and the (event) layout's server-side prefetch can agree on

@@ -6876,8 +6876,7 @@
         "addIntro": "Add any section you like to your digital invitation",
         "addPhoto": "Add photo",
         "background": {
-            "color": "Background color",
-            "image": "Background image"
+            "color": "Background color"
         },
         "banner": {
             "startEditing": "Start editing",
@@ -10889,7 +10888,6 @@
             "footer": "Footer",
             "feedCover": "Cover",
             "feedDetails": "Details",
-            "feedDescription": "Description",
             "feedRsvp": "RSVP",
             "feedPrompt": "Photo prompt",
             "feedPinned": "Pinned photos"
@@ -11076,8 +11074,6 @@
             },
             "titleFont": "Title font",
             "iconTitleColor": "Icon and title color",
-            "bride": "Bride",
-            "groom": "Groom",
             "places": {
                 "ceremony": "Ceremony",
                 "welcome": "Welcome",
