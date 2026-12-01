@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { galleryHasNoRoom, type PhotoSlot, photoSlotKey, setSlotPhoto } from '@/lib/invitation/photoSlots';
-import { PHOTO_COMPRESSION, photoFileProblem, type PhotoProblem, photoUploadPercent, photoUploadProblem } from '@/lib/invitation/photoUpload';
+import { compressPhoto, photoFileProblem, type PhotoProblem, photoUploadPercent, photoUploadProblem } from '@/lib/invitation/photoUpload';
 import { createPhotoUploadStore } from '@/lib/invitation/photoUploadStore';
 
 // What the server answers for a stored photo.
@@ -25,16 +25,6 @@ type PhotoSlotUploadsOptions = {
 };
 
 export type PhotoUploadOptions = { queued?: boolean };
-
-// Smaller before sending; the original goes when the browser can't make it smaller.
-async function compressPhoto(file: File, onProgress: (percent: number) => void): Promise<File> {
-    try {
-        const { default: imageCompression } = await import('browser-image-compression');
-        return await imageCompression(file, { ...PHOTO_COMPRESSION, onProgress });
-    } catch {
-        return file;
-    }
-}
 
 const slotSection = (slot: PhotoSlot) => (slot.kind === 'frame' ? null : slot.sectionId);
 
