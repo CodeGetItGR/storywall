@@ -1,8 +1,22 @@
-import { render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, expect, it } from 'vitest';
 
 import { ContactIcons } from '@/components/saveMyDate/invitation/sections/contact/ContactIcons';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
+
+afterEach(cleanup);
+
+const seen: string[] = [];
+
+function editLink(key: string, icon: ReactNode, label: string) {
+    seen.push(`${key}:${label}`);
+    return (
+        <button key={key} type="button" aria-label={label}>
+            {icon}
+        </button>
+    );
+}
 
 it('draws Instagram as its mark: a rounded square, a lens and a dot', () => {
     const fields = { phone: '', sms: '', email: '', facebook: '', instagram: 'instagram.com/example', tiktok: '' };
@@ -13,4 +27,27 @@ it('draws Instagram as its mark: a rounded square, a lens and a dot', () => {
     expect(link.querySelectorAll('rect')).toHaveLength(1);
     expect(link.querySelectorAll('circle')).toHaveLength(2);
     expect(link.querySelector('path')).toBeNull();
+});
+
+const empty = { phone: '', sms: '', email: '', facebook: '', instagram: '', tiktok: '' };
+
+it('shows guests only the filled-in icons, as links', () => {
+    render(<ContactIcons fields={{ ...empty, phone: '6912345678' }} labels={INVITATION_LABELS.en} />);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+});
+
+it('hands the host every icon, the empty ones greyed and none of them a link (KAN-326)', () => {
+    render(<ContactIcons fields={{ ...empty, phone: '6912345678' }} labels={INVITATION_LABELS.en} editLink={editLink} />);
+
+    expect(seen).toEqual([
+        `phone:${INVITATION_LABELS.en.contactPhone}`,
+        `sms:${INVITATION_LABELS.en.contactSms}`,
+        `email:${INVITATION_LABELS.en.contactEmail}`,
+        `facebook:${INVITATION_LABELS.en.contactFacebook}`,
+        `instagram:${INVITATION_LABELS.en.contactInstagram}`,
+        `tiktok:${INVITATION_LABELS.en.contactTiktok}`,
+    ]);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: INVITATION_LABELS.en.contactSms }).querySelector('[data-empty]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: INVITATION_LABELS.en.contactPhone }).querySelector('[data-empty]')).toBeNull();
 });

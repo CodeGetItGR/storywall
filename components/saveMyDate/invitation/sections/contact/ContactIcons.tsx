@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
-import { type ContactFields, type ContactLinkKey, contactLinks } from '@/lib/invitation/contactLinks';
+import { type ContactFields, contactIconKeys,type ContactLinkKey, type ContactLinkTarget } from '@/lib/invitation/contactLinks';
 import type { InvitationLabels } from '@/lib/invitation/labels';
+import type { RenderContext } from '@/lib/invitation/render';
 
 const LABEL_KEYS = {
     phone: 'contactPhone',
@@ -44,27 +45,54 @@ const ICONS: Record<ContactLinkKey, ReactNode> = {
     ),
 };
 
-type ContactIconsProps = { fields: ContactFields; labels: InvitationLabels };
+// In edit mode: wraps one icon in the editor's button.
+export type ContactEditLink = (key: ContactLinkKey, icon: ReactNode, label: string) => ReactNode;
 
-// Round icon links for the ways a guest can reach someone. Empty when none are filled in.
-export function ContactIcons({ fields, labels }: ContactIconsProps) {
+type ContactIconsProps = { fields: ContactFields; labels: InvitationLabels; editLink?: ContactEditLink };
+
+// Round icon links for the ways a guest can reach someone. Empty when none are filled in. In edit mode all six show,
+// the empty ones greyed, each the editor's button instead of a link (KAN-326).
+export function ContactIcons({ fields, labels, editLink }: ContactIconsProps) {
     return (
         <div className="contact-icons">
-            {contactLinks(fields).map((link) => (
-                <a
-                    key={link.key}
-                    className="contact-icon-link"
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener"
-                    title={labels[LABEL_KEYS[link.key]]}
-                    aria-label={labels[LABEL_KEYS[link.key]]}
-                >
+            {contactIconKeys(fields, Boolean(editLink)).map(({ key, href }) => {
+                const label = labels[LABEL_KEYS[key]];
+                const svg = (
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                        {ICONS[link.key]}
+                        {ICONS[key]}
                     </svg>
-                </a>
-            ))}
+                );
+                if (editLink) {
+                    return (
+                        <Fragment key={key}>
+                            {editLink(
+                                key,
+                                <span className="contact-icon-link" data-empty={href ? undefined : true}>
+                                    {svg}
+                                </span>,
+                                label,
+                            )}
+                        </Fragment>
+                    );
+                }
+                return (
+                    <a key={key} className="contact-icon-link" href={href} target="_blank" rel="noopener" title={label} aria-label={label}>
+                        {svg}
+                    </a>
+                );
+            })}
         </div>
     );
+}
+
+// The editor's contact tool for one contact person, when the editor set one.
+export function contactEditLink(
+    ctx: RenderContext,
+    sectionId: string,
+    fields: ContactFields,
+    partner?: ContactLinkTarget['partner'],
+): ContactEditLink | undefined {
+    const tool = ctx.canvasTools?.contactLink;
+    if (!tool) return undefined;
+    return (key, icon, label) => tool({ sectionId, partner, key, value: fields[key], label }, icon);
 }
