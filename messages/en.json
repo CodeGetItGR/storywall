@@ -6876,8 +6876,7 @@
         "addIntro": "Add any section you like to your digital invitation",
         "addPhoto": "Add photo",
         "background": {
-            "color": "Background color",
-            "image": "Background image"
+            "color": "Background color"
         },
         "banner": {
             "startEditing": "Start editing",

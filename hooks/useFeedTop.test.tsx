@@ -188,9 +188,10 @@ describe('useFeedTop on a Save my date theme', () => {
         updatedAt: '2026-11-22T10:00:00Z',
     };
 
-    it("hands back the theme's backdrop and tells the renderer the page draws it", () => {
+    it("hands back the theme's colour, never its picture, and tells the renderer the page draws it", () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(saved) });
-        expect(result.current.backdrop?.image?.desktop).toBe('https://media.test/content.jpg');
+        expect(result.current.backdrop).toMatchObject({ color: '#efe7ec' });
+        expect(result.current.backdrop).not.toHaveProperty('image');
         expect(result.current.ctx.pageBackdrop).toBe(true);
     });
 
@@ -200,18 +201,19 @@ describe('useFeedTop on a Save my date theme', () => {
         expect(result.current.ctx.pageBackdrop).toBeFalsy();
     });
 
-    it('puts white text on a picture the backend says is dark', () => {
-        const pageTone = { mean: 0.03, dark: 0.01, light: 0.08 };
-        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, pageTone }) });
-        expect(result.current.backdrop?.pictureTone).toEqual(pageTone);
+    it("puts white text on a theme's dark colour", () => {
+        const dark = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, secondary: '#1B2A4A' } };
+        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, design: dark }) });
+        expect(result.current.backdrop?.color).toBe('#1B2A4A');
         expect(result.current.ctx.textColor).toBe('#FFFFFF');
     });
 
     it('follows the theme held in edit mode', () => {
-        const { result } = renderHook(() => useFeedTop(event, { document: themed, theme: SAMPLE_THEME, media: (id) => `https://held.test/${id}` }), {
+        const held = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, secondary: '#D9E4C8' } };
+        const { result } = renderHook(() => useFeedTop(event, { document: themed, theme: held, media: (id) => `https://held.test/${id}` }), {
             wrapper,
         });
-        expect(result.current.backdrop?.image?.desktop).toBe('https://held.test/m-content');
+        expect(result.current.backdrop?.color).toBe('#D9E4C8');
     });
 });
 
