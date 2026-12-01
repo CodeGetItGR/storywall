@@ -136,13 +136,15 @@ describe('StaysSettings', () => {
     const stays = (section: SectionOf<'accommodation'> = SAMPLE_SECTIONS.accommodation) =>
         renderSettings(section, (scope) => <StaysSettings scope={scope as SettingsScope<SectionOf<'accommodation'>>} />);
 
-    it('edits a place to stay, its details and its links', () => {
+    it('edits a place to stay, its details', () => {
         stays();
         fireEvent.click(screen.getByRole('button', { name: 'Ξενοδοχείο' }));
         type(copy.name, 'Βίλα');
         type(copy.address, 'Λίνδος');
         type(copy.contactLinks.phone, '2241000000');
         type(copy.contactLinks.email, 'info@vila.gr');
+        expect(screen.queryByLabelText(copy.website)).toBeNull();
+        expect(screen.queryByLabelText(copy.mapLink)).toBeNull();
         expect(items().items).toEqual([expect.objectContaining({ name: 'Βίλα', address: 'Λίνδος', phone: '2241000000', email: 'info@vila.gr' })]);
     });
 
