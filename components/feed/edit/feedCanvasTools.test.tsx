@@ -8,8 +8,8 @@ import { InvitationSection } from '@/components/saveMyDate/invitation/Invitation
 import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { opensBlockSettings } from '@/lib/feedEditing';
-import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationElement } from '@/lib/invitation/elements';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { createSection } from '@/lib/invitation/newSection';
 import { photoFieldSlot, photoFrameSlot, photoSlotKey } from '@/lib/invitation/photoSlots';
 import { createPhotoUploadStore } from '@/lib/invitation/photoUploadStore';
@@ -174,6 +174,13 @@ describe('feedCanvasTools', () => {
 
     it("opens a feed place's map button on the event note", () => {
         vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe() {}
+                disconnect() {}
+            },
+        );
         show(feedCanvasTools(tools()).linkButton?.({ kind: 'eventPlace', source: 'schedule', label: 'Map' }, 'btn'));
         fireEvent.click(screen.getByRole('button', { name: 'Map' }));
         expect(screen.getByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeInTheDocument();

@@ -3,15 +3,15 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
 
-import { canvasToolRenderers } from '@/components/saveMyDate/editor/handles/canvasToolRenderers';
 import { CanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHandles';
 import { useCanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHandlesContext';
+import { canvasToolRenderers } from '@/components/saveMyDate/editor/handles/canvasToolRenderers';
 import { SectionHeightHandle } from '@/components/saveMyDate/editor/handles/SectionHeightHandle';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
 import { readEditableDraft } from '@/lib/invitation/drafts';
+import { createInvitationEditorStore, type InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
-import { createInvitationEditorStore, type InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { sampleDraftDto } from '@/lib/invitation/sampleDraft';
 import { previewMedia } from '@/lib/saveMyDatePreview';
 import en from '@/messages/en.json';
@@ -311,7 +311,7 @@ describe('Link button tool', () => {
     } as InvitationEventData;
     const edit = (() => {}) as never;
 
-    function renderLink(field: string, withEvent: boolean) {
+    function renderLink(field: 'ceremonyMap', withEvent: boolean) {
         const tools = canvasToolRenderers('host', edit, { event: withEvent ? event : null, fieldLinks: eventFieldLinks('e1') });
         vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
         render(

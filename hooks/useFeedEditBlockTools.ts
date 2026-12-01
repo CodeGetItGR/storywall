@@ -6,9 +6,9 @@ import { feedCanvasTools } from '@/components/feed/edit/feedCanvasTools';
 import { useFeedSectionEdits } from '@/hooks/useFeedSectionEdits';
 import { elementSectionId, removeFeedBlockElement } from '@/lib/feedBlockEdits';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { feedImageUploader, type UploadedImage } from '@/lib/invitation/editorUploads';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { type PhotoFieldSlot, removeFieldPhoto } from '@/lib/invitation/photoSlots';
 import type { RenderContext } from '@/lib/invitation/render';
 
