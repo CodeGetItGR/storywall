@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 import { LONG_TEXT, LONG_TITLE, onDark, SectionStory, storySection } from '@/.storybook/invitation';
+import { ScheduleLockNote } from '@/components/saveMyDate/editor/ScheduleLockNote';
 
 const rows = [
     { id: 'p1', time: '18:00', label: 'Μυστήριο' },
@@ -41,4 +42,15 @@ export const LongContent: Story = {
 
 export const OnDarkBackground: Story = {
     args: { section: onDark(storySection('program', { items: rows })) },
+};
+
+// The host's view while the event has no session: the saved rows, with the note pointing to the event's schedule (KAN-326).
+const scheduleNote = () => <ScheduleLockNote href="/events/story/tools/schedule" />;
+
+export const HostNoSessions: Story = {
+    args: { section: storySection('program', { items: rows.slice(0, 3) }), scheduleNote },
+};
+
+export const HostNoSessionsOnDark: Story = {
+    args: { section: onDark(storySection('program', { items: rows.slice(0, 3) })), scheduleNote },
 };

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useMemo, useState } from 'react';
-import { userEvent, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { useStore } from 'zustand';
 
 import { STORY_THEME, storyDocument, storyInvitationMedia } from '@/.storybook/invitation';
@@ -10,6 +10,8 @@ import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTex
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import { buildRenderContext } from '@/lib/invitation/render';
+import el from '@/messages/el.json';
+import en from '@/messages/en.json';
 
 const CREAM = '#f6efe4';
 
@@ -71,4 +73,34 @@ export const InvitationTyping: Story = {
 export const AccommodationTyping: Story = {
     args: { type: 'accommodation' },
     play: tapFirstHint,
+};
+
+// A new FAQ: its answers are open and typed on the page. Tapping the first answer's hint opens the words-only toolbar:
+// add and delete, no Bold (KAN-326). The toolbar draws on the page's body, outside the story canvas.
+export const Faq: Story = {
+    args: { type: 'faq' },
+    tags: ['visual-mobile-only'],
+    play: async ({ canvasElement }) => {
+        const hints = [en.SectionStart.hints.faqAnswer1, el.SectionStart.hints.faqAnswer1];
+        const hint = Array.from(canvasElement.querySelectorAll('.smd-text-hint')).find((node) => hints.includes(node.textContent?.trim() ?? ''));
+        if (!hint) throw new Error('No answer hint to tap');
+        await userEvent.click(hint);
+        const toolbar = await within(document.body).findByRole('toolbar');
+        const named = (key: 'addText' | 'deleteText' | 'bold') => ({ name: new RegExp(`${en.InvitationEditor[key]}|${el.InvitationEditor[key]}`) });
+        await expect(within(toolbar).getByRole('button', named('addText'))).toBeVisible();
+        await expect(within(toolbar).getByRole('button', named('deleteText'))).toBeVisible();
+        await expect(within(toolbar).queryByRole('button', named('bold'))).toBeNull();
+    },
+};
+
+// A new schedule, its time and label empty.
+export const Program: Story = {
+    args: { type: 'program' },
+    tags: ['visual-mobile-only'],
+};
+
+// A new schedule with icons, its time, label and description empty.
+export const ProgramIcons: Story = {
+    args: { type: 'programIcons' },
+    tags: ['visual-mobile-only'],
 };

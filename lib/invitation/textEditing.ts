@@ -4,6 +4,7 @@ import type { CSSProperties, ElementType, ReactNode } from 'react';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { MAX_TEXT, type TextStyle } from '@/lib/invitation/primitives';
+import { isRowTextPath, rowTextMax } from '@/lib/invitation/rowText';
 import { type InvitationSection, resolveTextField } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
@@ -157,13 +158,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function writeText(draft: Draft<InvitationDocument>, target: TextTarget, text: string) {
     const section = findTargetSection(draft, target);
     if (!section) return;
-    const value = text.slice(0, MAX_TEXT);
     if (target.kind === 'element') {
         const element = findTextElement(section, target.elementId);
-        if (element) element.text = value;
+        if (element) element.text = text.slice(0, MAX_TEXT);
         return;
     }
-    setTextField(section, target.path, value);
+    setTextField(section, target.path, text.slice(0, rowTextMax(section.type, target.path)));
 }
 
 function patchStyle(style: Draft<TextStyle>, patch: TextStylePatch) {
@@ -213,7 +213,8 @@ function colorSectionExtras(section: Draft<InvitationSection>, color: string) {
 
 function colorSection(section: Draft<InvitationSection>, color: string, fieldPaths: Iterable<string>) {
     for (const path of fieldPaths) {
-        if (readTextField(section, path) === undefined) continue;
+        // A list row's colour is its style group's (colorSectionExtras); a style of its own would never be drawn.
+        if (isRowTextPath(section.type, path) || readTextField(section, path) === undefined) continue;
         section.textStyles[path] = { ...section.textStyles[path], color };
     }
     for (const element of section.elements) {

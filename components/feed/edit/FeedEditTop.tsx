@@ -54,6 +54,7 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
+import { feedEventData } from '@/lib/feedEventDetails';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
@@ -108,7 +109,8 @@ export function FeedEditTop({
     // An admin's theme: its invitation blocks only, no theme to pick, no event fields, no feed sections or module blocks.
     const themeOnly = scope === 'theme';
     const { blockName } = useFeedSectionName(event.eventType);
-    const session = useFeedEditSession(event, onDone, source);
+    const eventData = useMemo(() => feedEventData(event), [event]);
+    const session = useFeedEditSession(event, onDone, eventData, source);
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
     const uploadImage = useMemo(() => source?.uploadImage ?? feedImageUploader(event.id), [event.id, source?.uploadImage]);
@@ -147,6 +149,7 @@ export function FeedEditTop({
     const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, themeOnly ? NO_EVENT_PARTS : preview.parts, sheetUploads, {
         eventType: event.eventType,
         startOn: startOnCover ? view.frame.cover.id : null,
+        eventId: event.id,
     });
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);

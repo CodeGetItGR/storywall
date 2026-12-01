@@ -10,7 +10,10 @@ import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib
 import { setFeedBlockVisible } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { defaultFeedLayout, feedLayoutKeys, WALL_THEME_ID } from '@/lib/feedLayout';
-import { SAMPLE_DOCUMENT, SAMPLE_THEME } from '@/lib/invitation/samples';
+import type { InvitationDocument } from '@/lib/invitation/document';
+import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
+import type { InvitationSection } from '@/lib/invitation/sections';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
 
@@ -499,6 +502,73 @@ describe('useFeedEditSession', () => {
         await act(() => result.current.pickWall(P1));
         expect(result.current.store.getState().past).toHaveLength(0);
     });
+
+    describe("the event's sessions in the schedules (KAN-326)", () => {
+        const session = (id: string, title: string, displayOrder: number) => ({
+            id,
+            title,
+            description: null,
+            startAt: '2030-06-20T16:00:00Z',
+            locationName: null,
+            mapsUrl: null,
+            displayOrder,
+            isMain: false,
+            isSecondary: false,
+        });
+        const eventData: InvitationEventData = {
+            eventType: 'WEDDING',
+            title: 'Maria & Nikos',
+            timezone: 'Europe/Athens',
+            startAt: '2030-06-20T16:00:00Z',
+            rsvp: null,
+            cover: null,
+            location: { name: null, address: null, mapsUrl: null },
+            sessions: [session('church', 'Church', 0), session('party', 'Party', 1)],
+            joinUrl: null,
+        };
+        const withSchedule = (sections: InvitationSection[]) => {
+            const document = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, ...sections] };
+            client.setQueryData(feedLayoutKeys.detail('e-1'), { ...saved, document });
+        };
+        const icons = (document: InvitationDocument) => document.sections.find((section) => section.type === 'programIcons');
+
+        it('writes them in as edit mode opens, and nothing is left to save', () => {
+            withSchedule([SAMPLE_SECTIONS.programIcons]);
+            const { result } = renderHook(() => useFeedEditSession(event, vi.fn(), eventData), { wrapper });
+            const section = icons(result.current.document);
+            expect(section?.type === 'programIcons' && section.data.items.map((item) => [item.id, item.label])).toEqual([
+                ['church', 'Church'],
+                ['party', 'Party'],
+            ]);
+            expect(result.current.dirty).toBe(false);
+        });
+
+        it('keeps an icon picked on a row with its session, and writes them into a schedule added later', () => {
+            withSchedule([SAMPLE_SECTIONS.programIcons]);
+            const { result } = renderHook(() => useFeedEditSession(event, vi.fn(), eventData), { wrapper });
+            act(() =>
+                result.current.store.getState().edit((draft) => {
+                    const section = draft.sections.find((item) => item.type === 'programIcons');
+                    if (section?.type === 'programIcons') section.data.items[1].icon = { kind: 'preset', key: 'champagne' };
+                    draft.sections.push({ ...SAMPLE_SECTIONS.program, id: 'added' });
+                }),
+            );
+            const section = icons(result.current.document);
+            expect(section?.type === 'programIcons' && section.data.items.map((item) => [item.id, item.icon])).toEqual([
+                ['church', { kind: 'auto' }],
+                ['party', { kind: 'preset', key: 'champagne' }],
+            ]);
+            const added = result.current.document.sections.find((item) => item.id === 'added');
+            expect(added?.type === 'program' && added.data.items.map((item) => item.id)).toEqual(['church', 'party']);
+        });
+
+        it('keeps the saved rows while the event has no session', () => {
+            withSchedule([SAMPLE_SECTIONS.programIcons]);
+            const { result } = renderHook(() => useFeedEditSession(event, vi.fn(), { ...eventData, sessions: [] }), { wrapper });
+            expect(icons(result.current.document)).toEqual(SAMPLE_SECTIONS.programIcons);
+            expect(result.current.dirty).toBe(false);
+        });
+    });
 });
 
 describe('useFeedEditSession with a source (KAN-280)', () => {
@@ -519,7 +589,7 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
     it("opens on the source's layout and saves to it, never to the event", async () => {
         const theme = source();
         const onDone = vi.fn();
-        const { result } = renderHook(() => useFeedEditSession(event, onDone, theme), { wrapper });
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, theme), { wrapper });
         expect(result.current.themeSlug).toBe('rose');
         hideRsvp(result.current);
         await act(() => result.current.save());
@@ -531,7 +601,7 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
     it("opens the conflict dialog on the source's stale revision, and reload stays", async () => {
         const theme = source({ save: vi.fn().mockRejectedValue(themeConflict) });
         const onDone = vi.fn();
-        const { result } = renderHook(() => useFeedEditSession(event, onDone, theme), { wrapper });
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, theme), { wrapper });
         hideRsvp(result.current);
         await act(() => result.current.save());
         expect(result.current.conflict).toBe(true);
@@ -543,7 +613,7 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
 
     it('says so on any other failure', async () => {
         const theme = source({ save: vi.fn().mockRejectedValue(new ApiError(500, { errorCode: 5004 })) });
-        const { result } = renderHook(() => useFeedEditSession(event, vi.fn(), theme), { wrapper });
+        const { result } = renderHook(() => useFeedEditSession(event, vi.fn(), null, theme), { wrapper });
         hideRsvp(result.current);
         await act(() => result.current.save());
         expect(result.current).toMatchObject({ failed: true, conflict: false });
