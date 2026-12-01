@@ -38,11 +38,11 @@ const toolbar = {
     lockHref: undefined,
 } as unknown as TextToolbarState;
 
-function renderToolbar(container?: HTMLElement) {
+function renderToolbar(container?: HTMLElement, state: TextToolbarState = toolbar) {
     const on = { onAddLink: vi.fn(), onDelete: vi.fn(), onPreset: vi.fn() };
     render(
         <NextIntlClientProvider locale="en" messages={en}>
-            <FeedTextToolbar toolbar={toolbar} anchor={null} canAdd presets={[]} text="Maria & Nikos" {...on} />
+            <FeedTextToolbar toolbar={state} anchor={null} canAdd presets={[]} text="Maria & Nikos" {...on} />
         </NextIntlClientProvider>,
         container ? { container } : undefined,
     );
@@ -59,6 +59,17 @@ describe('FeedTextToolbar', () => {
         expect(screen.getByRole('combobox', { name: editor.fontSize })).toBeTruthy();
         expect(screen.queryByRole('combobox', { name: editor.lineHeight })).toBeNull();
         expect(screen.queryByRole('button', { name: editor.alignLeft })).toBeNull();
+    });
+
+    it('offers words only for a list row: + and delete, no style controls', () => {
+        renderToolbar(undefined, { ...toolbar, wordsOnly: true } as TextToolbarState);
+        const editor = en.InvitationEditor;
+        expect(screen.getByRole('button', { name: editor.addText })).toBeTruthy();
+        expect(screen.getByRole('button', { name: editor.deleteText })).toBeTruthy();
+        for (const name of [en.FeedEditor.style, editor.textColor, editor.bold, editor.italic]) {
+            expect(screen.queryByRole('button', { name })).toBeNull();
+        }
+        expect(screen.queryByRole('combobox', { name: editor.fontSize })).toBeNull();
     });
 
     it('adds a link from the + menu', async () => {

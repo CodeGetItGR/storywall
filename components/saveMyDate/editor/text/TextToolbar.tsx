@@ -32,7 +32,8 @@ type TextToolbarProps = {
 const Divider = () => <span aria-hidden="true" className="mx-0.5 h-6 w-px shrink-0 bg-white/12" />;
 
 // Everything that styles the text being edited. It floats over the text on a computer and
-// docks at the bottom, above the keyboard, on a phone.
+// docks at the bottom, above the keyboard, on a phone. A list row (an FAQ answer, a schedule line) keeps only add and
+// delete: its look comes from its section's style group (KAN-326).
 export function TextToolbar({ toolbar, anchor, canAdd, onDelete, toolbarRef, onKeyDown }: TextToolbarProps) {
     const t = useTranslations('InvitationEditor');
     const ownRef = useRef<HTMLDivElement>(null);
@@ -59,44 +60,48 @@ export function TextToolbar({ toolbar, anchor, canAdd, onDelete, toolbarRef, onK
 
             {/* Tools */}
             <div className="-m-1.5 flex items-center gap-1 overflow-x-auto p-1.5">
-                {/* Font and size */}
-                <TextFontPicker value={toolbar.font} label={toolbar.fontLabel} options={toolbar.fonts} onChange={toolbar.setFont} />
-                <TextToolbarSelect label={t('fontSize')} value={toolbar.size ? String(toolbar.size) : ''} onChange={toolbar.setSize}>
-                    {toolbar.sizes.map((size) => (
-                        <option key={size} value={size}>
-                            {size}
-                        </option>
-                    ))}
-                </TextToolbarSelect>
+                {!toolbar.wordsOnly && (
+                    <>
+                        {/* Font and size */}
+                        <TextFontPicker value={toolbar.font} label={toolbar.fontLabel} options={toolbar.fonts} onChange={toolbar.setFont} />
+                        <TextToolbarSelect label={t('fontSize')} value={toolbar.size ? String(toolbar.size) : ''} onChange={toolbar.setSize}>
+                            {toolbar.sizes.map((size) => (
+                                <option key={size} value={size}>
+                                    {size}
+                                </option>
+                            ))}
+                        </TextToolbarSelect>
 
-                {/* Colour */}
-                <TextColorPicker value={toolbar.color} themeColors={toolbar.themeColors} onPick={toolbar.pickColor} />
-                <Divider />
+                        {/* Colour */}
+                        <TextColorPicker value={toolbar.color} themeColors={toolbar.themeColors} onPick={toolbar.pickColor} />
+                        <Divider />
 
-                {/* Weight and slant */}
-                <TextToolbarButton label={t('bold')} pressed={toolbar.bold} onClick={toolbar.toggleBold}>
-                    <Bold aria-hidden="true" />
-                </TextToolbarButton>
-                <TextToolbarButton label={t('italic')} pressed={toolbar.italic} onClick={toolbar.toggleItalic}>
-                    <Italic aria-hidden="true" />
-                </TextToolbarButton>
-                <Divider />
+                        {/* Weight and slant */}
+                        <TextToolbarButton label={t('bold')} pressed={toolbar.bold} onClick={toolbar.toggleBold}>
+                            <Bold aria-hidden="true" />
+                        </TextToolbarButton>
+                        <TextToolbarButton label={t('italic')} pressed={toolbar.italic} onClick={toolbar.toggleItalic}>
+                            <Italic aria-hidden="true" />
+                        </TextToolbarButton>
+                        <Divider />
 
-                {/* Alignment and line spacing */}
-                <TextAlignButtons value={toolbar.align} onChange={toolbar.setAlign} />
-                <TextToolbarSelect
-                    label={t('lineHeight')}
-                    value={toolbar.lineHeight ? String(toolbar.lineHeight) : ''}
-                    onChange={toolbar.setLineHeight}
-                >
-                    <option value="">{t('lineHeightDefault')}</option>
-                    {LINE_HEIGHTS.map((height) => (
-                        <option key={height} value={height}>
-                            {height}
-                        </option>
-                    ))}
-                </TextToolbarSelect>
-                <Divider />
+                        {/* Alignment and line spacing */}
+                        <TextAlignButtons value={toolbar.align} onChange={toolbar.setAlign} />
+                        <TextToolbarSelect
+                            label={t('lineHeight')}
+                            value={toolbar.lineHeight ? String(toolbar.lineHeight) : ''}
+                            onChange={toolbar.setLineHeight}
+                        >
+                            <option value="">{t('lineHeightDefault')}</option>
+                            {LINE_HEIGHTS.map((height) => (
+                                <option key={height} value={height}>
+                                    {height}
+                                </option>
+                            ))}
+                        </TextToolbarSelect>
+                        <Divider />
+                    </>
+                )}
 
                 {/* Add and delete */}
                 <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} />

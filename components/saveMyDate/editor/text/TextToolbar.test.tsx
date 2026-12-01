@@ -33,6 +33,7 @@ function toolbarState(overrides: Partial<TextToolbarState> = {}): TextToolbarSta
         applyPreset: vi.fn(),
         lock: null,
         lockHref: undefined,
+        wordsOnly: false,
         ...overrides,
     };
 }
@@ -118,6 +119,18 @@ describe('TextToolbar', () => {
         renderToolbar();
         expect(screen.queryByText(copy.note, { exact: false })).toBeNull();
         expect(screen.getByRole('button', { name: 'Delete text' })).toBeInTheDocument();
+    });
+
+    it('offers words only for a list row: add and delete, no style controls', () => {
+        const { bar } = renderToolbar(toolbarState({ wordsOnly: true }));
+        expect(within(bar).getByRole('button', { name: 'Add text' })).toBeInTheDocument();
+        expect(within(bar).getByRole('button', { name: 'Delete text' })).toBeInTheDocument();
+        expect(within(bar).queryByRole('button', { name: 'Font' })).toBeNull();
+        for (const label of ['Size', 'Line spacing']) expect(within(bar).queryByLabelText(label)).toBeNull();
+        for (const name of ['Bold', 'Italic', 'Align center', 'Align left', 'Align right']) {
+            expect(within(bar).queryByRole('button', { name })).toBeNull();
+        }
+        expect(within(bar).queryByRole('button', { name: en.InvitationEditor.textColor })).toBeNull();
     });
 
     it('cannot add a text where the section takes no more', () => {
