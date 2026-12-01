@@ -6,6 +6,7 @@ import type { InvitationElement } from '@/lib/invitation/elements';
 import { INVITATION_LABELS, invitationLanguage } from '@/lib/invitation/labels';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import { type EventLink, linkSchema } from '@/lib/invitation/primitives';
+import type { EditorMode } from '@/lib/invitation/sectionRules';
 import { type InvitationSection, LINKABLE_SECTION_TYPES, type SectionType } from '@/lib/invitation/sections';
 import { textSectionId, type TextTarget } from '@/lib/invitation/textEditing';
 
@@ -170,6 +171,10 @@ function eventFeeds(section: Section, event: InvitationEventData, hasTopFrame: b
         default:
             return false;
     }
+}
+
+function isProgramSection(section: Section): section is SectionOf<'program'> | SectionOf<'programIcons'> {
+    return section.type === 'program' || section.type === 'programIcons';
 }
 
 // Whether the section shows event values the host can't change here.
@@ -411,8 +416,24 @@ export function resolveEventDates(document: InvitationDocument, event: Invitatio
     });
 }
 
-// What the feed's text lock reads of the event: only its date, so the date's words are locked there and nothing else
-// (the feed's names, schedule and places don't follow the event through the document).
+// The feed's schedules (KAN-326): their rows are the event's sessions, each icon staying with its session. Nothing
+// changes while the event has no session; the same document back when nothing changes.
+export function resolveEventProgram(document: InvitationDocument, event: InvitationEventData): InvitationDocument {
+    if (!event.sessions?.length || !document.sections.some(isProgramSection)) return document;
+    return produce(document, syncEventProgram(event));
+}
+
+// The same, as a recipe for the feed's editor store.
+export function syncEventProgram(event: InvitationEventData) {
+    return (draft: Draft<InvitationDocument>) => {
+        for (const section of draft.sections) {
+            if (section.type === 'program' || section.type === 'programIcons') applyProgram(section, event);
+        }
+    };
+}
+
+// What the feed's text lock reads of the event: only its date, so the date's words are locked there (the feed's names
+// and places don't follow the event through the document). A schedule's rows lock whatever the event holds.
 export function dateOnlyEventData(event: InvitationEventData): InvitationEventData {
     return { ...event, title: '', rsvp: null, cover: null, location: { name: null, address: null, mapsUrl: null }, sessions: null };
 }
@@ -494,7 +515,9 @@ export function textLock(
     target: { kind: 'field'; path: string } | { kind: 'element'; elementId: string },
     event: InvitationEventData | null,
 ): EventFieldSource | null {
-    if (!event || !isLocked(section, event)) return null;
+    if (!event) return null;
+    if (isProgramSection(section)) return programRowLock(target);
+    if (!isLocked(section, event)) return null;
     if (target.kind === 'element') {
         return section.type === 'top' && topNameElements(section).some((element) => element.id === target.elementId) ? 'settings' : null;
     }
@@ -508,9 +531,6 @@ export function textLock(
             return (DATE_WORDS as readonly string[]).includes(field) ? 'settings' : null;
         case 'rsvp':
             return field === 'deadline' ? 'rsvp' : null;
-        case 'program':
-        case 'programIcons':
-            return field === 'items' && !target.path.endsWith('.icon') ? 'schedule' : null;
         case 'locations':
             return placeFieldLock(field, event);
         default:
@@ -526,16 +546,43 @@ export function placeFieldLock(field: string, event: InvitationEventData | null)
     return (CEREMONY_FIELDS as readonly string[]).includes(field) ? 'settings' : 'schedule';
 }
 
-// Whether the program's rows are the event's sessions, so they can't be added, removed or retyped here.
-export function programLock(section: Section, event: InvitationEventData | null): EventFieldSource | null {
-    return event && (section.type === 'program' || section.type === 'programIcons') && isLocked(section, event) ? 'schedule' : null;
+// Whether the program's rows can't be added, removed, moved or retyped here: a host's schedule always shows the event's
+// sessions (KAN-326), with or without any yet. Only the admin types a theme's sample rows.
+export function programLock(section: Section, mode: EditorMode): EventFieldSource | null {
+    return mode !== 'admin' && isProgramSection(section) ? 'schedule' : null;
 }
 
-// The same as textLock, for the text being edited anywhere in the document.
-export function editedTextLock(document: InvitationDocument, target: TextTarget | null, event: InvitationEventData | null): EventFieldSource | null {
-    if (!target || !event) return null;
+// Whether guests see nothing of this section: a schedule while the event has no session (KAN-326). Edit mode still
+// draws it, with the rows it holds.
+export function isSessionlessProgram(section: Section, event: InvitationEventData | null): boolean {
+    return isProgramSection(section) && !event?.sessions?.length;
+}
+
+// Whether a host's schedule gets the note pointing to the event's schedule: the event is in and has no session yet
+// (KAN-326). Nothing while the event is still loading.
+export function lacksSessions(event: InvitationEventData | null): boolean {
+    return event !== null && !event.sessions?.length;
+}
+
+// A schedule's rows are always the event's sessions (KAN-326): locked even before the event has any. Their icons stay
+// the host's.
+function programRowLock(target: { kind: 'field'; path: string } | { kind: 'element'; elementId: string }): EventFieldSource | null {
+    return target.kind === 'field' && target.path.split('.')[0] === 'items' && !target.path.endsWith('.icon') ? 'schedule' : null;
+}
+
+// The same as textLock, for the text being edited anywhere in the document. A host's schedule rows are locked from the
+// start, while the event is still loading too; only the admin types a theme's sample rows.
+export function editedTextLock(
+    document: InvitationDocument,
+    target: TextTarget | null,
+    event: InvitationEventData | null,
+    mode: EditorMode = 'host',
+): EventFieldSource | null {
+    if (!target) return null;
     const sectionId = textSectionId(document, target);
     const section = document.sections.find((item) => item.id === sectionId);
     if (!section) return null;
+    if (isProgramSection(section)) return mode === 'admin' ? null : programRowLock(target.kind === 'field' ? { kind: 'field', path: target.path } : target);
+    if (!event) return null;
     return textLock(section, target.kind === 'field' ? { kind: 'field', path: target.path } : target, event);
 }
