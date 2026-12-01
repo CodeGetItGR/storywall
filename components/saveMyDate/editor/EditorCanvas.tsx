@@ -24,7 +24,8 @@ type EditorCanvasProps = {
 export function EditorCanvas({ document, theme, media, uploadedFonts, sections, sectionSettings, eventType }: EditorCanvasProps) {
     const renderText = useEditableTextRenderer();
     const hint = useEditableHinter();
-    const canvasTools = useCanvasHandles()?.tools;
+    const handles = useCanvasHandles();
+    const canvasTools = handles?.tools;
     const renderer = (wrapSection?: Parameters<typeof InvitationRenderer>[0]['wrapSection']) => (
         <InvitationRenderer
             document={document}
@@ -36,6 +37,7 @@ export function EditorCanvas({ document, theme, media, uploadedFonts, sections, 
             renderText={renderText}
             hint={hint}
             canvasTools={canvasTools}
+            scheduleNote={handles?.scheduleNote}
         />
     );
 

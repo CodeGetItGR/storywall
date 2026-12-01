@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { MIN_INK_CONTRAST } from '@/lib/contrast';
 import { activeEffect, revealsBackground, type SectionEffect } from '@/lib/invitation/backgroundEffects';
@@ -80,7 +80,12 @@ export type RenderContext = {
     hint?: SectionHinter;
     // The editor's handles and arrows inside the invitation.
     canvasTools?: CanvasTools;
+    // Under a schedule's rows, for the host only: where the event's sessions are set (KAN-326). Guests' pages have none.
+    scheduleNote?: ScheduleNoter;
 };
+
+// What a schedule section draws under its rows for the host.
+export type ScheduleNoter = (sectionId: string) => ReactNode;
 
 const DEFAULT_TEXT_COLOR = '#2f2b2d';
 export const DEFAULT_SECONDARY = '#efe7ec';
