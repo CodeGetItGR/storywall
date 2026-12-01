@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { ContactLinkTarget } from '@/lib/invitation/contactLinks';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
 import type { PhotoFieldSlot, PhotoSlot } from '@/lib/invitation/photoSlots';
@@ -33,6 +34,8 @@ export type CanvasTools = {
     photoBand?: (sectionId: string, imageY: number) => ReactNode;
     // In a gallery with no photos to show: add some. An empty gallery is drawn only when this is set.
     gallery?: (sectionId: string, images: readonly ImageRef[]) => ReactNode;
+    // On a contact icon in edit mode: opens the popup with that one link (KAN-326). With it, all six icons show.
+    contactLink?: (target: ContactLinkTarget, icon: ReactNode) => ReactNode;
     // Between the columns of a custom section.
     columnBreak?: (sectionId: string, elements: readonly InvitationElement[], breakId: string) => ReactNode;
     // The editor shows every section at its saved height. Guests see it only where it is

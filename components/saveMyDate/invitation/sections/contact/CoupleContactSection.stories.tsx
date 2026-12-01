@@ -1,7 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { ALL_CONTACT_LINKS, LONG_NAME, LONG_TITLE, NO_CONTACT_LINKS, onDark, SectionStory, storySection } from '@/.storybook/invitation';
+import {
+    ALL_CONTACT_LINKS,
+    CONTACT_EDIT_TOOLS,
+    LONG_NAME,
+    LONG_TITLE,
+    NO_CONTACT_LINKS,
+    onDark,
+    SectionStory,
+    storySection,
+} from '@/.storybook/invitation';
 
 const section = storySection('coupleContact');
 const allLinks = storySection('coupleContact', {
@@ -54,4 +63,15 @@ export const LongContent: Story = {
 
 export const OnDarkBackground: Story = {
     args: { section: onDark(allLinks) },
+};
+
+// What the host sees in the editor: all six icons for each partner, the ones without a link greyed.
+export const HostEditing: Story = {
+    args: {
+        canvasTools: CONTACT_EDIT_TOOLS,
+        section: storySection('coupleContact', {
+            partnerA: { name: 'Μαρία', ...NO_CONTACT_LINKS, phone: ALL_CONTACT_LINKS.phone, instagram: ALL_CONTACT_LINKS.instagram },
+            partnerB: { name: 'Γιάννης', ...NO_CONTACT_LINKS },
+        }),
+    },
 };

@@ -10,7 +10,7 @@ vi.mock('@/components/feed/Countdown', () => ({ Countdown: () => <span>Countdown
 afterEach(cleanup);
 
 describe('Header', () => {
-    it('draws the page only on its fill: a colour on the header itself would hide the theme picture', () => {
+    it('draws the page colour on its fill, which also holds its line', () => {
         const { container } = render(<Header countdownTime={0} eventId="evt" />);
         const header = container.firstElementChild!;
         const fill = container.querySelector('.feed-backdrop-strip-fill')!;

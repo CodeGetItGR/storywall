@@ -101,16 +101,9 @@ const pinnedStory = (count: number, uploading = false): Story => ({
 });
 const onPhone: Story = { args: { isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
 
-// A Save my date section: a photo in it, its text's colour, and its own background. Also shows FeedSectionPhotoField,
+// A Save my date section: a photo in it, its text's colour, and its own background colour. Also shows FeedSectionPhotoField,
 // FeedSectionTextColorField and FeedSectionBackgroundFields.
-const noBackground: FeedSectionBackground = {
-    color: undefined,
-    hasPhoto: false,
-    failed: false,
-    onColor: fn(),
-    onPickPhoto: fn(),
-    onRemovePhoto: fn(),
-};
+const noBackground: FeedSectionBackground = { color: undefined, onColor: fn() };
 const contentWith = (background: Partial<FeedSectionBackground> = {}): FeedSectionContent => ({
     textColor: '#4A3B32',
     themeColors: ['#7A3B2E', '#F5E6D3'],
@@ -179,9 +172,6 @@ export const PhotoPromptMobile: Story = onPhone;
 
 export const InvitationSection: Story = sectionWith();
 export const InvitationSectionMobile: Story = { ...sectionWith(), ...onPhone };
-export const InvitationSectionBackgroundPhoto: Story = sectionWith({ hasPhoto: true });
-// The first background photo didn't upload.
-export const InvitationSectionBackgroundFailed: Story = sectionWith({ failed: true });
 // A colour the text can't be read on.
 export const InvitationSectionBackgroundColor: Story = sectionWith({ color: '#7A3B2E' });
 

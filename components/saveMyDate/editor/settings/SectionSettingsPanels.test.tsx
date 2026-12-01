@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BackgroundSettings } from '@/components/saveMyDate/editor/settings/BackgroundSettings';
-import { ContactSettings } from '@/components/saveMyDate/editor/settings/ContactSettings';
 import { DressCodeSettings } from '@/components/saveMyDate/editor/settings/DressCodeSettings';
 import { FaqItemsSettings } from '@/components/saveMyDate/editor/settings/FaqItemsSettings';
 import { FollowEventSettings } from '@/components/saveMyDate/editor/settings/FollowEventSettings';
@@ -304,14 +303,6 @@ describe('LocationsSettings', () => {
         );
         expect(screen.getByRole('switch', { name: copy.showWelcome })).toBeChecked();
         expect(screen.getAllByLabelText(copy.mapLink)).toHaveLength(3);
-    });
-});
-
-describe('ContactSettings', () => {
-    it("shows the section's phone hint in the empty phone fields (KAN-294)", () => {
-        renderIn(<ContactSettings scope={scopeFor('contact').scope} />);
-        expect(screen.getByLabelText('Text message (SMS)')).toHaveAttribute('placeholder', en.SectionStart.hints.phone);
-        expect(screen.getByLabelText('Email')).not.toHaveAttribute('placeholder');
     });
 });
 

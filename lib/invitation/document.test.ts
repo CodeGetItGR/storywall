@@ -17,8 +17,8 @@ import { themeDesignSchema } from '@/lib/invitation/theme';
 const clone = <T>(value: T): T => structuredClone(value);
 
 describe('invitation document format', () => {
-    it('covers the 30 section types of the old editor, the 4 feed blocks, the module block and the 4 Feed mode sections', () => {
-        expect(SECTION_TYPES).toHaveLength(40);
+    it('covers the 30 section types of the old editor, the 3 feed blocks, the module block and the 4 Feed mode sections', () => {
+        expect(SECTION_TYPES).toHaveLength(39);
     });
 
     it.each(SECTION_TYPES)('accepts the %s sample', (type) => {
@@ -96,8 +96,13 @@ describe('invitation document format', () => {
         expect(() => upgradeInvitationDocument({ ...SAMPLE_DOCUMENT, schemaVersion: 0 })).toThrow();
     });
 
-    it('names the four feed blocks', () => {
-        expect([...FEED_SECTION_TYPES]).toEqual(['feedCover', 'feedDetails', 'feedDescription', 'feedRsvp']);
+    it('names the three feed blocks', () => {
+        expect([...FEED_SECTION_TYPES]).toEqual(['feedCover', 'feedDetails', 'feedRsvp']);
+    });
+
+    it("drops a retired Description block when it reads a stored document (KAN-324)", () => {
+        const stored = { ...clone(SAMPLE_DOCUMENT), sections: [...clone(SAMPLE_DOCUMENT).sections, { ...clone(SAMPLE_SECTIONS.feedDetails), id: 'd', type: 'feedDescription', name: 'feedDescription' }] };
+        expect(upgradeInvitationDocument(stored).sections).toEqual(SAMPLE_DOCUMENT.sections);
     });
 
     it('holds each feed block at most once', () => {
@@ -173,7 +178,7 @@ describe('feedModule', () => {
         });
         expect(invitationDocumentSchema.safeParse(withModules('quiz_polls', 'playlist')).error).toBeUndefined();
         const twice = invitationDocumentSchema.safeParse(withModules('playlist', 'quiz_polls', 'playlist'));
-        expect(twice.error?.issues).toMatchObject([{ path: ['sections', 6], message: 'Module block used twice' }]);
+        expect(twice.error?.issues).toMatchObject([{ path: ['sections', 5], message: 'Module block used twice' }]);
     });
 });
 
