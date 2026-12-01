@@ -1,9 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
-import { ContactIcons } from '@/components/saveMyDate/invitation/sections/contact/ContactIcons';
+import { contactEditLink, ContactIcons } from '@/components/saveMyDate/invitation/sections/contact/ContactIcons';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
+import type { RenderContext } from '@/lib/invitation/render';
+import type { InvitationSection } from '@/lib/invitation/sections';
 
 afterEach(cleanup);
 
@@ -50,4 +52,27 @@ it('hands the host every icon, the empty ones greyed and none of them a link (KA
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.getByRole('button', { name: INVITATION_LABELS.en.contactSms }).querySelector('[data-empty]')).not.toBeNull();
     expect(screen.getByRole('button', { name: INVITATION_LABELS.en.contactPhone }).querySelector('[data-empty]')).toBeNull();
+});
+
+it("gives the host's tool each link with its grey hint (KAN-326)", () => {
+    const contactLink = vi.fn();
+    const hint = vi.fn((_section: InvitationSection, path: string) => (path === 'partnerA.phone' ? '69XXXXXXXX' : undefined));
+    const ctx = { canvasTools: { contactLink }, hint } as unknown as RenderContext;
+    const section = { id: 's1', type: 'coupleContact' } as unknown as InvitationSection;
+
+    const link = contactEditLink(ctx, section, { ...empty, phone: '6912' }, 'partnerA');
+    link?.('phone', null, 'Phone');
+    link?.('email', null, 'Email');
+
+    expect(hint).toHaveBeenCalledWith(section, 'partnerA.phone');
+    expect(contactLink).toHaveBeenNthCalledWith(
+        1,
+        { sectionId: 's1', partner: 'partnerA', key: 'phone', value: '6912', label: 'Phone', placeholder: '69XXXXXXXX' },
+        null,
+    );
+    expect(contactLink).toHaveBeenNthCalledWith(
+        2,
+        { sectionId: 's1', partner: 'partnerA', key: 'email', value: '', label: 'Email', placeholder: undefined },
+        null,
+    );
 });

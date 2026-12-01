@@ -1,71 +1,45 @@
 'use client';
 
+import '@/components/saveMyDate/editor/editor.css';
+
 import { useTranslations } from 'next-intl';
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { type ReactNode, type RefObject, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { MD_MEDIA_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useTextToolbarPlacement } from '@/hooks/useTextToolbarPlacement';
+import { useValuePopupDismiss } from '@/hooks/useValuePopupDismiss';
 import { cn } from '@/lib/utils';
 
 type ValuePopupProps = {
     // The control on the page that opened it.
     anchor: HTMLElement | null;
+    // Its name for screen readers: the control's label.
+    label: string;
     onClose: () => void;
+    // Lets the control finish it when tapped again.
+    finishRef?: RefObject<(() => void) | null>;
     // The one field: its label and input.
     children: ReactNode;
 };
 
 // A small popup with one field, for a value the page hides behind an icon or a button (spec design 2). It floats next
 // to the control on a computer and docks above the keyboard on a phone, like the text toolbar.
-export function ValuePopup({ anchor, onClose, children }: ValuePopupProps) {
+export function ValuePopup({ anchor, label, onClose, finishRef, children }: ValuePopupProps) {
     const t = useTranslations('InvitationEditor.sectionSettings');
     const ref = useRef<HTMLDivElement>(null);
     const docked = !useMediaQuery(MD_MEDIA_QUERY);
     const keyboardInset = useKeyboardInset();
     useTextToolbarPlacement(anchor, ref, docked, keyboardInset);
 
-    // Leaving the field saves it; a link the field refuses keeps the popup open.
-    const finish = useCallback(() => {
-        const popup = ref.current;
-        const focused = document.activeElement;
-        // Synchronously, so the field's refusal is on the page before the check below.
-        if (popup && focused instanceof HTMLElement && popup.contains(focused)) flushSync(() => focused.blur());
-        if (popup?.querySelector('[aria-invalid="true"]')) return;
-        onClose();
-    }, [onClose]);
-
-    const onKeyDown = useCallback(
-        (event: KeyboardEvent<HTMLDivElement>) => {
-            if (event.key === 'Escape' || (event.key === 'Enter' && event.target instanceof HTMLInputElement)) {
-                event.preventDefault();
-                finish();
-            }
-        },
-        [finish],
-    );
-
-    // A tap anywhere else closes it. The field has already lost focus, so what was typed is saved.
-    useEffect(() => {
-        const onPointerDown = (event: PointerEvent) => {
-            const target = event.target;
-            if (target instanceof Node && (ref.current?.contains(target) || anchor?.contains(target))) return;
-            onClose();
-        };
-        document.addEventListener('pointerdown', onPointerDown);
-        return () => document.removeEventListener('pointerdown', onPointerDown);
-    }, [anchor, onClose]);
-
-    // The field takes focus at once, so a phone opens its keyboard within the tap.
-    useEffect(() => {
-        ref.current?.querySelector<HTMLElement>('input, textarea')?.focus();
-    }, []);
+    const { done, onKeyDown } = useValuePopupDismiss({ ref, anchor, onClose, finishRef });
 
     return createPortal(
         <div
             ref={ref}
             role="dialog"
+            aria-label={label}
             onKeyDown={onKeyDown}
             data-docked={docked || undefined}
             style={docked ? { bottom: keyboardInset } : undefined}
@@ -79,7 +53,7 @@ export function ValuePopup({ anchor, onClose, children }: ValuePopupProps) {
             {/* Done */}
             <button
                 type="button"
-                onClick={finish}
+                onClick={done}
                 className="h-11 self-end rounded-[10px] bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary-dark focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
             >
                 {t('done')}

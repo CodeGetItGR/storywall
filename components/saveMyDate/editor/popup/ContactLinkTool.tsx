@@ -20,17 +20,21 @@ type ContactLinkToolProps = {
 // A contact icon in edit mode: a tap opens the popup with that one link (KAN-326).
 export function ContactLinkTool({ target, edit, children }: ContactLinkToolProps) {
     const popup = useValuePopup();
-    const { open } = popup;
+    const { open, finish, isOpen } = popup;
     const { sectionId, partner } = target;
 
-    // Opens within the tap, so a phone shows its keyboard.
-    const onOpen = useCallback(
+    // Opens within the tap, so a phone shows its keyboard. Tapped again, it saves and closes.
+    const onToggle = useCallback(
         (event: MouseEvent<HTMLButtonElement>) => {
             event.stopPropagation();
+            if (isOpen) {
+                finish();
+                return;
+            }
             const control = event.currentTarget;
             flushSync(() => open(control));
         },
-        [open],
+        [finish, isOpen, open],
     );
 
     const save = useCallback(
@@ -41,13 +45,13 @@ export function ContactLinkTool({ target, edit, children }: ContactLinkToolProps
 
     return (
         <>
-            <button type="button" className="contact-icon-button" aria-label={target.label} aria-expanded={popup.isOpen} onClick={onOpen}>
+            <button type="button" className="contact-icon-button" aria-label={target.label} aria-expanded={isOpen} onClick={onToggle}>
                 {children}
             </button>
             {/* Popup */}
-            {popup.isOpen && (
-                <ValuePopup anchor={popup.anchor} onClose={popup.close}>
-                    <ContactLinkField linkKey={target.key} value={target.value} onSave={save} />
+            {isOpen && popup.anchor && (
+                <ValuePopup anchor={popup.anchor} label={target.label} onClose={popup.close} finishRef={popup.finishRef}>
+                    <ContactLinkField linkKey={target.key} value={target.value} onSave={save} placeholder={target.placeholder} />
                 </ValuePopup>
             )}
         </>

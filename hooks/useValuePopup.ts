@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 
 // Which popup is open on the page: opening one closes any other (KAN-326).
 let openId: string | null = null;
@@ -25,6 +25,8 @@ export function useValuePopup() {
     const id = useId();
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const isOpen = useSyncExternalStore(subscribe, snapshot, serverSnapshot) === id;
+    // Set by the open popup: saves and closes it as Done does.
+    const finishRef = useRef<(() => void) | null>(null);
 
     const open = useCallback(
         (control: HTMLElement) => {
@@ -38,5 +40,16 @@ export function useValuePopup() {
         if (openId === id) setOpenId(null);
     }, [id]);
 
-    return { isOpen, anchor, open, close };
+    // The control tapped again: the open popup saves and closes.
+    const finish = useCallback(() => finishRef.current?.(), []);
+
+    // A control that leaves the page takes its popup with it.
+    useEffect(
+        () => () => {
+            if (openId === id) setOpenId(null);
+        },
+        [id],
+    );
+
+    return { isOpen, anchor, open, close, finish, finishRef };
 }

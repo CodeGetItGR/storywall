@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 import { type ContactFields, contactIconKeys, type ContactLinkKey, type ContactLinkTarget } from '@/lib/invitation/contactLinks';
 import type { InvitationLabels } from '@/lib/invitation/labels';
 import type { RenderContext } from '@/lib/invitation/render';
+import type { InvitationSection } from '@/lib/invitation/sections';
 
 const LABEL_KEYS = {
     phone: 'contactPhone',
@@ -85,14 +86,17 @@ export function ContactIcons({ fields, labels, editLink }: ContactIconsProps) {
     );
 }
 
-// The editor's contact tool for one contact person, when the editor set one.
+// The editor's contact tool for one contact person, when the editor set one, with each field's grey hint.
 export function contactEditLink(
     ctx: RenderContext,
-    sectionId: string,
+    section: InvitationSection,
     fields: ContactFields,
     partner?: ContactLinkTarget['partner'],
 ): ContactEditLink | undefined {
     const tool = ctx.canvasTools?.contactLink;
     if (!tool) return undefined;
-    return (key, icon, label) => tool({ sectionId, partner, key, value: fields[key], label }, icon);
+    return (key, icon, label) => {
+        const placeholder = ctx.hint?.(section, partner ? `${partner}.${key}` : key);
+        return tool({ sectionId: section.id, partner, key, value: fields[key], label, placeholder }, icon);
+    };
 }

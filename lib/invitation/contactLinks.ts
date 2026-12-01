@@ -62,4 +62,6 @@ export type ContactLinkTarget = {
     value: string;
     // The icon's name for screen readers, in the invitation's language.
     label: string;
+    // The field's grey hint while it is empty (KAN-294).
+    placeholder?: string;
 };
