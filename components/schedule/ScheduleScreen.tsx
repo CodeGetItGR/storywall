@@ -22,7 +22,8 @@ import { useScheduleSessionLimit } from '@/hooks/useScheduleSessionLimit';
 import type { EventSessionResponseDto } from '@/lib/api/types';
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { toDatetimeLocalValue } from '@/lib/datetime';
-import { isEventWritable } from '@/lib/eventLifecycle';
+import { eventHomeHref } from '@/lib/eventCapabilities';
+import { hostsScheduleAvailable, isEventWritable } from '@/lib/eventLifecycle';
 import { routes } from '@/lib/routes';
 import type { ScheduleRowDefinition } from '@/lib/sessionManagement';
 import { cn } from '@/lib/utils';
@@ -38,11 +39,15 @@ export function ScheduleScreen() {
     const canWrite = isEventWritable(activeEvent?.status);
     const scheduleModule = activeEvent?.modules.find((module_) => module_.moduleKey === 'schedule');
     const scheduleEnabled = scheduleModule?.isAvailable ?? false;
+    // Save my date opens the schedule to its host, for the invitation (KAN-328); guests still need the Schedule module.
+    const hostScheduleEnabled = hostsScheduleAvailable(activeEvent?.modules);
     // Hosts, and planners while their access is open.
     const canEdit = useCanEditSchedule(eventId, isHost);
-    const canManageSchedule = canEdit && canWrite && scheduleEnabled;
+    const canManageSchedule = canEdit && canWrite && hostScheduleEnabled;
 
-    const { data: sessions = [], isLoading: isLoadingSessions } = useEventSessions(eventId);
+    const { data: loadedSessions = [], isLoading: isLoadingSessions } = useEventSessions(eventId);
+    // A guest without the Schedule module sees the page as before: no sessions.
+    const sessions = canEdit || scheduleEnabled ? loadedSessions : [];
     // The limit reads the host-only usage endpoint; for a planner the server's own 409 still applies.
     const { atSessionLimit, sessionLimitMessage } = useScheduleSessionLimit(eventId, canManageSchedule && isHost, sessions.length);
     const canAddSession = canManageSchedule && !atSessionLimit;
@@ -169,12 +174,12 @@ export function ScheduleScreen() {
             icon={Calendar}
             iconClassName="text-amber-500"
             backLabel={t('back')}
-            backHref={routes.events.feed(eventId)}
+            backHref={activeEvent ? eventHomeHref(activeEvent) : routes.events.feed(eventId)}
             subtitle={scheduleCopy.description}
             notice={
                 canEdit && !canWrite ? (
                     <ModuleNotice>{t('host.readOnly')}</ModuleNotice>
-                ) : canEdit && !scheduleEnabled ? (
+                ) : canEdit && !hostScheduleEnabled ? (
                     <ModuleNotice>{t('moduleUnavailable')}</ModuleNotice>
                 ) : undefined
             }

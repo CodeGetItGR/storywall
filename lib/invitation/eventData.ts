@@ -1,5 +1,5 @@
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { isModuleAvailable } from '@/lib/eventLifecycle';
+import { hostsScheduleAvailable, isModuleAvailable } from '@/lib/eventLifecycle';
 import type { EventFieldSource, InvitationEventData } from '@/lib/invitation/eventLinks';
 import { routes } from '@/lib/routes';
 
@@ -18,7 +18,7 @@ export function invitationEventDataFromDetail(event: EventDetailResponseDto, joi
         cover: cover && cover.mediaType === 'IMAGE' ? { mediaId: cover.id, width: cover.width, height: cover.height } : null,
         location: { name: event.location.name, address: event.location.address, mapsUrl: event.location.mapsUrl },
         sessions:
-            has('schedule') && event.sessions
+            hostsScheduleAvailable(event.modules) && event.sessions
                 ? event.sessions
                       .filter((session) => !session.deletedAt)
                       .map((session) => ({
