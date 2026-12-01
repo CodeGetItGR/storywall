@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { ThemeFontFace } from '@/components/event/ThemeFontFace';
 import { useFeedPageThemeOverride } from '@/hooks/useFeedPageTheme';
+import type { EventThemeDto } from '@/lib/api/types';
 import { eventThemeStyle, isThemedEventPage, themeFontScopeProps } from '@/lib/eventTheme';
 import { feedBackdropClassName, feedBackdropStyle } from '@/lib/feedPageBackdrop';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
@@ -24,9 +25,29 @@ export function EventThemeScope({ children }: { children: ReactNode }) {
     const routeEventId = useRouteEventId();
     const pathname = usePathname();
     const themed = Boolean(routeEventId) && activeEvent?.id === routeEventId && isThemedEventPage(pathname);
+
+    return (
+        <EventThemeSurface eventId={themed ? routeEventId : null} theme={themed ? (activeEvent?.theme ?? null) : null}>
+            {children}
+        </EventThemeSurface>
+    );
+}
+
+type EventThemeSurfaceProps = {
+    // The event whose page this is, or null: no theme, today's look.
+    eventId: string | null;
+    // The event's own theme; the feed may publish another for it (lib/feedPageTheme.ts).
+    theme: EventThemeDto | null;
+    children: ReactNode;
+};
+
+// The themed surface itself, for a page that knows its event without the event context: the join link's signed-out
+// feed (KAN-246) as much as the member pages.
+export function EventThemeSurface({ eventId, theme: ownTheme, children }: EventThemeSurfaceProps) {
+    const themed = Boolean(eventId);
     // The feed may draw another theme than the event's: its own background colour, or edit mode's held preset.
-    const override = useFeedPageThemeOverride(themed ? routeEventId : null);
-    const theme = themed && activeEvent ? (override ? override.theme : activeEvent.theme) : null;
+    const override = useFeedPageThemeOverride(themed ? eventId : null);
+    const theme = themed ? (override ? override.theme : ownTheme) : null;
     // A Save my date theme on the feed: its background runs behind the whole page, the post cards on its light tone.
     const backdrop = themed ? (override?.backdrop ?? null) : null;
     // Text straight on a page too dark for ink changes colour (`.on-page` in globals.css).

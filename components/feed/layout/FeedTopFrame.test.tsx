@@ -241,3 +241,38 @@ describe('the cover block', () => {
         expect(cover).toHaveBeenCalledWith(null, view.frame.cover, { ctx });
     });
 });
+
+// KAN-246: the join link's page for a guest with no account.
+const signedOutLayout = defaultFeedLayout();
+const firstMiddle = feedFrame(signedOutLayout, { ended: false }).middle[0].id;
+const locked = (after: string | null) => (after === null ? <span>lock top</span> : after === firstMiddle ? <span>lock after first</span> : null);
+
+describe('the signed-out page', () => {
+    const view = { frame: feedFrame(signedOutLayout, { ended: false }), sections: signedOutLayout.sections } as unknown as FeedTopView;
+
+    function draw(mode: FeedPageMode) {
+        render(
+            <FeedTopFrame
+                view={view}
+                mode={mode}
+                signedOut
+                parts={PLAIN_PARTS}
+                cover={<span>cover</span>}
+                stories={null}
+                description={<span>description</span>}
+                rsvp={null}
+                dateRow={<span>date</span>}
+                locked={locked}
+            />,
+        );
+        return Array.from(document.body.querySelectorAll('span'), (node) => node.textContent);
+    }
+
+    it('draws the date row under the cover, and each lock after the block before it', () => {
+        expect(draw('invitation')).toEqual(['cover', 'date', 'lock top', 'description', 'lock after first']);
+    });
+
+    it('draws the date row and the locks on one page too', () => {
+        expect(draw('single')).toEqual(['cover', 'date', 'lock top', 'description', 'lock after first']);
+    });
+});

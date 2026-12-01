@@ -309,6 +309,12 @@ export const endpoints = {
         wishes: (token: string) => `/api/qr/${token}/wishes`,
     },
 
+    // The event's feed for a guest with no account, behind its join link (KAN-243, KAN-246).
+    publicFeed: {
+        view: (token: string) => `/api/public/feed/${encodeURIComponent(token)}`,
+        rsvp: (token: string) => `/api/public/feed/${encodeURIComponent(token)}/rsvp`,
+    },
+
     partners: {
         me: '/api/partners/me',
     },
