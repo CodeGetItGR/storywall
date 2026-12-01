@@ -109,7 +109,6 @@ export function FeedEditTop({
         document: session.document,
         theme: session.theme,
         media: uploads.media,
-        pageTone: session.pageTone,
         asGuest: previewing,
     });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);

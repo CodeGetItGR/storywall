@@ -21,7 +21,7 @@ import { eventThemeStyle } from '@/lib/eventTheme';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
-import { feedBackdropClassName, feedBackdropStyle } from '@/lib/feedPageBackdrop';
+import { feedBackdropClassName, type FeedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsCard } from '@/lib/feedSchedule';
 import { createFeedModeSection } from '@/lib/feedSections';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -84,23 +84,14 @@ function Page({ event, mode, editing = false, backdrop = false }: PageArgs) {
     );
 }
 
-const PAGE = {
-    color: '#dfe9e4',
-    cardColor: '#f2f6f4',
-    image: { desktop: '/storybook-assets/light-photo.jpg', mobile: '/storybook-assets/light-photo.jpg' },
-    size: '100% auto',
-    repeat: 'repeat-y',
-    position: 'center top',
-    tiled: false,
-    fixed: false,
-};
+const PAGE: FeedPageBackdrop = { color: '#dfe9e4', cardColor: '#f2f6f4' };
 
 function Feed({ event, mode, backdrop }: PageArgs) {
     const view = useFeedTop(event);
     const moduleBlock = useFeedModuleBlockPart(event);
     const feedSection = useFeedSectionPart(event, view.ctx.media);
     const style = backdrop
-        ? ({ ...eventThemeStyle(PAGE.color, { cardColor: PAGE.cardColor }), ...feedBackdropStyle(PAGE) } as CSSProperties)
+        ? ({ ...eventThemeStyle(PAGE.color, { cardColor: PAGE.cardColor }) } as CSSProperties)
         : undefined;
     return (
         <div className={cn('bg-event', backdrop && feedBackdropClassName(PAGE))} style={style}>
@@ -183,8 +174,8 @@ export const SeveralDaysGuestMobile: Story = { ...SeveralDaysGuest, globals: mob
 export const SeveralDaysHost: Story = { args: { event: severalDays }, parameters: host };
 export const SeveralDaysHostMobile: Story = { ...SeveralDaysHost, globals: mobile };
 
-// On a light page picture, as a Save my date theme draws one.
-export const OnThemePicture: Story = { args: { event: severalDays, backdrop: true } };
+// On a Save my date theme's page colour.
+export const OnThemeColor: Story = { args: { event: severalDays, backdrop: true } };
 
 // On a dark page and on a middle colour.
 export const OnDarkPage: Story = { args: { event: severalDays }, decorators: [onDarkPage] };

@@ -743,9 +743,9 @@ describe('FeedPageContent on a Save my date theme', { timeout: 15_000 }, () => {
         imageUrls: { 'm-content': 'https://media.test/content.jpg' },
     };
 
-    it("puts the theme's background behind the whole page", () => {
+    it("puts the theme's colour behind the whole page, and none of its pictures (KAN-327)", () => {
         renderFeed(null, { flag: true, layout: themed });
-        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop?.image?.desktop).toBe('https://media.test/content.jpg');
+        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop).toEqual({ color: '#efe7ec', cardColor: expect.any(String) });
     });
 
     it('draws the stories row on the page wherever the page draws a backdrop, and on its own colour elsewhere', () => {
