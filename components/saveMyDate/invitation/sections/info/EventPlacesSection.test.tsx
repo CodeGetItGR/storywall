@@ -22,8 +22,8 @@ const section = created.type === 'locations' ? { ...created, data: { ...created.
 const document: InvitationDocument = { ...SAMPLE_DOCUMENT, sections: [section] };
 const labels = INVITATION_LABELS.en;
 const places: EventPlace[] = [
-    { key: 'a', sessions: ['Ceremony'], name: 'St. Nicholas', address: 'Pine 1, Athens', mapUrl: 'https://maps.example/church' },
-    { key: 'b', sessions: ['Reception', 'Party'], name: 'Villa Rosa', address: '', mapUrl: 'https://maps.example/villa' },
+    { key: 'a', sessions: ['Ceremony'], name: 'St. Nicholas', address: 'Pine 1, Athens', mapUrl: 'https://maps.example/church', source: 'schedule' },
+    { key: 'b', sessions: ['Reception', 'Party'], name: 'Villa Rosa', address: '', mapUrl: 'https://maps.example/villa', source: 'schedule' },
 ];
 
 function draw(ctx: RenderContext) {
@@ -50,6 +50,18 @@ describe('Places on the feed (KAN-293)', () => {
             'https://maps.example/villa',
         ]);
         if (section.type === 'locations' && section.data.ceremony) expect(screen.queryByText(section.data.ceremony)).toBeNull();
+    });
+
+    it('hands each map button to the editor tool with the place source', () => {
+        const linkButton: NonNullable<RenderContext['canvasTools']>['linkButton'] = (target, className) => (
+            <button type="button" className={className} data-source={target.kind === 'eventPlace' ? target.source : ''}>
+                {target.label}
+            </button>
+        );
+        const container = draw({ ...base, canvasTools: { linkButton }, eventDetails: { iso: null, places } });
+        const buttons = [...container.querySelectorAll('button[data-source]')];
+        expect(buttons.map((button) => button.getAttribute('data-source'))).toEqual(['schedule', 'schedule']);
+        expect(screen.queryAllByRole('link', { name: labels.map })).toHaveLength(0);
     });
 
     it('takes the whole width with one place', () => {

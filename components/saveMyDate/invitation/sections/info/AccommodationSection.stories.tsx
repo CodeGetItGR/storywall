@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { LONG_TEXT, LONG_TITLE, onDark, SectionStory, storySection } from '@/.storybook/invitation';
+import { LINK_EDIT_TOOLS, LONG_TEXT, LONG_TITLE, onDark, SectionStory, storySection } from '@/.storybook/invitation';
 import { wallThemeDesign } from '@/lib/feedLayout';
 
 const section = storySection('accommodation');
@@ -80,4 +80,9 @@ export const LongContent: Story = {
 
 export const OnDarkBackground: Story = {
     args: { section: onDark(storySection('accommodation', { items: stays(2), cardStyle: undefined })) },
+};
+
+// What the host sees in the editor: both link buttons, the empty website greyed.
+export const HostEditing: Story = {
+    args: { section: storySection('accommodation', { items: [{ ...fullStay, website: '' }] }), canvasTools: LINK_EDIT_TOOLS },
 };

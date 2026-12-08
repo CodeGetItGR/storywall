@@ -284,20 +284,6 @@ describe('Locked by the event', () => {
         await keyboardDrag(screen.getAllByRole('button', { name: copy.sectionSettings.reorder })[0], ['ArrowDown']);
         expect(edited().data.items.map((item) => item.id)).toEqual(['p2', 'p1', 'p3']);
     });
-
-    it("sends the event's place to its settings, and keeps the map link of a place the event lacks", () => {
-        renderIn(<LocationsSettings scope={scopeFor('locations', { event }).scope} />);
-        expect(screen.getByRole('link', { name: en.InvitationEditor.eventLock.settings })).toHaveAttribute('href', '/events/e1/manage?tab=settings');
-        // No reception on the event: its map link stays the host's.
-        expect(screen.getAllByLabelText(en.InvitationEditor.sectionSettings.mapLink)).toHaveLength(1);
-    });
-
-    it('keeps the map link of a place the event has no map for', () => {
-        const sessions = event.sessions!.map((session) => ({ ...session, mapsUrl: null }));
-        renderIn(<LocationsSettings scope={scopeFor('locations', { event: { ...event, sessions, location: { ...event.location, mapsUrl: null } } }).scope} />);
-        expect(screen.queryByRole('link', { name: en.InvitationEditor.eventLock.settings })).toBeNull();
-        expect(screen.getAllByLabelText(en.InvitationEditor.sectionSettings.mapLink)).toHaveLength(2);
-    });
 });
 
 describe('LocationsSettings', () => {
@@ -307,7 +293,8 @@ describe('LocationsSettings', () => {
         const { rerender } = renderIn(<LocationsSettings scope={scope} />);
         const welcome = screen.getByRole('switch', { name: copy.showWelcome });
         expect(welcome).not.toBeChecked();
-        expect(screen.getAllByLabelText(copy.mapLink)).toHaveLength(2);
+        expect(screen.queryByLabelText(copy.mapLink)).toBeNull();
+        expect(screen.queryByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeNull();
 
         fireEvent.click(welcome);
         expect(edit).toHaveBeenCalledOnce();
@@ -319,7 +306,7 @@ describe('LocationsSettings', () => {
             </NextIntlClientProvider>,
         );
         expect(screen.getByRole('switch', { name: copy.showWelcome })).toBeChecked();
-        expect(screen.getAllByLabelText(copy.mapLink)).toHaveLength(3);
+        expect(screen.queryByLabelText(copy.mapLink)).toBeNull();
     });
 });
 

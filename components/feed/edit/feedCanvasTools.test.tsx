@@ -9,6 +9,7 @@ import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { opensBlockSettings } from '@/lib/feedEditing';
 import type { InvitationElement } from '@/lib/invitation/elements';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { createSection } from '@/lib/invitation/newSection';
 import { photoFieldSlot, photoFrameSlot, photoSlotKey } from '@/lib/invitation/photoSlots';
 import { createPhotoUploadStore } from '@/lib/invitation/photoUploadStore';
@@ -42,7 +43,7 @@ const oneOfTwo: CoupleSection = {
 };
 
 function tools() {
-    return { edit: vi.fn(), onRemoveElement: vi.fn(), onRemovePhoto: vi.fn() };
+    return { edit: vi.fn(), onRemoveElement: vi.fn(), onRemovePhoto: vi.fn(), fieldLinks: eventFieldLinks('e1') };
 }
 
 function slots(over: Partial<PhotoUploadSlots> = {}): PhotoUploadSlots {
@@ -169,5 +170,21 @@ describe('feedCanvasTools', () => {
         });
         const labels = buildRenderContext(SAMPLE_DOCUMENT, SAMPLE_THEME, () => undefined).labels;
         expect(screen.getAllByRole('img', { name: labels.photoAlt }).length).toBeGreaterThan(0);
+    });
+
+    it("opens a feed place's map button on the event note", () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe() {}
+                disconnect() {}
+            },
+        );
+        show(feedCanvasTools(tools()).linkButton?.({ kind: 'eventPlace', source: 'schedule', label: 'Map' }, 'btn'));
+        fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+        expect(screen.getByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeInTheDocument();
+        expect(screen.queryByRole('textbox')).toBeNull();
+        vi.unstubAllGlobals();
     });
 });

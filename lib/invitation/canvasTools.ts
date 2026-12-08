@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { ContactLinkTarget } from '@/lib/invitation/contactLinks';
 import type { InvitationElement } from '@/lib/invitation/elements';
+import type { LinkButtonTarget } from '@/lib/invitation/linkButtons';
 import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
 import type { PhotoFieldSlot, PhotoSlot } from '@/lib/invitation/photoSlots';
 import type { ImageRef } from '@/lib/invitation/primitives';
@@ -36,6 +37,10 @@ export type CanvasTools = {
     gallery?: (sectionId: string, images: readonly ImageRef[]) => ReactNode;
     // On a contact icon in edit mode: opens the popup with that one link (KAN-326). With it, all six icons show.
     contactLink?: (target: ContactLinkTarget, icon: ReactNode) => ReactNode;
+    // On a stays or Places link button in edit mode: opens the popup with that one link, or the event note for a feed
+    // place (KAN-326). It draws the button itself, with the page's classes and target.label as its text. With it, the
+    // buttons show even while their link is empty.
+    linkButton?: (target: LinkButtonTarget, className: string) => ReactNode;
     // Between the columns of a custom section.
     columnBreak?: (sectionId: string, elements: readonly InvitationElement[], breakId: string) => ReactNode;
     // The editor shows every section at its saved height. Guests see it only where it is
