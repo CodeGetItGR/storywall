@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { Globals } from 'storybook/internal/types';
 
 import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
+import { LinkButtonTool } from '@/components/saveMyDate/editor/popup/LinkButtonTool';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
 import { useSectionHinter } from '@/hooks/useSectionHinter';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
@@ -225,4 +226,9 @@ export const CONTACT_EDIT_TOOLS: CanvasTools = {
             {icon}
         </ContactLinkTool>
     ),
+};
+
+// What a host sees on a stay or a Places link button: drawn even when empty (greyed), each opening its popup. Edits go nowhere (KAN-326).
+export const LINK_EDIT_TOOLS: CanvasTools = {
+    linkButton: (target, className) => <LinkButtonTool target={target} edit={noEdit} className={className} />,
 };

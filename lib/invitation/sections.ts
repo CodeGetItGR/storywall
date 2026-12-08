@@ -136,7 +136,7 @@ export const GALLERY_SHAPES = ['round', 'square', 'rectangle', 'roundedSquare'] 
 const columns = z.number().int().min(1).max(3);
 
 // The modules a feed module block may stand for (RSVP is its own block, feedRsvp).
-export const FEED_MODULE_KEYS = ['wishbook', 'playlist', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery'] as const;
+export const FEED_MODULE_KEYS = ['wishbook', 'playlist', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery', 'vendors'] as const;
 export type FeedModuleKey = (typeof FEED_MODULE_KEYS)[number];
 
 // One line on a phone.

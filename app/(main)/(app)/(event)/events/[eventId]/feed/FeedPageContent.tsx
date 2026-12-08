@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ComposerCard } from '@/components/feed/ComposerCard';
 import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
+import { EmptyInvitationCard } from '@/components/feed/EmptyInvitationCard';
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
 import { FeedEmptyState } from '@/components/feed/FeedEmptyState';
 import { FeedPageSkeleton } from '@/components/feed/FeedPageSkeleton';
@@ -43,7 +44,7 @@ import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { showsPlaces } from '@/lib/feedEventDetails';
 import { coverGraduates } from '@/lib/feedGraduates';
-import { feedPlaceHref } from '@/lib/feedMode';
+import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
 import { hasFeedSection } from '@/lib/feedSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -99,6 +100,13 @@ export function FeedPageContent() {
                 />
             </div>
         ));
+    // A host's invitation with nothing on it yet asks them to press Edit.
+    const emptyInvitation = showsEmptyInvitation({
+        invitation,
+        canEdit: editMode.canEdit,
+        editing: editMode.editing,
+        drawsBlocks: drawsInvitationBlocks(top.frame, shouldShowRSVP),
+    });
     // While the invitation shows its own Places, the cover leaves out its place buttons (KAN-293).
     const coverPlaces = !(invitation && showsPlaces(top.frame.middle));
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
@@ -215,6 +223,9 @@ export function FeedPageContent() {
             ) : (
                 feedTop
             )}
+
+            {/* Empty invitation: hosts only */}
+            {emptyInvitation && <EmptyInvitationCard onEdit={startEditing} />}
 
             {/* Posts: Feed mode and the one page */}
             {pageMode !== 'invitation' && (

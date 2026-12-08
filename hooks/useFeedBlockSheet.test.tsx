@@ -2,6 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
 
+// Made smaller is the same file here.
+vi.mock('browser-image-compression', () => ({ default: async (file: File) => file }));
+
 import { type FeedSheetOptions, useFeedBlockSheet } from '@/hooks/useFeedBlockSheet';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { createFeedModeSection } from '@/lib/feedSections';
@@ -18,6 +21,7 @@ const gallery = { ...(SAMPLE_SECTIONS.gallery as InvitationSection), id: 'galler
 const prompt = createFeedModeSection('feedPrompt', () => 'prompt');
 const pinned = createFeedModeSection('feedPinned', () => 'pinned');
 const image = { mediaId: 'm1', url: 'https://cdn.example/m1.jpg', width: 10, height: 10 };
+const photo = (name: string, type = 'image/jpeg') => new File(['x'], name, { type });
 
 function setup(options: FeedSheetOptions = {}) {
     const base = defaultFeedLayout();
@@ -85,8 +89,8 @@ describe('useFeedBlockSheet', () => {
         expect(result.current.pinned).toBeNull();
         act(() => result.current.openFor('pinned'));
         expect(result.current.pinned).toEqual([]);
-        await act(() => result.current.addPinned(new File(['x'], 'a.jpg')));
-        await act(() => result.current.addPinned(new File(['x'], 'b.jpg')));
+        await act(() => result.current.addPinned(photo('a.jpg')));
+        await act(() => result.current.addPinned(photo('b.jpg')));
         const [first, second] = result.current.pinned!;
         expect(first.image).toEqual({ source: 'media', mediaId: 'm1' });
         expect(first.id).not.toBe(second.id);
@@ -103,7 +107,7 @@ describe('useFeedBlockSheet', () => {
         uploads.uploadImage.mockReturnValue(new Promise<typeof image>((resolve) => (finish = resolve)));
         act(() => result.current.openFor('pinned'));
         let adding: Promise<void> | undefined;
-        act(() => void (adding = result.current.addPinned(new File(['x'], 'a.jpg'))));
+        act(() => void (adding = result.current.addPinned(photo('a.jpg'))));
         expect(result.current.pinnedUploading).toBe(true);
         await act(async () => {
             finish(image);
@@ -116,9 +120,32 @@ describe('useFeedBlockSheet', () => {
         const { result, uploads } = setup();
         uploads.uploadImage.mockRejectedValue(new Error('offline'));
         act(() => result.current.openFor('pinned'));
-        await act(() => result.current.addPinned(new File(['x'], 'a.jpg')));
+        await act(() => result.current.addPinned(photo('a.jpg')));
         expect(result.current.pinned).toEqual([]);
         expect(result.current.pinnedUploading).toBe(false);
+        expect(result.current.pinnedProblem).toBe('failed');
+    });
+
+    it('sends no pinned photo of the wrong type, says why, and takes the message away on the next try', async () => {
+        const { result, uploads } = setup();
+        act(() => result.current.openFor('pinned'));
+        await act(() => result.current.addPinned(photo('a.gif', 'image/gif')));
+        expect(result.current.pinnedProblem).toBe('type');
+        expect(uploads.uploadImage).not.toHaveBeenCalled();
+        await act(() => result.current.addPinned(photo('a.jpg')));
+        expect(result.current.pinnedProblem).toBeNull();
+        expect(result.current.pinned).toHaveLength(1);
+    });
+
+    it('says why a pinned photo is too big, only on Pinned photos', async () => {
+        const { result } = setup();
+        const big = photo('big.jpg');
+        Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
+        act(() => result.current.openFor('pinned'));
+        await act(() => result.current.addPinned(big));
+        expect(result.current.pinnedProblem).toBe('size');
+        act(() => result.current.openFor('dress'));
+        expect(result.current.pinnedProblem).toBeNull();
     });
 
     it("opens today's schedule and Boy or Girl for their text colour (KAN-279)", () => {

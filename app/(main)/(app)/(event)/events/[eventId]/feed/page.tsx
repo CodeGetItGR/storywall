@@ -4,6 +4,7 @@ import { guestOfferKeys } from '@/hooks/useGuestOffer';
 import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/hooks/useHeOrShe';
 import { mediaKeys, mediaListPath } from '@/hooks/useMedia';
 import { storyKeys } from '@/hooks/useStories';
+import { vendorKeys } from '@/hooks/useVendors';
 import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/hooks/useWishbook';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList, type Page } from '@/lib/api/pagination';
@@ -15,6 +16,7 @@ import type {
     MediaResponseDto,
     PostResponseDto,
     StoryResponseDto,
+    VendorRowDto,
     WishbookEntryResponseDto,
 } from '@/lib/api/types';
 import { prefetchAccessToken, resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
@@ -78,8 +80,8 @@ async function prefetchFeedLayout(queryClient: QueryClient, eventId: string, acc
     }
 }
 
-// The Gallery and Wishbook blocks' content (KAN-299), when the saved layout draws them: the gallery's first page, and
-// everyone's wishes for a host or the guest's own. The layout and the event are deduped with the reads above.
+// The Gallery, Wishbook and Vendors blocks' content (KAN-299, KAN-296), when the saved layout draws them: the gallery's
+// first page, everyone's wishes for a host or the guest's own, and the vendor list. The layout and the event are deduped with the reads above.
 async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, accessToken: string): Promise<void> {
     try {
         const [layout, context] = await Promise.all([
@@ -91,6 +93,7 @@ async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, a
         const readable = readableModuleKeys(event);
         const gallery = readable.has('gallery') && feedLayoutDrawsModule(layout, event, 'gallery');
         const wishbook = readable.has('wishbook') && feedLayoutDrawsModule(layout, event, 'wishbook');
+        const vendors = readable.has('vendors') && feedLayoutDrawsModule(layout, event, 'vendors');
         const wishesPath = `${context.isHost ? endpoints.events.wishbook(eventId) : endpoints.events.wishbookMine(eventId)}?page=0&size=${WISHBOOK_PAGE_SIZE}`;
         await Promise.all([
             gallery &&
@@ -104,9 +107,13 @@ async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, a
                         pageParams: [0],
                     }),
                 ),
+            vendors &&
+                serverGet<VendorRowDto[]>(endpoints.events.vendors(eventId), accessToken).then((rows) =>
+                    queryClient.setQueryData(vendorKeys.list(eventId), rows),
+                ),
         ]);
     } catch {
-        // Best-effort — useEventMedia and useWishbook / useMyWishes fetch normally on the client if this fails.
+        // Best-effort — useEventMedia, useWishbook / useMyWishes and useEventVendors fetch normally on the client if this fails.
     }
 }
 

@@ -31,7 +31,7 @@ export const Expanded: Story = {
     play: async ({ canvasElement, globals }) => {
         const canvas = within(canvasElement);
         await userEvent.click(canvas.getByRole('button', { name: copyFor(globals).FeedEditor.premiumMore }));
-        await expect(canvas.getAllByRole('listitem')).toHaveLength(8);
+        await expect(canvas.getAllByRole('listitem')).toHaveLength(PREMIUM_TILE_MODULES.length);
     },
 };
 

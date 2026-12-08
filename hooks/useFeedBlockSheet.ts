@@ -154,6 +154,7 @@ export function useFeedBlockSheet(
         setPromptText,
         pinned,
         pinnedUploading: pinnedEdits.uploading,
+        pinnedProblem: pinnedEdits.problem,
         addPinned: pinnedEdits.add,
         removePinned: pinnedEdits.remove,
         movePinned: pinnedEdits.move,
