@@ -7,7 +7,7 @@ import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useScheduleNote } from '@/hooks/useScheduleNote';
-import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
 import { feedEventData, feedEventDetails, withEventDetails, withEventValues } from '@/lib/feedEventDetails';
@@ -59,11 +59,12 @@ export type FeedTopEditing = { document: InvitationDocument; theme: ThemeDesign;
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
 // it draws the edit session: every block, hidden ones too (unless it previews as a guest), in the held theme. Without Save my date its sections
 // stay saved but don't draw, in edit mode too, and edit mode changes only the feed sections: the rest draws as on the feed.
-export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditing): FeedTopView {
+// given: the signed-out page's layout from the public read (KAN-246), drawn in place of the member read.
+export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditing, given?: FeedLayoutDto | null): FeedTopView {
     const enabled = useFeedEditorEnabled();
     const locale = useLocale();
     // Edit mode draws its own copy, so the saved layout isn't read (an admin's theme feed has no event to read it for, KAN-280).
-    const layout = useFeedLayout(event, { enabled: enabled && editing === undefined });
+    const layout = useFeedLayout(event, { enabled: enabled && editing === undefined, given });
     const saveMyDate = isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY);
     const isHost = useIsHost();
     const isEditing = editing !== undefined && !editing.asGuest;

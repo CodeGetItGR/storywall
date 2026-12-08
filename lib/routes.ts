@@ -144,9 +144,12 @@ export const routes = {
     },
     // Public.
     contact: '/contact',
-    inviteToken: (token: string) => `/invite/${token}`,
+    // next: a page of the event to land on after joining (KAN-246); followed only inside that event.
+    inviteToken: (token: string, params: { next?: string | null } = {}) => withQuery(`/invite/${token}`, params),
     // The page a scanned event code opens. choice opens one of its forms straight away.
     qrCode: (token: string, params: { choice?: 'upload' } = {}) => withQuery(`/q/${token}`, params),
+    // A join link's feed for a guest with no account (KAN-246).
+    qrFeed: (token: string) => `/q/${token}/feed`,
     // Public: where a gift card's QR leads.
     giftClaim: (token: string) => `/gift/${token}`,
     auth: {

@@ -7,7 +7,11 @@ import { setSectionColor } from '@/lib/feedSectionBackground';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader, UploadedImage } from '@/lib/invitation/editorUploads';
 import { newElementId } from '@/lib/invitation/listIds';
+import { type PhotoProblem, uploadCheckedPhoto } from '@/lib/invitation/photoUpload';
 import { settingMergeKey } from '@/lib/invitation/sectionSettings';
+
+// A section whose photo isn't in it, and why.
+export type FeedFailedPhoto = { id: string; problem: PhotoProblem };
 
 type FeedSectionEditsInput = {
     store: InvitationEditorStore;
@@ -19,27 +23,25 @@ type FeedSectionEditsInput = {
 };
 
 // What the host does to a Save my date section as a whole: a photo in it, one colour for its text, and its own
-// background colour. One upload at a time; a failed one leaves the section as it was. Changing colours is one undo step.
+// background colour. One upload at a time, checked and made smaller first; a failed one leaves the section as it was and
+// says why until the next try. Changing colours is one undo step.
 export function useFeedSectionEdits({ store, upload, remember, fieldPaths }: FeedSectionEditsInput) {
     const [uploadingId, setUploadingId] = useState<string | null>(null);
-    // The section whose photo didn't upload.
-    const [failedId, setFailedId] = useState<string | null>(null);
+    const [failed, setFailed] = useState<FeedFailedPhoto | null>(null);
 
     const addPhoto = useCallback(
         async (sectionId: string, file: File) => {
             setUploadingId(sectionId);
-            setFailedId(null);
-            try {
-                const image = await upload(file);
-                remember(image);
-                store.getState().edit(addFeedBlockPhoto(sectionId, newElementId(), image.mediaId));
-                return true;
-            } catch {
-                setFailedId(sectionId);
+            setFailed(null);
+            const { image, problem } = await uploadCheckedPhoto(file, upload);
+            setUploadingId((current) => (current === sectionId ? null : current));
+            if (problem) {
+                setFailed({ id: sectionId, problem });
                 return false;
-            } finally {
-                setUploadingId((current) => (current === sectionId ? null : current));
             }
+            remember(image);
+            store.getState().edit(addFeedBlockPhoto(sectionId, newElementId(), image.mediaId));
+            return true;
         },
         [remember, store, upload],
     );
@@ -49,9 +51,10 @@ export function useFeedSectionEdits({ store, upload, remember, fieldPaths }: Fee
         [store],
     );
     const setTextColor = useCallback(
-        (sectionId: string, color: string) => store.getState().edit(colorFeedBlockText(sectionId, color, fieldPaths(sectionId)), `block-color-${sectionId}`),
+        (sectionId: string, color: string) =>
+            store.getState().edit(colorFeedBlockText(sectionId, color, fieldPaths(sectionId)), `block-color-${sectionId}`),
         [fieldPaths, store],
     );
 
-    return { uploadingId, failedId, addPhoto, setTextColor, setBackgroundColor };
+    return { uploadingId, failed, addPhoto, setTextColor, setBackgroundColor };
 }
