@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight, Loader2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -19,6 +19,7 @@ import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import { inviteState, trackFlow } from '@/lib/flowTracking';
 import { inviteGiftFraming } from '@/lib/gift';
+import { inviteNextPath } from '@/lib/invite/next';
 import { routes } from '@/lib/routes';
 
 export default function InviteOnboardingBoundary({ token }: { token: string }) {
@@ -32,8 +33,10 @@ export default function InviteOnboardingBoundary({ token }: { token: string }) {
     const coverMedia = preview?.coverMedia ?? null;
     const acceptInvitation = useAcceptEventInvitation();
     const [acceptError, setAcceptError] = useState<string | null>(null);
+    // Where to land after joining: a page of this event the signed-out feed asked for (KAN-246), else its feed.
+    const next = inviteNextPath(useSearchParams().get('next'), preview?.eventId);
     // A vendor link promotes an existing guest, so a member who opens one stays to press Join (vendors spec 2026-10-19).
-    const isOpeningMemberFeed = useInviteMemberRedirect(preview?.vendorType ? null : preview?.eventId);
+    const isOpeningMemberFeed = useInviteMemberRedirect(preview?.vendorType ? null : preview?.eventId, next);
 
     const isLoading = isPreviewLoading || isBootstrapping || isOpeningMemberFeed;
     const isMissingInvite = error instanceof ApiError && error.status === 404;
@@ -44,13 +47,13 @@ export default function InviteOnboardingBoundary({ token }: { token: string }) {
         try {
             const member = await acceptInvitation.mutateAsync(token);
             trackFlow({ name: 'Invite Joined' });
-            router.replace(routes.events.feed(member.eventId));
+            router.replace(next ?? routes.events.feed(member.eventId));
         } catch (err) {
             // 409/5003 (5001 before the backend named it): already a member — someone reopening the
             // shared join link. They're in.
             const code = getErrorCode(err);
             if (preview && err instanceof ApiError && err.status === 409 && (code === ERROR_CODES.DUPLICATE_MEMBERSHIP || code === ERROR_CODES.CONFLICT)) {
-                router.replace(routes.events.feed(preview.eventId));
+                router.replace(next ?? routes.events.feed(preview.eventId));
                 return;
             }
             setAcceptError(toErrorMessage(err));
@@ -101,7 +104,7 @@ export default function InviteOnboardingBoundary({ token }: { token: string }) {
 
     const giftFraming = inviteGiftFraming(activePreview?.gift);
     // Straight to this event's feed after signing in: bare /feed opens whichever event is active.
-    const eventFeedPath = activePreview ? routes.events.feed(activePreview.eventId) : null;
+    const eventFeedPath = activePreview ? (next ?? routes.events.feed(activePreview.eventId)) : null;
     const loginHref = routes.auth.login({ invite: token, email: activePreview?.email, next: eventFeedPath });
     const registerHref = routes.auth.register({ invite: token, email: activePreview?.email, next: eventFeedPath });
 

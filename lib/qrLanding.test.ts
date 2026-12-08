@@ -84,6 +84,29 @@ describe('qrLandingPlan', () => {
     });
 });
 
+// KAN-246: while the customizable feed is out, Join on a join link opens its signed-out feed.
+describe('qrLandingPlan with the guest feed', () => {
+    const withFeed = { ...guest, guestFeedPath: routes.qrFeed('scan') };
+
+    it('sends Join to the guest feed on a join code', () => {
+        const plan = qrLandingPlan(resolution({ inviteToken: 'inv', uploadToken: 'up' }), withFeed);
+        expect(plan.guestFeedPath).toBe('/q/scan/feed');
+        expect(qrLandingChoiceHref('join', plan, 'e1')).toBe('/q/scan/feed');
+        expect(qrJoinAccountHrefs(plan, 'e1')).toBeNull();
+    });
+
+    it('keeps sign-up on an upload code and for a member', () => {
+        expect(qrLandingPlan(resolution({ targetType: 'MEDIA_UPLOAD', inviteToken: 'inv' }), withFeed).guestFeedPath).toBeUndefined();
+        expect(qrLandingPlan(resolution({ inviteToken: 'inv' }), { ...member, guestFeedPath: '/q/scan/feed' }).guestFeedPath).toBeUndefined();
+    });
+
+    it('keeps sign-up while the flag is off', () => {
+        const plan = qrLandingPlan(resolution({ inviteToken: 'inv' }), { ...guest, guestFeedPath: null });
+        expect(plan.guestFeedPath).toBeUndefined();
+        expect(qrLandingChoiceHref('join', plan, 'e1')).toBe(routes.inviteToken('inv'));
+    });
+});
+
 describe('qrLandingStart', () => {
     it('opens the chooser for several choices, the one choice otherwise, and nothing for none', () => {
         expect(qrLandingStart(qrLandingPlan(resolution({ inviteToken: 'inv', uploadToken: 'up' }), guest))).toBe('chooser');
