@@ -66,7 +66,9 @@ function takesNoTheme(section: InvitationSection): boolean {
 // blocks. Only a colour or photo the host gave a section of their own stays with it.
 // Feed mode's sections and the module blocks take no theme: they stay shown, in the plain feed style.
 // The theme's framed photo comes in its frame, or waits hidden with its photo on a theme without frames.
-export function planFeedThemeSwitch(current: InvitationDocument, target: ThemeSwitchTarget, oldThemeImageIds: ReadonlySet<string>): InvitationDocument {
+// A theme with a feed version (KAN-280) is restyled from that instead: see planFeedVersionSwitch.
+export function planFeedThemeSwitch(current: InvitationDocument, target: FeedThemeSwitchTarget, oldThemeImageIds: ReadonlySet<string>): InvitationDocument {
+    if (target.feedDocument) return planFeedVersionSwitch(current, target, target.feedDocument, oldThemeImageIds);
     const feedBlocks = defaultFeedLayout().sections.map((section) => withStyle(section, borrowedStyle(section.type as FeedSectionType, target.document)));
     const plain = current.sections.filter(takesNoTheme).map((section) => withStyle(section, PLAIN_FEED_STYLE));
     const document = { ...target.document, sections: [...themeFrameTemplate(target), ...feedBlocks, ...plain] };
@@ -75,6 +77,35 @@ export function planFeedThemeSwitch(current: InvitationDocument, target: ThemeSw
     const onPage = (section: InvitationSection) =>
         takesNoTheme(section) ? section : keepOwn(section, PAGE_BACKGROUND);
     return withThemeFrame({ ...switched, sections: switched.sections.map(onPage) }, target);
+}
+
+// The theme's feed version (KAN-280), when an admin saved one: the layout built on the feed with the hosts' tools.
+export type FeedThemeSwitchTarget = ThemeSwitchTarget & { feedDocument?: InvitationDocument | null };
+
+// The layout on a theme with a feed version. Every block the host has takes the look of its counterpart there,
+// background included (it was picked on the feed, so it draws no seams), except a picture (KAN-327); a colour or photo
+// the host gave a section of their own stays with it. Nothing is added: the admin's other blocks only give the look of one the host adds later.
+// The feed version's background colour comes along. Feed mode's sections and the module blocks take no theme.
+function planFeedVersionSwitch(
+    current: InvitationDocument,
+    target: ThemeSwitchTarget,
+    feedDocument: InvitationDocument,
+    oldThemeImageIds: ReadonlySet<string>,
+): InvitationDocument {
+    const source = { ...target, document: { ...feedDocument, sections: feedDocument.sections.map(withoutPicture) } };
+    const plain = current.sections.filter(takesNoTheme).map((section) => withStyle(section, PLAIN_FEED_STYLE));
+    const document = { ...target.document, sections: [...themeFrameTemplate(source), ...plain] };
+    const switched = planThemeSwitch(current, { ...target, document }, oldThemeImageIds).document;
+    const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
+    const sections = switched.sections.map((section) => (takesNoTheme(section) ? section : keepOwn(section, section.style.background)));
+    const { backgroundColor } = feedDocument.overrides;
+    const overrides = backgroundColor === undefined ? switched.overrides : { ...switched.overrides, backgroundColor };
+    return withThemeFrame({ ...switched, overrides, sections }, source);
+}
+
+// The feed draws colours only (KAN-327): a feed version's block on a picture gives the host the page's colour instead.
+function withoutPicture(section: InvitationSection): InvitationSection {
+    return section.style.background.kind === 'image' ? withStyle(section, { ...section.style, background: PAGE_BACKGROUND }) : section;
 }
 
 // The layout back on the event's wall theme: feed blocks in the plain style, Save my date blocks in a
