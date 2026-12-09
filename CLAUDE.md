@@ -19,6 +19,7 @@ Project skills live in `.claude/skills/`. Check this table at the start of every
 | Merging a PR into `staging`, updating a branch with `staging`, a red or pending `visual-regression` check | `landing-a-pr-on-staging` |
 | Releasing: "release", "ship to production", "go live", a release PR, `staging` into `main` | `preparing-a-release` |
 | A release PR is approved, being merged or live; tagging, GitHub Release, Jira Done after a release | `finishing-a-release` |
+| A "Coordination:" hook line; a message starting "Hand-off H-"; a bug or task outside your ticket while other sessions run; signing in by hand, a migration on a shared database or the Android phone; another session on the same ticket | `coordinating-sessions` (in `~/.claude/skills`, not this repo) |
 
 ## Branching
 
