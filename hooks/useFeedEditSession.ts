@@ -18,6 +18,11 @@ import { feedLayoutKeys } from '@/lib/feedLayout';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 import { type InvitationEventData, resolveEventProgram, syncEventProgram } from '@/lib/invitation/eventLinks';
 
+// Changes kept outside the layout until Save: the event's own title typed on the feed (KAN-279).
+export type FeedHeldEdits = { dirty: boolean; save: () => Promise<void> };
+
+const NOTHING_HELD: FeedHeldEdits = { dirty: false, save: async () => {} };
+
 // One visit to edit mode: a copy of the saved layout to change, and a theme pick, stored only on Save.
 // Leaving with changes (Cancel, phone Back, an in-app link, closing the tab) asks first. eventData: what the event
 // tells its schedules (KAN-326); their rows are its sessions from the start, so opening changes nothing to save.
@@ -26,6 +31,7 @@ export function useFeedEditSession(
     event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
     onDone: () => void,
     eventData: InvitationEventData | null = null,
+    held: FeedHeldEdits = NOTHING_HELD,
     source?: FeedEditSource,
 ) {
     const router = useRouter();
@@ -45,7 +51,7 @@ export function useFeedEditSession(
     const inFlight = useRef(false);
     const themes = useFeedEditThemes(event, store, opened, themeSlug, inFlight);
     const layoutDirty = !sameDocument(base.document, document) || themeSlug !== base.themeSlug;
-    const dirty = layoutDirty || themes.heldWall !== undefined;
+    const dirty = layoutDirty || themes.heldWall !== undefined || held.dirty;
     const { mutateAsync: saveLayout, isPending: savingLayout } = useFeedLayoutSave(event.id);
     const { mutateAsync: saveWallTheme, isPending: savingWall } = useSetEventTheme(event.id);
 
@@ -96,10 +102,11 @@ export function useFeedEditSession(
     useInAppLeaveGuard(dirty && onLeave === null && !conflict, leaveTo);
     useUnsavedChangesWarning(dirty);
 
-    // The layout first (with the held Save my date slug), then a held wall preset. A layout that went through is
-    // not sent again: after a failed theme write, Save again writes only the theme.
+    // The layout first (with the held Save my date slug), then the event's typed title, then a held wall
+    // preset. A layout that went through is not sent again: after a failed theme write, Save again writes only the theme.
     // Save is ignored while a picked theme is still loading, so the pick is not lost (the grid is also disabled then).
     const { heldWall, isSwitching } = themes;
+    const { save: saveHeld } = held;
     const save = useCallback(async () => {
         if (inFlight.current || isSwitching()) return;
         if (!dirty) {
@@ -115,6 +122,7 @@ export function useFeedEditSession(
                 const saved = await (source ? source.save(request) : saveLayout(request));
                 setBase({ revision: saved.revision, document: state.document, themeSlug: state.themeSlug });
             }
+            await saveHeld();
             if (heldWall) await saveWallTheme(heldWall.presetId);
             onDone();
         } catch (error) {
@@ -123,7 +131,7 @@ export function useFeedEditSession(
         } finally {
             inFlight.current = false;
         }
-    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveWallTheme, source, store]);
+    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveHeld, saveLayout, saveWallTheme, source, store]);
 
     // Someone saved the layout elsewhere: fetch theirs and leave edit mode on it. The held theme goes with it.
     // A source brings in its stored copy itself, and edit mode stays open on that.

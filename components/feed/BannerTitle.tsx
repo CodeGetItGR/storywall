@@ -1,3 +1,4 @@
+import { FeedCoverTitleText } from '@/components/feed/FeedCoverTitleText';
 import { cn } from '@/lib/utils';
 
 // clearPill: the Invitation | Social Feed pill sits half over the cover's bottom edge, so the title leaves it room.
@@ -14,7 +15,7 @@ export function BannerTitle({ title, clearPill, subdued = false }: BannerTitlePr
                 clearPill && 'pb-9',
             )}
         >
-            {title}
+            <FeedCoverTitleText title={title} />
         </h1>
     );
 }
