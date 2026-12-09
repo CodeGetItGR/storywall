@@ -8,6 +8,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { storyHostMember, storyPhotos, storyPost } from '@/.storybook/fixtures';
 import { hostPanelHandlers } from '@/.storybook/handlers';
 import { STORY_THEME } from '@/.storybook/invitation';
+import { stagingSlot, stagingThemeMedia } from '@/.storybook/stagingThemes';
 import { FeedPostList } from '@/components/feed/FeedPostList';
 import { Header } from '@/components/feed/Header';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
@@ -37,33 +38,29 @@ const Box = ({ label }: { label: string }) => <div className="on-page mx-4 my-3 
 // Themes with pictures: the feed shows their colour only, never a picture (KAN-327).
 const LIGHT: ThemeDesign = {
     ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-light' }, mode: 'repeat', stableRepeat: true } },
+    backgrounds: { ...STORY_THEME.backgrounds, content: { ...stagingSlot('wedding-001-content', 'repeat'), stableRepeat: true } },
 };
 // Different top and content images: neither shows behind a block.
 const TWO_IMAGES: ThemeDesign = {
     ...STORY_THEME,
     backgrounds: {
         ...STORY_THEME.backgrounds,
-        top: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false },
-        content: { desktop: { mediaId: 'page-light' }, mode: 'repeat', stableRepeat: true },
+        top: stagingSlot('wedding-005-top'),
+        content: { ...stagingSlot('wedding-001-content', 'repeat'), stableRepeat: true },
     },
 };
 // A dark colour with a dark picture: light text on the colour.
 const DARK: ThemeDesign = {
     ...STORY_THEME,
     colors: { ...STORY_THEME.colors, secondary: '#2F2B2D' },
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false } },
+    backgrounds: { ...STORY_THEME.backgrounds, content: stagingSlot('wedding-005-content') },
 };
 const SOLID: ThemeDesign = {
     ...STORY_THEME,
     colors: { ...STORY_THEME.colors, secondary: '#dfe9e4' },
     backgrounds: { ...STORY_THEME.backgrounds, content: { mode: 'cover', stableRepeat: false } },
 };
-const PAGE_IMAGES: Record<string, string> = {
-    'page-light': '/storybook-assets/light-photo.jpg',
-    'page-dark': '/storybook-assets/dark-photo.jpg',
-};
-const media = (id: string) => PAGE_IMAGES[id];
+const media = stagingThemeMedia;
 
 const autoDressCode = {
     ...(SAMPLE_SECTIONS.dressCode as InvitationSection),

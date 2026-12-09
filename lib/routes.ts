@@ -126,6 +126,8 @@ export const routes = {
         root: '/admin/save-my-date',
         themes: '/admin/save-my-date/themes',
         themeEditor: (themeId: string) => `/admin/save-my-date/themes/${themeId}/editor`,
+        // The theme on a sample feed, in the hosts' edit mode (KAN-280).
+        themeFeed: (themeId: string) => `/admin/save-my-date/themes/${themeId}/feed`,
         fonts: '/admin/save-my-date/fonts',
         fontPairings: '/admin/save-my-date/font-pairings',
         texts: '/admin/save-my-date/texts',

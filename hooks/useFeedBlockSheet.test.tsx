@@ -148,10 +148,10 @@ describe('useFeedBlockSheet', () => {
         expect(result.current.pinnedProblem).toBeNull();
     });
 
-    it("gives today's schedule and Boy or Girl no pencil: they draw the event's own content", () => {
+    it("opens today's schedule and Boy or Girl for their text colour (KAN-279)", () => {
         const { result } = setup();
-        expect(result.current.hasSettings(createFeedModeSection('feedSchedule'))).toBe(false);
-        expect(result.current.hasSettings(createFeedModeSection('feedHeOrShe'))).toBe(false);
+        expect(result.current.hasSettings(createFeedModeSection('feedSchedule'))).toBe(true);
+        expect(result.current.hasSettings(createFeedModeSection('feedHeOrShe'))).toBe(true);
         expect(result.current.hasSettings(prompt)).toBe(true);
     });
 

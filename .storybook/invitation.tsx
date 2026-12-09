@@ -23,7 +23,16 @@ import { PREVIEW_THEME, previewDocument, previewMedia } from '@/lib/saveMyDatePr
 type SectionOf<T extends SectionType> = Extract<InvitationSection, { type: T }>;
 type SectionExtras<T extends SectionType> = Partial<Omit<SectionOf<T>, 'type' | 'data'>>;
 
-export const STORY_THEME = PREVIEW_THEME;
+// The preview's top background is a photo; stories use Γάμος 001's painted top from staging instead (see
+// stagingThemes.ts, which builds on this theme, so the slot is written out here).
+export const STORY_THEME: ThemeDesign = {
+    ...PREVIEW_THEME,
+    backgrounds: {
+        ...PREVIEW_THEME.backgrounds,
+        top: { mode: 'cover', mobile: { mediaId: 'wedding-001-top-mobile' }, desktop: { mediaId: 'wedding-001-top-desktop' }, stableRepeat: false },
+    },
+};
+const STAGING_TOP = Object.fromEntries(['mobile', 'desktop'].map((size) => [`wedding-001-top-${size}`, `/storybook-assets/themes/wedding-001-top-${size}.webp`]));
 
 // Theme art the preview doesn't carry. The sample wave transition needs thin,
 // see-through art, as real transitions are, or it would fall through to the
@@ -34,7 +43,7 @@ const WAVE =
 // never fall back to the wedding picture.
 const GRADUATION_PHOTOS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`m-grad-${n}`, `/storybook-assets/graduation/grad-${n}.webp`]));
 
-const STORY_ART: Record<string, string> = { 'm-wave': `data:image/svg+xml,${encodeURIComponent(WAVE)}`, ...GRADUATION_PHOTOS };
+const STORY_ART: Record<string, string> = { 'm-wave': `data:image/svg+xml,${encodeURIComponent(WAVE)}`, ...GRADUATION_PHOTOS, ...STAGING_TOP };
 
 // Every sample photo resolves to an image in public/images.
 export const storyInvitationMedia: MediaResolver = (mediaId) => previewMedia(mediaId) ?? STORY_ART[mediaId] ?? '/images/couple-hero.png';

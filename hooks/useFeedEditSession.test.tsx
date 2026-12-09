@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { setFeedBlockVisible } from '@/lib/feedEditing';
+import type { FeedEditSource } from '@/lib/feedEditSource';
 import { defaultFeedLayout, feedLayoutKeys, WALL_THEME_ID } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
@@ -145,6 +146,38 @@ describe('useFeedEditSession', () => {
             document: result.current.store.getState().document,
         });
         expect(onDone).toHaveBeenCalledOnce();
+    });
+
+    // The title typed on the feed (KAN-279) count as a change and are saved after the layout.
+    it('saves the typed event text after the layout, then leaves', async () => {
+        const order: string[] = [];
+        mocks.put.mockImplementation(async () => {
+            order.push('layout');
+            return { revision: 4, updatedAt: '2026-11-22T10:05:00Z' };
+        });
+        const held = {
+            dirty: true,
+            save: vi.fn(async () => {
+                order.push('text');
+            }),
+        };
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, held), { wrapper });
+        expect(result.current.dirty).toBe(true);
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(order).toEqual(['layout', 'text']);
+        expect(onDone).toHaveBeenCalledOnce();
+    });
+
+    it('stays open when the typed event text fails to save', async () => {
+        const held = { dirty: true, save: vi.fn().mockRejectedValue(new Error('down')) };
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, held), { wrapper });
+        await act(() => result.current.save());
+        expect(mocks.put).not.toHaveBeenCalled();
+        expect(result.current.failed).toBe(true);
+        expect(onDone).not.toHaveBeenCalled();
     });
 
     it('just leaves on Save with nothing changed', async () => {
@@ -567,5 +600,54 @@ describe('useFeedEditSession', () => {
             expect(icons(result.current.document)).toEqual(SAMPLE_SECTIONS.programIcons);
             expect(result.current.dirty).toBe(false);
         });
+    });
+});
+
+describe('useFeedEditSession with a source (KAN-280)', () => {
+    const themeConflict = new ApiError(409, { errorCode: 5201 });
+    function source(overrides: Partial<FeedEditSource> = {}): FeedEditSource {
+        return {
+            layout: { document: defaultFeedLayout(), theme: SAMPLE_THEME, media: () => undefined, revision: 7, themeSlug: 'rose' },
+            save: vi.fn().mockResolvedValue({ revision: 8 }),
+            isStale: (error) => error === themeConflict,
+            saving: false,
+            reload: vi.fn().mockResolvedValue(undefined),
+            uploadImage: vi.fn(),
+            sendPhoto: vi.fn(),
+            ...overrides,
+        };
+    }
+
+    it("opens on the source's layout and saves to it, never to the event", async () => {
+        const theme = source();
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, undefined, theme), { wrapper });
+        expect(result.current.themeSlug).toBe('rose');
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(theme.save).toHaveBeenCalledWith({ revision: 7, themeSlug: 'rose', document: result.current.store.getState().document });
+        expect(mocks.put).not.toHaveBeenCalled();
+        expect(onDone).toHaveBeenCalledOnce();
+    });
+
+    it("opens the conflict dialog on the source's stale revision, and reload stays", async () => {
+        const theme = source({ save: vi.fn().mockRejectedValue(themeConflict) });
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, undefined, theme), { wrapper });
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(result.current.conflict).toBe(true);
+        await act(() => result.current.reload());
+        expect(theme.reload).toHaveBeenCalledOnce();
+        expect(result.current.conflict).toBe(false);
+        expect(onDone).not.toHaveBeenCalled();
+    });
+
+    it('says so on any other failure', async () => {
+        const theme = source({ save: vi.fn().mockRejectedValue(new ApiError(500, { errorCode: 5004 })) });
+        const { result } = renderHook(() => useFeedEditSession(event, vi.fn(), null, undefined, theme), { wrapper });
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(result.current).toMatchObject({ failed: true, conflict: false });
     });
 });

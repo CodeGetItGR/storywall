@@ -5608,6 +5608,7 @@
         },
         "invitationThemes": {
             "editDesign": "Edit design of {name}",
+            "editOnFeed": "Edit {name} on the feed",
             "title": "Themes",
             "create": "New theme",
             "search": "Search by name or slug",
@@ -5636,6 +5637,7 @@
             },
             "drawer": {
                 "editDesign": "Edit design",
+                "editOnFeed": "Edit on the feed",
                 "name": "Name",
                 "eventType": "Event type",
                 "status": "Status",
@@ -9817,7 +9819,8 @@
             "removeNamed": "Remove {name}",
             "seats": "{used} / {max}",
             "full": "This event has reached its vendor limit.",
-            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}.",
+            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}."
+,
             "seatsSpoken": "{used} of {max} vendor seats used",
             "sceneAlt": "Vendors at an event: {types}",
             "can": {
