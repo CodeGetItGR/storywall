@@ -13,6 +13,7 @@ import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { feedSettingsGroups } from '@/lib/feedEditing';
 import type { PinnedPhoto } from '@/lib/feedPinned';
+import type { PhotoProblem } from '@/lib/invitation/photoUpload';
 import { createPhotoUploadStore } from '@/lib/invitation/photoUploadStore';
 
 const PHOTOS = ['/images/post-florals.png', '/images/post-cake.png', '/images/post-flowers.png'];
@@ -66,10 +67,12 @@ function PromptSheet(args: SheetArgs) {
 }
 
 // Pinned photos' sheet, taking photos out of it. Also shows FeedPinnedField and FeedPinnedTile.
-function PinnedSheet({ count, uploading = false, ...args }: SheetArgs & { count: number; uploading?: boolean }) {
+type PinnedOptions = { uploading?: boolean; problem?: PhotoProblem };
+
+function PinnedSheet({ count, uploading = false, problem, ...args }: SheetArgs & PinnedOptions & { count: number }) {
     const [photos, setPhotos] = useState(() => photosOf(count));
     const remove = useCallback((id: string) => setPhotos((list) => list.filter((photo) => photo.id !== id)), []);
-    return <Sheet {...args} pinned={photos} pinnedUploading={uploading} onRemovePinned={remove} />;
+    return <Sheet {...args} pinned={photos} pinnedUploading={uploading} pinnedProblem={problem} onRemovePinned={remove} />;
 }
 
 const meta = {
@@ -94,9 +97,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const pinnedStory = (count: number, uploading = false): Story => ({
+const pinnedStory = (count: number, options: PinnedOptions = {}): Story => ({
     render: (args, { globals }) => (
-        <PinnedSheet {...args} count={count} uploading={uploading} title={copyFor(globals).InvitationEditor.sectionNames.feedPinned} />
+        <PinnedSheet {...args} {...options} count={count} title={copyFor(globals).InvitationEditor.sectionNames.feedPinned} />
     ),
 });
 const onPhone: Story = { args: { isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
@@ -104,17 +107,17 @@ const onPhone: Story = { args: { isDesktop: false }, globals: { viewport: { valu
 // A Save my date section: a photo in it, its text's colour, and its own background colour. Also shows FeedSectionPhotoField,
 // FeedSectionTextColorField and FeedSectionBackgroundFields.
 const noBackground: FeedSectionBackground = { color: undefined, onColor: fn() };
-const contentWith = (background: Partial<FeedSectionBackground> = {}): FeedSectionContent => ({
+const contentWith = (background: Partial<FeedSectionBackground> = {}, problem: PhotoProblem | null = null): FeedSectionContent => ({
     textColor: '#4A3B32',
     themeColors: ['#7A3B2E', '#F5E6D3'],
     uploading: false,
-    failed: false,
+    problem,
     onPhoto: fn(),
     onTextColor: fn(),
     background: { ...noBackground, ...background },
 });
-const sectionWith = (background: Partial<FeedSectionBackground> = {}): Story => {
-    const content = contentWith(background);
+const sectionWith = (background: Partial<FeedSectionBackground> = {}, problem: PhotoProblem | null = null): Story => {
+    const content = contentWith(background, problem);
     return {
         render: (args, { globals }) => (
             <Sheet {...args} title={copyFor(globals).InvitationEditor.sectionNames.dressCode} content={content} membersOnly={false} />
@@ -172,6 +175,13 @@ export const PhotoPromptMobile: Story = onPhone;
 
 export const InvitationSection: Story = sectionWith();
 export const InvitationSectionMobile: Story = { ...sectionWith(), ...onPhone };
+// The photo picked for the section didn't upload.
+export const InvitationSectionPhotoFailed: Story = sectionWith({}, 'failed');
+// The photo picked for the section was a GIF.
+export const InvitationSectionPhotoWrongType: Story = sectionWith({}, 'type');
+// The photo picked for the section was over 10 MB.
+export const InvitationSectionPhotoTooBig: Story = sectionWith({}, 'size');
+export const InvitationSectionPhotoTooBigMobile: Story = { ...sectionWith({}, 'size'), ...onPhone };
 // A colour the text can't be read on.
 export const InvitationSectionBackgroundColor: Story = sectionWith({ color: '#7A3B2E' });
 
@@ -195,4 +205,11 @@ export const PinnedPhotosMobile: Story = { ...pinnedStory(3), ...onPhone };
 export const PinnedPhotosEmpty: Story = pinnedStory(0);
 // Six is the most: no Add photo tile.
 export const PinnedPhotosFull: Story = pinnedStory(6);
-export const PinnedPhotosUploading: Story = pinnedStory(1, true);
+export const PinnedPhotosUploading: Story = pinnedStory(1, { uploading: true });
+// The photo picked didn't upload.
+export const PinnedPhotosFailed: Story = pinnedStory(2, { problem: 'failed' });
+export const PinnedPhotosFailedMobile: Story = { ...pinnedStory(2, { problem: 'failed' }), ...onPhone };
+// The photo picked was over 10 MB.
+export const PinnedPhotosTooBig: Story = pinnedStory(2, { problem: 'size' });
+// The feed has no room for more photos.
+export const PinnedPhotosNoRoom: Story = pinnedStory(2, { problem: 'full' });

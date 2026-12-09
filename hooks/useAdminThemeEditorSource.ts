@@ -16,10 +16,10 @@ function themeQueryOptions(themeId: string) {
     };
 }
 
-function editableOrInvalid(dto: AdminInvitationThemeDto | undefined): EditableTheme | 'invalid' | null {
+function readOrInvalid<T>(dto: AdminInvitationThemeDto | undefined, read: (dto: AdminInvitationThemeDto) => T): T | 'invalid' | null {
     if (!dto) return null;
     try {
-        return readEditableTheme(dto);
+        return read(dto);
     } catch {
         return 'invalid';
     }
@@ -27,10 +27,20 @@ function editableOrInvalid(dto: AdminInvitationThemeDto | undefined): EditableTh
 
 // The theme an admin opens in the editor. Like a host's draft (useInvitationDraft), it is
 // read again on open, stays open once loaded, and reload() starts over from the stored copy.
-export function useAdminThemeEditorSource(themeId: string, { prefetched = false }: { prefetched?: boolean } = {}) {
+export function useAdminThemeEditorSource(themeId: string, options: { prefetched?: boolean } = {}) {
+    return useAdminThemeSource<EditableTheme>(themeId, readEditableTheme, options);
+}
+
+// The same for any read of the theme (the feed editor's, KAN-280). read throws when the theme isn't in its format;
+// it should be a stable function.
+export function useAdminThemeSource<T>(
+    themeId: string,
+    read: (dto: AdminInvitationThemeDto) => T,
+    { prefetched = false }: { prefetched?: boolean } = {},
+) {
     const queryClient = useQueryClient();
     const query = useQuery({ ...themeQueryOptions(themeId), refetchOnMount: prefetched ? true : 'always', staleTime: 0 });
-    const editable = useMemo(() => editableOrInvalid(query.data), [query.data]);
+    const editable = useMemo(() => readOrInvalid(query.data, read), [query.data, read]);
     const [isCurrent, setIsCurrent] = useState(prefetched);
     if (!isCurrent && query.isFetchedAfterMount && query.isSuccess) setIsCurrent(true);
     const [loadId, setLoadId] = useState(0);
@@ -55,6 +65,8 @@ export function useAdminThemeEditorSource(themeId: string, { prefetched = false 
 
     return {
         theme: isCurrent && editable !== 'invalid' ? editable : null,
+        // The stored theme as last fetched.
+        dto: query.data,
         isError: (isCurrent && editable === 'invalid') || (!isCurrent && query.isError),
         loadId,
         isReloading,

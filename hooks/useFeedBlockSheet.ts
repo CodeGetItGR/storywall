@@ -11,6 +11,7 @@ import { canBeMembersOnly, setFeedBlockMembersOnly } from '@/lib/feedMembersOnly
 import { pinnedPhotos } from '@/lib/feedPinned';
 import { canHaveBackground } from '@/lib/feedSectionBackground';
 import { setFeedPromptText } from '@/lib/feedSections';
+import { takesFeedTextColor } from '@/lib/feedTextColor';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader, UploadedImage } from '@/lib/invitation/editorUploads';
@@ -52,7 +53,8 @@ export function useFeedBlockSheet(
     );
     const partsOf = useCallback((section: InvitationSection) => feedBlockParts(section.type, eventParts), [eventParts]);
     // A block with no style or event field still opens for its members-only setting, the photo prompt for its line and
-    // Pinned photos for its photos; a Save my date section for its photo, text colour and background.
+    // Pinned photos for its photos; a Save my date section for its photo, text colour and background; a feed block with text for
+    // its text colour (KAN-279).
     const hasSettings = useCallback(
         (section: InvitationSection) =>
             groupsOf(section).length > 0 ||
@@ -60,7 +62,8 @@ export function useFeedBlockSheet(
             canBeMembersOnly(section) ||
             canHaveBackground(section) ||
             section.type === 'feedPrompt' ||
-            section.type === 'feedPinned',
+            section.type === 'feedPinned' ||
+            takesFeedTextColor(section.type),
         [groupsOf, partsOf],
     );
 
@@ -151,6 +154,7 @@ export function useFeedBlockSheet(
         setPromptText,
         pinned,
         pinnedUploading: pinnedEdits.uploading,
+        pinnedProblem: pinnedEdits.problem,
         addPinned: pinnedEdits.add,
         removePinned: pinnedEdits.remove,
         movePinned: pinnedEdits.move,

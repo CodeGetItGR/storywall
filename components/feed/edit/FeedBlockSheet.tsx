@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
+import { FeedBlockTextColorField } from '@/components/feed/edit/FeedBlockTextColorField';
 import { FeedEditSheetFrame } from '@/components/feed/edit/FeedEditSheetFrame';
 import { FeedPinnedField } from '@/components/feed/edit/FeedPinnedField';
 import { FeedPromptField } from '@/components/feed/edit/FeedPromptField';
@@ -13,9 +14,11 @@ import { FeedSectionTextColorField } from '@/components/feed/edit/FeedSectionTex
 import { SectionSettingsPanel } from '@/components/saveMyDate/editor/settings/SectionSettingsPanel';
 import { SettingsToggle } from '@/components/saveMyDate/editor/settings/SettingsControls';
 import type { FeedSectionContent } from '@/hooks/useFeedSectionContent';
+import type { FeedTextColorField } from '@/hooks/useFeedTextColorField';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
 import { feedSheetGroups } from '@/lib/feedEditing';
 import type { PinnedPhoto } from '@/lib/feedPinned';
+import type { PhotoProblem } from '@/lib/invitation/photoUpload';
 import type { MediaResolver } from '@/lib/invitation/render';
 import type { SettingsGroup } from '@/lib/invitation/sectionSettings';
 import type { SettingsPart } from '@/lib/settingsPreview';
@@ -37,9 +40,13 @@ type FeedBlockSheetProps = {
     // Pinned photos' photos; null on every other block.
     pinned: readonly PinnedPhoto[] | null;
     pinnedUploading: boolean;
+    // Why the photo just picked for Pinned photos isn't in it.
+    pinnedProblem?: PhotoProblem | null;
     media: MediaResolver;
     // A Save my date section's photo, text colour and background; null on every other block.
     content?: FeedSectionContent | null;
+    // A feed block's one text colour (the cover, Description and Feed mode's sections with text); null on every other block.
+    textColor?: FeedTextColorField | null;
     onAddPinned: (file: File) => void;
     onRemovePinned: (photoId: string) => void;
     onMovePinned: (activeId: string, overId: string) => void;
@@ -63,8 +70,10 @@ export function FeedBlockSheet({
     onPromptText,
     pinned,
     pinnedUploading,
+    pinnedProblem = null,
     media,
     content = null,
+    textColor = null,
     onAddPinned,
     onRemovePinned,
     onMovePinned,
@@ -87,6 +96,7 @@ export function FeedBlockSheet({
                     photos={pinned}
                     media={media}
                     uploading={pinnedUploading}
+                    problem={pinnedProblem}
                     onAdd={onAddPinned}
                     onRemove={onRemovePinned}
                     onMove={onMovePinned}
@@ -107,7 +117,7 @@ export function FeedBlockSheet({
 
             {/* Add photo */}
             {content && !groups.includes('galleryPhotos') && (
-                <FeedSectionPhotoField uploading={content.uploading} failed={content.failed} onPhoto={content.onPhoto} />
+                <FeedSectionPhotoField uploading={content.uploading} problem={content.problem} onPhoto={content.onPhoto} />
             )}
 
             {/* Who sees it */}
@@ -117,6 +127,7 @@ export function FeedBlockSheet({
 
             {/* Text colour */}
             {content && <FeedSectionTextColorField value={content.textColor} themeColors={content.themeColors} onChange={content.onTextColor} />}
+            {textColor && <FeedBlockTextColorField field={textColor} />}
 
             {/* Style */}
             {scope && style.length > 0 && <SectionSettingsPanel scope={scope} groups={style} />}

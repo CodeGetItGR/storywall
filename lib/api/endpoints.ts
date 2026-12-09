@@ -309,6 +309,12 @@ export const endpoints = {
         wishes: (token: string) => `/api/qr/${token}/wishes`,
     },
 
+    // The event's feed for a guest with no account, behind its join link (KAN-243, KAN-246).
+    publicFeed: {
+        view: (token: string) => `/api/public/feed/${encodeURIComponent(token)}`,
+        rsvp: (token: string) => `/api/public/feed/${encodeURIComponent(token)}/rsvp`,
+    },
+
     partners: {
         me: '/api/partners/me',
     },
@@ -541,6 +547,7 @@ export const endpoints = {
             list: '/api/admin/invitation-themes',
             byId: (id: string) => `/api/admin/invitation-themes/${id}`,
             duplicate: (id: string) => `/api/admin/invitation-themes/${id}/duplicate`,
+            feedDocument: (id: string) => `/api/admin/invitation-themes/${id}/feed-document`,
             assets: (id: string) => `/api/admin/invitation-themes/${id}/assets`,
             asset: (id: string, assetId: string) => `/api/admin/invitation-themes/${id}/assets/${encodeURIComponent(assetId)}`,
         },

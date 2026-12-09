@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { eventDayOf, feedPlaceHref, openingFeedMode, parseFeedModeParam, readFeedModePick, todayFor, withViewParam } from '@/lib/feedMode';
+import { drawsInvitationBlocks, eventDayOf, feedPlaceHref, openingFeedMode, parseFeedModeParam, readFeedModePick, showsEmptyInvitation, todayFor, withViewParam } from '@/lib/feedMode';
 
 const athens = (startAt: string | null) =>
     ({ schedule: { startAt, timezone: 'Europe/Athens' }, sessions: [] }) as unknown as Pick<EventDetailResponseDto, 'schedule' | 'sessions'>;
@@ -83,5 +83,27 @@ describe('feedPlaceHref', () => {
     it('links the main session, and nothing without one', () => {
         expect(feedPlaceHref({ id: 'e', sessions: [{ isMain: true }] } as never)).toBe('/events/e/location/main');
         expect(feedPlaceHref({ id: 'e', sessions: [] } as never)).toBeNull();
+    });
+});
+
+describe('the empty invitation card (KAN-326)', () => {
+    const rsvp = { type: 'feedRsvp' };
+    const dressCode = { type: 'dressCode' };
+
+    it('counts RSVP as a block only while its prompt shows', () => {
+        expect(drawsInvitationBlocks({ middle: [rsvp], rsvp: null }, false)).toBe(false);
+        expect(drawsInvitationBlocks({ middle: [rsvp], rsvp: null }, true)).toBe(true);
+        expect(drawsInvitationBlocks({ middle: [], rsvp }, false)).toBe(false);
+        expect(drawsInvitationBlocks({ middle: [], rsvp }, true)).toBe(true);
+        expect(drawsInvitationBlocks({ middle: [dressCode], rsvp: null }, false)).toBe(true);
+    });
+
+    it('shows to a host in Invitation mode, out of edit mode, with no blocks', () => {
+        const base = { invitation: true, canEdit: true, editing: false, drawsBlocks: false };
+        expect(showsEmptyInvitation(base)).toBe(true);
+        expect(showsEmptyInvitation({ ...base, invitation: false })).toBe(false);
+        expect(showsEmptyInvitation({ ...base, canEdit: false })).toBe(false);
+        expect(showsEmptyInvitation({ ...base, editing: true })).toBe(false);
+        expect(showsEmptyInvitation({ ...base, drawsBlocks: true })).toBe(false);
     });
 });
