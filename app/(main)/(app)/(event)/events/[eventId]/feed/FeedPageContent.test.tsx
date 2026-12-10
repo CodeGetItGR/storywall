@@ -220,6 +220,14 @@ function renderFeed(
     return { invalidate, ...render(wrap(<FeedPageContent />)) };
 }
 
+// A block's settings open from its settings button only (KAN-329): on its own, or behind the block's menu.
+async function openSettings(block: HTMLElement) {
+    const button = within(block).queryByRole('button', { name: 'sectionSettings.open' });
+    if (button) return fireEvent.click(button);
+    fireEvent.click(within(block).getByRole('button', { name: 'sections.options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'sectionSettings.open' }));
+}
+
 describe('FeedPageContent theme illustration', () => {
     it('passes the theme illustration to the banner', () => {
         renderFeed('https://media.example/dino.webp');
@@ -701,7 +709,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const dress = await screen.findByRole('group', { name: `sectionNames.${dressCode.type}` }, LAZY_LOOK);
         expect(within(dress).getByText('Καλοκαιρινό')).toBeTruthy();
-        fireEvent.click(dress);
+        await openSettings(dress);
         expect(await screen.findByRole('dialog', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
         fireEvent.click(within(dress).getByRole('button', { name: 'hide' }));
 
@@ -731,13 +739,21 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(await screen.findByText('leaveTitle')).toBeTruthy();
     });
 
-    it("opens a block's settings when the block is tapped, and moves them to the next block tapped", async () => {
+    it('opens nothing when a block is tapped (KAN-329)', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        fireEvent.click(await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK));
+        fireEvent.click(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it("opens a block's settings from its settings button, and moves them to the next block's", async () => {
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const cover = await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
-        fireEvent.click(cover);
+        await openSettings(cover);
         expect(await screen.findByRole('dialog', { name: 'sectionNames.feedCover' })).toBeTruthy();
-        fireEvent.click(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` }));
+        await openSettings(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` }));
         expect(await screen.findByRole('dialog', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
         expect(screen.queryByRole('dialog', { name: 'sectionNames.feedCover' })).toBeNull();
         expect(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` })).toHaveAttribute('aria-current', 'true');
@@ -763,9 +779,12 @@ describe('FeedPageContent on a Save my date theme', { timeout: 15_000 }, () => {
         imageUrls: { 'm-content': 'https://media.test/content.jpg' },
     };
 
-    it("puts the theme's colour behind the whole page, and none of its pictures (KAN-327)", () => {
+    it("puts the theme's painted background behind the whole page (KAN-329)", () => {
         renderFeed(null, { flag: true, layout: themed });
-        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop).toEqual({ color: '#efe7ec', cardColor: expect.any(String) });
+        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop).toMatchObject({
+            color: '#efe7ec',
+            image: { desktop: 'https://media.test/content.jpg', mobile: 'https://media.test/content.jpg' },
+        });
     });
 
     it('draws the stories row on the page wherever the page draws a backdrop, and on its own colour elsewhere', () => {
