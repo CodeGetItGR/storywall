@@ -2,10 +2,11 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
+import { useStore } from 'zustand';
 
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { type HeldWall, replaceFeedDocument, setFeedBackground, type WallPick } from '@/lib/feedEditTheme';
+import { feedHeld, holdWallPick, replaceFeedDocument, setFeedBackground, type WallPick } from '@/lib/feedEditTheme';
 import { type FeedLayoutView, wallThemeDesign } from '@/lib/feedLayout';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -19,7 +20,7 @@ type ThemeLook = { theme: ThemeDesign; media: MediaResolver };
 
 // The theme edit mode shows, held until Save. A Save my date theme lives in the editor store (its slug and the
 // planned document); its design and images are kept here per theme, like the old editor's. A wall preset is held
-// beside the store and previewed in place of event.theme. A theme pick clears the solid colour; a solid colour goes on
+// with the layout in the store's held values (with undo, KAN-329) and previewed in place of event.theme. A theme pick clears the solid colour; a solid colour goes on
 // the plain look ("No theme").
 // saveInFlight: set while Save is on its way; a pick then is ignored, so Save writes what was on screen when tapped.
 export function useFeedEditThemes(
@@ -33,7 +34,7 @@ export function useFeedEditThemes(
     const [looks, setLooks] = useState<Record<string, ThemeLook>>(() =>
         opened.themeSlug ? { [opened.themeSlug]: { theme: opened.theme, media: opened.media } } : {},
     );
-    const [heldWall, setHeldWall] = useState<HeldWall | undefined>(undefined);
+    const heldWall = useStore(store, (state) => feedHeld(state.held).wall);
     const [switching, setSwitching] = useState(false);
     // The plain look is loading for a solid colour, which goes on being mixed meanwhile.
     const [pickingSolid, setPickingSolid] = useState(false);
@@ -97,8 +98,7 @@ export function useFeedEditThemes(
                 // The host's own photos keep resolving through the saved layout's images.
                 const media: MediaResolver = (mediaId) => preview.media(mediaId) ?? opened.media(mediaId);
                 setLooks((current) => ({ ...current, [slug]: { theme: preview.theme, media } }));
-                setHeldWall(undefined);
-                store.getState().switchTheme(slug, replaceFeedDocument(document));
+                store.getState().switchTheme(slug, replaceFeedDocument(document), holdWallPick(undefined));
             }),
         [clearSolid, leavingImageIds, loadTheme, opened, run, store],
     );
@@ -111,16 +111,21 @@ export function useFeedEditThemes(
         },
         [event.eventType, event.theme, leavingImageIds, store],
     );
-    const holdWall = useCallback(({ presetId, theme, applied }: WallPick) => setHeldWall(applied ? undefined : { presetId, theme }), []);
 
+    // One undo step: the plain look's background colour goes, the preset is held (or let go, picked back to the applied one).
     const pickWall = useCallback(
         (pick: WallPick) =>
             run(async () => {
-                if (store.getState().themeSlug) store.getState().switchTheme('', replaceFeedDocument(await planWall(pick)));
-                else clearSolid();
-                holdWall(pick);
+                if (store.getState().themeSlug) {
+                    store.getState().switchTheme('', replaceFeedDocument(await planWall(pick)), holdWallPick(pick));
+                    return;
+                }
+                store.getState().editHeld((held, document) => {
+                    setFeedBackground(undefined)(document);
+                    holdWallPick(pick)(held);
+                });
             }),
-        [clearSolid, holdWall, planWall, run, store],
+        [planWall, run, store],
     );
 
     // plain: "No theme". The colour shows live while it's mixed; while the plain look loads, the last one mixed counts.
@@ -129,8 +134,10 @@ export function useFeedEditThemes(
             if (saveInFlight.current) return;
             solid.current = color;
             if (!store.getState().themeSlug) {
-                store.getState().edit(setFeedBackground(color), 'backgroundColor');
-                holdWall(plain);
+                store.getState().editHeld((held, document) => {
+                    setFeedBackground(color)(document);
+                    holdWallPick(plain)(held);
+                }, 'backgroundColor');
                 return;
             }
             void run(async () => {
@@ -138,21 +145,18 @@ export function useFeedEditThemes(
                 try {
                     const document = await planWall(plain);
                     const overrides = { ...document.overrides, backgroundColor: solid.current };
-                    store.getState().switchTheme('', replaceFeedDocument({ ...document, overrides }));
-                    holdWall(plain);
+                    store.getState().switchTheme('', replaceFeedDocument({ ...document, overrides }), holdWallPick(plain));
                 } finally {
                     setPickingSolid(false);
                 }
             });
         },
-        [holdWall, planWall, run, saveInFlight, store],
+        [planWall, run, saveInFlight, store],
     );
 
     const wallTheme = heldWall ? heldWall.theme : event.theme;
     const wallLook = useMemo(() => wallThemeDesign(wallTheme), [wallTheme]);
-    const look: ThemeLook = themeSlug
-        ? (looks[themeSlug] ?? { theme: opened.theme, media: opened.media })
-        : { theme: wallLook, media: opened.media };
+    const look: ThemeLook = themeSlug ? (looks[themeSlug] ?? { theme: opened.theme, media: opened.media }) : { theme: wallLook, media: opened.media };
 
     return { ...look, heldWall, wallTheme, switching, pickingSolid, isSwitching, pickInvitation, pickWall, pickSolid };
 }

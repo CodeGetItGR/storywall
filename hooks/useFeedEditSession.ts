@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSetEventTheme } from '@/hooks/useEventTheme';
 import { useFeedEditThemes } from '@/hooks/useFeedEditThemes';
+import { useFeedEventTextEdits } from '@/hooks/useFeedEventTextEdits';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import { useFeedLayoutSave } from '@/hooks/useFeedLayoutSave';
 import { useInAppLeaveGuard } from '@/hooks/useInAppLeaveGuard';
@@ -18,20 +19,17 @@ import { feedLayoutKeys } from '@/lib/feedLayout';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 import { type InvitationEventData, resolveEventProgram, syncEventProgram } from '@/lib/invitation/eventLinks';
 
-// Changes kept outside the layout until Save: the event's own title typed on the feed (KAN-279).
-export type FeedHeldEdits = { dirty: boolean; save: () => Promise<void> };
-
-const NOTHING_HELD: FeedHeldEdits = { dirty: false, save: async () => {} };
-
 // One visit to edit mode: a copy of the saved layout to change, and a theme pick, stored only on Save.
 // Leaving with changes (Cancel, phone Back, an in-app link, closing the tab) asks first. eventData: what the event
 // tells its schedules (KAN-326); their rows are its sessions from the start, so opening changes nothing to save.
+// titleLabel: the title's name for screen readers when the host types the event's title on the cover (KAN-279), held
+// in the store with the layout so undo covers it; null when it isn't typed here.
 // source: a Save my date theme's feed version instead of the event's layout (KAN-280); see FeedEditSource.
 export function useFeedEditSession(
-    event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
+    event: Pick<EventDetailResponseDto, 'id' | 'title' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
     onDone: () => void,
     eventData: InvitationEventData | null = null,
-    held: FeedHeldEdits = NOTHING_HELD,
+    titleLabel: string | null = null,
     source?: FeedEditSource,
 ) {
     const router = useRouter();
@@ -42,7 +40,9 @@ export function useFeedEditSession(
     const [opened] = useState(() => (eventData ? { ...layout, document: resolveEventProgram(layout.document, eventData) } : layout));
     // The layout the server holds as far as this visit knows: what it opened on, then each layout save that went through.
     const [base, setBase] = useState(() => ({ revision: opened.revision, document: opened.document, themeSlug: opened.themeSlug ?? '' }));
-    const { store, document, themeSlug } = useInvitationEditorStore(opened.document, opened.themeSlug ?? '');
+    const { store, document, themeSlug, canUndo, canRedo, undo, redo } = useInvitationEditorStore(opened.document, opened.themeSlug ?? '');
+    const eventText = useFeedEventTextEdits(event, titleLabel ?? '', store);
+    const typesTitle = titleLabel !== null;
     // A schedule added, or brought by another theme, while editing shows the sessions too; an icon stays with its session.
     useEffect(() => {
         if (eventData) store.getState().sync(syncEventProgram(eventData));
@@ -51,7 +51,7 @@ export function useFeedEditSession(
     const inFlight = useRef(false);
     const themes = useFeedEditThemes(event, store, opened, themeSlug, inFlight);
     const layoutDirty = !sameDocument(base.document, document) || themeSlug !== base.themeSlug;
-    const dirty = layoutDirty || themes.heldWall !== undefined || held.dirty;
+    const dirty = layoutDirty || themes.heldWall !== undefined || (typesTitle && eventText.dirty);
     const { mutateAsync: saveLayout, isPending: savingLayout } = useFeedLayoutSave(event.id);
     const { mutateAsync: saveWallTheme, isPending: savingWall } = useSetEventTheme(event.id);
 
@@ -106,7 +106,7 @@ export function useFeedEditSession(
     // preset. A layout that went through is not sent again: after a failed theme write, Save again writes only the theme.
     // Save is ignored while a picked theme is still loading, so the pick is not lost (the grid is also disabled then).
     const { heldWall, isSwitching } = themes;
-    const { save: saveHeld } = held;
+    const { save: saveTitle } = eventText;
     const save = useCallback(async () => {
         if (inFlight.current || isSwitching()) return;
         if (!dirty) {
@@ -122,7 +122,7 @@ export function useFeedEditSession(
                 const saved = await (source ? source.save(request) : saveLayout(request));
                 setBase({ revision: saved.revision, document: state.document, themeSlug: state.themeSlug });
             }
-            await saveHeld();
+            if (typesTitle) await saveTitle();
             if (heldWall) await saveWallTheme(heldWall.presetId);
             onDone();
         } catch (error) {
@@ -131,7 +131,7 @@ export function useFeedEditSession(
         } finally {
             inFlight.current = false;
         }
-    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveHeld, saveLayout, saveWallTheme, source, store]);
+    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveTitle, saveWallTheme, source, store, typesTitle]);
 
     // Someone saved the layout elsewhere: fetch theirs and leave edit mode on it. The held theme goes with it.
     // A source brings in its stored copy itself, and edit mode stays open on that.
@@ -169,6 +169,11 @@ export function useFeedEditSession(
         pickWall: themes.pickWall,
         pickSolid: themes.pickSolid,
         background: document.overrides.backgroundColor,
+        eventText,
+        canUndo,
+        canRedo,
+        undo,
+        redo,
         dirty,
         saving: savingLayout || savingWall || Boolean(source?.saving),
         failed,

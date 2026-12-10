@@ -17,11 +17,11 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
 
-const mocks = vi.hoisted(() => ({ put: vi.fn(), get: vi.fn(), push: vi.fn(), overlay: vi.fn() }));
+const mocks = vi.hoisted(() => ({ put: vi.fn(), get: vi.fn(), patch: vi.fn(), push: vi.fn(), overlay: vi.fn() }));
 
 vi.mock('@/lib/api/client', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/api/client')>();
-    return { ...actual, api: { ...actual.api, put: mocks.put, get: mocks.get } };
+    return { ...actual, api: { ...actual.api, put: mocks.put, get: mocks.get, patch: mocks.patch } };
 });
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/hooks/useOverlayHistory', () => ({
@@ -36,7 +36,8 @@ function lastOverlay() {
     return { open, onClose };
 }
 
-const event = { id: 'e-1', eventType: 'WEDDING', theme: null } as unknown as EventDetailResponseDto;
+const event = { id: 'e-1', title: 'Our day', eventType: 'WEDDING', theme: null } as unknown as EventDetailResponseDto;
+const titled = { ...event, title: 'Our day' } as EventDetailResponseDto;
 const saved: FeedLayoutDto = {
     themeSlug: null,
     revision: 3,
@@ -69,6 +70,7 @@ beforeEach(() => {
     client.setQueryData(invitationThemeKeys.publicTheme('rose'), publicTheme('rose'));
     mocks.put.mockReset();
     mocks.get.mockReset();
+    mocks.patch.mockReset();
     mocks.push.mockReset();
     mocks.overlay.mockReset();
 });
@@ -155,25 +157,43 @@ describe('useFeedEditSession', () => {
             order.push('layout');
             return { revision: 4, updatedAt: '2026-11-22T10:05:00Z' };
         });
-        const held = {
-            dirty: true,
-            save: vi.fn(async () => {
-                order.push('text');
-            }),
-        };
+        mocks.patch.mockImplementation(async () => {
+            order.push('text');
+            return { id: 'e-1' };
+        });
         const onDone = vi.fn();
-        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, held), { wrapper });
+        const { result } = renderHook(() => useFeedEditSession(titled, onDone, null, 'Title'), { wrapper });
+        act(() => result.current.eventText.titleText.onChange('Our big day'));
         expect(result.current.dirty).toBe(true);
         hideRsvp(result.current);
         await act(() => result.current.save());
         expect(order).toEqual(['layout', 'text']);
+        expect(mocks.patch).toHaveBeenCalledWith(endpoints.events.byId('e-1'), { title: 'Our big day' });
         expect(onDone).toHaveBeenCalledOnce();
     });
 
+    it('undoes the typed title, which then counts as no change', () => {
+        const { result } = renderHook(() => useFeedEditSession(titled, vi.fn(), null, 'Title'), { wrapper });
+        act(() => result.current.eventText.titleText.onChange('Our big day'));
+        expect(result.current.canUndo).toBe(true);
+        act(() => result.current.undo());
+        expect(result.current.eventText.titleText.value).toBe('Our day');
+        expect(result.current.dirty).toBe(false);
+        act(() => result.current.redo());
+        expect(result.current.eventText.titleText.value).toBe('Our big day');
+    });
+
+    it('ignores the typed title where the title is not typed', () => {
+        const { result } = renderHook(() => useFeedEditSession(titled, vi.fn()), { wrapper });
+        act(() => result.current.eventText.titleText.onChange('Our big day'));
+        expect(result.current.dirty).toBe(false);
+    });
+
     it('stays open when the typed event text fails to save', async () => {
-        const held = { dirty: true, save: vi.fn().mockRejectedValue(new Error('down')) };
+        mocks.patch.mockRejectedValue(new Error('down'));
         const onDone = vi.fn();
-        const { result } = renderHook(() => useFeedEditSession(event, onDone, null, held), { wrapper });
+        const { result } = renderHook(() => useFeedEditSession(titled, onDone, null, 'Title'), { wrapper });
+        act(() => result.current.eventText.titleText.onChange('Our big day'));
         await act(() => result.current.save());
         expect(mocks.put).not.toHaveBeenCalled();
         expect(result.current.failed).toBe(true);
@@ -529,10 +549,37 @@ describe('useFeedEditSession', () => {
         expect(onDone).toHaveBeenCalledOnce();
     });
 
-    it('adds no undo step for a wall pick when no colour is set', async () => {
+    // KAN-329: every edit undoes, wall presets and Save my date themes too.
+    it('undoes and redoes a wall pick', async () => {
         const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
         await act(() => result.current.pickWall(P1));
-        expect(result.current.store.getState().past).toHaveLength(0);
+        expect(result.current.store.getState().past).toHaveLength(1);
+        act(() => result.current.store.getState().undo());
+        expect(result.current.heldWall).toBeUndefined();
+        expect(result.current.dirty).toBe(false);
+        act(() => result.current.store.getState().redo());
+        expect(result.current.heldWall).toEqual({ presetId: 'p-1', theme: dino });
+        expect(result.current.wallTheme).toEqual(dino);
+    });
+
+    it('brings the held preset back when a Save my date theme pick is undone', async () => {
+        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
+        await act(() => result.current.pickWall(P1));
+        await act(() => result.current.pickInvitation('rose'));
+        expect(result.current.heldWall).toBeUndefined();
+        expect(result.current.themeSlug).toBe('rose');
+        act(() => result.current.store.getState().undo());
+        expect(result.current.themeSlug).toBe('');
+        expect(result.current.heldWall).toEqual({ presetId: 'p-1', theme: dino });
+    });
+
+    it('undoes a solid colour together with the preset it held', () => {
+        const { result } = renderHook(() => useFeedEditSession({ ...event, theme: dino } as EventDetailResponseDto, vi.fn()), { wrapper });
+        act(() => result.current.pickSolid('#F5E6D3', { ...PLAIN, applied: false }));
+        act(() => result.current.store.getState().undo());
+        expect(result.current.background).toBeUndefined();
+        expect(result.current.heldWall).toBeUndefined();
+        expect(result.current.dirty).toBe(false);
     });
 
     describe("the event's sessions in the schedules (KAN-326)", () => {
