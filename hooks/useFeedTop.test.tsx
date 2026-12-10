@@ -20,7 +20,13 @@ vi.mock('@/providers/EventProvider', () => ({ useIsHost: () => viewer.isHost }))
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => ({ data: [] }) }));
 
 // An event that has ended: the read-only feed keeps its sections but RSVP (KAN-323).
-const event = { id: 'e-1', theme: null, description: null, location: { name: null, address: null, mapsUrl: null }, schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+const event = {
+    id: 'e-1',
+    theme: null,
+    description: null,
+    location: { name: null, address: null, mapsUrl: null },
+    schedule: { endAt: '2020-01-01T00:00:00Z' },
+} as unknown as EventDetailResponseDto;
 
 const SMD = [{ moduleKey: 'save_my_date', isAvailable: true }];
 const smdEvent = { ...event, modules: SMD } as unknown as EventDetailResponseDto;
@@ -330,7 +336,9 @@ describe("useFeedTop and the invitation's schedules (KAN-326)", () => {
             const top = topOf(eventWith(sessions));
             const shown = schedules(top);
             expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
-            expect(shown[0].type === 'program' && shown[0].data.items).toEqual(SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items);
+            expect(shown[0].type === 'program' && shown[0].data.items).toEqual(
+                SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items,
+            );
             expect(top.ctx.scheduleNote).toBeDefined();
         }
     });
@@ -346,7 +354,9 @@ describe("useFeedTop and the invitation's schedules (KAN-326)", () => {
         viewer.isHost = true;
         const shown = schedules(topOf(eventWith([]), false));
         expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
-        expect(shown[0].type === 'program' && shown[0].data.items).toEqual(SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items);
+        expect(shown[0].type === 'program' && shown[0].data.items).toEqual(
+            SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items,
+        );
     });
 
     it("draws the event's sessions as the rows once it has one, for everyone", () => {
@@ -363,7 +373,7 @@ describe("useFeedTop and the invitation's schedules (KAN-326)", () => {
     });
 });
 
-describe("useFeedTop and the theme's framed photo", () => {
+describe('useFeedTop and a saved framed photo section', () => {
     const base = defaultFeedLayout();
     const PHOTO = { source: 'media', mediaId: 'mine' };
     const framed = (photo: unknown) => {
@@ -378,15 +388,10 @@ describe("useFeedTop and the theme's framed photo", () => {
         return result.current.frame.middle.some((item) => item.id === 'framed');
     };
 
-    it('shows the host its empty place, and guests nothing until a photo is in it', () => {
-        expect(draws(framed(undefined), {})).toBe(true);
-        expect(draws(framed(undefined), { asGuest: true })).toBe(false);
-        expect(draws(framed(PHOTO), { asGuest: true })).toBe(true);
-    });
-
-    it('shows nobody anything on a theme without its frame', () => {
-        const theme = { ...SAMPLE_THEME, frames: [] };
-        expect(draws(framed(PHOTO), { theme })).toBe(false);
-        expect(draws(framed(PHOTO), { theme, asGuest: true })).toBe(false);
+    // KAN-329: the theme's frame is on the cover now; a framed photo section saved before is left out.
+    it('leaves out a saved framed photo section, for the host editing and for guests', () => {
+        expect(draws(framed(undefined), {})).toBe(false);
+        expect(draws(framed(PHOTO), {})).toBe(false);
+        expect(draws(framed(PHOTO), { asGuest: true })).toBe(false);
     });
 });

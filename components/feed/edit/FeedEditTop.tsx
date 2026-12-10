@@ -195,6 +195,11 @@ export function FeedEditTop({
         openSettings: panels.openSettings,
         canvasTools: blockTools.ctx.canvasTools,
     });
+    // The theme's frame on the cover (KAN-329): its photo moves and zooms here; its camera opens the event's cover photo.
+    const coverTools = {
+        ...graduatesTop,
+        frame: { edit: session.store.getState().edit, onAddPhoto: themeOnly ? undefined : () => preview.openEditor('cover') },
+    };
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
     const textColor = useFeedTextColorField(session.store, sheet.section, ownColors);
@@ -324,7 +329,7 @@ export function FeedEditTop({
                 parts={previewing ? feedPreviewParts(base) : editParts}
                 cover={cover}
                 // Without Save my date the cover has no settings to add graduates in.
-                coverTools={feedOnly ? undefined : graduatesTop}
+                coverTools={feedOnly ? undefined : coverTools}
                 stories={stories}
                 rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
                 moduleBlock={moduleBlock}

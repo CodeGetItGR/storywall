@@ -16,6 +16,7 @@ import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedLayoutKeys } from '@/lib/feedLayout';
+import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 import { type InvitationEventData, resolveEventProgram, syncEventProgram } from '@/lib/invitation/eventLinks';
 
@@ -37,7 +38,11 @@ export function useFeedEditSession(
     const eventLayout = useFeedLayout(event, { enabled: !source });
     const layout = source?.layout ?? eventLayout;
     // What edit mode opened on. A refetch meanwhile changes neither what Save starts from nor what Cancel goes back to.
-    const [opened] = useState(() => (eventData ? { ...layout, document: resolveEventProgram(layout.document, eventData) } : layout));
+    // A saved framed photo section is left out (KAN-329): the next Save drops it.
+    const [opened] = useState(() => {
+        const document = withoutFramedPhotos(layout.document);
+        return { ...layout, document: eventData ? resolveEventProgram(document, eventData) : document };
+    });
     // The layout the server holds as far as this visit knows: what it opened on, then each layout save that went through.
     const [base, setBase] = useState(() => ({ revision: opened.revision, document: opened.document, themeSlug: opened.themeSlug ?? '' }));
     const { store, document, themeSlug, canUndo, canRedo, undo, redo } = useInvitationEditorStore(opened.document, opened.themeSlug ?? '');
