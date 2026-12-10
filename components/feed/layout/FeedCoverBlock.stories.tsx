@@ -7,6 +7,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { storyEvent, storyHostMember, storyPhotos } from '@/.storybook/fixtures';
 import { STORY_THEME, storyGraduates, storyInvitationMedia } from '@/.storybook/invitation';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { FeedLook } from '@/components/feed/layout/FeedLook';
 import { type FeedCoverFrame, FeedCoverFrameContext } from '@/hooks/useFeedCoverFrameContext';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { coverFrame, withCoverFrame } from '@/lib/feedThemeFrame';
@@ -98,9 +99,12 @@ const editingFrame: FeedCoverFrame = {
 function withFrame(frame: FeedCoverFrame) {
     return function FrameDecorator(Story: () => ReactNode) {
         return (
-            <FeedCoverFrameContext.Provider value={frame}>
-                <Story />
-            </FeedCoverFrameContext.Provider>
+            // In the invitation root, as the feed draws its top.
+            <FeedLook ctx={frame.ctx} lang="el" fontFaces="">
+                <FeedCoverFrameContext.Provider value={frame}>
+                    <Story />
+                </FeedCoverFrameContext.Provider>
+            </FeedLook>
         );
     };
 }

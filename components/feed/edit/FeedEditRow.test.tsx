@@ -8,7 +8,7 @@ import en from '@/messages/en.json';
 afterEach(cleanup);
 
 function renderRow(props: Partial<Parameters<typeof FeedEditRow>[0]> = {}) {
-    const handlers = { onTheme: vi.fn(), onPreview: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn(), onCancel: vi.fn(), onSave: vi.fn() };
+    const handlers = { onTheme: vi.fn(), onPreview: vi.fn(), onCancel: vi.fn(), onSave: vi.fn() };
     render(
         <NextIntlClientProvider locale="en" messages={en}>
             <FeedEditRow saving={false} failed={false} previewing={false} {...handlers} {...props} />
@@ -27,41 +27,10 @@ describe('FeedEditRow', () => {
         expect([on.onTheme, on.onPreview, on.onCancel, on.onSave].every((fn) => fn.mock.calls.length === 1)).toBe(true);
     });
 
-    it('runs Themes, the eye, Undo, Redo, Cancel, Save', () => {
+    it('runs Themes, the eye, Cancel, Save', () => {
         renderRow();
         const names = screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent);
-        expect(names).toEqual([
-            en.FeedEditor.themes,
-            en.InvitationEditor.preview,
-            en.InvitationEditor.undo,
-            en.InvitationEditor.redo,
-            en.InvitationEditor.cancel,
-            en.InvitationEditor.save,
-        ]);
-    });
-
-    // KAN-329
-    it('undoes and redoes only while there is something to undo or redo', () => {
-        const on = renderRow({ canUndo: true, canRedo: false });
-        const undo = screen.getByRole('button', { name: en.InvitationEditor.undo });
-        const redo = screen.getByRole('button', { name: en.InvitationEditor.redo });
-        expect(undo).toHaveAttribute('title', en.InvitationEditor.undo);
-        expect(redo).toBeDisabled();
-        fireEvent.click(undo);
-        expect(on.onUndo).toHaveBeenCalledOnce();
-        cleanup();
-        renderRow({ canUndo: true, canRedo: true, saving: true });
-        expect(screen.getByRole('button', { name: en.InvitationEditor.undo })).toBeDisabled();
-        expect(screen.getByRole('button', { name: en.InvitationEditor.redo })).toBeDisabled();
-    });
-
-    it('hides Undo and Redo while previewing, and has none without handlers', () => {
-        renderRow({ canUndo: true, previewing: true });
-        expect(screen.getByRole('button', { name: en.InvitationEditor.undo })).toHaveClass('invisible');
-        expect(screen.getByRole('button', { name: en.InvitationEditor.redo })).toHaveClass('invisible');
-        cleanup();
-        renderRow({ onUndo: undefined, onRedo: undefined });
-        expect(screen.queryByRole('button', { name: en.InvitationEditor.undo })).toBeNull();
+        expect(names).toEqual([en.FeedEditor.themes, en.InvitationEditor.preview, en.InvitationEditor.cancel, en.InvitationEditor.save]);
     });
 
     it('turns the eye to Edit while previewing, with Themes out of sight in its place', () => {

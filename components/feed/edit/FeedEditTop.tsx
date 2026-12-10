@@ -11,6 +11,7 @@ import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet'
 import { FeedBlockPlaceholder } from '@/components/feed/edit/FeedBlockPlaceholder';
 import { FeedBlockSheet } from '@/components/feed/edit/FeedBlockSheet';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
+import { FeedEditHistory } from '@/components/feed/edit/FeedEditHistory';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
 import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
@@ -221,20 +222,22 @@ export function FeedEditTop({
         onMenuOpenChange: menu.setOpen,
     };
     const editRow = (
-        <FeedEditRow
-            saving={session.saving}
-            failed={session.failed}
-            onTheme={feedOnly || themeOnly ? undefined : panels.openTheme}
-            previewing={previewing}
-            onPreview={onPreview}
-            canUndo={session.canUndo}
-            canRedo={session.canRedo}
-            onUndo={undo}
-            onRedo={redo}
-            onCancel={session.cancel}
-            onSave={session.save}
-            cancelRef={cancelRef}
-        />
+        <>
+            <FeedEditRow
+                saving={session.saving}
+                failed={session.failed}
+                onTheme={feedOnly || themeOnly ? undefined : panels.openTheme}
+                previewing={previewing}
+                onPreview={onPreview}
+                onCancel={session.cancel}
+                onSave={session.save}
+                cancelRef={cancelRef}
+            />
+            {/* Undo and redo, floating at the bottom of the screen */}
+            {!previewing && (
+                <FeedEditHistory canUndo={session.canUndo} canRedo={session.canRedo} onUndo={undo} onRedo={redo} disabled={session.saving} />
+            )}
+        </>
     );
 
     const wrap = (section: InvitationSection, node: ReactNode) => (
