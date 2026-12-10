@@ -1,18 +1,21 @@
-import { isHostBlock } from '@/lib/feedEditing';
-import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
-import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
-import { createSection } from '@/lib/invitation/newSection';
+import type { Draft } from 'immer';
+
+import type { MediaResponseDto } from '@/lib/api/types';
+import type { InvitationDocument } from '@/lib/invitation/document';
 import { type PhotoFrameElement, resolveFrameArt } from '@/lib/invitation/photoFrame';
+import { clampFrameZoom, type PhotoPosition } from '@/lib/invitation/photoFrameEdits';
 import type { RenderContext } from '@/lib/invitation/render';
-import type { InvitationSection } from '@/lib/invitation/sections';
-import type { SectionStyle } from '@/lib/invitation/sectionStyle';
+import type { CoverFramePhoto, InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeSwitchTarget } from '@/lib/invitation/themeSwitch';
 
-// The theme's framed photo on the feed (KAN-292): one section with one frame, which comes with a theme that has photo
-// frames. The host puts a photo in it and may move or hide it, never add or delete it.
+// The theme's frame on the feed's cover (KAN-326 design 7, KAN-329): in Invitation mode a theme with photo frames draws
+// its main frame in the banner's place, with the event's cover photo inside. The frame comes with the theme: a theme
+// switch puts it on the cover block as its one photoFrame element (which frame, its size and animation). Where the
+// photo sits in it is the cover's data.framePhoto, kept for one cover photo. The separate "Frame photo" section
+// (KAN-292) is gone: the feed leaves a saved one out, and the next Save drops it.
 
 // How the theme shows its main frame.
-type ThemeFrame = Pick<PhotoFrameElement, 'frameId' | 'boxScale' | 'animation'> & { style: SectionStyle };
+type ThemeFrame = Pick<PhotoFrameElement, 'frameId' | 'boxScale' | 'animation'>;
 
 type ThemeFrameSource = Pick<ThemeSwitchTarget, 'document' | 'theme'>;
 
@@ -22,49 +25,137 @@ export function themeFrame({ document, theme }: ThemeFrameSource): ThemeFrame | 
     const frames = document.sections.flatMap((section) =>
         section.elements.flatMap((element) => (element.kind === 'photoFrame' && known.has(element.frameId) ? [{ section, element }] : [])),
     );
-    const main = frames.find(({ section }) => section.type === 'photoFrame') ?? frames.find(({ section }) => section.type === 'top') ?? frames[0];
+    const main =
+        frames.find(({ section }) => section.type === 'photoFrame') ??
+        frames.find(({ section }) => section.type === 'feedCover') ??
+        frames.find(({ section }) => section.type === 'top') ??
+        frames[0];
     if (!main) {
         const first = theme.frames[0];
-        return first ? { frameId: first.id, boxScale: 1, animation: 'none', style: FEED_BLOCK_FALLBACK_STYLE } : null;
+        return first ? { frameId: first.id, boxScale: 1, animation: 'none' } : null;
     }
     const { frameId, boxScale, animation } = main.element;
-    return { frameId, boxScale, animation, style: main.section.type === 'photoFrame' ? main.section.style : FEED_BLOCK_FALLBACK_STYLE };
+    return { frameId, boxScale, animation };
 }
 
-function framedPhoto(frame: ThemeFrame): InvitationSection {
-    const section = createSection('photoFrame', '');
-    return inFrame({ ...section, style: frame.style } as InvitationSection, frame);
+function isFramedPhoto(section: InvitationSection): boolean {
+    return section.type === 'photoFrame';
 }
 
-// The section in the theme's frame, with its photo where the host put it.
-function inFrame(section: InvitationSection, { frameId, boxScale, animation }: ThemeFrame): InvitationSection {
-    const elements = section.elements.map((element) => (element.kind === 'photoFrame' ? { ...element, frameId, boxScale, animation } : element));
-    return { ...section, elements } as InvitationSection;
+// The layout without the old separate framed photo sections.
+export function withoutFramedPhotos(document: InvitationDocument): InvitationDocument {
+    return document.sections.some(isFramedPhoto)
+        ? { ...document, sections: document.sections.filter((section) => !isFramedPhoto(section)) }
+        : document;
 }
 
-// The theme's own sections for the switch to restyle after: its framed photo as the feed draws it, its frame alone.
+// The theme's own sections for the switch to restyle after: its framed photo section is not one of the feed's.
 export function themeFrameTemplate(source: ThemeFrameSource): InvitationSection[] {
-    const frame = themeFrame(source);
-    const sections = source.document.sections.filter((section) => section.type !== 'photoFrame');
-    return frame ? [...sections, framedPhoto(frame)] : sections;
+    return source.document.sections.filter((section) => !isFramedPhoto(section));
 }
 
-// The layout's framed photo in the theme's frame. A layout with none gets an empty one, first among the host's blocks.
-export function withThemeFrame(layout: InvitationDocument, source: ThemeFrameSource): InvitationDocument {
-    const frame = themeFrame(source);
-    if (!frame) return layout;
-    const sections = layout.sections.map((section) => (section.type === 'photoFrame' ? inFrame(section, frame) : section));
-    const held = sections.some((section) => section.type === 'photoFrame');
-    if (held || sections.length >= MAX_SECTIONS) return { ...layout, sections };
-    const first = sections.findIndex((section) => isHostBlock(section, { rsvpMoves: true }));
-    const added = framedPhoto(frame);
-    const onPage = { ...added, style: { ...added.style, background: FEED_BLOCK_FALLBACK_STYLE.background } } as InvitationSection;
-    sections.splice(first === -1 ? sections.length : first, 0, onPage);
+function coverFrameElement(coverId: string, frame: ThemeFrame): PhotoFrameElement {
+    return {
+        id: `${coverId}-frame`,
+        kind: 'photoFrame',
+        frameId: frame.frameId,
+        imageX: 50,
+        imageY: 50,
+        zoom: 1,
+        boxScale: frame.boxScale,
+        imageWidth: 0,
+        imageHeight: 0,
+        animation: frame.animation,
+    };
+}
+
+// The layout on a theme: the theme's main frame on the cover (none on a theme without frames), and no framed photo
+// sections. The photo's place in the frame stays.
+export function withCoverFrame(layout: InvitationDocument, source: ThemeFrameSource | null): InvitationDocument {
+    const frame = source ? themeFrame(source) : null;
+    const sections = layout.sections.flatMap((section) => {
+        if (isFramedPhoto(section)) return [];
+        if (section.type !== 'feedCover') return [section];
+        const others = section.elements.filter((element) => element.kind !== 'photoFrame');
+        return [{ ...section, elements: frame ? [...others, coverFrameElement(section.id, frame)] : others } as InvitationSection];
+    });
     return { ...layout, sections };
 }
 
-// A framed photo on a theme without its frame's art: nothing to draw, for the host editing either.
-export function lacksThemeFrame(section: InvitationSection, ctx: RenderContext): boolean {
-    if (section.type !== 'photoFrame') return false;
-    return section.elements.every((element) => element.kind !== 'photoFrame' || resolveFrameArt(element, ctx) === null);
+// The frame the cover holds, when the theme on screen has its art.
+export function coverFrame(cover: InvitationSection, ctx: RenderContext): PhotoFrameElement | null {
+    if (cover.type !== 'feedCover') return null;
+    const element = cover.elements.find((item): item is PhotoFrameElement => item.kind === 'photoFrame');
+    return element && resolveFrameArt(element, ctx) ? element : null;
+}
+
+// The cover photo a frame draws: the event's, by its id and url.
+export type CoverFrameMedia = Pick<MediaResponseDto, 'id' | 'mediaUrl' | 'width' | 'height'>;
+
+// The photo's saved place in the frame, while it is for this cover photo; a new cover photo starts centred.
+function savedPlace(cover: InvitationSection, coverMedia: CoverFrameMedia | null): CoverFramePhoto | null {
+    if (cover.type !== 'feedCover' || !coverMedia) return null;
+    const place = cover.data.framePhoto;
+    return place && place.coverMediaId === coverMedia.id ? place : null;
+}
+
+// What PhotoFrame draws on the cover: the frame with the event's cover photo where the host left it, and the render
+// context that resolves that photo. Without a cover photo, the empty frame.
+export function coverFrameView(element: PhotoFrameElement, cover: InvitationSection, ctx: RenderContext, coverMedia: CoverFrameMedia | null) {
+    const url = coverMedia?.mediaUrl ?? null;
+    if (!coverMedia || !url) return { element, ctx };
+    const place = savedPlace(cover, coverMedia);
+    const drawn: PhotoFrameElement = {
+        ...element,
+        photo: { source: 'media', mediaId: coverMedia.id },
+        imageX: place?.imageX ?? 50,
+        imageY: place?.imageY ?? 50,
+        zoom: place?.zoom ?? 1,
+        imageWidth: place?.imageWidth ?? photoSide(coverMedia.width),
+        imageHeight: place?.imageHeight ?? photoSide(coverMedia.height),
+    };
+    const media = (mediaId: string) => (mediaId === coverMedia.id ? url : ctx.media(mediaId));
+    return { element: drawn, ctx: { ...ctx, media } };
+}
+
+type CoverDraft = Draft<InvitationDocument>;
+
+const MAX_PHOTO_SIDE = 20_000;
+
+function placeFor(draft: CoverDraft, coverId: string, coverMedia: CoverFrameMedia) {
+    const cover = draft.sections.find((section) => section.id === coverId);
+    if (cover?.type !== 'feedCover') return null;
+    const kept = cover.data.framePhoto?.coverMediaId === coverMedia.id ? cover.data.framePhoto : undefined;
+    return {
+        cover,
+        place: {
+            coverMediaId: coverMedia.id,
+            imageX: kept?.imageX ?? 50,
+            imageY: kept?.imageY ?? 50,
+            zoom: kept?.zoom ?? 1,
+            imageWidth: kept?.imageWidth ?? photoSide(coverMedia.width),
+            imageHeight: kept?.imageHeight ?? photoSide(coverMedia.height),
+        },
+    };
+}
+
+// A photo's side as the schema keeps it; 0 when unknown (the frame then fills without it).
+function photoSide(value: number | null): number {
+    return value && value > 0 && value <= MAX_PHOTO_SIDE ? value : 0;
+}
+
+const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
+
+// Moves the cover photo in the frame, for this cover photo.
+export function setCoverFramePosition(draft: CoverDraft, coverId: string, coverMedia: CoverFrameMedia, position: PhotoPosition) {
+    const found = placeFor(draft, coverId, coverMedia);
+    if (!found) return;
+    found.cover.data.framePhoto = { ...found.place, imageX: clampPercent(position.imageX), imageY: clampPercent(position.imageY) };
+}
+
+// Zooms the cover photo in the frame, for this cover photo.
+export function setCoverFrameZoom(draft: CoverDraft, coverId: string, coverMedia: CoverFrameMedia, zoom: number) {
+    const found = placeFor(draft, coverId, coverMedia);
+    if (!found) return;
+    found.cover.data.framePhoto = { ...found.place, zoom: clampFrameZoom(zoom) };
 }

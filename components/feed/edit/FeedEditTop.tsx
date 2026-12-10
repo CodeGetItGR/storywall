@@ -11,6 +11,7 @@ import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet'
 import { FeedBlockPlaceholder } from '@/components/feed/edit/FeedBlockPlaceholder';
 import { FeedBlockSheet } from '@/components/feed/edit/FeedBlockSheet';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
+import { FeedEditHistory } from '@/components/feed/edit/FeedEditHistory';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
 import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
@@ -25,6 +26,7 @@ import { EditorLeaveDialog } from '@/components/saveMyDate/editor/EditorLeaveDia
 import { DeleteSectionDialog } from '@/components/saveMyDate/editor/sections/DeleteSectionDialog';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
+import { useCloseSheetOnPageTyping } from '@/hooks/useCloseSheetOnPageTyping';
 import { useFeedBlockActions } from '@/hooks/useFeedBlockActions';
 import type { FeedBlockToolActions } from '@/hooks/useFeedBlockHandlers';
 import { useFeedBlockSheet } from '@/hooks/useFeedBlockSheet';
@@ -33,7 +35,6 @@ import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
 import { useFeedEditSectionPart } from '@/hooks/useFeedEditSectionPart';
 import { useFeedEditSession } from '@/hooks/useFeedEditSession';
-import { useFeedEventTextEdits } from '@/hooks/useFeedEventTextEdits';
 import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
 import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
@@ -55,6 +56,7 @@ import { useFeedUploadedMedia } from '@/hooks/useFeedUploadedMedia';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
+import { useUndoShortcuts } from '@/hooks/useUndoShortcuts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
@@ -115,21 +117,32 @@ export function FeedEditTop({
     const { blockName } = useFeedSectionName(event.eventType);
     const preview = useSettingsPreview(event, true, true);
     const eventData = useMemo(() => feedEventData(event), [event]);
-    // The title typed on the feed, held until Save (KAN-279). Without Save my date it isn't typed here, nor on an
-    // admin's theme feed (KAN-280), whose title is the sample event's.
-    const eventText = useFeedEventTextEdits(event, preview.labels.title);
-    const session = useFeedEditSession(event, onDone, eventData, themeOnly ? undefined : eventText, source);
+    // The title typed on the feed, held until Save (KAN-279). Not typed on an admin's theme feed (KAN-280), whose title
+    // is the sample event's.
+    const session = useFeedEditSession(event, onDone, eventData, themeOnly ? null : preview.labels.title, source);
+    const { eventText } = session;
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
     const uploadImage = useMemo(() => source?.uploadImage ?? feedImageUploader(event.id), [event.id, source?.uploadImage]);
     const sheetUploads = useMemo(() => ({ uploadImage, remember: uploads.remember }), [uploadImage, uploads.remember]);
     const photoSlots = useFeedPhotoUploads({ eventId: event.id, store: session.store, remember: uploads.remember, sendPhoto: source?.sendPhoto });
     const { previewing, toggle: togglePreview } = useFeedEditPreview();
+    // Undo and redo (KAN-329): every edit until Save or Cancel. Not while previewing or saving.
+    const historyOn = !previewing && !session.saving;
+    const { undo: undoEdit, redo: redoEdit } = session;
+    const undo = useCallback(() => {
+        if (historyOn) undoEdit();
+    }, [historyOn, undoEdit]);
+    const redo = useCallback(() => {
+        if (historyOn) redoEdit();
+    }, [historyOn, redoEdit]);
+    useUndoShortcuts(undo, redo);
     const moduleBlock = useFeedModuleBlockPart(event, !previewing);
     const view = useFeedTop(event, {
         document: session.document,
         theme: session.theme,
         media: uploads.media,
+        pageTone: session.pageTone,
         asGuest: previewing,
     });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);
@@ -153,12 +166,22 @@ export function FeedEditTop({
     const feedItems = useFeedModeAddItems(event, actions.addableFeed, uploads.media, addingFeed);
     const feedSection = useFeedEditSectionPart(event, uploads.media);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
-    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, themeOnly ? NO_EVENT_PARTS : preview.parts, sheetUploads, {
-        eventType: event.eventType,
-        startOn: startOnCover ? view.frame.cover.id : null,
-        eventId: event.id,
-    });
+    const sheet = useFeedBlockSheet(
+        session.store,
+        session.document,
+        session.theme,
+        uploads.media,
+        fonts.data,
+        themeOnly ? NO_EVENT_PARTS : preview.parts,
+        sheetUploads,
+        {
+            eventType: event.eventType,
+            startOn: startOnCover ? view.frame.cover.id : null,
+            eventId: event.id,
+        },
+    );
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
+    useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
     const drag = useSectionDrag(sortableIds.length, actions.reorder);
     const blockTools = useFeedEditBlockTools({
@@ -176,6 +199,11 @@ export function FeedEditTop({
         openSettings: panels.openSettings,
         canvasTools: blockTools.ctx.canvasTools,
     });
+    // The theme's frame on the cover (KAN-329): its photo moves and zooms here; its camera opens the event's cover photo.
+    const coverTools = {
+        ...graduatesTop,
+        frame: { edit: session.store.getState().edit, onAddPhoto: themeOnly ? undefined : () => preview.openEditor('cover') },
+    };
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
     const textColor = useFeedTextColorField(session.store, sheet.section, ownColors);
@@ -196,16 +224,22 @@ export function FeedEditTop({
         onMenuOpenChange: menu.setOpen,
     };
     const editRow = (
-        <FeedEditRow
-            saving={session.saving}
-            failed={session.failed}
-            onTheme={feedOnly || themeOnly ? undefined : panels.openTheme}
-            previewing={previewing}
-            onPreview={onPreview}
-            onCancel={session.cancel}
-            onSave={session.save}
-            cancelRef={cancelRef}
-        />
+        <>
+            <FeedEditRow
+                saving={session.saving}
+                failed={session.failed}
+                onTheme={feedOnly || themeOnly ? undefined : panels.openTheme}
+                previewing={previewing}
+                onPreview={onPreview}
+                onCancel={session.cancel}
+                onSave={session.save}
+                cancelRef={cancelRef}
+            />
+            {/* Undo and redo, floating at the bottom of the screen */}
+            {!previewing && (
+                <FeedEditHistory canUndo={session.canUndo} canRedo={session.canRedo} onUndo={undo} onRedo={redo} disabled={session.saving} />
+            )}
+        </>
     );
 
     const wrap = (section: InvitationSection, node: ReactNode) => (
@@ -246,8 +280,7 @@ export function FeedEditTop({
             return feedOnly ? block : wrap(section, block);
         },
         native: base.native,
-        // Feed mode's sections draw their live content; a tap opens their settings, as on every block. It starts
-        // well below the section's tools.
+        // Feed mode's sections draw their live content, which takes no taps. It starts well below the section's tools.
         feed: (section, content) =>
             wrap(
                 section,
@@ -302,7 +335,7 @@ export function FeedEditTop({
                 parts={previewing ? feedPreviewParts(base) : editParts}
                 cover={cover}
                 // Without Save my date the cover has no settings to add graduates in.
-                coverTools={feedOnly ? undefined : graduatesTop}
+                coverTools={feedOnly ? undefined : coverTools}
                 stories={stories}
                 rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
                 moduleBlock={moduleBlock}
@@ -414,9 +447,7 @@ export function FeedEditTop({
                     items={invitationItems}
                     tiles={
                         tiles.length > 0 &&
-                        !themeOnly && (
-                            <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
-                        )
+                        !themeOnly && <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
                     }
                     onAdd={actions.add}
                     onClose={actions.closeAdd}

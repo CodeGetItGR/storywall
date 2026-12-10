@@ -18,7 +18,18 @@ import en from '@/messages/en.json';
 // next/font only works when Next compiles the file.
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 
-afterEach(cleanup);
+// The colour controls are off for now (lib/feedColorControls.ts); most tests keep them working for later.
+const colors = vi.hoisted(() => ({ on: true }));
+vi.mock('@/lib/feedColorControls', () => ({
+    get FEED_SECTION_COLORS() {
+        return colors.on;
+    },
+}));
+
+afterEach(() => {
+    cleanup();
+    colors.on = true;
+});
 
 const noMedia = () => undefined;
 const SLOTS = { uploads: createPhotoUploadStore(), upload: vi.fn(async () => {}), canPick: () => true, report: vi.fn() };
@@ -87,6 +98,15 @@ describe('FeedBlockSheet of a Save my date section', () => {
         renderSheet(null, vi.fn(), { content: null });
         expect(screen.queryByLabelText(en.FeedEditor.addPhoto)).toBeNull();
         expect(screen.queryByText(color)).toBeNull();
+    });
+
+    it('offers no text or background colour while the colour controls are off (KAN-329)', () => {
+        colors.on = false;
+        const textColor = { value: undefined, themeColors: ['#7A3B2E'], onChange: vi.fn() };
+        renderSheet(null, vi.fn(), { content, textColor });
+        expect(screen.queryByText(en.InvitationEditor.textColor)).toBeNull();
+        expect(screen.queryByText(color)).toBeNull();
+        expect(screen.getAllByLabelText(en.FeedEditor.addPhoto)).toHaveLength(1);
     });
 
     it('offers a background colour and no background photo (KAN-327)', () => {

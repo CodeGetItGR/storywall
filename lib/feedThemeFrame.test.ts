@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { replaceFeedDocument } from '@/lib/feedEditTheme';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
-import { lacksThemeFrame, themeFrame } from '@/lib/feedThemeFrame';
+import { coverFrame, coverFrameView, setCoverFramePosition, setCoverFrameZoom, themeFrame, withoutFramedPhotos } from '@/lib/feedThemeFrame';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
-import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
-import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
+import type { InvitationDocument } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
@@ -16,7 +14,13 @@ import type { ThemeDesign } from '@/lib/invitation/theme';
 
 const [OVAL] = SAMPLE_THEME.frames;
 const PLAIN_THEME: ThemeDesign = { ...SAMPLE_THEME, frames: [] };
-const ROUND_THEME: ThemeDesign = { ...SAMPLE_THEME, frames: [{ ...OVAL, id: 'fr-round' }, { ...OVAL, id: 'fr-heart' }] };
+const ROUND_THEME: ThemeDesign = {
+    ...SAMPLE_THEME,
+    frames: [
+        { ...OVAL, id: 'fr-round' },
+        { ...OVAL, id: 'fr-heart' },
+    ],
+};
 const PHOTO = { source: 'media', mediaId: 'mine' } as const;
 const NO_IMAGES = new Set<string>();
 
@@ -46,7 +50,6 @@ function layout(...sections: InvitationSection[]): InvitationDocument {
 }
 
 const framedPhotos = (document: InvitationDocument) => document.sections.filter((section) => section.type === 'photoFrame');
-const frameOf = (section: InvitationSection) => section.elements[0] as PhotoFrameElement;
 const switchTo = (current: InvitationDocument, theme: ThemeDesign, sections?: InvitationSection[]) =>
     planFeedThemeSwitch(current, source(theme, sections), NO_IMAGES);
 const toWall = (current: InvitationDocument) => planFeedWallSwitch(current, wallThemeDesign(null), 'WEDDING', NO_IMAGES);
@@ -54,18 +57,21 @@ const toWall = (current: InvitationDocument) => planFeedWallSwitch(current, wall
 // The host's framed photo: the photo, moved and zoomed.
 const filled = () => holding('photoFrame', { frameId: 'fr-oval', photo: PHOTO, imageX: 20, imageY: 70, zoom: 2, imageWidth: 800, imageHeight: 600 });
 
+const coverOf = (document: InvitationDocument) => document.sections.find((section) => section.type === 'feedCover') as InvitationSection;
+const coverFrames = (document: InvitationDocument) =>
+    coverOf(document).elements.filter((element) => element.kind === 'photoFrame') as PhotoFrameElement[];
+const ctx = (theme: ThemeDesign, media = (id: string): string | undefined => `/${id}`) => buildRenderContext(defaultFeedLayout(), theme, media);
+const COVER_PHOTO = { id: 'cover-1', mediaUrl: 'https://cdn/cover.jpg', width: 1200, height: 800 };
+
 describe('themeFrame', () => {
-    it('prefers the framed photo section, then the top, then the first frame on the page', () => {
+    it('prefers the framed photo section, then the cover, then the top, then the first frame on the page', () => {
         const blank = holding('blank', { frameId: 'fr-heart' });
         const top = holding('top', { frameId: 'fr-round', boxScale: 0.8, animation: 'swing-soft' });
         const section = holding('photoFrame', { frameId: 'fr-heart', boxScale: 1.2 });
-        expect(themeFrame(source(ROUND_THEME, [blank, top, section]))).toMatchObject({ frameId: 'fr-heart', boxScale: 1.2, style: section.style });
-        expect(themeFrame(source(ROUND_THEME, [blank, top]))).toEqual({
-            frameId: 'fr-round',
-            boxScale: 0.8,
-            animation: 'swing-soft',
-            style: FEED_BLOCK_FALLBACK_STYLE,
-        });
+        const cover = { ...coverOf(defaultFeedLayout()), elements: [{ ...EMPTY_FRAME, frameId: 'fr-round', boxScale: 0.9 }] } as InvitationSection;
+        expect(themeFrame(source(ROUND_THEME, [blank, top, section]))).toEqual({ frameId: 'fr-heart', boxScale: 1.2, animation: 'none' });
+        expect(themeFrame(source(ROUND_THEME, [blank, top, cover]))?.boxScale).toBe(0.9);
+        expect(themeFrame(source(ROUND_THEME, [blank, top]))).toEqual({ frameId: 'fr-round', boxScale: 0.8, animation: 'swing-soft' });
         expect(themeFrame(source(ROUND_THEME, [blank]))?.frameId).toBe('fr-heart');
     });
 
@@ -79,113 +85,111 @@ describe('themeFrame', () => {
     });
 });
 
+// KAN-329: the frame goes on the banner, not into a "Frame photo" section.
 describe('a switch to a theme with frames', () => {
-    it("adds one empty framed photo, first among the host's blocks", () => {
-        const next = switchTo(defaultFeedLayout(), ROUND_THEME, [holding('top', { frameId: 'fr-heart', photo: PHOTO })]);
-        const [section] = framedPhotos(next);
-        expect(framedPhotos(next)).toHaveLength(1);
-        expect(section).toMatchObject({ visible: true, locked: false, style: { background: { kind: 'theme', slot: 'auto' } } });
-        expect(section.style.minHeight).toBeUndefined();
-        expect(section.elements).toHaveLength(1);
-        expect(frameOf(section)).toMatchObject({ frameId: 'fr-heart', imageX: 50, imageY: 50, zoom: 1 });
-        expect(frameOf(section).photo).toBeUndefined();
-        expect(next.sections.map((item) => item.type)).toEqual(['feedCover', 'feedDetails', 'photoFrame', 'feedRsvp']);
-    });
-
-    it('takes a theme with several framed photos as one', () => {
-        const next = switchTo(defaultFeedLayout(), ROUND_THEME, [
-            holding('photoFrame', { frameId: 'fr-round' }),
-            holding('photoFrame', { frameId: 'fr-heart' }),
-        ]);
-        expect(framedPhotos(next).map((section) => frameOf(section).frameId)).toEqual(['fr-round']);
-    });
-
-    it('changes the frame and keeps the photo, its crop and its place', () => {
-        const faq = createSection('faq', 'WEDDING');
-        const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, faq, filled()] };
-        const next = switchTo(current, ROUND_THEME, [holding('top', { frameId: 'fr-round', boxScale: 0.8, animation: 'swing-soft' })]);
-        expect(next.sections.at(-1)?.type).toBe('photoFrame');
-        expect(frameOf(next.sections.at(-1)!)).toMatchObject({
-            frameId: 'fr-round',
-            boxScale: 0.8,
-            animation: 'swing-soft',
-            photo: PHOTO,
-            imageX: 20,
-            imageY: 70,
-            zoom: 2,
-            imageWidth: 800,
-            imageHeight: 600,
-        });
-    });
-
-    it("leaves out the old theme's sample photo", () => {
-        const next = planFeedThemeSwitch(layout(filled()), source(ROUND_THEME), new Set(['mine']));
-        expect(frameOf(framedPhotos(next)[0]).photo).toBeUndefined();
-    });
-
-    it('keeps one the host hid hidden', () => {
-        const next = switchTo(layout({ ...filled(), visible: false }), ROUND_THEME);
-        expect(framedPhotos(next)).toHaveLength(1);
-        expect(framedPhotos(next)[0].visible).toBe(false);
-    });
-
-    it('adds none to a full layout', () => {
-        const blocks = Array.from({ length: MAX_SECTIONS - 3 }, () => createSection('blank', 'WEDDING'));
-        const next = switchTo(layout(...blocks), ROUND_THEME);
-        expect(next.sections).toHaveLength(MAX_SECTIONS);
+    it("puts the theme's main frame on the cover, and adds no framed photo section", () => {
+        const next = switchTo(defaultFeedLayout(), ROUND_THEME, [holding('top', { frameId: 'fr-heart', boxScale: 0.8, animation: 'swing-soft' })]);
         expect(framedPhotos(next)).toEqual([]);
+        expect(coverFrames(next)).toHaveLength(1);
+        expect(coverFrames(next)[0]).toMatchObject({ frameId: 'fr-heart', boxScale: 0.8, animation: 'swing-soft', imageX: 50, imageY: 50, zoom: 1 });
+        expect(coverFrames(next)[0].photo).toBeUndefined();
+        expect(next.sections.map((item) => item.type)).toEqual(['feedCover', 'feedDetails', 'feedRsvp']);
+    });
+
+    it('drops a framed photo section saved before, and keeps one frame on the cover across switches', () => {
+        const once = switchTo(layout(filled()), ROUND_THEME);
+        expect(framedPhotos(once)).toEqual([]);
+        const twice = switchTo(once, SAMPLE_THEME);
+        expect(coverFrames(twice)).toHaveLength(1);
+        expect(coverFrames(twice)[0].frameId).toBe(OVAL.id);
+    });
+
+    it('keeps where the host put the cover photo in the frame', () => {
+        const base = defaultFeedLayout();
+        const framePhoto = { coverMediaId: 'cover-1', imageX: 20, imageY: 70, zoom: 2, imageWidth: 1200, imageHeight: 800 };
+        const placed = {
+            ...base,
+            sections: base.sections.map((section) => (section.type === 'feedCover' ? { ...section, data: { framePhoto } } : section)),
+        } as InvitationDocument;
+        const next = switchTo(placed, ROUND_THEME);
+        expect(coverOf(next).data).toMatchObject({ framePhoto });
     });
 });
 
 describe('a theme without frames', () => {
-    it('adds no framed photo', () => {
-        expect(framedPhotos(switchTo(defaultFeedLayout(), PLAIN_THEME))).toEqual([]);
-        expect(framedPhotos(toWall(defaultFeedLayout()))).toEqual([]);
-    });
-
     it.each([
         ['a Save my date theme', (current: InvitationDocument) => switchTo(current, PLAIN_THEME)],
         ['the wall theme', toWall],
-    ])('hides it and keeps its photo, back on the next theme with frames: %s', (_, leave) => {
-        const away = leave(layout(filled()));
-        expect(framedPhotos(away)[0]).toMatchObject({ visible: false, hiddenByTheme: true });
-        expect(frameOf(framedPhotos(away)[0])).toMatchObject({ photo: PHOTO, imageX: 20, zoom: 2 });
-
-        const back = switchTo(away, ROUND_THEME);
-        expect(framedPhotos(back)).toHaveLength(1);
-        expect(framedPhotos(back)[0].visible).toBe(true);
-        expect(framedPhotos(back)[0].hiddenByTheme).toBeUndefined();
-        expect(frameOf(framedPhotos(back)[0])).toMatchObject({ frameId: 'fr-round', photo: PHOTO, imageX: 20, zoom: 2 });
-    });
-
-    it('brings it back at the same place', () => {
-        const order = (document: InvitationDocument) => document.sections.map((section) => section.id);
-        const current = layout(filled(), createSection('faq', 'WEDDING'));
-        expect(order(switchTo(toWall(current), ROUND_THEME))).toEqual(order(current));
+    ])('takes the frame off the cover: %s', (_, leave) => {
+        const framed = switchTo(defaultFeedLayout(), ROUND_THEME);
+        const away = leave(framed);
+        expect(coverFrames(away)).toEqual([]);
+        expect(framedPhotos(away)).toEqual([]);
     });
 });
 
-describe('undo', () => {
-    it('brings back the old frame in one step, with its photo', () => {
-        const start = layout(filled());
-        const store = createInvitationEditorStore(start, 'old');
-        const document = switchTo(start, ROUND_THEME, [holding('top', { frameId: 'fr-heart' })]);
-        store.getState().switchTheme('new', replaceFeedDocument(document));
-        expect(frameOf(framedPhotos(store.getState().document)[0])).toMatchObject({ frameId: 'fr-heart', photo: PHOTO });
+describe('withoutFramedPhotos', () => {
+    it('leaves out saved framed photo sections, and returns the same layout without any', () => {
+        expect(framedPhotos(withoutFramedPhotos(layout(filled())))).toEqual([]);
+        const plain = defaultFeedLayout();
+        expect(withoutFramedPhotos(plain)).toBe(plain);
+    });
+});
+
+describe('coverFrame', () => {
+    const framed = () => coverOf(switchTo(defaultFeedLayout(), SAMPLE_THEME));
+
+    it("is the cover's frame while the theme has its art", () => {
+        expect(coverFrame(framed(), ctx(SAMPLE_THEME))?.frameId).toBe(OVAL.id);
+        expect(coverFrame(framed(), ctx(PLAIN_THEME))).toBeNull();
+        expect(
+            coverFrame(
+                framed(),
+                ctx(SAMPLE_THEME, () => undefined),
+            ),
+        ).toBeNull();
+        expect(coverFrame(coverOf(defaultFeedLayout()), ctx(SAMPLE_THEME))).toBeNull();
+    });
+});
+
+describe('coverFrameView', () => {
+    const cover = () => coverOf(switchTo(defaultFeedLayout(), SAMPLE_THEME));
+
+    it('draws the empty frame without a cover photo', () => {
+        const element = coverFrames(switchTo(defaultFeedLayout(), SAMPLE_THEME))[0];
+        const view = coverFrameView(element, cover(), ctx(SAMPLE_THEME), null);
+        expect(view.element.photo).toBeUndefined();
+    });
+
+    it('draws the cover photo centred, resolving its url', () => {
+        const section = cover();
+        const element = section.elements[0] as PhotoFrameElement;
+        const view = coverFrameView(element, section, ctx(SAMPLE_THEME), COVER_PHOTO);
+        expect(view.element).toMatchObject({
+            photo: { source: 'media', mediaId: 'cover-1' },
+            imageX: 50,
+            imageY: 50,
+            zoom: 1,
+            imageWidth: 1200,
+            imageHeight: 800,
+        });
+        expect(view.ctx.media('cover-1')).toBe('https://cdn/cover.jpg');
+        expect(view.ctx.media('other')).toBe('/other');
+    });
+
+    it('moves and zooms the photo for this cover photo, and a new cover photo starts centred', () => {
+        const start = switchTo(defaultFeedLayout(), SAMPLE_THEME);
+        const store = createInvitationEditorStore(start);
+        const coverId = coverOf(start).id;
+        store.getState().edit((draft) => setCoverFramePosition(draft, coverId, COVER_PHOTO, { imageX: 20, imageY: 130 }));
+        store.getState().edit((draft) => setCoverFrameZoom(draft, coverId, COVER_PHOTO, 2));
+        const section = coverOf(store.getState().document);
+        const element = section.elements[0] as PhotoFrameElement;
+        expect(section.data).toMatchObject({ framePhoto: { coverMediaId: 'cover-1', imageX: 20, imageY: 100, zoom: 2 } });
+        expect(coverFrameView(element, section, ctx(SAMPLE_THEME), COVER_PHOTO).element).toMatchObject({ imageX: 20, imageY: 100, zoom: 2 });
+        const other = { ...COVER_PHOTO, id: 'cover-2' };
+        expect(coverFrameView(element, section, ctx(SAMPLE_THEME), other).element).toMatchObject({ imageX: 50, imageY: 50, zoom: 1 });
         store.getState().undo();
-        expect(store.getState().document).toEqual(start);
-        store.getState().redo();
-        expect(frameOf(framedPhotos(store.getState().document)[0]).frameId).toBe('fr-heart');
-    });
-});
-
-describe('lacksThemeFrame', () => {
-    const ctx = (theme: ThemeDesign, media = (id: string): string | undefined => `/${id}`) => buildRenderContext(defaultFeedLayout(), theme, media);
-
-    it("is true without the frame's art, false with it or for another section", () => {
-        expect(lacksThemeFrame(filled(), ctx(SAMPLE_THEME))).toBe(false);
-        expect(lacksThemeFrame(filled(), ctx(PLAIN_THEME))).toBe(true);
-        expect(lacksThemeFrame(filled(), ctx(SAMPLE_THEME, () => undefined))).toBe(true);
-        expect(lacksThemeFrame(createSection('faq', 'WEDDING'), ctx(PLAIN_THEME))).toBe(false);
+        expect(coverOf(store.getState().document).data).toMatchObject({ framePhoto: { zoom: 1, imageX: 20 } });
     });
 });

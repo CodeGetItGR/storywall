@@ -1,6 +1,16 @@
-/* A strip's fill (the sticky header's): it draws the page's colour behind the strip, so it hides the posts scrolling
-   under it, with a thin line along the bottom in the page's own text colour. At the top of the page there is no line:
-   it shows over the first few pixels of scroll (--feed-strip-line, set by hooks/useFeedBackdropStrip.ts). */
+/* The feed's Save my date theme behind the whole event page (lib/feedPageBackdrop.ts). The tile size and the
+   desktop / mobile switch match the invitation's own (.smd-invitation in invitation.css). */
+.feed-backdrop {
+    --smd-bg-tile-size: 390px;
+    background-image: var(--feed-backdrop-mobile);
+    background-size: var(--feed-backdrop-size);
+    background-repeat: var(--feed-backdrop-repeat);
+    background-position: var(--feed-backdrop-position);
+}
+
+/* A strip's fill (the sticky header's): it draws the page behind the strip, with a thin line along the bottom in the
+   page's own text colour. At the top of the page there is no line: it shows over the first few pixels of scroll
+   (--feed-strip-line, set by hooks/useFeedBackdropStrip.ts). */
 .feed-backdrop-strip-fill {
     position: absolute;
     inset: 0;
@@ -15,4 +25,82 @@
     background: color-mix(in srgb, var(--page-ink, var(--ink)) 16%, transparent);
     content: '';
     opacity: var(--feed-strip-line, 0);
+}
+
+/* On a theme the fill hides what scrolls under the strip with the page's own picture, lined up with the page. It
+   starts where the strip starts. hooks/useFeedBackdropStrip.ts sets --feed-page-w (the page's width)
+   and --feed-strip-x / -y (where the strip sits on the page) on the strip itself, so the sums using them are
+   written here, inside the strip, not in variables set on the page (those would resolve without them).
+   --feed-backdrop-tiled is 1 for tiles centred on the page, 0 for one picture as wide as the page. */
+.feed-backdrop .feed-backdrop-strip-fill {
+    background-image: var(--feed-backdrop-mobile);
+    background-size: calc(var(--feed-backdrop-tiled) * var(--smd-bg-tile-size) + (1 - var(--feed-backdrop-tiled)) * var(--feed-page-w))
+        auto;
+    background-repeat: var(--feed-backdrop-repeat);
+    background-position:
+        calc(var(--feed-backdrop-tiled) * (var(--feed-page-w) - var(--smd-bg-tile-size)) / 2 - var(--feed-strip-x))
+        calc(0px - var(--feed-strip-y));
+}
+
+@media (min-width: 760px) {
+    .feed-backdrop {
+        --smd-bg-tile-size: 720px;
+        background-image: var(--feed-backdrop-desktop);
+    }
+
+    .feed-backdrop .feed-backdrop-strip-fill {
+        background-image: var(--feed-backdrop-desktop);
+    }
+}
+
+/* A cover picture fixed to the screen (FIXED in lib/feedPageBackdrop.ts): one layer that stays still while the page
+   scrolls over it, so the picture never repeats. The layer is sticky at the top of the scrolling page, not
+   position: fixed (on desktop the page has a transform, which would make it scroll with the page) nor
+   background-attachment: fixed (iOS Safari ignores it). Its negative bottom margin keeps it out of the page's flow,
+   and the page's content is a positioned box after it, so it paints over it. These rules come after the ones above
+   so they win over them. */
+.feed-backdrop.feed-backdrop--fixed {
+    background-image: none;
+}
+
+.feed-backdrop-layer {
+    position: sticky;
+    top: 0;
+    height: calc(100dvh - var(--site-notice-h, 0px));
+    margin-bottom: calc(var(--site-notice-h, 0px) - 100dvh);
+    pointer-events: none;
+}
+
+.feed-backdrop--fixed > .feed-backdrop-content {
+    position: relative;
+}
+
+/* The sticky header's fill shows the same picture through a box placed where the strip sits on the layer:
+   hooks/useFeedBackdropStrip.ts sets --feed-layer-x / -y and the layer's size --feed-layer-w / -h. */
+.feed-backdrop.feed-backdrop--fixed .feed-backdrop-strip-fill {
+    background-image: none;
+}
+
+.feed-backdrop--fixed .feed-backdrop-strip-fill::before {
+    position: absolute;
+    top: calc(0px - var(--feed-layer-y, 0px));
+    left: calc(0px - var(--feed-layer-x, 0px));
+    width: var(--feed-layer-w, 100vw);
+    height: var(--feed-layer-h, 100dvh);
+    content: '';
+}
+
+.feed-backdrop-layer,
+.feed-backdrop--fixed .feed-backdrop-strip-fill::before {
+    background-image: var(--feed-backdrop-mobile);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+@media (min-width: 760px) {
+    .feed-backdrop-layer,
+    .feed-backdrop--fixed .feed-backdrop-strip-fill::before {
+        background-image: var(--feed-backdrop-desktop);
+    }
 }

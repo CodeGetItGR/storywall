@@ -4,11 +4,17 @@ import type { EventThemeFontDto } from '@/lib/api/types';
 import { eventThemeStyle, isHexColor, themeFontScopeProps } from '@/lib/eventTheme';
 import { defaultFeedLayout, PLAIN_FEED_STYLE, WALL_THEME_ID } from '@/lib/feedLayout';
 import { ownSectionBackground } from '@/lib/feedSectionBackground';
-import { themeFrameTemplate, withThemeFrame } from '@/lib/feedThemeFrame';
+import { themeFrameTemplate, withCoverFrame } from '@/lib/feedThemeFrame';
 import { FEED_BLOCK_FALLBACK_STYLE, PAGE_BACKGROUND } from '@/lib/feedThemeStyles';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
-import { type FeedSectionType, type InvitationSection, isFeedModeSectionType, isSaveMyDateSectionType, type SectionType } from '@/lib/invitation/sections';
+import {
+    type FeedSectionType,
+    type InvitationSection,
+    isFeedModeSectionType,
+    isSaveMyDateSectionType,
+    type SectionType,
+} from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { planThemeSwitch, type ThemeSwitchTarget } from '@/lib/invitation/themeSwitch';
@@ -65,18 +71,23 @@ function takesNoTheme(section: InvitationSection): boolean {
 // ("auto"): the theme's own sections pick top or content images, which would draw seams between
 // blocks. Only a colour or photo the host gave a section of their own stays with it.
 // Feed mode's sections and the module blocks take no theme: they stay shown, in the plain feed style.
-// The theme's framed photo comes in its frame, or waits hidden with its photo on a theme without frames.
+// The theme's main frame goes on the cover (KAN-329); a theme without frames has none.
 // A theme with a feed version (KAN-280) is restyled from that instead: see planFeedVersionSwitch.
-export function planFeedThemeSwitch(current: InvitationDocument, target: FeedThemeSwitchTarget, oldThemeImageIds: ReadonlySet<string>): InvitationDocument {
+export function planFeedThemeSwitch(
+    current: InvitationDocument,
+    target: FeedThemeSwitchTarget,
+    oldThemeImageIds: ReadonlySet<string>,
+): InvitationDocument {
     if (target.feedDocument) return planFeedVersionSwitch(current, target, target.feedDocument, oldThemeImageIds);
-    const feedBlocks = defaultFeedLayout().sections.map((section) => withStyle(section, borrowedStyle(section.type as FeedSectionType, target.document)));
+    const feedBlocks = defaultFeedLayout().sections.map((section) =>
+        withStyle(section, borrowedStyle(section.type as FeedSectionType, target.document)),
+    );
     const plain = current.sections.filter(takesNoTheme).map((section) => withStyle(section, PLAIN_FEED_STYLE));
     const document = { ...target.document, sections: [...themeFrameTemplate(target), ...feedBlocks, ...plain] };
     const switched = planThemeSwitch(current, { ...target, document }, oldThemeImageIds).document;
     const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
-    const onPage = (section: InvitationSection) =>
-        takesNoTheme(section) ? section : keepOwn(section, PAGE_BACKGROUND);
-    return withThemeFrame({ ...switched, sections: switched.sections.map(onPage) }, target);
+    const onPage = (section: InvitationSection) => (takesNoTheme(section) ? section : keepOwn(section, PAGE_BACKGROUND));
+    return withCoverFrame({ ...switched, sections: switched.sections.map(onPage) }, target);
 }
 
 // The theme's feed version (KAN-280), when an admin saved one: the layout built on the feed with the hosts' tools.
@@ -100,7 +111,7 @@ function planFeedVersionSwitch(
     const sections = switched.sections.map((section) => (takesNoTheme(section) ? section : keepOwn(section, section.style.background)));
     const { backgroundColor } = feedDocument.overrides;
     const overrides = backgroundColor === undefined ? switched.overrides : { ...switched.overrides, backgroundColor };
-    return withThemeFrame({ ...switched, overrides, sections }, source);
+    return withCoverFrame({ ...switched, overrides, sections }, source);
 }
 
 // The feed draws colours only (KAN-327): a feed version's block on a picture gives the host the page's colour instead.
@@ -110,17 +121,22 @@ function withoutPicture(section: InvitationSection): InvitationSection {
 
 // The layout back on the event's wall theme: feed blocks in the plain style, Save my date blocks in a
 // new block's look, without the old theme's images, frames and transitions.
-export function planFeedWallSwitch(current: InvitationDocument, wall: ThemeDesign, eventType: string, oldThemeImageIds: ReadonlySet<string>): InvitationDocument {
+export function planFeedWallSwitch(
+    current: InvitationDocument,
+    wall: ThemeDesign,
+    eventType: string,
+    oldThemeImageIds: ReadonlySet<string>,
+): InvitationDocument {
     const sections = current.sections.flatMap((section) => {
         if (!isSaveMyDateSectionType(section.type)) return [withStyle(section, PLAIN_FEED_STYLE)];
-        // The framed photo waits hidden for a theme with frames.
         if (section.type === 'footer' || section.type === 'photoFrame') return [];
         return [createSection(section.type as NewSectionType, eventType)];
     });
     const template: InvitationDocument = { ...current, themeId: WALL_THEME_ID, overrides: {}, sections };
     const switched = planThemeSwitch(current, { document: template, theme: wall, imageIds: new Set() }, oldThemeImageIds).document;
     const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
-    return { ...switched, sections: switched.sections.map((section) => keepOwn(section, section.style.background)) };
+    // The wall theme has no frames: the cover's goes.
+    return withCoverFrame({ ...switched, sections: switched.sections.map((section) => keepOwn(section, section.style.background)) }, null);
 }
 
 type ThemeCardTitle = {
@@ -137,7 +153,11 @@ export function themeCardTitleLook({ backgroundColor, titleColor, headingFont, t
     const themeStyle = eventThemeStyle(backgroundColor, { titleColor, headingFont });
     const colour = titleColor !== null && isHexColor(titleColor) ? titleColor : null;
     if (!titleFontFamily) {
-        return { scopeProps: themeFontScopeProps(themeStyle ? headingFont : null), style: themeStyle, hasTitleColor: themeStyle !== undefined && colour !== null };
+        return {
+            scopeProps: themeFontScopeProps(themeStyle ? headingFont : null),
+            style: themeStyle,
+            hasTitleColor: themeStyle !== undefined && colour !== null,
+        };
     }
     const style = { ...themeStyle, '--event-heading-font': titleFontFamily, ...(colour ? { '--event-title': colour } : {}) } as CSSProperties;
     return { scopeProps: { 'data-theme-font': '' as const }, style, hasTitleColor: colour !== null };

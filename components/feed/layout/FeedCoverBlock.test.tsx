@@ -6,9 +6,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { storyEvent, storyPhotos } from '@/.storybook/fixtures';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { type FeedCoverFrame, FeedCoverFrameContext } from '@/hooks/useFeedCoverFrameContext';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import { coverFrame, withCoverFrame } from '@/lib/feedThemeFrame';
+import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { buildRenderContext } from '@/lib/invitation/render';
-import type { Graduate } from '@/lib/invitation/sections';
+import { SAMPLE_THEME } from '@/lib/invitation/samples';
+import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 import en from '@/messages/en.json';
 
 vi.mock('@/hooks/useFeedCoverBlock', () => ({
@@ -158,5 +162,57 @@ describe('FeedCoverBlock on a Graduation event (KAN-306)', () => {
         expect(banner()).toBe(true);
         expect(addGraduate()).toBeNull();
         expect(addPhoto()).toBeTruthy();
+    });
+});
+
+describe("FeedCoverBlock with the theme's frame (KAN-329)", () => {
+    const layout = withCoverFrame(defaultFeedLayout(), { document: { ...defaultFeedLayout(), themeId: 'rose' }, theme: SAMPLE_THEME });
+    const cover = layout.sections.find((section) => section.type === 'feedCover') as InvitationSection;
+    const ctx = buildRenderContext(layout, SAMPLE_THEME, (mediaId) => `https://media.example/${mediaId}.webp`);
+    const guest: FeedCoverFrame = { element: coverFrame(cover, ctx)!, cover, ctx };
+    const withPhoto = storyEvent({ coverMedia: storyPhotos[0] });
+    const frameArt = () => screen.queryByRole('img', { name: SAMPLE_THEME.frames[0].name });
+
+    function renderFramed(frame: FeedCoverFrame, props: Partial<ComponentProps<typeof FeedCoverBlock>> = {}) {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <NextIntlClientProvider locale="en" messages={en}>
+                    <FeedCoverFrameContext.Provider value={frame}>
+                        <FeedCoverBlock event={storyEvent()} isHost wishlist={false} {...props} />
+                    </FeedCoverFrameContext.Provider>
+                </NextIntlClientProvider>
+            </QueryClientProvider>,
+        );
+    }
+
+    it("draws the cover photo in the frame, in the banner's place, with the title under it", () => {
+        renderFramed(guest, { event: withPhoto, isHost: false });
+        expect(frameArt()).toBeTruthy();
+        expect(document.querySelector('.photo-frame-svg image[mask]')).toHaveAttribute('href', storyPhotos[0].mediaUrl);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(withPhoto.title);
+        expect(session('mainSession')).toBeTruthy();
+    });
+
+    it('shows guests the banner while the event has no cover photo', () => {
+        renderFramed(guest, { isHost: false });
+        expect(frameArt()).toBeNull();
+    });
+
+    it('shows the host the empty frame in edit mode, whose camera adds the cover photo', () => {
+        const onAddPhoto = vi.fn();
+        const edit = createInvitationEditorStore(layout).getState().edit;
+        renderFramed({ ...guest, tools: { edit, onAddPhoto } }, { editing: true });
+        expect(frameArt()).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.photos.upload }));
+        expect(onAddPhoto).toHaveBeenCalledTimes(1);
+        expect(addPhoto()).toBeNull();
+    });
+
+    it('gives way to the graduates', () => {
+        const graduation = storyEvent({ eventType: 'GRADUATION', coverMedia: storyPhotos[0] });
+        const graduates: Graduate[] = [{ id: 'g1', name: 'Μαρία', degree: '', university: '' }];
+        renderFramed(guest, { event: graduation, graduates, graduatesCtx: ctx });
+        expect(frameArt()).toBeNull();
+        expect(document.querySelector('.graduates-top')).not.toBeNull();
     });
 });

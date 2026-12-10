@@ -1,10 +1,12 @@
 import { Fragment, type ReactNode } from 'react';
 
 import { FeedTextColor } from '@/components/feed/layout/FeedTextColor';
+import { FeedCoverFrameContext, type FeedCoverFrameTools } from '@/hooks/useFeedCoverFrameContext';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import { type FeedAddPlace, isHostBlock } from '@/lib/feedEditing';
 import type { GraduatePhotoTool } from '@/lib/feedGraduates';
 import type { FeedPageMode } from '@/lib/feedMode';
+import { coverFrame } from '@/lib/feedThemeFrame';
 import { type FeedTopArt, feedTopArt } from '@/lib/feedTopArt';
 import type { RenderContext } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -13,6 +15,8 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 export type FeedCoverTools = {
     onAddGraduate?: () => void;
     graduatePhotoTool?: GraduatePhotoTool;
+    // The theme's frame on the cover (KAN-329): move and zoom the photo, add the cover photo.
+    frame?: FeedCoverFrameTools;
 };
 
 // What a cover drawn by a function is given besides the art and its block: the top's render context (the graduates'
@@ -108,6 +112,9 @@ export function FeedTopFrame({
         typeof cover === 'function'
             ? cover(mode === 'invitation' ? feedTopArt(view.ctx) : null, frame.cover, { ...coverTools, ctx: view.ctx })
             : cover;
+    // The theme's frame takes the banner's place in Invitation mode (KAN-329).
+    const coverFrameElement = mode === 'invitation' ? coverFrame(frame.cover, view.ctx) : null;
+    const framed = coverFrameElement && { element: coverFrameElement, cover: frame.cover, ctx: view.ctx, tools: coverTools?.frame };
     // RSVP is in the middle on Save my date (lib/feedLayout feedFrame); it draws only while today's rules ask.
     const drawMiddle = (section: InvitationSection) => {
         if (section.type === 'feedRsvp') return rsvp ? parts.block(section, rsvp) : null;
@@ -139,7 +146,12 @@ export function FeedTopFrame({
     return (
         <>
             {/* Cover */}
-            {parts.block(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
+            {parts.block(
+                frame.cover,
+                <FeedCoverFrameContext.Provider value={framed}>
+                    <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>
+                </FeedCoverFrameContext.Provider>,
+            )}
 
             {/* Invitation | Social Feed switch */}
             {modeSwitch && parts.native(modeSwitch)}

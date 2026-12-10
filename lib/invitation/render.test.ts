@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { INK_COLOR } from '@/lib/contrast';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
@@ -20,6 +20,18 @@ import {
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
+
+// The sheet's colour controls are off for now (lib/feedColorControls.ts); these tests keep the feature working for later.
+const colors = vi.hoisted(() => ({ on: true }));
+vi.mock('@/lib/feedColorControls', () => ({
+    get FEED_SECTION_COLORS() {
+        return colors.on;
+    },
+}));
+
+afterEach(() => {
+    colors.on = true;
+});
 
 const media = (id: string) => `https://cdn.test/${id}`;
 const ctx = buildRenderContext(SAMPLE_DOCUMENT, SAMPLE_THEME, media);
@@ -291,6 +303,13 @@ describe("a feed section's own background", () => {
     const withBackground = (background: InvitationSection['style']['background'], section: InvitationSection = blank) =>
         ({ ...section, style: { ...section.style, background, textContrast: 'auto' } }) as InvitationSection;
     const photo = withBackground({ kind: 'image', image: { source: 'media', mediaId: 'mine' } });
+
+    it('is not drawn while the colour controls are off: the section shows the page (KAN-329)', () => {
+        colors.on = false;
+        const coloured = withBackground({ kind: 'color', color: '#B5BFA6' });
+        expect(sectionBackground(coloured, 0, feedLook).style).toEqual({ background: 'transparent' });
+        expect(sectionBackground(coloured, 0, { ...feedLook, pageBackdrop: false, backgroundColor: '#FFEEDD' }).style).toEqual({ background: '#FFEEDD' });
+    });
 
     it('is a colour drawn over the page, the backdrop and the feed colour', () => {
         const coloured = withBackground({ kind: 'color', color: '#B5BFA6' });

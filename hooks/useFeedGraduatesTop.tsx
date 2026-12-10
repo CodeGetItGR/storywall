@@ -22,7 +22,12 @@ type FeedGraduatesTopInput = {
 // Edit mode on a Graduation event's top (KAN-306): the empty top adds a graduate to the cover and opens the cover's
 // settings on it, and each graduate's photo gets the person photo tools the Graduates section uses, its camera in the
 // middle of a tile without a photo.
-export function useFeedGraduatesTop({ store, coverId, openSettings, canvasTools }: FeedGraduatesTopInput): Required<FeedCoverTools> {
+export function useFeedGraduatesTop({
+    store,
+    coverId,
+    openSettings,
+    canvasTools,
+}: FeedGraduatesTopInput): Required<Pick<FeedCoverTools, 'onAddGraduate' | 'graduatePhotoTool'>> {
     const onAddGraduate = useCallback(() => {
         const graduateId = newSectionId();
         store.getState().edit(addListItem(coverId, 'coverGraduates', graduateId));
