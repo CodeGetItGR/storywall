@@ -246,8 +246,7 @@ export function FeedEditTop({
             return feedOnly ? block : wrap(section, block);
         },
         native: base.native,
-        // Feed mode's sections draw their live content; a tap opens their settings, as on every block. It starts
-        // well below the section's tools.
+        // Feed mode's sections draw their live content, which takes no taps. It starts well below the section's tools.
         feed: (section, content) =>
             wrap(
                 section,

@@ -7,7 +7,6 @@ import { feedCanvasTools } from '@/components/feed/edit/feedCanvasTools';
 import { InvitationSection } from '@/components/saveMyDate/invitation/InvitationSection';
 import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
-import { opensBlockSettings } from '@/lib/feedEditing';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { createSection } from '@/lib/invitation/newSection';
@@ -132,14 +131,11 @@ describe('feedCanvasTools', () => {
         expect(screen.queryByTestId('frame-photo-surface')).toBeNull();
     });
 
-    it('moves, zooms and changes the photo in the frame, apart from a tap on the block', () => {
+    it('moves, zooms and changes the photo in the frame', () => {
         const { options } = showSection(framed({ source: 'media', mediaId: 'm-1' }));
         expect(screen.getByRole('button', { name: photos.change })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: photos.zoomIn }));
         expect(options.edit).toHaveBeenCalled();
-        const block = document.querySelector('section')!;
-        expect(opensBlockSettings(screen.getByTestId('frame-photo-surface'), block)).toBe(false);
-        expect(opensBlockSettings(block, block)).toBe(true);
     });
 
     it('shows guests the frame only with its photo, and no tools', () => {

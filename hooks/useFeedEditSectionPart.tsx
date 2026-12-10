@@ -11,7 +11,7 @@ import type { MediaResolver } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 // What FeedTopFrame draws for one of Feed mode's sections in edit mode: its live content, or its name while there is
-// nothing to show. Pinned photos take no taps here: a tap opens the section's settings.
+// nothing to show. Pinned photos take no taps here.
 export function useFeedEditSectionPart(event: EventDetailResponseDto, media: MediaResolver) {
     const { blockName } = useFeedSectionName(event.eventType);
     const scheduleCard = useFeedScheduleCardPart(event, true);
