@@ -46,6 +46,10 @@
     opacity: 0.45;
     pointer-events: none;
     white-space: pre-wrap;
+    /* Never broken inside a word; one word too wide is drawn smaller (useHintFit, KAN-330). */
+    overflow-wrap: normal;
+    word-break: normal;
+    font-size: calc(1em * var(--smd-hint-fit, 1));
 }
 
 /* An unseen copy of the hint gives the empty box its size: a text box fits its content, and the
@@ -58,4 +62,7 @@
     visibility: hidden;
     pointer-events: none;
     white-space: pre-wrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    font-size: calc(1em * var(--smd-hint-fit, 1));
 }

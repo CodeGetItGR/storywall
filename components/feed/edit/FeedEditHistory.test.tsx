@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -19,7 +19,21 @@ function renderHistory(props: Partial<ComponentProps<typeof FeedEditHistory>> = 
 const undo = () => screen.getByRole('button', { name: en.InvitationEditor.undo });
 const redo = () => screen.getByRole('button', { name: en.InvitationEditor.redo });
 
-afterEach(cleanup);
+const history = () => document.querySelector<HTMLElement>('[data-feed-edit-history]');
+
+// A text bar docked above the keyboard, its top 300px above the screen's bottom.
+function dockBar(): HTMLElement {
+    const bar = document.createElement('div');
+    bar.dataset.docked = 'true';
+    bar.getBoundingClientRect = () => ({ top: window.innerHeight - 300, height: 56 }) as DOMRect;
+    document.body.append(bar);
+    return bar;
+}
+
+afterEach(() => {
+    cleanup();
+    document.querySelectorAll('[data-docked]').forEach((bar) => bar.remove());
+});
 
 describe('FeedEditHistory', () => {
     it('floats on the page, outside the feed, and runs undo and redo', () => {
@@ -41,5 +55,18 @@ describe('FeedEditHistory', () => {
         renderHistory({ disabled: true });
         expect(undo()).toBeDisabled();
         expect(redo()).toBeDisabled();
+    });
+
+    it('keeps its place above the tab bar while nothing covers the screen', () => {
+        renderHistory();
+        expect(history()?.style.bottom).toBe('');
+    });
+
+    it('floats just above the text bar docked over the keyboard while the host types (KAN-330)', async () => {
+        renderHistory();
+        const bar = dockBar();
+        await waitFor(() => expect(history()?.style.bottom).toBe('312px'));
+        bar.remove();
+        await waitFor(() => expect(history()?.style.bottom).toBe(''));
     });
 });

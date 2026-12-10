@@ -19,7 +19,7 @@ export function FeedSectionPreviewPicture({ preview, ctx, lang, fontFaces }: Fee
             ) : (
                 <div className="[zoom:0.5]">
                     <FeedLook ctx={ctx} lang={lang} fontFaces={fontFaces}>
-                        <InvitationSection section={preview.section} index={1} ctx={ctx} />
+                        <InvitationSection section={preview.section} index={1} ctx={preview.ctx ?? ctx} />
                     </FeedLook>
                 </div>
             )}

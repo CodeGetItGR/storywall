@@ -1,7 +1,8 @@
 'use client';
 
-import { type CSSProperties, type ElementType, useCallback, useRef } from 'react';
+import { type CSSProperties, type ElementType, useCallback, useRef, useState } from 'react';
 
+import { useHintFit } from '@/hooks/useHintFit';
 import type { CaretRequest } from '@/hooks/useInlineTextEdit';
 import { useTiptapText } from '@/hooks/useTiptapText';
 import { cssString } from '@/lib/invitation/sectionHints';
@@ -28,15 +29,19 @@ type ActiveTextProps = {
 // The text being typed into. Tiptap owns what is inside the element; React only sets its look.
 export function ActiveText({ textKey, label, tag: Tag, className, style, value, hint, caret, onElement, onChange, onUndo, onRedo, onDone, onToolbar }: ActiveTextProps) {
     const host = useRef<HTMLElement | null>(null);
+    const [element, setElement] = useState<HTMLElement | null>(null);
     const setHost = useCallback(
-        (element: HTMLElement | null) => {
-            host.current = element;
-            onElement(element);
+        (next: HTMLElement | null) => {
+            host.current = next;
+            setElement(next);
+            onElement(next);
         },
         [onElement],
     );
     useTiptapText({ host, label, value, caret, onChange, onUndo, onRedo, onDone, onToolbar });
     const hinted = value === '' && Boolean(hint);
+    // Its hint fits on one line, never broken inside a word (KAN-330).
+    useHintFit(hinted ? element : null, hint);
 
     return (
         <Tag

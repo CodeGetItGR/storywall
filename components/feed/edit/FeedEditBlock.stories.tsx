@@ -4,7 +4,7 @@ import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { CSSProperties } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { eventThemeStyle } from '@/lib/eventTheme';
@@ -58,7 +58,15 @@ export const Cover: Story = {
 // Its settings are open.
 export const Active: Story = { args: { active: true } };
 // Its dropdown is open.
-export const Dropdown: Story = { args: { menuOpen: true, children: <div className="h-72 bg-[#f4efe9]" /> } };
+// The open pill sits below the chevron, never over it (KAN-330).
+export const Dropdown: Story = {
+    args: { menuOpen: true, children: <div className="h-72 bg-[#f4efe9]" /> },
+    play: async ({ canvasElement }) => {
+        const menu = await within(canvasElement.ownerDocument.body).findByRole('menu');
+        const chevron = canvasElement.querySelector('[aria-haspopup="menu"]') as HTMLElement;
+        await waitFor(() => expect(menu.getBoundingClientRect().top).toBeGreaterThanOrEqual(chevron.getBoundingClientRect().bottom));
+    },
+};
 // One of its photos is on its way.
 export const UploadingPhoto: Story = { args: { uploading: true }, tags: ['visual-skip'] };
 

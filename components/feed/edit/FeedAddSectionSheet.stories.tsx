@@ -12,11 +12,14 @@ import type { EventDetailResponseDto, EventTypeConvention } from '@/lib/api/type
 import { feedAddList } from '@/lib/feedAddList';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { buildFeedSectionPreviews } from '@/lib/feedSectionPreview';
+import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import type { NewSectionType } from '@/lib/invitation/newSection';
+import type { RenderContext } from '@/lib/invitation/render';
 import { FEED_MODE_SECTION_TYPES, type FeedModeSectionType } from '@/lib/invitation/sections';
 
 // The wall theme: no Save my date samples, so every row previews a new section.
-const previews = (types: NewSectionType[], eventType: string) =>
+const previews = (types: NewSectionType[], eventType: string, eventDetails?: RenderContext['eventDetails'], eventData?: InvitationEventData) =>
     buildFeedSectionPreviews({
         types,
         document: defaultFeedLayout(),
@@ -26,14 +29,23 @@ const previews = (types: NewSectionType[], eventType: string) =>
         samples: null,
         fonts: [],
         locale: 'en',
+        eventDetails,
+        eventData,
     });
 const listFor = (eventType: string) => feedAddList(defaultFeedLayout(), eventType, []);
 
-type InvitationArgs = { eventType: EventTypeConvention; types: NewSectionType[]; onAdd: () => void; onClose: () => void };
+type InvitationArgs = {
+    eventType: EventTypeConvention;
+    types: NewSectionType[];
+    onAdd: () => void;
+    onClose: () => void;
+    eventDetails?: RenderContext['eventDetails'];
+    eventData?: InvitationEventData;
+};
 
 // Invitation mode's list, as edit mode hands it to the sheet.
-function InvitationSheet({ eventType, types, onAdd, onClose }: InvitationArgs) {
-    const items = useFeedInvitationAddItems(previews(types, eventType), eventType);
+function InvitationSheet({ eventType, types, onAdd, onClose, eventDetails, eventData }: InvitationArgs) {
+    const items = useFeedInvitationAddItems(previews(types, eventType, eventDetails, eventData), eventType);
     return <FeedAddSectionSheet kind="invitation" open items={items} tiles={null} onAdd={onAdd} onClose={onClose} />;
 }
 
@@ -84,6 +96,55 @@ export const PreviewOpen: Story = {
     play: async ({ globals }) => {
         const copy = copyFor(globals).InvitationEditor;
         await openPreview(copy.sectionNames.faq, copy);
+    },
+};
+
+// The event's places, as the feed's Places draws them.
+const place = (key: string, name: string, address: string, sessions: string[]): EventPlace => ({
+    key,
+    sessions,
+    name,
+    address,
+    mapUrl: `https://maps.google.com/?q=${encodeURIComponent(name)}`,
+    source: 'schedule',
+});
+const eventPlaces = [
+    place('church', 'Agios Nikolaos church', 'Kifisias 12, Athens', ['Ceremony']),
+    place('venue', 'Ktima Lazaridi', 'Drama 661 00', ['Reception']),
+];
+
+// Places' preview: the feed's Places, with the event's places and their map buttons (KAN-330).
+export const PreviewPlaces: Story = {
+    args: { types: ['locations', 'faq'], eventDetails: { iso: '2027-07-12T18:30', places: eventPlaces } },
+    play: async ({ globals, canvasElement }) => {
+        const copy = copyFor(globals).InvitationEditor;
+        await openPreview(copy.sectionNames.locations, copy);
+        const body = within(canvasElement.ownerDocument.body);
+        await expect(await body.findAllByText('Ktima Lazaridi')).not.toHaveLength(0);
+    },
+};
+
+// Date's preview: the event's own date, as the feed draws it (KAN-330).
+export const PreviewDate: Story = {
+    args: {
+        types: ['date', 'faq'],
+        eventDetails: { iso: '2027-09-18T18:00', places: [] },
+        eventData: {
+            eventType: 'WEDDING',
+            title: 'Eleni & Nikos',
+            timezone: 'Europe/Athens',
+            startAt: '2027-09-18T15:00:00Z',
+            rsvp: null,
+            cover: null,
+            location: { name: null, address: null, mapsUrl: null },
+            sessions: null,
+            joinUrl: null,
+        },
+    },
+    play: async ({ globals, canvasElement }) => {
+        const copy = copyFor(globals).InvitationEditor;
+        await openPreview(copy.sectionNames.date, copy);
+        await expect(await within(canvasElement.ownerDocument.body).findAllByText('18')).not.toHaveLength(0);
     },
 };
 
