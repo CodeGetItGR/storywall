@@ -7,7 +7,6 @@ import type { ReactNode } from 'react';
 import { FeedBlockTools } from '@/components/feed/edit/FeedBlockTools';
 import { FeedNative } from '@/components/feed/layout/FeedLook';
 import type { FeedBlockToolActions } from '@/hooks/useFeedBlockHandlers';
-import { useFeedBlockTap } from '@/hooks/useFeedBlockTap';
 import { useSectionSortable } from '@/hooks/useSectionSortable';
 import type { FeedBlockControls } from '@/lib/feedEditing';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -30,11 +29,11 @@ type FeedEditBlockProps = {
 };
 
 // One block of the feed while editing: dimmed when hidden, with its tools floating over its top.
-// Tapping it opens its settings; while they are open it keeps a faint coral wash (fainter on hover), under the tools.
+// A tap on it opens nothing: its settings open from its tools only (KAN-329). While they are open it keeps a faint
+// coral wash, under the tools.
 // Only middle blocks drag; the rest pass locked to the sortable, so they stay put.
 export function FeedEditBlock({ section, name, controls, hasSettings, actions, active = false, menuOpen = false, onCard = false, uploading = false, children }: FeedEditBlockProps) {
     const { setNodeRef, style, isDragging, drag } = useSectionSortable(section.id, name, !controls.movable);
-    const onTap = useFeedBlockTap(section.id, hasSettings, actions.onOpenSettings);
 
     return (
         <div
@@ -46,11 +45,10 @@ export function FeedEditBlock({ section, name, controls, hasSettings, actions, a
             aria-current={active || undefined}
             // Not a tab stop, but takes focus after the block next to it is deleted.
             tabIndex={-1}
-            onClick={onTap}
             className={cn(
                 'smd-editor relative rounded-[14px] outline-primary focus-visible:outline-2 focus-visible:-outline-offset-2',
                 'after:pointer-events-none after:absolute after:inset-1.5 after:z-30 after:rounded-[14px]',
-                active ? 'after:bg-primary/8' : 'hover:after:bg-primary/4',
+                active && 'after:bg-primary/8',
                 isDragging && 'z-50 shadow-[0_10px_28px_rgba(0,0,0,0.35)]',
             )}
         >

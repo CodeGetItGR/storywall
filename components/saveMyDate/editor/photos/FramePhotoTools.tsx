@@ -4,20 +4,22 @@ import { Minus, Move, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { PhotoToolButton } from '@/components/saveMyDate/editor/photos/PhotoToolButton';
-import { useFramePhotoTools } from '@/hooks/useFramePhotoTools';
+import { type FramePhotoWrites, useFramePhotoTools } from '@/hooks/useFramePhotoTools';
 import type { InvitationEditorState } from '@/lib/invitation/editorStore';
 import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
 
 type FramePhotoToolsProps = {
     element: PhotoFrameElement;
     edit: InvitationEditorState['edit'];
+    // Where moves and zooms are written; the frame element itself by default.
+    writes?: FramePhotoWrites;
 };
 
 // Over a framed photo: a mouse drags it and the wheel zooms it; on a phone the
 // move button drags it and two fingers zoom. Buttons on the left zoom it.
-export function FramePhotoTools({ element, edit }: FramePhotoToolsProps) {
+export function FramePhotoTools({ element, edit, writes }: FramePhotoToolsProps) {
     const t = useTranslations('InvitationEditor.photos');
-    const { surfaceRef, move, zoomIn, zoomOut, canZoomIn, canZoomOut } = useFramePhotoTools(element, edit);
+    const { surfaceRef, move, zoomIn, zoomOut, canZoomIn, canZoomOut } = useFramePhotoTools(element, edit, writes);
 
     return (
         <>

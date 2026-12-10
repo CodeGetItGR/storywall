@@ -8,7 +8,7 @@ import { feedBackdropClassName, type FeedPageBackdrop } from '@/lib/feedPageBack
 import { pageToneOf, pageToneProps, pageToneStyle } from '@/lib/pageTone';
 import { cn } from '@/lib/utils';
 
-const SOLID: FeedPageBackdrop = { color: '#dfe9e4', cardColor: '#f2f6f4' };
+const SOLID: FeedPageBackdrop = { color: '#dfe9e4', image: null, size: '', repeat: '', position: '', tiled: false, fixed: false, cardColor: '#f2f6f4' };
 const NAVY: FeedPageBackdrop = { ...SOLID, color: '#1B2A4A' };
 const CORAL: FeedPageBackdrop = { ...SOLID, color: '#FF7A59' };
 

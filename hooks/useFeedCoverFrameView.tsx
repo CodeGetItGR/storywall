@@ -1,0 +1,42 @@
+'use client';
+
+import { useMemo } from 'react';
+
+import { FeedCoverFrameCamera } from '@/components/feed/edit/FeedCoverFrameCamera';
+import { FramePhotoTools } from '@/components/saveMyDate/editor/photos/FramePhotoTools';
+import type { FeedCoverFrame } from '@/hooks/useFeedCoverFrameContext';
+import type { FramePhotoWrites } from '@/hooks/useFramePhotoTools';
+import { type CoverFrameMedia, coverFrameView, setCoverFramePosition, setCoverFrameZoom } from '@/lib/feedThemeFrame';
+import type { RenderContext } from '@/lib/invitation/render';
+
+// What the cover's frame draws: the event's cover photo where the host left it, and in edit mode the camera (which
+// opens the event's cover photo) and, with a photo, the move and zoom tools, which write the cover's framePhoto.
+export function useFeedCoverFrameView(frame: FeedCoverFrame, coverMedia: CoverFrameMedia | null) {
+    const { element, cover, ctx, tools } = frame;
+    const coverId = cover.id;
+
+    return useMemo(() => {
+        const view = coverFrameView(element, cover, ctx, coverMedia);
+        if (!tools) return { ...view, ctx: { ...view.ctx, canvasTools: undefined } as RenderContext };
+        const writes: FramePhotoWrites | null = coverMedia
+            ? {
+                  position: (draft, _id, position) => setCoverFramePosition(draft, coverId, coverMedia, position),
+                  zoom: (draft, _id, zoom) => setCoverFrameZoom(draft, coverId, coverMedia, zoom),
+              }
+            : null;
+        const { onAddPhoto } = tools;
+        const canvasTools = {
+            photo: onAddPhoto
+                ? (_slot: unknown, hasPhoto: boolean) => <FeedCoverFrameCamera hasPhoto={hasPhoto} onAddPhoto={onAddPhoto} />
+                : undefined,
+            framePhoto: writes
+                ? (drawn: typeof element) => (
+                      <div data-feed-block-tools className="contents">
+                          <FramePhotoTools element={drawn} edit={tools.edit} writes={writes} />
+                      </div>
+                  )
+                : undefined,
+        };
+        return { ...view, ctx: { ...view.ctx, canvasTools } as RenderContext };
+    }, [element, cover, ctx, coverMedia, tools, coverId]);
+}

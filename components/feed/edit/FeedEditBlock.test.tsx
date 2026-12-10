@@ -55,10 +55,12 @@ function renderBlock(props: Partial<ComponentProps<typeof FeedEditBlock>> = {}) 
 afterEach(cleanup);
 
 describe('FeedEditBlock taps', () => {
-    it('opens its settings when the block is tapped', () => {
+    // KAN-329: settings open only from the block's tools.
+    it('opens nothing when the block is tapped', () => {
         const actions = renderBlock();
         fireEvent.click(screen.getByText('Black tie'));
-        expect(actions.onOpenSettings).toHaveBeenCalledExactlyOnceWith('dress');
+        fireEvent.click(screen.getByRole('group', { name: 'Dress code' }));
+        expect(actions.onOpenSettings).not.toHaveBeenCalled();
     });
 
     it("leaves the block's own buttons, links and inline text to do their own job", () => {
@@ -75,11 +77,6 @@ describe('FeedEditBlock taps', () => {
         expect(actions.onOpenSettings).toHaveBeenCalledExactlyOnceWith('dress');
     });
 
-    it('ignores the tap on a block with nothing to set', () => {
-        const actions = renderBlock({ hasSettings: false });
-        fireEvent.click(screen.getByText('Black tie'));
-        expect(actions.onOpenSettings).not.toHaveBeenCalled();
-    });
 });
 
 describe('FeedEditBlock name', () => {
@@ -129,7 +126,7 @@ describe('FeedEditBlock name', () => {
         expect(document.querySelector('[data-feed-block-tools]')).toHaveClass('inset-x-7', 'top-3');
     });
 
-    // The name is no button: a tap on it falls through to the block, which opens the settings.
+    // The name is no button: a tap on it falls through to the block.
     it('lets a tap on the name through to the block', () => {
         renderBlock();
         expect(screen.getByText('Dress code')).toHaveClass('pointer-events-none');
@@ -146,11 +143,11 @@ describe('FeedEditBlock while its settings are open', () => {
         expect(group).not.toHaveClass('outline-2');
     });
 
-    it('washes only on hover otherwise', () => {
+    it('has no wash otherwise, not even on hover', () => {
         renderBlock();
         const group = screen.getByRole('group', { name: 'Dress code' });
         expect(group).not.toHaveAttribute('aria-current');
-        expect(group).toHaveClass('hover:after:bg-primary/4');
+        expect(group.className).not.toContain('hover:after:bg-primary');
         expect(group).not.toHaveClass('after:bg-primary/8');
     });
 });

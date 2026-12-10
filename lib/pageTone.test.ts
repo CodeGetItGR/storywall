@@ -20,11 +20,16 @@ describe('readableTextOn', () => {
         for (const color of DARK) expect(readableTextOn(color)).toBe('#FFFFFF');
         expect(readableTextOn('#7D7D7D')).toBe('#000000');
     });
+
+    it("is the better of ink and white on a picture that's both dark and light", () => {
+        expect(readableTextOn({ mean: 0.1, dark: 0, light: 0.4 })).toBe('#FFFFFF');
+        expect(readableTextOn({ mean: 0.6, dark: 0.1, light: 1 })).toBe(INK_COLOR);
+    });
 });
 
 describe('contrastOn', () => {
-    it("is the text's contrast on the page colour", () => {
-        expect(contrastOn('#000000', '#FFFFFF')).toBe(21);
+    it('is the worst of a picture', () => {
+        expect(contrastOn({ mean: 0.5, dark: 0, light: 1 }, '#FFFFFF')).toBe(1);
     });
 });
 
@@ -32,6 +37,7 @@ describe('pageToneOf', () => {
     it('leaves light pages, and pages it knows nothing about, alone', () => {
         for (const color of LIGHT) expect(pageToneOf(color)).toBeNull();
         expect(pageToneOf(null)).toBeNull();
+        expect(pageToneOf({ mean: 0.8, dark: 0.7, light: 0.9 })).toBeNull();
     });
 
     it('is light text on a dark page and dark text on a middle colour, labels included', () => {
@@ -44,8 +50,8 @@ describe('pageToneOf', () => {
         }
     });
 
-    it('is light text on a dark page, and dark text in the side panel above its curtain', () => {
-        const tone = pageToneOf('#000000')!;
+    it('is light text on a dark picture, and dark text in the side panel above its curtain', () => {
+        const tone = pageToneOf({ mean: 0.03, dark: 0.01, light: 0.08 })!;
         expect(tone.text).toBe('light');
         expect(['#000000', INK_COLOR]).toContain(tone.panelInk);
     });

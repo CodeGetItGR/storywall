@@ -14,14 +14,15 @@ import { feedEventData, feedEventDetails, withEventDetails, withEventValues } fr
 import { withGraduates } from '@/lib/feedGraduates';
 import { type FeedFrame, feedFrame, usesInvitationLook, withoutSaveMyDateSections } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
-import { type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
+import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
-import { lacksThemeFrame } from '@/lib/feedThemeFrame';
+import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
+import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import { buildRenderContext, type MediaResolver, onPageBackdrop, type RenderContext } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -54,7 +55,7 @@ export type FeedTopView = {
 
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
 // blocks guests will see.
-export type FeedTopEditing = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; asGuest?: boolean };
+export type FeedTopEditing = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; pageTone?: PhotoTone | null; asGuest?: boolean };
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
 // it draws the edit session: every block, hidden ones too (unless it previews as a guest), in the held theme. Without Save my date its sections
@@ -73,11 +74,13 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const eventData = useMemo(() => feedEventData(event), [event]);
     const details = useMemo(() => feedEventDetails(eventData), [eventData]);
     const document = useMemo(
-        () => (saveMyDate ? withEventValues(whole, eventData) : withoutSaveMyDateSections(whole)),
+        // A saved framed photo section is left out: the theme's frame is on the cover now (KAN-329).
+        () => (saveMyDate ? withEventValues(withoutFramedPhotos(whole), eventData) : withoutSaveMyDateSections(whole)),
         [saveMyDate, whole, eventData],
     );
     const theme = editing?.theme ?? layout.theme;
     const media = editing?.media ?? layout.media;
+    const pageTone = editing ? (editing.pageTone ?? null) : layout.pageTone;
     const look = usesInvitationLook(document);
     // The font files list is public (the published invitation reads it too).
     const fonts = useInvitationFonts(enabled && look);
@@ -91,7 +94,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     // A schedule whose last session is over leaves the page (edit mode keeps it). Null until the browser has the time.
     const now = useMinuteClock();
 
-    const backdrop = useMemo(() => feedPageBackdrop(document, theme), [document, theme]);
+    const backdrop = useMemo(() => feedPageBackdrop(document, theme, media, pageTone), [document, theme, media, pageTone]);
 
     const ctx = useMemo(() => {
         const plain = buildRenderContext(document, theme, media);
@@ -100,7 +103,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         return withGraduates(
             withEventDetails(
                 {
-                    ...(backdrop ? onPageBackdrop(plain, backdrop.color) : plain),
+                    ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
                     labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
                     ownBackgrounds: true,
                     centerText: true,
@@ -114,8 +117,8 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
 
     const frame = useMemo(() => {
         const edited = isEditing ? feedEditFrame(document, { rsvpMoves }) : null;
-        // Edit mode draws everything, but for a framed photo with no frame on this theme.
-        if (edited && saveMyDate) return { ...edited, middle: edited.middle.filter((section) => !lacksThemeFrame(section, ctx)) };
+        // Edit mode draws everything on Save my date.
+        if (edited && saveMyDate) return edited;
         const split = feedFrame(document, { ended, rsvpMoves });
         const over = (section: InvitationSection) => now !== null && scheduleIsOver(section, event, new Date(now));
         // A schedule with no sessions draws only the hosts' card, and only until the event; one that is over, nothing.

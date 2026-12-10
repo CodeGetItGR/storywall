@@ -84,7 +84,7 @@ function Page({ event, mode, editing = false, backdrop = false }: PageArgs) {
     );
 }
 
-const PAGE: FeedPageBackdrop = { color: '#dfe9e4', cardColor: '#f2f6f4' };
+const PAGE: FeedPageBackdrop = { color: '#dfe9e4', image: null, size: '', repeat: '', position: '', tiled: false, fixed: false, cardColor: '#f2f6f4' };
 
 function Feed({ event, mode, backdrop }: PageArgs) {
     const view = useFeedTop(event);

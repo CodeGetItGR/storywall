@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { MIN_INK_CONTRAST } from '@/lib/contrast';
+import { INK_COLOR, MIN_INK_CONTRAST } from '@/lib/contrast';
+import { FEED_SECTION_COLORS } from '@/lib/feedColorControls';
 import { activeEffect, revealsBackground, type SectionEffect } from '@/lib/invitation/backgroundEffects';
 import { buttonTextOn } from '@/lib/invitation/buttonText';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
@@ -9,6 +10,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import { INVITATION_LABELS, type InvitationLabels, invitationLanguage } from '@/lib/invitation/labels';
+import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { ImageRef, TextStyle } from '@/lib/invitation/primitives';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
 import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
@@ -37,8 +39,8 @@ export type RenderContext = {
     // The customizable feed's one background colour (overrides.backgroundColor). Every section shows it instead of
     // its own background.
     backgroundColor?: string;
-    // The customizable feed draws the theme's colour behind the whole page (lib/feedPageBackdrop.ts): sections left on
-    // the "auto" background show the page through.
+    // The customizable feed draws the theme's content background behind the whole page (lib/feedPageBackdrop.ts):
+    // sections left on the "auto" background show the page through.
     pageBackdrop?: boolean;
     // The theme's text colour, while textColor is another one that reads on the feed's page: text on a section's own
     // background starts from it.
@@ -93,14 +95,14 @@ export const DEFAULT_SECONDARY = '#efe7ec';
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 // A theme text colour that can't be read on the feed's background gives way to ink, white or black.
-function textColorOn(background: string | null | undefined, color: string): string {
+function textColorOn(background: string | PhotoTone | null | undefined, color: string): string {
     if (!background || !HEX_COLOR.test(color)) return color;
     return contrastOn(background, color) < MIN_INK_CONTRAST ? readableTextOn(background) : color;
 }
 
-// The invitation's text colour on a feed page of one colour.
+// The invitation's text colour on a feed page of one colour or picture.
 function pageTextColors(
-    page: string | null | undefined,
+    page: string | PhotoTone | null | undefined,
     hostText: string | undefined,
     themeText: string,
 ): Pick<RenderContext, 'textColor' | 'themeTextColor' | 'hostTextColor'> {
@@ -109,9 +111,11 @@ function pageTextColors(
     return textColor === themeText ? { textColor } : { textColor, themeTextColor: themeText };
 }
 
-// The context of a feed drawn on a Save my date theme's page colour.
-export function onPageBackdrop(ctx: RenderContext, page: string): RenderContext {
-    const text = pageTextColors(page, ctx.hostTextColor ? ctx.textColor : undefined, ctx.themeTextColor ?? ctx.textColor);
+// The context of a feed drawn on a Save my date theme's backdrop. A picture ink reads on (or one not measured yet)
+// keeps the theme's text colour.
+export function onPageBackdrop(ctx: RenderContext, page: string | PhotoTone | null): RenderContext {
+    const light = page !== null && typeof page !== 'string' && readableTextOn(page) === INK_COLOR;
+    const text = pageTextColors(light ? null : page, ctx.hostTextColor ? ctx.textColor : undefined, ctx.themeTextColor ?? ctx.textColor);
     return { ...ctx, ...text, pageBackdrop: true };
 }
 
@@ -219,9 +223,9 @@ function colorsOnly(ctx: RenderContext): boolean {
 }
 
 // On the feed, the colour the host gave a Save my date section. A photo saved before KAN-327 isn't drawn: the
-// section shows the feed's colour instead.
+// section shows the feed's colour instead. None while the sheet's colour controls are off (lib/feedColorControls.ts).
 function ownColor(section: InvitationSection, ctx: RenderContext): string | undefined {
-    if (!ctx.ownBackgrounds || !isSaveMyDateSectionType(section.type)) return undefined;
+    if (!FEED_SECTION_COLORS || !ctx.ownBackgrounds || !isSaveMyDateSectionType(section.type)) return undefined;
     const { background } = section.style;
     return background.kind === 'color' ? colorInputValue(background.color, '') || undefined : undefined;
 }

@@ -1,4 +1,5 @@
 import { type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
+import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver } from '@/lib/invitation/render';
 import { type ThemeDesign, themeDesignSchema } from '@/lib/invitation/theme';
 
@@ -22,9 +23,11 @@ export type InvitationThemePublicDto = {
     assetUrls: Record<string, string>;
     // The theme's feed version (KAN-280): null without one, absent before guestwall-be KAN-280.
     feedDocument?: unknown;
+    // How light the design's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
+    pageTone?: PhotoTone | null;
 };
 
-export type ThemePreview = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver };
+export type ThemePreview = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone | null };
 
 // The backend's slug rule (InvitationThemeRequestDto).
 const THEME_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -49,6 +52,7 @@ export function readThemePreview(dto: InvitationThemePublicDto): ThemePreview {
         document: upgradeInvitationDocument(dto.document),
         theme: themeDesignSchema.parse(dto.design),
         media: (mediaId) => assetUrls[mediaId],
+        pageTone: dto.pageTone ?? null,
     };
 }
 

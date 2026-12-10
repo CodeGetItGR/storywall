@@ -6,10 +6,12 @@ import { Banner } from '@/components/feed/Banner';
 import { BannerTitle } from '@/components/feed/BannerTitle';
 import { EventSessionActionButtons } from '@/components/feed/EventSessionActionButtons';
 import { FeedCoverArt } from '@/components/feed/FeedCoverArt';
+import { FeedCoverFrame } from '@/components/feed/FeedCoverFrame';
 import { FeedGiftButton } from '@/components/feed/FeedGiftButton';
 import { GraduatesEmptyTop } from '@/components/feed/graduates/GraduatesEmptyTop';
 import { GraduatesTop } from '@/components/feed/graduates/GraduatesTop';
 import { useFeedCoverBlock } from '@/hooks/useFeedCoverBlock';
+import { useFeedCoverFrameContext } from '@/hooks/useFeedCoverFrameContext';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { coverTopKind, type GraduatePhotoContext, type GraduatePhotoTool } from '@/lib/feedGraduates';
 import type { FeedTopArt } from '@/lib/feedTopArt';
@@ -40,7 +42,8 @@ type FeedCoverBlockProps = {
 
 const NO_GRADUATES: readonly Graduate[] = [];
 
-// The feed's cover + title block (feedCover): the banner with the session and gift buttons.
+// The feed's cover + title block (feedCover): the banner with the session and gift buttons. In its place: a Graduation
+// event's graduates, then the theme's frame with the cover photo (KAN-329), then the theme's top illustration.
 export function FeedCoverBlock({
     event,
     isHost,
@@ -58,6 +61,9 @@ export function FeedCoverBlock({
     const cover = useFeedCoverBlock(event, wishlist);
     const addPhotoHref = isHost && !editing ? coverPhotoSettingsHref(event.id) : undefined;
     const kind = coverTopKind(event.eventType, graduates, Boolean(onAddGraduate));
+    // Guests see the frame once the event has a cover photo; the host editing, the empty frame with its camera.
+    const frame = useFeedCoverFrameContext();
+    const coverMedia = event.coverMedia?.mediaUrl ? event.coverMedia : null;
 
     const actions = !editing && (
         <>
@@ -70,13 +76,7 @@ export function FeedCoverBlock({
     if (kind === 'graduates' && graduatesCtx) {
         return (
             <section className="relative isolate mt-3">
-                <GraduatesTop
-                    graduates={graduates}
-                    title={event.title}
-                    media={graduatesCtx}
-                    clearPill={clearPill}
-                    photoTool={graduatePhotoTool}
-                />
+                <GraduatesTop graduates={graduates} title={event.title} media={graduatesCtx} clearPill={clearPill} photoTool={graduatePhotoTool} />
             </section>
         );
     }
@@ -89,6 +89,14 @@ export function FeedCoverBlock({
 
                 {/* Title */}
                 <BannerTitle title={event.title} clearPill={Boolean(clearPill)} />
+            </section>
+        );
+    }
+
+    if (frame && (coverMedia || frame.tools?.onAddPhoto)) {
+        return (
+            <section className="relative isolate mt-3">
+                <FeedCoverFrame frame={frame} coverMedia={coverMedia} title={event.title} actions={actions} clearPill={clearPill} />
             </section>
         );
     }
