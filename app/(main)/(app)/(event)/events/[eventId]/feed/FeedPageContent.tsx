@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { ComposerCard } from '@/components/feed/ComposerCard';
 import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
@@ -20,6 +21,7 @@ import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
+import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
 import { PostModal } from '@/components/feed/PostModal';
 import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
 import { FeedQuickActions } from '@/components/feed/quickActions/FeedQuickActions';
@@ -36,6 +38,7 @@ import { useFeedItems } from '@/hooks/useFeedItems';
 import { useFeedMode } from '@/hooks/useFeedMode';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
+import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
 import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
@@ -53,7 +56,6 @@ import { cn } from '@/lib/utils';
 import { useFeedPage } from './FeedPageContext';
 
 export function FeedPageContent() {
-    useHideMobileTabBarOnScroll();
     const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
         useFeedPage();
     const feedItems = useFeedItems(posts, event.partnerBranding);
@@ -68,7 +70,7 @@ export function FeedPageContent() {
     });
     const top = useFeedTop(event);
     const moduleBlock = useFeedModuleBlockPart(event);
-    const feedSection = useFeedSectionPart(event, top.ctx.media);
+    const drawFeedSection = useFeedSectionPart(event, top.ctx.media);
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
     const editMode = useFeedEditMode(event, isHost, isRoleLoading);
     const { start: startEditing, finish: finishEditing, editPencil, cancelPill } = useFeedEditFocus(editMode.start, editMode.finish);
@@ -78,6 +80,25 @@ export function FeedPageContent() {
     // The invitation takes the whole phone: the switch to Social Feed brings the header and the tab bar back.
     const invitation = pageMode === 'invitation';
     useHideMobileTabBar(invitation, 'feed-invitation');
+    // KAN-320: the phase card above the first post and, on phones, the bar in the tab bar's place.
+    const phase = useFeedPhaseParts({
+        event,
+        isHost,
+        rsvpPending: shouldShowRSVP,
+        pageMode,
+        selectMode: feedMode.select,
+        frame: top.frame,
+        editing: editMode.editing,
+    });
+    // The bar stays put; today's tab bar still slides away while scrolling down.
+    useHideMobileTabBarOnScroll(!phase.active);
+    // The host's Feed section the card already shows isn't drawn a second time.
+    const { twin } = phase;
+    const feedSection = useCallback(
+        (section: InvitationSection) => (section.type === twin ? null : drawFeedSection(section)),
+        [drawFeedSection, twin],
+    );
+    const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
     // The Overview's Start editing (?edit=blocks) opens the invitation.
     const startFromLink = useCallback(() => {
         if (feedMode.available) feedMode.select('invitation');
@@ -144,7 +165,8 @@ export function FeedPageContent() {
                 <StoriesRow eventId={eventId} onOpenStoryAction={openStoryModal} />
             </section>
         ),
-        rsvp: shouldShowRSVP ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
+        // The phase card asks for RSVP where it shows.
+        rsvp: shouldShowRSVP && !phase.active ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
         moduleBlock,
     };
 
@@ -251,6 +273,8 @@ export function FeedPageContent() {
                             {!hasFeedSection(top.sections, 'feedHeOrShe') && (
                                 <HeOrShePromptCard eventId={eventId} eventType={event.eventType} enabled={moduleFlags.he_or_she} />
                             )}
+                            {/* Phase card */}
+                            {phaseCard}
                             <div className="flex flex-col">
                                 {posts.length === 0 ? (
                                     <FeedEmptyState />
@@ -266,6 +290,8 @@ export function FeedPageContent() {
                     {!moduleFlags.posts && (
                         <div className="pb-24 md:pb-10">
                             <FeedQuickActions event={event} isHost={isHost} />
+                            {/* Phase card */}
+                            {phaseCard}
                         </div>
                     )}
                 </section>
@@ -273,6 +299,18 @@ export function FeedPageContent() {
 
             {/* Footer */}
             {invitation && <InvitationFooter />}
+
+            {/* Add to calendar, from the bar's Save date */}
+            {phase.active && phase.calendar.available && (
+                <AddToCalendarSheet
+                    open={phase.calendar.open}
+                    onClose={phase.calendar.closeSheet}
+                    entries={phase.calendar.entries}
+                    selectedIndex={phase.calendar.selectedIndex}
+                    onSelectEntry={phase.calendar.selectEntry}
+                    links={phase.calendar.links}
+                />
+            )}
 
             <PostModal />
 

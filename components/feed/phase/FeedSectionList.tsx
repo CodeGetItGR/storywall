@@ -16,14 +16,14 @@ function sectionIcon(section: InvitationSection): string {
     return `/icons/sections/${section.type}.svg`;
 }
 
-type PhaseSectionListProps = {
+type FeedSectionListProps = {
     sections: readonly InvitationSection[];
     eventType: EventTypeConvention;
     onSelect: (section: InvitationSection) => void;
 };
 
-// KAN-320 prototype: every section in the host's order, as the ☰ sheet and the desktop panel list them.
-export function PhaseSectionList({ sections, eventType, onSelect }: PhaseSectionListProps) {
+// KAN-320: every section in the host's order, as the ☰ sheet lists them.
+export function FeedSectionList({ sections, eventType, onSelect }: FeedSectionListProps) {
     const { blockName } = useFeedSectionName(eventType);
 
     return (

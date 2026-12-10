@@ -71,7 +71,12 @@ export const PLAIN_PARTS: FeedTopParts = {
     block: (section, content) => <Fragment key={section.id}>{content}</Fragment>,
     native: (content) => content,
     invitation: () => null,
-    feed: (section, content) => <Fragment key={section.id}>{content}</Fragment>,
+    // A box ☰ can scroll to (KAN-320).
+    feed: (section, content) => (
+        <div key={section.id} data-section-id={section.id}>
+            {content}
+        </div>
+    ),
 };
 
 // The top of the feed in its fixed frame. Invitation: cover, switch, the host's blocks (RSVP among them on Save my

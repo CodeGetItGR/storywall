@@ -6,7 +6,8 @@ import { useMobileChromeActions } from '@/providers/MobileChromeProvider';
 
 const FEED_SCROLL_HIDE_REASON = 'feed-scroll';
 
-export function useHideMobileTabBarOnScroll() {
+// enabled: false keeps the bar in place (the feed's own bar stays put, KAN-320).
+export function useHideMobileTabBarOnScroll(enabled = true) {
     const { hideMobileTabBar, showMobileTabBar } = useMobileChromeActions();
     const previousScrollTopRef = useRef(0);
 
@@ -43,5 +44,5 @@ export function useHideMobileTabBarOnScroll() {
             scrollContainer.removeEventListener('scroll', updateVisibility);
             showMobileTabBar(FEED_SCROLL_HIDE_REASON);
         };
-    }, [hideMobileTabBar, showMobileTabBar]);
+    }, [enabled, hideMobileTabBar, showMobileTabBar]);
 }
