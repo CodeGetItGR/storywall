@@ -33,6 +33,8 @@ import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
 import { useFeedEditSectionPart } from '@/hooks/useFeedEditSectionPart';
 import { useFeedEditSession } from '@/hooks/useFeedEditSession';
+import { useFeedEventTextEdits } from '@/hooks/useFeedEventTextEdits';
+import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
 import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
 import { useFeedModeAddItems } from '@/hooks/useFeedModeAddItems';
@@ -45,6 +47,7 @@ import { useFeedSectionContent } from '@/hooks/useFeedSectionContent';
 import { useFeedSectionName } from '@/hooks/useFeedSectionName';
 import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedSectionPreviews } from '@/hooks/useFeedSectionPreviews';
+import { useFeedTextColorField } from '@/hooks/useFeedTextColorField';
 import { useFeedTextLock } from '@/hooks/useFeedTextLock';
 import { useFeedTextPresets } from '@/hooks/useFeedTextPresets';
 import { useFeedTop } from '@/hooks/useFeedTop';
@@ -54,12 +57,16 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { draggableFeedBlocks, type FeedAddPlace, feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
+import type { FeedEditSource } from '@/lib/feedEditSource';
+import { feedEventData } from '@/lib/feedEventDetails';
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
+import { typesEventText } from '@/lib/feedTextColor';
 import { feedImageUploader } from '@/lib/invitation/editorUploads';
 import { type InvitationSection, isFeedModeSectionType } from '@/lib/invitation/sections';
 import { themeColors } from '@/lib/invitation/textEditing';
+import type { SettingsPart } from '@/lib/settingsPreview';
 
 const MODIFIERS = [restrictToVerticalAxis];
 
@@ -75,7 +82,12 @@ type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'editRow'> & {
     onDone: () => void;
     cancelRef?: Ref<HTMLButtonElement>;
     startOnCover?: boolean;
+    // A Save my date theme's feed version instead of the event's layout (KAN-280), with scope 'theme'.
+    source?: FeedEditSource;
 };
+
+// The event's own fields are set on the event: a theme's feed version has none to set.
+const NO_EVENT_PARTS: SettingsPart[] = [];
 
 // The top of the feed in edit mode: the same frame as the feed, Theme / Cancel / Save under the cover, every block
 // with its tools, Save my date text typed in place, the Add section rows around the host's blocks, and the Theme sheet. All
@@ -87,6 +99,7 @@ export function FeedEditTop({
     onDone,
     cancelRef,
     startOnCover = false,
+    source,
     mode = 'single',
     modeSwitch,
     dateRow,
@@ -97,19 +110,26 @@ export function FeedEditTop({
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
     const feedOnly = scope === 'feedSections';
+    // An admin's theme: its invitation blocks only, no theme to pick, no event fields, no feed sections or module blocks.
+    const themeOnly = scope === 'theme';
     const { blockName } = useFeedSectionName(event.eventType);
-    const session = useFeedEditSession(event, onDone);
+    const preview = useSettingsPreview(event, true, true);
+    const eventData = useMemo(() => feedEventData(event), [event]);
+    // The title typed on the feed, held until Save (KAN-279). Without Save my date it isn't typed here, nor on an
+    // admin's theme feed (KAN-280), whose title is the sample event's.
+    const eventText = useFeedEventTextEdits(event, preview.labels.title);
+    const session = useFeedEditSession(event, onDone, eventData, themeOnly ? undefined : eventText, source);
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
-    const sheetUploads = useMemo(() => ({ uploadImage: feedImageUploader(event.id), remember: uploads.remember }), [event.id, uploads.remember]);
-    const photoSlots = useFeedPhotoUploads({ eventId: event.id, store: session.store, remember: uploads.remember });
+    const uploadImage = useMemo(() => source?.uploadImage ?? feedImageUploader(event.id), [event.id, source?.uploadImage]);
+    const sheetUploads = useMemo(() => ({ uploadImage, remember: uploads.remember }), [uploadImage, uploads.remember]);
+    const photoSlots = useFeedPhotoUploads({ eventId: event.id, store: session.store, remember: uploads.remember, sendPhoto: source?.sendPhoto });
     const { previewing, toggle: togglePreview } = useFeedEditPreview();
     const moduleBlock = useFeedModuleBlockPart(event, !previewing);
     const view = useFeedTop(event, {
         document: session.document,
         theme: session.theme,
         media: uploads.media,
-        pageTone: session.pageTone,
         asGuest: previewing,
     });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);
@@ -132,11 +152,11 @@ export function FeedEditTop({
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
     const feedItems = useFeedModeAddItems(event, actions.addableFeed, uploads.media, addingFeed);
     const feedSection = useFeedEditSectionPart(event, uploads.media);
-    const tiles = useFeedModuleTiles(session.document, event, addingInvitation);
-    const preview = useSettingsPreview(event, true, true);
-    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, preview.parts, sheetUploads, {
+    const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
+    const sheet = useFeedBlockSheet(session.store, session.document, session.theme, uploads.media, fonts.data, themeOnly ? NO_EVENT_PARTS : preview.parts, sheetUploads, {
         eventType: event.eventType,
         startOn: startOnCover ? view.frame.cover.id : null,
+        eventId: event.id,
     });
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
@@ -147,6 +167,7 @@ export function FeedEditTop({
         document: session.document,
         ctx: view.ctx,
         remember: uploads.remember,
+        uploadImage,
     });
     // A Graduation event's top: the first graduate's add and the photo tools on each graduate (KAN-306).
     const graduatesTop = useFeedGraduatesTop({
@@ -157,6 +178,7 @@ export function FeedEditTop({
     });
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
+    const textColor = useFeedTextColorField(session.store, sheet.section, ownColors);
     const menu = useFeedOpenMenu();
     // The preview hides every tool, so whatever is open closes first.
     const { closeAll } = panels;
@@ -177,7 +199,7 @@ export function FeedEditTop({
         <FeedEditRow
             saving={session.saving}
             failed={session.failed}
-            onTheme={feedOnly ? undefined : panels.openTheme}
+            onTheme={feedOnly || themeOnly ? undefined : panels.openTheme}
             previewing={previewing}
             onPreview={onPreview}
             onCancel={session.cancel}
@@ -218,7 +240,8 @@ export function FeedEditTop({
         // The feed's own blocks are set on the event, not typed here: their content takes no taps, but for the empty schedule's
         // button to its editor (leaving with changes asks first) and a Graduation event's graduates on the cover.
         block: (section, content) => {
-            const takesTaps = drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType);
+            const takesTaps =
+                drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType) || (!feedOnly && typesEventText(section));
             const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
             return feedOnly ? block : wrap(section, block);
         },
@@ -268,31 +291,34 @@ export function FeedEditTop({
     };
 
     const frame = (
-        <FeedTopFrame
-            view={view}
-            mode={mode}
-            modeSwitch={modeSwitch}
-            editRow={editRow}
-            dateRow={dateRow}
-            graduatesRow={graduatesRow}
-            parts={previewing ? feedPreviewParts(base) : editParts}
-            cover={cover}
-            // Without Save my date the cover has no settings to add graduates in.
-            coverTools={feedOnly ? undefined : graduatesTop}
-            stories={stories}
-            rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
-            moduleBlock={moduleBlock}
-            between={actions.showAdd && !feedOnly ? addRow : undefined}
-            feedSection={feedSection}
-            afterFeed={
-                actions.showAddFeed && (
-                    <FeedNative className="font-sans">
-                        <FeedAddBetween onAdd={panels.openAddFeed} />
-                    </FeedNative>
-                )
-            }
-            {...(previewing ? guestPieces : undefined)}
-        />
+        <FeedEventTitleContext.Provider value={feedOnly || themeOnly ? null : { text: eventText.titleText, editable: !previewing }}>
+            <FeedTopFrame
+                view={view}
+                mode={mode}
+                modeSwitch={modeSwitch}
+                editRow={editRow}
+                dateRow={dateRow}
+                graduatesRow={graduatesRow}
+                parts={previewing ? feedPreviewParts(base) : editParts}
+                cover={cover}
+                // Without Save my date the cover has no settings to add graduates in.
+                coverTools={feedOnly ? undefined : graduatesTop}
+                stories={stories}
+                rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
+                moduleBlock={moduleBlock}
+                between={actions.showAdd && !feedOnly ? addRow : undefined}
+                feedSection={feedSection}
+                afterFeed={
+                    actions.showAddFeed &&
+                    !themeOnly && (
+                        <FeedNative className="font-sans">
+                            <FeedAddBetween onAdd={panels.openAddFeed} />
+                        </FeedNative>
+                    )
+                }
+                {...(previewing ? guestPieces : undefined)}
+            />
+        </FeedEventTitleContext.Provider>
     );
 
     return (
@@ -351,8 +377,10 @@ export function FeedEditTop({
                     onPromptText={sheet.setPromptText}
                     pinned={sheet.pinned}
                     pinnedUploading={sheet.pinnedUploading}
+                    pinnedProblem={sheet.pinnedProblem}
                     media={uploads.media}
                     content={content}
+                    textColor={textColor}
                     onAddPinned={sheet.addPinned}
                     onRemovePinned={sheet.removePinned}
                     onMovePinned={sheet.movePinned}
@@ -369,7 +397,7 @@ export function FeedEditTop({
                 />
 
                 {/* Theme */}
-                {!feedOnly && (
+                {!feedOnly && !themeOnly && (
                     <FeedEditThemeSheet
                         event={event}
                         session={session}
@@ -385,7 +413,8 @@ export function FeedEditTop({
                     open={addingInvitation}
                     items={invitationItems}
                     tiles={
-                        tiles.length > 0 && (
+                        tiles.length > 0 &&
+                        !themeOnly && (
                             <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
                         )
                     }

@@ -2,6 +2,7 @@
 // Route casing/paths live in lib/api/endpoints.ts, not here.
 
 import type { Locale } from '@/i18n/config';
+import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 
 export type EventRole = 'HOST' | 'ATTENDEE';
 export type EventVisibility = 'PUBLIC' | 'PRIVATE';
@@ -1225,10 +1226,27 @@ export interface FeedLayoutDto {
     revision: number;
     document: unknown; // an invitation document (lib/invitation/document.ts)
     design: unknown | null; // the Save my date theme's design; null on the wall theme
-    // How light the theme's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
-    pageTone?: { mean: number; dark: number; light: number } | null;
     imageUrls: Record<string, string>; // image id to URL: the theme's images, the host's feed photos and the event photos the layout uses
     updatedAt: string;
+}
+
+// GET /api/public/feed/{token} (guestwall-be PublicFeedDto, KAN-243): the feed as a guest with no account sees it from
+// the join link. No posts, stories, members, counts or ids.
+export interface PublicFeedDto {
+    // The saved layout, members-only sections cut to stubs and Feed mode's sections left out; null with nothing saved.
+    layout: FeedLayoutDto | null;
+    // What the blocks show of the event (lib/invitation/eventLinks InvitationEventData).
+    event: InvitationEventData;
+    // While a shown description block uses it.
+    description: string | null;
+    endAt: string | null;
+    wallTheme: EventThemeDto | null;
+    // Image id to a URL: the layout's images and the cover.
+    imageUrls: Record<string, string>;
+    // Guests can reply now: the RSVP module is available.
+    rsvpOpen: boolean;
+    // Of Save my date and each shown module block's module, the ones the event has now (KAN-246). Missing from an older backend.
+    modules?: string[];
 }
 
 // A photo uploaded for the feed layout (guestwall-be FeedLayoutImageDto). url expires: never store it in a document.

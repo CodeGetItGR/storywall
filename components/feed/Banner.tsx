@@ -4,7 +4,7 @@ import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { BannerFallback } from '@/components/feed/BannerFallback';
 import { BannerOverlay } from '@/components/feed/BannerOverlay';
 import { BannerTitle } from '@/components/feed/BannerTitle';
-import { BANNER_IMAGE_SIZES, BANNER_THUMBNAIL_SIZES } from '@/lib/feed/bannerImage';
+import { BANNER_IMAGE_SIZES } from '@/lib/feed/bannerImage';
 
 export function Banner({
     image,
@@ -15,7 +15,6 @@ export function Banner({
     glowVisible,
     fallbackActionHref,
     fallbackActionLabel,
-    thumbnail = false,
     clearPill = false,
 }: {
     image: string | null;
@@ -28,12 +27,9 @@ export function Banner({
     glowVisible: boolean;
     fallbackActionHref?: string;
     fallbackActionLabel?: string;
-    // Drawn as a small picture: the image isn't preloaded and is fetched at the picture's size.
-    thumbnail?: boolean;
     // The feed's Invitation | Social Feed pill sits half over the cover's bottom edge: the title moves up, clear of it.
     clearPill?: boolean;
 }) {
-    const sizes = thumbnail ? BANNER_THUMBNAIL_SIZES : BANNER_IMAGE_SIZES;
     // Illustration mode: the art sits clean on the theme colour and the title goes below it in
     // dark ink. The cover-photo overlay (dark gradient, white title) would only muddy it.
     if (illustrationUrl) {
@@ -46,8 +42,8 @@ export function Banner({
                             alt={title}
                             fill
                             className="object-contain"
-                            preload={!thumbnail}
-                            sizes={sizes}
+                            preload
+                            sizes={BANNER_IMAGE_SIZES}
                             onError={onIllustrationError}
                         />
                     </div>
@@ -66,7 +62,7 @@ export function Banner({
             <div className="relative isolate overflow-hidden rounded-[1.5rem]">
                 <div className="relative aspect-16/11 w-full">
                     {image ? (
-                        <ProtectedImage src={image} alt={title} fill className="object-cover" preload={!thumbnail} sizes={sizes} />
+                        <ProtectedImage src={image} alt={title} fill className="object-cover" preload sizes={BANNER_IMAGE_SIZES} />
                     ) : (
                         <BannerFallback actionHref={fallbackActionHref} actionLabel={fallbackActionLabel} />
                     )}

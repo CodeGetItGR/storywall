@@ -90,9 +90,10 @@ describe('Banner', () => {
         });
     });
 
+    // White, unless the host gave the cover a text colour (KAN-279).
     it('keeps the white overlay title over a cover photo', () => {
         render(<Banner image="https://media.example/cover.jpg" title="Baptism" glowVisible={false} />);
-        expect(screen.getByRole('heading', { level: 1, name: 'Baptism' })).toHaveClass('text-white');
+        expect(screen.getByRole('heading', { level: 1, name: 'Baptism' })).toHaveClass('text-[color:var(--feed-text-color,white)]');
     });
 
     describe('with the Invitation | Social Feed pill on its bottom edge', () => {

@@ -553,6 +553,26 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         if (stories) expect(follows(edit, stories as HTMLElement)).toBe(true);
     });
 
+    it("asks a host to press Edit on an invitation with no blocks, and starts edit mode (KAN-326)", async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        const start = await screen.findByRole('button', { name: 'emptyInvitationAction' }, LAZY_LOOK);
+        expect(screen.getByRole('img', { name: 'emptyInvitationAlt' })).toBeTruthy();
+        expect(follows(start, screen.getByTestId('footer'))).toBe(true);
+        fireEvent.click(start);
+        expect(await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'emptyInvitationAction' })).toBeNull();
+    });
+
+    it.each([
+        ['a guest', { isHost: false, layout: savedLayout(), startAt: '2099-06-01T15:00:00Z' }],
+        ['an invitation with a block', { isHost: true, layout: savedLayout(dressCode), startAt: '2099-06-01T15:00:00Z' }],
+        ['Social Feed mode', { isHost: true, layout: savedLayout(), startAt: '2020-06-01T15:00:00Z' }],
+    ])('shows no empty invitation card to %s', async (_, options) => {
+        renderFeed(null, { flag: true, modules: SMD, ...options });
+        expect(await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'emptyInvitationAction' })).toBeNull();
+    });
+
     it("holds the switch's room while editing", async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
@@ -743,9 +763,9 @@ describe('FeedPageContent on a Save my date theme', { timeout: 15_000 }, () => {
         imageUrls: { 'm-content': 'https://media.test/content.jpg' },
     };
 
-    it("puts the theme's background behind the whole page", () => {
+    it("puts the theme's colour behind the whole page, and none of its pictures (KAN-327)", () => {
         renderFeed(null, { flag: true, layout: themed });
-        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop?.image?.desktop).toBe('https://media.test/content.jpg');
+        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop).toEqual({ color: '#efe7ec', cardColor: expect.any(String) });
     });
 
     it('draws the stories row on the page wherever the page draws a backdrop, and on its own colour elsewhere', () => {

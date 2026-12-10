@@ -4,8 +4,9 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import { type InvitationSection, isSaveMyDateSectionType } from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 
-// A Save my date section's own background on the feed (KAN-269): one colour or one uploaded photo, held in its
-// style.background like the rest of its look. Without one it shows the feed's background.
+// A Save my date section's own background on the feed (KAN-269): one colour, held in its style.background like the
+// rest of its look. Without one it shows the feed's background. A photo saved before KAN-327 stays stored but isn't
+// drawn (lib/invitation/render.ts).
 
 type Background = SectionStyle['background'];
 
@@ -36,10 +37,6 @@ function setBackground(sectionId: string, background: Background) {
 // undefined: back to the feed's background.
 export function setSectionColor(sectionId: string, color: string | undefined) {
     return setBackground(sectionId, color === undefined ? FEED_BACKGROUND : { kind: 'color', color });
-}
-
-export function setSectionPhoto(sectionId: string, mediaId: string | undefined) {
-    return setBackground(sectionId, mediaId === undefined ? FEED_BACKGROUND : { kind: 'image', image: { source: 'media', mediaId } });
 }
 
 // The host's own pick, which stays with its section through a theme change; null for anything a theme brought.

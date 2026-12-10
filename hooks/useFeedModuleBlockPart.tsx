@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 
 import { FeedModuleBlock } from '@/components/feed/layout/FeedModuleBlock';
-import { FeedGalleryModule, FeedWishbookModule } from '@/components/feed/modules/FeedModuleContentBlocks';
+import { FeedGalleryModule, FeedVendorsModule, FeedWishbookModule } from '@/components/feed/modules/FeedModuleContentBlocks';
 import { FeedScheduleBlock } from '@/components/feed/sections/FeedScheduleBlock';
 import { useAuth } from '@/hooks/useAuth';
 import { useFeedScheduleCardPart } from '@/hooks/useFeedScheduleCardPart';
@@ -32,6 +32,8 @@ export function useFeedModuleBlockPart(event: EventDetailResponseDto, underTools
                 const Block = key === 'gallery' ? FeedGalleryModule : FeedWishbookModule;
                 return <Block event={event} available={isModuleAvailable(modules, key)} underTools={underTools} />;
             }
+            // The vendor list is for members: a signed-out visitor sees no Vendors block (KAN-296).
+            if (key === 'vendors') return isAuthenticated ? <FeedVendorsModule event={event} underTools={underTools} /> : null;
             return (
                 <FeedModuleBlock
                     module={key}

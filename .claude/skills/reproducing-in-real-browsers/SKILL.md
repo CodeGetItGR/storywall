@@ -52,7 +52,7 @@ WebKit is Safari's engine, not iOS:
 
 ## Android phone (recipe from 2026-11-07, not yet run with this skill)
 
-1. **Connect:** adb is at `%LOCALAPPDATA%\Android\Sdk\platform-tools`. Run `adb devices`; if no phone shows, ask the user to plug it in and allow USB debugging.
+1. **Connect:** adb is at `%LOCALAPPDATA%\Android\Sdk\platform-tools`. Run `adb devices`; if no phone shows, ask the user to plug it in and allow USB debugging. Claim the phone first with `coord claim device android-phone --why "..."` (see `coordinating-sessions`), and release it after step 6.
 2. **Ports:** `adb reverse tcp:3101 tcp:3101`. Do the same for the port in your `NEXT_PUBLIC_API_BASE_URL`: 8091 for the shim, the isolated stack's API port, or 8080.
 3. **DevTools:**
    - Chrome's socket is `chrome_devtools_remote_<pid>`, not the plain one. Find it with `adb shell cat /proc/net/unix | grep devtools_remote`.

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { FeedCoverTitleText } from '@/components/feed/FeedCoverTitleText';
 import { LightRay } from '@/components/feed/LightRay';
 import { cn } from '@/lib/utils';
 
@@ -38,7 +39,10 @@ export function BannerOverlay({
             {/* Title */}
             <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pt-16', clearPill ? 'pb-10' : 'pb-4')}>
                 <div className="inline-flex max-w-[calc(100%-4rem)] px-1">
-                    <h1 className="alegreya-light text-2xl text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.32)]">{title}</h1>
+                    {/* White on the photo, or the host's own text colour (KAN-279) */}
+                    <h1 className="alegreya-light text-2xl text-[color:var(--feed-text-color,white)] drop-shadow-[0_1px_10px_rgba(0,0,0,0.32)]">
+                        <FeedCoverTitleText title={title} />
+                    </h1>
                 </div>
             </div>
         </div>

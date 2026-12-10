@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
-import { INK_COLOR, MIN_INK_CONTRAST } from '@/lib/contrast';
+import { MIN_INK_CONTRAST } from '@/lib/contrast';
 import { activeEffect, revealsBackground, type SectionEffect } from '@/lib/invitation/backgroundEffects';
 import { buttonTextOn } from '@/lib/invitation/buttonText';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
@@ -9,7 +9,6 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import { INVITATION_LABELS, type InvitationLabels, invitationLanguage } from '@/lib/invitation/labels';
-import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { ImageRef, TextStyle } from '@/lib/invitation/primitives';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
 import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
@@ -38,15 +37,16 @@ export type RenderContext = {
     // The customizable feed's one background colour (overrides.backgroundColor). Every section shows it instead of
     // its own background.
     backgroundColor?: string;
-    // The customizable feed draws the theme's content background behind the whole page (lib/feedPageBackdrop.ts):
-    // sections left on the "auto" background show the page through.
+    // The customizable feed draws the theme's colour behind the whole page (lib/feedPageBackdrop.ts): sections left on
+    // the "auto" background show the page through.
     pageBackdrop?: boolean;
     // The theme's text colour, while textColor is another one that reads on the feed's page: text on a section's own
     // background starts from it.
     themeTextColor?: string;
     // The host picked the text colour: it stays on any background.
     hostTextColor?: boolean;
-    // The customizable feed lets a Save my date section keep a colour or photo of its own (KAN-269), over the page's.
+    // The customizable feed lets a Save my date section keep a colour of its own (KAN-269), over the page's. The feed
+    // draws colours only (KAN-327): no photo or theme picture behind a section, whatever the section has stored.
     ownBackgrounds?: boolean;
     // The customizable feed draws every text centred: its toolbar has no alignment (spec item 9).
     centerText?: boolean;
@@ -80,7 +80,12 @@ export type RenderContext = {
     hint?: SectionHinter;
     // The editor's handles and arrows inside the invitation.
     canvasTools?: CanvasTools;
+    // Under a schedule's rows, for the host only: where the event's sessions are set (KAN-326). Guests' pages have none.
+    scheduleNote?: ScheduleNoter;
 };
+
+// What a schedule section draws under its rows for the host.
+export type ScheduleNoter = (sectionId: string) => ReactNode;
 
 const DEFAULT_TEXT_COLOR = '#2f2b2d';
 export const DEFAULT_SECONDARY = '#efe7ec';
@@ -88,14 +93,14 @@ export const DEFAULT_SECONDARY = '#efe7ec';
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 // A theme text colour that can't be read on the feed's background gives way to ink, white or black.
-function textColorOn(background: string | PhotoTone | null | undefined, color: string): string {
+function textColorOn(background: string | null | undefined, color: string): string {
     if (!background || !HEX_COLOR.test(color)) return color;
     return contrastOn(background, color) < MIN_INK_CONTRAST ? readableTextOn(background) : color;
 }
 
-// The invitation's text colour on a feed page of one colour or picture.
+// The invitation's text colour on a feed page of one colour.
 function pageTextColors(
-    page: string | PhotoTone | null | undefined,
+    page: string | null | undefined,
     hostText: string | undefined,
     themeText: string,
 ): Pick<RenderContext, 'textColor' | 'themeTextColor' | 'hostTextColor'> {
@@ -104,11 +109,9 @@ function pageTextColors(
     return textColor === themeText ? { textColor } : { textColor, themeTextColor: themeText };
 }
 
-// The context of a feed drawn on a Save my date theme's backdrop. A picture ink reads on (or one not measured yet)
-// keeps the theme's text colour.
-export function onPageBackdrop(ctx: RenderContext, page: string | PhotoTone | null): RenderContext {
-    const light = page !== null && typeof page !== 'string' && readableTextOn(page) === INK_COLOR;
-    const text = pageTextColors(light ? null : page, ctx.hostTextColor ? ctx.textColor : undefined, ctx.themeTextColor ?? ctx.textColor);
+// The context of a feed drawn on a Save my date theme's page colour.
+export function onPageBackdrop(ctx: RenderContext, page: string): RenderContext {
+    const text = pageTextColors(page, ctx.hostTextColor ? ctx.textColor : undefined, ctx.themeTextColor ?? ctx.textColor);
     return { ...ctx, ...text, pageBackdrop: true };
 }
 
@@ -210,18 +213,17 @@ function themeSlot(section: InvitationSection, index: number, ctx: RenderContext
     return index % 2 ? 'content' : 'top';
 }
 
-// On the feed, the colour or photo the host gave a Save my date section. A photo that can't be found leaves the page showing.
-type OwnBackground = { color: string; url?: never } | { url: string; color?: never };
+// The feed draws colours only (KAN-327).
+function colorsOnly(ctx: RenderContext): boolean {
+    return Boolean(ctx.ownBackgrounds || ctx.pageBackdrop);
+}
 
-function ownBackground(section: InvitationSection, ctx: RenderContext): OwnBackground | undefined {
+// On the feed, the colour the host gave a Save my date section. A photo saved before KAN-327 isn't drawn: the
+// section shows the feed's colour instead.
+function ownColor(section: InvitationSection, ctx: RenderContext): string | undefined {
     if (!ctx.ownBackgrounds || !isSaveMyDateSectionType(section.type)) return undefined;
     const { background } = section.style;
-    if (background.kind === 'color') {
-        const color = colorInputValue(background.color, '');
-        return color ? { color } : undefined;
-    }
-    const url = background.kind === 'image' ? resolveImage(background.image, ctx) : undefined;
-    return url ? { url } : undefined;
+    return background.kind === 'color' ? colorInputValue(background.color, '') || undefined : undefined;
 }
 
 function photoBackground(url: string): SectionBackground {
@@ -238,16 +240,15 @@ function alternatingColor(index: number, ctx: RenderContext): string {
 export type SectionBackground = { style: CSSProperties; hasThemeImage: boolean };
 
 export function sectionBackground(section: InvitationSection, index: number, ctx: RenderContext): SectionBackground {
-    const own = ownBackground(section, ctx);
-    if (own?.color) return { style: { background: own.color }, hasThemeImage: false };
-    if (own?.url) return photoBackground(own.url);
+    const own = ownColor(section, ctx);
+    if (own) return { style: { background: own }, hasThemeImage: false };
     if (ctx.backgroundColor) return { style: { background: ctx.backgroundColor }, hasThemeImage: false };
     if (showsPage(ctx)) return { style: { background: 'transparent' }, hasThemeImage: false };
     const { background } = section.style;
     if (background.kind === 'color') {
         return { style: { background: background.color || ctx.theme.colors.secondary }, hasThemeImage: false };
     }
-    if (background.kind === 'image') {
+    if (background.kind === 'image' && !colorsOnly(ctx)) {
         const url = resolveImage(background.image, ctx);
         if (url) return photoBackground(url);
     }
@@ -255,7 +256,7 @@ export function sectionBackground(section: InvitationSection, index: number, ctx
     const desktop = slot.desktop ? ctx.media(slot.desktop.mediaId) : undefined;
     const mobile = slot.mobile ? ctx.media(slot.mobile.mediaId) : undefined;
     const desktopSrc = desktop ?? mobile;
-    if (!desktopSrc) return { style: { background: alternatingColor(index, ctx) }, hasThemeImage: false };
+    if (!desktopSrc || colorsOnly(ctx)) return { style: { background: alternatingColor(index, ctx) }, hasThemeImage: false };
 
     const vars = { '--smd-bg-desktop': cssUrl(desktopSrc), '--smd-bg-mobile': cssUrl(mobile ?? desktopSrc) };
     return { style: { ...vars, ...themeBackgroundPresentation(slot) } as CSSProperties, hasThemeImage: true };
@@ -275,16 +276,14 @@ export function cssUrl(url: string): string {
 
 // The photo a section shows behind its text on a wide and on a narrow
 // invitation: the host's photo, or the theme background's desktop and mobile
-// images, picked the same way sectionBackground picks them.
+// images, picked the same way sectionBackground picks them. None on the feed.
 export type SectionPhotos = { desktop: string; mobile: string };
 
 export function sectionBackgroundPhotos(section: InvitationSection, index: number, ctx: RenderContext): SectionPhotos | undefined {
-    const own = ownBackground(section, ctx);
-    if (own) return own.url ? { desktop: own.url, mobile: own.url } : undefined;
-    if (ctx.backgroundColor) return undefined;
+    if (colorsOnly(ctx) || ctx.backgroundColor) return undefined;
     const { background } = section.style;
-    if (!showsPage(ctx) && background.kind === 'color') return undefined;
-    if (!showsPage(ctx) && background.kind === 'image') {
+    if (background.kind === 'color') return undefined;
+    if (background.kind === 'image') {
         const url = resolveImage(background.image, ctx);
         if (url) return { desktop: url, mobile: url };
     }
@@ -297,10 +296,10 @@ export function sectionBackgroundPhotos(section: InvitationSection, index: numbe
 
 export type SectionPhotoTint = { photos: SectionPhotos; textColor: string };
 
-// The colour of text with none of its own, on the page or on the section's own background.
-function sectionTextColor(own: OwnBackground | undefined, ctx: RenderContext): string {
+// The colour of text with none of its own, on the page or on the section's own colour.
+function sectionTextColor(own: string | undefined, ctx: RenderContext): string {
     if (!own || ctx.hostTextColor) return ctx.textColor;
-    return textColorOn(own.color, ctx.themeTextColor ?? ctx.textColor);
+    return textColorOn(own, ctx.themeTextColor ?? ctx.textColor);
 }
 
 // What the browser needs to keep text on a photo readable: the photos and the
@@ -309,24 +308,17 @@ function sectionTextColor(own: OwnBackground | undefined, ctx: RenderContext): s
 // not a background.
 export function sectionPhotoTint(section: InvitationSection, index: number, ctx: RenderContext): SectionPhotoTint | undefined {
     if (section.style.textContrast !== 'auto' || section.type === 'photo') return undefined;
-    const own = ownBackground(section, ctx);
-    // The text already has a colour that reads on the page's picture.
-    if (!own && showsPage(ctx) && ctx.themeTextColor) return undefined;
     const photos = sectionBackgroundPhotos(section, index, ctx);
-    return photos ? { photos, textColor: own ? sectionTextColor(own, ctx) : ctx.textColor } : undefined;
+    return photos ? { photos, textColor: ctx.textColor } : undefined;
 }
 
-// A solid colour behind the section, or '' when it shows an image.
+// A solid colour behind a Save my date invitation's section, or '' when it shows an image.
 function solidBackgroundColor(section: InvitationSection, index: number, ctx: RenderContext): string {
-    const own = ownBackground(section, ctx);
-    if (own) return own.color ?? '';
-    if (ctx.backgroundColor) return ctx.backgroundColor;
     const { background } = section.style;
-    if (!showsPage(ctx) && background.kind === 'color') return background.color || ctx.theme.colors.secondary || DEFAULT_SECONDARY;
-    if (!showsPage(ctx) && background.kind === 'image') return '';
+    if (background.kind === 'color') return background.color || ctx.theme.colors.secondary || DEFAULT_SECONDARY;
+    if (background.kind === 'image') return '';
     const slot = ctx.theme.backgrounds[themeSlot(section, index, ctx)];
     if (slot.desktop || slot.mobile) return '';
-    if (showsPage(ctx)) return ctx.theme.colors.secondary || DEFAULT_SECONDARY;
     return alternatingColor(index, ctx);
 }
 
@@ -402,8 +394,7 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
     const background = sectionBackground(section, index, ctx);
     const effect = activeEffect(section.style);
     const surface = effect && revealsBackground(effect.type) ? { style: { background: 'transparent' }, hasThemeImage: false } : background;
-    const own = ownBackground(section, ctx);
-    const textColor = sectionTextColor(own, ctx);
+    const textColor = sectionTextColor(ownColor(section, ctx), ctx);
     const baseText = resolveTextColor(contrast, textColor, ctx) || textColor;
     // The text changed colour to read here (the fills inside the section follow, invitation.css).
     const changed = contrast === 'normal' && textColor !== (ctx.themeTextColor ?? ctx.textColor);

@@ -8,9 +8,10 @@ import { useTranslations } from 'next-intl';
 import { type ChangeEvent, useCallback } from 'react';
 
 import { FeedPinnedTile } from '@/components/feed/edit/FeedPinnedTile';
+import { SettingsHint } from '@/components/saveMyDate/editor/settings/SettingsControls';
 import { GALLERY_DRAG_MESSAGES, useSortableDrag } from '@/hooks/useSortableDrag';
 import type { PinnedPhoto } from '@/lib/feedPinned';
-import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
+import { PHOTO_ACCEPT, type PhotoProblem } from '@/lib/invitation/photoUpload';
 import type { MediaResolver } from '@/lib/invitation/render';
 import { FEED_PINNED_MAX_PHOTOS } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
@@ -22,15 +23,18 @@ type FeedPinnedFieldProps = {
     photos: readonly PinnedPhoto[];
     media: MediaResolver;
     uploading: boolean;
+    // Why the photo just picked isn't in; null when nothing went wrong.
+    problem?: PhotoProblem | null;
     onAdd: (file: File) => void;
     onRemove: (photoId: string) => void;
     onMove: (activeId: string, overId: string) => void;
 };
 
 // Pinned photos in its settings sheet: the photos, dragged into order and taken out, then an Add photo tile while there
-// is room.
-export function FeedPinnedField({ photos, media, uploading, onAdd, onRemove, onMove }: FeedPinnedFieldProps) {
+// is room, and why the last photo picked didn't go in.
+export function FeedPinnedField({ photos, media, uploading, problem = null, onAdd, onRemove, onMove }: FeedPinnedFieldProps) {
     const t = useTranslations('FeedEditor');
+    const tErrors = useTranslations('InvitationEditor.photos.errors');
     const drag = useSortableDrag(photos.length, onMove, GALLERY_DRAG_MESSAGES);
     const pick = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
@@ -87,6 +91,13 @@ export function FeedPinnedField({ photos, media, uploading, onAdd, onRemove, onM
                     )}
                 </ul>
             </SortableContext>
+
+            {/* Problem */}
+            {problem && (
+                <div className="mt-1.5">
+                    <SettingsHint tone="error">{tErrors(problem)}</SettingsHint>
+                </div>
+            )}
         </DndContext>
     );
 }

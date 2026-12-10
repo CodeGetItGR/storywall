@@ -10,7 +10,7 @@ import {
     readThemeChoice,
     themeCardTitleLook,
 } from '@/lib/feedThemes';
-import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
+import { FEED_BLOCK_FALLBACK_STYLE, PAGE_BACKGROUND } from '@/lib/feedThemeStyles';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -158,6 +158,48 @@ describe('planFeedThemeSwitch', () => {
         const kept = switchTo(hidden);
         expect(kept.visible).toBe(false);
         expect(kept.hiddenByTheme).toBeUndefined();
+    });
+});
+
+describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
+    // The admin's feed version: the cover on a colour, RSVP on a photo saved before KAN-327, a FAQ, on a dark page.
+    const feedVersion = (): InvitationDocument => ({
+        ...themeDocument([]),
+        overrides: { backgroundColor: '#101820' },
+        sections: [
+            { ...byType(defaultFeedLayout(), 'feedCover'), style: { ...FEED_BLOCK_FALLBACK_STYLE, background: { kind: 'color', color: '#AA0000' }, paddingY: 11 } },
+            { ...byType(defaultFeedLayout(), 'feedRsvp'), style: { ...FEED_BLOCK_FALLBACK_STYLE, background: { kind: 'image', image: { source: 'media', mediaId: 'theme-rsvp' } } } },
+            styled('faq', '#00AA00', 33),
+        ] as InvitationSection[],
+    });
+    const withFeed = (sections: InvitationSection[] = []) => ({ ...target(sections), feedDocument: feedVersion() });
+
+    it("gives each of the host's blocks the look of its counterpart there, background included", () => {
+        const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed([styled('top', '#111111', 10)]), new Set());
+        expect(byType(next, 'feedCover').style).toMatchObject({ background: { kind: 'color', color: '#AA0000' }, paddingY: 11 });
+    });
+
+    it("gives a block whose counterpart is on a picture the page's colour instead (KAN-327)", () => {
+        const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed(), new Set());
+        expect(byType(next, 'feedRsvp').style.background).toEqual(PAGE_BACKGROUND);
+    });
+
+    it('adds none of the feed version\'s other blocks', () => {
+        const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed(), new Set());
+        expect(ids(next.sections)).toEqual(ids(defaultFeedLayout().sections));
+    });
+
+    it("carries the feed version's background colour", () => {
+        const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed(), new Set());
+        expect(next.overrides.backgroundColor).toBe('#101820');
+    });
+
+    it("keeps the host's own colour, Feed mode's sections and module blocks as they are", () => {
+        const own = styled('faq', '#B5BFA6');
+        const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, own, ...FEED_MODE_SECTIONS, MODULE_BLOCKS[0]] };
+        const next = planFeedThemeSwitch(current, withFeed(), new Set());
+        expect(byType(next, 'faq').style).toMatchObject({ background: { kind: 'color', color: '#B5BFA6' }, paddingY: 33 });
+        expect(next.sections.slice(-4)).toEqual([...FEED_MODE_SECTIONS, MODULE_BLOCKS[0]]);
     });
 });
 

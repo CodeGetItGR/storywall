@@ -28,6 +28,29 @@ export function photoUploadProblem(error: unknown): PhotoProblem {
     return 'failed';
 }
 
+// Smaller before sending; the original goes when the browser can't make it smaller.
+export async function compressPhoto(file: File, onProgress?: (percent: number) => void): Promise<File> {
+    try {
+        const { default: imageCompression } = await import('browser-image-compression');
+        return await imageCompression(file, { ...PHOTO_COMPRESSION, onProgress });
+    } catch {
+        return file;
+    }
+}
+
+// One photo checked, made smaller and sent: what the upload answered, or why the photo isn't on the page.
+export type CheckedPhotoUpload<T> = { image: T; problem: null } | { image: null; problem: PhotoProblem };
+
+export async function uploadCheckedPhoto<T>(file: File, send: (file: File) => Promise<T>): Promise<CheckedPhotoUpload<T>> {
+    const found = photoFileProblem(file);
+    if (found) return { image: null, problem: found };
+    try {
+        return { image: await send(await compressPhoto(file)), problem: null };
+    } catch (error) {
+        return { image: null, problem: photoUploadProblem(error) };
+    }
+}
+
 // The upload's progress as one number: making the file smaller is the first 90%,
 // and the last part waits for the server.
 export function photoUploadPercent(phase: 'compressing' | 'sending', compressed: number): number {

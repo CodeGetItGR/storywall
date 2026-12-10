@@ -8,7 +8,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { storyHostMember, storyPhotos, storyPost } from '@/.storybook/fixtures';
 import { hostPanelHandlers } from '@/.storybook/handlers';
 import { STORY_THEME } from '@/.storybook/invitation';
-import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
+import { stagingSlot, stagingThemeMedia } from '@/.storybook/stagingThemes';
 import { FeedPostList } from '@/components/feed/FeedPostList';
 import { Header } from '@/components/feed/Header';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
@@ -20,7 +20,7 @@ import { eventThemeStyle } from '@/lib/eventTheme';
 import { withPartnerCards } from '@/lib/feed/partnerBranding';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
-import { feedBackdropClassName, feedBackdropStyle, feedBackdropSurface, feedPageBackdrop } from '@/lib/feedPageBackdrop';
+import { feedBackdropClassName, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { type FeedPageTheme, feedPageTheme } from '@/lib/feedPageTheme';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -35,55 +35,32 @@ import { cn } from '@/lib/utils';
 // Stand-ins for today's feed blocks; their own stories cover how they look.
 const Box = ({ label }: { label: string }) => <div className="on-page mx-4 my-3 p-4 text-sm text-ink">{label}</div>;
 
+// Themes with pictures: the feed shows their colour only, never a picture (KAN-327).
 const LIGHT: ThemeDesign = {
     ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-light' }, mode: 'repeat', stableRepeat: true } },
+    backgrounds: { ...STORY_THEME.backgrounds, content: { ...stagingSlot('wedding-001-content', 'repeat'), stableRepeat: true } },
 };
-const TEXTURE: ThemeDesign = {
-    ...STORY_THEME,
-    colors: { ...STORY_THEME.colors, secondary: '#dfe9e4' },
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-dark' }, mode: 'texture', stableRepeat: false } },
-};
-// Different top and content images: a block that drew its own would show a seam against the page.
+// Different top and content images: neither shows behind a block.
 const TWO_IMAGES: ThemeDesign = {
     ...STORY_THEME,
     backgrounds: {
         ...STORY_THEME.backgrounds,
-        top: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false },
-        content: { desktop: { mediaId: 'page-light' }, mode: 'repeat', stableRepeat: true },
+        top: stagingSlot('wedding-005-top'),
+        content: { ...stagingSlot('wedding-001-content', 'repeat'), stableRepeat: true },
     },
 };
-// A tall content picture that doesn't repeat (like Γάμος 002): it fills the screen and stays still while the
-// page scrolls over it, so it never repeats into a seam.
-const COVER: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: {
-        ...STORY_THEME.backgrounds,
-        top: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false },
-        content: { desktop: { mediaId: 'page-tall' }, mode: 'cover', stableRepeat: false },
-    },
-};
-// A dark picture that fills the screen, a busy one tiled over the page, and a theme with a colour and no picture.
+// A dark colour with a dark picture: light text on the colour.
 const DARK: ThemeDesign = {
     ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-dark' }, mode: 'cover', stableRepeat: false } },
+    colors: { ...STORY_THEME.colors, secondary: '#2F2B2D' },
+    backgrounds: { ...STORY_THEME.backgrounds, content: stagingSlot('wedding-005-content') },
 };
-const BUSY: ThemeDesign = {
-    ...STORY_THEME,
-    backgrounds: { ...STORY_THEME.backgrounds, content: { desktop: { mediaId: 'page-tall' }, mode: 'texture', stableRepeat: false } },
-};
-const DARK_TONE = { mean: 0.022, dark: 0.005, light: 0.067 };
 const SOLID: ThemeDesign = {
     ...STORY_THEME,
     colors: { ...STORY_THEME.colors, secondary: '#dfe9e4' },
     backgrounds: { ...STORY_THEME.backgrounds, content: { mode: 'cover', stableRepeat: false } },
 };
-const PAGE_IMAGES: Record<string, string> = {
-    'page-light': '/storybook-assets/light-photo.jpg',
-    'page-dark': '/storybook-assets/dark-photo.jpg',
-    'page-tall': '/landing/qr-wedding/guest-photo-reception-dancing.webp',
-};
-const media = (id: string) => PAGE_IMAGES[id];
+const media = stagingThemeMedia;
 
 const autoDressCode = {
     ...(SAMPLE_SECTIONS.dressCode as InvitationSection),
@@ -140,22 +117,20 @@ const FILLED_LAYOUT: InvitationDocument = {
     ],
 };
 
-// What the backend measures on the dark picture.
-const pageTones = new Map([[DARK, DARK_TONE]]);
-
 function pageOf({ theme, document = AUTO_LAYOUT }: PageProps): FeedPageTheme {
-    const backdrop = feedPageBackdrop(document, theme, media, pageTones.get(theme));
+    const backdrop = feedPageBackdrop(document, theme);
     return feedPageTheme(null, document.overrides.backgroundColor, backdrop);
 }
 
 type PageProps = { theme: ThemeDesign; document?: InvitationDocument; children?: ReactNode; whole?: boolean; mode?: FeedPageMode };
 
 function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps) {
-    const backdrop = feedPageBackdrop(document, theme, media, pageTones.get(theme));
+    const backdrop = feedPageBackdrop(document, theme);
     const plain = buildRenderContext(document, theme, media);
     const ctx = {
-        ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
+        ...(backdrop ? onPageBackdrop(plain, backdrop.color) : plain),
         labels: INVITATION_LABELS.en,
+        ownBackgrounds: true,
     };
     const view: FeedTopView = {
         look: true,
@@ -190,21 +165,16 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps
     );
 }
 
-// The page's backdrop as EventThemeScope draws it: a cover picture on its layer fixed to the screen, the page's
-// content after it.
+// The page's colour as EventThemeScope draws it.
 function BackdropScope({ page, className, children }: { page: FeedPageTheme; className: string; children: ReactNode }) {
     const { backdrop = null, cardColor, tone } = page;
     const style = {
         ...eventThemeStyle(page.theme?.backgroundColor, { cardColor, toned: Boolean(tone) }),
-        ...feedBackdropStyle(backdrop),
         ...pageToneStyle(tone),
     } as CSSProperties;
     return (
         <div data-event-scope="" {...pageToneProps(tone)} className={cn(feedBackdropClassName(backdrop), className)} style={style}>
-            {/* Fixed picture */}
-            {backdrop?.fixed && <FeedBackdropLayer />}
-            {/* Page */}
-            <div className="feed-backdrop-content">{children}</div>
+            {children}
         </div>
     );
 }
@@ -241,7 +211,7 @@ function ThemedPage({ whole = false, ...props }: PageProps) {
     );
 }
 
-// Scrolls the page to `top` (the end when it's past it) and waits for the header strip to line up.
+// Scrolls the page to `top` (the end when it's past it) and waits for the header strip's line.
 const scrollPageTo =
     (top: number) =>
     async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -253,11 +223,6 @@ const scrollPageTo =
 
 // Part way, so the header strip sits over the page's middle.
 const scrollPage = scrollPageTo(420);
-
-// A feed much longer than the screen: text posts, so the page behind them shows.
-const LONG_FEED = Array.from({ length: 12 }, (_, index) => (
-    <PostCard key={index} post={storyPost({ id: `post-${index}`, type: 'TEXT', media: [], content: 'What a day!' })} endsPage={index === 11} />
-));
 
 // Posts with a playlist digest between them.
 const DIGEST_POSTS = [
@@ -278,46 +243,27 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// One image repeating down the page; the dress code section on "auto" shows the page through.
-export const RepeatingImage: Story = {};
+// A theme with a content picture: the page shows the theme's colour only, and the dress code section on "auto" shows
+// the page through (KAN-327).
+export const ThemeWithPicture: Story = {};
 
-// Right after picking a theme with different top and content images: Description, FAQ and RSVP
-// sit on the page, with no seams between them.
+// Right after picking a theme with different top and content images: Description, FAQ and RSVP sit on the page's
+// colour.
 export const AfterThemePick: Story = { args: { theme: TWO_IMAGES, document: PICKED_LAYOUT } };
 
 // The same at mobile width.
 export const AfterThemePickMobile: Story = { ...AfterThemePick, globals: { viewport: { value: 'mobile' } } };
 
-// A texture tiled at the invitation's tile size, with posts on a different light tone.
-export const Texture: Story = { args: { theme: TEXTURE } };
-
-// Mobile width: the tile size drops to 390px.
-export const TextureMobile: Story = { args: { theme: TEXTURE }, globals: { viewport: { value: 'mobile' } } };
-
-// The whole page on a content picture that doesn't repeat, scrolled: the picture fills the screen and stays still,
-// and the header strip and the side panel show the same picture with no edge.
-export const WholePageCover: Story = { args: { theme: COVER, document: PICKED_LAYOUT, whole: true }, play: scrollPage };
+// The whole page, scrolled: the header strip and the side panel sit on the page's colour.
+export const WholePageScrolled: Story = { args: { theme: LIGHT, document: PICKED_LAYOUT, whole: true }, play: scrollPage };
 
 // The same at mobile width (no side panel).
-export const WholePageCoverMobile: Story = { ...WholePageCover, globals: { viewport: { value: 'mobile' } } };
+export const WholePageScrolledMobile: Story = { ...WholePageScrolled, globals: { viewport: { value: 'mobile' } } };
 
-// A long feed on that picture, scrolled to its end, far past one picture's height: the picture is still in the same
-// place, with no seam behind the blocks or the posts.
-export const LongFeedCover: Story = {
-    args: { theme: COVER, document: PICKED_LAYOUT, whole: true, children: LONG_FEED },
-    play: scrollPageTo(Number.MAX_SAFE_INTEGER),
-};
+// Posts with a playlist digest between them, on the page's colour.
+export const PostsWithDigest: Story = { args: { theme: LIGHT, children: <FeedPostList items={withPartnerCards(DIGEST_POSTS, null)} partnerBranding={null} eventId="evt-story" endsWithPost /> } };
 
-// The same at mobile width.
-export const LongFeedCoverMobile: Story = { ...LongFeedCover, globals: { viewport: { value: 'mobile' } } };
-
-// The whole page on a repeating picture, scrolled.
-export const WholePageRepeating: Story = { args: { theme: LIGHT, whole: true }, play: scrollPage };
-
-// Posts with a playlist digest between them, on the page's picture: it shows around the cards.
-export const PostsWithDigest: Story = { args: { theme: COVER, children: <FeedPostList items={withPartnerCards(DIGEST_POSTS, null)} partnerBranding={null} eventId="evt-story" endsWithPost /> } };
-
-// The host's side panel on every kind of theme: a white curtain lets the theme through behind its text.
+// The host's side panel on every kind of theme: a white curtain over the page's colour.
 const hostPanel: Pick<Story, 'parameters' | 'beforeEach' | 'globals'> = {
     parameters: { app: { member: storyHostMember } },
     globals: { viewport: { value: 'desktop' } },
@@ -327,28 +273,21 @@ const hostPanel: Pick<Story, 'parameters' | 'beforeEach' | 'globals'> = {
 };
 
 export const HostPanelLight: Story = { ...hostPanel, tags: ['visual-desktop-only'], args: { theme: LIGHT, whole: true } };
-export const HostPanelBusy: Story = { ...hostPanel, tags: ['visual-desktop-only'], args: { theme: BUSY, whole: true } };
 export const HostPanelDark: Story = { ...hostPanel, tags: ['visual-desktop-only'], args: { theme: DARK, whole: true } };
 export const HostPanelSolid: Story = { ...hostPanel, tags: ['visual-desktop-only'], args: { theme: SOLID, whole: true } };
-export const HostPanelCoverScrolled: Story = {
-    ...hostPanel,
-    tags: ['visual-desktop-only'],
-    args: { theme: COVER, document: PICKED_LAYOUT, whole: true },
-    play: scrollPage,
-};
 
 // A dark solid colour stays dark: light text on it, posts on its light tone. A middle colour gets dark text.
 export const DarkColor: Story = { args: { document: inColor('#1B2A4A'), whole: true } };
 export const DarkColorMobile: Story = { ...DarkColor, globals: { viewport: { value: 'mobile' } } };
 export const DarkColorSections: Story = { args: { document: inColor('#1B2A4A', FILLED_LAYOUT), children: <></> } };
 export const MiddleColor: Story = { args: { document: inColor('#FF7A59'), whole: true } };
-export const DarkPictureMobile: Story = { args: { theme: DARK, whole: true }, globals: { viewport: { value: 'mobile' } } };
+export const DarkThemeMobile: Story = { args: { theme: DARK, whole: true }, globals: { viewport: { value: 'mobile' } } };
 export const HostPanelDarkColor: Story = { ...hostPanel, tags: ['visual-desktop-only'], args: { document: inColor('#1B2A4A'), whole: true } };
 
-// Invitation mode: no header, and the small footer at the end, on a light picture, a dark one and a dark colour.
+// Invitation mode: no header, and the small footer at the end, on a light theme, a dark one and a dark colour.
 const toTheEnd = scrollPageTo(Number.MAX_SAFE_INTEGER);
 export const InvitationEnd: Story = { args: { theme: LIGHT, whole: true, mode: 'invitation', children: <></> }, play: toTheEnd };
-export const InvitationEndDarkPicture: Story = { args: { theme: DARK, whole: true, mode: 'invitation', children: <></> }, play: toTheEnd };
+export const InvitationEndDarkTheme: Story = { args: { theme: DARK, whole: true, mode: 'invitation', children: <></> }, play: toTheEnd };
 export const InvitationEndDarkColor: Story = {
     args: { document: inColor('#1B2A4A'), whole: true, mode: 'invitation', children: <></> },
     play: toTheEnd,
