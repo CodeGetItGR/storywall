@@ -1,11 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 
 import { ActiveText } from '@/components/saveMyDate/editor/text/ActiveText';
 import { LockedActiveText } from '@/components/saveMyDate/editor/text/LockedActiveText';
 import { useTextEditing } from '@/components/saveMyDate/editor/text/TextEditingContext';
 import { useEditableText } from '@/hooks/useEditableText';
+import { useHintFit } from '@/hooks/useHintFit';
 import type { InvitationTextProps } from '@/lib/invitation/textEditing';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +22,9 @@ export function EditableText(props: InvitationTextProps) {
     const isEmpty = shown.trim() === '';
     // An empty field with a hint shows the hint, grey, at the text's own size (KAN-294).
     const hinted = isEmpty && Boolean(hint);
+    // Its hint fits on one line, never broken inside a word (KAN-330).
+    const [idle, setIdle] = useState<HTMLElement | null>(null);
+    useHintFit(hinted && !text.isActive ? idle : null, hint);
 
     // The event fills its words (KAN-84): open for its look only.
     if (text.isActive && edit.lock) {
@@ -62,6 +67,7 @@ export function EditableText(props: InvitationTextProps) {
     return (
         <Tag
             key="idle"
+            ref={setIdle}
             data-smd-text={text.key}
             role="button"
             tabIndex={0}

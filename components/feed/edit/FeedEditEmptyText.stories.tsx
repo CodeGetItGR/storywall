@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useMemo, useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { useStore } from 'zustand';
 
 import { STORY_THEME, storyDocument, storyInvitationMedia } from '@/.storybook/invitation';
@@ -103,4 +103,29 @@ export const Program: Story = {
 export const ProgramIcons: Story = {
     args: { type: 'programIcons' },
     tags: ['visual-mobile-only'],
+};
+
+// Each hint of a block's names on one line, never broken inside a word (KAN-330).
+async function expectHintsOnOneLine(canvasElement: HTMLElement) {
+    const hints = Array.from(canvasElement.querySelectorAll<HTMLElement>('.couple-profile-block .smd-text-hint'));
+    await expect(hints.length).toBeGreaterThan(0);
+    for (const hint of hints) await waitFor(() => expect(hint.getClientRects()).toHaveLength(1));
+}
+
+// A new couple block on a phone: «Ονοματεπώνυμο» fits its column, never broken inside the word (KAN-330).
+export const CoupleNameHints: Story = {
+    args: { type: 'coupleProfiles' },
+    globals: { viewport: { value: 'mobile' } },
+    play: async ({ canvasElement }) => expectHintsOnOneLine(canvasElement),
+};
+
+// Tapped: the name being typed in keeps its hint on one line.
+export const CoupleNameTyping: Story = {
+    args: { type: 'coupleProfiles' },
+    globals: { viewport: { value: 'mobile' } },
+    play: async (context) => {
+        await tapFirstHint(context);
+        const typing = await within(context.canvasElement).findByRole('textbox');
+        await waitFor(() => expect(typing.getBoundingClientRect().height).toBeLessThan(Number.parseFloat(getComputedStyle(typing).fontSize) * 2));
+    },
 };

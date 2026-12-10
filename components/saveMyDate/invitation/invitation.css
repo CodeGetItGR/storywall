@@ -942,4 +942,5 @@
 .smd-invitation .wedart-el-wrap img.photo-frame-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 
 /* A host-only hint in an empty field (KAN-294): the text's own look, faded. Guests never get one. */
-.smd-invitation .smd-text-hint { opacity: .45; white-space: pre-wrap; }
+/* A hint never breaks inside a word; one word too wide for its text is drawn smaller (useHintFit, KAN-330). */
+.smd-invitation .smd-text-hint { opacity: .45; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; font-size: calc(1em * var(--smd-hint-fit, 1)); }
