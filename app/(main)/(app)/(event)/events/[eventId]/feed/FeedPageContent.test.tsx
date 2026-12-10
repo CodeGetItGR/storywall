@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import { feedBarSnapshot } from '@/lib/feedBar';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
 import { createFeedModeSection } from '@/lib/feedSections';
@@ -96,6 +97,8 @@ vi.mock('@/providers/composer/ComposerContext', async (importOriginal) => ({
     useComposer: () => ({ openPostComposer: vi.fn(), openPostWithFiles: vi.fn(), canComposePost: true }),
 }));
 vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({ FeedQuickActions: () => null }));
+// The host's Share step reads the event's invite links; none here.
+vi.mock('@/hooks/useInviteShare', () => ({ useInviteShare: () => ({ available: false, copied: false, share: vi.fn() }) }));
 
 // jsdom has no matchMedia; the edit sheet asks whether the screen is desktop-wide.
 window.matchMedia = ((query: string) => ({
@@ -411,6 +414,33 @@ describe('FeedPageContent RSVP place', { timeout: 15_000 }, () => {
     });
 });
 
+// KAN-320: the phase card above the first post and the bar the page hands the phone tab bar.
+describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
+    const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
+
+    it("shows the host's photo prompt over the first post on the day, and doesn't draw its section twice", async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, startAt: new Date().toISOString() });
+        const posts = document.querySelector('#posts') as HTMLElement;
+        await waitFor(() => expect(posts.textContent).toContain('Show us'));
+        expect(screen.getAllByText('Show us')).toHaveLength(1);
+    });
+
+    it('hands the bar the next step, and takes it away on leaving', async () => {
+        rsvpVisible.value = true;
+        const { unmount } = renderFeed(null, { flag: true, layout: savedLayout(), posts: true, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(feedBarSnapshot()?.main?.step).toBe('rsvp'));
+        expect(feedBarSnapshot()?.eventId).toBe('e-1');
+        unmount();
+        expect(feedBarSnapshot()).toBeNull();
+    });
+
+    it('hands the bar nothing on the Invitation', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        expect(await screen.findByTestId('banner', {}, LAZY_LOOK)).toBeTruthy();
+        expect(feedBarSnapshot()).toBeNull();
+    });
+});
+
 describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
     const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
     const heOrShe = createFeedModeSection('feedHeOrShe', () => 'h');
@@ -420,12 +450,13 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
     } as InvitationSection;
     const withPhoto = { ...savedLayout(pinned), imageUrls: { 'm-1': 'https://media.test/one.jpg' } };
 
-    it('draws them on the one page, after RSVP and above the posts', () => {
+    it('draws them on the one page above the posts, with RSVP in the phase card over the first post (KAN-320)', async () => {
         rsvpVisible.value = true;
         renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true });
         const line = screen.getByText('Show us');
-        expect(follows(screen.getByTestId('rsvp'), line)).toBe(true);
-        expect(follows(line, document.querySelector('#posts') as HTMLElement)).toBe(true);
+        const posts = document.querySelector('#posts') as HTMLElement;
+        expect(follows(line, posts)).toBe(true);
+        expect(posts.contains(await screen.findByTestId('rsvp'))).toBe(true);
     });
 
     it('draws them in Social Feed mode only, under the stories, with Save my date', async () => {

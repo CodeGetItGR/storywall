@@ -10,7 +10,7 @@ import { tabBoxClass, tabIconBoxClass, TabLabel } from './TabLabel';
 // The vendor's own page, named and drawn after their type ("Photographer", "DJ") so they know their tools are there.
 export function VendorTab({ href, vendorType, active }: { href: string; vendorType: PartnerRole; active: boolean }) {
     const t = useTranslations('Vendors');
-    const Icon = TYPE_ICONS[vendorType];
+    const Icon = VENDOR_TYPE_ICONS[vendorType];
     // "DJ", because the type name "Music" would match the playlist tab in Greek.
     const label = vendorType === 'MUSIC' ? t('musicTab') : t(`types.${vendorType}`);
 
@@ -36,7 +36,7 @@ export function VendorTab({ href, vendorType, active }: { href: string; vendorTy
 }
 
 // Headphones for music, so it doesn't look like the playlist tab's note.
-const TYPE_ICONS: Record<PartnerRole, LucideIcon> = {
+export const VENDOR_TYPE_ICONS: Record<PartnerRole, LucideIcon> = {
     PHOTOGRAPHER: Camera,
     VIDEOGRAPHER: Video,
     MUSIC: Headphones,

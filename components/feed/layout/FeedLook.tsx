@@ -29,6 +29,11 @@ export function FeedLook({ ctx, lang, fontFaces, children }: FeedLookProps) {
 
 // One of today's feed blocks inside the invitation root: shielded from the invitation's own element
 // styles (feedLayout.css). Edit mode passes a class for its own tools.
-export function FeedNative({ className, children }: { className?: string; children: ReactNode }) {
-    return <div className={cn('feed-native', className)}>{children}</div>;
+// sectionId: one of Feed mode's sections, which ☰ scrolls to (KAN-320).
+export function FeedNative({ className, sectionId, children }: { className?: string; sectionId?: string; children: ReactNode }) {
+    return (
+        <div className={cn('feed-native', className)} data-section-id={sectionId}>
+            {children}
+        </div>
+    );
 }

@@ -297,6 +297,15 @@
             "alerts": "Notifications"
         }
     },
+    "FeedBar": {
+        "steps": {
+            "rsvp": "RSVP",
+            "calendar": "Save date",
+            "photo": "Add photo",
+            "wish": "Add wish",
+            "share": "Share"
+        }
+    },
     "ToolsMenu": {
         "items": {
             "vendors": {
