@@ -26,6 +26,7 @@ import { EditorLeaveDialog } from '@/components/saveMyDate/editor/EditorLeaveDia
 import { DeleteSectionDialog } from '@/components/saveMyDate/editor/sections/DeleteSectionDialog';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
+import { useCloseSheetOnPageTyping } from '@/hooks/useCloseSheetOnPageTyping';
 import { useFeedBlockActions } from '@/hooks/useFeedBlockActions';
 import type { FeedBlockToolActions } from '@/hooks/useFeedBlockHandlers';
 import { useFeedBlockSheet } from '@/hooks/useFeedBlockSheet';
@@ -180,6 +181,7 @@ export function FeedEditTop({
         },
     );
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
+    useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
     const drag = useSectionDrag(sortableIds.length, actions.reorder);
     const blockTools = useFeedEditBlockTools({

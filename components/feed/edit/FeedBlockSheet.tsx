@@ -16,6 +16,7 @@ import { SettingsToggle } from '@/components/saveMyDate/editor/settings/Settings
 import type { FeedSectionContent } from '@/hooks/useFeedSectionContent';
 import type { FeedTextColorField } from '@/hooks/useFeedTextColorField';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
+import { FEED_SECTION_COLORS } from '@/lib/feedColorControls';
 import { feedSheetGroups } from '@/lib/feedEditing';
 import type { PinnedPhoto } from '@/lib/feedPinned';
 import type { PhotoProblem } from '@/lib/invitation/photoUpload';
@@ -125,15 +126,15 @@ export function FeedBlockSheet({
                 <SettingsToggle label={t('membersOnly')} hint={t('membersOnlyNote')} checked={membersOnly} onChange={onMembersOnly} />
             )}
 
-            {/* Text colour */}
-            {content && <FeedSectionTextColorField value={content.textColor} themeColors={content.themeColors} onChange={content.onTextColor} />}
-            {textColor && <FeedBlockTextColorField field={textColor} />}
+            {/* Text colour: off for now (lib/feedColorControls.ts) */}
+            {FEED_SECTION_COLORS && content && <FeedSectionTextColorField value={content.textColor} themeColors={content.themeColors} onChange={content.onTextColor} />}
+            {FEED_SECTION_COLORS && textColor && <FeedBlockTextColorField field={textColor} />}
 
             {/* Style */}
             {scope && style.length > 0 && <SectionSettingsPanel scope={scope} groups={style} />}
 
-            {/* Background */}
-            {content && <FeedSectionBackgroundFields {...content.background} themeColors={content.themeColors} />}
+            {/* Background: off for now (lib/feedColorControls.ts) */}
+            {FEED_SECTION_COLORS && content && <FeedSectionBackgroundFields {...content.background} themeColors={content.themeColors} />}
         </div>
     );
 

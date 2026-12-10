@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { INK_COLOR, MIN_INK_CONTRAST } from '@/lib/contrast';
+import { FEED_SECTION_COLORS } from '@/lib/feedColorControls';
 import { activeEffect, revealsBackground, type SectionEffect } from '@/lib/invitation/backgroundEffects';
 import { buttonTextOn } from '@/lib/invitation/buttonText';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
@@ -222,9 +223,9 @@ function colorsOnly(ctx: RenderContext): boolean {
 }
 
 // On the feed, the colour the host gave a Save my date section. A photo saved before KAN-327 isn't drawn: the
-// section shows the feed's colour instead.
+// section shows the feed's colour instead. None while the sheet's colour controls are off (lib/feedColorControls.ts).
 function ownColor(section: InvitationSection, ctx: RenderContext): string | undefined {
-    if (!ctx.ownBackgrounds || !isSaveMyDateSectionType(section.type)) return undefined;
+    if (!FEED_SECTION_COLORS || !ctx.ownBackgrounds || !isSaveMyDateSectionType(section.type)) return undefined;
     const { background } = section.style;
     return background.kind === 'color' ? colorInputValue(background.color, '') || undefined : undefined;
 }
