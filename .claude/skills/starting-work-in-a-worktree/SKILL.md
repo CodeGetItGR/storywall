@@ -28,6 +28,7 @@ Worktrees under `.claude/worktrees/` share git refs with the main checkout. They
   - Never `npm run dev`: it deletes `.next` first.
   - Never `preview_start {name}`; open the server with `preview_start {url}`.
   - Signed-in screens: `checking-signed-in-ui-locally`.
+  - The hooks claim your port when the server starts. If a "Coordination:" line says it's held, stop only your own server and use the free port it names.
 - **Before committing:**
   - `git checkout -- AGENTS.md`, because `next dev` appends a block to it.
   - Stage files by name, never `git add -A`.
