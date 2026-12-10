@@ -20,8 +20,6 @@ type FeedCoverBlockProps = {
     event: EventDetailResponseDto;
     isHost: boolean;
     wishlist: boolean;
-    // Drawn as a small picture (the Overview's feed banner): the banner image isn't preloaded.
-    thumbnail?: boolean;
     // The Invitation | Social Feed pill sits on the cover's bottom edge: the title keeps clear of it.
     clearPill?: boolean;
     // In edit mode the cover takes no taps and draws no buttons of its own.
@@ -47,7 +45,6 @@ export function FeedCoverBlock({
     event,
     isHost,
     wishlist,
-    thumbnail,
     clearPill,
     editing = false,
     topArt = null,
@@ -114,7 +111,6 @@ export function FeedCoverBlock({
                 glowVisible={cover.pageLoaded}
                 fallbackActionHref={addPhotoHref}
                 fallbackActionLabel={t('addCoverPhoto')}
-                thumbnail={thumbnail}
                 clearPill={clearPill}
                 actions={actions}
             />

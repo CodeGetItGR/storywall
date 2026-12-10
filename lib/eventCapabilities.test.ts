@@ -35,6 +35,7 @@ const PLANS = {
     WISHBOOK: { modules: [module_('wishbook')], capabilities: capabilities('LITE', 'WISHBOOK') },
     BUNDLE: { modules: [module_('gallery'), module_('wishbook')], capabilities: capabilities('LITE', 'GALLERY') },
     START: { modules: [module_('posts'), module_('gallery')], capabilities: capabilities('FULL', 'FEED') },
+    INVITATION: { modules: [module_('save_my_date')], capabilities: capabilities('LITE', 'MANAGE') },
 };
 
 type State = { status: EventStatus; deletedAt: string | null; suspended: boolean };
@@ -157,6 +158,12 @@ describe('isLiteEventRouteAllowed', () => {
         ]) {
             expect(isLiteEventRouteAllowed(path, bundle)).toBe(false);
         }
+    });
+
+    it('allows the Schedule page only with Save my date (KAN-328)', () => {
+        expect(isLiteEventRouteAllowed('/events/e1/tools/schedule', event_('INVITATION'))).toBe(true);
+        expect(isLiteEventRouteAllowed('/events/e1/tools/schedule', bundle)).toBe(false);
+        expect(isLiteEventRouteAllowed('/events/e1/feed', event_('INVITATION'))).toBe(false);
     });
 
     it('blocks a module the plan lacks', () => {

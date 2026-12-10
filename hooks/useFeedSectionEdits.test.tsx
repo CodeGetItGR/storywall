@@ -1,11 +1,17 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/lib/api/client';
+
+// Made smaller is the same file here.
+vi.mock('browser-image-compression', () => ({ default: async (file: File) => file }));
+
 import { useFeedSectionEdits } from '@/hooks/useFeedSectionEdits';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { sectionColor } from '@/lib/feedSectionBackground';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader } from '@/lib/invitation/editorUploads';
+import { PHOTO_MAX_BYTES } from '@/lib/invitation/photoUpload';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -32,7 +38,7 @@ describe('useFeedSectionEdits', () => {
         expect(remember).toHaveBeenCalledWith({ mediaId: 'm-1', url: 'https://media/m-1' });
         expect(section().elements).toHaveLength(before + 1);
         expect(result.current.uploadingId).toBeNull();
-        expect(result.current.failedId).toBeNull();
+        expect(result.current.failed).toBeNull();
     });
 
     it('leaves the section as it was when the upload fails, and says which section it was', async () => {
@@ -42,7 +48,51 @@ describe('useFeedSectionEdits', () => {
             expect(await result.current.addPhoto('dress', file)).toBe(false);
         });
         expect(section()).toEqual(before);
-        expect(result.current.failedId).toBe('dress');
+        expect(result.current.failed).toEqual({ id: 'dress', problem: 'failed' });
+    });
+
+    it('sends no photo of the wrong type or over 10 MB, and says which', async () => {
+        const upload = vi.fn();
+        const { result } = setup(upload);
+        const gif = new File(['x'], 'photo.gif', { type: 'image/gif' });
+        const big = new File(['x'], 'big.jpg', { type: 'image/jpeg' });
+        Object.defineProperty(big, 'size', { value: PHOTO_MAX_BYTES + 1 });
+        await act(async () => {
+            expect(await result.current.addPhoto('dress', gif)).toBe(false);
+        });
+        expect(result.current.failed).toEqual({ id: 'dress', problem: 'type' });
+        await act(async () => {
+            await result.current.addPhoto('dress', big);
+        });
+        expect(result.current.failed).toEqual({ id: 'dress', problem: 'size' });
+        expect(upload).not.toHaveBeenCalled();
+    });
+
+    it('says when the feed has no room left for photos', async () => {
+        const full = new ApiError(409, { status: 409, errorCode: 5213, title: 'Refused' });
+        const { result } = setup(vi.fn(async () => Promise.reject(full)));
+        await act(async () => {
+            await result.current.addPhoto('dress', file);
+        });
+        expect(result.current.failed?.problem).toBe('full');
+    });
+
+    it('takes the message away on the next try', async () => {
+        const upload = vi
+            .fn<ImageUploader>()
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValue({ mediaId: 'm-2', url: 'https://media/m-2' });
+        const { result, section } = setup(upload);
+        const before = section().elements.length;
+        await act(async () => {
+            await result.current.addPhoto('dress', file);
+        });
+        expect(result.current.failed).not.toBeNull();
+        await act(async () => {
+            expect(await result.current.addPhoto('dress', file)).toBe(true);
+        });
+        expect(result.current.failed).toBeNull();
+        expect(section().elements).toHaveLength(before + 1);
     });
 
     it('makes one undo step of a colour being mixed, and one of going back to the default', () => {

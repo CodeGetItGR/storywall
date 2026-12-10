@@ -61,12 +61,14 @@ export function eventHomeHref(event: CapabilitiesInput): string {
     }
 }
 
-// Routes a live lite event's host can use: its module pages, manage (but not the guest invitation pages), a
+// Routes a live lite event's host can use: its module pages, the Schedule page with Save my date, manage (but not the guest invitation pages), a
 // QR card, the plan pages and checkout. Everything else goes home. Sibling of isDeletedEventRouteAllowed.
 export function isLiteEventRouteAllowed(pathname: string, event: CapabilitiesInput): boolean {
     const id = event.id;
     const exact = [routes.events.manage(id)];
     for (const page of liteModulePages(event.modules)) exact.push(routes.events.tools[page](id));
+    // Save my date's host fills in the schedule its invitation shows (KAN-328).
+    if (isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY)) exact.push(routes.events.tools.schedule(id));
     if (exact.includes(pathname)) return true;
 
     const qrCard = /^\/manage\/qr\/[^/]+\/card$/;

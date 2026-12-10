@@ -100,4 +100,13 @@ describe('FeedPinnedField', () => {
         });
         fireEvent.pointerUp(document);
     });
+
+    it("says why the photo picked didn't go in, below the photos", () => {
+        renderField({ problem: 'size' });
+        expect(screen.getByRole('alert')).toHaveTextContent(en.InvitationEditor.photos.errors.size);
+        expect(screen.getByLabelText(en.FeedEditor.addPhoto)).toBeEnabled();
+        cleanup();
+        renderField();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
 });

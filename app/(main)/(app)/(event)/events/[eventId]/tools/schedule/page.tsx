@@ -16,7 +16,10 @@ type PageProps = { params: Promise<{ eventId: string }> };
 
 async function prefetchSessions(queryClient: QueryClient, eventId: string, accessToken: string) {
     try {
-        if (!(await serverModuleReadable(eventId, 'schedule', accessToken))) return;
+        // The Schedule module's, or Save my date's (KAN-328).
+        const readable =
+            (await serverModuleReadable(eventId, 'schedule', accessToken)) || (await serverModuleReadable(eventId, 'save_my_date', accessToken));
+        if (!readable) return;
         const sessions = await serverGet<EventSessionResponseDto[]>(endpoints.events.sessions(eventId), accessToken);
         queryClient.setQueryData(eventSessionKeys.list(eventId), normalizeList(sessions).items);
     } catch {

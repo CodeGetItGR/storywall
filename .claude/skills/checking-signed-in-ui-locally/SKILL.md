@@ -43,6 +43,7 @@ The browser pane starts signed out, and the demo's mock worker doesn't run there
 - **Sign in** at `/login`.
 - **Password:** read `SEED_PASSWORD` from that file when you type it. Never write it in chat, a file or a commit.
 - **On the shared DB:**
+  - Before signing in by hand, claim an account: `coord claim account --role guest|host|admin --why "..."` (see `coordinating-sessions`). It picks one no other session holds. `--login` sign-ins are claimed for you.
   - Other sessions use the same accounts, and the one-session rule signs you out with a 401 mid-run. A 401 you can't explain is that, not your change: rerun the page alone, or switch to the isolated stack.
   - dave's password no longer matches the seed.
   - admin's password is the user's to give: ask in a popup.

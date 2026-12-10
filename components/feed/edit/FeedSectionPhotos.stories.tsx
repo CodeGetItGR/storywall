@@ -31,6 +31,7 @@ import { feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
 import { FEED_BLOCK_FALLBACK_STYLE } from '@/lib/feedThemeStyles';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
+import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { createSection } from '@/lib/invitation/newSection';
 import { type PhotoFieldSlot, photoFrameSlot, photoSlotKey, removeFieldPhoto } from '@/lib/invitation/photoSlots';
 import { createPhotoUploadStore } from '@/lib/invitation/photoUploadStore';
@@ -82,7 +83,7 @@ function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, i
         const built = backdrop ? onPageBackdrop(plain, backdrop.color) : plain;
         if (guest) return built;
         const onRemovePhoto = (slot: PhotoFieldSlot) => store.getState().edit(removeFieldPhoto(slot.sectionId, slot.path));
-        return { ...built, canvasTools: feedCanvasTools({ edit: store.getState().edit, onRemoveElement: noop, onRemovePhoto }) };
+        return { ...built, canvasTools: feedCanvasTools({ edit: store.getState().edit, onRemoveElement: noop, onRemovePhoto, fieldLinks: eventFieldLinks('e1') }) };
     }, [backdrop, document, guest, store, theme]);
     const index = document.sections.findIndex((item) => item.id === section.id);
     const current = document.sections[index];

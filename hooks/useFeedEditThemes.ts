@@ -12,7 +12,7 @@ import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { MediaResolver } from '@/lib/invitation/render';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
-import { readThemePreview } from '@/lib/invitation/themePreview';
+import { readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
 
 type ThemeLook = { theme: ThemeDesign; media: MediaResolver };
@@ -89,7 +89,11 @@ export function useFeedEditThemes(
                 }
                 const [target, oldIds] = await Promise.all([loadTheme(slug), leavingImageIds()]);
                 const preview = readThemePreview(target);
-                const document = planFeedThemeSwitch(store.getState().document, { ...preview, imageIds: themeImageIds(target.assetUrls) }, oldIds);
+                const document = planFeedThemeSwitch(
+                    store.getState().document,
+                    { ...preview, imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) },
+                    oldIds,
+                );
                 // The host's own photos keep resolving through the saved layout's images.
                 const media: MediaResolver = (mediaId) => preview.media(mediaId) ?? opened.media(mediaId);
                 setLooks((current) => ({ ...current, [slug]: { theme: preview.theme, media } }));

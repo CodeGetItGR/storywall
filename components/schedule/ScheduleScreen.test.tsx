@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ScheduleScreen } from '@/components/schedule/ScheduleScreen';
 import { getScheduleSuggestions, type ScheduleRowDefinition } from '@/lib/sessionManagement';
 
-const can = vi.hoisted(() => ({ edit: false, limitEnabled: [] as boolean[] }));
+const can = vi.hoisted(() => ({ edit: false, limitEnabled: [] as boolean[], modules: ['schedule'] }));
 const captured = vi.hoisted(() => ({
     onCreateManagedSession: null as null | ((definition: ScheduleRowDefinition) => void),
     sheets: [] as { open: boolean; prefillTitle?: string; secondaryPrefillTitle?: string }[],
@@ -20,7 +20,7 @@ vi.mock('@/components/routing/EventRouteGate', () => ({
             id: 'e1',
             status: 'ACTIVE',
             eventType: 'WEDDING',
-            modules: [{ moduleKey: 'schedule', isAvailable: true }],
+            modules: can.modules.map((moduleKey) => ({ moduleKey, isAvailable: true })),
             schedule: { startAt: null },
         },
     }),
@@ -65,6 +65,7 @@ vi.mock('@/app/(main)/(app)/(event)/events/[eventId]/tools/schedule/components/S
 afterEach(() => {
     cleanup();
     can.limitEnabled = [];
+    can.modules = ['schedule'];
     captured.sheets = [];
 });
 
@@ -96,5 +97,23 @@ describe('ScheduleScreen for a planner', () => {
         expect(screen.queryByRole('button', { name: 'views.edit' })).toBeNull();
         expect(screen.queryByText('edit table')).toBeNull();
         expect(screen.getByText('public list')).toBeTruthy();
+    });
+});
+
+describe('ScheduleScreen with Save my date and no Schedule module (KAN-328)', () => {
+    it('lets the host edit the schedule the invitation shows', () => {
+        can.edit = true;
+        can.modules = ['save_my_date'];
+        render(<ScheduleScreen />);
+        expect(screen.getByText('edit table')).toBeTruthy();
+        expect(screen.queryByText('moduleUnavailable')).toBeNull();
+        expect(captured.sheets.length).toBeGreaterThan(0);
+    });
+
+    it('shows a guest no sessions, as before', () => {
+        can.edit = false;
+        can.modules = ['posts', 'save_my_date'];
+        render(<ScheduleScreen />);
+        expect(screen.queryByText('public list')).toBeNull();
     });
 });

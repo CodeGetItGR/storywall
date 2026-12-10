@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
+import { LinkButton } from '@/components/saveMyDate/invitation/sections/info/LinkButton';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import { emailTextHref, phoneTextHref } from '@/lib/invitation/contactLinks';
 import { showsText, stayHasContent, stayMapUrl, visibleItems } from '@/lib/invitation/listContent';
@@ -97,16 +98,18 @@ function StayCard({ section, item, contrast, ctx }: StayCardProps) {
             )}
             {/* Links */}
             <div className="stay-btn-row">
-                {website && (
-                    <a className="theme-btn stay-website-btn" href={website} target="_blank" rel="noopener">
-                        {ctx.labels.website}
-                    </a>
-                )}
-                {map && (
-                    <a className="theme-btn stay-map-btn" href={map} target="_blank" rel="noopener">
-                        {ctx.labels.map}
-                    </a>
-                )}
+                <LinkButton
+                    target={{ kind: 'stay', sectionId: section.id, itemId: item.id, field: 'website', value: item.website, label: ctx.labels.website }}
+                    href={website}
+                    className="theme-btn stay-website-btn"
+                    ctx={ctx}
+                />
+                <LinkButton
+                    target={{ kind: 'stay', sectionId: section.id, itemId: item.id, field: 'mapUrl', value: item.mapUrl, label: ctx.labels.map }}
+                    href={map}
+                    className="theme-btn stay-map-btn"
+                    ctx={ctx}
+                />
             </div>
         </div>
     );

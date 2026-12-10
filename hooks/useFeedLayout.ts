@@ -22,20 +22,25 @@ export async function fetchFeedLayout(eventId: string): Promise<FeedLayoutDto | 
 }
 
 // The event's feed layout as the feed draws it. Off, loading or failed, it is the default layout,
-// which is today's feed.
+// which is today's feed. given: a layout already in hand (the signed-out page's, from the public read), drawn
+// instead of the member read, which then never runs.
 export function useFeedLayout(
     event: Pick<EventDetailResponseDto, 'id' | 'theme' | 'eventType' | 'modules' | 'createdAt'>,
-    { enabled }: { enabled: boolean },
+    { enabled, given }: { enabled: boolean; given?: FeedLayoutDto | null },
 ) {
     const query = useQuery({
         queryKey: feedLayoutKeys.detail(event.id),
         queryFn: () => fetchFeedLayout(event.id),
-        enabled,
+        enabled: enabled && given === undefined,
     });
     // A disabled query still hands back cached data, so the flag decides here too.
-    const saved = enabled ? (query.data ?? null) : null;
+    const saved = !enabled ? null : given !== undefined ? given : (query.data ?? null);
     const start = useFeedStart(event);
     const view = useMemo(() => readFeedLayout(saved, event.theme, start), [saved, event.theme, start]);
     // isLoaded: the saved layout (or its 404) is in. A later failed refetch keeps it loaded. Edit mode waits for it, so it never edits the stand-in.
-    return { ...view, isLoading: enabled && query.isLoading, isLoaded: enabled && query.data !== undefined };
+    return {
+        ...view,
+        isLoading: enabled && given === undefined && query.isLoading,
+        isLoaded: enabled && (given !== undefined || query.data !== undefined),
+    };
 }

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
+import { LinkButton } from '@/components/saveMyDate/invitation/sections/info/LinkButton';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
@@ -41,9 +42,7 @@ export function EventPlacesSection({ section, places, contrast, ctx }: EventPlac
 
                         {/* Map */}
                         <div className="location-map-row">
-                            <a className="theme-btn" href={place.mapUrl} target="_blank" rel="noopener">
-                                {ctx.labels.map}
-                            </a>
+                            <LinkButton target={{ kind: 'eventPlace', source: place.source, label: ctx.labels.map }} href={place.mapUrl} className="theme-btn" ctx={ctx} />
                         </div>
                     </div>
                 ))}

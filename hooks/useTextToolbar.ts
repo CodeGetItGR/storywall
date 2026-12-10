@@ -8,15 +8,7 @@ import type { TextStylePresetDto } from '@/lib/api/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { EventFieldLinks } from '@/lib/invitation/eventData';
 import type { TextStyle } from '@/lib/invitation/primitives';
-import {
-    type ColorScope,
-    fontOptions,
-    sameFont,
-    type TextRole,
-    textSizeOptions,
-    THEME_FONT,
-    themeColors,
-} from '@/lib/invitation/textEditing';
+import { type ColorScope, fontOptions, sameFont, type TextRole, textSizeOptions, THEME_FONT, themeColors } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 import { presetStyle } from '@/lib/textStylePresets';
@@ -31,7 +23,7 @@ export function useTextToolbar(
     uploadedFonts: InvitationFontDto[] = [],
     fieldLinks: EventFieldLinks | null = null,
 ) {
-    const { lock, snapshot, element, setStyle, applyColor, addText } = edit;
+    const { lock, wordsOnly, snapshot, element, setStyle, applyColor, addText } = edit;
     const style: TextStyle = useMemo(() => snapshot?.style ?? {}, [snapshot]);
     const shown = useShownTextStyle(element);
 
@@ -82,6 +74,9 @@ export function useTextToolbar(
         add,
         applyPreset,
         lock,
+        wordsOnly,
+        // A schedule row is the event's (KAN-326): nothing is added after it or deleted.
+        lockedRow: Boolean(wordsOnly && lock),
         lockHref,
     };
 }

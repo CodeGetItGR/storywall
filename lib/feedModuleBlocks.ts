@@ -23,6 +23,7 @@ const TOOL: Record<FeedModuleKey, (eventId: string) => string> = {
     schedule: (eventId) => routes.events.tools.schedule(eventId),
     wishlist: routes.events.tools.gifts,
     gallery: routes.events.tools.gallery,
+    vendors: routes.events.tools.vendors,
 };
 
 export function feedModuleToolHref(eventId: string, module: FeedModuleKey): string {

@@ -19,6 +19,7 @@ Project skills live in `.claude/skills/`. Check this table at the start of every
 | Merging a PR into `staging`, updating a branch with `staging`, a red or pending `visual-regression` check | `landing-a-pr-on-staging` |
 | Releasing: "release", "ship to production", "go live", a release PR, `staging` into `main` | `preparing-a-release` |
 | A release PR is approved, being merged or live; tagging, GitHub Release, Jira Done after a release | `finishing-a-release` |
+| A "Coordination:" hook line; a message starting "Hand-off H-"; a bug or task outside your ticket while other sessions run; signing in by hand, a migration on a shared database or the Android phone; another session on the same ticket | `coordinating-sessions` (in `~/.claude/skills`, not this repo) |
 
 ## Branching
 
@@ -148,6 +149,7 @@ Use these sections, in this order:
 - Editable collections must render as compact, read-only rows by default, using labels and formatted text instead of always-visible inputs. Open a modal, popover, or focused sheet to edit one selected item at a time.
 - Never render one full edit form per item in a collection. Keep browsing and editing as distinct modes so long lists remain scannable.
 - Destructive actions for an editable item should live in its focused edit flow and require confirmation when the action is difficult to undo.
+- Never use a photo as a page background (feed backdrop, themed page, theme backgrounds) in stories, prototypes or visuals. Use a real theme's painted background from staging via [.storybook/stagingThemes.ts](.storybook/stagingThemes.ts). Photos belong inside posts, covers and photo sections only.
 
 ## Cleanup
 
