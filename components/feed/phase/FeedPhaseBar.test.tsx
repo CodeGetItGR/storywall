@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Settings } from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -99,6 +99,15 @@ describe('FeedPhaseBar', () => {
         expect(sheet.textContent).toContain('Dashboard');
         fireEvent.click(screen.getByRole('button', { name: /name\.program/ }));
         expect(mocks.onSelectSection).toHaveBeenCalledWith(program);
+    });
+
+    it('opens ☰ on its title, so Close shows no focus ring until tabbed to', async () => {
+        renderBar(null);
+        fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
+        const title = await screen.findByRole('heading', { name: 'LiteHome.tabsLabel' });
+        await waitFor(() => expect(document.activeElement).toBe(title));
+        fireEvent.click(screen.getByRole('button', { name: 'FeedPage.close' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
     it('runs a tab bar action from ☰', async () => {

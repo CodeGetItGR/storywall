@@ -1,8 +1,9 @@
 'use client';
 
+import { X } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useCallback, useId } from 'react';
+import { useCallback, useId, useRef } from 'react';
 
 import { AppLink } from '@/components/ui/AppLink';
 import { Modal } from '@/components/ui/modal';
@@ -29,14 +30,26 @@ export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect
     const t = useTranslations();
     const titleId = useId();
     const toolsId = useId();
+    // Open on the title, not Close: no focus ring on the X until a keyboard user tabs to it.
+    const titleRef = useRef<HTMLHeadingElement>(null);
 
     return (
-        <Modal open={open} onClose={onClose} variant="sheet" labelledBy={titleId} closeLabel={t('FeedPage.close')}>
-            <div className="px-2 pt-1 pb-4 font-sans">
-                {/* Title */}
-                <h2 id={titleId} className="px-3 pb-2 text-base font-semibold text-ink">
-                    {t('LiteHome.tabsLabel')}
-                </h2>
+        <Modal open={open} onClose={onClose} variant="sheet" labelledBy={titleId} showCloseButton={false} initialFocus={titleRef}>
+            <div className="px-2 pt-5 pb-4 font-sans">
+                {/* Header */}
+                <div className="flex items-center justify-between gap-3 pr-1 pb-2 pl-3">
+                    <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-base font-semibold text-ink outline-none">
+                        {t('LiteHome.tabsLabel')}
+                    </h2>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label={t('FeedPage.close')}
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-(--marketing-focus-ring)"
+                    >
+                        <X className="size-5" aria-hidden="true" />
+                    </button>
+                </div>
 
                 {/* Sections */}
                 <FeedSectionList sections={sections} eventType={eventType} onSelect={onSelect} />
