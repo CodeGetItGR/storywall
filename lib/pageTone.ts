@@ -1,6 +1,10 @@
 import type { CSSProperties } from 'react';
 
-import { contrastRatio, INK_COLOR, MIN_INK_CONTRAST, mixColors, tooDarkForInk } from '@/lib/contrast';
+import { contrastRatio, INK_COLOR, luminanceContrast, MIN_INK_CONTRAST, mixColors, relativeLuminance, tooDarkForInk } from '@/lib/contrast';
+import type { PhotoTone } from '@/lib/invitation/photoContrast';
+
+// What the page looks like behind the text: one colour, or how light a theme's picture is.
+type PageSurface = string | PhotoTone;
 
 // The colours of everything drawn straight on a page ink doesn't read on (KAN-278). Cards and pills keep theirs.
 export type PageTone = {
@@ -19,26 +23,43 @@ const MUTED_MIX = 0.2;
 // The side panel's curtain (RightContextPanel: bg-white/50).
 const CURTAIN = 0.5;
 
-// The text's contrast on the page's colour.
-export function contrastOn(surface: string, color: string): number {
-    return contrastRatio(color, surface);
+function grayOf(luminance: number): string {
+    const channel = luminance <= 0.0031308 ? luminance * 12.92 : 1.055 * luminance ** (1 / 2.4) - 0.055;
+    const hex = Math.round(Math.min(1, Math.max(0, channel)) * 255)
+        .toString(16)
+        .padStart(2, '0')
+        .toUpperCase();
+    return `#${hex}${hex}${hex}`;
 }
 
-function reads(surface: string, color: string): boolean {
+// The text's contrast where it reads worst.
+export function contrastOn(surface: PageSurface, color: string): number {
+    if (typeof surface === 'string') return contrastRatio(color, surface);
+    const text = relativeLuminance(color);
+    return Math.min(luminanceContrast(text, surface.dark), luminanceContrast(text, surface.light));
+}
+
+function reads(surface: PageSurface, color: string): boolean {
     return contrastOn(surface, color) >= MIN_INK_CONTRAST;
 }
 
-// Ink, else white, else black: one of them reads on any colour.
-export function readableTextOn(surface: string): string {
-    return [INK_COLOR, WHITE].find((color) => reads(surface, color)) ?? BLACK;
+// Ink, else white, else black: one of them reads on any colour. On a picture too varied for all three, the better of
+// ink and white.
+export function readableTextOn(surface: PageSurface): string {
+    const readable = [INK_COLOR, WHITE, BLACK].find((color) => reads(surface, color));
+    if (readable) return readable;
+    return contrastOn(surface, WHITE) > contrastOn(surface, INK_COLOR) ? WHITE : INK_COLOR;
 }
 
 // null: the page keeps the app's own text colours.
-export function pageToneOf(surface: string | null | undefined): PageTone | null {
-    if (!surface || !tooDarkForInk(surface)) return null;
+export function pageToneOf(surface: PageSurface | null | undefined): PageTone | null {
+    if (!surface) return null;
     const ink = readableTextOn(surface);
-    const soft = mixColors(ink, surface, MUTED_MIX);
-    const curtain = mixColors(surface, WHITE, CURTAIN);
+    if (typeof surface === 'string' ? !tooDarkForInk(surface) : ink === INK_COLOR) return null;
+    const behind = typeof surface === 'string' ? surface : grayOf(surface.mean);
+    const soft = mixColors(ink, behind, MUTED_MIX);
+    const darkest = typeof surface === 'string' ? surface : grayOf(surface.dark);
+    const curtain = mixColors(darkest, WHITE, CURTAIN);
     return {
         text: ink === WHITE ? 'light' : 'dark',
         ink,

@@ -654,7 +654,7 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
     const themeConflict = new ApiError(409, { errorCode: 5201 });
     function source(overrides: Partial<FeedEditSource> = {}): FeedEditSource {
         return {
-            layout: { document: defaultFeedLayout(), theme: SAMPLE_THEME, media: () => undefined, revision: 7, themeSlug: 'rose' },
+            layout: { document: defaultFeedLayout(), theme: SAMPLE_THEME, media: () => undefined, pageTone: null, revision: 7, themeSlug: 'rose' },
             save: vi.fn().mockResolvedValue({ revision: 8 }),
             isStale: (error) => error === themeConflict,
             saving: false,

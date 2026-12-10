@@ -9,8 +9,9 @@ import { routes } from '@/lib/routes';
 
 import { Countdown } from './Countdown';
 
-// The header draws the page's colour, so it hides the posts scrolling under it. A thin line shows at its bottom edge
-// once the page scrolls.
+// On a Save my date theme the header draws the page's own picture, lined up with it, so it hides the posts
+// scrolling under it. A thin line shows at its bottom edge once the page scrolls. A cover picture fixed to the screen
+// shows through its fill.
 export function Header({ countdownTime, eventId }: { countdownTime: number; eventId: string }) {
     const strip = useFeedBackdropStrip<HTMLDivElement>();
     return (

@@ -9,6 +9,7 @@ import { storyHostMember, storyPhotos, storyPost } from '@/.storybook/fixtures';
 import { hostPanelHandlers } from '@/.storybook/handlers';
 import { STORY_THEME } from '@/.storybook/invitation';
 import { stagingSlot, stagingThemeMedia } from '@/.storybook/stagingThemes';
+import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedPostList } from '@/components/feed/FeedPostList';
 import { Header } from '@/components/feed/Header';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
@@ -20,7 +21,7 @@ import { eventThemeStyle } from '@/lib/eventTheme';
 import { withPartnerCards } from '@/lib/feed/partnerBranding';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
-import { feedBackdropClassName, feedPageBackdrop } from '@/lib/feedPageBackdrop';
+import { feedBackdropClassName, feedBackdropStyle, feedBackdropSurface, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { type FeedPageTheme, feedPageTheme } from '@/lib/feedPageTheme';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -35,12 +36,12 @@ import { cn } from '@/lib/utils';
 // Stand-ins for today's feed blocks; their own stories cover how they look.
 const Box = ({ label }: { label: string }) => <div className="on-page mx-4 my-3 p-4 text-sm text-ink">{label}</div>;
 
-// Themes with pictures: the feed shows their colour only, never a picture (KAN-327).
+// Themes with pictures: the theme's content picture runs behind the whole page (KAN-329).
 const LIGHT: ThemeDesign = {
     ...STORY_THEME,
     backgrounds: { ...STORY_THEME.backgrounds, content: { ...stagingSlot('wedding-001-content', 'repeat'), stableRepeat: true } },
 };
-// Different top and content images: neither shows behind a block.
+// Different top and content images: the page shows the content one; sections sit on it.
 const TWO_IMAGES: ThemeDesign = {
     ...STORY_THEME,
     backgrounds: {
@@ -49,7 +50,7 @@ const TWO_IMAGES: ThemeDesign = {
         content: { ...stagingSlot('wedding-001-content', 'repeat'), stableRepeat: true },
     },
 };
-// A dark colour with a dark picture: light text on the colour.
+// A dark colour with a dark picture, fixed to the screen: light text on it.
 const DARK: ThemeDesign = {
     ...STORY_THEME,
     colors: { ...STORY_THEME.colors, secondary: '#2F2B2D' },
@@ -61,6 +62,8 @@ const SOLID: ThemeDesign = {
     backgrounds: { ...STORY_THEME.backgrounds, content: { mode: 'cover', stableRepeat: false } },
 };
 const media = stagingThemeMedia;
+// How light DARK's picture is, as the backend measures it.
+const pageTones = new Map([[DARK, { mean: 0.12, dark: 0.11, light: 0.15 }]]);
 
 const autoDressCode = {
     ...(SAMPLE_SECTIONS.dressCode as InvitationSection),
@@ -118,17 +121,17 @@ const FILLED_LAYOUT: InvitationDocument = {
 };
 
 function pageOf({ theme, document = AUTO_LAYOUT }: PageProps): FeedPageTheme {
-    const backdrop = feedPageBackdrop(document, theme);
+    const backdrop = feedPageBackdrop(document, theme, media, pageTones.get(theme));
     return feedPageTheme(null, document.overrides.backgroundColor, backdrop);
 }
 
 type PageProps = { theme: ThemeDesign; document?: InvitationDocument; children?: ReactNode; whole?: boolean; mode?: FeedPageMode };
 
 function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps) {
-    const backdrop = feedPageBackdrop(document, theme);
+    const backdrop = feedPageBackdrop(document, theme, media, pageTones.get(theme));
     const plain = buildRenderContext(document, theme, media);
     const ctx = {
-        ...(backdrop ? onPageBackdrop(plain, backdrop.color) : plain),
+        ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
         labels: INVITATION_LABELS.en,
         ownBackgrounds: true,
     };
@@ -165,16 +168,20 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps
     );
 }
 
-// The page's colour as EventThemeScope draws it.
+// The page's backdrop as EventThemeScope draws it.
 function BackdropScope({ page, className, children }: { page: FeedPageTheme; className: string; children: ReactNode }) {
     const { backdrop = null, cardColor, tone } = page;
     const style = {
         ...eventThemeStyle(page.theme?.backgroundColor, { cardColor, toned: Boolean(tone) }),
+        ...feedBackdropStyle(backdrop),
         ...pageToneStyle(tone),
     } as CSSProperties;
     return (
         <div data-event-scope="" {...pageToneProps(tone)} className={cn(feedBackdropClassName(backdrop), className)} style={style}>
-            {children}
+            {/* Fixed picture */}
+            {backdrop?.fixed && <FeedBackdropLayer />}
+            {/* Page */}
+            <div className="feed-backdrop-content">{children}</div>
         </div>
     );
 }
@@ -243,27 +250,26 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// A theme with a content picture: the page shows the theme's colour only, and the dress code section on "auto" shows
-// the page through (KAN-327).
+// A theme with a content picture: it runs down the whole page, and the dress code section on "auto" shows the page
+// through (KAN-329).
 export const ThemeWithPicture: Story = {};
 
-// Right after picking a theme with different top and content images: Description, FAQ and RSVP sit on the page's
-// colour.
+// Right after picking a theme with different top and content images: FAQ and RSVP sit on the page's picture.
 export const AfterThemePick: Story = { args: { theme: TWO_IMAGES, document: PICKED_LAYOUT } };
 
 // The same at mobile width.
 export const AfterThemePickMobile: Story = { ...AfterThemePick, globals: { viewport: { value: 'mobile' } } };
 
-// The whole page, scrolled: the header strip and the side panel sit on the page's colour.
+// The whole page, scrolled: the header strip shows the page's picture lined up with it, and the side panel sits on it.
 export const WholePageScrolled: Story = { args: { theme: LIGHT, document: PICKED_LAYOUT, whole: true }, play: scrollPage };
 
 // The same at mobile width (no side panel).
 export const WholePageScrolledMobile: Story = { ...WholePageScrolled, globals: { viewport: { value: 'mobile' } } };
 
-// Posts with a playlist digest between them, on the page's colour.
+// Posts with a playlist digest between them, on the page's picture.
 export const PostsWithDigest: Story = { args: { theme: LIGHT, children: <FeedPostList items={withPartnerCards(DIGEST_POSTS, null)} partnerBranding={null} eventId="evt-story" endsWithPost /> } };
 
-// The host's side panel on every kind of theme: a white curtain over the page's colour.
+// The host's side panel on every kind of theme: a white curtain over the page's picture or colour.
 const hostPanel: Pick<Story, 'parameters' | 'beforeEach' | 'globals'> = {
     parameters: { app: { member: storyHostMember } },
     globals: { viewport: { value: 'desktop' } },

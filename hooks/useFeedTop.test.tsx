@@ -194,10 +194,10 @@ describe('useFeedTop on a Save my date theme', () => {
         updatedAt: '2026-11-22T10:00:00Z',
     };
 
-    it("hands back the theme's colour, never its picture, and tells the renderer the page draws it", () => {
+    it("hands back the theme's backdrop, its picture included, and tells the renderer the page draws it", () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(saved) });
         expect(result.current.backdrop).toMatchObject({ color: '#efe7ec' });
-        expect(result.current.backdrop).not.toHaveProperty('image');
+        expect(result.current.backdrop?.image?.desktop).toBe('https://media.test/content.jpg');
         expect(result.current.ctx.pageBackdrop).toBe(true);
     });
 
@@ -207,8 +207,19 @@ describe('useFeedTop on a Save my date theme', () => {
         expect(result.current.ctx.pageBackdrop).toBeFalsy();
     });
 
-    it("puts white text on a theme's dark colour", () => {
-        const dark = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, secondary: '#1B2A4A' } };
+    it('puts white text on a picture the backend says is dark', () => {
+        const pageTone = { mean: 0.03, dark: 0.01, light: 0.08 };
+        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, pageTone }) });
+        expect(result.current.backdrop?.pictureTone).toEqual(pageTone);
+        expect(result.current.ctx.textColor).toBe('#FFFFFF');
+    });
+
+    it("puts white text on a theme's dark colour without a picture", () => {
+        const dark = {
+            ...SAMPLE_THEME,
+            colors: { ...SAMPLE_THEME.colors, secondary: '#1B2A4A' },
+            backgrounds: { ...SAMPLE_THEME.backgrounds, content: { mode: 'cover' as const, stableRepeat: false } },
+        };
         const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, design: dark }) });
         expect(result.current.backdrop?.color).toBe('#1B2A4A');
         expect(result.current.ctx.textColor).toBe('#FFFFFF');
@@ -220,6 +231,7 @@ describe('useFeedTop on a Save my date theme', () => {
             wrapper,
         });
         expect(result.current.backdrop?.color).toBe('#D9E4C8');
+        expect(result.current.backdrop?.image?.desktop).toBe('https://held.test/m-content');
     });
 });
 
