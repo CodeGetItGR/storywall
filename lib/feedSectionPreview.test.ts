@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
-import { buildFeedSectionPreviews, feedPreviewNeedsPlaceholder, feedSectionPreview } from '@/lib/feedSectionPreview';
+import { buildFeedSectionPreviews, feedPreviewNeedsPlaceholder, feedSectionPreview, previewPlaces, withEventPreview } from '@/lib/feedSectionPreview';
+import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import { buildRenderContext } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -87,5 +89,77 @@ describe('buildFeedSectionPreviews', () => {
         const samples = { sections: new Map([[sample.id, sample]]), imageUrls: {} };
         expect(buildFeedSectionPreviews({ ...base, types: ['faq'], samples, fonts: [theos] }).fontFaces).toContain('font-family:"Theos"');
         expect(buildFeedSectionPreviews({ ...base, types: ['faq'], samples: null, fonts: [theos] }).fontFaces).toBe('');
+    });
+});
+
+describe('the Places card (KAN-330)', () => {
+    const church: EventPlace = { key: 'church', sessions: ['Ceremony'], name: 'Agios Nikolaos', address: 'Athens', mapUrl: 'https://maps.test/1', source: 'schedule' };
+    const places = feedSectionPreview('locations', null, 'WEDDING');
+    const hint = (_section: InvitationSection, path: string) => `hint:${path}`;
+
+    it("shows the event's own places, as the feed does", () => {
+        expect(previewPlaces(places, { iso: null, places: [church] }, hint)).toEqual([church]);
+    });
+
+    it("falls back to the section's places, then to its fields' hints", () => {
+        const sample = { ...places, data: { ...places.data, ceremony: 'Church', ceremonyAddress: 'Main St' } } as InvitationSection;
+        const [first, second] = previewPlaces(sample, { iso: null, places: [] }, hint);
+        expect(first).toMatchObject({ name: 'Church', address: 'Main St', sessions: [] });
+        expect(first.mapUrl).not.toBe('');
+        expect(second).toMatchObject({ name: 'hint:reception', address: 'hint:receptionAddress' });
+        expect(previewPlaces(places, undefined, undefined)).toEqual([]);
+    });
+
+    it('draws its card with the places, and leaves the other cards as they were', () => {
+        const previews = buildFeedSectionPreviews({
+            types: ['locations', 'faq'],
+            document: defaultFeedLayout(),
+            theme: wallThemeDesign(null),
+            media: () => undefined,
+            eventType: 'WEDDING',
+            samples: null,
+            fonts: [],
+            locale: 'el',
+            hint,
+            eventDetails: { iso: '2027-07-12T18:30', places: [church] },
+        });
+        const [locations, faq] = previews.items;
+        expect(locations.ctx?.eventDetails?.places).toEqual([church]);
+        expect(faq.ctx).toBeUndefined();
+        expect(previews.ctx.eventDetails).toBeUndefined();
+    });
+});
+
+describe('the Date and Countdown cards (KAN-330)', () => {
+    const event: InvitationEventData = {
+        eventType: 'WEDDING',
+        title: 'Eleni & Nikos',
+        timezone: 'Europe/Athens',
+        startAt: '2027-09-18T15:00:00Z',
+        rsvp: null,
+        cover: null,
+        location: { name: null, address: null, mapsUrl: null },
+        sessions: null,
+        joinUrl: null,
+    };
+    const details = { iso: '2027-09-18T18:00', places: [] };
+    const document = defaultFeedLayout();
+    const card = (type: 'date' | 'countdown') => ({ type, section: feedSectionPreview(type, null, 'WEDDING'), placeholder: false });
+
+    it("counts down to the event's date", () => {
+        expect(withEventPreview(card('countdown'), document, ctx, { details, data: event }).ctx?.eventIso).toBe('2027-09-18T18:00');
+    });
+
+    it("shows the event's date, as the feed does", () => {
+        const date = card('date');
+        const shown = withEventPreview(date, document, ctx, { details, data: event }).section;
+        expect(shown.data).toMatchObject({ iso: '2027-09-18T18:00', number: '18', yearLabel: '2027' });
+    });
+
+    it('keeps their sample while the event has no date', () => {
+        const none = { ...event, startAt: null };
+        const noDate = { iso: null, places: [] };
+        expect(withEventPreview(card('countdown'), document, ctx, { details: noDate, data: none }).ctx).toBeUndefined();
+        expect(withEventPreview(card('date'), document, ctx, { details: noDate, data: none }).section).toEqual(card('date').section);
     });
 });

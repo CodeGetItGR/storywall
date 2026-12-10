@@ -161,6 +161,8 @@ export function FeedEditTop({
         media: uploads.media,
         eventType: event.eventType,
         enabled: addingInvitation,
+        eventDetails: view.ctx.eventDetails,
+        eventData,
     });
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
     const feedItems = useFeedModeAddItems(event, actions.addableFeed, uploads.media, addingFeed);
