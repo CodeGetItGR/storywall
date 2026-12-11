@@ -102,13 +102,7 @@ vi.mock('@/providers/composer/ComposerContext', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/providers/composer/ComposerContext')>()),
     useComposer: () => ({ openPostComposer: vi.fn(), openPostWithFiles: vi.fn(), canComposePost: true }),
 }));
-const quickTiles = vi.hoisted(() => ({ phoneHidden: null as boolean | null }));
-vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({
-    FeedQuickActions: ({ phoneHidden }: { phoneHidden?: boolean }) => {
-        quickTiles.phoneHidden = phoneHidden ?? false;
-        return null;
-    },
-}));
+vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({ FeedQuickActions: () => null }));
 // The host's Share step reads the event's invite links; none here.
 vi.mock('@/hooks/useInviteShare', () => ({ useInviteShare: () => ({ available: false, copied: false, share: vi.fn() }) }));
 
@@ -454,10 +448,9 @@ describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
         expect(composerFab.away).toBe(true);
     });
 
-    it('leaves the quick tiles to desktop while the bar shows, and keeps the + where the feed has it', async () => {
+    it('keeps the + where the feed has it', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), posts: true, startAt: '2099-06-01T15:00:00Z' });
         await waitFor(() => expect(feedBarSnapshot()).not.toBeNull());
-        expect(quickTiles.phoneHidden).toBe(true);
         expect(composerFab.away).toBe(false);
     });
 });

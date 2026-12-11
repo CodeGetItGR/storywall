@@ -11,17 +11,9 @@ import { useVendorQuickActions } from '@/hooks/useVendorQuickActions';
 import { handleAnnouncementLinkClick } from '@/lib/announcementComposer';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { edgeFadeMask } from '@/lib/feedQuickActions';
-import { cn } from '@/lib/utils';
-
-type FeedQuickActionsProps = {
-    event: EventDetailResponseDto;
-    isHost: boolean;
-    // KAN-320: the phone bar does what the tiles do, so phones leave them out; a vendor's own tools stay.
-    phoneHidden?: boolean;
-};
 
 // The feed's quick actions, under the composer. A vendor gets their own tools first, in the same row.
-export function FeedQuickActions({ event, isHost, phoneHidden = false }: FeedQuickActionsProps) {
+export function FeedQuickActions({ event, isHost }: { event: EventDetailResponseDto; isHost: boolean }) {
     const t = useTranslations('Vendors');
     const tFeed = useTranslations('FeedQuickActions');
     const actions = useFeedQuickActions(event);
@@ -33,7 +25,7 @@ export function FeedQuickActions({ event, isHost, phoneHidden = false }: FeedQui
         if (actions.length === 0) return null;
         return (
             // At most five, so they always fit one row: spread evenly whatever the count.
-            <ul className={cn('on-page mt-3 flex justify-evenly px-2', { 'hidden md:flex': phoneHidden })}>
+            <ul className="on-page mt-3 flex justify-evenly px-2">
                 {actions.map((action) => (
                     <FeedActionItem key={action.key} action={action} />
                 ))}
@@ -62,19 +54,19 @@ export function FeedQuickActions({ event, isHost, phoneHidden = false }: FeedQui
             ))}
 
             {/* Divider */}
-            {actions.length > 0 && <li aria-hidden="true" className={cn('mx-1.5 mt-3 h-10 w-px shrink-0 bg-border', { 'hidden md:block': phoneHidden })} />}
+            {actions.length > 0 && <li aria-hidden="true" className="mx-1.5 mt-3 h-10 w-px shrink-0 bg-border" />}
 
             {/* Quick actions */}
             {actions.map((action) => (
-                <FeedActionItem key={action.key} action={action} phoneHidden={phoneHidden} />
+                <FeedActionItem key={action.key} action={action} />
             ))}
         </ul>
     );
 }
 
-function FeedActionItem({ action, phoneHidden = false }: { action: FeedQuickAction; phoneHidden?: boolean }) {
+function FeedActionItem({ action }: { action: FeedQuickAction }) {
     return (
-        <li className={cn('shrink-0', { 'hidden md:block': phoneHidden })}>
+        <li className="shrink-0">
             <QuickActionTile
                 icon={<FeedActionIcon action={action.key} done={action.done} />}
                 label={action.label}

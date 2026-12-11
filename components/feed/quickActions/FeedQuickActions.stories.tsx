@@ -33,8 +33,8 @@ const planner = {
     hiddenByHost: false,
 } as unknown as VendorMeDto;
 
-// The feed's composer with the quick actions under it. phoneHidden: the phone bar shows (KAN-320).
-function UnderComposer({ phoneHidden = false }: { phoneHidden?: boolean }) {
+// The feed's composer with the quick actions under it.
+function UnderComposer() {
     const event = useActiveEvent();
     const isHost = useIsHost();
     if (!event) return null;
@@ -42,7 +42,7 @@ function UnderComposer({ phoneHidden = false }: { phoneHidden?: boolean }) {
     return (
         <div className="mx-auto w-full max-w-2xl bg-event pt-4 pb-8">
             <ComposerCard />
-            <FeedQuickActions event={event} isHost={isHost} phoneHidden={phoneHidden} />
+            <FeedQuickActions event={event} isHost={isHost} />
         </div>
     );
 }
@@ -87,27 +87,5 @@ export const GuestWishbookOnly: Story = {
     parameters: { app: { event: storyEvent() } },
     beforeEach({ msw }) {
         msw.use(http.get('*/api/events/:eventId/vendors', () => HttpResponse.json([])));
-    },
-};
-
-// KAN-320: with the phone bar, phones leave the tiles out: the bar and ☰ do what they do.
-export const WithPhoneBar: Story = {
-    args: { phoneHidden: true },
-    tags: ['visual-mobile-only'],
-};
-
-// Desktop has no phone bar, so it keeps the tiles.
-export const WithPhoneBarOnDesktop: Story = {
-    args: { phoneHidden: true },
-    globals: { viewport: { value: 'desktop' } },
-    tags: ['visual-desktop-only'],
-};
-
-// A vendor keeps their own tools on phones; only the guests' tiles go.
-export const VendorWithPhoneBar: Story = {
-    args: { phoneHidden: true },
-    tags: ['visual-mobile-only'],
-    beforeEach({ msw }) {
-        msw.use(http.get('*/api/events/:eventId/vendors/me', () => HttpResponse.json(planner)));
     },
 };

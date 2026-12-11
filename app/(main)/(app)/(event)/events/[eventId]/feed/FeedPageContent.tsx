@@ -268,7 +268,7 @@ export function FeedPageContent() {
                         >
                             <ComposerCard />
                             {/* Quick actions, with a vendor's own tools first */}
-                            <FeedQuickActions event={event} isHost={isHost} phoneHidden={phase.active} />
+                            <FeedQuickActions event={event} isHost={isHost} />
                             <PublishQueueCards />
                             {/* Guest offer */}
                             <GuestOfferCard eventId={eventId} isHost={isHost} />
@@ -292,7 +292,7 @@ export function FeedPageContent() {
                     {/* Quick actions and vendor tools, when the plan has no posts */}
                     {!moduleFlags.posts && (
                         <div className="pb-24 md:pb-10">
-                            <FeedQuickActions event={event} isHost={isHost} phoneHidden={phase.active} />
+                            <FeedQuickActions event={event} isHost={isHost} />
                             {/* Phase card */}
                             {phaseCard}
                         </div>
