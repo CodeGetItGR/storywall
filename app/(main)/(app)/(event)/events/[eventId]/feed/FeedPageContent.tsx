@@ -41,6 +41,7 @@ import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
 import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
+import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
@@ -80,6 +81,8 @@ export function FeedPageContent() {
     // The invitation takes the whole phone: the switch to Social Feed brings the header and the tab bar back.
     const invitation = pageMode === 'invitation';
     useHideMobileTabBar(invitation, 'feed-invitation');
+    // Nothing at the bottom of the invitation on phones, not even the + (KAN-320): guests switch to Social Feed to post.
+    useHideComposerFab('feed-invitation', invitation);
     // KAN-320: the phase card above the first post and, on phones, the bar in the tab bar's place.
     const phase = useFeedPhaseParts({
         event,
