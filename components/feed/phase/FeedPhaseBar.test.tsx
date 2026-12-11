@@ -91,14 +91,14 @@ describe('FeedPhaseBar', () => {
         expect(screen.getByRole('button', { name: `FeedBar.steps.${step}` }).querySelector('svg')).toBeTruthy();
     });
 
-    it('raises the + out of a slot as tall as the other items, so the bar stays slim (R1)', () => {
+    it('raises the + out of a slot as tall as the other items, so the bar stays slim (R2)', () => {
         renderBar(null);
         const slot = screen.getByTestId('compose-slot');
         expect(slot).toHaveClass('h-11');
         const plus = screen.getByRole('button', { name: 'MobileTabBar.compose' });
         expect(slot.contains(plus)).toBe(true);
-        // Half of the 56px circle above the bar's top edge, ringed in the bar's colour.
-        expect(plus).toHaveClass('absolute', '-top-8.5', 'size-14', 'ring-4', 'ring-white');
+        // About a third (19px) of the 56px circle above the bar's top edge, ringed in the bar's colour.
+        expect(plus).toHaveClass('absolute', '-top-6.25', 'size-14', 'ring-4', 'ring-white');
         expect(plus.className).not.toMatch(/-my-/);
     });
 

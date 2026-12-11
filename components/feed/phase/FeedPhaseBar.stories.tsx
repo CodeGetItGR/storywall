@@ -65,7 +65,7 @@ export const AddPhoto: Story = { args: { step: 'photo' }, tags: ['visual-mobile-
 // After the day, until the guest has left a wish.
 export const AddWish: Story = { args: { step: 'wish' }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
-// The + rises half above the bar, ringed in white so it reads over the posts behind it (R1).
+// The + rises about a third above the bar, ringed in white so it reads over the posts behind it (R2).
 export const OverPosts: Story = { args: { step: 'photo', overPosts: true }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
 // Hosts and co-hosts before the day: their invitation link.
