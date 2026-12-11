@@ -3,13 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileTabBar } from './MobileTabBar';
 
-const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, feedBar: null as object | null }));
+const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null }));
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/providers/ComposerProvider', () => ({ useComposer: () => ({ canComposePost: true, canComposeStory: false, canComposeSong: false }) }));
 vi.mock('@/providers/MobileChromeProvider', () => ({ useMobileChrome: () => ({ isComposerFabHidden: false, isMobileTabBarHidden: false }) }));
-vi.mock('@/providers/EventProvider', () => ({ useActiveEvent: () => ({ id: 'e-1' }) }));
-vi.mock('@/providers/AccountPanelProvider', () => ({ useAccountPanel: () => ({ open: false, openAccount: vi.fn() }) }));
+vi.mock('@/providers/EventProvider', () => ({ useActiveEvent: () => ({ id: 'e-1', eventType: 'WEDDING' }) }));
 vi.mock('@/hooks/useOverlayPresence', () => ({ useHasOpenOverlay: () => false }));
 vi.mock('@/hooks/usePinchZoomBox', () => ({ usePinchZoomBox: () => undefined }));
 vi.mock('@/hooks/useHideMobileTabBarWhileTyping', () => ({ useHideMobileTabBarWhileTyping: () => undefined }));
@@ -18,55 +16,62 @@ vi.mock('@/hooks/useMobileTabBarItems', () => ({
     useMobileTabBarItems: () => ({
         isFeedPage: mocks.isFeedPage,
         isEventPage: mocks.isEventPage,
+        isBusinessPage: mocks.isBusinessPage,
         showEventNavigation: true,
         home: { href: '/events/e-1/feed', active: false },
-        playlist: null,
-        vendor: null,
-        rsvp: null,
-        inviteShare: { available: false },
-        context: { items: [] },
     }),
 }));
 vi.mock('@/components/feed/phase/FeedPhaseBar', () => ({ FeedPhaseBar: () => <div data-testid="feed-bar" /> }));
 vi.mock('@/components/feed/phase/EventPageBar', () => ({ EventPageBar: () => <div data-testid="event-page-bar" /> }));
+vi.mock('@/components/business/BusinessPageBar', () => ({
+    BusinessPageBar: ({ homeHref }: { homeHref: string }) => <div data-testid="business-page-bar" data-home={homeHref} />,
+}));
 vi.mock('@/components/layout/mobile-tab-bar/OverviewFab', () => ({ OverviewFab: () => null }));
 vi.mock('@/components/layout/mobile-tab-bar/ComposerFab', () => ({ ComposerFab: () => <div data-testid="composer-fab" /> }));
-vi.mock('@/components/layout/mobile-tab-bar/TabLink', () => ({ TabLink: () => <span>home</span> }));
+
+const BARS = ['feed-bar', 'event-page-bar', 'business-page-bar'];
+const barsOnScreen = () => BARS.filter((id) => screen.queryByTestId(id));
 
 describe('MobileTabBar', () => {
     afterEach(() => {
         cleanup();
         mocks.isFeedPage = false;
         mocks.isEventPage = true;
+        mocks.isBusinessPage = false;
         mocks.feedBar = null;
     });
 
-    it("draws the new bar on the event's other pages, such as the host pages", () => {
+    it("draws the event's bar on its other pages, such as the host pages", () => {
         render(<MobileTabBar />);
-        expect(screen.getByTestId('event-page-bar')).toBeTruthy();
-        expect(screen.queryByRole('navigation', { name: 'eventNavigation' })).toBeNull();
-    });
-
-    it('keeps the old tab bar on a page outside the event, such as /business', () => {
-        mocks.isEventPage = false;
-        render(<MobileTabBar />);
-        expect(screen.getByRole('navigation', { name: 'eventNavigation' })).toBeTruthy();
-        expect(screen.queryByTestId('event-page-bar')).toBeNull();
+        expect(barsOnScreen()).toEqual(['event-page-bar']);
     });
 
     it('draws the bar the feed publishes on the feed', () => {
         mocks.isFeedPage = true;
         mocks.feedBar = { eventId: 'e-1' };
         render(<MobileTabBar />);
-        expect(screen.getByTestId('feed-bar')).toBeTruthy();
+        expect(barsOnScreen()).toEqual(['feed-bar']);
         expect(screen.queryByTestId('composer-fab')).toBeNull();
     });
 
-    it("keeps today's tab bar on the feed while it publishes no bar (the Invitation, edit mode)", () => {
+    it('draws no bar on the feed while it publishes none (the Invitation, edit mode)', () => {
         mocks.isFeedPage = true;
         render(<MobileTabBar />);
-        expect(screen.getByRole('navigation', { name: 'eventNavigation' })).toBeTruthy();
-        expect(screen.queryByTestId('event-page-bar')).toBeNull();
-        expect(screen.getByTestId('composer-fab')).toBeTruthy();
+        expect(barsOnScreen()).toEqual([]);
+        expect(screen.queryByRole('navigation')).toBeNull();
+    });
+
+    it("draws the business page's own bar there, with Home back to the event", () => {
+        mocks.isEventPage = false;
+        mocks.isBusinessPage = true;
+        render(<MobileTabBar />);
+        expect(barsOnScreen()).toEqual(['business-page-bar']);
+        expect(screen.getByTestId('business-page-bar').dataset.home).toBe('/events/e-1/feed');
+    });
+
+    it('draws no bar on other pages outside the event', () => {
+        mocks.isEventPage = false;
+        render(<MobileTabBar />);
+        expect(barsOnScreen()).toEqual([]);
     });
 });

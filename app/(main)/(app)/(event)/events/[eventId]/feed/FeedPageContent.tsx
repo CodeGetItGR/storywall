@@ -86,6 +86,9 @@ export function FeedPageContent() {
     useHideMobileTabBar(invitation, 'feed-invitation');
     // Nothing at the bottom of the invitation on phones, not even the + (KAN-320): guests switch to Social Feed to post.
     useHideComposerFab('feed-invitation', invitation);
+    // Nothing at the bottom while the host edits either (KAN-320): no bar, no +, no Overview button.
+    useHideMobileTabBar(editMode.editing, 'feed-editing');
+    useHideComposerFab('feed-editing', editMode.editing);
     // KAN-320: the phase card above the first post and, on phones, the bar in the tab bar's place.
     const phase = useFeedPhaseParts({
         event,

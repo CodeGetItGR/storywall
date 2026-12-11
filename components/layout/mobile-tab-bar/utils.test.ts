@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { isEventPageRoute, isFeedRoute } from './utils';
+import { isBusinessRoute, isEventPageRoute, isFeedRoute } from './utils';
+
+describe('isBusinessRoute', () => {
+    it('matches the business page only', () => {
+        expect(isBusinessRoute('/business')).toBe(true);
+        expect(isBusinessRoute('/businesses')).toBe(false);
+        expect(isBusinessRoute('/events/abc/tools/vendors/me')).toBe(false);
+    });
+});
 
 describe('isEventPageRoute', () => {
     it("matches an event's own pages, the demo event's and a post", () => {

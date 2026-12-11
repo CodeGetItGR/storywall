@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/modal';
 import type { FeedSheetLink } from '@/hooks/useFeedSheetLinks';
 import type { EventTypeConvention } from '@/lib/api/types';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { cn } from '@/lib/utils';
 
 import { FeedSectionList } from './FeedSectionList';
 
@@ -52,11 +53,12 @@ export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect
                 </div>
 
                 {/* Sections */}
-                <FeedSectionList sections={sections} eventType={eventType} onSelect={onSelect} />
+                {sections.length > 0 && <FeedSectionList sections={sections} eventType={eventType} onSelect={onSelect} />}
 
                 {/* The tab bar's other items */}
                 {links.length > 0 && (
-                    <ul className="mt-2 flex flex-col border-t border-border pt-2">
+                    // Under the sections, a line between them; on its own (the business page's ☰), none.
+                    <ul className={cn('flex flex-col', sections.length > 0 && 'mt-2 border-t border-border pt-2')}>
                         {links.map((link) => (
                             <li key={link.key}>
                                 <SheetLink link={link} onDone={onClose} />
