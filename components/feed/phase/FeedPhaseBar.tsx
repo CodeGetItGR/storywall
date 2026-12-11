@@ -61,24 +61,25 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
                         <MenuIcon className="size-5" aria-hidden="true" />
                     </button>
 
-                    {/* Compose: the bar's main button */}
-                    {canCompose ? (
-                        <Menu.Root>
-                            <Menu.Trigger
-                                aria-label={labels.compose}
-                                className="group -my-1.5 flex size-14 shrink-0 items-center justify-center rounded-full bg-(image:--logo) text-white shadow-md focus-ring"
-                            >
-                                <Plus
-                                    className="size-7 transition-transform duration-200 ease-out group-data-popup-open:rotate-45"
-                                    strokeWidth={2.5}
-                                    aria-hidden="true"
-                                />
-                            </Menu.Trigger>
-                            <ComposerMenuPopup align="center" />
-                        </Menu.Root>
-                    ) : (
-                        <span aria-hidden="true" className="size-14 shrink-0" />
-                    )}
+                    {/* Compose: the bar's main button. Its slot is as tall as the other items, so the bar stays slim; the
+                        circle rises out of it, half above the bar's top edge, with a ring in the bar's colour (R1). */}
+                    <span data-testid="compose-slot" className="relative h-11 w-14 shrink-0">
+                        {canCompose && (
+                            <Menu.Root>
+                                <Menu.Trigger
+                                    aria-label={labels.compose}
+                                    className="group absolute -top-8.5 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-(image:--logo) text-white shadow-md ring-4 ring-white focus-ring"
+                                >
+                                    <Plus
+                                        className="size-7 transition-transform duration-200 ease-out group-data-popup-open:rotate-45"
+                                        strokeWidth={2.5}
+                                        aria-hidden="true"
+                                    />
+                                </Menu.Trigger>
+                                <ComposerMenuPopup align="center" />
+                            </Menu.Root>
+                        )}
+                    </span>
 
                     {/* Next step */}
                     {main && mainLabel ? (
