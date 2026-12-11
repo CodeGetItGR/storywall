@@ -23,10 +23,14 @@ export function BusinessPageBar({ homeHref, eventType, hidden }: BusinessPageBar
         <>
             <div className={BAR_WRAPPER}>
                 <nav aria-label={labels.bar} aria-hidden={hidden} data-testid="business-page-bar" className={barNavClass(hidden)}>
-                    {/* Sections */}
-                    <button type="button" onClick={sheet.openSheet} aria-label={labels.menu} className={cn(BAR_ROUND, 'text-ink')}>
-                        <MenuIcon className="size-5" aria-hidden="true" />
-                    </button>
+                    {/* Sections: an empty spot while the page has none, so Home stays in the middle */}
+                    {sheet.available ? (
+                        <button type="button" onClick={sheet.openSheet} aria-label={labels.menu} className={cn(BAR_ROUND, 'text-ink')}>
+                            <MenuIcon className="size-5" aria-hidden="true" />
+                        </button>
+                    ) : (
+                        <span aria-hidden="true" className="size-11 shrink-0" />
+                    )}
 
                     {/* Home: the bar's big round middle button */}
                     <span className={BAR_RAISED_SLOT}>

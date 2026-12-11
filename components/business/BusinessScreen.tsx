@@ -23,6 +23,7 @@ import { VendorProfileSheet } from '@/components/vendors/VendorProfileSheet';
 import { useAuth } from '@/hooks/useAuth';
 import { useBusinessPage } from '@/hooks/useBusinessPage';
 import { useBusinessRowAction } from '@/hooks/useBusinessRowAction';
+import { usePublishBusinessSections } from '@/hooks/useBusinessSections';
 import { routes } from '@/lib/routes';
 
 // "My business": who the business is, its events, the tools it gets in each event, and every service StoryWall gives it,
@@ -35,6 +36,11 @@ export function BusinessScreen() {
     const { overview, sections, profile, services, contact, becomePartner } = page;
     const logoUrl = profile?.logoUrl ?? null;
     const openRow = useBusinessRowAction(page.openService, becomePartner.openSheet);
+    // The sections drawn below, for the phone bar's ☰.
+    usePublishBusinessSections({
+        ready: !page.isLoading && !page.notVendor && !page.loadFailed && Boolean(overview && sections),
+        hasEventTools: page.eventTools.length > 0,
+    });
 
     return (
         <ModulePageShell maxWidth="5xl" title={t('title')} icon={BriefcaseBusiness} backLabel={t('back')} backHref={routes.profile}>

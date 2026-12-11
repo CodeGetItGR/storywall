@@ -1,5 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { publishBusinessSections } from '@/lib/businessSections';
 
 import { BusinessPageBar } from './BusinessPageBar';
 
@@ -9,38 +11,43 @@ vi.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ user: { firstName
 vi.mock('@/providers/AccountPanelProvider', () => ({ useAccountPanel: () => ({ open: false, openAccount: vi.fn() }) }));
 vi.mock('@/hooks/useFeedSectionName', () => ({ useFeedSectionName: () => ({ blockName: () => '' }) }));
 
-// The business page's sections, as the page draws them.
-function drawPage(ids: string[]) {
-    for (const id of ids) {
-        const element = document.createElement('h2');
-        element.id = id;
-        element.scrollIntoView = vi.fn();
-        document.body.appendChild(element);
-    }
-}
+const renderBar = () => render(<BusinessPageBar homeHref="/events/e-1/feed" eventType="WEDDING" hidden={false} />);
+const barButtons = () =>
+    Array.from(screen.getByTestId('business-page-bar').querySelectorAll('a, button')).map((element) => element.getAttribute('aria-label'));
 
 describe('BusinessPageBar', () => {
     afterEach(() => {
         cleanup();
+        act(() => publishBusinessSections([]));
         document.body.innerHTML = '';
     });
 
     it('shows ☰, Home in the middle and the account, with Home back to the event', () => {
-        render(<BusinessPageBar homeHref="/events/e-1/feed" eventType="WEDDING" hidden={false} />);
-        const bar = screen.getByTestId('business-page-bar');
-        const names = Array.from(bar.querySelectorAll('a, button')).map((element) => element.getAttribute('aria-label'));
-        expect(names).toEqual(['MobileTabBar.menu', 'MobileTabBar.items.home', 'MobileTabBar.openAccount']);
-        expect(within(bar).getByRole('link', { name: 'MobileTabBar.items.home' }).getAttribute('href')).toBe('/events/e-1/feed');
+        act(() => publishBusinessSections(['events', 'services', 'contact']));
+        renderBar();
+        expect(barButtons()).toEqual(['MobileTabBar.menu', 'MobileTabBar.items.home', 'MobileTabBar.openAccount']);
+        expect(screen.getByRole('link', { name: 'MobileTabBar.items.home' }).getAttribute('href')).toBe('/events/e-1/feed');
+    });
+
+    it('hides ☰ while the page has no sections, and brings it back when they are drawn', () => {
+        renderBar();
+        expect(barButtons()).toEqual(['MobileTabBar.items.home', 'MobileTabBar.openAccount']);
+        act(() => publishBusinessSections(['events', 'services', 'contact']));
+        expect(barButtons()).toEqual(['MobileTabBar.menu', 'MobileTabBar.items.home', 'MobileTabBar.openAccount']);
     });
 
     it("lists the page's sections in ☰ under their headings, and jumps to one", () => {
-        drawPage(['business-events-title', 'business-services-title', 'business-contact']);
-        render(<BusinessPageBar homeHref="/events/e-1/feed" eventType="WEDDING" hidden={false} />);
+        const heading = document.createElement('h2');
+        heading.id = 'business-services-title';
+        heading.scrollIntoView = vi.fn();
+        document.body.appendChild(heading);
+        act(() => publishBusinessSections(['events', 'services', 'contact']));
+        renderBar();
         fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
         const rows = screen.getAllByRole('button').map((button) => button.textContent);
         expect(rows).toEqual(expect.arrayContaining(['BusinessPage.events.title', 'BusinessPage.services.title', 'BusinessPage.contact.title']));
         expect(rows).not.toContain('BusinessPage.inEvent.title');
         fireEvent.click(screen.getByRole('button', { name: 'BusinessPage.services.title' }));
-        expect(document.getElementById('business-services-title')?.scrollIntoView).toHaveBeenCalled();
+        expect(heading.scrollIntoView).toHaveBeenCalled();
     });
 });
