@@ -91,9 +91,25 @@ describe('FeedPhaseBar', () => {
         expect(screen.getByRole('button', { name: `FeedBar.steps.${step}` }).querySelector('svg')).toBeTruthy();
     });
 
+    it('raises the + out of a slot as tall as the other items, so the bar stays slim (B1)', () => {
+        renderBar(null);
+        const slot = screen.getByTestId('compose-slot');
+        expect(slot).toHaveClass('h-11');
+        const plus = screen.getByRole('button', { name: 'MobileTabBar.compose' });
+        expect(slot.contains(plus)).toBe(true);
+        // The 56px circle stands on the same bottom line as the other items and pokes out above the bar, ringed in
+        // the bar's colour.
+        expect(screen.getByTestId('feed-phase-bar')).toHaveClass('items-end');
+        expect(plus).toHaveClass('absolute', 'bottom-0', 'size-14', 'ring-4', 'ring-white');
+        expect(plus.className).not.toMatch(/-top-/);
+        expect(plus.className).not.toMatch(/-my-/);
+    });
+
     it('keeps the next step in its place when the viewer cannot post', () => {
         renderBar({ step: 'share', href: null, run: mocks.run }, { canCompose: false });
         expect(screen.queryByRole('button', { name: 'MobileTabBar.compose' })).toBeNull();
+        // The empty slot keeps the other items where they are.
+        expect(screen.getByTestId('compose-slot')).toHaveClass('h-11', 'w-14');
         expect(screen.getByRole('button', { name: 'FeedBar.steps.share' })).toBeTruthy();
     });
 

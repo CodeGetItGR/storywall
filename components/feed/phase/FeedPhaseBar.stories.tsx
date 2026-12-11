@@ -20,7 +20,8 @@ import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 const sample = (type: SectionType) => ({ ...(SAMPLE_SECTIONS[type] as InvitationSection), id: `s-${type}` }) as InvitationSection;
 const SECTIONS = [sample('coupleNames'), sample('invitation'), sample('program'), sample('locations'), sample('dressCode'), sample('gift'), sample('faq')];
 
-function FeedBarOnTabBar({ step }: { step: FeedNextStep | null }) {
+// overPosts: cards fill the page behind the bar, as on the feed.
+function FeedBarOnTabBar({ step, overPosts = false }: { step: FeedNextStep | null; overPosts?: boolean }) {
     const bar = useMemo(() => {
         const main: FeedBarMain | null = step && { step, href: step === 'rsvp' || step === 'wish' ? '/events/evt-story/tools/rsvp' : null, run: fn() };
         return { eventId: STORY_EVENT_ID, eventType: 'WEDDING' as const, main, sections: SECTIONS, onSelectSection: fn() };
@@ -28,6 +29,14 @@ function FeedBarOnTabBar({ step }: { step: FeedNextStep | null }) {
     usePublishFeedBar(bar);
     return (
         <div className="h-screen bg-background">
+            {/* Posts */}
+            {overPosts && (
+                <div className="flex flex-col gap-3 bg-event p-3">
+                    {[1, 2, 3, 4, 5, 6].map((card) => (
+                        <div key={card} className="h-40 rounded-xl border border-event-card-line bg-event-card" />
+                    ))}
+                </div>
+            )}
             <MobileTabBar />
         </div>
     );
@@ -55,6 +64,9 @@ export const AddPhoto: Story = { args: { step: 'photo' }, tags: ['visual-mobile-
 
 // After the day, until the guest has left a wish.
 export const AddWish: Story = { args: { step: 'wish' }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
+
+// The + stands on the same bottom line as the other buttons and pokes out above the bar, ringed in white (B1).
+export const OverPosts: Story = { args: { step: 'photo', overPosts: true }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
 // Hosts and co-hosts before the day: their invitation link.
 export const HostShare: Story = {
