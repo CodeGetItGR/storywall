@@ -54,9 +54,17 @@ export const HostDraftEvent: Story = {
     parameters: { app: { member: storyHostMember, event: storyEvent({ status: 'DRAFT' }) } },
 };
 
-// Off the feed there is no compose button.
+// Off the feed: the feed's bar (KAN-320), worked out by the tab bar itself.
 export const OffTheFeed: Story = {
     parameters: { nextjs: { navigation: { pathname: '/events/evt-story/tools/schedule' } } },
+};
+
+// A host page: the same bar, with the host's next step.
+export const HostPage: Story = {
+    parameters: { app: { member: storyHostMember }, nextjs: { navigation: { pathname: '/events/evt-story/manage' } } },
+    beforeEach({ msw }) {
+        msw.use(http.get('*/api/events/:eventId/qr-links', () => HttpResponse.json([storyQrLink()])));
+    },
 };
 
 // Nothing shows while the event loads.

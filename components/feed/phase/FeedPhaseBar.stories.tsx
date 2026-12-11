@@ -14,8 +14,8 @@ import type { FeedNextStep } from '@/lib/feedPhase';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 
-// KAN-320: on a phone the feed's bar takes the tab bar's place: Home · ☰ · the next step · + · the account. The story
-// publishes the bar as the feed page does and draws the real tab bar.
+// KAN-320: on a phone the feed's bar takes the tab bar's place: Home · ☰ · + · the next step (an icon) · the account.
+// The story publishes the bar as the feed page does and draws the real tab bar.
 
 const sample = (type: SectionType) => ({ ...(SAMPLE_SECTIONS[type] as InvitationSection), id: `s-${type}` }) as InvitationSection;
 const SECTIONS = [sample('coupleNames'), sample('invitation'), sample('program'), sample('locations'), sample('dressCode'), sample('gift'), sample('faq')];

@@ -108,9 +108,17 @@ export const routes = {
         calendar: (eventId: string, session?: string | null) => withQuery(`${eventBasePath(eventId)}/calendar`, { session }),
         location: (eventId: string, role?: 'main' | 'secondary' | null) => `${eventBasePath(eventId)}/location${role ? `/${role}` : ''}`,
         // compose: opens the composer in that mode (lib/announcementComposer.ts). edit: opens edit mode (lib/feedEditLink.ts).
+        // view: opens that mode (lib/feedMode.ts). section: scrolls to that section once it's drawn (KAN-320).
         feed: (
             eventId: string,
-            params: { post?: string | null; sheet?: 'role' | null; compose?: 'announcement' | null; edit?: 'blocks' | null } = {},
+            params: {
+                post?: string | null;
+                sheet?: 'role' | null;
+                compose?: 'announcement' | null;
+                edit?: 'blocks' | null;
+                view?: 'invitation' | 'feed' | null;
+                section?: string | null;
+            } = {},
         ) => withQuery(`${eventBasePath(eventId)}/feed`, params),
         settingsAddons: (eventId: string, { add }: { add?: string | null } = {}) =>
             withQuery(`${eventBasePath(eventId)}/settings/addons`, { [ADDONS_PRESELECT_PARAM]: add }),

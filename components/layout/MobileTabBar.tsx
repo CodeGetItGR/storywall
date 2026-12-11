@@ -4,6 +4,7 @@ import { Menu as MenuIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { MouseEvent } from 'react';
 
+import { EventPageBar } from '@/components/feed/phase/EventPageBar';
 import { FeedPhaseBar } from '@/components/feed/phase/FeedPhaseBar';
 import { ComposerFab } from '@/components/layout/mobile-tab-bar/ComposerFab';
 import { ContextNavSlot } from '@/components/layout/mobile-tab-bar/ContextNavSlot';
@@ -33,7 +34,8 @@ export function MobileTabBar() {
     useHideMobileTabBarWhileTyping();
     const activeEvent = useActiveEvent();
     const items = useMobileTabBarItems();
-    // KAN-320: on the feed the page's bar takes the tab bar's place, with the + in it.
+    // KAN-320: on the feed the page's bar takes the tab bar's place, with the + in it; the event's other pages draw the
+    // same bar below. The grid stays for the feed's Invitation and edit mode.
     const feedBar = useFeedBar(activeEvent?.id ?? null);
     const barOnFeed = items.isFeedPage ? feedBar : null;
     const canCompose = canComposePost || canComposeStory || canComposeSong;
@@ -56,6 +58,9 @@ export function MobileTabBar() {
                 >
                     {barOnFeed ? (
                         <FeedPhaseBar bar={barOnFeed} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
+                    ) : activeEvent && !items.isFeedPage ? (
+                        // The event's other pages (host pages, tools): the same bar, worked out here.
+                        <EventPageBar event={activeEvent} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
                     ) : (
                         <MobileTabGrid items={items} hidden={isMobileTabBarHidden} />
                     )}
