@@ -24,7 +24,7 @@ import {
     reorderFeedBlocks,
     setFeedBlockVisible,
 } from '@/lib/feedEditing';
-import { defaultFeedLayout } from '@/lib/feedLayout';
+import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { createFeedModeSection } from '@/lib/feedSections';
@@ -357,16 +357,17 @@ describe('feed sections in edit mode', () => {
 
     it('lists only the feed sections not on the page, each when the event has what it draws', () => {
         const added = produce(defaultFeedLayout(), appendFeedSection(prompt, OFF));
-        expect(addableFeedModeTypes(added, { hasSchedule: true, hasHeOrShe: true })).toEqual(['feedSchedule', 'feedHeOrShe', 'feedPinned']);
-        expect(addableFeedModeTypes(page, { hasSchedule: true, hasHeOrShe: false })).toEqual(['feedPinned']);
-        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: false })).toEqual(['feedPrompt', 'feedPinned']);
-        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: true })).toEqual(['feedPrompt', 'feedHeOrShe', 'feedPinned']);
+        expect(addableFeedModeTypes(added, { hasSchedule: true, hasHeOrShe: true })).toEqual(['feedSchedule', 'feedHeOrShe']);
+        expect(addableFeedModeTypes(page, { hasSchedule: true, hasHeOrShe: false })).toEqual([]);
+        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: false })).toEqual(['feedPrompt']);
+        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: true })).toEqual(['feedPrompt', 'feedHeOrShe']);
     });
 
-    it('offers Pinned photos on every plan, once', () => {
+    it("doesn't offer Pinned photos while they're off, and leaves a saved one out of the edit frame", () => {
         const pinned = createFeedModeSection('feedPinned', () => 'pp');
-        expect(addableFeedModeTypes(layout(), { hasSchedule: false, hasHeOrShe: false })).toContain('feedPinned');
-        expect(addableFeedModeTypes(layout(pinned), { hasSchedule: false, hasHeOrShe: false })).not.toContain('feedPinned');
+        expect(addableFeedModeTypes(layout(), { hasSchedule: false, hasHeOrShe: false })).not.toContain('feedPinned');
+        expect(feedEditFrame(layout(prompt, pinned), OFF).feed.map((section) => section.id)).toEqual(['p']);
+        expect(feedFrame(layout(prompt, pinned), { ended: false }).feed.map((section) => section.id)).toEqual(['p']);
     });
 
     it('lists the feed sections in the edit frame, hidden ones too', () => {

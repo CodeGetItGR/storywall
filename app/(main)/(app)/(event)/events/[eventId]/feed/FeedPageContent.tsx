@@ -23,6 +23,7 @@ import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
 import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
 import { PostModal } from '@/components/feed/PostModal';
+import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
 import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
 import { FeedQuickActions } from '@/components/feed/quickActions/FeedQuickActions';
 import { StoriesRow } from '@/components/feed/StoriesRow';
@@ -49,7 +50,7 @@ import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { showsPlaces } from '@/lib/feedEventDetails';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
-import { hasFeedSection } from '@/lib/feedSections';
+import { feedPromptText, hasFeedSection } from '@/lib/feedSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
@@ -59,7 +60,10 @@ import { useFeedPage } from './FeedPageContext';
 export function FeedPageContent() {
     const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
         useFeedPage();
-    const feedItems = useFeedItems(posts, event.partnerBranding);
+    const top = useFeedTop(event);
+    // The host's photo prompt goes between the posts (owner, 2026-12-11).
+    const promptText = feedPromptText(top.frame.feed);
+    const feedItems = useFeedItems(posts, event.partnerBranding, promptText !== null);
     const endsWithPost = feedEndsWithPost(feedItems, hasNextPage);
     const [storyId, setStoryId] = useState<string | null>(null);
     const shouldShowRSVP = useRsvpPromptVisible({
@@ -69,7 +73,6 @@ export function FeedPageContent() {
         rsvpId: currentMemberRsvpId,
         deadline: event.schedule.rsvpDeadline ?? null,
     });
-    const top = useFeedTop(event);
     const moduleBlock = useFeedModuleBlockPart(event);
     const drawFeedSection = useFeedSectionPart(event, top.ctx.media);
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
@@ -95,12 +98,14 @@ export function FeedPageContent() {
     });
     // The bar stays put; today's tab bar still slides away while scrolling down.
     useHideMobileTabBarOnScroll(!phase.active);
-    // The host's Feed section the card already shows isn't drawn a second time.
+    // The host's Feed section the card already shows isn't drawn a second time, and the photo prompt is drawn between the
+    // posts instead (owner, 2026-12-11).
     const { twin } = phase;
     const feedSection = useCallback(
-        (section: InvitationSection) => (section.type === twin ? null : drawFeedSection(section)),
+        (section: InvitationSection) => (section.type === twin || section.type === 'feedPrompt' ? null : drawFeedSection(section)),
         [drawFeedSection, twin],
     );
+    const promptPost = promptText !== null && <FeedPromptPost author={event.title} text={promptText} />;
     const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
     // The Overview's Start editing (?edit=blocks) opens the invitation.
     const startFromLink = useCallback(() => {
@@ -169,7 +174,7 @@ export function FeedPageContent() {
             </section>
         ),
         // The phase card asks for RSVP where it shows.
-        rsvp: shouldShowRSVP && !phase.active ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
+        rsvp: shouldShowRSVP && phase.card !== 'rsvp' ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
         moduleBlock,
     };
 
@@ -280,9 +285,18 @@ export function FeedPageContent() {
                             {phaseCard}
                             <div className="flex flex-col">
                                 {posts.length === 0 ? (
-                                    <FeedEmptyState />
+                                    <>
+                                        {promptPost}
+                                        <FeedEmptyState />
+                                    </>
                                 ) : (
-                                    <FeedPostList items={feedItems} partnerBranding={event.partnerBranding} eventId={eventId} endsWithPost={endsWithPost} />
+                                    <FeedPostList
+                                        items={feedItems}
+                                        partnerBranding={event.partnerBranding}
+                                        eventId={eventId}
+                                        endsWithPost={endsWithPost}
+                                        prompt={promptPost}
+                                    />
                                 )}
                                 <div ref={loadMoreRef} className="-mt-1 h-1" />
                                 {isFetchingNextPage && <p className="on-page py-2 text-center text-sm text-ink-muted">{loadingMoreLabel}</p>}

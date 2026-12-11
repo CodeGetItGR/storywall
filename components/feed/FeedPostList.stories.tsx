@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { guestAuthor, storyComment, storyPhotos, storyPost } from '@/.storybook/fixtures';
 import { FeedPostList } from '@/components/feed/FeedPostList';
+import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
 import { useFeedItems } from '@/hooks/useFeedItems';
 import type { PartnerBrandingDto, PostResponseDto } from '@/lib/api/types';
 import { eventThemeStyle } from '@/lib/eventTheme';
@@ -30,13 +31,20 @@ const branding: PartnerBrandingDto = {
     placement: { firstAfter: 2, every: 25 },
 };
 
-// The page's end as the feed draws it: nothing below a last post, room below any other card.
-function FeedEnd({ posts, partnerBranding }: { posts: PostResponseDto[]; partnerBranding: PartnerBrandingDto | null }) {
-    const items = useFeedItems(posts, partnerBranding);
+// The page's end as the feed draws it: nothing below a last post, room below any other card. prompt: the host's photo
+// prompt, drawn between the posts.
+function FeedEnd({ posts, partnerBranding, prompt = null }: { posts: PostResponseDto[]; partnerBranding: PartnerBrandingDto | null; prompt?: string | null }) {
+    const items = useFeedItems(posts, partnerBranding, prompt !== null);
     const endsWithPost = feedEndsWithPost(items, false);
     return (
         <div className={cn('flow-root', !endsWithPost && 'pb-24 md:pb-16')}>
-            <FeedPostList items={items} partnerBranding={partnerBranding} eventId="evt-story" endsWithPost={endsWithPost} />
+            <FeedPostList
+                items={items}
+                partnerBranding={partnerBranding}
+                eventId="evt-story"
+                endsWithPost={endsWithPost}
+                prompt={prompt && <FeedPromptPost author="Maria & Nikos" text={prompt} />}
+            />
         </div>
     );
 }
@@ -78,6 +86,12 @@ async function cardsAlign({ canvasElement }: { canvasElement: HTMLElement }) {
 }
 
 export const PostsOnly: Story = {};
+
+// The host's photo prompt as a post from the event: after post 2, then every 5 posts (owner, 2026-12-11).
+export const WithPhotoPrompt: Story = {
+    args: { posts: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => text(id)), prompt: 'Show us the first dance!' },
+    play: cardsAlign,
+};
 
 export const LonePost: Story = { args: { posts: [photo] } };
 

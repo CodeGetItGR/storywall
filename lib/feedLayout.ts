@@ -1,6 +1,7 @@
 import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { themeFontFamily } from '@/lib/eventTheme';
 import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
+import { isFeedTypeOn } from '@/lib/feedPinned';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver } from '@/lib/invitation/render';
@@ -149,7 +150,7 @@ export function feedFrame(layout: InvitationDocument, { ended, rsvpMoves = false
         cover: layout.sections.find((section) => section.type === 'feedCover') ?? newFeedBlock('feedCover'),
         middle: layout.sections.filter((section) => section.visible && isMiddle(section)),
         rsvp: ended || rsvpMoves ? null : shown('feedRsvp'),
-        feed: layout.sections.filter((section) => section.visible && isFeedModeSectionType(section.type)),
+        feed: layout.sections.filter((section) => section.visible && isFeedModeSectionType(section.type) && isFeedTypeOn(section.type)),
     };
 }
 
