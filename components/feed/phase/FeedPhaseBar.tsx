@@ -47,7 +47,7 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
                     aria-hidden={hidden}
                     data-testid="feed-phase-bar"
                     className={cn(
-                        'flex items-center justify-between rounded-full bg-white/95 p-1.5 font-sans shadow-[0_6px_24px_rgba(0,0,0,0.16)] backdrop-blur-sm transition-[opacity,transform] duration-300 ease-out',
+                        'flex items-end justify-between rounded-full bg-white/95 px-1.5 py-1 font-sans shadow-[0_6px_24px_rgba(0,0,0,0.16)] backdrop-blur-sm transition-[opacity,transform] duration-300 ease-out',
                         hidden ? 'pointer-events-none translate-y-4 opacity-0' : 'translate-y-0 opacity-100',
                     )}
                 >
@@ -62,13 +62,14 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
                     </button>
 
                     {/* Compose: the bar's main button. Its slot is as tall as the other items, so the bar stays slim; the
-                        circle rises about a third above the bar's top edge, with a ring in the bar's colour (R2). */}
+                        taller circle stands on the same bottom line as the others and pokes out above the bar, with a ring
+                        in the bar's colour (B1). */}
                     <span data-testid="compose-slot" className="relative h-11 w-14 shrink-0">
                         {canCompose && (
                             <Menu.Root>
                                 <Menu.Trigger
                                     aria-label={labels.compose}
-                                    className="group absolute -top-6.25 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-(image:--logo) text-white shadow-md ring-4 ring-white focus-ring"
+                                    className="group absolute bottom-0 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-(image:--logo) text-white shadow-md ring-4 ring-white focus-ring"
                                 >
                                     <Plus
                                         className="size-7 transition-transform duration-200 ease-out group-data-popup-open:rotate-45"
