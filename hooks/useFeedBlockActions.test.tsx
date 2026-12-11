@@ -109,13 +109,13 @@ describe('useFeedBlockActions', () => {
 
     it('lists the feed sections to add, and adds the photo prompt at the end', () => {
         const { result, store } = setup();
-        expect(result.current.addableFeed).toEqual(['feedPrompt', 'feedPinned']);
+        expect(result.current.addableFeed).toEqual(['feedPrompt']);
         act(() => result.current.openAdd('feed'));
         expect(result.current.adding).toEqual({ kind: 'feed', at: null });
         act(() => result.current.add('feedPrompt'));
         expect(store.getState().document.sections.at(-1)).toMatchObject({ type: 'feedPrompt', data: { text: '' } });
         expect(result.current.adding).toBeNull();
-        expect(result.current.addableFeed).toEqual(['feedPinned']);
+        expect(result.current.addableFeed).toEqual([]);
     });
 
     it('adds each feed section once', () => {
@@ -139,7 +139,7 @@ describe('useFeedBlockActions', () => {
             schedule: { startAt: '2026-06-01T15:00:00Z', timezone: 'Europe/Athens' },
             modules: [{ moduleKey: 'he_or_she', isAvailable: true, isEnabled: true }],
         } as unknown as EventDetailResponseDto;
-        expect(setup([], full).result.current.addableFeed).toEqual(['feedSchedule', 'feedPrompt', 'feedHeOrShe', 'feedPinned']);
+        expect(setup([], full).result.current.addableFeed).toEqual(['feedSchedule', 'feedPrompt', 'feedHeOrShe']);
     });
 
     it('asks before deleting a feed section', () => {

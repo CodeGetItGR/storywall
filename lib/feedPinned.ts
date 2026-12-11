@@ -4,6 +4,15 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import type { MediaResolver } from '@/lib/invitation/render';
 import { FEED_PINNED_MAX_PHOTOS, type InvitationSection } from '@/lib/invitation/sections';
 
+// Pinned photos are off for now (owner, 2026-12-11): not offered in the editor and not drawn, saved ones included. Kept
+// for business events later.
+export const FEED_PINNED_ON = false;
+
+// Whether a feed section's type is drawn and offered while Pinned photos are off.
+export function isFeedTypeOn(type: string): boolean {
+    return FEED_PINNED_ON || type !== 'feedPinned';
+}
+
 export type PinnedPhoto = { id: string; image: { source: 'media'; mediaId: string } };
 export type ShownPinnedPhoto = { id: string; url: string };
 

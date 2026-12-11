@@ -92,6 +92,9 @@ export function feedPhaseCard(input: PhaseCardInput): FeedPhaseCard | null {
     return wishbookAvailable ? 'wishbook' : null;
 }
 
+// The phase card is off for now (owner, 2026-12-11); the bar's next step stays.
+export const SHOWS_PHASE_CARD = false;
+
 // The host's Feed section the card already shows: it isn't drawn a second time (owner, 2026-12-10).
 export function phaseCardTwin(card: FeedPhaseCard | null): 'feedSchedule' | 'feedPrompt' | null {
     if (card === 'schedule' || card === 'nowNext') return 'feedSchedule';

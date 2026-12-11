@@ -45,3 +45,10 @@ export function feedPreviewSection(type: FeedModeSectionType, promptPlaceholder:
     const section = createFeedModeSection(type, () => `preview-${type}`);
     return section.type === 'feedPrompt' ? { ...section, data: { text: promptPlaceholder } } : section;
 }
+
+// The host's photo prompt among a frame's Feed sections: its text, or null without one (or with an empty one).
+export function feedPromptText(sections: readonly InvitationSection[]): string | null {
+    const prompt = sections.find((section) => section.type === 'feedPrompt');
+    const text = prompt?.type === 'feedPrompt' ? prompt.data.text.trim() : '';
+    return text || null;
+}
