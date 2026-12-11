@@ -38,3 +38,9 @@ export function isFeedRoute(pathname: string) {
     // The demo event's feed sits at /demo/{eventType}/feed, outside the /events tree.
     return pathname === routes.feed || pathname.startsWith(routes.feed + '/') || /^\/(events|demo)\/[^/]+\/feed(\/|$)/.test(pathname);
 }
+
+// One event's own pages (KAN-320): /events/{id}/…, the demo event's /demo/{eventType}/…, and a post. Pages outside an
+// event, such as /business or the new event wizard, keep the old tab bar even while an event is active.
+export function isEventPageRoute(pathname: string) {
+    return /^\/events\/(?!new(\/|$))[^/]+(\/|$)/.test(pathname) || /^\/demo\/[^/]+\//.test(pathname) || pathname.startsWith('/post/');
+}

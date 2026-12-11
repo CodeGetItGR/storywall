@@ -35,7 +35,7 @@ export function MobileTabBar() {
     const activeEvent = useActiveEvent();
     const items = useMobileTabBarItems();
     // KAN-320: on the feed the page's bar takes the tab bar's place, with the + in it; the event's other pages draw the
-    // same bar below. The grid stays for the feed's Invitation and edit mode.
+    // same bar below. The grid stays for the feed's Invitation and edit mode, and for pages outside the event (/business).
     const feedBar = useFeedBar(activeEvent?.id ?? null);
     const barOnFeed = items.isFeedPage ? feedBar : null;
     const canCompose = canComposePost || canComposeStory || canComposeSong;
@@ -58,7 +58,7 @@ export function MobileTabBar() {
                 >
                     {barOnFeed ? (
                         <FeedPhaseBar bar={barOnFeed} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
-                    ) : activeEvent && !items.isFeedPage ? (
+                    ) : activeEvent && items.isEventPage && !items.isFeedPage ? (
                         // The event's other pages (host pages, tools): the same bar, worked out here.
                         <EventPageBar event={activeEvent} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
                     ) : (

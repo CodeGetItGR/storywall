@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileTabBar } from './MobileTabBar';
 
-const mocks = vi.hoisted(() => ({ isFeedPage: false, feedBar: null as object | null }));
+const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, feedBar: null as object | null }));
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/providers/ComposerProvider', () => ({ useComposer: () => ({ canComposePost: true, canComposeStory: false, canComposeSong: false }) }));
@@ -17,6 +17,7 @@ vi.mock('@/hooks/useFeedBar', () => ({ useFeedBar: () => mocks.feedBar }));
 vi.mock('@/hooks/useMobileTabBarItems', () => ({
     useMobileTabBarItems: () => ({
         isFeedPage: mocks.isFeedPage,
+        isEventPage: mocks.isEventPage,
         showEventNavigation: true,
         home: { href: '/events/e-1/feed', active: false },
         playlist: null,
@@ -36,6 +37,7 @@ describe('MobileTabBar', () => {
     afterEach(() => {
         cleanup();
         mocks.isFeedPage = false;
+        mocks.isEventPage = true;
         mocks.feedBar = null;
     });
 
@@ -43,6 +45,13 @@ describe('MobileTabBar', () => {
         render(<MobileTabBar />);
         expect(screen.getByTestId('event-page-bar')).toBeTruthy();
         expect(screen.queryByRole('navigation', { name: 'eventNavigation' })).toBeNull();
+    });
+
+    it('keeps the old tab bar on a page outside the event, such as /business', () => {
+        mocks.isEventPage = false;
+        render(<MobileTabBar />);
+        expect(screen.getByRole('navigation', { name: 'eventNavigation' })).toBeTruthy();
+        expect(screen.queryByTestId('event-page-bar')).toBeNull();
     });
 
     it('draws the bar the feed publishes on the feed', () => {

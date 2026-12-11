@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import { isFeedRoute } from './utils';
+import { isEventPageRoute, isFeedRoute } from './utils';
+
+describe('isEventPageRoute', () => {
+    it("matches an event's own pages, the demo event's and a post", () => {
+        expect(isEventPageRoute('/events/abc/manage')).toBe(true);
+        expect(isEventPageRoute('/events/abc/tools/playlist')).toBe(true);
+        expect(isEventPageRoute('/demo/wedding/manage')).toBe(true);
+        expect(isEventPageRoute('/post/p1')).toBe(true);
+    });
+
+    it('does not match pages outside an event', () => {
+        expect(isEventPageRoute('/business')).toBe(false);
+        expect(isEventPageRoute('/events/new')).toBe(false);
+        expect(isEventPageRoute('/admin')).toBe(false);
+    });
+});
 
 describe('isFeedRoute', () => {
     it('matches the event feed and the demo feed', () => {
