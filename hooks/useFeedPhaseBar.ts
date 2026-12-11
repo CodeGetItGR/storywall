@@ -29,11 +29,16 @@ export function useFeedPhaseBar(bar: FeedBar, items: MobileTabBarItems) {
         },
         [onSelectSection],
     );
-    // Home on the feed itself goes back to the top.
-    const goHome = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
-        event.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, []);
+    // Home on the feed itself goes back to the top; elsewhere it opens the feed.
+    const onFeed = items.isFeedPage;
+    const goHome = useCallback(
+        (event: MouseEvent<HTMLAnchorElement>) => {
+            if (!onFeed) return;
+            event.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        [onFeed],
+    );
 
     return {
         labels: { home: t('items.home'), menu: t('menu'), compose: t('compose'), account: t('openAccount'), bar: t('eventNavigation') },

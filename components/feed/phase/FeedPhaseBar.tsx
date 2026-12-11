@@ -1,7 +1,7 @@
 'use client';
 
 import { Menu } from '@base-ui/react/menu';
-import { Menu as MenuIcon, Plus } from 'lucide-react';
+import { CalendarPlus, Menu as MenuIcon, Plus, Share2 } from 'lucide-react';
 import Image from 'next/image';
 
 import { ComposerMenuPopup } from '@/components/layout/mobile-tab-bar/ComposerMenuPopup';
@@ -10,6 +10,7 @@ import Avatar from '@/components/ui/avatar';
 import { useFeedPhaseBar } from '@/hooks/useFeedPhaseBar';
 import type { MobileTabBarItems } from '@/hooks/useMobileTabBarItems';
 import type { FeedBar } from '@/lib/feedBar';
+import type { FeedNextStep } from '@/lib/feedPhase';
 import { cn } from '@/lib/utils';
 
 import { FeedSectionsSheet } from './FeedSectionsSheet';
@@ -23,10 +24,17 @@ type FeedPhaseBarProps = {
 };
 
 const ROUND = 'flex size-11 shrink-0 items-center justify-center rounded-full focus-ring transition-colors hover:bg-surface-muted';
-const MAIN =
-    'flex h-11 min-w-0 flex-1 items-center justify-center rounded-full bg-(image:--logo) px-3 text-center text-[13px] leading-tight font-semibold text-white focus-ring';
 
-// KAN-320: the feed's phone bar in the tab bar's place: Home · ☰ · the guest's next step · + · the account.
+// Each next step's icon: a picture from public/icons, or a line icon.
+const STEP_ICONS: Record<FeedNextStep, string | typeof CalendarPlus> = {
+    rsvp: '/icons/rsvp.png',
+    calendar: CalendarPlus,
+    photo: '/icons/camera.svg',
+    wish: '/icons/wishbook.svg',
+    share: Share2,
+};
+
+// KAN-320: the phone bar in the tab bar's place: Home · ☰ · + · the viewer's next step · the account.
 export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarProps) {
     const { labels, mainLabel, account, sheet, goHome } = useFeedPhaseBar(bar, items);
     const { main } = bar;
@@ -39,7 +47,7 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
                     aria-hidden={hidden}
                     data-testid="feed-phase-bar"
                     className={cn(
-                        'flex items-center gap-1.5 rounded-full bg-white/95 p-1.5 font-sans shadow-[0_6px_24px_rgba(0,0,0,0.16)] backdrop-blur-sm transition-[opacity,transform] duration-300 ease-out',
+                        'flex items-center justify-between rounded-full bg-white/95 p-1.5 font-sans shadow-[0_6px_24px_rgba(0,0,0,0.16)] backdrop-blur-sm transition-[opacity,transform] duration-300 ease-out',
                         hidden ? 'pointer-events-none translate-y-4 opacity-0' : 'translate-y-0 opacity-100',
                     )}
                 >
@@ -53,32 +61,38 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
                         <MenuIcon className="size-5" aria-hidden="true" />
                     </button>
 
+                    {/* Compose: the bar's main button */}
+                    {canCompose ? (
+                        <Menu.Root>
+                            <Menu.Trigger
+                                aria-label={labels.compose}
+                                className="group -my-1.5 flex size-14 shrink-0 items-center justify-center rounded-full bg-(image:--logo) text-white shadow-md focus-ring"
+                            >
+                                <Plus
+                                    className="size-7 transition-transform duration-200 ease-out group-data-popup-open:rotate-45"
+                                    strokeWidth={2.5}
+                                    aria-hidden="true"
+                                />
+                            </Menu.Trigger>
+                            <ComposerMenuPopup align="center" />
+                        </Menu.Root>
+                    ) : (
+                        <span aria-hidden="true" className="size-14 shrink-0" />
+                    )}
+
                     {/* Next step */}
                     {main && mainLabel ? (
                         main.href ? (
-                            <AppLink href={main.href} className={MAIN}>
-                                <span className="line-clamp-2">{mainLabel}</span>
+                            <AppLink href={main.href} aria-label={mainLabel} className={ROUND}>
+                                <StepIcon step={main.step} label={mainLabel} />
                             </AppLink>
                         ) : (
-                            <button type="button" onClick={main.run ?? undefined} className={MAIN}>
-                                <span className="line-clamp-2">{mainLabel}</span>
+                            <button type="button" onClick={main.run ?? undefined} aria-label={mainLabel} className={ROUND}>
+                                <StepIcon step={main.step} label={mainLabel} />
                             </button>
                         )
                     ) : (
-                        <span className="flex-1" />
-                    )}
-
-                    {/* Compose */}
-                    {canCompose && (
-                        <Menu.Root>
-                            <Menu.Trigger aria-label={labels.compose} className={cn(ROUND, 'group bg-white text-ink shadow-sm ring-1 ring-black/5')}>
-                                <Plus
-                                    className="size-5 transition-transform duration-200 ease-out group-data-popup-open:rotate-45"
-                                    strokeWidth={2.5}
-                                />
-                            </Menu.Trigger>
-                            <ComposerMenuPopup align="end" />
-                        </Menu.Root>
+                        <span aria-hidden="true" className="size-11 shrink-0" />
                     )}
 
                     {/* Account */}
@@ -108,4 +122,10 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
             />
         </>
     );
+}
+
+function StepIcon({ step, label }: { step: FeedNextStep; label: string }) {
+    const Icon = STEP_ICONS[step];
+    if (typeof Icon === 'string') return <Image src={Icon} alt={label} width={26} height={26} className="size-6.5" unoptimized />;
+    return <Icon className="size-6 text-ink" aria-hidden="true" />;
 }

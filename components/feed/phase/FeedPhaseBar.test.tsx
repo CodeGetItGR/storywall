@@ -40,6 +40,7 @@ function bar(main: FeedBar['main']): FeedBar {
 }
 
 const items = {
+    isFeedPage: true,
     home: { href: '/events/e-1/feed', active: true },
     playlist: { href: '/events/e-1/tools/playlist', label: 'Playlist', active: false },
     vendor: null,
@@ -48,8 +49,8 @@ const items = {
     context: { items: [{ key: 'manage', href: '/events/e-1/manage', icon: Settings, label: 'Dashboard' }], active: false, TriggerIcon: Settings, label: 'Event menu', open: mocks.openContext },
 } as unknown as MobileTabBarItems;
 
-function renderBar(main: FeedBar['main']) {
-    render(<FeedPhaseBar bar={bar(main)} items={items} hidden={false} canCompose />);
+function renderBar(main: FeedBar['main'], { onFeed = true, canCompose = true } = {}) {
+    render(<FeedPhaseBar bar={bar(main)} items={{ ...items, isFeedPage: onFeed }} hidden={false} canCompose={canCompose} />);
 }
 
 describe('FeedPhaseBar', () => {
@@ -58,15 +59,55 @@ describe('FeedPhaseBar', () => {
         vi.clearAllMocks();
     });
 
-    it('draws Home, ☰, the next step, + and the account in that order', () => {
+    it('draws Home, ☰, +, the next step and the account in that order', () => {
         renderBar({ step: 'rsvp', href: '/events/e-1/tools/rsvp', run: null });
         const bar = screen.getByTestId('feed-phase-bar');
         // A control's name: its label, its text, or its icon's alt.
         const names = [...bar.querySelectorAll('a, button')].map(
             (node) => node.getAttribute('aria-label') ?? (node.textContent || node.querySelector('img')?.getAttribute('alt')),
         );
-        expect(names).toEqual(['MobileTabBar.items.home', 'MobileTabBar.menu', 'FeedBar.steps.rsvp', 'MobileTabBar.compose', 'MobileTabBar.openAccount']);
+        expect(names).toEqual(['MobileTabBar.items.home', 'MobileTabBar.menu', 'MobileTabBar.compose', 'FeedBar.steps.rsvp', 'MobileTabBar.openAccount']);
         expect(screen.getByRole('link', { name: 'FeedBar.steps.rsvp' }).getAttribute('href')).toBe('/events/e-1/tools/rsvp');
+    });
+
+    it('draws the next step as an icon, with no text on it', () => {
+        renderBar({ step: 'rsvp', href: '/events/e-1/tools/rsvp', run: null });
+        const step = screen.getByRole('link', { name: 'FeedBar.steps.rsvp' });
+        expect(step.textContent).toBe('');
+        expect(step.querySelector('img')?.getAttribute('src')).toBe('/icons/rsvp.png');
+        expect(step.querySelector('img')?.getAttribute('alt')).toBe('FeedBar.steps.rsvp');
+    });
+
+    it.each([
+        ['photo', '/icons/camera.svg'],
+        ['wish', '/icons/wishbook.svg'],
+    ] as const)('shows the %s step with its picture', (step, src) => {
+        renderBar({ step, href: null, run: mocks.run });
+        expect(screen.getByRole('button', { name: `FeedBar.steps.${step}` }).querySelector('img')?.getAttribute('src')).toBe(src);
+    });
+
+    it.each(['calendar', 'share'] as const)('shows the %s step with a line icon', (step) => {
+        renderBar({ step, href: null, run: mocks.run });
+        expect(screen.getByRole('button', { name: `FeedBar.steps.${step}` }).querySelector('svg')).toBeTruthy();
+    });
+
+    it('keeps the next step in its place when the viewer cannot post', () => {
+        renderBar({ step: 'share', href: null, run: mocks.run }, { canCompose: false });
+        expect(screen.queryByRole('button', { name: 'MobileTabBar.compose' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'FeedBar.steps.share' })).toBeTruthy();
+    });
+
+    it('scrolls to the top from Home on the feed, and follows the link elsewhere', () => {
+        const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+        renderBar(null);
+        expect(fireEvent.click(screen.getByRole('link', { name: 'MobileTabBar.items.home' }))).toBe(false);
+        expect(scrollTo).toHaveBeenCalledOnce();
+        cleanup();
+        scrollTo.mockClear();
+        renderBar(null, { onFeed: false });
+        expect(fireEvent.click(screen.getByRole('link', { name: 'MobileTabBar.items.home' }))).toBe(true);
+        expect(scrollTo).not.toHaveBeenCalled();
+        scrollTo.mockRestore();
     });
 
     it('runs a step that has no page', () => {

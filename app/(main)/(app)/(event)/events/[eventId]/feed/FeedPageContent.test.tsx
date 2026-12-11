@@ -68,6 +68,12 @@ vi.mock('@/hooks/useHideMobileTabBar', () => ({
     },
 }));
 vi.mock('@/hooks/useHideMobileTabBarOnScroll', () => ({ useHideMobileTabBarOnScroll: () => undefined }));
+const composerFab = vi.hoisted(() => ({ away: false }));
+vi.mock('@/hooks/useHideComposerFab', () => ({
+    useHideComposerFab: (_reason: string, active: boolean) => {
+        composerFab.away = active;
+    },
+}));
 vi.mock('@/hooks/useRsvpPromptVisible', () => ({ useRsvpPromptVisible: () => rsvpVisible.value }));
 vi.mock('@/components/feed/ComposerCard', () => ({ ComposerCard: () => null }));
 vi.mock('@/components/feed/EventSessionActionButtons', () => ({ EventSessionActionButtons: () => null }));
@@ -96,7 +102,13 @@ vi.mock('@/providers/composer/ComposerContext', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/providers/composer/ComposerContext')>()),
     useComposer: () => ({ openPostComposer: vi.fn(), openPostWithFiles: vi.fn(), canComposePost: true }),
 }));
-vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({ FeedQuickActions: () => null }));
+const quickTiles = vi.hoisted(() => ({ phoneHidden: null as boolean | null }));
+vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({
+    FeedQuickActions: ({ phoneHidden }: { phoneHidden?: boolean }) => {
+        quickTiles.phoneHidden = phoneHidden ?? false;
+        return null;
+    },
+}));
 // The host's Share step reads the event's invite links; none here.
 vi.mock('@/hooks/useInviteShare', () => ({ useInviteShare: () => ({ available: false, copied: false, share: vi.fn() }) }));
 
@@ -434,10 +446,19 @@ describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
         expect(feedBarSnapshot()).toBeNull();
     });
 
-    it('hands the bar nothing on the Invitation', async () => {
+    it('hands the bar nothing on the Invitation, and leaves nothing at the bottom, not even the +', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         expect(await screen.findByTestId('banner', {}, LAZY_LOOK)).toBeTruthy();
         expect(feedBarSnapshot()).toBeNull();
+        expect(tabBar.away).toBe(true);
+        expect(composerFab.away).toBe(true);
+    });
+
+    it('leaves the quick tiles to desktop while the bar shows, and keeps the + where the feed has it', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), posts: true, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(feedBarSnapshot()).not.toBeNull());
+        expect(quickTiles.phoneHidden).toBe(true);
+        expect(composerFab.away).toBe(false);
     });
 });
 

@@ -63,6 +63,24 @@ describe('FeedQuickActions', () => {
         ]);
     });
 
+    it('leaves the tiles to desktop when the phone bar shows (KAN-320)', () => {
+        render(<FeedQuickActions event={event} isHost={false} phoneHidden />);
+
+        expect(screen.getByRole('list', { hidden: true })).toHaveClass('hidden', 'md:flex');
+    });
+
+    it("keeps a vendor's own tools on phones, and leaves only the tiles to desktop", () => {
+        mocks.vendorActions = [{ key: 'announcement', href: '/events/e1/announce' }];
+        render(<FeedQuickActions event={event} isHost={false} phoneHidden />);
+
+        const items = screen.getAllByRole('listitem', { hidden: true });
+        const vendorTool = screen.getByRole('link', { name: 'quickActions.announcement' }).closest('li');
+        expect(vendorTool).not.toHaveClass('hidden');
+        expect(screen.getByRole('list')).not.toHaveClass('hidden');
+        // The divider and both tiles.
+        expect(items.filter((item) => item.classList.contains('hidden'))).toHaveLength(3);
+    });
+
     it('shows nothing when there is no action', () => {
         mocks.actions = [];
         const { container } = render(<FeedQuickActions event={event} isHost={false} />);
