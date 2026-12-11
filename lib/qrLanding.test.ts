@@ -84,26 +84,15 @@ describe('qrLandingPlan', () => {
     });
 });
 
-// KAN-246: while the customizable feed is out, Join on a join link opens its signed-out feed.
-describe('qrLandingPlan with the guest feed', () => {
-    const withFeed = { ...guest, guestFeedPath: routes.qrFeed('scan') };
-
-    it('sends Join to the guest feed on a join code', () => {
-        const plan = qrLandingPlan(resolution({ inviteToken: 'inv', uploadToken: 'up' }), withFeed);
-        expect(plan.guestFeedPath).toBe('/q/scan/feed');
-        expect(qrLandingChoiceHref('join', plan, 'e1')).toBe('/q/scan/feed');
-        expect(qrJoinAccountHrefs(plan, 'e1')).toBeNull();
-    });
-
-    it('keeps sign-up on an upload code and for a member', () => {
-        expect(qrLandingPlan(resolution({ targetType: 'MEDIA_UPLOAD', inviteToken: 'inv' }), withFeed).guestFeedPath).toBeUndefined();
-        expect(qrLandingPlan(resolution({ inviteToken: 'inv' }), { ...member, guestFeedPath: '/q/scan/feed' }).guestFeedPath).toBeUndefined();
-    });
-
-    it('keeps sign-up while the flag is off', () => {
-        const plan = qrLandingPlan(resolution({ inviteToken: 'inv' }), { ...guest, guestFeedPath: null });
-        expect(plan.guestFeedPath).toBeUndefined();
+// Join on a join link signs the guest up or in, then into the event, with no other page between.
+describe('Join on a join link', () => {
+    it('links to the invite page and offers sign-up and log-in', () => {
+        const plan = qrLandingPlan(resolution({ inviteToken: 'inv', uploadToken: 'up' }), guest);
         expect(qrLandingChoiceHref('join', plan, 'e1')).toBe(routes.inviteToken('inv'));
+        expect(qrJoinAccountHrefs(plan, 'e1')).toEqual({
+            register: routes.auth.register({ invite: 'inv', next: routes.events.feed('e1') }),
+            login: routes.auth.login({ invite: 'inv', next: routes.events.feed('e1') }),
+        });
     });
 });
 
