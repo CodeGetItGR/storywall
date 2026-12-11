@@ -418,7 +418,7 @@ describe('FeedPageContent RSVP place', { timeout: 15_000 }, () => {
 describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
     const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
 
-    it("shows the host's photo prompt over the first post on the day, and doesn't draw its section twice", async () => {
+    it("shows the host's photo prompt once with the posts on the day, with no phase card for now", async () => {
         renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, startAt: new Date().toISOString() });
         const posts = document.querySelector('#posts') as HTMLElement;
         await waitFor(() => expect(posts.textContent).toContain('Show us'));
@@ -450,45 +450,50 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
     } as InvitationSection;
     const withPhoto = { ...savedLayout(pinned), imageUrls: { 'm-1': 'https://media.test/one.jpg' } };
 
-    it('draws them on the one page above the posts, with RSVP in the phase card over the first post (KAN-320)', async () => {
+    it('draws the photo prompt with the posts, as a post from the event, and RSVP above the posts on the one page', async () => {
         rsvpVisible.value = true;
         renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true });
-        const line = screen.getByText('Show us');
         const posts = document.querySelector('#posts') as HTMLElement;
-        expect(follows(line, posts)).toBe(true);
-        expect(posts.contains(await screen.findByTestId('rsvp'))).toBe(true);
+        const card = screen.getByTestId('feed-prompt-post');
+        expect(posts.contains(card)).toBe(true);
+        expect(within(card).getByText('Show us')).toBeTruthy();
+        expect(within(card).getByRole('img', { name: 'Baptism' })).toBeTruthy();
+        expect(screen.getAllByText('Show us')).toHaveLength(1);
+        // No phase card for now: RSVP is back in its own place, above the posts.
+        expect(follows(await screen.findByTestId('rsvp'), posts)).toBe(true);
     });
 
-    it('draws them in Social Feed mode only, under the stories, with Save my date', async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(prompt), modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true });
+    it('draws the photo prompt in Social Feed mode only, with Save my date', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true, posts: true });
         const line = await screen.findByText('Show us', {}, LAZY_LOOK);
-        expect(follows(document.querySelector('#stories') as HTMLElement, line)).toBe(true);
+        expect((document.querySelector('#posts') as HTMLElement).contains(line)).toBe(true);
         fireEvent.click(screen.getByRole('button', { name: 'invitation' }));
         expect(screen.queryByText('Show us')).toBeNull();
     });
 
+    it('places the photo prompt after post 2, then every 5 posts', () => {
+        const feedPosts = Array.from({ length: 8 }, (_, index) => ({ id: `post-${index + 1}`, type: 'TEXT' }));
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts });
+        expect(screen.getAllByTestId('feed-prompt-post')).toHaveLength(2);
+    });
+
     it("leaves Save my date's sections out of the one page", () => {
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode, prompt) });
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode, prompt), posts: true });
         expect(screen.getByText('Show us')).toBeTruthy();
         // Without them the layout needs no invitation look, so the feed draws plainly.
         expect(document.querySelector('.smd-invitation')).toBeNull();
     });
 
-    it('opens a pinned photo full screen from the page, and takes no tap in edit mode', async () => {
+    it('draws no saved pinned photos while they are off, on the page or in edit mode', async () => {
         renderFeed(null, { flag: true, layout: withPhoto });
-        fireEvent.click(screen.getByRole('button', { name: 'photoAlt' }));
-        expect(await screen.findByTestId('photo-viewer')).toBeTruthy();
+        expect(screen.queryByAltText('photoAlt')).toBeNull();
         cleanup();
 
         renderFeed(null, { flag: true, layout: withPhoto, isHost: true, modules: SMD, startAt: '2020-06-01T15:00:00Z' });
-        expect(await screen.findByRole('button', { name: 'photoAlt' }, LAZY_LOOK)).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
-        const pinned = await screen.findByRole('group', { name: 'sectionNames.feedPinned' }, LAZY_LOOK);
-        const photo = within(pinned).getByAltText('photoAlt');
-        expect(photo.closest('button')).toBeNull();
-        expect(photo.closest('[inert]')).toBeTruthy();
-        fireEvent.click(photo);
-        expect(screen.queryByTestId('photo-viewer')).toBeNull();
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+        expect(screen.queryByRole('group', { name: 'sectionNames.feedPinned' })).toBeNull();
+        expect(screen.queryByAltText('photoAlt')).toBeNull();
     });
 
     it('draws the fixed Boy or Girl card only while the layout has no Boy or Girl section, shown or hidden', () => {
@@ -623,28 +628,27 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     it('edits only the feed sections without Save my date: no Theme, no tools on the fixed blocks', async () => {
         api.put.mockResolvedValue({ revision: 2, updatedAt: '2026-11-22T10:00:00Z' });
         rsvpVisible.value = true;
-        const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
-        renderFeed(null, { description: 'Hello', flag: true, isHost: true, layout: savedLayout(dressCode, prompt), modules: [] });
+        renderFeed(null, { description: 'Hello', flag: true, isHost: true, layout: savedLayout(dressCode), modules: [] });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         expect(document.activeElement).toBe(await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK));
         expect(screen.queryByRole('button', { name: 'themes' })).toBeNull();
 
         // The fixed blocks draw as on the feed and take no taps.
         for (const id of ['banner', 'rsvp']) expect(screen.getByTestId(id).closest('[inert]')).toBeTruthy();
-        expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['sectionNames.feedPrompt']);
+        expect(screen.queryAllByRole('group')).toEqual([]);
 
         // One Add section row, for the feed sections.
         fireEvent.click(screen.getByRole('button', { name: 'add' }));
         expect(screen.queryByRole('button', { name: 'sectionNames.faq' })).toBeNull();
-        fireEvent.click(await screen.findByRole('button', { name: 'sectionNames.feedPinned' }));
-        expect(await screen.findByRole('group', { name: 'sectionNames.feedPinned', hidden: true })).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'sectionNames.feedPrompt' }));
+        expect(await screen.findByRole('group', { name: 'sectionNames.feedPrompt', hidden: true })).toBeTruthy();
 
         // Save my date's own sections, out of sight, are saved as they were.
         fireEvent.click(screen.getByRole('button', { name: 'save', hidden: true }));
         await waitFor(() => expect(api.put).toHaveBeenCalledOnce());
         const sections = api.put.mock.calls[0][1].document.sections as InvitationSection[];
         expect(sections).toContainEqual(dressCode);
-        expect(sections.map((section) => section.type).slice(-2)).toEqual(['feedPrompt', 'feedPinned']);
+        expect(sections.at(-1)?.type).toBe('feedPrompt');
     });
 
     it('says a feed section goes from the feed, not the invitation', async () => {
@@ -719,9 +723,9 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         // One Add section row: the feed sections', never the invitation's.
         const row = await screen.findByRole('button', { name: 'add' }, LAZY_LOOK);
         fireEvent.click(row);
-        expect(await screen.findByRole('button', { name: 'sectionNames.feedPinned' })).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'sectionNames.feedPrompt' }));
         expect(screen.queryByRole('button', { name: 'sectionNames.faq' })).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: 'sectionNames.feedPrompt' }));
+        expect(screen.queryByRole('button', { name: 'sectionNames.feedPinned' })).toBeNull();
 
         const prompt = await screen.findByRole('group', { name: 'sectionNames.feedPrompt', hidden: true });
         await pickTool(prompt, 'sectionSettings.open');

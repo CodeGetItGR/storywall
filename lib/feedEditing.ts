@@ -4,6 +4,7 @@ import type { EventModuleResponseDto, EventTypeConvention } from '@/lib/api/type
 import { feedAddList } from '@/lib/feedAddList';
 import { type FeedFrame, feedFrame } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
+import { isFeedTypeOn } from '@/lib/feedPinned';
 import { hasFeedSection } from '@/lib/feedSections';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { NewSectionType } from '@/lib/invitation/newSection';
@@ -60,7 +61,7 @@ export function feedEditFrame(layout: InvitationDocument, options: HostBlockOpti
         cover: feedFrame(layout, { ended: false }).cover,
         middle: layout.sections.filter((section) => isHostBlock(section, options)),
         rsvp: options.rsvpMoves ? null : find('feedRsvp'),
-        feed: layout.sections.filter(isFeedModeBlock),
+        feed: layout.sections.filter((section) => isFeedModeBlock(section) && isFeedTypeOn(section.type)),
     };
 }
 
@@ -202,7 +203,11 @@ export type FeedModeAvailability = { hasSchedule: boolean; hasHeOrShe: boolean }
 export function addableFeedModeTypes(document: InvitationDocument, { hasSchedule, hasHeOrShe }: FeedModeAvailability): FeedModeSectionType[] {
     if (document.sections.length >= MAX_SECTIONS) return [];
     return FEED_MODE_SECTION_TYPES.filter(
-        (type) => (type !== 'feedSchedule' || hasSchedule) && (type !== 'feedHeOrShe' || hasHeOrShe) && !hasFeedSection(document.sections, type),
+        (type) =>
+            isFeedTypeOn(type) &&
+            (type !== 'feedSchedule' || hasSchedule) &&
+            (type !== 'feedHeOrShe' || hasHeOrShe) &&
+            !hasFeedSection(document.sections, type),
     );
 }
 
