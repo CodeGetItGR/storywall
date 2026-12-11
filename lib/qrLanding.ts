@@ -23,16 +23,11 @@ export interface QrLandingPlan {
     wishToken: string | null;
     // The published invitation's link name, while guests can open it.
     invitationSlug: string | null;
-    // Where Join leads on a join link while the customizable feed is out (KAN-246): its signed-out feed, which joins
-    // from its locks. Missing elsewhere: Join signs up as before.
-    guestFeedPath?: string;
 }
 
 export interface QrLandingVisitor {
     isMember: boolean;
     hasWishbook: boolean;
-    // The join link's signed-out feed, while FEED_EDITOR_LAUNCHED is on for this site (KAN-246).
-    guestFeedPath?: string | null;
 }
 
 const NO_PLAN: QrLandingPlan = { choices: [], joinInviteToken: null, uploadToken: null, wishToken: null, invitationSlug: null };
@@ -59,8 +54,7 @@ export function qrLandingPlan(resolution: QrLinkResolutionDto | null | undefined
     if (visitor.isMember && visitor.hasWishbook) choices.push('wishbook');
     else if (wishToken) choices.push('wish');
 
-    const guestFeedPath = choices.includes('join') && resolution.targetType === 'EVENT_JOIN' ? visitor.guestFeedPath : null;
-    return { choices, joinInviteToken, uploadToken, wishToken, invitationSlug, ...(guestFeedPath ? { guestFeedPath } : {}) };
+    return { choices, joinInviteToken, uploadToken, wishToken, invitationSlug };
 }
 
 // The choice that opens the event gets the big card with the feed preview (KAN-213); the rest are rows above it.
@@ -107,7 +101,7 @@ export function resolveQrLandingToken(planToken: string | null, scannedToken: st
 
 // Where a choice that leaves the page leads, or null for the forms the page opens itself.
 export function qrLandingChoiceHref(choice: QrLandingChoice, plan: QrLandingPlan, eventId: string | null | undefined): string | null {
-    if (choice === 'join') return plan.guestFeedPath ?? (plan.joinInviteToken ? routes.inviteToken(plan.joinInviteToken) : null);
+    if (choice === 'join') return plan.joinInviteToken ? routes.inviteToken(plan.joinInviteToken) : null;
     if (choice === 'open') return eventId ? routes.events.feed(eventId) : null;
     if (choice === 'wishbook') return eventId ? routes.events.tools.wishbook(eventId) : null;
     if (choice === 'invitation') return plan.invitationSlug ? invitationPublicUrl(SITE_URL, plan.invitationSlug) : null;
@@ -116,9 +110,8 @@ export function qrLandingChoiceHref(choice: QrLandingChoice, plan: QrLandingPlan
 
 // Sign-up and log-in for a guest without an account, straight from the join card: both carry the join
 // link's invite, so the guest lands in the event's feed once they are in, without the invite page between.
-// None where Join opens the signed-out feed (KAN-246): its locks sign up and join.
 export function qrJoinAccountHrefs(plan: QrLandingPlan, eventId: string | null | undefined): { register: string; login: string } | null {
-    if (!plan.joinInviteToken || plan.guestFeedPath) return null;
+    if (!plan.joinInviteToken) return null;
     const next = eventId ? routes.events.feed(eventId) : null;
     return {
         register: routes.auth.register({ invite: plan.joinInviteToken, next }),

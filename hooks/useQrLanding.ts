@@ -12,7 +12,6 @@ import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { hasInAppPrevious } from '@/lib/inAppHistory';
 import { qrLandingChoiceHref, type QrLandingForm, qrLandingPlan, qrLandingStart, resolveQrLandingToken } from '@/lib/qrLanding';
 import { routes } from '@/lib/routes';
-import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 export type QrLandingView = 'chooser' | QrLandingForm;
 
@@ -32,12 +31,7 @@ export function useQrLanding(token: string) {
     const hasWishbook = isModuleAvailable(modules.data, 'wishbook');
 
     const isVisitorLoading = isBootstrapping || (isAuthenticated && memberships.isLoading) || (Boolean(membership) && modules.isLoading);
-    // The customizable feed's signed-out page takes Join's place on a join link (KAN-246).
-    const guestFeedPath = useFeedEditorEnabled() ? routes.qrFeed(token) : null;
-    const plan = useMemo(
-        () => qrLandingPlan(resolution, { isMember: Boolean(membership), hasWishbook, guestFeedPath }),
-        [resolution, membership, hasWishbook, guestFeedPath],
-    );
+    const plan = useMemo(() => qrLandingPlan(resolution, { isMember: Boolean(membership), hasWishbook }), [resolution, membership, hasWishbook]);
     const start = qrLandingStart(plan);
 
     // A single choice on another page is followed.

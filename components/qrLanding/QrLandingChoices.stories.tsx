@@ -40,20 +40,6 @@ export const GuestWithoutPlace: Story = {
     args: { details: { when: 'Sat, Nov 28, 2026, 6:30 PM', where: null } },
 };
 
-// While the customizable feed is out (KAN-246): one Join that opens the join link's signed-out feed.
-export const GuestWithGuestFeed: Story = {
-    args: {
-        plan: {
-            choices: ['join', 'upload', 'wish'],
-            joinInviteToken: 'inv-story',
-            uploadToken: 'up-story',
-            wishToken: 'wish-story',
-            invitationSlug: null,
-            guestFeedPath: '/q/join-story/feed',
-        },
-    },
-};
-
 // Someone signed in who hasn't joined this event yet.
 export const SignedInGuest: Story = {
     args: { isSignedIn: true },
