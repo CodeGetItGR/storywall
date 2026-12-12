@@ -61,17 +61,27 @@ vi.mock('next-intl', () => ({
     useLocale: () => 'en',
 }));
 vi.mock('@/hooks/useGiftAccount', () => ({ useGiftAccount: () => ({ isLoading: true, data: undefined }) }));
-const tabBar = vi.hoisted(() => ({ away: false }));
+// Each screen state hides the bottom for its own reason; it is away while any reason holds.
+function hiddenFor() {
+    const reasons: Record<string, boolean> = {};
+    return {
+        reasons,
+        get away() {
+            return Object.values(reasons).some(Boolean);
+        },
+    };
+}
+const tabBar = vi.hoisted(() => hiddenFor());
 vi.mock('@/hooks/useHideMobileTabBar', () => ({
-    useHideMobileTabBar: (active: boolean) => {
-        tabBar.away = active;
+    useHideMobileTabBar: (active: boolean, reason: string) => {
+        tabBar.reasons[reason] = active;
     },
 }));
 vi.mock('@/hooks/useHideMobileTabBarOnScroll', () => ({ useHideMobileTabBarOnScroll: () => undefined }));
-const composerFab = vi.hoisted(() => ({ away: false }));
+const composerFab = vi.hoisted(() => hiddenFor());
 vi.mock('@/hooks/useHideComposerFab', () => ({
-    useHideComposerFab: (_reason: string, active: boolean) => {
-        composerFab.away = active;
+    useHideComposerFab: (reason: string, active: boolean) => {
+        composerFab.reasons[reason] = active;
     },
 }));
 vi.mock('@/hooks/useRsvpPromptVisible', () => ({ useRsvpPromptVisible: () => rsvpVisible.value }));
@@ -564,6 +574,9 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByTestId('header')).toBeNull();
         const cover =screen.getByRole('group', { name: 'sectionNames.feedCover' });
         expect(cover.contains(cancel)).toBe(false);
+        // Nothing at the bottom on phones while editing: no bar, no +.
+        expect(tabBar.away).toBe(true);
+        expect(composerFab.away).toBe(true);
     });
 
     afterEach(() => api.put.mockReset());
