@@ -16,8 +16,8 @@ import { useActiveEvent } from '@/providers/EventProvider';
 import { useMobileChrome } from '@/providers/MobileChromeProvider';
 
 // KAN-320: the app's one phone bar. The feed draws the bar it publishes (none on the Invitation or while the host
-// edits); the event's other pages draw the same bar, worked out here; the business page draws its own, ☰ · Home ·
-// account. Every other page has no bar.
+// edits); the event's other pages draw the same bar, worked out here; the business page draws its own, Your events ·
+// Your services · Home · Contact · account. Every other page has no bar.
 export function MobileTabBar() {
     const { canComposePost, canComposeStory, canComposeSong } = useComposer();
     const { isComposerFabHidden, isMobileTabBarHidden } = useMobileChrome();
@@ -40,7 +40,7 @@ export function MobileTabBar() {
     ) : items.isEventPage && !items.isFeedPage ? (
         <EventPageBar event={activeEvent} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
     ) : items.isBusinessPage ? (
-        <BusinessPageBar homeHref={items.home.href} eventType={activeEvent.eventType} hidden={isMobileTabBarHidden} />
+        <BusinessPageBar homeHref={items.home.href} hidden={isMobileTabBarHidden} />
     ) : null;
 
     return (

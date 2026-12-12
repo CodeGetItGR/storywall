@@ -9,9 +9,8 @@ vi.mock('next-intl', () => ({ useTranslations: (namespace?: string) => (key: str
 vi.mock('next/navigation', () => ({ useRouter: () => ({ prefetch: vi.fn(), push: vi.fn() }), usePathname: () => '/business' }));
 vi.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ user: { firstName: 'Maria', lastName: 'Papa', profilePictureUrl: null } }) }));
 vi.mock('@/providers/AccountPanelProvider', () => ({ useAccountPanel: () => ({ open: false, openAccount: vi.fn() }) }));
-vi.mock('@/hooks/useFeedSectionName', () => ({ useFeedSectionName: () => ({ blockName: () => '' }) }));
 
-const renderBar = () => render(<BusinessPageBar homeHref="/events/e-1/feed" eventType="WEDDING" hidden={false} />);
+const renderBar = () => render(<BusinessPageBar homeHref="/events/e-1/feed" hidden={false} />);
 const barButtons = () =>
     Array.from(screen.getByTestId('business-page-bar').querySelectorAll('a, button')).map((element) => element.getAttribute('aria-label'));
 
@@ -22,31 +21,33 @@ describe('BusinessPageBar', () => {
         document.body.innerHTML = '';
     });
 
-    it('shows ☰, Home in the middle and the account, with Home back to the event', () => {
+    it('shows Your events · Your services · Home in the middle · Contact · the account, with Home back to the event', () => {
         act(() => publishBusinessSections(['events', 'services', 'contact']));
         renderBar();
-        expect(barButtons()).toEqual(['MobileTabBar.menu', 'MobileTabBar.items.home', 'MobileTabBar.openAccount']);
+        expect(barButtons()).toEqual([
+            'BusinessPage.events.title',
+            'BusinessPage.services.title',
+            'MobileTabBar.items.home',
+            'BusinessPage.contact.title',
+            'MobileTabBar.openAccount',
+        ]);
         expect(screen.getByRole('link', { name: 'MobileTabBar.items.home' }).getAttribute('href')).toBe('/events/e-1/feed');
     });
 
-    it('hides ☰ while the page has no sections, and brings it back when they are drawn', () => {
+    it('keeps only Home and the account while the page has no sections, and adds them once drawn', () => {
         renderBar();
         expect(barButtons()).toEqual(['MobileTabBar.items.home', 'MobileTabBar.openAccount']);
         act(() => publishBusinessSections(['events', 'services', 'contact']));
-        expect(barButtons()).toEqual(['MobileTabBar.menu', 'MobileTabBar.items.home', 'MobileTabBar.openAccount']);
+        expect(barButtons()).toHaveLength(5);
     });
 
-    it("lists the page's sections in ☰ under their headings, and jumps to one", () => {
+    it('scrolls to a section from its icon', () => {
         const heading = document.createElement('h2');
         heading.id = 'business-services-title';
         heading.scrollIntoView = vi.fn();
         document.body.appendChild(heading);
         act(() => publishBusinessSections(['events', 'services', 'contact']));
         renderBar();
-        fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
-        const rows = screen.getAllByRole('button').map((button) => button.textContent);
-        expect(rows).toEqual(expect.arrayContaining(['BusinessPage.events.title', 'BusinessPage.services.title', 'BusinessPage.contact.title']));
-        expect(rows).not.toContain('BusinessPage.inEvent.title');
         fireEvent.click(screen.getByRole('button', { name: 'BusinessPage.services.title' }));
         expect(heading.scrollIntoView).toHaveBeenCalled();
     });

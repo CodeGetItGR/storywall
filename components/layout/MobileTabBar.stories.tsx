@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { withAppContext } from '@/.storybook/appContext';
 import { storyHostMember, storyQrLink } from '@/.storybook/fixtures';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
+import { businessSectionKeys, publishBusinessSections } from '@/lib/businessSections';
 
 const meta = {
     title: 'Layout/MobileTabBar',
@@ -42,9 +43,14 @@ export const HostPage: Story = {
     },
 };
 
-// The business page: ☰ with the page's sections, a big round Home back to the event, the account.
+// The business page: Your events · Your services · a big round Home back to the event · Contact · the account.
 export const BusinessPage: Story = {
     parameters: { nextjs: { navigation: { pathname: '/business' } } },
+    // The page publishes its sections; there is no page behind the bar here.
+    beforeEach() {
+        publishBusinessSections(businessSectionKeys(true));
+        return () => publishBusinessSections([]);
+    },
 };
 
 // Nothing shows while the event loads.

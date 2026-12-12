@@ -1,69 +1,61 @@
 'use client';
 
-import { House, Menu as MenuIcon } from 'lucide-react';
+import { House } from 'lucide-react';
 
 import { BAR_RAISED, BAR_RAISED_SLOT, BAR_ROUND, BAR_WRAPPER, barNavClass } from '@/components/feed/phase/barStyles';
-import { FeedSectionsSheet } from '@/components/feed/phase/FeedSectionsSheet';
 import { AppLink } from '@/components/ui/AppLink';
 import Avatar from '@/components/ui/avatar';
-import { useBusinessPageBar } from '@/hooks/useBusinessPageBar';
-import type { EventTypeConvention } from '@/lib/api/types';
-import { cn } from '@/lib/utils';
+import { type BusinessBarSection, useBusinessPageBar } from '@/hooks/useBusinessPageBar';
 
-// The sheet lists no invitation sections here, only the page's own, as links.
-const noSection = () => undefined;
+type BusinessPageBarProps = { homeHref: string; hidden: boolean };
 
-type BusinessPageBarProps = { homeHref: string; eventType: EventTypeConvention; hidden: boolean };
-
-// KAN-320: the business page's phone bar: ☰ · a big round Home in the middle, back to the open event's feed · the account.
-export function BusinessPageBar({ homeHref, eventType, hidden }: BusinessPageBarProps) {
-    const { labels, account, sheet } = useBusinessPageBar();
+// KAN-320: the business page's phone bar: Your events · Your services · a big round Home back to the open event's
+// feed · Contact · the account. Each section icon scrolls to it.
+export function BusinessPageBar({ homeHref, hidden }: BusinessPageBarProps) {
+    const { labels, account, sections } = useBusinessPageBar();
 
     return (
-        <>
-            <div className={BAR_WRAPPER}>
-                <nav aria-label={labels.bar} aria-hidden={hidden} data-testid="business-page-bar" className={barNavClass(hidden)}>
-                    {/* Sections: an empty spot while the page has none, so Home stays in the middle */}
-                    {sheet.available ? (
-                        <button type="button" onClick={sheet.openSheet} aria-label={labels.menu} className={cn(BAR_ROUND, 'text-ink')}>
-                            <MenuIcon className="size-5" aria-hidden="true" />
-                        </button>
-                    ) : (
-                        <span aria-hidden="true" className="size-11 shrink-0" />
-                    )}
+        <div className={BAR_WRAPPER}>
+            <nav aria-label={labels.bar} aria-hidden={hidden} data-testid="business-page-bar" className={barNavClass(hidden)}>
+                {/* Events */}
+                <SectionButton section={sections.events} />
 
-                    {/* Home: the bar's big round middle button */}
-                    <span className={BAR_RAISED_SLOT}>
-                        <AppLink href={homeHref} aria-label={labels.home} className={BAR_RAISED}>
-                            <House className="size-6.5" strokeWidth={2.25} aria-hidden="true" />
-                        </AppLink>
-                    </span>
+                {/* Services */}
+                <SectionButton section={sections.services} />
 
-                    {/* Account */}
-                    <button
-                        type="button"
-                        onClick={account.openAccount}
-                        aria-label={labels.account}
-                        aria-haspopup="dialog"
-                        aria-expanded={account.open}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-full focus-ring"
-                    >
-                        <Avatar src={account.avatarUrl} initials={account.initials} size="md" alt={labels.account} />
-                    </button>
-                </nav>
-            </div>
+                {/* Home: the bar's big round middle button */}
+                <span className={BAR_RAISED_SLOT}>
+                    <AppLink href={homeHref} aria-label={labels.home} className={BAR_RAISED}>
+                        <House className="size-6.5" strokeWidth={2.25} aria-hidden="true" />
+                    </AppLink>
+                </span>
 
-            {/* ☰ sheet: the page's sections */}
-            <FeedSectionsSheet
-                open={sheet.open}
-                onClose={sheet.closeSheet}
-                sections={[]}
-                eventType={eventType}
-                onSelect={noSection}
-                links={sheet.links}
-                tools={[]}
-                toolsLabel=""
-            />
-        </>
+                {/* Contact */}
+                <SectionButton section={sections.contact} />
+
+                {/* Account */}
+                <button
+                    type="button"
+                    onClick={account.openAccount}
+                    aria-label={labels.account}
+                    aria-haspopup="dialog"
+                    aria-expanded={account.open}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full focus-ring"
+                >
+                    <Avatar src={account.avatarUrl} initials={account.initials} size="md" alt={labels.account} />
+                </button>
+            </nav>
+        </div>
+    );
+}
+
+// A section's icon, or an empty spot while the page has no sections, so Home stays in the middle.
+function SectionButton({ section }: { section: BusinessBarSection | null }) {
+    if (!section) return <span aria-hidden="true" className="size-11 shrink-0" />;
+    const Icon = section.icon;
+    return (
+        <button type="button" onClick={section.jump} aria-label={section.label} className={`${BAR_ROUND} text-ink`}>
+            <Icon className="size-5.5" aria-hidden="true" />
+        </button>
     );
 }

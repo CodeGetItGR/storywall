@@ -1,8 +1,7 @@
-// The business page's sections the phone bar's ☰ jumps to (KAN-320), in the page's order on phones. Each points at
-// the element the page gives that id.
+// The business page's sections the phone bar jumps to (KAN-320), in the bar's order. Each points at the element the
+// page gives that id.
 export const BUSINESS_SECTIONS = [
     { key: 'events', targetId: 'business-events-title' },
-    { key: 'inEvent', targetId: 'business-in-event-title' },
     { key: 'services', targetId: 'business-services-title' },
     { key: 'contact', targetId: 'business-contact' },
 ] as const;
@@ -11,14 +10,14 @@ export type BusinessSectionKey = (typeof BUSINESS_SECTIONS)[number]['key'];
 
 const NONE: readonly BusinessSectionKey[] = [];
 
-// The sections the page draws: none while it loads, fails or the account isn't a professional's; In each event only
-// when the business has tools in its events.
-export function businessSectionKeys({ ready, hasEventTools }: { ready: boolean; hasEventTools: boolean }): readonly BusinessSectionKey[] {
-    if (!ready) return NONE;
-    return BUSINESS_SECTIONS.map((section) => section.key).filter((key) => key !== 'inEvent' || hasEventTools);
+const ALL: readonly BusinessSectionKey[] = BUSINESS_SECTIONS.map((section) => section.key);
+
+// The sections the page draws: all of them, or none while it loads, fails or the account isn't a professional's.
+export function businessSectionKeys(ready: boolean): readonly BusinessSectionKey[] {
+    return ready ? ALL : NONE;
 }
 
-// The page publishes the sections it draws; the phone bar, drawn by the app shell, reads them for ☰.
+// The page publishes the sections it draws; the phone bar, drawn by the app shell, reads them.
 let current: readonly BusinessSectionKey[] = NONE;
 const listeners = new Set<() => void>();
 

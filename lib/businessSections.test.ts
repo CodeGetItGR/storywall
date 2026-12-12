@@ -9,13 +9,12 @@ import {
 } from './businessSections';
 
 describe('businessSectionKeys', () => {
-    it("lists the page's sections in order, In each event only with tools", () => {
-        expect(businessSectionKeys({ ready: true, hasEventTools: true })).toEqual(['events', 'inEvent', 'services', 'contact']);
-        expect(businessSectionKeys({ ready: true, hasEventTools: false })).toEqual(['events', 'services', 'contact']);
+    it("lists the page's sections in the bar's order once it draws them", () => {
+        expect(businessSectionKeys(true)).toEqual(['events', 'services', 'contact']);
     });
 
     it('lists nothing while the page draws no sections (loading, failed, not a professional)', () => {
-        expect(businessSectionKeys({ ready: false, hasEventTools: true })).toEqual([]);
+        expect(businessSectionKeys(false)).toEqual([]);
     });
 });
 

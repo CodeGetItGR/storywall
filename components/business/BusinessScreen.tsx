@@ -36,11 +36,8 @@ export function BusinessScreen() {
     const { overview, sections, profile, services, contact, becomePartner } = page;
     const logoUrl = profile?.logoUrl ?? null;
     const openRow = useBusinessRowAction(page.openService, becomePartner.openSheet);
-    // The sections drawn below, for the phone bar's ☰.
-    usePublishBusinessSections({
-        ready: !page.isLoading && !page.notVendor && !page.loadFailed && Boolean(overview && sections),
-        hasEventTools: page.eventTools.length > 0,
-    });
+    // The sections drawn below, for the phone bar.
+    usePublishBusinessSections(!page.isLoading && !page.notVendor && !page.loadFailed && Boolean(overview && sections));
 
     return (
         <ModulePageShell maxWidth="5xl" title={t('title')} icon={BriefcaseBusiness} backLabel={t('back')} backHref={routes.profile}>

@@ -28,7 +28,7 @@ export function isFeedRoute(pathname: string) {
     return pathname === routes.feed || pathname.startsWith(routes.feed + '/') || /^\/(events|demo)\/[^/]+\/feed(\/|$)/.test(pathname);
 }
 
-// The professional's own page (KAN-320): it gets its own bar, ☰ · Home · account.
+// The professional's own page (KAN-320): it gets its own bar, its sections around Home.
 export function isBusinessRoute(pathname: string) {
     return isPathActive(pathname, routes.business);
 }

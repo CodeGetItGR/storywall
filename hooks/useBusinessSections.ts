@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import {
     type BusinessSectionKey,
@@ -11,9 +11,9 @@ import {
     subscribeBusinessSections,
 } from '@/lib/businessSections';
 
-// The business page's drawn sections, for the phone bar's ☰ (KAN-320). Leaving the page takes them away.
-export function usePublishBusinessSections({ ready, hasEventTools }: { ready: boolean; hasEventTools: boolean }) {
-    const keys = useMemo(() => businessSectionKeys({ ready, hasEventTools }), [hasEventTools, ready]);
+// The business page's drawn sections, for the phone bar (KAN-320). Leaving the page takes them away.
+export function usePublishBusinessSections(ready: boolean) {
+    const keys = businessSectionKeys(ready);
     useEffect(() => {
         publishBusinessSections(keys);
     }, [keys]);
