@@ -1965,9 +1965,16 @@ export interface CheckoutAttributionDto {
     campaign: string;
 }
 
+// TikTok's _ttp cookie and the ad link's ttclid, sent with a checkout only with ads consent (KAN-331).
+export interface AdTrackingDto {
+    ttp: string | null;
+    ttclid: string | null;
+}
+
 // POST /api/events/{eventId}/checkout — host, DRAFT only (billing-fe-guide §6).
 export interface CheckoutRequestDto extends WithdrawalConsentDto {
     attribution?: CheckoutAttributionDto;
+    adTracking?: AdTrackingDto;
     collaborationCode?: string;
     // Required when the code's preview carried partnerBranding (else 400); ignored otherwise.
     acceptsPartnerBranding?: boolean;
@@ -2297,6 +2304,7 @@ export interface EventDetailsRequestDto {
 }
 export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {
     attribution?: CheckoutAttributionDto;
+    adTracking?: AdTrackingDto;
     planTierCode: PlanTierCode;
     // Required since 2026-09-23: one of that plan's options[].coverageOptionId.
     coverageOptionId: string;
@@ -2313,6 +2321,7 @@ export interface ExtensionCheckoutRequestDto {
     requestsImmediateStart?: boolean;
     acknowledgesWithdrawalTerms?: boolean;
     termsVersion: string;
+    adTracking?: AdTrackingDto;
 }
 // GET /api/events/{eventId}/extension-options — every extension the event's plan
 // sells, priced as the checkout would charge it now. Empty: the plan sells none.
@@ -4225,11 +4234,13 @@ export interface EventUsageResponseDto {
 // Consent required since 2026-09-23, when storage packs became withdrawable.
 export interface StorageCheckoutRequestDto extends WithdrawalConsentDto {
     paidServiceCode: string;
+    adTracking?: AdTrackingDto;
 }
 
 // POST /api/events/{eventId}/addon-checkout — a live event buys feature add-ons (MODULE_UNLOCK) in one payment (KAN-82).
 export interface AddonCheckoutRequestDto extends WithdrawalConsentDto {
     paidServiceCodes: string[];
+    adTracking?: AdTrackingDto;
 }
 
 export interface OriginalMediaUrlDto {
