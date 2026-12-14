@@ -49,9 +49,9 @@ describe('TikTok ad tracking in checkout requests', () => {
         ['extension', () => useExtensionCheckout('event-1'), { ...consentFields, coverageOptionId: 'option-1' }],
         ['add-on', () => useAddonCheckout('event-1'), { ...consentFields, paidServiceCodes: ['WISHBOOK'] }],
     ] as const)('sends it with %s', async (_kind, useHook, input) => {
-        const { result } = renderHook(useHook, { wrapper });
+        const { result } = renderHook(useHook as () => { mutateAsync: (body: unknown) => Promise<unknown> }, { wrapper });
 
-        await act(() => (result.current.mutateAsync as (body: unknown) => Promise<unknown>)(input));
+        await act(() => result.current.mutateAsync(input));
 
         expect(sentBody()).toMatchObject({ adTracking });
     });
