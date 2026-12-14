@@ -81,3 +81,19 @@ describe('clearAnalyticsCookies', () => {
         expect(document.cookie).not.toContain(`${VISIT_SOURCE_COOKIE}=`);
     });
 });
+
+describe('TikTok ad cookies', () => {
+    it('are cleared with the other ad cookies', () => {
+        document.cookie = '_ttp=abc; Path=/';
+        document.cookie = 'sw_ttclid=E.C.P.abc; Path=/';
+
+        clearAdCookies();
+
+        expect(document.cookie).not.toContain('_ttp=');
+        expect(document.cookie).not.toContain('sw_ttclid=');
+    });
+
+    it('asks everyone again once TikTok joins the ads choice', () => {
+        expect(CONSENT_VERSION).toBe(5);
+    });
+});
