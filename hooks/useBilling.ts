@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { appConfigKeys } from '@/hooks/useAppConfig';
 import { useAuth } from '@/hooks/useAuth';
+import { useTikTokCheckoutPixel } from '@/hooks/useTikTokPixel';
 import { usageKeys } from '@/hooks/useUsage';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -32,6 +33,7 @@ import type {
     WithdrawalResponseDto,
 } from '@/lib/api/types';
 import { checkoutAttribution } from '@/lib/campaignAttribution';
+import { checkoutAdTracking } from '@/lib/tiktokClickId';
 
 // The server can now legitimately refuse to settle an order (amount collected
 // disagrees with the price), so a PENDING order is no longer guaranteed to
@@ -98,12 +100,13 @@ export function useExtensionOptions(eventId: string | null, enabled = true) {
 }
 
 export function useCheckout(eventId: string) {
+    useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
         // A body is required as of 2026-09 — requestsImmediateStart/acknowledgesWithdrawalTerms
         // are mandatory consent, not optional metadata (billing-fe-guide §6).
         mutationFn: (input: CheckoutRequestDto) =>
-            api.post<CheckoutResponseDto>(endpoints.events.checkout(eventId), { ...input, ...checkoutAttribution() }),
+            api.post<CheckoutResponseDto>(endpoints.events.checkout(eventId), { ...input, ...checkoutAttribution(), ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
             // Only the event itself (exact): without it, every query under
@@ -151,10 +154,11 @@ export function usePreviewCreateEventCode() {
 }
 
 export function useUpgradeCheckout(eventId: string) {
+    useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (input: UpgradeCheckoutRequestDto) =>
-            api.post<CheckoutResponseDto>(endpoints.events.upgradeCheckout(eventId), { ...input, ...checkoutAttribution() }),
+            api.post<CheckoutResponseDto>(endpoints.events.upgradeCheckout(eventId), { ...input, ...checkoutAttribution(), ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
             queryClient.invalidateQueries({ queryKey: usageKeys.event(eventId) });
@@ -165,9 +169,10 @@ export function useUpgradeCheckout(eventId: string) {
 }
 
 export function useStorageCheckout(eventId: string) {
+    useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (input: StorageCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.storageCheckout(eventId), input),
+        mutationFn: (input: StorageCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.storageCheckout(eventId), { ...input, ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
             queryClient.invalidateQueries({ queryKey: usageKeys.event(eventId) });
@@ -176,9 +181,10 @@ export function useStorageCheckout(eventId: string) {
 }
 
 export function useExtensionCheckout(eventId: string) {
+    useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (input: ExtensionCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.extensionCheckout(eventId), input),
+        mutationFn: (input: ExtensionCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.extensionCheckout(eventId), { ...input, ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
             queryClient.invalidateQueries({ queryKey: extensionOptionsKeys.event(eventId) });
@@ -211,9 +217,10 @@ export function useRemoveEventAddon(eventId: string) {
 
 // POST /api/events/{id}/addon-checkout — a live event pays for feature add-ons on their own (KAN-82).
 export function useAddonCheckout(eventId: string) {
+    useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (input: AddonCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.addonCheckout(eventId), input),
+        mutationFn: (input: AddonCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.addonCheckout(eventId), { ...input, ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
         },

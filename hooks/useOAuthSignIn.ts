@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import type { SignupAcceptance } from '@/components/auth/OAuthSignupAcceptanceModal';
 import { useAuth } from '@/hooks/useAuth';
+import { useTikTokCheckoutPixel } from '@/hooks/useTikTokPixel';
 import { getSignupAcceptanceRequiredDetails, isSignupAcceptanceRequiredError } from '@/lib/api/errors';
 import type { AuthSessionDto, OAuthProviderName, SignupAcceptanceRequiredDetails } from '@/lib/api/types';
 import { type AuthEntry, flowErrorCode, oauthMethod, trackFlow } from '@/lib/flowTracking';
@@ -27,6 +28,8 @@ export function useOAuthSignIn({
     onErrorAction: (error: unknown) => void;
 }) {
     const { oauth } = useAuth();
+    // Loads the TikTok pixel (no page views) so a new account is not lost if the page reloads right after.
+    useTikTokCheckoutPixel();
     const [pendingSignup, setPendingSignup] = useState<PendingOAuthSignup | null>(null);
 
     // Throws any failure other than a 3044, for the buttons to report.

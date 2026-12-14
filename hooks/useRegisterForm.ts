@@ -12,6 +12,7 @@ import { communityGuidelinesQueryKey, useCommunityGuidelinesVersion } from '@/ho
 import { useNavigateAfterSignIn } from '@/hooks/useNavigateAfterSignIn';
 import { useOAuthSignIn } from '@/hooks/useOAuthSignIn';
 import { termsVersionQueryKey, useTermsVersion } from '@/hooks/useTermsVersion';
+import { useTikTokCheckoutPixel } from '@/hooks/useTikTokPixel';
 import { isGuidelinesVersionMismatchError, isTermsVersionMismatchError } from '@/lib/api/errors';
 import type { AuthSessionDto, OAuthProviderName } from '@/lib/api/types';
 import { getPostRegisterRedirectPath } from '@/lib/auth/returnPath';
@@ -46,6 +47,8 @@ export function useRegisterForm({
     const guidelinesVersion = useCommunityGuidelinesVersion();
     const termsVersion = useTermsVersion();
     const queryClient = useQueryClient();
+    // Loads the TikTok pixel (no page views) so a sign-up is not lost if the page reloads right after.
+    useTikTokCheckoutPixel();
     const entry = entryOverride ?? authEntry(inviteToken, returnPath);
 
     const [fields, setFields] = useState<RegisterFields>({ ...initialFields, password: '' });

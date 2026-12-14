@@ -10,6 +10,7 @@ import { useDurationPicks } from '@/hooks/useDurationPicks';
 import { myEventsKeys } from '@/hooks/useMyEvents';
 import { usePlanTiersForEventType } from '@/hooks/usePlanTiersForEventType';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
+import { useTikTokCheckoutPixel } from '@/hooks/useTikTokPixel';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -31,6 +32,7 @@ import { type InvitationDraftDto, invitationDraftKeys } from '@/lib/invitation/d
 import { invitationEventDetails, invitationEventRequest, plansWithInvitation } from '@/lib/invitation/invitationEvent';
 import { defaultSelectedPlan, liveInitialOptions, resolveInitialOption } from '@/lib/planTiers';
 import { routes } from '@/lib/routes';
+import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone } from '@/lib/timezones';
 
 type InvitationEventCheckoutOptions = {
@@ -46,6 +48,7 @@ type InvitationEventCheckoutOptions = {
 // invitation doesn't say (a name, a date still ahead), and pays. The event is created, the draft put
 // on it, and checkout opens; paying brings the host back to the editor.
 export function useInvitationEventCheckout({ draftId, eventType, document, enabled }: InvitationEventCheckoutOptions) {
+    useTikTokCheckoutPixel();
     const t = useTranslations('CreateEventPage');
     const queryClient = useQueryClient();
     const toErrorMessage = useApiErrorMessage();
@@ -192,6 +195,7 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
                 await applyAddons(eventId);
                 const checkout = await api.post<CheckoutResponseDto>(endpoints.events.checkout(eventId), {
                     ...checkoutAttribution(),
+                    ...checkoutAdTracking(),
                     requestsImmediateStart: consent.requestsImmediateStart,
                     acknowledgesWithdrawalTerms: consent.acknowledgesWithdrawalTerms,
                     termsVersion: consent.termsVersion!,

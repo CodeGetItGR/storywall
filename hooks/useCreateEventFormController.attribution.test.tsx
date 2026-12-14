@@ -22,6 +22,7 @@ vi.mock('@/lib/billing', async (importOriginal) => ({
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams('step=overview'),
+    usePathname: () => '/',
 }));
 vi.mock('next-intl', () => ({
     useLocale: () => 'en',

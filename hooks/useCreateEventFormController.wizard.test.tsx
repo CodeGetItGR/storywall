@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({
 }));
 const plansEnabled = vi.hoisted(() => ({ calls: [] as unknown[][], data: [] as unknown[] }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: () => params.current }));
+vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: () => params.current, usePathname: () => '/' }));
 vi.mock('next-intl', () => ({ useTranslations: () => Object.assign((key: string) => key, { has: () => false }), useLocale: () => 'en' }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.current }));
 vi.mock('@/hooks/useMe', () => ({ useMe: () => ({}) }));
