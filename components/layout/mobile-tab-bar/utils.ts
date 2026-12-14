@@ -14,17 +14,6 @@ export function isPathActive(pathname: string, href: string, searchParams = '') 
     return pathname === itemPathname || pathname.startsWith(itemPathname + '/');
 }
 
-// One menu can hold an item and its child page (/manage and /manage/qr): only the
-// longest matching href counts as active, so the parent isn't highlighted too.
-export function mostSpecificActiveHref(pathname: string, hrefs: string[], searchParams = ''): string | null {
-    let best: string | null = null;
-    for (const href of hrefs) {
-        if (!isPathActive(pathname, href, searchParams)) continue;
-        if (best === null || href.split('?')[0].length > best.split('?')[0].length) best = href;
-    }
-    return best;
-}
-
 export function isEventRoute(pathname: string) {
     return pathname === routes.feed || pathname.startsWith(routes.feed + '/') || pathname.startsWith('/post/') || pathname.startsWith('/events/');
 }
@@ -37,4 +26,15 @@ export function isAccountRoute(pathname: string) {
 export function isFeedRoute(pathname: string) {
     // The demo event's feed sits at /demo/{eventType}/feed, outside the /events tree.
     return pathname === routes.feed || pathname.startsWith(routes.feed + '/') || /^\/(events|demo)\/[^/]+\/feed(\/|$)/.test(pathname);
+}
+
+// The professional's own page (KAN-320): it gets its own bar, its sections around Home.
+export function isBusinessRoute(pathname: string) {
+    return isPathActive(pathname, routes.business);
+}
+
+// One event's own pages (KAN-320): /events/{id}/…, the demo event's /demo/{eventType}/…, and a post. They draw the
+// event's bar; other pages outside an event draw none, except /business.
+export function isEventPageRoute(pathname: string) {
+    return /^\/events\/(?!new(\/|$))[^/]+(\/|$)/.test(pathname) || /^\/demo\/[^/]+\//.test(pathname) || pathname.startsWith('/post/');
 }

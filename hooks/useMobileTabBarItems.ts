@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
 import type { ContextNavItem } from '@/components/layout/mobile-tab-bar/types';
-import { isAccountRoute, isFeedRoute, isPathActive } from '@/components/layout/mobile-tab-bar/utils';
+import { isAccountRoute, isBusinessRoute, isEventPageRoute, isFeedRoute, isPathActive } from '@/components/layout/mobile-tab-bar/utils';
 import { useInviteShare } from '@/hooks/useInviteShare';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { useHostMenuItems, useToolsMenuItems } from '@/hooks/useToolsMenuItems';
@@ -70,6 +70,8 @@ export function useMobileTabBarItems() {
         searchParams,
         isHost,
         isFeedPage: isFeedRoute(pathname),
+        isEventPage: isEventPageRoute(pathname),
+        isBusinessPage: isBusinessRoute(pathname),
         showEventNavigation: !isLoading && Boolean(activeEvent) && !isAccountRoute(pathname),
         home: { href: homeHref, active: isPathActive(pathname, homeHref) || isPathActive(pathname, HOME_HREF) },
         playlist: playlistHref
