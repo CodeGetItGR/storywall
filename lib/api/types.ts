@@ -773,6 +773,8 @@ export interface AuthResponseDto {
     isGuestAccount: boolean;
     status: AccountStatus;
     createdAt: string;
+    // True only when this request created the account (KAN-331). Missing from older backends.
+    newAccount?: boolean;
     // Only set for a guest joining through a shared invite link; null otherwise.
     guestKey: string | null;
 }
@@ -792,6 +794,8 @@ export interface AuthSessionDto {
     isGuestAccount: boolean;
     status: AccountStatus;
     createdAt: string;
+    // True only on the response to the request that created the account.
+    newAccount?: boolean;
 }
 
 // Where a sign-up came from. Validated by Spring (400 if malformed); lib/signupSource.ts trims to the same caps.
