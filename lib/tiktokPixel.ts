@@ -121,18 +121,31 @@ export async function sha256Hex(value: string): Promise<string | null> {
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// The user identified on each ttq, so a re-render never sends it twice.
-const identified = new WeakMap<Ttq, string>();
+// The identify in flight or done on each ttq, so a re-render never sends it twice and a second
+// caller waits for the first one's send instead of returning before it.
+const identified = new WeakMap<Ttq, { userId: string; promise: Promise<void> }>();
+
+async function sendIdentify(ttq: Ttq, user: TikTokUser): Promise<void> {
+    try {
+        const email = user.email?.trim().toLowerCase();
+        const [hashedEmail, hashedId] = await Promise.all([email ? sha256Hex(email) : Promise.resolve(null), sha256Hex(user.userId)]);
+        ttq.identify({ ...(hashedEmail ? { email: hashedEmail } : {}), ...(hashedId ? { external_id: hashedId } : {}) });
+    } catch {
+        // Hashing failed: the visitor goes unmatched. Never an error for the caller.
+    }
+}
 
 // TikTok matches the hashed email and user id to its own accounts. Hashed here, before sending.
-export async function identifyTikTokUser(user: TikTokUser | null): Promise<void> {
+// Never rejects.
+export function identifyTikTokUser(user: TikTokUser | null): Promise<void> {
     const ttq = window.ttq;
-    if (!ttq || !user || identified.get(ttq) === user.userId) return;
-    identified.set(ttq, user.userId);
+    if (!ttq || !user) return Promise.resolve();
+    const current = identified.get(ttq);
+    if (current?.userId === user.userId) return current.promise;
 
-    const email = user.email?.trim().toLowerCase();
-    const [hashedEmail, hashedId] = await Promise.all([email ? sha256Hex(email) : Promise.resolve(null), sha256Hex(user.userId)]);
-    ttq.identify({ ...(hashedEmail ? { email: hashedEmail } : {}), ...(hashedId ? { external_id: hashedId } : {}) });
+    const promise = sendIdentify(ttq, user);
+    identified.set(ttq, { userId: user.userId, promise });
+    return promise;
 }
 
 export function trackTikTokPageview(): void {
@@ -151,8 +164,9 @@ export function trackTikTokPurchase(order: TikTokOrder): void {
 }
 
 // Just before the browser leaves for the payment page.
-export function trackTikTokInitiateCheckout(checkout: CheckoutResponseDto): void {
-    if (!startTikTokPixel()) return;
+// True when the event was queued, so the caller knows to give it a moment to leave.
+export function trackTikTokInitiateCheckout(checkout: CheckoutResponseDto): boolean {
+    if (!startTikTokPixel()) return false;
     const order: TikTokOrder = {
         id: checkout.orderId,
         kind: checkout.breakdown.kind,
@@ -160,10 +174,11 @@ export function trackTikTokInitiateCheckout(checkout: CheckoutResponseDto): void
         currency: checkout.breakdown.currency,
     };
     window.ttq?.track('InitiateCheckout', orderProperties(order), { event_id: checkout.orderId });
+    return true;
 }
 
 export async function trackTikTokCompleteRegistration(user: TikTokUser): Promise<void> {
     if (!startTikTokPixel()) return;
     await identifyTikTokUser(user);
-    window.ttq?.track('CompleteRegistration', {}, { event_id: user.userId });
+    window.ttq?.track('CompleteRegistration', {});
 }

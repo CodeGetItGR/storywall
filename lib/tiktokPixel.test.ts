@@ -31,6 +31,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
     delete window.ttq;
     delete window.TiktokAnalyticsObject;
@@ -97,6 +98,55 @@ describe('identify', () => {
         expect(commands('identify')).toEqual([['identify', { external_id: sha('user-1') }]]);
     });
 
+    it('identifies once when two callers ask at the same time, and both wait for it', async () => {
+        writeConsent({ ads: true, analytics: false });
+        startTikTokPixel();
+        const user = { userId: 'user-1', email: 'a@example.com' };
+
+        const first = identifyTikTokUser(user);
+        const second = identifyTikTokUser(user);
+        expect(commands('identify')).toHaveLength(0);
+        await second;
+        expect(commands('identify')).toHaveLength(1);
+        await first;
+        expect(commands('identify')).toHaveLength(1);
+    });
+
+    it('queues an event sent after identify finishes behind the identify', async () => {
+        writeConsent({ ads: true, analytics: false });
+        startTikTokPixel();
+        const user = { userId: 'user-1', email: null };
+
+        void identifyTikTokUser(user);
+        await identifyTikTokUser(user);
+        trackTikTokPurchase({ id: 'order-1', kind: 'ACTIVATION', amountMinor: 100, currency: 'EUR' });
+
+        const names = queued().map(([command]) => command);
+        expect(names.indexOf('identify')).toBeLessThan(names.indexOf('track'));
+    });
+
+    it('never rejects when hashing fails', async () => {
+        writeConsent({ ads: true, analytics: false });
+        startTikTokPixel();
+        vi.spyOn(globalThis.crypto.subtle, 'digest').mockRejectedValue(new Error('no digest'));
+
+        await expect(identifyTikTokUser({ userId: 'user-1', email: 'a@example.com' })).resolves.toBeUndefined();
+        await expect(trackTikTokCompleteRegistration({ userId: 'user-2', email: null })).resolves.toBeUndefined();
+        vi.restoreAllMocks();
+    });
+
+    it('reports whether the checkout start was queued', () => {
+        const checkout = {
+            orderId: 'order-3',
+            redirectUrl: 'https://checkout.stripe.com/x',
+            breakdown: { kind: 'EXTENSION', totalMinor: 1500, currency: 'EUR' },
+        } as CheckoutResponseDto;
+        writeConsent({ ads: false, analytics: false });
+        expect(trackTikTokInitiateCheckout(checkout)).toBe(false);
+        writeConsent({ ads: true, analytics: false });
+        expect(trackTikTokInitiateCheckout(checkout)).toBe(true);
+    });
+
     it('sha256Hex matches Node', async () => {
         expect(await sha256Hex('abc')).toBe(sha('abc'));
     });
@@ -146,7 +196,7 @@ describe('events', () => {
 
         const names = queued().map(([command]) => command);
         expect(names.indexOf('identify')).toBeLessThan(names.indexOf('track'));
-        expect(commands('track')).toEqual([['track', 'CompleteRegistration', {}, { event_id: 'user-9' }]]);
+        expect(commands('track')).toEqual([['track', 'CompleteRegistration', {}]]);
     });
 
     it('sends nothing without consent', async () => {

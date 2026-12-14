@@ -74,6 +74,17 @@ describe('useTikTokPixel', () => {
         expect(names.indexOf('identify')).toBeLessThan(names.indexOf('track'));
     });
 
+    it('identifies once when the user object is rebuilt on every render', async () => {
+        writeConsent(ADS_ONLY);
+        const { result, rerender } = renderPixel({ user: { userId: 'user-1', email: 'host@example.com' } });
+        await waitFor(() => expect(result.current).toBe(true));
+
+        rerender({ user: { userId: 'user-1', email: 'host@example.com' } });
+        rerender({ user: { userId: 'user-1', email: 'host@example.com' } });
+
+        expect(commands('identify')).toHaveLength(1);
+    });
+
     it('reports a purchase once', async () => {
         writeConsent(ADS_ONLY);
         const { rerender } = renderPixel({ user: null, purchase: ORDER });

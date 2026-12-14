@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CheckoutResponseDto, CoverageOptionResponseDto, OrderSummaryDto, PlanTierResponseDto } from '@/lib/api/types';
 import { writeConsent } from '@/lib/consent';
@@ -205,7 +205,17 @@ describe('partnerBrandingCheckoutFields', () => {
 });
 
 describe('navigateToCheckout', () => {
+    const checkout = {
+        orderId: 'order-3',
+        redirectUrl: 'https://checkout.stripe.com/x',
+        breakdown: { kind: 'EXTENSION', totalMinor: 1500, currency: 'EUR' },
+    } as CheckoutResponseDto;
+
+    beforeEach(() => vi.useFakeTimers());
+
     afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
         vi.unstubAllEnvs();
         delete window.ttq;
         document.cookie = 'sw_consent=; Max-Age=0; Path=/';
@@ -217,14 +227,39 @@ describe('navigateToCheckout', () => {
         const assign = vi.fn();
         vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://www.storywall.gr', assign });
 
-        navigateToCheckout('event-1', {
-            orderId: 'order-3',
-            redirectUrl: 'https://checkout.stripe.com/x',
-            breakdown: { kind: 'EXTENSION', totalMinor: 1500, currency: 'EUR' },
-        } as CheckoutResponseDto);
+        navigateToCheckout('event-1', checkout);
 
         const tracked = (Array.from(window.ttq as unknown[]) as unknown[][]).filter(([command]) => command === 'track');
         expect(tracked[0]?.[1]).toBe('InitiateCheckout');
+        expect(assign).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(300);
         expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x');
+    });
+
+    it('leaves at once when nothing was tracked', () => {
+        const assign = vi.fn();
+        vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://www.storywall.gr', assign });
+
+        navigateToCheckout('event-1', checkout);
+
+        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x');
+    });
+
+    it('leaves all the same when tracking throws', () => {
+        vi.stubEnv('NEXT_PUBLIC_TIKTOK_PIXEL_ID', 'TT-TEST');
+        writeConsent({ ads: true, analytics: false });
+        Object.defineProperty(window, 'ttq', {
+            configurable: true,
+            get() {
+                throw new Error('boom');
+            },
+        });
+        const assign = vi.fn();
+        vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://www.storywall.gr', assign });
+
+        navigateToCheckout('event-1', checkout);
+
+        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x');
+        delete (window as { ttq?: unknown }).ttq;
     });
 });

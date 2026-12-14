@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { clearAdCookies, clearAnalyticsCookies, CONSENT_COOKIE, CONSENT_VERSION, readConsent, writeConsent } from '@/lib/consent';
 import { VISIT_SOURCE_COOKIE } from '@/lib/signupSource';
@@ -83,6 +83,8 @@ describe('clearAnalyticsCookies', () => {
 });
 
 describe('TikTok ad cookies', () => {
+    afterEach(() => vi.restoreAllMocks());
+
     it('are cleared with the other ad cookies', () => {
         document.cookie = '_ttp=abc; Path=/';
         document.cookie = 'sw_ttclid=E.C.P.abc; Path=/';
@@ -91,6 +93,30 @@ describe('TikTok ad cookies', () => {
 
         expect(document.cookie).not.toContain('_ttp=');
         expect(document.cookie).not.toContain('sw_ttclid=');
+    });
+
+    it("are cleared with TikTok's own storage, in cookies and session storage", () => {
+        document.cookie = '_tt_enable_cookie=1; Path=/';
+        document.cookie = 'ttcsid=1; Path=/';
+        document.cookie = 'ttcsid_TT-TEST=1; Path=/';
+        window.sessionStorage.setItem('tt_pixel_session_index', '1');
+        window.sessionStorage.setItem('other_key', 'keep');
+
+        clearAdCookies();
+
+        expect(document.cookie).not.toContain('_tt_enable_cookie');
+        expect(document.cookie).not.toContain('ttcsid');
+        expect(window.sessionStorage.getItem('tt_pixel_session_index')).toBeNull();
+        expect(window.sessionStorage.getItem('other_key')).toBe('keep');
+        window.sessionStorage.clear();
+    });
+
+    it('does not throw when session storage is blocked', () => {
+        vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+            throw new Error('blocked');
+        });
+        expect(() => clearAdCookies()).not.toThrow();
+        vi.restoreAllMocks();
     });
 
     it('asks everyone again once TikTok joins the ads choice', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useCookieConsent } from '@/hooks/useCookieConsent';
 import {
@@ -33,6 +33,7 @@ export function useTikTokPixel({ user, purchase = null, pageViews = true }: TikT
     const { consent } = useCookieConsent();
     const enabled = Boolean(tiktokPixelId()) && consent?.ads === true;
     const userKey = user === undefined ? undefined : (user?.userId ?? 'signed-out');
+    const userEmail = user?.email ?? null;
     const [identifiedKey, setIdentifiedKey] = useState<string | null>(null);
     const ready = enabled && userKey !== undefined && identifiedKey === userKey;
     const revoked = useRef(false);
@@ -55,13 +56,15 @@ export function useTikTokPixel({ user, purchase = null, pageViews = true }: TikT
     useEffect(() => {
         if (!enabled || userKey === undefined) return;
         let cancelled = false;
-        void identifyTikTokUser(user ?? null).then(() => {
+        // Primitives, not the user object, so a parent that rebuilds it each render does not rerun this.
+        const identity = userKey === 'signed-out' ? null : { userId: userKey, email: userEmail };
+        void identifyTikTokUser(identity).then(() => {
             if (!cancelled) setIdentifiedKey(userKey);
         });
         return () => {
             cancelled = true;
         };
-    }, [enabled, user, userKey]);
+    }, [enabled, userKey, userEmail]);
 
     // One page view per path.
     useEffect(() => {
@@ -82,6 +85,16 @@ export function useTikTokPixel({ user, purchase = null, pageViews = true }: TikT
 // AuthProvider, so the billing hooks keep working in tests that render them bare.
 export function useTikTokCheckoutPixel(): void {
     const auth = useContext(AuthContext);
-    const user = !auth || auth.isBootstrapping ? undefined : auth.user ? { userId: auth.user.userId, email: auth.user.email } : null;
+    const user = useTikTokUser(auth ? { user: auth.user, isBootstrapping: auth.isBootstrapping } : { user: null, isBootstrapping: true });
     useTikTokPixel({ user, pageViews: false });
+}
+
+// The visitor in the shape the pixel wants, stable between renders while the session is unchanged.
+export function useTikTokUser({ user, isBootstrapping }: { user: { userId: string; email: string | null } | null; isBootstrapping: boolean }) {
+    const userId = user?.userId ?? null;
+    const email = user?.email ?? null;
+    return useMemo<TikTokUser | null | undefined>(
+        () => (isBootstrapping ? undefined : userId ? { userId, email } : null),
+        [isBootstrapping, userId, email],
+    );
 }

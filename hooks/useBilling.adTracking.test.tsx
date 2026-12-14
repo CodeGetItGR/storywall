@@ -29,6 +29,7 @@ const adTracking = { ttp: 'ttp-1', ttclid: 'E.C.P.abc' };
 
 describe('TikTok ad tracking in checkout requests', () => {
     beforeEach(() => {
+        vi.stubEnv('NEXT_PUBLIC_TIKTOK_PIXEL_ID', 'TT-TEST');
         mocks.post.mockReset();
         mocks.post.mockResolvedValue({});
         writeConsent({ ads: true, analytics: false });
@@ -36,6 +37,7 @@ describe('TikTok ad tracking in checkout requests', () => {
         writeTikTokClickIdCookie('E.C.P.abc');
     });
     afterEach(() => {
+        vi.unstubAllEnvs();
         cleanup();
         document.cookie = '_ttp=; Max-Age=0; Path=/';
         document.cookie = `${TIKTOK_CLICK_ID_COOKIE}=; Max-Age=0; Path=/`;

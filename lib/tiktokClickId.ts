@@ -1,5 +1,6 @@
 import type { AdTrackingDto } from '@/lib/api/types';
 import { readConsent } from '@/lib/consent';
+import { tiktokPixelId } from '@/lib/tiktokPixel';
 
 // The click id TikTok adds to an ad's link (KAN-331), kept so guestwall-be can tell TikTok which ad
 // a purchase came from. Written only with ads consent, and sent only while that consent holds.
@@ -59,9 +60,10 @@ export function readTikTokClickIdCookie(): string | null {
 }
 
 // Spread into a checkout body next to checkoutAttribution(). Present only with ads consent: the
-// server reads its presence as that consent.
+// server reads its presence as that consent. Empty where the pixel is not configured, so a backend
+// that does not know the field yet is never sent it.
 export function checkoutAdTracking(): { adTracking?: AdTrackingDto } {
-    if (readConsent()?.ads !== true) return {};
+    if (!tiktokPixelId() || readConsent()?.ads !== true) return {};
     const ttp = readCookie(TIKTOK_BROWSER_COOKIE);
     const ttclid = readTikTokClickIdCookie();
     return ttp || ttclid ? { adTracking: { ttp, ttclid } } : {};
