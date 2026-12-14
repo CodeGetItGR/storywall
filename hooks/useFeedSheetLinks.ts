@@ -4,8 +4,8 @@ import { Check, type LucideIcon, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
-import { VENDOR_TYPE_ICONS } from '@/components/layout/mobile-tab-bar/VendorTab';
 import type { MobileTabBarItems } from '@/hooks/useMobileTabBarItems';
+import { VENDOR_TYPE_ICONS } from '@/lib/vendorTypeIcons';
 
 // One of the tab bar's items in the feed's ☰ sheet (KAN-320). icon: a small picture from public/icons, or a line icon.
 export type FeedSheetLink = { key: string; label: string; icon: string | LucideIcon } & ({ href: string } | { onSelect: () => void });
@@ -21,7 +21,7 @@ export function useFeedSheetLinks(items: MobileTabBarItems) {
         const links: FeedSheetLink[] = [];
         if (playlist) links.push({ key: 'playlist', label: playlist.label, icon: '/icons/music.svg', href: playlist.href });
         if (vendor) {
-            // "DJ", because the type name "Music" would match the playlist in Greek (VendorTab).
+            // "DJ", because the type name "Music" would match the playlist in Greek.
             const label = vendor.vendorType === 'MUSIC' ? vendors('musicTab') : vendors(`types.${vendor.vendorType}`);
             links.push({ key: 'vendor', label, icon: VENDOR_TYPE_ICONS[vendor.vendorType], href: vendor.href });
         }

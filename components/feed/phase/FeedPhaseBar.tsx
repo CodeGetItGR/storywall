@@ -13,6 +13,7 @@ import type { FeedBar } from '@/lib/feedBar';
 import type { FeedNextStep } from '@/lib/feedPhase';
 import { cn } from '@/lib/utils';
 
+import { BAR_RAISED, BAR_RAISED_SLOT, BAR_ROUND as ROUND, BAR_WRAPPER, barNavClass } from './barStyles';
 import { FeedSectionsSheet } from './FeedSectionsSheet';
 
 type FeedPhaseBarProps = {
@@ -22,8 +23,6 @@ type FeedPhaseBarProps = {
     hidden: boolean;
     canCompose: boolean;
 };
-
-const ROUND = 'flex size-11 shrink-0 items-center justify-center rounded-full focus-ring transition-colors hover:bg-surface-muted';
 
 // Each next step's icon: a picture from public/icons, or a line icon.
 const STEP_ICONS: Record<FeedNextStep, string | typeof CalendarPlus> = {
@@ -41,15 +40,12 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
 
     return (
         <>
-            <div className="px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]">
+            <div className={BAR_WRAPPER}>
                 <nav
                     aria-label={labels.bar}
                     aria-hidden={hidden}
                     data-testid="feed-phase-bar"
-                    className={cn(
-                        'flex items-end justify-between rounded-full bg-white/95 px-1.5 py-1 font-sans shadow-[0_6px_24px_rgba(0,0,0,0.16)] backdrop-blur-sm transition-[opacity,transform] duration-300 ease-out',
-                        hidden ? 'pointer-events-none translate-y-4 opacity-0' : 'translate-y-0 opacity-100',
-                    )}
+                    className={barNavClass(hidden)}
                 >
                     {/* Home */}
                     <AppLink href={items.home.href} onClick={goHome} className={ROUND}>
@@ -61,15 +57,13 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
                         <MenuIcon className="size-5" aria-hidden="true" />
                     </button>
 
-                    {/* Compose: the bar's main button. Its slot is as tall as the other items, so the bar stays slim; the
-                        taller circle stands on the same bottom line as the others and pokes out above the bar, with a ring
-                        in the bar's colour (B1). */}
-                    <span data-testid="compose-slot" className="relative h-11 w-14 shrink-0">
+                    {/* Compose: the bar's big round middle button */}
+                    <span data-testid="compose-slot" className={BAR_RAISED_SLOT}>
                         {canCompose && (
                             <Menu.Root>
                                 <Menu.Trigger
                                     aria-label={labels.compose}
-                                    className="group absolute bottom-0 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-(image:--logo) text-white shadow-md ring-4 ring-white focus-ring"
+                                    className={cn('group', BAR_RAISED)}
                                 >
                                     <Plus
                                         className="size-7 transition-transform duration-200 ease-out group-data-popup-open:rotate-45"

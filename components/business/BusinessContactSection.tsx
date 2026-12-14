@@ -8,7 +8,7 @@ export function BusinessContactSection({ onOpenAction }: { onOpenAction: () => v
     const t = useTranslations('BusinessPage.contact');
 
     return (
-        <div className="border-t border-border pt-2">
+        <div id="business-contact" className="border-t border-border pt-2">
             <button
                 type="button"
                 onClick={onOpenAction}
