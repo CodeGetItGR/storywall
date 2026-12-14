@@ -99,6 +99,7 @@ describe('TikTok ad cookies', () => {
         document.cookie = '_tt_enable_cookie=1; Path=/';
         document.cookie = 'ttcsid=1; Path=/';
         document.cookie = 'ttcsid_TT-TEST=1; Path=/';
+        document.cookie = 'ttclid=E.C.P.test; Path=/';
         window.sessionStorage.setItem('tt_pixel_session_index', '1');
         window.sessionStorage.setItem('other_key', 'keep');
 
@@ -106,6 +107,7 @@ describe('TikTok ad cookies', () => {
 
         expect(document.cookie).not.toContain('_tt_enable_cookie');
         expect(document.cookie).not.toContain('ttcsid');
+        expect(document.cookie).not.toMatch(/(^|; )ttclid=/);
         expect(window.sessionStorage.getItem('tt_pixel_session_index')).toBeNull();
         expect(window.sessionStorage.getItem('other_key')).toBe('keep');
         window.sessionStorage.clear();

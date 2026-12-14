@@ -21,8 +21,9 @@ export const CONSENT_VERSION = 5;
 // Six months, then the banner asks again.
 const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 182;
 // Google Ads' click and conversion cookies, the Meta Pixel's (_fbp, _fbc), and TikTok's: _ttp, its
-// _tt_ settings (_tt_enable_cookie) and ttcsid session cookies (ttcsid, ttcsid_<id>), plus our own sw_ttclid.
-const AD_COOKIE_PREFIXES = ['_gcl_', '_fbp', '_fbc', '_ttp', '_tt_', 'ttcsid', 'sw_ttclid'];
+// _tt_ settings (_tt_enable_cookie), ttcsid session cookies (ttcsid, ttcsid_<id>) and its own ttclid,
+// plus our own sw_ttclid.
+const AD_COOKIE_PREFIXES = ['_gcl_', '_fbp', '_fbc', '_ttp', '_tt_', 'ttcsid', 'ttclid', 'sw_ttclid'];
 // TikTok's script also keeps its session data in session storage under these.
 const AD_SESSION_STORAGE_PREFIXES = ['tt_'];
 // Google Analytics' visitor and session cookies (_ga, _ga_<id>).
