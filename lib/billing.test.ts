@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { CoverageOptionResponseDto, OrderSummaryDto, PlanTierResponseDto } from '@/lib/api/types';
+import type { CheckoutResponseDto, CoverageOptionResponseDto, OrderSummaryDto, PlanTierResponseDto } from '@/lib/api/types';
+import { writeConsent } from '@/lib/consent';
 
 import {
     activePromoPriceMinor,
@@ -10,6 +11,7 @@ import {
     isCampaignDiscountLive,
     isOrderPaidByAnother,
     lastWithdrawalMoment,
+    navigateToCheckout,
     nextCampaignBoundary,
     paidBillingTotal,
     partnerBrandingCheckoutFields,
@@ -199,5 +201,30 @@ describe('partnerBrandingCheckoutFields', () => {
 
     it('sends a refusal as false rather than leaving it out', () => {
         expect(partnerBrandingCheckoutFields(notice, false)).toEqual({ acceptsPartnerBranding: false, partnerBrandingNoticeVersion: '2026-10-08' });
+    });
+});
+
+describe('navigateToCheckout', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        delete window.ttq;
+        document.cookie = 'sw_consent=; Max-Age=0; Path=/';
+    });
+
+    it('reports the checkout start to TikTok before leaving', () => {
+        vi.stubEnv('NEXT_PUBLIC_TIKTOK_PIXEL_ID', 'TT-TEST');
+        writeConsent({ ads: true, analytics: false });
+        const assign = vi.fn();
+        vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://www.storywall.gr', assign });
+
+        navigateToCheckout('event-1', {
+            orderId: 'order-3',
+            redirectUrl: 'https://checkout.stripe.com/x',
+            breakdown: { kind: 'EXTENSION', totalMinor: 1500, currency: 'EUR' },
+        } as CheckoutResponseDto);
+
+        const tracked = (Array.from(window.ttq as unknown[]) as unknown[][]).filter(([command]) => command === 'track');
+        expect(tracked[0]?.[1]).toBe('InitiateCheckout');
+        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x');
     });
 });

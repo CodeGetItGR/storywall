@@ -9,6 +9,7 @@ import type {
 } from '@/lib/api/types';
 import { getSafeReturnPath } from '@/lib/auth/returnPath';
 import { dateTimeFormat, numberFormat } from '@/lib/format';
+import { trackTikTokInitiateCheckout } from '@/lib/tiktokPixel';
 
 type PendingCheckout = {
     orderId: string;
@@ -91,6 +92,8 @@ export function clearPendingCheckout(eventId: string): void {
 // returnTo: where the success page sends the host once paid, instead of the event's feed.
 export function navigateToCheckout(eventId: string, checkout: CheckoutResponseDto, planTierCode?: string | null, returnTo?: string | null): void {
     rememberPendingCheckout(eventId, checkout.orderId, planTierCode, returnTo);
+    // A no-op without ads consent.
+    trackTikTokInitiateCheckout(checkout);
     const destination = checkout.redirectUrl.includes('/checkout/success')
         ? checkoutSuccessUrl(window.location.origin, eventId, checkout.orderId, planTierCode)
         : checkout.redirectUrl;
