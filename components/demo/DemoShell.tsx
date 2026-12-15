@@ -43,7 +43,7 @@ export function DemoShell({ session, etag, presignedUrlsValidUntil, children }: 
                                         {/* Demo notice */}
                                         <DemoBanner onResetAction={handleReset} />
                                         {/* Content */}
-                                        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-20 md:pb-0">
+                                        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-(--tab-bar-h) md:pb-0">
                                             {children}
                                         </main>
                                         <MobileTabBar />

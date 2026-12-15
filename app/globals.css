@@ -163,8 +163,9 @@
     --visual-viewport-center-y: 50dvh;
 
     /* Room the app shell reserves under its content for the mobile tab bar; the
-       event theme scope pulls back over the same strip to paint it. */
-    --tab-bar-h: 5rem;
+       event theme scope pulls back over the same strip to paint it. The bar sits
+       above the phone's home indicator, so the room grows by the same inset. */
+    --tab-bar-h: calc(5rem + env(safe-area-inset-bottom, 0px));
 
     /* Canvas / surfaces */
     --background: #ffffff;

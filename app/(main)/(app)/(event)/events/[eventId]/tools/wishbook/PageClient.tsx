@@ -152,10 +152,10 @@ export default function WishbookPage() {
                 isDeleted && deletionDate ? <ModuleNotice tone="warning">{t('deletedReadOnly', { date: deletionDate })}</ModuleNotice> : undefined
             }
         >
-            {/* Header art */}
+            {/* Header art: smaller on phones, so the whole form fits above the phone bar on first view. */}
             {showHeaderArt ? (
-                <section className="flex flex-col items-center px-2 pt-8 text-center">
-                    <Image src="/icons/wishbook.svg" alt={tAlt('wishbook')} width={104} height={104} preload className="h-24 w-24" unoptimized />
+                <section data-testid="wishbook-header-art" className="flex flex-col items-center px-2 pt-3 text-center sm:pt-8">
+                    <Image src="/icons/wishbook.svg" alt={tAlt('wishbook')} width={104} height={104} preload className="size-16 sm:size-24" unoptimized />
                 </section>
             ) : null}
 
