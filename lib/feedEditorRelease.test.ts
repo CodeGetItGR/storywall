@@ -8,7 +8,7 @@ describe('showsFeedEditor', () => {
         expect(showsFeedEditor({ VERCEL_ENV: 'production', NEXT_PUBLIC_APP_ENV: 'staging' })).toBe(true);
     });
 
-    it('is off on the production site until launched', () => {
-        expect(showsFeedEditor({ VERCEL_ENV: 'production' })).toBe(false);
+    it('is on for the production site now that it is launched', () => {
+        expect(showsFeedEditor({ VERCEL_ENV: 'production' })).toBe(true);
     });
 });
