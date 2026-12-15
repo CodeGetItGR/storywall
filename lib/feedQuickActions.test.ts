@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { edgeFadeMask, feedQuickActionKeys } from '@/lib/feedQuickActions';
 
-const none = { invitationSlug: null, uploadToken: null, hasWishbook: false, canShare: false, hasVendors: false };
+const none = { invitationSlug: null, uploadToken: null, hasWishbook: false, canShare: false, hasVendors: false, feedIsInvitation: false };
+const all = { invitationSlug: 'maria', uploadToken: 'up', hasWishbook: true, canShare: true, hasVendors: true, feedIsInvitation: false };
 
 describe('feedQuickActionKeys', () => {
     it('lists every action the event has, in order', () => {
-        expect(feedQuickActionKeys({ invitationSlug: 'maria', uploadToken: 'up', hasWishbook: true, canShare: true, hasVendors: true })).toEqual([
+        expect(feedQuickActionKeys(all)).toEqual([
             'invitation',
             'photos',
             'wishbook',
@@ -18,6 +19,11 @@ describe('feedQuickActionKeys', () => {
     it('leaves out what the event does not have', () => {
         expect(feedQuickActionKeys(none)).toEqual([]);
         expect(feedQuickActionKeys({ ...none, hasWishbook: true, hasVendors: true })).toEqual(['wishbook', 'vendors']);
+    });
+
+    // KAN-332: with the customizable feed out, the feed is the invitation.
+    it('leaves out the published invitation while the feed is the invitation', () => {
+        expect(feedQuickActionKeys({ ...all, feedIsInvitation: true })).toEqual(['photos', 'wishbook', 'share', 'vendors']);
     });
 });
 
