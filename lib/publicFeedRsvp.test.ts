@@ -8,6 +8,8 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded
 vi.mock('next-intl/server', () => ({
     getTranslations: async () => (key: string) => (en.ApiErrors as Record<string, string>)[key],
 }));
+const flag = vi.hoisted(() => ({ on: true }));
+vi.mock('@/lib/feedEditorRelease', () => ({ showsFeedEditor: () => flag.on }));
 
 import { sendPublicFeedRsvp } from '@/lib/publicFeedRsvp';
 
@@ -25,6 +27,7 @@ const reply: RsvpReply = {
 };
 
 beforeEach(() => {
+    flag.on = true;
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
 });
@@ -54,8 +57,7 @@ describe('sendPublicFeedRsvp', () => {
     });
 
     it('sends nothing while the customizable feed is off', async () => {
-        vi.stubEnv('VERCEL_ENV', 'production');
-        vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production');
+        flag.on = false;
 
         await expect(sendPublicFeedRsvp('abc', 'en', reply)).resolves.toEqual({ ok: false, reload: true });
         expect(fetchMock).not.toHaveBeenCalled();
