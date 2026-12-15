@@ -60,7 +60,12 @@ export const EventPageEndClearsBar: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const last = await canvas.findByRole('button', { name: 'Eleni & Nikos' });
-        const plus = await canvas.findByRole('button', { name: 'Create' });
+        // The bar's raised + (its name depends on the language).
+        const plus = await waitFor(() => {
+            const button = canvasElement.querySelector<HTMLElement>('nav button.size-14');
+            if (!button) throw new Error('no + yet');
+            return button;
+        });
         const main = canvasElement.querySelector('main') as HTMLElement;
         main.scrollTop = main.scrollHeight;
         await waitFor(() => expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(plus.getBoundingClientRect().top));
