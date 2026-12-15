@@ -23,11 +23,16 @@ export interface QrLandingPlan {
     wishToken: string | null;
     // The published invitation's link name, while guests can open it.
     invitationSlug: string | null;
+    // Where See the invitation leads on a join link while the customizable feed is out (KAN-332): the link's
+    // signed-out feed, which is the invitation now. Missing elsewhere: the published invitation, as before.
+    invitationFeedPath?: string;
 }
 
 export interface QrLandingVisitor {
     isMember: boolean;
     hasWishbook: boolean;
+    // The join link's signed-out feed, while FEED_EDITOR_LAUNCHED is on for this site (KAN-332).
+    invitationFeedPath?: string | null;
 }
 
 const NO_PLAN: QrLandingPlan = { choices: [], joinInviteToken: null, uploadToken: null, wishToken: null, invitationSlug: null };
@@ -54,7 +59,9 @@ export function qrLandingPlan(resolution: QrLinkResolutionDto | null | undefined
     if (visitor.isMember && visitor.hasWishbook) choices.push('wishbook');
     else if (wishToken) choices.push('wish');
 
-    return { choices, joinInviteToken, uploadToken, wishToken, invitationSlug };
+    // The signed-out feed opens only from a join link. A member who opens it goes on to their own feed.
+    const invitationFeedPath = invitationSlug && resolution.targetType === 'EVENT_JOIN' ? visitor.invitationFeedPath : null;
+    return { choices, joinInviteToken, uploadToken, wishToken, invitationSlug, ...(invitationFeedPath ? { invitationFeedPath } : {}) };
 }
 
 // The choice that opens the event gets the big card with the feed preview (KAN-213); the rest are rows above it.
@@ -104,7 +111,9 @@ export function qrLandingChoiceHref(choice: QrLandingChoice, plan: QrLandingPlan
     if (choice === 'join') return plan.joinInviteToken ? routes.inviteToken(plan.joinInviteToken) : null;
     if (choice === 'open') return eventId ? routes.events.feed(eventId) : null;
     if (choice === 'wishbook') return eventId ? routes.events.tools.wishbook(eventId) : null;
-    if (choice === 'invitation') return plan.invitationSlug ? invitationPublicUrl(SITE_URL, plan.invitationSlug) : null;
+    if (choice === 'invitation') {
+        return plan.invitationFeedPath ?? (plan.invitationSlug ? invitationPublicUrl(SITE_URL, plan.invitationSlug) : null);
+    }
     return null;
 }
 
