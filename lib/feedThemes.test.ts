@@ -189,6 +189,29 @@ describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
         expect(ids(next.sections)).toEqual(ids(defaultFeedLayout().sections));
     });
 
+    it("keeps a block of a kind the feed version lacks shown, in the theme's own look on the page (KAN-334)", () => {
+        const contact = withBackground('contact', PAGE);
+        const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, contact] };
+        const next = planFeedThemeSwitch(current, withFeed([styled('contact', '#222222', 44)]), new Set());
+        const kept = byType(next, 'contact');
+        expect(kept.visible).toBe(true);
+        expect(kept.hiddenByTheme).toBeUndefined();
+        expect(kept.style).toMatchObject({ background: PAGE, paddingY: 44 });
+    });
+
+    it('brings back a block an earlier switch hid, when the theme has its kind', () => {
+        const contact = { ...withBackground('contact', PAGE), visible: false, hiddenByTheme: true } as InvitationSection;
+        const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, contact] };
+        const next = planFeedThemeSwitch(current, withFeed([styled('contact', '#222222')]), new Set());
+        expect(byType(next, 'contact').visible).toBe(true);
+    });
+
+    it('still hides a block whose kind the theme has nowhere', () => {
+        const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, withBackground('contact', PAGE)] };
+        const next = planFeedThemeSwitch(current, withFeed([]), new Set());
+        expect(byType(next, 'contact').visible).toBe(false);
+    });
+
     it("carries the feed version's background colour", () => {
         const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed(), new Set());
         expect(next.overrides.backgroundColor).toBe('#101820');
