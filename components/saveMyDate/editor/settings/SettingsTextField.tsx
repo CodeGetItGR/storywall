@@ -15,6 +15,8 @@ type SettingsTextFieldProps = {
     onSave: (value: string) => void;
     // Checked as a web, mail, phone or text-message link when left.
     isLink?: boolean;
+    // Checked as one email address when left (KAN-333).
+    isEmail?: boolean;
     hint?: string;
     // Grey in the empty field: the section's own hint for it (KAN-294).
     placeholder?: string;
@@ -30,6 +32,7 @@ export function SettingsTextField({
     value,
     onSave,
     isLink = false,
+    isEmail = false,
     hint,
     placeholder,
     type = 'text',
@@ -39,7 +42,7 @@ export function SettingsTextField({
     const t = useTranslations('InvitationEditor.sectionSettings');
     const id = useId();
     const hintId = useId();
-    const field = useSettingsTextField(value, onSave, { isLink });
+    const field = useSettingsTextField(value, onSave, { isLink, isEmail });
     const shared = {
         id,
         value: field.value,

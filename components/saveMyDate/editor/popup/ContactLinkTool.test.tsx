@@ -102,3 +102,42 @@ it('saves the open link before another icon opens its own', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.getByRole('dialog', { name: 'Phone' })).toBeInTheDocument();
 });
+
+function renderEmailTool(value = '') {
+    const edit = vi.fn();
+    render(
+        <NextIntlClientProvider locale="en" messages={en}>
+            <ContactLinkTool
+                target={{ sectionId: 's1', key: 'email', value, label: 'Email' }}
+                edit={edit as unknown as InvitationEditorState['edit']}
+            >
+                <span className="contact-icon-link" data-empty />
+            </ContactLinkTool>
+        </NextIntlClientProvider>,
+    );
+    return edit;
+}
+
+it('refuses an email that is not one address and stays open with the error (KAN-333)', () => {
+    const edit = renderEmailTool();
+    fireEvent.click(screen.getByRole('button', { name: 'Email' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.done }));
+    expect(edit).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(en.InvitationEditor.sectionSettings.invalidLink)).toBeInTheDocument();
+});
+
+it('saves a valid email without its spaces, and an emptied one clears it', () => {
+    renderEmailTool('old@b.gr');
+    fireEvent.click(screen.getByRole('button', { name: 'Email' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: ' us@b.gr ' } });
+    fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.done }));
+    expect(setContactLink).toHaveBeenCalledWith('s1', 'email', 'us@b.gr');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Email' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.done }));
+    expect(setContactLink).toHaveBeenLastCalledWith('s1', 'email', '');
+});
