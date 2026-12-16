@@ -30,9 +30,11 @@ export function useSectionHeightHandle(section: Pick<InvitationSection, 'id' | '
     const handleRef = useRef<HTMLDivElement>(null);
     const [height, setHeight] = useState(0);
     const { id, type } = section;
+    const { minHeight, paddingY } = section.style;
     const canReset = hasSavedSize(section);
 
-    // The section's height on screen, for the keyboard and screen readers.
+    // The section's height on screen, for the keyboard and screen readers. Measured again after every saved change too:
+    // the tools room (extraTop) shrinks as the padding grows, and a resize seen with the old room would stay on screen.
     useEffect(() => {
         const element = sectionElement(handleRef.current, id);
         if (!element) return;
@@ -42,7 +44,7 @@ export function useSectionHeightHandle(section: Pick<InvitationSection, 'id' | '
         const observer = new ResizeObserver(measure);
         observer.observe(element);
         return () => observer.disconnect();
-    }, [extraTop, id]);
+    }, [extraTop, id, minHeight, paddingY]);
 
     const start = useCallback((): SectionStart | null => {
         const element = sectionElement(handleRef.current, id);
