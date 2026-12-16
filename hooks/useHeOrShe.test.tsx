@@ -3,9 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { heOrSheKeys, useCreateHeOrSheQuestion, useHeOrShe, useHeOrSheResults, useSendHeOrSheAnswers, useUpdateHeOrSheSettings } from '@/hooks/useHeOrShe';
+import { useCreateHeOrSheQuestion, useHeOrShe, useHeOrSheResults, useSendHeOrSheAnswers, useUpdateHeOrSheSettings } from '@/hooks/useHeOrShe';
 import { endpoints } from '@/lib/api/endpoints';
 import type { HeOrSheViewDto } from '@/lib/api/types';
+import { heOrSheKeys } from '@/lib/heOrShe';
 
 const apiGet = vi.fn();
 const apiPost = vi.fn();

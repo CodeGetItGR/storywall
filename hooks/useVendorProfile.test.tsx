@@ -4,9 +4,9 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useDeleteVendorLogo, useSaveVendorProfile, useUploadVendorLogo, useVendorProfile, vendorProfileKeys } from '@/hooks/useVendorProfile';
-import { vendorKeys } from '@/hooks/useVendors';
 import { ApiError } from '@/lib/api/client';
 import type { VendorProfileRequestDto } from '@/lib/api/types';
+import { vendorKeys } from '@/lib/vendors';
 
 const apiGet = vi.fn();
 const apiPut = vi.fn();

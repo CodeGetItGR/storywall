@@ -2,7 +2,6 @@ import { dehydrate, HydrationBoundary, type QueryClient } from '@tanstack/react-
 
 import { qrLinkKeys } from '@/hooks/useQrLinks';
 import { usageKeys } from '@/hooks/useUsage';
-import { vendorKeys } from '@/hooks/useVendors';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList } from '@/lib/api/pagination';
 import { prefetchOnlineInvitation } from '@/lib/api/prefetchOnlineInvitation';
@@ -12,7 +11,7 @@ import type { EventUsageResponseDto, QrLinkResponseDto, QrLinkStatsDto, VendorMe
 import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
 import { offersOnlineInvitation } from '@/lib/invitation/invitationEvent';
 import { makeQueryClient } from '@/lib/queryClient';
-import { hasVendorCapability } from '@/lib/vendors';
+import { hasVendorCapability, vendorKeys } from '@/lib/vendors';
 
 import InvitationsQrPage from './PageClient';
 

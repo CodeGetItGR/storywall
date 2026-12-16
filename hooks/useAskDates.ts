@@ -7,12 +7,12 @@ import { useCallback, useMemo, useState } from 'react';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAuth } from '@/hooks/useAuth';
 import { eventKeys } from '@/hooks/useEvent';
-import { vendorKeys } from '@/hooks/useVendors';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { ERROR_CODES, getErrorCode, isNotFoundError } from '@/lib/api/errors';
 import type { EventDetailResponseDto, GuestInquiryRequestDto, GuestInquirySentDto, VendorRowDto } from '@/lib/api/types';
 import { inquiryDateBounds, markCardInquirySent, markVendorInquirySent } from '@/lib/inquiries';
+import { vendorKeys } from '@/lib/vendors';
 
 export type AskDatesTarget = { kind: 'vendor'; vendorId: string; name: string } | { kind: 'card'; name: string };
 
