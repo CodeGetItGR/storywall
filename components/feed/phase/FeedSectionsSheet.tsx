@@ -56,7 +56,7 @@ export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect
 
                 {/* The tab bar's other items */}
                 {links.length > 0 && (
-                    <ul className="mt-2 flex flex-col border-t border-border pt-2">
+                    <ul className={sections.length > 0 ? 'mt-2 flex flex-col border-t border-border pt-2' : 'flex flex-col'}>
                         {links.map((link) => (
                             <li key={link.key}>
                                 <SheetLink link={link} onDone={onClose} />
@@ -67,7 +67,10 @@ export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect
 
                 {/* Event menu or Tools */}
                 {tools.length > 0 && (
-                    <section aria-labelledby={toolsId} className="mt-2 border-t border-border pt-3">
+                    <section
+                        aria-labelledby={toolsId}
+                        className={sections.length > 0 || links.length > 0 ? 'mt-2 border-t border-border pt-3' : 'pt-1'}
+                    >
                         <h3 id={toolsId} className="px-3 pb-1 text-xs font-semibold text-ink-muted">
                             {toolsLabel}
                         </h3>

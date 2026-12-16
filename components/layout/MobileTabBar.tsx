@@ -5,11 +5,13 @@ import { EventPageBar } from '@/components/feed/phase/EventPageBar';
 import { FeedPhaseBar } from '@/components/feed/phase/FeedPhaseBar';
 import { ComposerFab } from '@/components/layout/mobile-tab-bar/ComposerFab';
 import { OverviewFab } from '@/components/layout/mobile-tab-bar/OverviewFab';
+import { LitePageBar } from '@/components/liteHome/LitePageBar';
 import { useFeedBar } from '@/hooks/useFeedBar';
 import { useHideMobileTabBarWhileTyping } from '@/hooks/useHideMobileTabBarWhileTyping';
 import { useMobileTabBarItems } from '@/hooks/useMobileTabBarItems';
 import { useHasOpenOverlay } from '@/hooks/useOverlayPresence';
 import { usePinchZoomBox } from '@/hooks/usePinchZoomBox';
+import { isLiveLiteEvent } from '@/lib/eventCapabilities';
 import { cn } from '@/lib/utils';
 import { useComposer } from '@/providers/ComposerProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -37,6 +39,8 @@ export function MobileTabBar() {
 
     const bar = barOnFeed ? (
         <FeedPhaseBar bar={barOnFeed} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
+    ) : items.isEventPage && !items.isFeedPage && isLiveLiteEvent(activeEvent) ? (
+        <LitePageBar event={activeEvent} items={items} hidden={isMobileTabBarHidden} />
     ) : items.isEventPage && !items.isFeedPage ? (
         <EventPageBar event={activeEvent} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
     ) : items.isBusinessPage ? (

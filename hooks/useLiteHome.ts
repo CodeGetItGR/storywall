@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 
+import { usePublishLiteDownload } from '@/hooks/useLiteDownload';
 import { usePlanUpgradeHref } from '@/hooks/usePlanUpgradeHref';
 import { useEventQrLinks } from '@/hooks/useQrLinks';
 import { isLiveLiteEvent, type LiteModulePage, liteModulePages } from '@/lib/eventCapabilities';
@@ -22,6 +23,8 @@ export function useLiteHome(page: LiteModulePage, { onDownload }: { onDownload?:
     const { data: qrLinks } = useEventQrLinks(eventId);
     const upgradeHref = usePlanUpgradeHref(activeEvent?.id ?? '');
     const guestLink = findGuestQrLink(qrLinks ?? []);
+    // The phone bar's ☰ offers the same download.
+    usePublishLiteDownload(eventId, onDownload);
 
     return useMemo(() => {
         if (!isHome || !activeEvent) return { isHome: false as const };
