@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import { EditorTourCard } from '@/components/saveMyDate/editor/tour/EditorTourCard';
+import { EditorTourPhotoRows } from '@/components/saveMyDate/editor/tour/EditorTourPhotoRows';
 import { EditorTourToolRows } from '@/components/saveMyDate/editor/tour/EditorTourToolRows';
 import type { EditorTourState } from '@/hooks/useEditorTour';
 import { useTourCardPlacement } from '@/hooks/useTourCardPlacement';
@@ -56,6 +57,7 @@ function EditorTourStepView({ tour, step }: { tour: EditorTourState; step: Edito
                 onSkip={tour.close}
             >
                 {step.id === 'sectionTools' && <EditorTourToolRows />}
+                {step.id === 'photos' && <EditorTourPhotoRows tools={tour.photoTools} />}
             </EditorTourCard>
         </div>
     );

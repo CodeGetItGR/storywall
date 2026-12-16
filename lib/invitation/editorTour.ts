@@ -1,7 +1,10 @@
 // The editor's first-time tour (the old editor-tour-runtime.js), limited to the tools the editor has.
 // It opens by itself once per browser; the "?" in the top bar starts it again.
 
-export type EditorTourStepId = 'welcome' | 'text' | 'add' | 'preview' | 'sectionTools' | 'publish';
+import type { InvitationDocument } from '@/lib/invitation/document';
+import { hasPhotoField } from '@/lib/invitation/photoSlots';
+
+export type EditorTourStepId = 'welcome' | 'text' | 'add' | 'preview' | 'sectionTools' | 'photos' | 'publish';
 
 export type EditorTourStep = {
     id: EditorTourStepId;
@@ -21,8 +24,32 @@ export const EDITOR_TOUR_STEPS: readonly EditorTourStep[] = [
     { id: 'add', target: marked('add') },
     { id: 'preview', target: marked('preview') },
     { id: 'sectionTools', target: null },
+    // Only when the invitation has a place for a photo (editorTourSteps).
+    { id: 'photos', target: null },
     { id: 'publish', target: marked('publish') },
 ];
+
+// The photo tools the photos step names, in the order it lists them.
+export type EditorTourPhotoTool = 'change' | 'move' | 'zoomIn' | 'zoomOut' | 'resize' | 'band';
+
+// The photo tools this invitation has, empty places included, since the camera is on them too:
+// the camera on any photo place, the move, zoom and size of a frame, the up and down of a photo section.
+export function editorTourPhotoTools(document: Pick<InvitationDocument, 'sections'>): EditorTourPhotoTool[] {
+    // A frame with no frame chosen yet shows nothing to the host.
+    const hasFrame = document.sections.some((section) => section.elements.some((element) => element.kind === 'photoFrame' && element.frameId !== ''));
+    const hasBand = document.sections.some((section) => section.type === 'photo');
+    const hasPlace = hasFrame || document.sections.some(hasPhotoField);
+    const tools: EditorTourPhotoTool[] = [];
+    if (hasPlace) tools.push('change');
+    if (hasFrame) tools.push('move', 'zoomIn', 'zoomOut', 'resize');
+    if (hasBand) tools.push('band');
+    return tools;
+}
+
+// The tour's steps for this invitation: the photos step only when it has photo tools.
+export function editorTourSteps(photoTools: readonly EditorTourPhotoTool[]): readonly EditorTourStep[] {
+    return photoTools.length > 0 ? EDITOR_TOUR_STEPS : EDITOR_TOUR_STEPS.filter((step) => step.id !== 'photos');
+}
 
 // Not tied to a draft: a new invitation doesn't bring the tour back.
 export const EDITOR_TOUR_SEEN_KEY = 'storywall:smd-editor-tour:seen:v1';

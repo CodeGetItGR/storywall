@@ -57,7 +57,7 @@ export function useInvitationEditor(draft: EditableDraft, uploadedFonts?: Invita
         claim,
         offersInvitationAddon,
     });
-    const tour = useEditorTour();
+    const tour = useEditorTour({ document: editor.document });
     const photos = usePhotoUploads({ draftId: draft.id, store: editor.store, addUploaded: workspace.sectionSettings.addUploaded, claim });
 
     useAutoPublish(publishing.start);

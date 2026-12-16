@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useEditorTour } from '@/hooks/useEditorTour';
-import { EDITOR_TOUR_DELAY_MS, EDITOR_TOUR_SEEN_KEY, EDITOR_TOUR_STEPS } from '@/lib/invitation/editorTour';
+import { EDITOR_TOUR_DELAY_MS, EDITOR_TOUR_SEEN_KEY } from '@/lib/invitation/editorTour';
+import { sampleDraftDocument } from '@/lib/invitation/sampleDraft';
 
 describe('useEditorTour', () => {
     beforeEach(() => {
@@ -45,7 +46,7 @@ describe('useEditorTour', () => {
         act(() => result.current.back());
         expect(result.current.index).toBe(0);
 
-        for (let step = 1; step < EDITOR_TOUR_STEPS.length; step += 1) act(() => result.current.next());
+        for (let step = 1; step < result.current.total; step += 1) act(() => result.current.next());
         expect(result.current.isLast).toBe(true);
         expect(result.current.step?.id).toBe('publish');
 
@@ -55,6 +56,31 @@ describe('useEditorTour', () => {
         act(() => result.current.next());
         act(() => result.current.next());
         expect(result.current.isOpen).toBe(false);
+    });
+
+    it('leaves the photos step out of an invitation with no photo place', () => {
+        localStorage.setItem(EDITOR_TOUR_SEEN_KEY, '1');
+        const document = sampleDraftDocument();
+        const sections = document.sections.filter((section) => section.type === 'top' || section.type === 'rsvp');
+        const { result } = renderHook(() => useEditorTour({ document: { sections } }));
+        expect(result.current.total).toBe(6);
+        expect(result.current.photoTools).toEqual([]);
+    });
+
+    it('shows the photos step after the section tools, with the photo tools the invitation has', () => {
+        localStorage.setItem(EDITOR_TOUR_SEEN_KEY, '1');
+        const document = sampleDraftDocument();
+        const sections = document.sections.filter((section) => section.type === 'top' || section.type === 'photo');
+        const { result } = renderHook(() => useEditorTour({ document: { sections } }));
+        expect(result.current.total).toBe(7);
+        expect(result.current.photoTools).toEqual(['change', 'band']);
+
+        act(() => result.current.start());
+        for (let step = 0; step < 5; step += 1) act(() => result.current.next());
+        expect(result.current.step?.id).toBe('photos');
+        act(() => result.current.next());
+        expect(result.current.step?.id).toBe('publish');
+        expect(result.current.isLast).toBe(true);
     });
 
     it('closes on skip and starts again from the first step', () => {

@@ -3,6 +3,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { copyFor } from '@/.storybook/copy';
 import { EditorTourCard } from '@/components/saveMyDate/editor/tour/EditorTourCard';
+import { EditorTourPhotoRows } from '@/components/saveMyDate/editor/tour/EditorTourPhotoRows';
 import { EditorTourToolRows } from '@/components/saveMyDate/editor/tour/EditorTourToolRows';
 import en from '@/messages/en.json';
 
@@ -80,6 +81,35 @@ export const SectionTools: Story = {
         body: tour.sectionToolsBody,
         isFirst: false,
         children: <EditorTourToolRows />,
+    },
+};
+
+// The photos step lists the photo tools the invitation has.
+export const Photos: Story = {
+    args: {
+        stepKey: 'photos',
+        position: 6,
+        total: 7,
+        title: tour.photosTitle,
+        body: tour.photosBody,
+        isFirst: false,
+        children: <EditorTourPhotoRows tools={['change', 'move', 'zoomIn', 'zoomOut', 'resize', 'band']} />,
+    },
+};
+
+// The photos step on a phone, along the bottom.
+export const PhotosBottom: Story = {
+    tags: ['visual-mobile-only'],
+    globals: { viewport: { value: 'mobile' } },
+    args: {
+        placement: { kind: 'bottom' },
+        stepKey: 'photos',
+        position: 6,
+        total: 7,
+        title: tour.photosTitle,
+        body: tour.photosBody,
+        isFirst: false,
+        children: <EditorTourPhotoRows tools={['change', 'move', 'zoomIn', 'zoomOut', 'resize', 'band']} />,
     },
 };
 

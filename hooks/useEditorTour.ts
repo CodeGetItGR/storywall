@@ -1,8 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { EDITOR_TOUR_DELAY_MS, EDITOR_TOUR_STEPS, hasSeenEditorTour, markEditorTourSeen } from '@/lib/invitation/editorTour';
+import type { InvitationDocument } from '@/lib/invitation/document';
+import {
+    EDITOR_TOUR_DELAY_MS,
+    type EditorTourPhotoTool,
+    editorTourPhotoTools,
+    editorTourSteps,
+    hasSeenEditorTour,
+    markEditorTourSeen,
+} from '@/lib/invitation/editorTour';
 
 function browserStorage(): Storage | null {
     try {
@@ -12,10 +20,21 @@ function browserStorage(): Storage | null {
     }
 }
 
+const NO_PHOTO_TOOLS: readonly EditorTourPhotoTool[] = [];
+
+type UseEditorTourOptions = {
+    autoStart?: boolean;
+    // The open invitation: the photos step names its photo tools, and is left out when it has none.
+    document?: Pick<InvitationDocument, 'sections'>;
+};
+
 // The editor tour's steps. It opens by itself the first time this browser opens the editor.
-export function useEditorTour({ autoStart = true }: { autoStart?: boolean } = {}) {
+export function useEditorTour({ autoStart = true, document }: UseEditorTourOptions = {}) {
     const [index, setIndex] = useState<number | null>(null);
-    const last = EDITOR_TOUR_STEPS.length - 1;
+    const sections = document?.sections;
+    const photoTools = useMemo(() => (sections ? editorTourPhotoTools({ sections }) : NO_PHOTO_TOOLS), [sections]);
+    const steps = useMemo(() => editorTourSteps(photoTools), [photoTools]);
+    const last = steps.length - 1;
 
     useEffect(() => {
         if (!autoStart || hasSeenEditorTour(browserStorage())) return;
@@ -37,11 +56,12 @@ export function useEditorTour({ autoStart = true }: { autoStart?: boolean } = {}
 
     return {
         isOpen: index !== null,
-        step: index === null ? null : EDITOR_TOUR_STEPS[index],
+        step: index === null ? null : (steps[index] ?? null),
         index: index ?? 0,
-        total: EDITOR_TOUR_STEPS.length,
+        total: steps.length,
         isFirst: index === 0,
         isLast: index === last,
+        photoTools,
         start,
         next,
         back,

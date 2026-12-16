@@ -10805,6 +10805,8 @@
             "previewBody": "The eye shows the invitation as your guests will see it.",
             "sectionToolsTitle": "Section tools",
             "sectionToolsBody": "Each section has its own tools.",
+            "photosTitle": "Edit photos",
+            "photosBody": "Each photo has its own tools.",
             "publishTitle": "Publish your invitation",
             "publishBody": "When you're ready, tap Publish to share it with your guests."
         },
@@ -10938,6 +10940,7 @@
             "move": "Move photo",
             "zoomOut": "Zoom out",
             "zoomIn": "Zoom in",
+            "moveBand": "Move photo up or down",
             "frame": "Frame",
             "chooseFrame": "Choose a frame",
             "noFrames": "Add frames to the theme.",
