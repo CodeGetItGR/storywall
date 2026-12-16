@@ -55,13 +55,21 @@ export function invitationLongDate(document: InvitationDocument): string | null 
 function invitationDateParts(document: InvitationDocument): { date: string; time: string } | null {
     const section = document.sections.find((candidate) => candidate.type === 'date' && candidate.visible);
     if (section?.type !== 'date') return null;
-    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(section.data.iso);
+    return localDateParts(section.data.iso, invitationLanguage(document) === 'en' ? 'en' : 'el');
+}
+
+// A venue-clock date ("2027-07-12T18:30") as a long date ("Monday 12 July 2027") in the invitation's language.
+export function invitationLongDateOf(iso: string, lang: 'el' | 'en'): string | null {
+    return localDateParts(iso, lang)?.date ?? null;
+}
+
+function localDateParts(iso: string, lang: 'el' | 'en'): { date: string; time: string } | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(iso);
     if (!match) return null;
     const [year, month, day, hour, minute] = match.slice(1).map(Number);
     const date = new Date(Date.UTC(year, month - 1, day, hour, minute));
     if (Number.isNaN(date.getTime())) return null;
-    const locale = invitationLanguage(document) === 'en' ? 'en-GB' : 'el';
-    const longDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const longDate = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'el', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     return { date: longDate.format(date), time: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` };
 }
 

@@ -1,7 +1,7 @@
 import type { Draft } from 'immer';
 
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { invitationLongDate } from '@/lib/invitation/sharePreview';
+import { invitationLongDate, invitationLongDateOf } from '@/lib/invitation/sharePreview';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { clearSectionFontOverrides, type TypographyPresetOption } from '@/lib/invitation/themeEditing';
 
@@ -23,6 +23,11 @@ export function themeWithHostTypography(theme: ThemeDesign, preset: TypographyPr
     return { ...theme, fonts, typographyPresetId: preset.id };
 }
 
+// The theme with the host's pairing, when the invitation names one that is still offered.
+export function hostTypographyTheme(document: InvitationDocument, theme: ThemeDesign, presets: readonly TypographyPresetOption[]): ThemeDesign {
+    return themeWithHostTypography(theme, hostTypographyPreset(document, presets));
+}
+
 // Picking a pairing changes the whole invitation: the fonts set on single texts go (sizes, colours and the
 // rest stay). One undo step brings them back.
 export function applyHostTypographyPreset(document: Draft<InvitationDocument>, presetId: string) {
@@ -33,6 +38,11 @@ export function applyHostTypographyPreset(document: Draft<InvitationDocument>, p
 // What each pairing is drawn on in the picker: the invitation's own title (the names on its top section) and date.
 export function typographyPreviewCopy(document: InvitationDocument): { title: string | null; body: string | null } {
     return { title: topTitle(document), body: invitationLongDate(document) };
+}
+
+// What each pairing is drawn on in the feed's Theme sheet: the event's title, as the cover shows it, and its date.
+export function feedTypographyPreviewCopy(title: string | null | undefined, iso: string | null, lang: 'el' | 'en'): { title: string | null; body: string | null } {
+    return { title: title?.trim() || null, body: iso ? invitationLongDateOf(iso, lang) : null };
 }
 
 // The first title text on the visible top section, on one line.

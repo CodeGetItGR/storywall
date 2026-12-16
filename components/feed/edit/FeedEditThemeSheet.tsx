@@ -3,6 +3,7 @@
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
 import type { FeedEditSession } from '@/hooks/useFeedEditSession';
 import { useFeedEditThemeGrid } from '@/hooks/useFeedEditThemeGrid';
+import { useFeedThemeTypography } from '@/hooks/useFeedThemeTypography';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 
 type FeedEditThemeSheetProps = { event: EventDetailResponseDto; session: FeedEditSession; open: boolean; isDesktop: boolean; onClose: () => void };
@@ -10,6 +11,7 @@ type FeedEditThemeSheetProps = { event: EventDetailResponseDto; session: FeedEdi
 // Edit mode's Theme sheet, with the themes the event can wear. Without Save my date it isn't drawn, so no theme loads.
 export function FeedEditThemeSheet({ event, session, open, isDesktop, onClose }: FeedEditThemeSheetProps) {
     const grid = useFeedEditThemeGrid(event, session);
+    const pairings = useFeedThemeTypography(event, session);
 
     return (
         <FeedThemeSheet
@@ -22,6 +24,7 @@ export function FeedEditThemeSheet({ event, session, open, isDesktop, onClose }:
             solidDisabled={grid.solidDisabled}
             previewTitle={grid.previewTitle}
             solidColor={grid.solidColor}
+            pairings={pairings}
             onSelect={grid.select}
             onSolidColor={grid.selectSolid}
             onClose={onClose}

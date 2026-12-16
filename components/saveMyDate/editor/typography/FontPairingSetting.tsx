@@ -10,8 +10,10 @@ export type FontPairings = Pick<HostTypography, 'presets' | 'selectedId' | 'isLo
 
 const LOADING_ROWS = [0, 1, 2];
 
+type FontPairingSettingProps = { pairings: FontPairings; labelClassName?: string };
+
 // The host's font pairings (KAN-338). Hidden when the event type has none.
-export function FontPairingSetting({ pairings }: { pairings: FontPairings }) {
+export function FontPairingSetting({ pairings, labelClassName = 'font-medium' }: FontPairingSettingProps) {
     const t = useTranslations('InvitationEditor');
     const labelId = useId();
     const { presets, selectedId, isLoading, preview, fontFaces, choose } = pairings;
@@ -23,7 +25,7 @@ export function FontPairingSetting({ pairings }: { pairings: FontPairings }) {
             {fontFaces && <style>{fontFaces}</style>}
 
             {/* Label */}
-            <span id={labelId} className="font-medium">
+            <span id={labelId} className={labelClassName}>
                 {t('themeStyle.fontStyle')}
             </span>
 

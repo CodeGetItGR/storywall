@@ -1,6 +1,6 @@
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
-import { newFeedBlock, readFeedLayout } from '@/lib/feedLayout';
+import { newFeedBlock, readFeedLayout, WALL_THEME_ID } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { newSectionId } from '@/lib/invitation/newSection';
 import type { FeedModuleKey, InvitationSection } from '@/lib/invitation/sections';
@@ -42,6 +42,14 @@ export function moduleOfBlock(section: Pick<InvitationSection, 'type' | 'data'>)
 // Whether the layout already holds the module's block, shown or hidden.
 export function layoutHasModule(document: InvitationDocument, module: TileModuleKey): boolean {
     return document.sections.some((section) => (module === 'rsvp' ? section.type === 'feedRsvp' : moduleOfBlock(section) === module));
+}
+
+// The font pairing a saved layout names, as useFeedTop reads it: only on a Save my date design, with the module (KAN-338).
+// For the feed page's server prefetch.
+export function feedLayoutTypographyPresetId(dto: FeedLayoutDto | null, event: Pick<EventDetailResponseDto, 'modules'>): string | null {
+    if (!isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY)) return null;
+    const { document } = readFeedLayout(dto, null);
+    return document.themeId === WALL_THEME_ID ? null : (document.overrides.typographyPresetId ?? null);
 }
 
 // Whether the member feed draws the module's block from this saved layout, as useFeedTop decides: module blocks need

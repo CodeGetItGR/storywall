@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventDetailResponseDto, EventModuleResponseDto, FeedLayoutDto } from '@/lib/api/types';
-import { defaultFeedLayout } from '@/lib/feedLayout';
+import { defaultFeedLayout, WALL_THEME_ID } from '@/lib/feedLayout';
 import {
     feedLayoutDrawsModule,
+    feedLayoutTypographyPresetId,
     feedModuleSection,
     feedModuleToolHref,
     feedScheduleEditorHref,
     layoutHasModule,
     moduleOfBlock,
 } from '@/lib/feedModuleBlocks';
+import { SAMPLE_THEME } from '@/lib/invitation/samples';
 
 describe('module blocks', () => {
     it('build a plain block for one module', () => {
@@ -54,5 +56,25 @@ describe('feedLayoutDrawsModule', () => {
         expect(feedLayoutDrawsModule(layout(false), event([smd]), 'gallery')).toBe(false);
         expect(feedLayoutDrawsModule(layout(true), event([]), 'gallery')).toBe(false);
         expect(feedLayoutDrawsModule(null, event([smd]), 'gallery')).toBe(false);
+    });
+});
+
+describe('feedLayoutTypographyPresetId', () => {
+    const smd = { moduleKey: 'save_my_date', isAvailable: true } as EventModuleResponseDto;
+    const event = (modules: EventModuleResponseDto[]) => ({ modules }) as Pick<EventDetailResponseDto, 'modules'>;
+    const layout = (themeId: string, typographyPresetId?: string) => {
+        const document = { ...defaultFeedLayout(), themeId, overrides: typographyPresetId ? { typographyPresetId } : {} };
+        return { document, design: SAMPLE_THEME, themeSlug: themeId, revision: 1 } as unknown as FeedLayoutDto;
+    };
+
+    it("is the pairing a Save my date design's layout names (KAN-338)", () => {
+        expect(feedLayoutTypographyPresetId(layout('rose', 'classic'), event([smd]))).toBe('classic');
+    });
+
+    it('is null without one, on the wall theme, without Save my date or with nothing saved', () => {
+        expect(feedLayoutTypographyPresetId(layout('rose'), event([smd]))).toBeNull();
+        expect(feedLayoutTypographyPresetId(layout(WALL_THEME_ID, 'classic'), event([smd]))).toBeNull();
+        expect(feedLayoutTypographyPresetId(layout('rose', 'classic'), event([]))).toBeNull();
+        expect(feedLayoutTypographyPresetId(null, event([smd]))).toBeNull();
     });
 });

@@ -16,15 +16,19 @@ type HostTypographyOptions = {
     document: InvitationDocument;
     eventType: string;
     uploadedFonts?: InvitationFontDto[];
+    // What each pairing is drawn on; the invitation's own title and date without it.
+    preview?: { title: string | null; body: string | null };
+    // Off: the pairings aren't read.
+    enabled?: boolean;
 };
 
 // A host's font pairings in "Typography and settings" (KAN-338): the pairings offered for the draft's event type,
 // the one the invitation uses, what each is previewed on, and the pick, one undo step.
-export function useHostTypography({ store, document, eventType, uploadedFonts }: HostTypographyOptions) {
-    const query = useInvitationTypographyPresets(eventType);
+export function useHostTypography({ store, document, eventType, uploadedFonts, preview: given, enabled = true }: HostTypographyOptions) {
+    const query = useInvitationTypographyPresets(eventType, { enabled });
     const presets = query.data ?? NONE;
     const selected = hostTypographyPreset(document, presets);
-    const preview = useMemo(() => typographyPreviewCopy(document), [document]);
+    const preview = useMemo(() => given ?? typographyPreviewCopy(document), [given, document]);
     // The uploaded fonts the pairings name, so every option draws in its own fonts.
     const fontFaces = useMemo(() => uploadedFontFaceCss(uploadedFonts ?? [], presets), [presets, uploadedFonts]);
 

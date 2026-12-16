@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
+import { useInvitationTypographyPresets } from '@/hooks/useInvitationTypographyPresets';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useScheduleNote } from '@/hooks/useScheduleNote';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
@@ -12,7 +13,7 @@ import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
 import { feedEventData, feedEventDetails, withEventDetails, withEventValues } from '@/lib/feedEventDetails';
 import { withGraduates } from '@/lib/feedGraduates';
-import { type FeedFrame, feedFrame, usesInvitationLook, withoutSaveMyDateSections } from '@/lib/feedLayout';
+import { type FeedFrame, feedFrame, usesInvitationLook, WALL_THEME_ID, withoutSaveMyDateSections } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
@@ -21,15 +22,19 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
+import { hostTypographyTheme } from '@/lib/invitation/hostTypography';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import { buildRenderContext, type MediaResolver, onPageBackdrop, type RenderContext } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
+import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
 import { uploadedFontFaceCss } from '@/lib/invitation/uploadedFonts';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 import { useIsHost } from '@/providers/EventProvider';
 import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
+
+const NO_PAIRINGS: TypographyPresetOption[] = [];
 
 export type FeedTopView = {
     // The invitation root is on (a Save my date theme, block or style).
@@ -78,7 +83,12 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         () => (saveMyDate ? withEventValues(withoutFramedPhotos(whole), eventData) : withoutSaveMyDateSections(whole)),
         [saveMyDate, whole, eventData],
     );
-    const theme = editing?.theme ?? layout.theme;
+    const design = editing?.theme ?? layout.theme;
+    // The host's font pairing (KAN-338): on a Save my date design, its fonts are the theme's. Read only when one is picked.
+    const pairing = saveMyDate && document.themeId !== WALL_THEME_ID ? document.overrides.typographyPresetId : undefined;
+    const pairings = useInvitationTypographyPresets(event.eventType, { enabled: enabled && Boolean(pairing) });
+    const pairingList = pairings.data ?? NO_PAIRINGS;
+    const theme = useMemo(() => (pairing ? hostTypographyTheme(document, design, pairingList) : design), [pairing, document, design, pairingList]);
     const media = editing?.media ?? layout.media;
     const pageTone = editing ? (editing.pageTone ?? null) : layout.pageTone;
     const look = usesInvitationLook(document);

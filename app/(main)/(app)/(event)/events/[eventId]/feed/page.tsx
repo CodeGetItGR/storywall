@@ -8,7 +8,7 @@ import { vendorKeys } from '@/hooks/useVendors';
 import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/hooks/useWishbook';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList, type Page } from '@/lib/api/pagination';
-import { serverGet, serverGetOrNull, serverModuleReadable } from '@/lib/api/serverFetch';
+import { serverGet, serverGetOrNull, serverModuleReadable, serverPublicCachedGet } from '@/lib/api/serverFetch';
 import type {
     FeedLayoutDto,
     GuestOfferDto,
@@ -24,7 +24,8 @@ import { readableModuleKeys } from '@/lib/eventLifecycle';
 import { preloadBannerImage } from '@/lib/feed/bannerImage';
 import { showsFeedEditor } from '@/lib/feedEditorRelease';
 import { feedLayoutKeys } from '@/lib/feedLayout';
-import { feedLayoutDrawsModule } from '@/lib/feedModuleBlocks';
+import { feedLayoutDrawsModule, feedLayoutTypographyPresetId } from '@/lib/feedModuleBlocks';
+import { invitationTypographyPresetKeys, type TypographyPresetOption } from '@/lib/invitation/themeEditing';
 import { postKeys, POSTS_PAGE_SIZE } from '@/lib/postQueries';
 import { makeQueryClient } from '@/lib/queryClient';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
@@ -117,6 +118,22 @@ async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, a
     }
 }
 
+// The font pairings of the event type, when the saved layout names one (KAN-338): the Save my date blocks draw in its
+// fonts from the first paint. The layout and the event are deduped with the reads above.
+async function prefetchFeedTypography(queryClient: QueryClient, eventId: string, accessToken: string): Promise<void> {
+    try {
+        const [layout, event] = await Promise.all([
+            serverGetOrNull<FeedLayoutDto>(endpoints.events.feedLayout(eventId), accessToken),
+            resolveServerEventDetail(eventId),
+        ]);
+        if (!event || !feedLayoutTypographyPresetId(layout, event)) return;
+        const presets = await serverPublicCachedGet<TypographyPresetOption[]>(endpoints.invitationTypographyPresets(event.eventType), 300);
+        queryClient.setQueryData(invitationTypographyPresetKeys.list(event.eventType), presets);
+    } catch {
+        // Best-effort — useInvitationTypographyPresets fetches normally on the client if this fails.
+    }
+}
+
 // Starts the banner image, the feed's largest paint, with the page. The event detail is deduped with
 // events/[eventId]/layout.tsx.
 async function preloadBanner(eventId: string): Promise<void> {
@@ -136,7 +153,7 @@ async function prefetchStories(queryClient: QueryClient, eventId: string, access
 
 // Prefetches what the top of the feed shows: the first page of posts, the Boy or Girl? view for its
 // prompt card, the guest offer card, the stories row and the saved feed layout, all at once. FeedPageBoundary then finds them cached and skips
-// its skeletons. The event itself is already prefetched one level up by the (event) layout.
+// its skeletons. The saved layout's font pairing comes with it. The event itself is already prefetched one level up by the (event) layout.
 export default async function Page({ params }: PageProps) {
     const { eventId } = await params;
     const accessToken = await prefetchAccessToken();
@@ -152,6 +169,7 @@ export default async function Page({ params }: PageProps) {
             prefetchGuestOffer(queryClient, eventId, accessToken),
             feedEditor ? prefetchFeedLayout(queryClient, eventId, accessToken) : Promise.resolve(),
             feedEditor ? prefetchModuleBlocks(queryClient, eventId, accessToken) : Promise.resolve(),
+            feedEditor ? prefetchFeedTypography(queryClient, eventId, accessToken) : Promise.resolve(),
         ]);
     }
 

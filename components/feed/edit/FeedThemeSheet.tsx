@@ -7,6 +7,7 @@ import { FeedEditSheetFrame } from '@/components/feed/edit/FeedEditSheetFrame';
 import { FeedSolidColors } from '@/components/feed/edit/FeedSolidColors';
 import { InvitationFontFaces } from '@/components/manage/InvitationFontFaces';
 import { ThemePresetRadioGroup, type ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
+import { type FontPairings,FontPairingSetting } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
 
 type FeedThemeSheetProps = {
     open: boolean;
@@ -18,6 +19,8 @@ type FeedThemeSheetProps = {
     solidDisabled: boolean;
     previewTitle: string | undefined;
     solidColor: string | undefined;
+    // The host's font pairings (KAN-338); null without a Save my date design.
+    pairings?: FontPairings | null;
     onSelect: (choice: string | null) => void;
     onSolidColor: (color: string) => void;
     onClose: () => void;
@@ -35,6 +38,7 @@ export function FeedThemeSheet({
     solidDisabled,
     previewTitle,
     solidColor,
+    pairings,
     onSelect,
     onSolidColor,
     onClose,
@@ -67,6 +71,9 @@ export function FeedThemeSheet({
                         onSelectAction={onSelect}
                     />
                 </section>
+
+                {/* Font style */}
+                {pairings && <FontPairingSetting pairings={pairings} labelClassName="text-[13px] leading-tight font-medium" />}
             </div>
         </FeedEditSheetFrame>
     );

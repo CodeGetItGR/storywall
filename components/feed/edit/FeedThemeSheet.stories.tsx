@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { useState } from 'react';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
+import { STORY_TYPOGRAPHY_PRESETS } from '@/.storybook/editor';
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
 import type { ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
+import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
 import { useNoThemeCard } from '@/hooks/useWallThemeOptions';
 import type { EventThemeDto } from '@/lib/api/types';
 
@@ -30,12 +33,21 @@ const INVITATION_THEMES: ThemeRadioOption[] = [
     selected: false,
 }));
 
-type ThemeSheetProps = { look: EventThemeDto | null; onWall: boolean; isDesktop: boolean; solidColor?: string };
+type ThemeSheetProps = { look: EventThemeDto | null; onWall: boolean; isDesktop: boolean; solidColor?: string; withPairings?: boolean };
+
+// The font pairings under Design (KAN-338), on the event's title and date; a pick marks the one picked.
+function useStoryPairings(shown: boolean): FontPairings | null {
+    const [selectedId, choose] = useState<string | null>(null);
+    if (!shown) return null;
+    const preview = { title: 'Anna & Nikos', body: 'Saturday, 12 June 2027' };
+    return { presets: STORY_TYPOGRAPHY_PRESETS, selectedId, isLoading: false, preview, fontFaces: '', choose };
+}
 
 // The Theme sheet of an event without the theme module: "No theme" in the event's current wall look,
 // then the Save my date themes. `onWall`: the feed is on the wall look, so "No theme" is the current card.
-function ThemeSheet({ look, onWall, isDesktop, solidColor }: ThemeSheetProps) {
+function ThemeSheet({ look, onWall, isDesktop, solidColor, withPairings = false }: ThemeSheetProps) {
     const none = useNoThemeCard(look, onWall);
+    const pairings = useStoryPairings(withPairings && !onWall);
     const options = [{ ...none, selected: none.selected && solidColor === undefined }, ...INVITATION_THEMES.map((theme, index) => ({ ...theme, selected: !onWall && index === 0 }))];
     return (
         <FeedThemeSheet
@@ -48,6 +60,7 @@ function ThemeSheet({ look, onWall, isDesktop, solidColor }: ThemeSheetProps) {
             solidDisabled={false}
             previewTitle="Anna & Nikos"
             solidColor={solidColor ?? (onWall && look === null ? '#FFFFFF' : undefined)}
+            pairings={pairings}
             onSelect={fn()}
             onSolidColor={fn()}
             onClose={fn()}
@@ -87,3 +100,17 @@ export const NoThemePlainMobile: Story = { args: { look: null, isDesktop: false 
 
 // The phone sheet.
 export const NoThemeSelectedMobile: Story = { args: { isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
+
+// On a Save my date design: the font pairings under the designs (KAN-338). Picking one marks it.
+export const FontPairingsPicked: Story = {
+    args: { onWall: false, withPairings: true },
+    play: async ({ canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        const modern = await page.findByRole('radio', { name: 'Modern' });
+        await userEvent.click(modern);
+        await expect(modern).toHaveAttribute('aria-checked', 'true');
+    },
+};
+
+// The font pairings on the phone sheet.
+export const FontPairingsMobile: Story = { args: { onWall: false, withPairings: true, isDesktop: false }, globals: { viewport: { value: 'mobile' } } };

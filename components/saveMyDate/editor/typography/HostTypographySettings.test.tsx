@@ -7,11 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HostTypographySettings } from '@/components/saveMyDate/editor/typography/HostTypographySettings';
 import { useHostTypography } from '@/hooks/useHostTypography';
 import { useInvitationEditorStore } from '@/hooks/useInvitationEditorStore';
-import { invitationTypographyPresetKeys } from '@/hooks/useInvitationTypographyPresets';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import { invitationTypographyPresetKeys } from '@/lib/invitation/themeEditing';
 import en from '@/messages/en.json';
 
 const PRESETS: TypographyPresetOption[] = [
