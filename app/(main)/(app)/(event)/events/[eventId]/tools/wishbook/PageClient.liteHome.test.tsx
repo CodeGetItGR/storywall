@@ -121,7 +121,8 @@ describe('Wishbook page as a lite event home', () => {
         const scrollIntoView = vi.fn();
         document.getElementById('wishbook-book')!.scrollIntoView = scrollIntoView;
 
-        fireEvent.click(screen.getByRole('button', { name: 'actions.download' }));
+        // Phones show it as a row, desktop as a tile: both scroll to the book.
+        fireEvent.click(screen.getAllByRole('button', { name: 'actions.download' })[0]);
 
         expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     });
