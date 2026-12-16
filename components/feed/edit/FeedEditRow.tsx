@@ -21,7 +21,8 @@ type FeedEditRowProps = {
     cancelRef?: Ref<HTMLButtonElement>;
 };
 
-// Smaller and tighter on phones, so all four fit at 360 in Greek, saving too. Each has a 40 px tap area.
+// Smaller and tighter on phones, so all five fit at 360 in Greek, saving too: under 384 px Cancel shows only its ✕.
+// Each has a 40 px tap area.
 const SHAPE =
     'relative inline-flex h-8 items-center rounded-full text-[12.5px] whitespace-nowrap before:absolute before:-inset-y-1 before:inset-x-0 disabled:opacity-60 sm:h-9 sm:text-sm';
 const SHADOW = 'shadow-[0_2px_8px_rgba(36,31,26,0.14)]';
@@ -87,9 +88,16 @@ export function FeedEditRow({ saving, failed, onTheme, previewing, onPreview, on
 
                 {/* Cancel and Save */}
                 <div className="ml-auto flex gap-1 sm:gap-2">
-                    <button ref={cancelRef} type="button" onClick={onCancel} disabled={saving} className={PLAIN}>
+                    <button
+                        ref={cancelRef}
+                        type="button"
+                        onClick={onCancel}
+                        disabled={saving}
+                        title={t('cancel')}
+                        className={cn(PLAIN, 'max-[383px]:w-8 max-[383px]:justify-center max-[383px]:px-0')}
+                    >
                         <X className={ICON} aria-hidden="true" />
-                        {t('cancel')}
+                        <span className="max-[383px]:sr-only">{t('cancel')}</span>
                     </button>
                     <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className={PLAIN} data-editor-tour="save">
                         <Save className={cn(ICON, 'text-[#17917f]')} aria-hidden="true" />
