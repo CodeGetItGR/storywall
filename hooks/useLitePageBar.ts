@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Download, Share2, Sparkles } from 'lucide-react';
+import { Check, Download, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -47,16 +47,21 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
     const closeSheet = useCallback(() => setSheetOpen(false), []);
     const shareLabel = guestCode.copied ? t('shareCopied') : t('actions.share');
 
+    const homeLabel = tBar('items.home');
+    const firstPage = pages[0];
     const pageLink = useCallback(
-        (page: LiteModulePage) => ({
-            page,
-            href: routes.events.tools[page](event.id),
-            label: moduleCopy(page).name,
-            icon: page === 'gallery' ? '/icons/camera.svg' : '/icons/wishbook.svg',
-            // A one-page plan has nowhere else to be, so its page only lights up on the Bundle.
-            active: pages.length > 1 && page === current,
-        }),
-        [current, event.id, moduleCopy, pages.length],
+        (page: LiteModulePage | 'home') =>
+            page === 'home'
+                ? // A one-page plan's page is its home.
+                  { page, href: routes.events.tools[firstPage](event.id), label: homeLabel, icon: '/icons/home.svg', active: true }
+                : {
+                      page,
+                      href: routes.events.tools[page](event.id),
+                      label: moduleCopy(page).name,
+                      icon: page === 'gallery' ? '/icons/camera.svg' : '/icons/wishbook.svg',
+                      active: page === current,
+                  },
+        [current, event.id, firstPage, homeLabel, moduleCopy],
     );
 
     const actions = useMemo(() => {
@@ -66,33 +71,34 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
             if (action === 'share') {
                 links.push({ key: 'share', label: shareLabel, icon: guestCode.copied ? Check : Share2, onSelect: guestCode.share });
             }
-            if (action === 'upgrade' && upgradeHref) links.push({ key: 'upgrade', label: t('actions.upgrade'), icon: Sparkles, href: upgradeHref });
         }
         return links;
-    }, [download, guestCode.copied, guestCode.share, layout.sheetActions, shareLabel, t, upgradeHref]);
+    }, [download, guestCode.copied, guestCode.share, layout.sheetActions, shareLabel, t]);
 
-    // The Event menu, without the lite pages: the bar already reaches them.
+    // The Event menu, without the lite pages (the bar reaches them) or the dashboard (the green Overview button does).
     const { context } = items;
     const tools = useMemo(
         (): FeedSheetLink[] =>
             context.items
-                .filter((item) => liteModulePageOf(item.href.split('?')[0]) === null)
+                .filter((item) => item.key !== 'manage' && liteModulePageOf(item.href.split('?')[0]) === null)
                 .map((item) => ({ key: item.key, label: item.label, icon: item.icon, onSelect: () => context.open(item.href) })),
         [context],
     );
 
-    const menu = useMemo(() => liteMenuSlot([...actions, ...tools]), [actions, tools]);
+    // The StoryWall logo stands in ☰'s place for a host who can upgrade.
+    const menu = useMemo(() => (layout.end === 'upgrade' ? null : liteMenuSlot([...actions, ...tools])), [actions, layout.end, tools]);
 
     return {
         layout,
         pageLink,
         menu,
         qrSettingsHref: routes.events.invitationsQr(event.id),
+        upgradeHref: layout.end === 'upgrade' ? upgradeHref : null,
         guestLink,
         guestCode,
         labels: {
             bar: tBar('eventNavigation'),
-            home: tBar('items.home'),
+            upgrade: t('actions.upgrade'),
             menu: tBar('menu'),
             account: tBar('openAccount'),
             qr: t('actions.qr'),

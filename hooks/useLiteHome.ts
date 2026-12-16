@@ -6,6 +6,8 @@ import { usePublishLiteDownload } from '@/hooks/useLiteDownload';
 import { usePlanUpgradeHref } from '@/hooks/usePlanUpgradeHref';
 import { useEventQrLinks } from '@/hooks/useQrLinks';
 import { isLiveLiteEvent, type LiteModulePage, liteModulePages } from '@/lib/eventCapabilities';
+import { liteExtraActions } from '@/lib/liteBar';
+import { coverPhotoSettingsHref } from '@/lib/manageSectionTargets';
 import { findGuestQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
 import { useActiveEvent, useIsHost } from '@/providers/EventProvider';
@@ -28,9 +30,9 @@ export function useLiteHome(page: LiteModulePage, { onDownload }: { onDownload?:
 
     return useMemo(() => {
         if (!isHome || !activeEvent) return { isHome: false as const };
-        const tabs =
-            liteModulePages(activeEvent.modules).length > 1
-                ? {
+        const bundle = liteModulePages(activeEvent.modules).length > 1;
+        const tabs = bundle
+            ? {
                       active: page,
                       hrefs: { gallery: routes.events.tools.gallery(activeEvent.id), wishbook: routes.events.tools.wishbook(activeEvent.id) },
                   }
@@ -39,7 +41,14 @@ export function useLiteHome(page: LiteModulePage, { onDownload }: { onDownload?:
         if (isHost && guestLink?.status === 'ACTIVE') actions.push('qr', 'share');
         if (isHost && onDownload) actions.push('download');
         if (isHost && upgradeHref) actions.push('upgrade');
-        return { isHome: true as const, event: activeEvent, tabs, actions, guestLink, upgradeHref, onDownload };
+        // On phones the bar's StoryWall logo takes ☰'s place for a host who can upgrade, so what ☰ held shows here.
+        const phoneActions: LiteQuickActionKey[] =
+            isHost && upgradeHref ? liteExtraActions({ bundle, hasCode: guestLink?.status === 'ACTIVE', canDownload: Boolean(onDownload) }) : [];
+        // The host's way to the cover photo: the placeholder's "Add cover photo" until there is a picture, then a pencil.
+        const coverHref = isHost ? coverPhotoSettingsHref(activeEvent.id) : null;
+        const hasPicture = Boolean(activeEvent.coverMedia?.mediaUrl || activeEvent.theme?.illustrationUrl);
+        const cover = { addHref: hasPicture ? null : coverHref, editHref: hasPicture ? coverHref : null };
+        return { isHome: true as const, event: activeEvent, tabs, actions, phoneActions, cover, guestLink, upgradeHref, onDownload };
     }, [activeEvent, guestLink, isHome, isHost, onDownload, page, upgradeHref]);
 }
 

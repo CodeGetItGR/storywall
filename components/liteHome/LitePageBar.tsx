@@ -56,9 +56,10 @@ function PageButton({ link }: { link: PageLink }) {
     );
 }
 
-// The phone bar on a lite event's home: account · a page · the guest QR code (always the centre) · the other page or Share · ☰.
+// The phone bar on a lite event's home: account · Home or a page · the guest QR code (always the centre) · the other page
+// or Share · the StoryWall logo (the plan upgrade) or ☰.
 export function LitePageBar({ event, items, hidden }: LitePageBarProps) {
-    const { layout, pageLink, menu, qrSettingsHref, guestLink, guestCode, labels, account, sheet } = useLitePageBar(event, items);
+    const { layout, pageLink, menu, qrSettingsHref, upgradeHref, guestLink, guestCode, labels, account, sheet } = useLitePageBar(event, items);
 
     return (
         <>
@@ -76,7 +77,7 @@ export function LitePageBar({ event, items, hidden }: LitePageBarProps) {
                         <Avatar src={account.avatarUrl} initials={account.initials} size="md" alt={labels.account} />
                     </button>
 
-                    {/* Page */}
+                    {/* Home, or the Bundle's first page */}
                     <PageButton link={pageLink(layout.left)} />
 
                     {/* Guest QR code: the bar's big round centre button, or its settings while the code is off */}
@@ -104,8 +105,12 @@ export function LitePageBar({ event, items, hidden }: LitePageBarProps) {
                         <Spacer />
                     )}
 
-                    {/* Menu: ☰ for two or more rows, the row itself for one */}
-                    {menu === 'sheet' ? (
+                    {/* The plan upgrade, or the menu: ☰ for two or more rows, the row itself for one */}
+                    {upgradeHref ? (
+                        <AppLink href={upgradeHref} className={ROUND}>
+                            <Image src="/assets/Logo.svg" alt={labels.upgrade} width={30} height={32} className="h-6.5 w-auto" unoptimized />
+                        </AppLink>
+                    ) : menu === 'sheet' ? (
                         <button type="button" onClick={sheet.openSheet} aria-label={labels.menu} className={cn(ROUND, 'text-ink')}>
                             <MenuIcon className="size-5" aria-hidden="true" />
                         </button>
