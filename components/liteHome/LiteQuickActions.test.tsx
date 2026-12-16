@@ -23,6 +23,8 @@ function home(overrides: Partial<LiteHomeState> = {}): LiteHomeState {
         event: { id: 'e1', title: 'Anna & Nick' } as EventDetailResponseDto,
         tabs: null,
         actions: ['qr', 'share', 'download', 'upgrade'],
+        phoneActions: ['download'],
+        cover: { addHref: '/events/e1/manage?tab=settings', editHref: null },
         guestLink,
         upgradeHref: '/events/e1/manage?tab=plan',
         onDownload: vi.fn(),
@@ -58,6 +60,19 @@ describe('LiteQuickActions', () => {
     it('links the upgrade to the plan', () => {
         render(<LiteQuickActions home={home()} />);
         expect(screen.getByRole('link', { name: 'actions.upgrade' })).toHaveAttribute('href', '/events/e1/manage?tab=plan');
+    });
+
+    it('keeps on phones only what the bar has no slot for', () => {
+        render(<LiteQuickActions home={home()} />);
+        expect(screen.getByRole('region', { name: 'actionsTitle' })).not.toHaveClass('hidden');
+        expect(screen.getByText('actions.download').closest('li')).not.toHaveClass('hidden');
+        expect(screen.getByText('actions.qr').closest('li')).toHaveClass('hidden', 'md:block');
+        expect(screen.getByText('actions.upgrade').closest('li')).toHaveClass('hidden', 'md:block');
+    });
+
+    it('is desktop only when phones have nothing to show', () => {
+        render(<LiteQuickActions home={home({ phoneActions: [] })} />);
+        expect(screen.getByRole('region', { name: 'actionsTitle' })).toHaveClass('hidden', 'md:block');
     });
 
     it('shows only the actions it is given', () => {
