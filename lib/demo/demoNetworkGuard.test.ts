@@ -26,7 +26,7 @@ async function send(method: string, path: string, body?: unknown, base = API): P
     try {
         return await fetch(`${base}${path}`, init);
     } catch {
-        // A passthrough request has no real server to reach in tests.
+        // A request that gets through has no network to reach in tests.
         return new Response(null, { status: 599 });
     }
 }
@@ -115,12 +115,16 @@ beforeAll(async () => {
         const entry = pending.get(requestId);
         left = left.filter((item) => item !== entry);
     });
+    // A request that gets through would look up a host that doesn't exist, which can take seconds and time the test
+    // out. It fails at once instead; MSW keeps this fetch as the network behind it.
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')));
     server.listen({ onUnhandledRequest: 'bypass' });
 });
 
 afterAll(() => {
     server?.close();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
 });
 
 beforeEach(() => {
