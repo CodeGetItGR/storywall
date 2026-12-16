@@ -1,31 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import { liteBarLayout, liteModulePageOf } from '@/lib/liteBar';
+import { liteBarLayout, liteMenuSlot, liteModulePageOf } from '@/lib/liteBar';
 
 const host = { isHost: true, guestCodeActive: true, canDownload: true, canUpgrade: true };
 
 describe('liteBarLayout', () => {
-    it('gives a one-page plan Home, the QR code in the middle and Share on the right', () => {
+    it('gives a one-page plan its page, the QR code in the centre and Share on the right', () => {
         expect(liteBarLayout({ ...host, pages: ['wishbook'] })).toEqual({
-            left: ['home'],
+            left: 'wishbook',
             middle: 'qr',
             right: 'share',
             sheetActions: ['download', 'upgrade'],
         });
     });
 
-    it("puts the Bundle's two pages in Home's place and moves Share into ☰", () => {
+    it("puts the Bundle's pages either side of the QR code and moves Share into ☰", () => {
         expect(liteBarLayout({ ...host, pages: ['gallery', 'wishbook'] })).toEqual({
-            left: ['gallery', 'wishbook'],
+            left: 'gallery',
             middle: 'qr',
-            right: null,
+            right: 'wishbook',
             sheetActions: ['download', 'share', 'upgrade'],
         });
     });
 
-    it('leaves out the QR code and Share while the guest code is not active', () => {
+    it('keeps the centre button on the QR settings and leaves out Share while the guest code is off', () => {
         const oneP = liteBarLayout({ ...host, guestCodeActive: false, pages: ['gallery'] });
-        expect(oneP.middle).toBeNull();
+        expect(oneP.middle).toBe('qrSettings');
         expect(oneP.right).toBeNull();
         expect(liteBarLayout({ ...host, guestCodeActive: false, pages: ['gallery', 'wishbook'] }).sheetActions).toEqual(['download', 'upgrade']);
     });
@@ -34,13 +34,21 @@ describe('liteBarLayout', () => {
         expect(liteBarLayout({ ...host, canDownload: false, canUpgrade: false, pages: ['wishbook'] }).sheetActions).toEqual([]);
     });
 
-    it('gives a non-host no actions', () => {
+    it('gives a non-host no QR code and no actions', () => {
         expect(liteBarLayout({ ...host, isHost: false, pages: ['gallery', 'wishbook'] })).toEqual({
-            left: ['gallery', 'wishbook'],
+            left: 'gallery',
             middle: null,
-            right: null,
+            right: 'wishbook',
             sheetActions: [],
         });
+    });
+});
+
+describe('liteMenuSlot', () => {
+    it('is ☰ for two or more rows, the row itself for one, and empty for none', () => {
+        expect(liteMenuSlot(['a', 'b'])).toBe('sheet');
+        expect(liteMenuSlot(['a'])).toBe('a');
+        expect(liteMenuSlot([])).toBeNull();
     });
 });
 

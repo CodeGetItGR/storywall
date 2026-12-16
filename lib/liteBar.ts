@@ -2,8 +2,8 @@ import type { LiteModulePage } from '@/lib/eventCapabilities';
 
 // The phone bar on a lite event's home (Wishbook, QR or the Bundle). Lite events have no posts or invitation, so the
 // full event's bar has nothing to put in its middle or next-step slots; this one carries the host's guest code instead.
+// Slots, left to right: account · a page · the QR code (always the centre) · the other page or Share · ☰.
 
-export type LiteBarLeftItem = 'home' | LiteModulePage;
 export type LiteSheetAction = 'download' | 'share' | 'upgrade';
 
 type LiteBarInput = {
@@ -15,12 +15,12 @@ type LiteBarInput = {
 };
 
 export type LiteBarLayout = {
-    // Home on a one-page plan; the Bundle's two pages in Home's place.
-    left: LiteBarLeftItem[];
-    // The big round middle button: the guest QR code.
-    middle: 'qr' | null;
-    // The right slot: Share link, only on a one-page plan (the Bundle's bar has no room left).
-    right: 'share' | null;
+    // The page left of the centre: the only page, or the Bundle's first.
+    left: LiteModulePage;
+    // The big round centre button: the guest QR code, or the QR settings while the code is off.
+    middle: 'qr' | 'qrSettings' | null;
+    // Right of the centre: the Bundle's second page, or Share link on a one-page plan.
+    right: LiteModulePage | 'share' | null;
     // ☰'s actions above the Event menu, in order.
     sheetActions: LiteSheetAction[];
 };
@@ -33,11 +33,17 @@ export function liteBarLayout({ pages, isHost, guestCodeActive, canDownload, can
     if (bundle && hasCode) sheetActions.push('share');
     if (isHost && canUpgrade) sheetActions.push('upgrade');
     return {
-        left: bundle ? [...pages] : ['home'],
-        middle: hasCode ? 'qr' : null,
-        right: !bundle && hasCode ? 'share' : null,
+        left: pages[0],
+        middle: !isHost ? null : guestCodeActive ? 'qr' : 'qrSettings',
+        right: bundle ? pages[1] : hasCode ? 'share' : null,
         sheetActions,
     };
+}
+
+// What the bar's far-right slot holds: ☰ for two or more rows, the one row itself, or nothing.
+export function liteMenuSlot<T>(rows: readonly T[]): 'sheet' | T | null {
+    if (rows.length > 1) return 'sheet';
+    return rows[0] ?? null;
 }
 
 // Which lite module page a pathname is, or null.

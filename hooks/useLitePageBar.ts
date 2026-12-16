@@ -12,8 +12,8 @@ import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { usePlanUpgradeHref } from '@/hooks/usePlanUpgradeHref';
 import { useEventQrLinks } from '@/hooks/useQrLinks';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { liteModulePages } from '@/lib/eventCapabilities';
-import { liteBarLayout, liteModulePageOf } from '@/lib/liteBar';
+import { type LiteModulePage, liteModulePages } from '@/lib/eventCapabilities';
+import { liteBarLayout, liteMenuSlot, liteModulePageOf } from '@/lib/liteBar';
 import { findGuestQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
 import { initialsFromName } from '@/lib/utils';
@@ -47,16 +47,16 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
     const closeSheet = useCallback(() => setSheetOpen(false), []);
     const shareLabel = guestCode.copied ? t('shareCopied') : t('actions.share');
 
-    const pageLinks = useMemo(
-        () =>
-            pages.map((page) => ({
-                page,
-                href: routes.events.tools[page](event.id),
-                label: moduleCopy(page).name,
-                icon: page === 'gallery' ? '/icons/camera.svg' : '/icons/wishbook.svg',
-                active: page === current,
-            })),
-        [current, event.id, moduleCopy, pages],
+    const pageLink = useCallback(
+        (page: LiteModulePage) => ({
+            page,
+            href: routes.events.tools[page](event.id),
+            label: moduleCopy(page).name,
+            icon: page === 'gallery' ? '/icons/camera.svg' : '/icons/wishbook.svg',
+            // A one-page plan has nowhere else to be, so its page only lights up on the Bundle.
+            active: pages.length > 1 && page === current,
+        }),
+        [current, event.id, moduleCopy, pages.length],
     );
 
     const actions = useMemo(() => {
@@ -71,7 +71,7 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
         return links;
     }, [download, guestCode.copied, guestCode.share, layout.sheetActions, shareLabel, t, upgradeHref]);
 
-    // The Event menu, without the lite pages: the bar already reaches them (Home, or the Bundle's two pages).
+    // The Event menu, without the lite pages: the bar already reaches them.
     const { context } = items;
     const tools = useMemo(
         (): FeedSheetLink[] =>
@@ -81,9 +81,13 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
         [context],
     );
 
+    const menu = useMemo(() => liteMenuSlot([...actions, ...tools]), [actions, tools]);
+
     return {
         layout,
-        pageLinks,
+        pageLink,
+        menu,
+        qrSettingsHref: routes.events.invitationsQr(event.id),
         guestLink,
         guestCode,
         labels: {

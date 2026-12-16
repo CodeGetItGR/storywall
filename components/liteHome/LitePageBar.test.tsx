@@ -62,10 +62,17 @@ function items(pathname: string, isHost = true): MobileTabBarItems {
 const bar = () => screen.getByTestId('lite-page-bar');
 
 describe('LitePageBar', () => {
-    it('shows Home, the QR code and Share on a one-page plan', () => {
+    it('shows the account, its page, the QR code in the centre and Share on a one-page plan', () => {
         mocks.qrLinks = [guestLink];
         render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook')} hidden={false} />);
-        expect(within(bar()).getByAltText('items.home')).toBeInTheDocument();
+        const slots = [...bar().children].map(
+            (el) =>
+                el.getAttribute('aria-label') ??
+                el.querySelector('[aria-label], img')?.getAttribute('aria-label') ??
+                el.querySelector('img')?.getAttribute('alt'),
+        );
+        expect(slots).toEqual(['openAccount', 'wishbook', 'actions.qr', 'actions.share', 'menu']);
+        expect(within(bar()).queryByAltText('items.home')).toBeNull();
         fireEvent.click(within(bar()).getByRole('button', { name: 'actions.share' }));
         expect(mocks.share).toHaveBeenCalled();
         fireEvent.click(within(bar()).getByRole('button', { name: 'actions.qr' }));
@@ -79,20 +86,34 @@ describe('LitePageBar', () => {
         expect(within(bar()).getByRole('button', { name: 'shareCopied' })).toBeInTheDocument();
     });
 
-    it("shows the Bundle's pages in Home's place, the current one marked", () => {
+    it("puts the Bundle's pages either side of the QR code, the current one marked", () => {
         mocks.qrLinks = [guestLink];
         render(<LitePageBar event={event(['gallery', 'wishbook'])} items={items('/events/e1/tools/gallery')} hidden={false} />);
         expect(within(bar()).queryByAltText('items.home')).toBeNull();
         expect(within(bar()).getByAltText('gallery').closest('a')).toHaveAttribute('aria-current', 'page');
         expect(within(bar()).getByAltText('wishbook').closest('a')).toHaveAttribute('href', '/events/e1/tools/wishbook');
         expect(within(bar()).queryByRole('button', { name: 'actions.share' })).toBeNull();
+        const slots = [...bar().children].map(
+            (el) =>
+                el.getAttribute('aria-label') ??
+                el.querySelector('[aria-label]')?.getAttribute('aria-label') ??
+                el.querySelector('img')?.getAttribute('alt'),
+        );
+        expect(slots).toEqual(['openAccount', 'gallery', 'actions.qr', 'wishbook', 'menu']);
     });
 
-    it('has no QR code or Share while the guest code is not active', () => {
+    it('sends the QR button to the QR settings and hides Share while the guest code is off', () => {
         mocks.qrLinks = [{ ...guestLink, status: 'EXPIRED' }];
         render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook')} hidden={false} />);
-        expect(within(bar()).queryByRole('button', { name: 'actions.qr' })).toBeNull();
+        expect(within(bar()).getByRole('link', { name: 'actions.qr' })).toHaveAttribute('href', '/events/e1/manage/qr');
         expect(within(bar()).queryByRole('button', { name: 'actions.share' })).toBeNull();
+    });
+
+    it('shows the one ☰ row in place of ☰', () => {
+        mocks.qrLinks = [guestLink];
+        render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook', false)} hidden={false} />);
+        expect(within(bar()).queryByRole('button', { name: 'menu' })).toBeNull();
+        expect(within(bar()).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
     });
 
     it('lists the actions and the Event menu in ☰, without RSVP or the lite pages', () => {

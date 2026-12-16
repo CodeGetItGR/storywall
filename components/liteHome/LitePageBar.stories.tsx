@@ -6,7 +6,7 @@ import { STORY_EVENT_ID, storyEvent, storyHostMember, storyModules, storyQrLink 
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import type { EventCapabilitiesDto, QrLinkResponseDto } from '@/lib/api/types';
 
-// A lite event's phone bar: Home (or the Bundle's Gallery · Wishbook) · ☰ · the guest QR code · Share link · the account.
+// A lite event's phone bar: account · a page · the guest QR code (always the centre) · the other page or Share · ☰.
 // The story draws the real tab bar on the lite home's path.
 
 const LITE: EventCapabilitiesDto = {
@@ -53,10 +53,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Wishbook or QR plan: Home · ☰ · QR code · Share link · account.
+// Wishbook or QR plan: account · Wishbook · QR code · Share link · ☰.
 export const OnePagePlan: Story = { tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
-// The Bundle on its gallery: Gallery (current) · Wishbook · ☰ · QR code · account.
+// The Bundle on its gallery: account · Gallery (current) · QR code · Wishbook · ☰.
 export const BundleOnGallery: Story = {
     parameters: {
         app: { event: bundle, member: storyHostMember },
@@ -73,7 +73,7 @@ export const BundleOnWishbook: Story = {
     globals: { viewport: { value: 'mobile' } },
 };
 
-// The guest code isn't active yet: no QR code or Share.
+// The guest code is off: the QR button opens the QR settings, and Share hides.
 export const GuestCodeInactive: Story = {
     beforeEach({ msw }) {
         msw.use(http.get('*/api/events/:eventId/qr-links', () => HttpResponse.json([guestCode('EXPIRED')])));

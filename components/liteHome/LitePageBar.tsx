@@ -8,6 +8,7 @@ import { FeedSectionsSheet } from '@/components/feed/phase/FeedSectionsSheet';
 import { GuestCodeSheet } from '@/components/liteHome/GuestCodeSheet';
 import { AppLink } from '@/components/ui/AppLink';
 import Avatar from '@/components/ui/avatar';
+import type { FeedSheetLink } from '@/hooks/useFeedSheetLinks';
 import { useLitePageBar } from '@/hooks/useLitePageBar';
 import type { MobileTabBarItems } from '@/hooks/useMobileTabBarItems';
 import type { EventDetailResponseDto } from '@/lib/api/types';
@@ -18,55 +19,51 @@ type LitePageBarProps = { event: EventDetailResponseDto; items: MobileTabBarItem
 const NO_SECTIONS = [] as const;
 function noSection() {}
 
-// The phone bar on a lite event's home: Home (or the Bundle's Gallery · Wishbook) · ☰ · the guest QR code · Share link · the account.
+function Spacer() {
+    return <span aria-hidden="true" className="size-11 shrink-0" />;
+}
+
+// One ☰ row standing in for ☰ when it would be the only row.
+function MenuRowButton({ row }: { row: FeedSheetLink }) {
+    const Icon = row.icon;
+    const icon =
+        typeof Icon === 'string' ? (
+            <Image src={Icon} alt={row.label} width={24} height={24} className="size-6" unoptimized />
+        ) : (
+            <Icon className="size-6" aria-hidden="true" />
+        );
+    if ('href' in row) {
+        return (
+            <AppLink href={row.href} aria-label={row.label} className={cn(ROUND, 'text-ink')}>
+                {icon}
+            </AppLink>
+        );
+    }
+    return (
+        <button type="button" onClick={row.onSelect} aria-label={row.label} className={cn(ROUND, 'text-ink')}>
+            {icon}
+        </button>
+    );
+}
+
+type PageLink = { href: string; label: string; icon: string; active: boolean };
+
+function PageButton({ link }: { link: PageLink }) {
+    return (
+        <AppLink href={link.href} aria-current={link.active ? 'page' : undefined} className={cn(ROUND, link.active && 'bg-surface-muted')}>
+            <Image src={link.icon} alt={link.label} width={24} height={24} className="size-6" unoptimized />
+        </AppLink>
+    );
+}
+
+// The phone bar on a lite event's home: account · a page · the guest QR code (always the centre) · the other page or Share · ☰.
 export function LitePageBar({ event, items, hidden }: LitePageBarProps) {
-    const { layout, pageLinks, guestLink, guestCode, labels, account, sheet } = useLitePageBar(event, items);
+    const { layout, pageLink, menu, qrSettingsHref, guestLink, guestCode, labels, account, sheet } = useLitePageBar(event, items);
 
     return (
         <>
             <div className={BAR_WRAPPER}>
                 <nav aria-label={labels.bar} aria-hidden={hidden} data-testid="lite-page-bar" className={barNavClass(hidden)}>
-                    {/* Home, or the Bundle's pages */}
-                    {layout.left[0] === 'home' ? (
-                        <AppLink href={items.home.href} className={ROUND}>
-                            <Image src="/icons/home.svg" alt={labels.home} width={24} height={24} className="size-6" unoptimized />
-                        </AppLink>
-                    ) : (
-                        pageLinks.map((link) => (
-                            <AppLink
-                                key={link.page}
-                                href={link.href}
-                                aria-current={link.active ? 'page' : undefined}
-                                className={cn(ROUND, link.active && 'bg-surface-muted')}
-                            >
-                                <Image src={link.icon} alt={link.label} width={24} height={24} className="size-6" unoptimized />
-                            </AppLink>
-                        ))
-                    )}
-
-                    {/* Menu */}
-                    <button type="button" onClick={sheet.openSheet} aria-label={labels.menu} className={cn(ROUND, 'text-ink')}>
-                        <MenuIcon className="size-5" aria-hidden="true" />
-                    </button>
-
-                    {/* Guest QR code: the bar's big round middle button */}
-                    <span className={BAR_RAISED_SLOT}>
-                        {layout.middle === 'qr' && (
-                            <button type="button" onClick={guestCode.openQr} aria-label={labels.qr} className={BAR_RAISED}>
-                                <QrCode className="size-6.5" strokeWidth={2.25} aria-hidden="true" />
-                            </button>
-                        )}
-                    </span>
-
-                    {/* Share link (one-page plans; the Bundle's is in ☰) */}
-                    {layout.right === 'share' ? (
-                        <button type="button" onClick={guestCode.share} aria-label={labels.share} className={cn(ROUND, 'text-ink')}>
-                            {guestCode.copied ? <Check className="size-6" aria-hidden="true" /> : <Share2 className="size-6" aria-hidden="true" />}
-                        </button>
-                    ) : layout.left.length === 1 ? (
-                        <span aria-hidden="true" className="size-11 shrink-0" />
-                    ) : null}
-
                     {/* Account */}
                     <button
                         type="button"
@@ -78,6 +75,45 @@ export function LitePageBar({ event, items, hidden }: LitePageBarProps) {
                     >
                         <Avatar src={account.avatarUrl} initials={account.initials} size="md" alt={labels.account} />
                     </button>
+
+                    {/* Page */}
+                    <PageButton link={pageLink(layout.left)} />
+
+                    {/* Guest QR code: the bar's big round centre button, or its settings while the code is off */}
+                    <span className={BAR_RAISED_SLOT}>
+                        {layout.middle === 'qr' && (
+                            <button type="button" onClick={guestCode.openQr} aria-label={labels.qr} className={BAR_RAISED}>
+                                <QrCode className="size-6.5" strokeWidth={2.25} aria-hidden="true" />
+                            </button>
+                        )}
+                        {layout.middle === 'qrSettings' && (
+                            <AppLink href={qrSettingsHref} aria-label={labels.qr} className={BAR_RAISED}>
+                                <QrCode className="size-6.5" strokeWidth={2.25} aria-hidden="true" />
+                            </AppLink>
+                        )}
+                    </span>
+
+                    {/* The Bundle's other page, or Share link */}
+                    {layout.right === 'share' ? (
+                        <button type="button" onClick={guestCode.share} aria-label={labels.share} className={cn(ROUND, 'text-ink')}>
+                            {guestCode.copied ? <Check className="size-6" aria-hidden="true" /> : <Share2 className="size-6" aria-hidden="true" />}
+                        </button>
+                    ) : layout.right ? (
+                        <PageButton link={pageLink(layout.right)} />
+                    ) : (
+                        <Spacer />
+                    )}
+
+                    {/* Menu: ☰ for two or more rows, the row itself for one */}
+                    {menu === 'sheet' ? (
+                        <button type="button" onClick={sheet.openSheet} aria-label={labels.menu} className={cn(ROUND, 'text-ink')}>
+                            <MenuIcon className="size-5" aria-hidden="true" />
+                        </button>
+                    ) : menu ? (
+                        <MenuRowButton row={menu} />
+                    ) : (
+                        <Spacer />
+                    )}
                 </nav>
             </div>
 

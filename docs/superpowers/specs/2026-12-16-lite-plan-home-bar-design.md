@@ -17,8 +17,9 @@ A lite event (Wishbook, QR or the Bundle) gets the full event's phone bar and �
 
 | Topic | Decision |
 |---|---|
-| Phone bar, one-page plan | Home · ☰ · **QR code** (the big round middle button) · **Share link** · account |
-| Phone bar, Bundle | **Gallery · Wishbook** in place of Home · ☰ · **QR code** · account. Share link moves into ☰ |
+| Phone bar, one-page plan | account · **the page's own icon** (Wishbook or Gallery, not Home) · **QR code** (the big round button, always the centre) · **Share link** · ☰ |
+| Phone bar, Bundle | account · **Gallery** · **QR code** · **Wishbook** · ☰. Share link moves into ☰ |
+| ☰ slot | ☰ only when it would hold two or more rows. With one row, that row's own icon takes its place; with none, the slot stays empty |
 | Bundle tabs under the banner | Hidden on phones, kept on desktop |
 | Tiles on phones | Hidden, like full events. Desktop keeps them |
 | ☰ contents | Actions first: Download all (once there is something), Share link (Bundle only), Full StoryWall. Then the "Event menu" group. Never the RSVP section, never the page you're on |
@@ -41,7 +42,7 @@ Rejected: adding a `qr` step to `feedNextStep`. It would mix lite cases into the
 `liteBarLayout({ pages, current, guestCodeActive, canDownload, canUpgrade, isHost })` returns plain data:
 
 - `left`: `['home']` for one page, or `['gallery', 'wishbook']` for the Bundle (`current` marks the active one).
-- `middle`: `'qr' | null`. QR only for a host with an active guest code.
+- `middle`: `'qr' | 'qrSettings' | null`. For a host, always: the guest code while it is active, the QR settings page (`/manage/qr`) while it is off.
 - `right`: `'share' | null`. Share only for a one-page plan's host with an active guest code.
 - `sheetActions`: ordered `('download' | 'share' | 'upgrade')[]`, where `share` appears only on the Bundle with an active guest code.
 
@@ -92,7 +93,7 @@ On an event page where `isLiveLiteEvent(activeEvent)`, draw `LitePageBar` in pla
 
 ## Edge cases
 
-- **Guest code not active yet** (`guestLink?.status !== 'ACTIVE'`): no QR, no Share in the bar or ☰. The middle slot keeps its width so the bar doesn't jump, as `FeedPhaseBar` does for an empty step.
+- **Guest code off** (`guestLink?.status !== 'ACTIVE'`): the centre QR button stays and opens the QR settings; Share hides from the bar and ☰, and its slot keeps its width so the QR stays centred.
 - **Nothing to download yet**: Download is left out of ☰ (the page publishes `undefined`).
 - **No upgrade href** (already on the top plan): Full StoryWall is left out.
 - **Draft or deleted lite event**: `isLiveLiteEvent` is false, so the existing bars and guards apply unchanged.
@@ -112,3 +113,7 @@ On an event page where `isLiveLiteEvent(activeEvent)`, draw `LitePageBar` in pla
 - The guest QR landing pages (`/q/...`).
 - Lite upgrade and checkout flows.
 - Any new copy beyond removing the tile heading.
+
+## Revision 2026-12-16 (owner review of the visual report)
+
+The QR button is always the centre, the account moves to the far left and ☰ to the far right, a one-page plan shows its page's icon instead of Home, ☰ only appears with two or more rows, and the QR button opens the QR settings while the guest code is off. The table and edge cases above are updated; older lines further down that still say Home or a middle gap are superseded by this.
