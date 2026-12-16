@@ -44,6 +44,7 @@ import { useFeedModuleTiles } from '@/hooks/useFeedModuleTiles';
 import { useFeedOpenMenu } from '@/hooks/useFeedOpenMenu';
 import { useEditPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
+import { useFeedReadyTexts } from '@/hooks/useFeedReadyTexts';
 import { useFeedSectionContent } from '@/hooks/useFeedSectionContent';
 import { useFeedSectionName } from '@/hooks/useFeedSectionName';
 import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
@@ -183,6 +184,7 @@ export function FeedEditTop({
         },
     );
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
+    const readyTexts = useFeedReadyTexts(session.store, sheet.section, session.theme, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
     const drag = useSectionDrag(sortableIds.length, actions.reorder);
@@ -416,6 +418,7 @@ export function FeedEditTop({
                     media={uploads.media}
                     content={content}
                     textColor={textColor}
+                    readyTexts={readyTexts}
                     onAddPinned={sheet.addPinned}
                     onRemovePinned={sheet.removePinned}
                     onMovePinned={sheet.movePinned}

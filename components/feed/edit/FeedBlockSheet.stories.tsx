@@ -213,3 +213,73 @@ export const PinnedPhotosFailedMobile: Story = { ...pinnedStory(2, { problem: 'f
 export const PinnedPhotosTooBig: Story = pinnedStory(2, { problem: 'size' });
 // The feed has no room for more photos.
 export const PinnedPhotosNoRoom: Story = pinnedStory(2, { problem: 'full' });
+
+// KAN-341: the invitation text section's ready-made texts. The sample wording is in the story's language, as the editor reads
+// it in the app's.
+const READY_TEXTS = {
+    el: [
+        { id: 't1', body: 'Με μεγάλη χαρά\nσας προσκαλούμε στον γάμο μας' },
+        { id: 't2', body: 'Μαζί με τις οικογένειές μας\nσας περιμένουμε να μοιραστούμε\nτην πιο όμορφη μέρα της ζωής μας' },
+        { id: 't3', body: 'Ήρθε η ώρα να πούμε το «ναι»\nκαι θέλουμε να είστε εκεί' },
+    ],
+    en: [
+        { id: 't1', body: 'With great joy\nwe invite you to our wedding' },
+        { id: 't2', body: 'Together with our families\nwe hope you will join us\non the happiest day of our lives' },
+        { id: 't3', body: "It's time to say yes\nand we want you there" },
+    ],
+};
+type ReadyTextsState = 'row' | 'list' | 'loading' | 'failed';
+
+// The sheet with its ready-made texts: picking one marks it, as the section above takes it.
+function ReadyTextsSheet({ state, language, ...args }: SheetArgs & { state: ReadyTextsState; language: 'el' | 'en' }) {
+    const texts = READY_TEXTS[language];
+    const [listOpen, setListOpen] = useState(state !== 'row');
+    const [currentText, setCurrentText] = useState(texts[1].body);
+    const [content] = useState(() => contentWith());
+    const openList = useCallback(() => setListOpen(true), []);
+    const closeList = useCallback(() => setListOpen(false), []);
+    const pick = useCallback((text: { body: string }) => setCurrentText(text.body), []);
+    const empty = state === 'loading' || state === 'failed';
+    return (
+        <Sheet
+            {...args}
+            content={content}
+            membersOnly={false}
+            readyTexts={{
+                listOpen,
+                texts: empty ? [] : texts,
+                loading: state === 'loading',
+                failed: empty,
+                currentText,
+                font: 'Georgia, serif',
+                openList,
+                closeList,
+                retry: fn(),
+                pick,
+            }}
+        />
+    );
+}
+
+const readyTextsStory = (state: ReadyTextsState): Story => ({
+    render: (args, { globals }) => (
+        <ReadyTextsSheet
+            {...args}
+            state={state}
+            language={globals.locale === 'el' ? 'el' : 'en'}
+            title={copyFor(globals).InvitationEditor.sectionNames.invitation}
+        />
+    ),
+});
+
+// The row at the top of the sheet.
+export const ReadyTextsRow: Story = { ...readyTextsStory('row'), tags: ['visual-desktop-only'] };
+export const ReadyTextsRowMobile: Story = { ...readyTextsStory('row'), ...onPhone, tags: ['visual-mobile-only'] };
+// The list, the text in the section now marked.
+export const ReadyTextsList: Story = { ...readyTextsStory('list'), tags: ['visual-desktop-only'] };
+export const ReadyTextsListMobile: Story = { ...readyTextsStory('list'), ...onPhone, tags: ['visual-mobile-only'] };
+// Reading the list again after it failed.
+export const ReadyTextsLoading: Story = { ...readyTextsStory('loading'), tags: ['visual-desktop-only'] };
+// The list didn't load.
+export const ReadyTextsFailed: Story = { ...readyTextsStory('failed'), tags: ['visual-desktop-only'] };
+export const ReadyTextsFailedMobile: Story = { ...readyTextsStory('failed'), ...onPhone, tags: ['visual-mobile-only'] };

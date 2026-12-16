@@ -290,6 +290,10 @@ export const endpoints = {
     // The font pairings the invitation editor offers for an event type (guestwall-be InvitationCatalogueController).
     invitationTypographyPresets: (eventType: string) => `/api/invitation-typography-presets?eventType=${encodeURIComponent(eventType)}`,
 
+    // The ready-made texts the feed editor offers for an event type, in one language (KAN-341; guestwall-be InvitationCatalogueController).
+    invitationTexts: (eventType: string, language: string) =>
+        `/api/invitation-texts?eventType=${encodeURIComponent(eventType)}&language=${encodeURIComponent(language)}`,
+
     // Whether an invitation link is free (guestwall-be InvitationPublicationController).
     invitationSlugs: {
         availability: (slug: string) => `/api/invitation-slugs/availability?slug=${encodeURIComponent(slug)}`,
