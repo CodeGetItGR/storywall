@@ -14,7 +14,6 @@ import {
     NEW_SPACER_HEIGHT,
     newAddedElement,
     removeElement,
-    sectionAboveSlot,
     setLinkElement,
     takesAddedElements,
 } from '@/lib/invitation/addedElements';
@@ -27,7 +26,6 @@ import { MAX_ELEMENTS } from '@/lib/invitation/textEditing';
 
 const doc = sampleDraftDocument();
 const first = doc.sections[0];
-const second = doc.sections[1];
 const footer = doc.sections.at(-1) as InvitationSection;
 const link: InvitationElement = { id: 'l1', kind: 'link', text: 'Hi', url: '' };
 const withLink = (document: InvitationDocument, sectionId: string) =>
@@ -51,13 +49,6 @@ describe('added elements (KAN-336, KAN-337)', () => {
             takesAddedElements({ ...first, elements: Array.from({ length: MAX_ELEMENTS }, (_, i) => ({ id: `s${i}`, kind: 'spacer', height: 8 })) }),
         ).toBe(false);
         for (const block of defaultFeedLayout().sections) expect(takesAddedElements(block)).toBe(false);
-    });
-
-    it('finds the section above a "+": none above the first', () => {
-        expect(sectionAboveSlot(doc.sections, { id: first.id, place: 'before' })).toBeNull();
-        expect(sectionAboveSlot(doc.sections, { id: first.id, place: 'after' })).toBe(first.id);
-        expect(sectionAboveSlot(doc.sections, { id: second.id, place: 'before' })).toBe(first.id);
-        expect(sectionAboveSlot(doc.sections, { id: 'gone', place: 'after' })).toBeNull();
     });
 
     it('offers both kinds only where the section above takes them', () => {

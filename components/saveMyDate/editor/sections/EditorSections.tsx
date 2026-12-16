@@ -74,16 +74,7 @@ export function EditorSections({ actions, settings = NO_SETTINGS, eventType, chi
             </DndContext>
 
             {/* Add list */}
-            <AddSectionSheet
-                open={addList.isOpen}
-                types={addList.types}
-                eventType={eventType}
-                onAdd={addList.add}
-                elementKinds={addList.elementKinds}
-                onAddElement={addList.addElement}
-                finalFocus={addList.finalFocus}
-                onClose={addList.close}
-            />
+            <AddSectionSheet open={addList.isOpen} types={addList.types} eventType={eventType} onAdd={addList.add} onClose={addList.close} />
 
             {/* Delete confirmation */}
             <DeleteSectionDialog

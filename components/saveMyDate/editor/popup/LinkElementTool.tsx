@@ -15,7 +15,7 @@ type LinkElementToolProps = {
     edit: InvitationEditorState['edit'];
 };
 
-// A link button a host added, in edit mode, in both editors (KAN-337): its text typed on the button, the 🔗 next to it
+// A link button a host added, in the feed editor (KAN-337): its text typed on the button, the 🔗 next to it
 // opening the popup with its address, and its ✕. An empty text shows what guests see ("See more").
 export function LinkElementTool({ element, edit }: LinkElementToolProps) {
     const t = useTranslations('InvitationEditor.sectionSettings');

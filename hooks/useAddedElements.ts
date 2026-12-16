@@ -12,7 +12,7 @@ export function linkLabelOf(elementId: string): HTMLElement | null {
     return [...labels].find((label) => label.dataset.linkLabel === elementId) ?? null;
 }
 
-// The spacer and link button a "+" adds to the end of the section above it (KAN-336, KAN-337), in both editors.
+// The spacer and link button a "+" adds to the end of the section above it (KAN-336, KAN-337), in the feed editor.
 // sectionId: that section, or null when the "+" has none above it.
 export function useAddedElements(edit: SectionEdit, sections: readonly InvitationSection[], sectionId: string | null) {
     const kinds = useMemo(() => addedElementKinds(sections, sectionId), [sections, sectionId]);

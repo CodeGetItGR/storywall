@@ -3,9 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
-import { AddElementChoices } from '@/components/saveMyDate/editor/sections/AddElementChoices';
-import { Modal, type ModalFinalFocus } from '@/components/ui/modal';
-import type { AddedElementKind } from '@/lib/invitation/addedElements';
+import { Modal } from '@/components/ui/modal';
 import type { NewSectionType } from '@/lib/invitation/newSection';
 import { sectionNameKey } from '@/lib/invitation/sectionNames';
 
@@ -15,38 +13,18 @@ type AddSectionSheetProps = {
     // The draft's event type, which names the schedule (sectionNameKey). A theme has none.
     eventType?: string | null;
     onAdd: (type: NewSectionType) => void;
-    // The spacer and link button, added to the end of the section above the "+" (none above the first section).
-    elementKinds?: readonly AddedElementKind[];
-    onAddElement?: (kind: AddedElementKind) => void;
-    // Where focus goes as the sheet closes: a new link's text, else back to the "+".
-    finalFocus?: ModalFinalFocus;
     onClose: () => void;
 };
 
-const NO_KINDS: readonly AddedElementKind[] = [];
-const NOTHING = () => {};
-
-// The sections the host may add at the "+" they pressed, under the spacer and link button.
-export function AddSectionSheet({
-    open,
-    types,
-    eventType,
-    onAdd,
-    elementKinds = NO_KINDS,
-    onAddElement = NOTHING,
-    finalFocus,
-    onClose,
-}: AddSectionSheetProps) {
+// The sections the host may add at the "+" they pressed.
+export function AddSectionSheet({ open, types, eventType, onAdd, onClose }: AddSectionSheetProps) {
     const t = useTranslations('InvitationEditor');
 
     return (
-        <Modal open={open} onClose={onClose} variant="sheet" ariaLabel={t('sections.add')} closeLabel={t('close')} finalFocus={finalFocus}>
+        <Modal open={open} onClose={onClose} variant="sheet" ariaLabel={t('sections.add')} closeLabel={t('close')}>
             <Modal.Body className="flex flex-col gap-4 px-5 pt-5 pb-8 text-sm text-ink">
                 {/* Title */}
                 <h2 className="pr-10 text-base font-semibold">{t('sections.add')}</h2>
-
-                {/* Spacer and link button */}
-                <AddElementChoices kinds={elementKinds} look="filled" onAdd={onAddElement} />
 
                 {/* Sections */}
                 {types.length > 0 ? (

@@ -3,12 +3,11 @@ import type { Draft } from 'immer';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { MAX_SHORT_TEXT } from '@/lib/invitation/primitives';
-import type { SectionSlot } from '@/lib/invitation/sectionActions';
 import { type InvitationSection, isSaveMyDateSectionType } from '@/lib/invitation/sections';
 import { MAX_ELEMENTS } from '@/lib/invitation/textEditing';
 
-// The elements a host adds from the "+" between sections (KAN-336, KAN-337). As in the old editor, each goes at the
-// end of the section above the "+" that was pressed, not into a section of its own.
+// The elements a host adds from the "+" between the feed editor's blocks (KAN-336, KAN-337). As in the old editor,
+// each goes at the end of the section above the "+" that was pressed, not into a section of its own.
 
 type DocumentDraft = Draft<InvitationDocument>;
 
@@ -32,15 +31,6 @@ export function newAddedElement(kind: AddedElementKind, id: string): InvitationE
 // feed's own blocks, which draw no elements.
 export function takesAddedElements(section: Pick<InvitationSection, 'type' | 'locked' | 'elements'>): boolean {
     return !section.locked && section.type !== 'footer' && isSaveMyDateSectionType(section.type) && section.elements.length < MAX_ELEMENTS;
-}
-
-// The section above an invitation editor "+": the slot's own section for a "+" after it, the one before for a "+"
-// before it. The "+" above the first section has none.
-export function sectionAboveSlot(sections: readonly Pick<InvitationSection, 'id'>[], slot: SectionSlot): string | null {
-    const index = sections.findIndex((section) => section.id === slot.id);
-    if (index === -1) return null;
-    const above = slot.place === 'after' ? index : index - 1;
-    return sections[above]?.id ?? null;
 }
 
 // What the "+" offers to add to that section: both kinds, or nothing.

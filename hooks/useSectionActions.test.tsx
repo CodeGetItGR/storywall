@@ -171,36 +171,4 @@ describe('useSectionActions', () => {
         act(() => result.current.store.getState().undo());
         expect(result.current.actions.deleteConfirm.isOpen).toBe(false);
     });
-
-    it('adds a spacer and a link button to the end of the section above the "+" (KAN-336, KAN-337)', () => {
-        const { result } = renderSectionActions();
-        const [top] = result.current.document.sections;
-        const count = result.current.document.sections.length;
-
-        act(() => result.current.actions.addList.open({ id: top.id, place: 'after' }));
-        expect(result.current.actions.addList.elementKinds).toEqual(['spacer', 'link']);
-        act(() => result.current.actions.addList.addElement('spacer'));
-        expect(result.current.actions.addList.isOpen).toBe(false);
-        expect(result.current.document.sections[0].elements.at(-1)).toMatchObject({ kind: 'spacer', height: 40 });
-
-        // Below what is already there.
-        act(() => result.current.actions.addList.open({ id: top.id, place: 'after' }));
-        act(() => result.current.actions.addList.addElement('link'));
-        expect(result.current.document.sections[0].elements.at(-1)).toMatchObject({ kind: 'link', text: '', url: '' });
-        expect(result.current.document.sections).toHaveLength(count);
-
-        // One undo step each.
-        act(() => result.current.store.getState().undo());
-        expect(result.current.document.sections[0].elements.at(-1)).toMatchObject({ kind: 'spacer' });
-    });
-
-    it('offers no spacer or link above the first section', () => {
-        const { result } = renderSectionActions();
-        const [top] = result.current.document.sections;
-        act(() => result.current.actions.addList.open({ id: top.id, place: 'before' }));
-        expect(result.current.actions.addList.elementKinds).toEqual([]);
-        const before = result.current.document;
-        act(() => result.current.actions.addList.addElement('spacer'));
-        expect(result.current.document).toBe(before);
-    });
 });

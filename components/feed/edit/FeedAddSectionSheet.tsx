@@ -3,9 +3,9 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { FeedAddElementChoices } from '@/components/feed/edit/FeedAddElementChoices';
 import { FeedAddSectionRow } from '@/components/feed/edit/FeedAddSectionRow';
 import { FeedSectionPreviewDialog } from '@/components/feed/edit/FeedSectionPreviewDialog';
-import { AddElementChoices } from '@/components/saveMyDate/editor/sections/AddElementChoices';
 import { Modal, type ModalFinalFocus } from '@/components/ui/modal';
 import { useFeedSectionPreview } from '@/hooks/useFeedSectionPreview';
 import type { FeedAddKind } from '@/lib/feedEditing';
@@ -60,7 +60,7 @@ export function FeedAddSectionSheet<T extends SectionType>({
                 </div>
 
                 {/* Spacer and link button */}
-                <AddElementChoices kinds={elementKinds} look="feed" onAdd={onAddElement} />
+                <FeedAddElementChoices kinds={elementKinds} onAdd={onAddElement} />
 
                 {/* Sections */}
                 {items.length > 0 && (

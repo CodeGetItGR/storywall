@@ -7,7 +7,7 @@ import type { InvitationElement } from '@/lib/invitation/elements';
 
 type SpacerElement = Extract<InvitationElement, { kind: 'spacer' }>;
 
-// A spacer in edit mode, in both editors: the bar that sets its height, and its ✕ (KAN-336).
+// A spacer in the feed editor: the bar that sets its height, and its ✕ (KAN-336).
 export function SpacerTools({ element, edit }: { element: SpacerElement; edit: InvitationEditorState['edit'] }) {
     return (
         <>

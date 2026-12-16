@@ -118,38 +118,6 @@ describe('AddSectionSheet', () => {
         renderIn(<AddSectionSheet open types={[]} onAdd={vi.fn()} onClose={vi.fn()} />);
         expect(screen.getByRole('dialog')).toHaveTextContent('There are no more sections to add.');
     });
-
-    it('adds a spacer or a link button above the sections (KAN-336, KAN-337)', () => {
-        const onAddElement = vi.fn();
-        renderIn(
-            <AddSectionSheet
-                open
-                types={['blank']}
-                elementKinds={['spacer', 'link']}
-                onAddElement={onAddElement}
-                onAdd={vi.fn()}
-                onClose={vi.fn()}
-            />,
-        );
-
-        const sheet = screen.getByRole('dialog');
-        const buttons = within(sheet)
-            .getAllByRole('button')
-            .map((button) => button.textContent);
-        expect(buttons.indexOf('Space')).toBeLessThan(buttons.indexOf('Blank section'));
-        fireEvent.click(within(sheet).getByRole('button', { name: 'Space' }));
-        expect(onAddElement).toHaveBeenCalledWith('spacer');
-        fireEvent.click(within(sheet).getByRole('button', { name: 'Link button' }));
-        expect(onAddElement).toHaveBeenCalledWith('link');
-        expect(within(sheet).getByAltText('Space').getAttribute('src')).toBe('/icons/sections/spacer.svg');
-        expect(within(sheet).getByAltText('Link button').getAttribute('src')).toBe('/icons/sections/link.svg');
-    });
-
-    it('offers no spacer or link where the "+" has no section above', () => {
-        renderIn(<AddSectionSheet open types={['blank']} onAdd={vi.fn()} onClose={vi.fn()} />);
-        expect(screen.queryByRole('button', { name: 'Space' })).toBeNull();
-        expect(screen.queryByRole('button', { name: 'Link button' })).toBeNull();
-    });
 });
 
 describe('DeleteSectionDialog', () => {

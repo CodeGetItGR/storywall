@@ -3,7 +3,6 @@ import { ColumnBreakTools, CustomItemTools } from '@/components/saveMyDate/edito
 import { DecorationPicker } from '@/components/saveMyDate/editor/handles/DecorationPicker';
 import { DecorationSizeHandle } from '@/components/saveMyDate/editor/handles/DecorationSizeHandle';
 import { ElementSizeHandle } from '@/components/saveMyDate/editor/handles/ElementSizeHandle';
-import { SpacerTools } from '@/components/saveMyDate/editor/handles/SpacerTools';
 import { FramePhotoTools } from '@/components/saveMyDate/editor/photos/FramePhotoTools';
 import { type FrameChoice, FrameSettingsTool } from '@/components/saveMyDate/editor/photos/FrameSettingsTool';
 import { GalleryEmptyTool } from '@/components/saveMyDate/editor/photos/gallery/GalleryEmptyTool';
@@ -11,7 +10,6 @@ import { PhotoBandMoveTool } from '@/components/saveMyDate/editor/photos/PhotoBa
 import { PhotoSlotTool } from '@/components/saveMyDate/editor/photos/PhotoSlotTool';
 import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
 import { LinkButtonTool } from '@/components/saveMyDate/editor/popup/LinkButtonTool';
-import { LinkElementTool } from '@/components/saveMyDate/editor/popup/LinkElementTool';
 import { isSizedElement } from '@/lib/invitation/canvasHandles';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationEditorState, InvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -46,7 +44,6 @@ export function canvasToolRenderers(
         savedHeights: true,
         element: (element) => {
             if (!isSizedElement(element) || (element.kind === 'image' && !isAdmin)) return null;
-            if (element.kind === 'spacer') return <SpacerTools element={element} edit={edit} />;
             return <ElementSizeHandle element={element} edit={edit} />;
         },
         photo: withPhotos ? (slot, hasPhoto) => <PhotoSlotTool slot={slot} hasPhoto={hasPhoto} /> : undefined,
@@ -65,7 +62,6 @@ export function canvasToolRenderers(
                 fieldLinks={fieldLinks}
             />
         ),
-        linkElement: (element) => <LinkElementTool element={element} edit={edit} />,
         framePhoto: (element) => <FramePhotoTools element={element} edit={edit} />,
         frameSettings: isAdmin ? (element) => <FrameSettingsTool element={element} frames={frames} edit={edit} /> : undefined,
         photoBand: (sectionId, imageY) => <PhotoBandMoveTool sectionId={sectionId} imageY={imageY} edit={edit} />,
