@@ -7,6 +7,7 @@ import { ownSectionBackground } from '@/lib/feedSectionBackground';
 import { themeFrameTemplate, withCoverFrame } from '@/lib/feedThemeFrame';
 import { FEED_BLOCK_FALLBACK_STYLE, PAGE_BACKGROUND } from '@/lib/feedThemeStyles';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import type { InvitationElement } from '@/lib/invitation/elements';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import {
     type FeedSectionType,
@@ -65,8 +66,8 @@ function takesNoTheme(section: InvitationSection): boolean {
 }
 
 // The layout on a Save my date theme. The theme's own invitation has no feed blocks, so they are
-// added to it with their borrowed looks; then the editor's switch restyles every block the host has,
-// and hides the Save my date blocks the theme has no kind for.
+// added to it with their borrowed looks; then the editor's switch restyles every block the host has.
+// A block the theme has no kind for stays shown, in the plain look on the page (KAN-334).
 // On the feed the theme's background covers the whole page, so every block then sits on it
 // ("auto"): the theme's own sections pick top or content images, which would draw seams between
 // blocks. Only a colour or photo the host gave a section of their own stays with it.
@@ -80,7 +81,8 @@ export function planFeedThemeSwitch(
 ): InvitationDocument {
     if (target.feedDocument) return planFeedVersionSwitch(current, target, target.feedDocument, oldThemeImageIds);
     const plain = current.sections.filter(takesNoTheme).map((section) => withStyle(section, PLAIN_FEED_STYLE));
-    const document = { ...target.document, sections: [...themeTemplate(target), ...plain] };
+    const template = [...themeTemplate(target), ...plain];
+    const document = { ...target.document, sections: [...template, ...standIns(current, template)] };
     const switched = planThemeSwitch(current, { ...target, document }, oldThemeImageIds).document;
     const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
     const onPage = (section: InvitationSection) => (takesNoTheme(section) ? section : keepOwn(section, PAGE_BACKGROUND));
@@ -95,6 +97,25 @@ function themeTemplate(target: ThemeSwitchTarget): InvitationSection[] {
     return [...themeFrameTemplate(target), ...feedBlocks];
 }
 
+// A look for each of the host's blocks whose kind the theme has nowhere: their own content in the plain look on the
+// page, with no theme pictures, text colour or font, so the switch keeps them shown (KAN-334). One per block, so blocks
+// of a kind that may appear more than once each pair with their own.
+function standIns(current: InvitationDocument, template: readonly InvitationSection[]): InvitationSection[] {
+    const kinds = new Set(template.map((section) => section.type));
+    return current.sections.filter((section) => !takesNoTheme(section) && !kinds.has(section.type)).map(plainStandIn);
+}
+
+function plainStandIn(section: InvitationSection): InvitationSection {
+    const data = { ...(section.data as Record<string, unknown>) };
+    delete data.textColor;
+    delete data.font;
+    const elements = section.elements.flatMap((element): InvitationElement[] => {
+        if (element.kind === 'image' && element.image.source === 'theme') return [];
+        return element.kind === 'text' ? [{ ...element, style: {} }] : [element];
+    });
+    return { ...section, locked: false, data, textStyles: {}, elements, style: FEED_BLOCK_FALLBACK_STYLE } as InvitationSection;
+}
+
 // The theme's feed version (KAN-280), when an admin saved one: the layout built on the feed with the hosts' tools.
 export type FeedThemeSwitchTarget = ThemeSwitchTarget & { feedDocument?: InvitationDocument | null };
 
@@ -102,7 +123,7 @@ export type FeedThemeSwitchTarget = ThemeSwitchTarget & { feedDocument?: Invitat
 // background included (it was picked on the feed, so it draws no seams), except a picture (KAN-327); a colour or photo
 // the host gave a section of their own stays with it. Nothing is added: the admin's other blocks only give the look of one the host adds later.
 // A block of a kind the feed version lacks stays shown, in the theme's own look for its kind on the page's background,
-// as on a theme without a feed version (KAN-334).
+// as on a theme without a feed version; one of a kind the theme has nowhere stays shown in the plain look (KAN-334).
 // The feed version's background colour comes along. Feed mode's sections and the module blocks take no theme.
 function planFeedVersionSwitch(
     current: InvitationDocument,
@@ -117,7 +138,8 @@ function planFeedVersionSwitch(
         .map((section) => withStyle(section, { ...section.style, background: PAGE_BACKGROUND }));
     const plain = current.sections.filter(takesNoTheme).map((section) => withStyle(section, PLAIN_FEED_STYLE));
     // The feed version's blocks first, so a kind it has always takes its look.
-    const document = { ...target.document, sections: [...themeFrameTemplate(source), ...fallbacks, ...plain] };
+    const template = [...themeFrameTemplate(source), ...fallbacks, ...plain];
+    const document = { ...target.document, sections: [...template, ...standIns(current, template)] };
     const switched = planThemeSwitch(current, { ...target, document }, oldThemeImageIds).document;
     const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
     const sections = switched.sections.map((section) => (takesNoTheme(section) ? section : keepOwn(section, section.style.background)));
