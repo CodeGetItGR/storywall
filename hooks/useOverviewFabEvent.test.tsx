@@ -26,6 +26,12 @@ describe('useOverviewFabEvent', () => {
         expect(renderHook(() => useOverviewFabEvent()).result.current).toBe(liveEvent);
     });
 
+    it('shows on a lite event too', () => {
+        const lite = { ...liveEvent, modules: [], capabilities: capabilitiesOf([]) };
+        Object.assign(state, { event: lite, pathname: '/events/e1/tools/wishbook' });
+        expect(renderHook(() => useOverviewFabEvent()).result.current).toBe(lite);
+    });
+
     it('shows on dashboard sections', () => {
         Object.assign(state, { pathname: '/events/e1/manage', search: 'tab=members' });
         expect(renderHook(() => useOverviewFabEvent()).result.current).toBe(liveEvent);
@@ -35,7 +41,6 @@ describe('useOverviewFabEvent', () => {
         ['on the Overview', { pathname: '/events/e1/manage', search: '' }],
         ['for a guest', { isHost: false }],
         ['for a draft', { event: { ...liveEvent, status: 'DRAFT' } }],
-        ['for a lite event', { event: { ...liveEvent, modules: [], capabilities: capabilitiesOf([]) } }],
         ['for a deleted event', { event: { ...liveEvent, deletedAt: '2026-11-01T00:00:00Z' } }],
         ['with no event', { event: null }],
     ])('is null %s', (_label, change) => {
