@@ -11,6 +11,17 @@ export type ContactLink = { key: ContactLinkKey; href: string };
 
 const digits = (value: string) => value.trim().replace(/[^\d+]/g, '');
 
+// One email address: something, an @, something, and no spaces (KAN-333).
+export function isEmailAddress(value: string): boolean {
+    return /^[^\s@]+@[^\s@]+$/.test(value.trim());
+}
+
+// What an email field saves when left: the address without spaces, empty to clear it, or null to refuse it.
+export function checkedEmail(value: string): string | null {
+    const trimmed = value.trim();
+    return !trimmed || isEmailAddress(trimmed) ? trimmed : null;
+}
+
 function webLink(value: string): string {
     const trimmed = value.trim();
     if (!trimmed) return '';
@@ -25,7 +36,8 @@ function contactHref(key: ContactLinkKey, value: string): string {
         case 'sms':
             return `sms:${digits(value)}`;
         case 'email':
-            return `mailto:${value.trim()}`;
+            // An address saved before the field checked it gets no link.
+            return isEmailAddress(value) ? `mailto:${value.trim()}` : '';
         default:
             return webLink(value);
     }
@@ -40,7 +52,7 @@ export function phoneTextHref(value: string): string {
 
 // An email a host typed as plain text: a link only when it is one address.
 export function emailTextHref(value: string): string {
-    return /^[^\s@]+@[^\s@]+$/.test(value.trim()) ? contactHref('email', value) : '';
+    return contactHref('email', value);
 }
 
 export function contactLinks(fields: ContactFields): ContactLink[] {

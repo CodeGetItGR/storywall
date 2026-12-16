@@ -17,3 +17,17 @@ describe('contactIconKeys (KAN-326)', () => {
         expect(icons[1]).toEqual({ key: 'sms', href: '' });
     });
 });
+
+describe('email links (KAN-333)', () => {
+    it('links only one address', () => {
+        expect(contactIconKeys({ ...empty, email: ' a@b.gr ' }, false)).toEqual([{ key: 'email', href: 'mailto:a@b.gr' }]);
+        for (const email of ['abc', 'a b@c.gr', 'a@b@c', '@b.gr']) {
+            expect(contactIconKeys({ ...empty, email }, false)).toEqual([]);
+        }
+    });
+
+    it('keeps the icon for the host to fix a bad address, without a link', () => {
+        const icons = contactIconKeys({ ...empty, email: 'abc' }, true);
+        expect(icons.find((icon) => icon.key === 'email')).toEqual({ key: 'email', href: '' });
+    });
+});

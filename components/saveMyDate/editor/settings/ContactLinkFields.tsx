@@ -36,7 +36,8 @@ export type ContactLinkFieldProps = {
     placeholder?: string;
 };
 
-// One way to be reached: its brand icon, label and field, with the link check for the social ones.
+// One way to be reached: its brand icon, label and field, with the link check for the social ones and the address
+// check for email.
 export function ContactLinkField({ linkKey, value, onSave, placeholder }: ContactLinkFieldProps) {
     const t = useTranslations('InvitationEditor.sectionSettings.contactLinks');
     const save = useCallback((next: string) => onSave(linkKey, next), [linkKey, onSave]);
@@ -53,6 +54,7 @@ export function ContactLinkField({ linkKey, value, onSave, placeholder }: Contac
             placeholder={placeholder}
             type={type}
             isLink={isLink}
+            isEmail={linkKey === 'email'}
             maxLength={isLink ? 5000 : 300}
         />
     );
