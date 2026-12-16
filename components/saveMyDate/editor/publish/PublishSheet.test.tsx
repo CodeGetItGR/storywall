@@ -21,7 +21,7 @@ function renderSheet(state: Partial<PublishSheetState> = {}) {
     };
     render(
         <NextIntlClientProvider locale="en" messages={en}>
-            <PublishSheet sheet={sheet} inviteHost="invite.storywall.gr" />
+            <PublishSheet sheet={sheet} linkPrefix="storywall.gr/save-my-date/i/" />
         </NextIntlClientProvider>,
     );
     return { sheet, dialog: within(screen.getByRole('dialog', { name: 'Publish invitation' })) };
@@ -30,9 +30,9 @@ function renderSheet(state: Partial<PublishSheetState> = {}) {
 describe('PublishSheet', () => {
     afterEach(cleanup);
 
-    it('shows the link under the invite host and lowercases what is typed', () => {
+    it('shows the link on the main site and lowercases what is typed', () => {
         const { sheet, dialog } = renderSheet();
-        expect(dialog.getByText('invite.storywall.gr/')).toBeInTheDocument();
+        expect(dialog.getByText('storywall.gr/save-my-date/i/')).toBeInTheDocument();
 
         fireEvent.change(dialog.getByLabelText('Invitation link'), { target: { value: 'Maria-Nikos' } });
         expect(sheet.setValue).toHaveBeenCalledWith('maria-nikos');

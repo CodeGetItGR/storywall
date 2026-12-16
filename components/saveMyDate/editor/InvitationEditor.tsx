@@ -18,12 +18,12 @@ import { ThemeAssetsPanel } from '@/components/saveMyDate/editor/ThemeAssetsPane
 import { EditorTour } from '@/components/saveMyDate/editor/tour/EditorTour';
 import { useInvitationEditor } from '@/hooks/useInvitationEditor';
 import type { EditableDraft } from '@/lib/invitation/drafts';
-import { inviteHostFor } from '@/lib/invitation/publication';
+import { invitationLinkPrefix } from '@/lib/invitation/publication';
 import { themeColors } from '@/lib/invitation/textEditing';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 import { SITE_URL } from '@/lib/seo';
 
-const INVITE_HOST = inviteHostFor(SITE_URL);
+const LINK_PREFIX = invitationLinkPrefix(SITE_URL);
 
 type InvitationEditorProps = {
     draft: EditableDraft;
@@ -90,7 +90,7 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
             <PublishSignInDialog signIn={editor.photos.signIn} title={t('photos.signInTitle')} />
             <PublishEventSheet step={editor.publishing.eventStep} draftId={draft.id} eventType={draft.eventType} document={editor.document} />
             <PublishAddonSheet step={editor.publishing.addonStep} draftId={draft.id} document={editor.document} />
-            <PublishSheet sheet={editor.publishing.sheet} inviteHost={INVITE_HOST} />
+            <PublishSheet sheet={editor.publishing.sheet} linkPrefix={LINK_PREFIX} />
             <PublishPlanDialog
                 prompt={editor.publishing.planPrompt}
                 onSeePlan={editor.publishing.seePlan}

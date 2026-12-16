@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
-import { canPublishSlug, inviteHostFor, normalizeSlug, readPublishFailure, type SlugAvailabilityDto, slugCheck } from '@/lib/invitation/publication';
+import {
+    canPublishSlug,
+    invitationLinkPrefix,
+    invitationPublicUrl,
+    normalizeSlug,
+    readPublishFailure,
+    type SlugAvailabilityDto,
+    slugCheck,
+} from '@/lib/invitation/publication';
 
 const refused = (status: number, errorCode: number | string) => new ApiError(status, { status, errorCode, title: 'Refused' });
 
@@ -73,10 +81,15 @@ describe('normalizeSlug', () => {
     });
 });
 
-describe('inviteHostFor', () => {
-    it('puts invite. in front of the site host, without www.', () => {
-        expect(inviteHostFor('https://www.storywall.gr')).toBe('invite.storywall.gr');
-        expect(inviteHostFor('https://staging.storywall.gr')).toBe('invite.staging.storywall.gr');
-        expect(inviteHostFor('http://localhost:3000')).toBe('invite.localhost:3000');
+describe('invitation links (KAN-335)', () => {
+    it('opens on the main site', () => {
+        expect(invitationPublicUrl('https://www.storywall.gr', 'maria-nikos')).toBe('https://www.storywall.gr/save-my-date/i/maria-nikos');
+        expect(invitationPublicUrl('https://staging.storywall.gr', 'maria-nikos')).toBe('https://staging.storywall.gr/save-my-date/i/maria-nikos');
+        expect(invitationPublicUrl('http://localhost:3000', 'maria-nikos')).toBe('http://localhost:3000/save-my-date/i/maria-nikos');
+    });
+
+    it('shows the site host without www, then the page path', () => {
+        expect(invitationLinkPrefix('https://www.storywall.gr')).toBe('storywall.gr/save-my-date/i/');
+        expect(invitationLinkPrefix('https://staging.storywall.gr')).toBe('staging.storywall.gr/save-my-date/i/');
     });
 });
