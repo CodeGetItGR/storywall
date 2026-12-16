@@ -130,6 +130,13 @@ describe('FeedAddSectionSheet', () => {
         expect(on.onAdd).not.toHaveBeenCalled();
     });
 
+    it('draws the spacer and link button as rows with their gradient icons, and no eye', () => {
+        renderSheet({ types: ['faq'], elementKinds: ['spacer', 'link'] });
+        expect(screen.getByAltText(en.InvitationEditor.sections.addSpacer).getAttribute('src')).toBe('/icons/sections/spacer.svg');
+        expect(screen.getByAltText(en.InvitationEditor.sections.addLink).getAttribute('src')).toBe('/icons/sections/link.svg');
+        expect(screen.queryByRole('button', { name: `${en.InvitationEditor.preview}: ${en.InvitationEditor.sections.addSpacer}` })).toBeNull();
+    });
+
     it('offers no spacer or link without a block above', () => {
         renderSheet({ types: ['faq'] });
         expect(screen.queryByRole('button', { name: en.InvitationEditor.sections.addSpacer })).toBeNull();

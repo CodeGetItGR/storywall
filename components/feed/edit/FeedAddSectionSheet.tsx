@@ -60,7 +60,7 @@ export function FeedAddSectionSheet<T extends SectionType>({
                 </div>
 
                 {/* Spacer and link button */}
-                <AddElementChoices kinds={elementKinds} onAdd={onAddElement} />
+                <AddElementChoices kinds={elementKinds} look="feed" onAdd={onAddElement} />
 
                 {/* Sections */}
                 {items.length > 0 && (

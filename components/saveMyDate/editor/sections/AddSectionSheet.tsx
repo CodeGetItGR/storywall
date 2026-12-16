@@ -46,7 +46,7 @@ export function AddSectionSheet({
                 <h2 className="pr-10 text-base font-semibold">{t('sections.add')}</h2>
 
                 {/* Spacer and link button */}
-                <AddElementChoices kinds={elementKinds} onAdd={onAddElement} />
+                <AddElementChoices kinds={elementKinds} look="filled" onAdd={onAddElement} />
 
                 {/* Sections */}
                 {types.length > 0 ? (

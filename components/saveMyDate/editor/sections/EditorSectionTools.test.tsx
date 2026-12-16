@@ -141,6 +141,8 @@ describe('AddSectionSheet', () => {
         expect(onAddElement).toHaveBeenCalledWith('spacer');
         fireEvent.click(within(sheet).getByRole('button', { name: 'Link button' }));
         expect(onAddElement).toHaveBeenCalledWith('link');
+        expect(within(sheet).getByAltText('Space').getAttribute('src')).toBe('/icons/sections/spacer.svg');
+        expect(within(sheet).getByAltText('Link button').getAttribute('src')).toBe('/icons/sections/link.svg');
     });
 
     it('offers no spacer or link where the "+" has no section above', () => {

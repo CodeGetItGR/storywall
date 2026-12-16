@@ -1,8 +1,12 @@
 import { produce } from 'immer';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import {
+    ADDED_ELEMENT_KINDS,
+    addedElementIcon,
     addedElementKinds,
     appendElement,
     linkTextOf,
@@ -87,5 +91,13 @@ describe('added elements (KAN-336, KAN-337)', () => {
     it('keeps a typed button text to one short line', () => {
         expect(linkTextOf('  Δείτε\n  περισσότερα  ')).toBe('Δείτε περισσότερα');
         expect(linkTextOf('x'.repeat(MAX_SHORT_TEXT + 5))).toHaveLength(MAX_SHORT_TEXT);
+    });
+});
+
+describe('addedElementIcon', () => {
+    it('points at an icon beside the section icons for every kind', () => {
+        expect(addedElementIcon('spacer')).toBe('/icons/sections/spacer.svg');
+        const missing = ADDED_ELEMENT_KINDS.filter((kind) => !existsSync(join(process.cwd(), 'public', addedElementIcon(kind))));
+        expect(missing).toEqual([]);
     });
 });

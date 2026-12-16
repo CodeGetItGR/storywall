@@ -18,6 +18,11 @@ export type AddedElementKind = (typeof ADDED_ELEMENT_KINDS)[number];
 // The old editor's new spacer.
 export const NEW_SPACER_HEIGHT = 40;
 
+// The gradient icon of its row in the "+" sheets, beside the section icons.
+export function addedElementIcon(kind: AddedElementKind): string {
+    return `/icons/sections/${kind}.svg`;
+}
+
 // An empty link shows the renderer's fallback text ("See more"), as guests see it, until the host types one.
 export function newAddedElement(kind: AddedElementKind, id: string): InvitationElement {
     return kind === 'spacer' ? { id, kind: 'spacer', height: NEW_SPACER_HEIGHT } : { id, kind: 'link', text: '', url: '' };
