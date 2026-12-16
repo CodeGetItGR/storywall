@@ -18,6 +18,7 @@ export function FeedAddBetween({ onAdd }: { onAdd: () => void }) {
             <button
                 type="button"
                 onClick={onAdd}
+                data-editor-tour="feedAdd"
                 className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             >
                 <Plus className="h-4 w-4" aria-hidden="true" />

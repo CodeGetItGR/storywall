@@ -17,6 +17,7 @@ import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
 import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { feedPreviewParts } from '@/components/feed/edit/feedPreviewParts';
+import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
@@ -35,6 +36,7 @@ import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
 import { useFeedEditSectionPart } from '@/hooks/useFeedEditSectionPart';
 import { useFeedEditSession } from '@/hooks/useFeedEditSession';
+import { useFeedEditTour } from '@/hooks/useFeedEditTour';
 import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
 import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
@@ -65,6 +67,7 @@ import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
 import { typesEventText } from '@/lib/feedTextColor';
+import { coverFrame } from '@/lib/feedThemeFrame';
 import { feedImageUploader } from '@/lib/invitation/editorUploads';
 import { type InvitationSection, isFeedModeSectionType } from '@/lib/invitation/sections';
 import { themeColors } from '@/lib/invitation/textEditing';
@@ -90,6 +93,8 @@ type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'editRow'> & {
 
 // The event's own fields are set on the event: a theme's feed version has none to set.
 const NO_EVENT_PARTS: SettingsPart[] = [];
+// Feed mode draws no Save my date blocks, and without Save my date they have no tools.
+const NO_SECTIONS: InvitationSection[] = [];
 
 // The top of the feed in edit mode: the same frame as the feed, Theme / Cancel / Save under the cover, every block
 // with its tools, Save my date text typed in place, the Add section rows around the host's blocks, and the Theme sheet. All
@@ -206,6 +211,12 @@ export function FeedEditTop({
         ...graduatesTop,
         frame: { edit: session.store.getState().edit, onAddPhoto: themeOnly ? undefined : () => preview.openEditor('cover') },
     };
+    // The feed editor's tour (KAN-339), for hosts: its photos step names the photo tools on the page.
+    const feedTour = useFeedEditTour({
+        enabled: !themeOnly,
+        sections: feedOnly || mode === 'feed' ? NO_SECTIONS : view.frame.middle,
+        coverFrame: !feedOnly && mode === 'invitation' && coverFrame(view.frame.cover, view.ctx) !== null,
+    });
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
     const textColor = useFeedTextColorField(session.store, sheet.section, ownColors);
@@ -235,6 +246,7 @@ export function FeedEditTop({
                 onPreview={onPreview}
                 onCancel={session.cancel}
                 onSave={session.save}
+                onTour={feedTour.start}
                 cancelRef={cancelRef}
             />
             {/* Undo and redo, floating at the bottom of the screen */}
@@ -396,6 +408,9 @@ export function FeedEditTop({
                         </div>
                     </SortableContext>
                 </DndContext>
+
+                {/* Tour */}
+                <FeedEditTour tour={feedTour.tour} photoTools={feedTour.photoTools} />
 
                 {/* Block settings */}
                 <FeedBlockSheet

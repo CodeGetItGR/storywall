@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, Palette, Save, X } from 'lucide-react';
+import { CircleHelp, Eye, Palette, Save, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Ref } from 'react';
 
@@ -16,6 +16,8 @@ type FeedEditRowProps = {
     onPreview: () => void;
     onCancel: () => void;
     onSave: () => void;
+    // Absent: no "?" (an admin editing a theme). Starts the feed editor's tour (KAN-339).
+    onTour?: () => void;
     cancelRef?: Ref<HTMLButtonElement>;
 };
 
@@ -27,24 +29,26 @@ const BUTTON = cn(SHAPE, SHADOW, 'gap-1 px-2 sm:gap-1.5 sm:px-3.5');
 const PLAIN = cn(BUTTON, 'border border-[#ffcfa6] bg-white font-medium text-ink');
 const ICON = 'h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4';
 
-// Edit mode's Theme, preview eye, Cancel and Save (mockup 2026-11-24): a row under the cover, the save error under it,
+// Edit mode's Theme, preview eye, tour "?", Cancel and Save (mockup 2026-11-24): a row under the cover, the save error under it,
 // then a dashed line across the page.
-export function FeedEditRow({ saving, failed, onTheme, previewing, onPreview, onCancel, onSave, cancelRef }: FeedEditRowProps) {
+export function FeedEditRow({ saving, failed, onTheme, previewing, onPreview, onCancel, onSave, onTour, cancelRef }: FeedEditRowProps) {
     const t = useTranslations('InvitationEditor');
     const tFeed = useTranslations('FeedEditor');
     const previewLabel = previewing ? tFeed('edit') : t('preview');
+    const tourLabel = t('tour.help');
 
     return (
         <div className="flex flex-col gap-2 border-b border-dashed border-(--page-ink-muted,rgb(0_0_0/0.15)) px-3 pt-3 pb-4 font-sans sm:px-4">
             {/* Actions */}
             <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-2 sm:gap-x-2">
-                {/* Theme and preview. Theme keeps its place while previewing, so the eye stays under the finger. */}
+                {/* Theme, preview and tour. Theme keeps its place while previewing, so the eye stays under the finger. */}
                 <div className="flex gap-1 sm:gap-2">
                     {onTheme && (
                         <button
                             type="button"
                             onClick={onTheme}
                             disabled={saving}
+                            data-editor-tour="themes"
                             className={cn(
                                 BUTTON,
                                 'font-semibold text-white transition-opacity bg-gradient-brand hover:opacity-90',
@@ -60,12 +64,25 @@ export function FeedEditRow({ saving, failed, onTheme, previewing, onPreview, on
                         onClick={onPreview}
                         disabled={saving}
                         aria-pressed={previewing}
+                        data-editor-tour="preview"
                         aria-label={previewLabel}
                         title={previewLabel}
                         className={cn(SHAPE, SHADOW, 'w-8 justify-center sm:w-9', previewing ? 'bg-ink text-white' : 'bg-white text-ink')}
                     >
                         <Eye className={ICON} aria-hidden="true" />
                     </button>
+                    {onTour && (
+                        <button
+                            type="button"
+                            onClick={onTour}
+                            disabled={saving || previewing}
+                            aria-label={tourLabel}
+                            title={tourLabel}
+                            className={cn(SHAPE, SHADOW, 'w-8 justify-center bg-white text-ink sm:w-9', previewing && 'invisible')}
+                        >
+                            <CircleHelp className={ICON} aria-hidden="true" />
+                        </button>
+                    )}
                 </div>
 
                 {/* Cancel and Save */}
@@ -74,7 +91,7 @@ export function FeedEditRow({ saving, failed, onTheme, previewing, onPreview, on
                         <X className={ICON} aria-hidden="true" />
                         {t('cancel')}
                     </button>
-                    <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className={PLAIN}>
+                    <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className={PLAIN} data-editor-tour="save">
                         <Save className={cn(ICON, 'text-[#17917f]')} aria-hidden="true" />
                         {saving ? t('saving') : t('save')}
                     </button>
