@@ -6914,7 +6914,15 @@
         "saveFailed": "Couldn't save your changes. Please try again.",
         "solidColor": "Solid color",
         "style": "Style",
-        "themes": "Themes"
+        "themes": "Themes",
+        "tour": {
+            "previewBody": "The eye shows the page as your guests will see it.",
+            "saveBody": "Guests see your changes after you tap Save.",
+            "saveTitle": "Save your changes",
+            "textBody": "Tap a text to edit it.",
+            "themesBody": "Change the look of the whole page.",
+            "welcomeBody": "Tap anything you want to change and edit it right on the page."
+        }
     },
     "FeedQuickActions": {
         "invitation": "Invitation",
