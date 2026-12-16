@@ -75,7 +75,7 @@ describe('useEventOnlineInvitation', () => {
         await waitFor(() => expect(result.current.status).toBe('live'));
         expect(result.current).toMatchObject({
             liveUntil: 'Jun 15, 2027',
-            publicUrl: expect.stringMatching(/^https:\/\/invite\..+\/maria-nikos$/),
+            publicUrl: expect.stringMatching(/^https?:\/\/[^/]+\/save-my-date\/i\/maria-nikos$/),
             editHref: '/save-my-date/editor/draft-evt-1',
             planMissing: false,
             locked: false,

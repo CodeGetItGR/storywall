@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PublishedInvitationPageProps)
     return { title: publishedInvitationTitle(state, await getPublishedInvitationLabels()), robots: INVITATION_ROBOTS };
 }
 
-// A published invitation, at invite.storywall.gr/<slug> (proxy.ts rewrites it here), drawn on the server.
+// A published invitation, at storywall.gr/save-my-date/i/<slug>, drawn on the server.
 export default async function PublishedInvitationPage({ params }: PublishedInvitationPageProps) {
     if (!showsSaveMyDate()) notFound();
     const { slug } = await params;

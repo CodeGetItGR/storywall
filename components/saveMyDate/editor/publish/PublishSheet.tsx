@@ -9,12 +9,12 @@ import type { PublishSheetState } from '@/hooks/usePublishInvitation';
 
 type PublishSheetProps = {
     sheet: PublishSheetState;
-    // The host guests open the link on, shown in front of the field.
-    inviteHost: string;
+    // The link before the name, e.g. storywall.gr/save-my-date/i/.
+    linkPrefix: string;
 };
 
 // The first publish: the host picks the invitation's link, then publishes.
-export function PublishSheet({ sheet, inviteHost }: PublishSheetProps) {
+export function PublishSheet({ sheet, linkPrefix }: PublishSheetProps) {
     const t = useTranslations('InvitationEditor');
     const fieldId = useId();
     const statusId = useId();
@@ -45,7 +45,7 @@ export function PublishSheet({ sheet, inviteHost }: PublishSheetProps) {
                         </label>
                         <div className="flex h-11 items-center overflow-hidden rounded-xl border border-border bg-white focus-within:ring-2 focus-within:ring-primary">
                             <span className="shrink-0 pl-3 font-mono text-[13px] text-ink-muted" aria-hidden="true">
-                                {inviteHost}/
+                                {linkPrefix}
                             </span>
                             <input
                                 id={fieldId}

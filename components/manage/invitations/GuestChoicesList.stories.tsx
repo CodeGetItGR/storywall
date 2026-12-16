@@ -10,7 +10,7 @@ const invitation = (state: Partial<EventOnlineInvitation> = {}): EventOnlineInvi
     isError: false,
     status: 'live',
     liveUntil: 'Jun 15, 2027',
-    publicUrl: 'https://invite.storywall.gr/maria-nikos',
+    publicUrl: 'https://www.storywall.gr/save-my-date/i/maria-nikos',
     planMissing: false,
     locked: false,
     addOnHref: null,
