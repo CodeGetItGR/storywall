@@ -1,0 +1,100 @@
+'use client';
+
+import { Check, Menu as MenuIcon, QrCode, Share2 } from 'lucide-react';
+import Image from 'next/image';
+
+import { BAR_RAISED, BAR_RAISED_SLOT, BAR_ROUND as ROUND, BAR_WRAPPER, barNavClass } from '@/components/feed/phase/barStyles';
+import { FeedSectionsSheet } from '@/components/feed/phase/FeedSectionsSheet';
+import { GuestCodeSheet } from '@/components/liteHome/GuestCodeSheet';
+import { AppLink } from '@/components/ui/AppLink';
+import Avatar from '@/components/ui/avatar';
+import { useLitePageBar } from '@/hooks/useLitePageBar';
+import type { MobileTabBarItems } from '@/hooks/useMobileTabBarItems';
+import type { EventDetailResponseDto } from '@/lib/api/types';
+import { cn } from '@/lib/utils';
+
+type LitePageBarProps = { event: EventDetailResponseDto; items: MobileTabBarItems; hidden: boolean };
+
+const NO_SECTIONS = [] as const;
+function noSection() {}
+
+// The phone bar on a lite event's home: Home (or the Bundle's Gallery · Wishbook) · ☰ · the guest QR code · Share link · the account.
+export function LitePageBar({ event, items, hidden }: LitePageBarProps) {
+    const { layout, pageLinks, guestLink, guestCode, labels, account, sheet } = useLitePageBar(event, items);
+
+    return (
+        <>
+            <div className={BAR_WRAPPER}>
+                <nav aria-label={labels.bar} aria-hidden={hidden} data-testid="lite-page-bar" className={barNavClass(hidden)}>
+                    {/* Home, or the Bundle's pages */}
+                    {layout.left[0] === 'home' ? (
+                        <AppLink href={items.home.href} className={ROUND}>
+                            <Image src="/icons/home.svg" alt={labels.home} width={24} height={24} className="size-6" unoptimized />
+                        </AppLink>
+                    ) : (
+                        pageLinks.map((link) => (
+                            <AppLink
+                                key={link.page}
+                                href={link.href}
+                                aria-current={link.active ? 'page' : undefined}
+                                className={cn(ROUND, link.active && 'bg-surface-muted')}
+                            >
+                                <Image src={link.icon} alt={link.label} width={24} height={24} className="size-6" unoptimized />
+                            </AppLink>
+                        ))
+                    )}
+
+                    {/* Menu */}
+                    <button type="button" onClick={sheet.openSheet} aria-label={labels.menu} className={cn(ROUND, 'text-ink')}>
+                        <MenuIcon className="size-5" aria-hidden="true" />
+                    </button>
+
+                    {/* Guest QR code: the bar's big round middle button */}
+                    <span className={BAR_RAISED_SLOT}>
+                        {layout.middle === 'qr' && (
+                            <button type="button" onClick={guestCode.openQr} aria-label={labels.qr} className={BAR_RAISED}>
+                                <QrCode className="size-6.5" strokeWidth={2.25} aria-hidden="true" />
+                            </button>
+                        )}
+                    </span>
+
+                    {/* Share link (one-page plans; the Bundle's is in ☰) */}
+                    {layout.right === 'share' ? (
+                        <button type="button" onClick={guestCode.share} aria-label={labels.share} className={cn(ROUND, 'text-ink')}>
+                            {guestCode.copied ? <Check className="size-6" aria-hidden="true" /> : <Share2 className="size-6" aria-hidden="true" />}
+                        </button>
+                    ) : layout.left.length === 1 ? (
+                        <span aria-hidden="true" className="size-11 shrink-0" />
+                    ) : null}
+
+                    {/* Account */}
+                    <button
+                        type="button"
+                        onClick={account.openAccount}
+                        aria-label={labels.account}
+                        aria-haspopup="dialog"
+                        aria-expanded={account.open}
+                        className="flex size-11 shrink-0 items-center justify-center rounded-full focus-ring"
+                    >
+                        <Avatar src={account.avatarUrl} initials={account.initials} size="md" alt={labels.account} />
+                    </button>
+                </nav>
+            </div>
+
+            {/* ☰ sheet: no invitation sections on a lite event */}
+            <FeedSectionsSheet
+                open={sheet.open}
+                onClose={sheet.closeSheet}
+                sections={NO_SECTIONS}
+                eventType={event.eventType}
+                onSelect={noSection}
+                links={sheet.actions}
+                tools={sheet.tools}
+                toolsLabel={sheet.toolsLabel}
+            />
+
+            {/* Guest code */}
+            {guestLink && <GuestCodeSheet open={guestCode.qrOpen} eventId={event.id} guestLink={guestLink} onCloseAction={guestCode.closeQr} />}
+        </>
+    );
+}
