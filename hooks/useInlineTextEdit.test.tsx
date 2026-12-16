@@ -92,7 +92,7 @@ describe('useInlineTextEdit', () => {
         expect(steps(store)).toBe(2);
     });
 
-    it("colours the fields a section shows when it colours the section", () => {
+    it('colours the fields a section shows when it colours the section', () => {
         const { hook, read } = setup();
         const unregister = hook.result.current.registerField('s-invitation', 'text');
         act(() => hook.result.current.activate(TITLE));
@@ -178,7 +178,7 @@ describe('useInlineTextEdit', () => {
         expect(hook.result.current.canAddText).toBe(true);
     });
 
-    it("keeps the words of a text the event fills, but still styles it", () => {
+    it('keeps the words of a text the event fills, but still styles it', () => {
         const { store, hook, read } = setup(EVENT);
         act(() => hook.result.current.activate(DEADLINE));
         expect(hook.result.current.lock).toBe('rsvp');
@@ -209,18 +209,13 @@ describe('useInlineTextEdit', () => {
         expect(hook.result.current.wordsOnly).toBe(true);
         act(() => hook.result.current.setText('Γλέντι'));
         act(() => hook.result.current.addText('paragraph'));
-        let linked: string | null = 'none';
-        act(() => {
-            linked = hook.result.current.addLink();
-        });
-        expect(linked).toBeNull();
         act(() => hook.result.current.requestDelete());
         expect(read(row)?.text).toBe('Τελετή');
         expect(hook.result.current.isConfirmingDelete).toBe(false);
         expect(steps(store)).toBe(0);
     });
 
-    it("lets the host type in and add after an FAQ row", () => {
+    it('lets the host type in and add after an FAQ row', () => {
         const { store, hook, read } = setup(EVENT);
         const answer: TextTarget = { kind: 'field', sectionId: 's-faq', path: 'items.q1.answer' };
         act(() => hook.result.current.activate(answer));

@@ -28,17 +28,6 @@ export function addFeedBlockPhoto(sectionId: string, elementId: string, mediaId:
     };
 }
 
-// An empty link after the text being edited, else last; its text and address are typed in the block's settings.
-export function addFeedBlockLink(sectionId: string, elementId: string, afterElementId?: string) {
-    return (draft: DocumentDraft) => {
-        const section = openBlock(draft, sectionId);
-        if (!section) return;
-        const link: InvitationElement = { id: elementId, kind: 'link', text: '', url: '' };
-        const after = afterElementId ? section.elements.findIndex((item) => item.id === afterElementId) : -1;
-        section.elements.splice(after >= 0 ? after + 1 : section.elements.length, 0, link as Draft<InvitationElement>);
-    };
-}
-
 export function colorFeedBlockText(sectionId: string, color: string, sectionPaths: Iterable<string>) {
     return (draft: DocumentDraft) => {
         const section = draft.sections.find((item) => item.id === sectionId);

@@ -122,6 +122,31 @@ describe('Canvas handles', () => {
         expect(elementIn(store, 'b3-space')).toMatchObject({ height: 24 });
     });
 
+    it('deletes a spacer from its ✕ with no question, and undo brings it back (KAN-336)', () => {
+        const store = renderCanvas();
+        const spacer = screen.getByRole('slider', { name: 'Drag to change the space' }).closest('.wedart-spacer') as HTMLElement;
+        fireEvent.click(within(spacer).getByRole('button', { name: en.InvitationEditor.sections.delete }));
+        expect(elementIn(store, 'b3-space')).toBeUndefined();
+        act(() => store.getState().undo());
+        expect(elementIn(store, 'b3-space')).toMatchObject({ height: 24 });
+    });
+
+    it("types an added link button's text on the page (KAN-337)", () => {
+        const store = renderCanvas();
+        const sectionId = store.getState().document.sections[1].id;
+        act(() =>
+            store.getState().edit((doc) => {
+                doc.sections[1].elements.push({ id: 'l-new', kind: 'link', text: '', url: '' });
+            }),
+        );
+        const label = screen
+            .getAllByRole('textbox', { name: en.InvitationEditor.sectionSettings.buttonText })
+            .find((box) => box.dataset.linkLabel === 'l-new')!;
+        label.textContent = 'RSVP';
+        fireEvent.blur(label);
+        expect(sectionIn(store, sectionId).elements.at(-1)).toEqual({ id: 'l-new', kind: 'link', text: 'RSVP', url: '' });
+    });
+
     it('changes a spacer with the arrow keys', () => {
         const store = renderCanvas();
         const handle = screen.getByRole('slider', { name: 'Drag to change the space' });

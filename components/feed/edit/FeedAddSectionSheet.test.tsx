@@ -8,6 +8,7 @@ import { type FeedAddItem, FeedAddSectionSheet } from '@/components/feed/edit/Fe
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { buildFeedSectionPreviews } from '@/lib/feedSectionPreview';
+import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import type { NewSectionType } from '@/lib/invitation/newSection';
 import type { FeedModeSectionType } from '@/lib/invitation/sections';
 import en from '@/messages/en.json';
@@ -29,10 +30,25 @@ const previews = (types: NewSectionType[]) =>
         locale: 'en',
     });
 
-function renderSheet({ types, tiles = null }: { types: NewSectionType[]; tiles?: ReactNode | null }) {
-    const on = { onAdd: vi.fn(), onClose: vi.fn() };
+function renderSheet({
+    types,
+    tiles = null,
+    elementKinds = [],
+}: {
+    types: NewSectionType[];
+    tiles?: ReactNode | null;
+    elementKinds?: AddedElementKind[];
+}) {
+    const on = { onAdd: vi.fn(), onClose: vi.fn(), onAddElement: vi.fn() };
     const Sheet = () => (
-        <FeedAddSectionSheet kind="invitation" open items={useFeedInvitationAddItems(previews(types), 'WEDDING')} tiles={tiles} {...on} />
+        <FeedAddSectionSheet
+            kind="invitation"
+            open
+            items={useFeedInvitationAddItems(previews(types), 'WEDDING')}
+            tiles={tiles}
+            elementKinds={elementKinds}
+            {...on}
+        />
     );
     render(
         <NextIntlClientProvider locale="en" messages={en}>
@@ -103,6 +119,20 @@ describe('FeedAddSectionSheet', () => {
     it('says nothing of that while tiles are left', () => {
         renderSheet({ types: [], tiles: <span>tiles</span> });
         expect(screen.queryByText(en.InvitationEditor.sections.nothingToAdd)).toBeNull();
+    });
+
+    it('adds a spacer or a link button to the block above (KAN-336, KAN-337)', () => {
+        const on = renderSheet({ types: ['faq'], elementKinds: ['spacer', 'link'] });
+        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.sections.addSpacer }));
+        expect(on.onAddElement).toHaveBeenCalledWith('spacer');
+        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.sections.addLink }));
+        expect(on.onAddElement).toHaveBeenCalledWith('link');
+        expect(on.onAdd).not.toHaveBeenCalled();
+    });
+
+    it('offers no spacer or link without a block above', () => {
+        renderSheet({ types: ['faq'] });
+        expect(screen.queryByRole('button', { name: en.InvitationEditor.sections.addSpacer })).toBeNull();
     });
 });
 

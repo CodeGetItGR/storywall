@@ -3,7 +3,7 @@
 import './textEditing.css';
 
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useCallback, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 
 import { EditableText } from '@/components/saveMyDate/editor/text/EditableText';
 import { EditableHintContext, EditableTextContext } from '@/components/saveMyDate/editor/text/EditableTextContext';
@@ -41,8 +41,6 @@ type InlineTextEditingProps = {
     variant?: 'invitation' | 'feed';
     // The feed's Style presets.
     presets?: TextStylePresetDto[];
-    // The feed: after Link adds a link to a block, open that block's settings.
-    onLinkAdded?: (sectionId: string) => void;
     // The canvas shows no text to edit for now: its toolbar is away too.
     paused?: boolean;
     // The canvas: every text in it becomes editable in place.
@@ -64,7 +62,6 @@ export function InlineTextEditing({
     eventType = null,
     variant = 'invitation',
     presets,
-    onLinkAdded,
     paused = false,
     children,
 }: InlineTextEditingProps) {
@@ -74,11 +71,6 @@ export function InlineTextEditing({
     const toolbar = useTextToolbar(edit, document, theme, uploadedFonts, fieldLinks);
     const root = useRef<HTMLDivElement>(null);
     useDeactivateOnOutsideTap(root, edit.active !== null, edit.deactivate);
-    const { addLink } = edit;
-    const addLinkAndOpen = useCallback(() => {
-        const sectionId = addLink();
-        if (sectionId) onLinkAdded?.(sectionId);
-    }, [addLink, onLinkAdded]);
 
     return (
         <TextEditingContext.Provider value={edit}>
@@ -102,7 +94,6 @@ export function InlineTextEditing({
                         presets={presets ?? NO_PRESETS}
                         text={edit.snapshot?.text ?? ''}
                         onPreset={toolbar.applyPreset}
-                        onAddLink={addLinkAndOpen}
                         onDelete={edit.requestDelete}
                         toolbarRef={edit.toolbarRef}
                         onKeyDown={edit.onToolbarKeyDown}
