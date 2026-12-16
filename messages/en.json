@@ -10940,7 +10940,6 @@
             "move": "Move photo",
             "zoomOut": "Zoom out",
             "zoomIn": "Zoom in",
-            "moveBand": "Move photo up or down",
             "frame": "Frame",
             "chooseFrame": "Choose a frame",
             "noFrames": "Add frames to the theme.",

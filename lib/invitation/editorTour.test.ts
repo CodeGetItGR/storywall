@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import type { InvitationDocument } from '@/lib/invitation/document';
 import {
     EDITOR_TOUR_SEEN_KEY,
     EDITOR_TOUR_STEPS,
-    editorTourPhotoTools,
-    editorTourSteps,
     hasSeenEditorTour,
     markEditorTourSeen,
     spotlightRect,
     tourCardPlacement,
 } from '@/lib/invitation/editorTour';
-import { sampleDraftDocument } from '@/lib/invitation/sampleDraft';
-import type { InvitationSection } from '@/lib/invitation/sections';
 
 const viewport = { width: 1280, height: 800 };
 const card = { width: 350, height: 180 };
@@ -24,55 +19,11 @@ function memoryStorage() {
 
 describe('editor tour steps', () => {
     it('covers only the tools the editor has, in the old order', () => {
-        expect(EDITOR_TOUR_STEPS.map((step) => step.id)).toEqual(['welcome', 'text', 'add', 'preview', 'sectionTools', 'photos', 'publish']);
+        expect(EDITOR_TOUR_STEPS.map((step) => step.id)).toEqual(['welcome', 'text', 'add', 'preview', 'sectionTools', 'publish']);
     });
 
-    it('keeps the welcome, the section tools and the photos in the middle', () => {
-        expect(EDITOR_TOUR_STEPS.filter((step) => step.target === null).map((step) => step.id)).toEqual(['welcome', 'sectionTools', 'photos']);
-    });
-
-    it('has the photos step only when the invitation has photo tools', () => {
-        expect(editorTourSteps(['change']).map((step) => step.id)).toEqual(EDITOR_TOUR_STEPS.map((step) => step.id));
-        expect(editorTourSteps([]).map((step) => step.id)).toEqual(['welcome', 'text', 'add', 'preview', 'sectionTools', 'publish']);
-    });
-});
-
-describe('photo tools in the tour', () => {
-    const sample = sampleDraftDocument();
-    const only = (...types: InvitationSection['type'][]): Pick<InvitationDocument, 'sections'> => ({
-        sections: sample.sections.filter((section) => types.includes(section.type)),
-    });
-
-    it('names every tool for an invitation with a frame and a photo section', () => {
-        expect(editorTourPhotoTools(sample)).toEqual(['change', 'move', 'zoomIn', 'zoomOut', 'resize', 'band']);
-    });
-
-    it('names the camera alone for a photo place with no frame or photo section', () => {
-        expect(editorTourPhotoTools(only('top', 'baby'))).toEqual(['change']);
-        expect(editorTourPhotoTools(only('coupleProfiles'))).toEqual(['change']);
-        expect(editorTourPhotoTools(only('godparents'))).toEqual(['change']);
-    });
-
-    it('names the camera and the frame tools for a frame', () => {
-        expect(editorTourPhotoTools(only('top', 'photoFrame'))).toEqual(['change', 'move', 'zoomIn', 'zoomOut', 'resize']);
-    });
-
-    it('names the camera and the up and down for a photo section', () => {
-        expect(editorTourPhotoTools(only('photo'))).toEqual(['change', 'band']);
-    });
-
-    it('names nothing without a photo place', () => {
-        expect(editorTourPhotoTools(only('top', 'invitation', 'rsvp', 'footer'))).toEqual([]);
-        // A list with no one in it, and a frame with no frame chosen, have no photo to change.
-        const noPeople = only('godparents').sections.map((section) =>
-            section.type === 'godparents' ? { ...section, data: { ...section.data, godparents: [] } } : section,
-        );
-        expect(editorTourPhotoTools({ sections: noPeople })).toEqual([]);
-        const noFrame = only('photoFrame').sections.map((section) => ({
-            ...section,
-            elements: section.elements.map((element) => (element.kind === 'photoFrame' ? { ...element, frameId: '' } : element)),
-        }));
-        expect(editorTourPhotoTools({ sections: noFrame })).toEqual([]);
+    it('keeps the welcome and the section tools in the middle', () => {
+        expect(EDITOR_TOUR_STEPS.filter((step) => step.target === null).map((step) => step.id)).toEqual(['welcome', 'sectionTools']);
     });
 });
 

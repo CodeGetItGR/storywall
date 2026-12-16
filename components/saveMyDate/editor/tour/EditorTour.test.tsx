@@ -4,20 +4,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EditorTour } from '@/components/saveMyDate/editor/tour/EditorTour';
 import type { EditorTourState } from '@/hooks/useEditorTour';
-import { type EditorTourPhotoTool, editorTourSteps } from '@/lib/invitation/editorTour';
+import { EDITOR_TOUR_STEPS } from '@/lib/invitation/editorTour';
 import en from '@/messages/en.json';
 
-function tourAt(index: number | null, actions: Partial<EditorTourState> = {}, photoTools: EditorTourPhotoTool[] = []): EditorTourState {
-    const steps = editorTourSteps(photoTools);
-    const last = steps.length - 1;
+function tourAt(index: number | null, actions: Partial<EditorTourState> = {}): EditorTourState {
+    const last = EDITOR_TOUR_STEPS.length - 1;
     return {
         isOpen: index !== null,
-        step: index === null ? null : steps[index],
+        step: index === null ? null : EDITOR_TOUR_STEPS[index],
         index: index ?? 0,
-        total: steps.length,
+        total: EDITOR_TOUR_STEPS.length,
         isFirst: index === 0,
         isLast: index === last,
-        photoTools,
         start: vi.fn(),
         next: vi.fn(),
         back: vi.fn(),
@@ -83,25 +81,6 @@ describe('EditorTour', () => {
             .getAllByRole('listitem')
             .map((row) => row.textContent);
         expect(rows).toEqual(['Hide section', 'Section settings', 'Drag to move', 'Section options']);
-    });
-
-    it('lists the photo tools the invitation has on the photos step', () => {
-        renderTour(tourAt(5, {}, ['change', 'move', 'zoomIn', 'zoomOut', 'resize', 'band']));
-        const card = screen.getByRole('dialog', { name: 'Edit photos' });
-        expect(card).toHaveAccessibleDescription('Each photo has its own tools.');
-        expect(card).toHaveTextContent('6 / 7');
-        const rows = within(card)
-            .getAllByRole('listitem')
-            .map((row) => row.textContent);
-        expect(rows).toEqual(['Change photo', 'Move photo', 'Zoom in', 'Zoom out', 'Drag to resize', 'Move photo up or down']);
-    });
-
-    it('lists only the tools the invitation has', () => {
-        renderTour(tourAt(5, {}, ['change', 'band']));
-        const rows = within(screen.getByRole('dialog', { name: 'Edit photos' }))
-            .getAllByRole('listitem')
-            .map((row) => row.textContent);
-        expect(rows).toEqual(['Change photo', 'Move photo up or down']);
     });
 
     it('moves on, steps back, skips, and closes on Escape', () => {

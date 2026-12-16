@@ -246,11 +246,10 @@ describe('Invitation editor: tour', { timeout: EDITOR_FLOW_TIMEOUT_MS }, () => {
     it('opens by itself the first time, and walks through every step to Done', async () => {
         await openEditor();
         const card = await tourCard();
-        // The draft has photo places, so the photos step is in.
-        expect(card).toHaveTextContent('1 / 7');
+        expect(card).toHaveTextContent('1 / 6');
         expect(localStorage.getItem(EDITOR_TOUR_SEEN_KEY)).toBe('1');
 
-        const titles = ['Edit text', 'Add a section', 'Check before publishing', 'Section tools', 'Edit photos', 'Publish your invitation'];
+        const titles = ['Edit text', 'Add a section', 'Check before publishing', 'Section tools', 'Publish your invitation'];
         for (const title of titles) {
             fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Next' }));
             expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
