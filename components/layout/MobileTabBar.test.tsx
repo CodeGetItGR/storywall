@@ -3,11 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileTabBar } from './MobileTabBar';
 
-const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null }));
+const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null, lite: false }));
 
 vi.mock('@/providers/ComposerProvider', () => ({ useComposer: () => ({ canComposePost: true, canComposeStory: false, canComposeSong: false }) }));
 vi.mock('@/providers/MobileChromeProvider', () => ({ useMobileChrome: () => ({ isComposerFabHidden: false, isMobileTabBarHidden: false }) }));
 vi.mock('@/providers/EventProvider', () => ({ useActiveEvent: () => ({ id: 'e-1', eventType: 'WEDDING' }) }));
+vi.mock('@/lib/eventCapabilities', () => ({ isLiveLiteEvent: () => mocks.lite }));
+vi.mock('@/components/liteHome/LitePageBar', () => ({ LitePageBar: () => <div data-testid="lite-page-bar" /> }));
 vi.mock('@/hooks/useOverlayPresence', () => ({ useHasOpenOverlay: () => false }));
 vi.mock('@/hooks/usePinchZoomBox', () => ({ usePinchZoomBox: () => undefined }));
 vi.mock('@/hooks/useHideMobileTabBarWhileTyping', () => ({ useHideMobileTabBarWhileTyping: () => undefined }));
@@ -29,7 +31,7 @@ vi.mock('@/components/business/BusinessPageBar', () => ({
 vi.mock('@/components/layout/mobile-tab-bar/OverviewFab', () => ({ OverviewFab: () => null }));
 vi.mock('@/components/layout/mobile-tab-bar/ComposerFab', () => ({ ComposerFab: () => <div data-testid="composer-fab" /> }));
 
-const BARS = ['feed-bar', 'event-page-bar', 'business-page-bar'];
+const BARS = ['feed-bar', 'event-page-bar', 'lite-page-bar', 'business-page-bar'];
 const barsOnScreen = () => BARS.filter((id) => screen.queryByTestId(id));
 
 describe('MobileTabBar', () => {
