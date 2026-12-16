@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
 import { FeedAddRowButton } from '@/components/feed/edit/FeedAddRowButton';
-import { type AddedElementKind, addedElementIcon } from '@/lib/invitation/addedElements';
+import { addedElementIcon, type AddedElementKind } from '@/lib/invitation/addedElements';
 
 const LABEL_KEYS = { spacer: 'sections.addSpacer', link: 'sections.addLink' } as const;
 
