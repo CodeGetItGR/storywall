@@ -33,7 +33,8 @@ function home(overrides: Partial<LiteHomeState> = {}): LiteHomeState {
 describe('LiteQuickActions', () => {
     it('labels every action', () => {
         render(<LiteQuickActions home={home()} />);
-        expect(screen.getByRole('heading', { name: 'actionsTitle' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading')).toBeNull();
+        expect(screen.getByRole('region', { name: 'actionsTitle' })).toBeInTheDocument();
         for (const label of ['actions.qr', 'actions.share', 'actions.download', 'actions.upgrade']) {
             expect(screen.getByText(label)).toBeInTheDocument();
         }
