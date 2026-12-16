@@ -52,6 +52,8 @@ export type RenderContext = {
     ownBackgrounds?: boolean;
     // The customizable feed draws every text centred: its toolbar has no alignment (spec item 9).
     centerText?: boolean;
+    // The customizable feed draws every section at the height the host gave it (KAN-340), not only photos and the footer.
+    savedHeights?: boolean;
     // A preset decides the font of text that has none of its own.
     presetMode: boolean;
     // A preset the host picked replaces every font on the page.
@@ -412,8 +414,8 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
     // The countdown's numbers need almost the full width on phones.
     if (section.type === 'countdown') style['--section-side-pad-mobile'] = '4px';
     // The saved height and padding are editor aids: guests only see them where
-    // they are part of the composition (old wedartStripEditingUI).
-    if (KEEPS_SAVED_HEIGHT.has(section.type) || ctx.canvasTools?.savedHeights) {
+    // they are part of the composition (old wedartStripEditingUI), and everywhere on the feed.
+    if (KEEPS_SAVED_HEIGHT.has(section.type) || ctx.savedHeights || ctx.canvasTools?.savedHeights) {
         if (minHeight) style.minHeight = `${minHeight}px`;
         if (paddingY !== undefined) {
             style.paddingTop = `${paddingY}px`;
