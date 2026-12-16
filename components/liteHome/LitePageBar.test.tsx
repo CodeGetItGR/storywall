@@ -10,13 +10,14 @@ const mocks = vi.hoisted(() => ({
     download: null as (() => void) | null,
     share: vi.fn(),
     copied: false,
+    upgradeHref: '/events/e1/manage?tab=plan' as string | null,
 }));
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
 vi.mock('@/hooks/useQrLinks', () => ({ useEventQrLinks: () => ({ data: mocks.qrLinks }) }));
 vi.mock('@/hooks/useLiteDownload', () => ({ useLiteDownload: () => mocks.download }));
-vi.mock('@/hooks/usePlanUpgradeHref', () => ({ usePlanUpgradeHref: () => '/events/e1/manage?tab=plan' }));
+vi.mock('@/hooks/usePlanUpgradeHref', () => ({ usePlanUpgradeHref: () => mocks.upgradeHref }));
 vi.mock('@/hooks/useGuestCodeShare', () => ({ useGuestCodeShare: () => ({ copied: mocks.copied, share: mocks.share }) }));
 vi.mock('@/hooks/useModuleCopy', () => ({ useModuleCopy: () => (key: string) => ({ name: key, description: '' }) }));
 vi.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ user: { firstName: 'Anna', lastName: 'K', profilePictureUrl: null } }) }));
@@ -30,6 +31,7 @@ afterEach(() => {
     mocks.qrLinks = [];
     mocks.download = null;
     mocks.copied = false;
+    mocks.upgradeHref = '/events/e1/manage?tab=plan';
 });
 
 const guestLink = { id: 'q1', targetType: 'GUEST', status: 'ACTIVE', publicUrl: 'https://storywall.gr/q/abc' } as QrLinkResponseDto;
@@ -61,18 +63,19 @@ function items(pathname: string, isHost = true): MobileTabBarItems {
 
 const bar = () => screen.getByTestId('lite-page-bar');
 
+const slotNames = () =>
+    [...bar().children].map(
+        (el) => el.getAttribute('aria-label') ?? el.querySelector('[aria-label]')?.getAttribute('aria-label') ?? el.querySelector('img')?.getAttribute('alt'),
+    );
+
 describe('LitePageBar', () => {
-    it('shows the account, its page, the QR code in the centre and Share on a one-page plan', () => {
+    it('shows the account, Home, the QR code in the centre, Share and the StoryWall logo on a one-page plan', () => {
         mocks.qrLinks = [guestLink];
         render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook')} hidden={false} />);
-        const slots = [...bar().children].map(
-            (el) =>
-                el.getAttribute('aria-label') ??
-                el.querySelector('[aria-label], img')?.getAttribute('aria-label') ??
-                el.querySelector('img')?.getAttribute('alt'),
-        );
-        expect(slots).toEqual(['openAccount', 'wishbook', 'actions.qr', 'actions.share', 'menu']);
-        expect(within(bar()).queryByAltText('items.home')).toBeNull();
+        expect(slotNames()).toEqual(['openAccount', 'items.home', 'actions.qr', 'actions.share', 'actions.upgrade']);
+        expect(within(bar()).getByAltText('items.home').closest('a')).toHaveAttribute('href', '/events/e1/tools/wishbook');
+        expect(within(bar()).getByAltText('actions.upgrade').closest('a')).toHaveAttribute('href', '/events/e1/manage?tab=plan');
+        expect(within(bar()).queryByRole('button', { name: 'menu' })).toBeNull();
         fireEvent.click(within(bar()).getByRole('button', { name: 'actions.share' }));
         expect(mocks.share).toHaveBeenCalled();
         fireEvent.click(within(bar()).getByRole('button', { name: 'actions.qr' }));
@@ -92,14 +95,7 @@ describe('LitePageBar', () => {
         expect(within(bar()).queryByAltText('items.home')).toBeNull();
         expect(within(bar()).getByAltText('gallery').closest('a')).toHaveAttribute('aria-current', 'page');
         expect(within(bar()).getByAltText('wishbook').closest('a')).toHaveAttribute('href', '/events/e1/tools/wishbook');
-        expect(within(bar()).queryByRole('button', { name: 'actions.share' })).toBeNull();
-        const slots = [...bar().children].map(
-            (el) =>
-                el.getAttribute('aria-label') ??
-                el.querySelector('[aria-label]')?.getAttribute('aria-label') ??
-                el.querySelector('img')?.getAttribute('alt'),
-        );
-        expect(slots).toEqual(['openAccount', 'gallery', 'actions.qr', 'wishbook', 'menu']);
+        expect(slotNames()).toEqual(['openAccount', 'gallery', 'actions.qr', 'wishbook', 'actions.upgrade']);
     });
 
     it('sends the QR button to the QR settings and hides Share while the guest code is off', () => {
@@ -109,23 +105,27 @@ describe('LitePageBar', () => {
         expect(within(bar()).queryByRole('button', { name: 'actions.share' })).toBeNull();
     });
 
-    it('shows the one ☰ row in place of ☰', () => {
+    it('shows the one ☰ row in place of ☰, never the dashboard', () => {
         mocks.qrLinks = [guestLink];
-        render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook', false)} hidden={false} />);
+        mocks.upgradeHref = null;
+        mocks.download = vi.fn();
+        render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook')} hidden={false} />);
         expect(within(bar()).queryByRole('button', { name: 'menu' })).toBeNull();
-        expect(within(bar()).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
+        expect(within(bar()).getByRole('button', { name: 'actions.download' })).toBeInTheDocument();
+        expect(screen.queryByText('Dashboard')).toBeNull();
     });
 
-    it('lists the actions and the Event menu in ☰, without RSVP or the lite pages', () => {
+    it('lists Download and Share in ☰ for a Bundle host who cannot upgrade, without RSVP, the lite pages or the dashboard', () => {
         mocks.qrLinks = [guestLink];
         mocks.download = vi.fn();
+        mocks.upgradeHref = null;
         render(<LitePageBar event={event(['gallery', 'wishbook'])} items={items('/events/e1/tools/gallery')} hidden={false} />);
         fireEvent.click(within(bar()).getByRole('button', { name: 'menu' }));
         const sheet = screen.getByRole('dialog');
         const labels = within(sheet)
             .getAllByRole('listitem')
             .map((row) => row.textContent);
-        expect(labels).toEqual(['actions.download', 'actions.share', 'actions.upgrade', 'Dashboard']);
+        expect(labels).toEqual(['actions.download', 'actions.share']);
         expect(within(sheet).queryByText(/rsvp/i)).toBeNull();
     });
 });
