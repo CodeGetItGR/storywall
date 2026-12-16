@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PlanTierResponseDto } from '@/lib/api/types';
-import { compareLine, guestChips, joinFeatureNames, planHighlights } from '@/lib/createEventPlanChoice';
+import { asksGuestCount, compareLine, guestChips, joinFeatureNames, planCardSummary, planHighlights } from '@/lib/createEventPlanChoice';
 
 function plan(code: string, sortOrder: number, maxMembers: number | null, moduleKeys: string[]) {
     return { code, name: code, sortOrder, maxMembers, moduleKeys } as unknown as PlanTierResponseDto;
@@ -10,6 +10,30 @@ function plan(code: string, sortOrder: number, maxMembers: number | null, module
 const START = plan('START', 1, 150, ['posts', 'gallery', 'qr_cards', 'playlist', 'schedule']);
 const STORY = plan('STORY', 2, 300, ['posts', 'gallery', 'qr_cards', 'playlist', 'schedule', 'stories', 'rsvp', 'wishbook', 'member_roles']);
 const SIGNATURE = plan('SIGNATURE', 3, 2500, STORY.moduleKeys);
+const LITE_REQUIREMENTS = { takesGuests: false, needsSchedule: false, needsVenue: false };
+const WISHBOOK = { ...plan('WISHBOOK', 0, 10, ['wishbook']), requirements: LITE_REQUIREMENTS } as PlanTierResponseDto;
+const QR = { ...plan('QR', 0, 20, ['gallery']), requirements: LITE_REQUIREMENTS } as PlanTierResponseDto;
+
+describe('asksGuestCount', () => {
+    it('asks for a full plan, and before a plan is picked', () => {
+        expect(asksGuestCount(STORY)).toBe(true);
+        expect(asksGuestCount(null)).toBe(true);
+    });
+
+    it('never asks for a lite plan', () => {
+        expect(asksGuestCount(WISHBOOK)).toBe(false);
+    });
+});
+
+describe('planCardSummary', () => {
+    it('names the guests and the storage of a full plan', () => {
+        expect(planCardSummary(STORY, 'Up to 300 guests', '25 GB')).toBe('Up to 300 guests · 25 GB');
+    });
+
+    it('names only the storage of a lite plan', () => {
+        expect(planCardSummary(WISHBOOK, 'Up to 10 guests', '5 GB')).toBe('5 GB');
+    });
+});
 
 describe('guestChips', () => {
     it('gives "up to" for every plan but the largest, which gets "more than" the one before', () => {
@@ -31,6 +55,14 @@ describe('guestChips', () => {
 
     it('gives no chips for a single plan', () => {
         expect(guestChips([START])).toEqual([]);
+    });
+
+    it('gives a lite plan no chip, even when only lite plans are offered', () => {
+        expect(guestChips([START, WISHBOOK, STORY])).toEqual([
+            { planCode: 'START', kind: 'upTo', count: 150 },
+            { planCode: 'STORY', kind: 'moreThan', count: 150 },
+        ]);
+        expect(guestChips([QR, WISHBOOK])).toEqual([]);
     });
 });
 

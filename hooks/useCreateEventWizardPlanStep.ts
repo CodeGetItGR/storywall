@@ -7,7 +7,7 @@ import { type MarketingPlanOption, useMarketingPlanOptions } from '@/hooks/useMa
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { useRadioGroupKeys } from '@/hooks/useRadioGroupKeys';
 import type { CreateEventFeatureKey } from '@/lib/createEventFeatures';
-import { guestChips, planHighlights } from '@/lib/createEventPlanChoice';
+import { asksGuestCount, guestChips, planCardSummary, planHighlights } from '@/lib/createEventPlanChoice';
 import { pickedLandingDuration } from '@/lib/landingPricing';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
@@ -32,15 +32,19 @@ export function useCreateEventWizardPlanStep() {
         useCreateEventForm();
     const { full, lite } = useMarketingPlanOptions({ plans: eventPlans, modules, media });
     const moduleCopy = useModuleCopy(selectedEventType);
+    // A lite plan takes no guests: no guest count to ask, and no chip that would swap it for a full plan.
+    const asksGuests = asksGuestCount([...full, ...lite].find((option) => option.config.code === selectedCode)?.config);
 
     const chips: PlanChipView[] = useMemo(
         () =>
-            guestChips(full.map((option) => option.config)).map((chip) => ({
-                planCode: chip.planCode,
-                label: t(chip.kind, { count: chip.count }),
-                selected: chip.planCode === selectedCode,
-            })),
-        [full, selectedCode, t],
+            asksGuests
+                ? guestChips(full.map((option) => option.config)).map((chip) => ({
+                      planCode: chip.planCode,
+                      label: t(chip.kind, { count: chip.count }),
+                      selected: chip.planCode === selectedCode,
+                  }))
+                : [],
+        [asksGuests, full, selectedCode, t],
     );
 
     const card: PlanCardView | null = useMemo(() => {
@@ -52,7 +56,7 @@ export function useCreateEventWizardPlanStep() {
         return {
             code: option.config.code,
             name: option.presentation.name,
-            summary: `${option.presentation.audience} · ${option.presentation.storage}`,
+            summary: planCardSummary(option.config, option.presentation.audience, option.presentation.storage),
             price: duration.price,
             listPrice: duration.listPrice,
             isFull: fullIndex >= 0,
@@ -72,6 +76,7 @@ export function useCreateEventWizardPlanStep() {
     return {
         isLoading: isPlansLoading || !media,
         isEmpty: full.length === 0 && lite.length === 0,
+        heading: t(asksGuests ? 'heading' : 'headingLite'),
         // The compare sheet lists every plan; with only one there is nothing to compare.
         canCompare: full.length + lite.length > 1,
         chips,

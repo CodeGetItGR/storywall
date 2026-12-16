@@ -2,8 +2,11 @@ import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGiftClaimCelebration } from '@/hooks/useGiftClaimCelebration';
+import { capabilitiesOf } from '@/lib/__fixtures__/eventCapabilities';
 
-const mocks = vi.hoisted(() => ({ confetti: vi.fn(), cardFor: vi.fn() }));
+const FULL = capabilitiesOf([{ moduleKey: 'posts', isEnabled: true }]);
+const LITE = capabilitiesOf([{ moduleKey: 'wishbook', isEnabled: true }]);
+const mocks = vi.hoisted(() => ({ confetti: vi.fn(), cardFor: vi.fn(), event: { current: null as unknown } }));
 
 vi.mock('next-intl', () => ({
     useLocale: () => 'en',
@@ -15,12 +18,14 @@ vi.mock('@/hooks/useCelebrationCard', () => ({
         return null;
     },
 }));
+vi.mock('@/hooks/useEvent', () => ({ useEvent: () => ({ data: mocks.event.current }) }));
 vi.mock('@/lib/celebrationConfetti', () => ({ fireCelebrationConfetti: mocks.confetti }));
 
 describe('useGiftClaimCelebration', () => {
     beforeEach(() => {
         mocks.confetti.mockReset();
         mocks.cardFor.mockReset();
+        mocks.event.current = { id: 'e1', suspended: false, capabilities: FULL };
     });
 
     it('says the event is theirs and links to it', () => {
@@ -32,6 +37,13 @@ describe('useGiftClaimCelebration', () => {
         expect(result.current.inviteHref).toContain('/events/e1/manage/qr');
         expect(mocks.cardFor).toHaveBeenCalledWith('e1');
         expect(mocks.confetti).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers no invite for a lite event, which takes no guests', () => {
+        mocks.event.current = { id: 'e1', suspended: false, capabilities: LITE };
+        const { result } = renderHook(() => useGiftClaimCelebration({ eventId: 'e1', status: 'COMPLETED', ownershipTransfersAt: null }));
+
+        expect(result.current.inviteHref).toBeNull();
     });
 
     it('gives the date ownership moves on', () => {
