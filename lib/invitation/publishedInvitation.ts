@@ -68,6 +68,8 @@ export function readInvitationEventData(raw: unknown): InvitationEventData | nul
 export type PublishedInvitation = {
     document: InvitationDocument;
     theme: ThemeDesign;
+    // Names the font pairings the host could pick from (KAN-338). Missing from an older backend.
+    eventType?: string;
     media: MediaResolver;
     // The latest publish, so a republished invitation gets a new share picture link.
     publishedAt?: string;
@@ -128,6 +130,7 @@ export function readPublishedInvitation(dto: PublicInvitationDto, now = Date.now
     return {
         document: dto.rsvpOpen === false ? withoutRsvp(document) : document,
         theme: themeDesignSchema.parse(dto.design),
+        eventType: dto.eventType,
         media: (mediaId) => imageUrls[mediaId],
         publishedAt: dto.updatedAt,
         joinUrl: event?.joinUrl ?? undefined,

@@ -9,7 +9,7 @@ import { InvitationSection } from '@/components/saveMyDate/invitation/Invitation
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { invitationLanguage } from '@/lib/invitation/labels';
-import { buildRenderContext, type MediaResolver, type ScheduleNoter, themeCssVars, type TypographyPreset } from '@/lib/invitation/render';
+import { buildRenderContext, type MediaResolver, type ScheduleNoter, themeCssVars } from '@/lib/invitation/render';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
 import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
 import type { SectionHinter } from '@/lib/invitation/sectionHints';
@@ -22,8 +22,6 @@ type InvitationRendererProps = {
     document: InvitationDocument;
     theme: ThemeDesign;
     media: MediaResolver;
-    // The typography preset the host picked, when there is one.
-    hostPreset?: TypographyPreset;
     // The backend's font catalogue, for fonts uploaded in the admin.
     uploadedFonts?: InvitationFontDto[];
     // Sends a guest's RSVP reply; leave it out where nothing should be saved.
@@ -52,7 +50,6 @@ export function InvitationRenderer({
     document,
     theme,
     media,
-    hostPreset,
     uploadedFonts = [],
     sendRsvp,
     joinUrl,
@@ -64,8 +61,8 @@ export function InvitationRenderer({
     canvasTools,
     scheduleNote,
 }: InvitationRendererProps) {
-    const ctx = { ...buildRenderContext(document, theme, media, hostPreset, sendRsvp), joinUrl, rsvp, renderText, hint, canvasTools, scheduleNote };
-    const fontFaces = uploadedFontFaceCss(uploadedFonts, [document, theme, hostPreset]);
+    const ctx = { ...buildRenderContext(document, theme, media, sendRsvp), joinUrl, rsvp, renderText, hint, canvasTools, scheduleNote };
+    const fontFaces = uploadedFontFaceCss(uploadedFonts, [document, theme]);
 
     return (
         <InvitationMotionRoot

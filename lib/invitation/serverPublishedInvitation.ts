@@ -14,6 +14,7 @@ import {
 } from '@/lib/invitation/publishedInvitation';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
 import { sendInvitationRsvp } from '@/lib/invitation/sendInvitationRsvp';
+import { withHostTypography } from '@/lib/invitation/serverTypographyPresets';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 
@@ -30,7 +31,8 @@ export const fetchPublishedInvitation = cache(async (slug: string): Promise<Publ
             cache: 'no-store',
         });
         const body = res.status === 200 ? await res.json() : null;
-        return publishedInvitationState(res.status, body);
+        const state = publishedInvitationState(res.status, body);
+        return state.kind === 'found' ? { ...state, invitation: await withHostTypography(state.invitation) } : state;
     } catch {
         return { kind: 'error' };
     }

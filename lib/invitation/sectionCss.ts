@@ -66,9 +66,9 @@ export function dateTextCss(
     return css as CSSProperties;
 }
 
-// A section's own font only applies when no host preset replaces every font.
-function ownFont(font: string | undefined, ctx: RenderContext): string | undefined {
-    return !ctx.forcePreset && font ? font : undefined;
+// A section's own font, when it has one.
+function ownFont(font: string | undefined): string | undefined {
+    return font || undefined;
 }
 
 function cssVars(vars: Record<string, string | undefined>): CSSProperties | undefined {
@@ -83,7 +83,7 @@ type CountdownData = Extract<InvitationSection, { type: 'countdown' }>['data'];
 export function countdownVars(data: CountdownData, contrast: TextContrast, ctx: RenderContext): CSSProperties | undefined {
     const style = data.numberStyle ?? {};
     return cssVars({
-        '--cd-font': ownFont(style.font, ctx),
+        '--cd-font': ownFont(style.font),
         '--cd-size': px(style.size),
         '--cd-color': resolveTextColor(contrast, style.color, ctx),
     });
@@ -99,8 +99,8 @@ type FaqData = Extract<InvitationSection, { type: 'faq' }>['data'];
 export function faqVars(data: FaqData, contrast: TextContrast, ctx: RenderContext): CSSProperties | undefined {
     const style = data.faqStyle ?? {};
     return cssVars({
-        '--faq-q-font': ownFont(style.questionFont, ctx),
-        '--faq-a-font': ownFont(style.answerFont, ctx),
+        '--faq-q-font': ownFont(style.questionFont),
+        '--faq-a-font': ownFont(style.answerFont),
         '--faq-q-size': px(style.questionSize),
         '--faq-a-size': px(style.answerSize),
         '--faq-q-color': resolveTextColor(contrast, style.questionColor, ctx),
@@ -114,8 +114,8 @@ export function faqVars(data: FaqData, contrast: TextContrast, ctx: RenderContex
 
 type IconStyle = { font?: string; color?: string };
 
-export function contactVars(iconStyle: IconStyle | undefined, ctx: RenderContext): CSSProperties | undefined {
-    return cssVars({ '--contact-font': ownFont(iconStyle?.font, ctx), '--contact-color': iconStyle?.color });
+export function contactVars(iconStyle: IconStyle | undefined): CSSProperties | undefined {
+    return cssVars({ '--contact-font': ownFont(iconStyle?.font), '--contact-color': iconStyle?.color });
 }
 
 type RsvpData = Extract<InvitationSection, { type: 'rsvp' }>['data'];
@@ -123,7 +123,7 @@ type RsvpData = Extract<InvitationSection, { type: 'rsvp' }>['data'];
 export function rsvpVars(data: RsvpData, contrast: TextContrast, ctx: RenderContext): CSSProperties | undefined {
     const style = data.formStyle ?? {};
     return cssVars({
-        '--rsvp-label-font': ownFont(style.labelFont, ctx),
+        '--rsvp-label-font': ownFont(style.labelFont),
         '--rsvp-label-color': resolveTextColor(contrast, style.labelColor, ctx),
         '--rsvp-label-size': px(style.labelSize),
         '--rsvp-field-fill-color': style.fieldFillColor,
@@ -135,7 +135,7 @@ export function rsvpVars(data: RsvpData, contrast: TextContrast, ctx: RenderCont
         '--rsvp-btn-bg': style.buttonBg,
         // The theme's button text is chosen for the theme's button colour, so the form's own colour needs its own.
         '--rsvp-btn-color': style.buttonColor ?? (style.buttonBg && !ctx.theme.colors.buttonText ? buttonTextOn(style.buttonBg) : undefined),
-        '--rsvp-btn-font': ownFont(style.buttonFont, ctx),
+        '--rsvp-btn-font': ownFont(style.buttonFont),
         // The pop-up is white: the host's label colour only where it reads there, else ink.
         '--rsvp-dialog-label-color': readsOnWhite(style.labelColor) ? style.labelColor : undefined,
     });
@@ -164,15 +164,15 @@ type ProgramStyle = NonNullable<Extract<InvitationSection, { type: 'program' }>[
 export function programVars(style: ProgramStyle | undefined, contrast: TextContrast, ctx: RenderContext): CSSProperties | undefined {
     return cssVars({
         '--program-color': style?.color,
-        '--program-time-font': ownFont(style?.timeFont, ctx),
+        '--program-time-font': ownFont(style?.timeFont),
         '--program-time-size': px(style?.timeSize),
         '--program-time-color': resolveTextColor(contrast, style?.timeColor, ctx),
-        '--program-label-font': ownFont(style?.labelFont, ctx),
+        '--program-label-font': ownFont(style?.labelFont),
         '--program-label-size': px(style?.labelSize),
         '--program-description-size': px(style?.descriptionSize),
         '--program-label-color': resolveTextColor(contrast, style?.labelColor, ctx),
         '--program-line-width': style?.lineWidth ? px(style.lineWidth) : undefined,
-        '--program-font': ownFont(style?.font, ctx),
+        '--program-font': ownFont(style?.font),
         '--program-size': px(style?.size),
         '--program-icon-color': style?.iconColor,
         '--program-node-color': style?.nodeColor,
@@ -185,7 +185,7 @@ export function footerTextCss(data: FooterData, contrast: TextContrast, ctx: Ren
     const css: CSSProperties = {};
     const color = resolveTextColor(contrast, data.textColor, ctx);
     if (color) css.color = color;
-    const font = ownFont(data.font, ctx);
+    const font = ownFont(data.font);
     if (font) css.fontFamily = font;
     return Object.keys(css).length ? css : undefined;
 }

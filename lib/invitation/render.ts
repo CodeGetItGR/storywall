@@ -27,8 +27,6 @@ import { contrastOn, readableTextOn } from '@/lib/pageTone';
 
 export type MediaResolver = (mediaId: string) => string | undefined;
 
-export type TypographyPreset = { titleFont: string; bodyFont: string; buttonFont?: string };
-
 export type RenderContext = {
     theme: ThemeDesign;
     media: MediaResolver;
@@ -52,10 +50,9 @@ export type RenderContext = {
     ownBackgrounds?: boolean;
     // The customizable feed draws every text centred: its toolbar has no alignment (spec item 9).
     centerText?: boolean;
-    // A preset decides the font of text that has none of its own.
+    // A font pairing (the theme's, or the host's merged into it: lib/invitation/hostTypography.ts) decides the font
+    // of text that has none of its own.
     presetMode: boolean;
-    // A preset the host picked replaces every font on the page.
-    forcePreset: boolean;
     // The date the countdown counts to: the first date section's, hidden or not; on the feed, the event's.
     eventIso?: string;
     // The customizable feed (KAN-293): Date, Countdown and Places read the event, whatever the sections hold. iso is
@@ -123,10 +120,8 @@ export function buildRenderContext(
     document: InvitationDocument,
     theme: ThemeDesign,
     media: MediaResolver,
-    hostPreset?: TypographyPreset,
     sendRsvp?: RsvpSender,
 ): RenderContext {
-    const forcePreset = Boolean(document.overrides.typographyPresetId && hostPreset);
     const dateSection = document.sections.find((section) => section.type === 'date');
     const backgroundColor = document.overrides.backgroundColor;
     const themeText = theme.colors.text ?? DEFAULT_TEXT_COLOR;
@@ -134,13 +129,12 @@ export function buildRenderContext(
     return {
         theme,
         media,
-        titleFont: forcePreset && hostPreset ? hostPreset.titleFont : theme.fonts.title,
-        bodyFont: forcePreset && hostPreset ? hostPreset.bodyFont : theme.fonts.body,
-        buttonFont: forcePreset && hostPreset ? hostPreset.buttonFont : theme.fonts.button,
+        titleFont: theme.fonts.title,
+        bodyFont: theme.fonts.body,
+        buttonFont: theme.fonts.button,
         ...pageTextColors(backgroundColor, hostText, themeText),
         backgroundColor,
-        presetMode: forcePreset || Boolean(theme.typographyPresetId),
-        forcePreset,
+        presetMode: Boolean(theme.typographyPresetId),
         eventIso: dateSection?.type === 'date' ? dateSection.data.iso : undefined,
         transitionAdjacent: transitionAdjacentIds(document.sections),
         labels: INVITATION_LABELS[invitationLanguage(document)],
@@ -470,7 +464,6 @@ export function elementTextRole(role: 'title' | 'subtitle' | 'paragraph'): TextR
 
 export function resolveFont(font: string | undefined, role: TextRole, ctx: RenderContext): string {
     const presetFont = role === 'title' ? 'var(--title-font)' : 'var(--body-font)';
-    if (ctx.forcePreset) return presetFont;
     if (font && font !== 'inherit') return font;
     return ctx.presetMode ? presetFont : 'inherit';
 }

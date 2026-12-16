@@ -131,12 +131,12 @@ describe('section css', () => {
     it('sets only the variables a section fills in', () => {
         expect(countdownVars(SAMPLE_SECTIONS.countdown.data, 'normal', ctx)).toMatchObject({ '--cd-size': '44px', '--cd-color': '#2f2b2d' });
         expect(faqVars(SAMPLE_SECTIONS.faq.data, 'normal', ctx)).toMatchObject({ '--faq-border-width': '1px' });
-        expect(contactVars(undefined, ctx)).toBeUndefined();
+        expect(contactVars(undefined)).toBeUndefined();
     });
 
-    it('drops section fonts when a preset replaces every font', () => {
-        const forced = { ...ctx, forcePreset: true };
-        expect(contactVars({ font: 'Lora' }, forced)).toBeUndefined();
-        expect(footerTextCss({ ...SAMPLE_SECTIONS.footer.data, font: 'Lora' }, 'normal', forced)?.fontFamily).toBeUndefined();
+    it("keeps a section's own font, also under a font pairing", () => {
+        const paired = { ...ctx, presetMode: true };
+        expect(contactVars({ font: 'Lora' })).toEqual({ '--contact-font': 'Lora' });
+        expect(footerTextCss({ ...SAMPLE_SECTIONS.footer.data, font: 'Lora' }, 'normal', paired)?.fontFamily).toBe('Lora');
     });
 });

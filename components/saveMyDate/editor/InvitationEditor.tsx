@@ -10,12 +10,12 @@ import { PublishNotice } from '@/components/saveMyDate/editor/publish/PublishNot
 import { PublishPlanDialog } from '@/components/saveMyDate/editor/publish/PublishPlanDialog';
 import { PublishSheet } from '@/components/saveMyDate/editor/publish/PublishSheet';
 import { PublishSignInDialog } from '@/components/saveMyDate/editor/publish/PublishSignInDialog';
-import { TextColorSetting } from '@/components/saveMyDate/editor/TextColorSetting';
 import { ThemeSwitchDialog } from '@/components/saveMyDate/editor/theme/ThemeSwitchDialog';
 import { ThemeSwitchPanel } from '@/components/saveMyDate/editor/theme/ThemeSwitchPanel';
 import { ThemeSwitchSheet } from '@/components/saveMyDate/editor/theme/ThemeSwitchSheet';
 import { ThemeAssetsPanel } from '@/components/saveMyDate/editor/ThemeAssetsPanel';
 import { EditorTour } from '@/components/saveMyDate/editor/tour/EditorTour';
+import { HostTypographySettings } from '@/components/saveMyDate/editor/typography/HostTypographySettings';
 import { useInvitationEditor } from '@/hooks/useInvitationEditor';
 import type { EditableDraft } from '@/lib/invitation/drafts';
 import { invitationLinkPrefix } from '@/lib/invitation/publication';
@@ -74,7 +74,14 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
             onTour={editor.tour.start}
             subject="invitation"
             assets={assets}
-            settings={<TextColorSetting value={editor.textColor} themeColors={themeColors(editor.theme)} onChange={editor.setTextColor} />}
+            settings={
+                <HostTypographySettings
+                    pairings={editor.typography}
+                    textColor={editor.textColor}
+                    themeColors={themeColors(editor.theme)}
+                    onTextColor={editor.setTextColor}
+                />
+            }
             uploadedFonts={uploadedFonts}
             onReload={onReload}
             isReloading={isReloading}
