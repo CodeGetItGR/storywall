@@ -4,7 +4,7 @@ import { expect, fn, within } from 'storybook/test';
 import { copyFor } from '@/.storybook/copy';
 import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
 import type { EditorTourState } from '@/hooks/useEditorTour';
-import { FEED_TOUR_STEPS, type FeedTourStep, type FeedTourStepId } from '@/lib/feedEditTour';
+import { FEED_TOUR_STEPS, type FeedTourExtras, type FeedTourStep, type FeedTourStepId } from '@/lib/feedEditTour';
 
 function tourAt(id: FeedTourStepId): EditorTourState<FeedTourStep> {
     const index = FEED_TOUR_STEPS.findIndex((step) => step.id === id);
@@ -21,6 +21,9 @@ function tourAt(id: FeedTourStepId): EditorTourState<FeedTourStep> {
         close: fn(),
     };
 }
+
+// A page with every newer tool (KAN-343).
+const ALL_EXTRAS: FeedTourExtras = { addElements: ['spacer', 'link'], heightBar: true, readyTexts: true };
 
 const meta = {
     title: 'Feed/Edit/Tour/FeedEditTour',
@@ -62,6 +65,42 @@ export const SectionTools: Story = {
             .getAllByRole('listitem')
             .map((row) => row.textContent);
         await expect(rows).toEqual([sections.hide, sections.drag, sections.options]);
+    },
+};
+
+// The section tools with the height bar on a block's bottom edge (KAN-343).
+export const SectionToolsWithHeightBar: Story = {
+    args: { tour: tourAt('sectionTools'), extras: ALL_EXTRAS },
+    play: async ({ canvasElement, globals }) => {
+        const { sections, handles } = copyFor(globals).InvitationEditor;
+        const rows = within(canvasElement.ownerDocument.body)
+            .getAllByRole('listitem')
+            .map((row) => row.textContent);
+        await expect(rows).toEqual([sections.hide, sections.drag, sections.options, handles.sectionHeight]);
+    },
+};
+
+// Add a section with what the + sheet offers besides sections: Space and Link button (KAN-343).
+export const AddWithSpaceAndLink: Story = {
+    args: { tour: tourAt('add'), extras: ALL_EXTRAS },
+    play: async ({ canvasElement, globals }) => {
+        const { sections } = copyFor(globals).InvitationEditor;
+        const rows = within(canvasElement.ownerDocument.body)
+            .getAllByRole('listitem')
+            .map((row) => row.textContent);
+        await expect(rows).toEqual([sections.addSpacer, sections.addLink]);
+    },
+};
+
+// Edit text with the invitation text's ready-made texts (KAN-343).
+export const TextWithReadyTexts: Story = {
+    args: { tour: tourAt('text'), extras: ALL_EXTRAS },
+    play: async ({ canvasElement, globals }) => {
+        const { readyTexts } = copyFor(globals).FeedLayout;
+        const rows = within(canvasElement.ownerDocument.body)
+            .getAllByRole('listitem')
+            .map((row) => row.textContent);
+        await expect(rows).toEqual([readyTexts.title]);
     },
 };
 
