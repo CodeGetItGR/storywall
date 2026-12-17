@@ -132,14 +132,14 @@ describe('useFeedBlockActions', () => {
         expect(result.current.adding).toBeNull();
     });
 
-    it("offers today's schedule and Boy or Girl when the event has them", () => {
+    it("offers only the photo prompt, not today's schedule or Boy or Girl, even when the event has them (KAN-344)", () => {
         const full = {
             ...event,
             sessions: [{ id: 's', startAt: '2026-06-01T15:00:00Z' }],
             schedule: { startAt: '2026-06-01T15:00:00Z', timezone: 'Europe/Athens' },
             modules: [{ moduleKey: 'he_or_she', isAvailable: true, isEnabled: true }],
         } as unknown as EventDetailResponseDto;
-        expect(setup([], full).result.current.addableFeed).toEqual(['feedSchedule', 'feedPrompt', 'feedHeOrShe']);
+        expect(setup([], full).result.current.addableFeed).toEqual(['feedPrompt']);
     });
 
     it('asks before deleting a feed section', () => {

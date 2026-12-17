@@ -213,8 +213,6 @@ export const InvitationModeSections: Story = {
     },
 };
 
-const withoutSaveMyDate = storyEvent({ modules: storyModules(['posts', 'stories', 'rsvp']) });
-
 // A cover photo, at 360 px.
 export const FeedModeNarrow: Story = {
     args: { event: storyEvent({ modules: withSaveMyDate.modules, coverMedia: storyPhotos[0] }) },
@@ -227,15 +225,6 @@ export const FeedModeNarrow: Story = {
         ),
     ],
     render: (args, { globals }) => <EditStory {...args} sections={sectionsWith(copyFor(globals).FeedSections.prompt.placeholder)} />,
-};
-
-// Without Save my date, on the one page: no Theme, and tools on the feed sections only.
-export const WithoutSaveMyDate: Story = {
-    args: { event: withoutSaveMyDate, mode: 'single', scope: 'feedSections' },
-    parameters: { app: { event: withoutSaveMyDate, member: storyHostMember } },
-    render: (args, { globals }) => (
-        <EditStory {...args} sections={[sectionsWith(copyFor(globals).FeedSections.prompt.placeholder)[1], createFeedModeSection('feedPinned')]} />
-    ),
 };
 
 // The eye: as guests will see it, the hidden section gone with the tools.

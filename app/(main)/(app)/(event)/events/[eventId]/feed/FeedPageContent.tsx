@@ -52,7 +52,7 @@ import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { showsPlaces } from '@/lib/feedEventDetails';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
-import { feedPromptText, hasFeedSection } from '@/lib/feedSections';
+import { feedPromptText } from '@/lib/feedSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
@@ -112,12 +112,13 @@ export function FeedPageContent() {
     );
     const promptPost = promptText !== null && <FeedPromptPost author={event.title} text={promptText} />;
     const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
-    // The Overview's Start editing (?edit=blocks) opens the invitation.
-    const startFromLink = useCallback(() => {
-        if (feedMode.available) feedMode.select('invitation');
+    // Edit mode is the Invitation's (KAN-344): the Overview's Start editing (?edit=blocks) and a Graduation event's empty
+    // top on Social Feed switch to it first.
+    const startOnInvitation = useCallback(() => {
+        if (feedMode.available && feedMode.mode !== 'invitation') feedMode.select('invitation');
         startEditing();
     }, [feedMode, startEditing]);
-    useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startFromLink });
+    useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
     // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
     // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
@@ -132,8 +133,8 @@ export function FeedPageContent() {
     // While the invitation shows its own Places, the cover leaves out its place buttons (KAN-293).
     const coverPlaces = !(invitation && showsPlaces(top.frame.middle));
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
-    const coverStart = useFeedEditCoverStart(startEditing, editMode.editing);
-    const addGraduate = editMode.canEdit && !editMode.editing && editMode.scope === 'all' ? coverStart.startCoverEditing : undefined;
+    const coverStart = useFeedEditCoverStart(startOnInvitation, editMode.editing);
+    const addGraduate = editMode.canEdit && !editMode.editing ? coverStart.startCoverEditing : undefined;
     // A Graduation event's date and place row, with its buttons, under the graduates (KAN-306).
     const graduatesRow = useFeedGraduatesRowPart(coverEvent, moduleFlags.wishlist, editMode.editing);
     const topParts = {
@@ -254,10 +255,8 @@ export function FeedPageContent() {
                             <PublishQueueCards />
                             {/* Guest offer */}
                             <GuestOfferCard eventId={eventId} isHost={isHost} />
-                            {/* Boy or Girl? prompt: the fixed card, unless the host placed the section */}
-                            {!hasFeedSection(top.sections, 'feedHeOrShe') && (
-                                <HeOrShePromptCard eventId={eventId} eventType={event.eventType} enabled={moduleFlags.he_or_she} />
-                            )}
+                            {/* Boy or Girl? prompt: the fixed card (KAN-344) */}
+                            <HeOrShePromptCard eventId={eventId} eventType={event.eventType} enabled={moduleFlags.he_or_she} />
                             {/* Phase card */}
                             {phaseCard}
                             <div className="flex flex-col">

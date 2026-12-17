@@ -355,12 +355,12 @@ describe('feed sections in edit mode', () => {
         expect(ids(produce(layout(prompt), appendFeedSection(faq, ON))).slice(-3)).toEqual(['feed-feedRsvp', 'faq', 'p']);
     });
 
-    it('lists only the feed sections not on the page, each when the event has what it draws', () => {
+    it('offers only the photo prompt, once, never the schedule or Boy or Girl (KAN-344)', () => {
         const added = produce(defaultFeedLayout(), appendFeedSection(prompt, OFF));
-        expect(addableFeedModeTypes(added, { hasSchedule: true, hasHeOrShe: true })).toEqual(['feedSchedule', 'feedHeOrShe']);
+        expect(addableFeedModeTypes(added, { hasSchedule: true, hasHeOrShe: true })).toEqual([]);
         expect(addableFeedModeTypes(page, { hasSchedule: true, hasHeOrShe: false })).toEqual([]);
         expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: false })).toEqual(['feedPrompt']);
-        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: true })).toEqual(['feedPrompt', 'feedHeOrShe']);
+        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: true, hasHeOrShe: true })).toEqual(['feedPrompt']);
     });
 
     it("doesn't offer Pinned photos while they're off, and leaves a saved one out of the edit frame", () => {
@@ -370,9 +370,9 @@ describe('feed sections in edit mode', () => {
         expect(feedFrame(layout(prompt, pinned), { ended: false }).feed.map((section) => section.id)).toEqual(['p']);
     });
 
-    it('lists the feed sections in the edit frame, hidden ones too', () => {
-        const frame = feedEditFrame(layout(faq, prompt, { ...schedule, visible: false }), OFF);
-        expect(frame.feed.map((section) => section.id)).toEqual(['p', 's']);
+    it('lists the photo prompt in the edit frame, hidden too, and leaves a saved schedule out (KAN-344)', () => {
+        const frame = feedEditFrame(layout(faq, { ...prompt, visible: false }, schedule), OFF);
+        expect(frame.feed.map((section) => section.id)).toEqual(['p']);
         expect(frame.middle.map((section) => section.id)).toEqual(['faq']);
     });
 });

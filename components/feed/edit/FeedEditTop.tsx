@@ -118,7 +118,6 @@ export function FeedEditTop({
     rsvp,
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
-    const feedOnly = scope === 'feedSections';
     // An admin's theme: its invitation blocks only, no theme to pick, no event fields, no feed sections or module blocks.
     const themeOnly = scope === 'theme';
     const { blockName } = useFeedSectionName(event.eventType);
@@ -192,7 +191,7 @@ export function FeedEditTop({
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
     const readyTexts = useFeedReadyTexts(session.store, sheet.section, session.theme, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
-    const sortableIds = draggableFeedBlocks(view.frame, feedOnly ? 'feed' : mode).map((section) => section.id);
+    const sortableIds = draggableFeedBlocks(view.frame, mode).map((section) => section.id);
     const drag = useSectionDrag(sortableIds.length, actions.reorder);
     const blockTools = useFeedEditBlockTools({
         eventId: event.id,
@@ -217,8 +216,8 @@ export function FeedEditTop({
     // The feed editor's tour (KAN-339), for hosts: its photos step names the photo tools on the page.
     const feedTour = useFeedEditTour({
         enabled: !themeOnly,
-        sections: feedOnly || mode === 'feed' ? NO_SECTIONS : view.frame.middle,
-        coverFrame: !feedOnly && mode === 'invitation' && coverFrame(view.frame.cover, view.ctx) !== null,
+        sections: mode === 'feed' ? NO_SECTIONS : view.frame.middle,
+        coverFrame: mode === 'invitation' && coverFrame(view.frame.cover, view.ctx) !== null,
         look: Boolean(view.look),
         eventType: event.eventType,
         onDesign: session.themeSlug !== '',
@@ -247,7 +246,7 @@ export function FeedEditTop({
             <FeedEditRow
                 saving={session.saving}
                 failed={session.failed}
-                onTheme={feedOnly || themeOnly ? undefined : panels.openTheme}
+                onTheme={themeOnly ? undefined : panels.openTheme}
                 previewing={previewing}
                 onPreview={onPreview}
                 onCancel={session.cancel}
@@ -295,10 +294,9 @@ export function FeedEditTop({
         // The feed's own blocks are set on the event, not typed here: their content takes no taps, but for the empty schedule's
         // button to its editor (leaving with changes asks first) and a Graduation event's graduates on the cover.
         block: (section, content) => {
-            const takesTaps =
-                drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType) || (!feedOnly && typesEventText(section));
+            const takesTaps = drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType) || typesEventText(section);
             const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
-            return feedOnly ? block : wrap(section, block);
+            return wrap(section, block);
         },
         native: base.native,
         // Feed mode's sections draw their live content, which takes no taps. It starts well below the section's tools.
@@ -345,7 +343,7 @@ export function FeedEditTop({
     };
 
     const frame = (
-        <FeedEventTitleContext.Provider value={feedOnly || themeOnly ? null : { text: eventText.titleText, editable: !previewing }}>
+        <FeedEventTitleContext.Provider value={themeOnly ? null : { text: eventText.titleText, editable: !previewing }}>
             <FeedTopFrame
                 view={view}
                 mode={mode}
@@ -354,12 +352,11 @@ export function FeedEditTop({
                 graduatesRow={graduatesRow}
                 parts={previewing ? feedPreviewParts(base) : editParts}
                 cover={cover}
-                // Without Save my date the cover has no settings to add graduates in.
-                coverTools={feedOnly ? undefined : coverTools}
+                coverTools={coverTools}
                 stories={stories}
-                rsvp={rsvp ?? (feedOnly ? null : placeholder(t('sectionNames.feedRsvp')))}
+                rsvp={rsvp ?? placeholder(t('sectionNames.feedRsvp'))}
                 moduleBlock={moduleBlock}
-                between={actions.showAdd && !feedOnly ? addRow : undefined}
+                between={actions.showAdd ? addRow : undefined}
                 feedSection={feedSection}
                 afterFeed={
                     actions.showAddFeed &&
@@ -453,7 +450,7 @@ export function FeedEditTop({
                 />
 
                 {/* Theme */}
-                {!feedOnly && !themeOnly && (
+                {!themeOnly && (
                     <FeedEditThemeSheet
                         event={event}
                         session={session}

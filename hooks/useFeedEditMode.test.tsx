@@ -90,13 +90,13 @@ describe('useFeedEditMode', () => {
         expect(result.current.editing).toBe(true);
     });
 
-    it('opens on every feed plan, for the feed sections only without Save my date', () => {
+    it('offers no editing without Save my date (KAN-344)', () => {
         const without = { ...active, modules: [] } as unknown as EventDetailResponseDto;
-        expect(renderHook(() => useFeedEditMode(without, true), { wrapper: wrap() }).result.current).toMatchObject({
-            canEdit: true,
-            scope: 'feedSections',
-        });
-        expect(renderHook(() => useFeedEditMode(active, true), { wrapper: wrap() }).result.current.scope).toBe('all');
+        expect(renderHook(() => useFeedEditMode(without, true), { wrapper: wrap() }).result.current.canEdit).toBe(false);
+    });
+
+    it('offers editing on a writable Save my date event to its host', () => {
+        expect(renderHook(() => useFeedEditMode(active, true), { wrapper: wrap() }).result.current).toMatchObject({ canEdit: true, scope: 'all' });
     });
 
     it('is settled once the role and the layout are known', () => {
