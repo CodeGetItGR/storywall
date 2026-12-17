@@ -11,6 +11,7 @@ import { sb } from 'storybook/test';
 
 import { rootFontClassName } from '@/components/layout/rootFonts';
 import { defaultLocale, type Locale } from '@/i18n/config';
+import { FEED_TOUR_SEEN_KEY } from '@/lib/feedEditTour';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
@@ -43,6 +44,21 @@ function freezeClock() {
     return () => {
         globalThis.Date = RealDate;
     };
+}
+
+// The feed editor's tour opens by itself about a second after edit mode does, which a capture may or may not catch.
+// It counts as seen in every story; the tour's own stories open it themselves.
+function markFeedTourSeen() {
+    try {
+        localStorage.setItem(FEED_TOUR_SEEN_KEY, '1');
+    } catch {
+        // No storage: the tour may open.
+    }
+}
+
+function beforeEachStory() {
+    markFeedTourSeen();
+    return freezeClock();
 }
 
 // The app's <html> carries the font classes (see RootDocument); stories render
@@ -106,7 +122,7 @@ const preview: Preview = {
     // Stories that show server data add their handlers with msw.use() in beforeEach;
     // any other request reaches the network as usual.
     loaders: [mswLoader(startMockWorker)],
-    beforeEach: freezeClock,
+    beforeEach: beforeEachStory,
     globalTypes: {
         locale: {
             description: 'Language',
