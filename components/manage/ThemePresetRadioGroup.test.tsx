@@ -272,3 +272,66 @@ describe('Save my date cards', () => {
         expect(onSelect).not.toHaveBeenCalled();
     });
 });
+
+// The feed's Theme sheet puts its font style in a row right under the picked card (KAN-338).
+describe('ThemePresetRadioGroup row after the picked card', () => {
+    const cards = (at: number) => ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, index) => preset(id, { selected: index === at }));
+    const slot = <div role="radio" aria-checked={false} tabIndex={0} aria-label="Inner" />;
+
+    function renderWithRow(options: ThemeRadioOption[], size: 'default' | 'large' = 'large') {
+        return render(
+            <ThemePresetRadioGroup options={options} labelledBy="heading" disabled={false} size={size} afterPickedRow={slot} onSelectAction={vi.fn()} />,
+        );
+    }
+
+    // The cards and the row, in the order the grid draws them.
+    function order(): string[] {
+        return Array.from(screen.getByRole('radiogroup').children)
+            .filter((child) => child.matches('[role="radio"], [data-picked-row]'))
+            .map((child) => (child.hasAttribute('data-picked-row') ? 'row' : child.getAttribute('aria-label') ?? child.textContent ?? ''));
+    }
+
+    it('sits after the picked card\'s pair, spanning the grid, with the other cards below', () => {
+        renderWithRow(cards(4));
+        expect(order()).toEqual(['Preset a', 'Preset b', 'Preset c', 'Preset d', 'Preset e', 'Preset f', 'row', 'Preset g']);
+        expect(document.querySelector('[data-picked-row]')).toHaveClass('col-span-full');
+    });
+
+    it('moves with the picked card', () => {
+        const { rerender } = renderWithRow(cards(1));
+        expect(order().indexOf('row')).toBe(2);
+        rerender(
+            <ThemePresetRadioGroup options={cards(6)} labelledBy="heading" disabled={false} size="large" afterPickedRow={slot} onSelectAction={vi.fn()} />,
+        );
+        expect(order().at(-1)).toBe('row');
+    });
+
+    it('draws no row when nothing is picked or there is nothing to put in it', () => {
+        renderWithRow(cards(-1));
+        expect(document.querySelector('[data-picked-row]')).toBeNull();
+        cleanup();
+        render(<ThemePresetRadioGroup options={cards(2)} labelledBy="heading" disabled={false} size="large" onSelectAction={vi.fn()} />);
+        expect(document.querySelector('[data-picked-row]')).toBeNull();
+    });
+
+    it('goes after the last card when the columns change with the width', () => {
+        renderWithRow(cards(1), 'default');
+        expect(order().at(-1)).toBe('row');
+    });
+
+    it('lets the arrow keys pass over the row', () => {
+        renderWithRow(cards(1));
+        const b = screen.getByRole('radio', { name: 'Preset b' });
+        b.focus();
+        fireEvent.keyDown(b, { key: 'ArrowRight' });
+        expect(screen.getByRole('radio', { name: 'Preset c' })).toHaveFocus();
+        fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+        expect(b).toHaveFocus();
+        fireEvent.keyDown(b, { key: 'End' });
+        expect(screen.getByRole('radio', { name: 'Preset g' })).toHaveFocus();
+        const inner = screen.getByRole('radio', { name: 'Inner' });
+        inner.focus();
+        fireEvent.keyDown(inner, { key: 'ArrowRight' });
+        expect(inner).toHaveFocus();
+    });
+});

@@ -90,8 +90,8 @@ describe('FeedThemeSheet', () => {
         expect(onSolidColor).toHaveBeenCalledExactlyOnceWith('#FFFFFF');
     });
 
-    // KAN-338: a Save my date design's font pairings, under Design.
-    it('offers the font pairings under the designs and sends a pick', () => {
+    // KAN-338: a Save my date design's font pairings, in a row right under the picked design's pair.
+    it('offers the font pairings right under the picked design and sends a pick', () => {
         const choose = vi.fn();
         const pairings: FontPairings = {
             presets: [{ id: 'plain', name: 'Plain', titleFont: 'Georgia', bodyFont: 'Arial', buttonFont: null }],
@@ -101,10 +101,20 @@ describe('FeedThemeSheet', () => {
             fontFaces: '',
             choose,
         };
-        renderSheet(undefined, options, false, pairings);
-        const cards = screen.getByRole('radiogroup', { name: 'design' });
+        const designs = ['rose', 'olive', 'sea', 'sand', 'pine'].map((name, index) => ({
+            ...options[1],
+            id: `invitation:${name}`,
+            presetId: `invitation:${name}`,
+            label: name,
+            selected: index === 2,
+        }));
+        renderSheet(undefined, [{ ...options[0], selected: false }, ...designs], false, pairings);
         const fonts = screen.getByRole('radiogroup', { name: 'themeStyle.fontStyle' });
-        expect(cards.compareDocumentPosition(fonts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+        // "sea" is the 4th card: the row follows its pair (olive, sea) and comes before sand.
+        expect(screen.getByRole('radiogroup', { name: 'design' })).toContainElement(fonts);
+        expect(follows(screen.getByRole('radio', { name: /sea/ }), fonts)).toBe(true);
+        expect(follows(fonts, screen.getByRole('radio', { name: /sand/ }))).toBe(true);
         expect(screen.getByText('Maria & Nikos')).toHaveStyle({ fontFamily: 'Georgia' });
         fireEvent.click(screen.getByRole('radio', { name: 'Plain' }));
         expect(choose).toHaveBeenCalledExactlyOnceWith('plain');
