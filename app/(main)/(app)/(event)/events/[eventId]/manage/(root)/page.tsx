@@ -11,7 +11,6 @@ import { giftAccountKeys } from '@/hooks/useGiftAccount';
 import { qrLinkKeys } from '@/hooks/useQrLinks';
 import { rsvpKeys } from '@/hooks/useRsvps';
 import { usageKeys } from '@/hooks/useUsage';
-import { wishbookKeys } from '@/hooks/useWishbook';
 import { getServerLocale } from '@/i18n/serverLocale';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList } from '@/lib/api/pagination';
@@ -44,6 +43,7 @@ import { invitationThemeKeys, isCatalogueEventType } from '@/lib/invitation/them
 import { parseManageSection } from '@/lib/manageSections';
 import { makeQueryClient } from '@/lib/queryClient';
 import { routes } from '@/lib/routes';
+import { wishbookKeys } from '@/lib/wishbook/queries';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 import ManagePage from '../PageClient';

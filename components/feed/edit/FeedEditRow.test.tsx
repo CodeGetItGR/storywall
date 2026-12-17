@@ -52,4 +52,30 @@ describe('FeedEditRow', () => {
         expect(screen.getByRole('button', { name: en.InvitationEditor.saving }).getAttribute('aria-busy')).toBe('true');
         expect(screen.getByRole('alert').textContent).toBe(en.FeedEditor.saveFailed);
     });
+
+    it('has the tour ? after the eye only when it can start the tour', () => {
+        const onTour = vi.fn();
+        renderRow({ onTour });
+        const names = screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent);
+        expect(names).toEqual([
+            en.FeedEditor.themes,
+            en.InvitationEditor.preview,
+            en.InvitationEditor.tour.help,
+            en.InvitationEditor.cancel,
+            en.InvitationEditor.save,
+        ]);
+        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.tour.help }));
+        expect(onTour).toHaveBeenCalledTimes(1);
+
+        cleanup();
+        renderRow();
+        expect(screen.queryByRole('button', { name: en.InvitationEditor.tour.help })).not.toBeInTheDocument();
+    });
+
+    it('marks Themes, the eye and Save for the tour to light', () => {
+        renderRow();
+        expect(screen.getByRole('button', { name: en.FeedEditor.themes })).toHaveAttribute('data-editor-tour', 'themes');
+        expect(screen.getByRole('button', { name: en.InvitationEditor.preview })).toHaveAttribute('data-editor-tour', 'preview');
+        expect(screen.getByRole('button', { name: en.InvitationEditor.save })).toHaveAttribute('data-editor-tour', 'save');
+    });
 });

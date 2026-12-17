@@ -6915,7 +6915,15 @@
         "saveFailed": "Couldn't save your changes. Please try again.",
         "solidColor": "Solid color",
         "style": "Style",
-        "themes": "Themes"
+        "themes": "Themes",
+        "tour": {
+            "previewBody": "The eye shows the page as your guests will see it.",
+            "saveBody": "Guests see your changes after you tap Save.",
+            "saveTitle": "Save your changes",
+            "textBody": "Tap a text to edit it.",
+            "themesBody": "Change the look of the whole page.",
+            "welcomeBody": "Tap anything you want to change and edit it right on the page."
+        }
     },
     "FeedQuickActions": {
         "invitation": "Invitation",
@@ -10806,6 +10814,8 @@
             "previewBody": "The eye shows the invitation as your guests will see it.",
             "sectionToolsTitle": "Section tools",
             "sectionToolsBody": "Each section has its own tools.",
+            "photosTitle": "Edit photos",
+            "photosBody": "Each photo has its own tools.",
             "publishTitle": "Publish your invitation",
             "publishBody": "When you're ready, tap Publish to share it with your guests."
         },
@@ -10852,6 +10862,8 @@
         },
         "sections": {
             "add": "Add section",
+            "addSpacer": "Space",
+            "addLink": "Link button",
             "nothingToAdd": "There are no more sections to add.",
             "hide": "Hide section",
             "show": "Show section",

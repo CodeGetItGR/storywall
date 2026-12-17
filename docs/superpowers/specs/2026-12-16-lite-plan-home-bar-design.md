@@ -117,3 +117,10 @@ On an event page where `isLiveLiteEvent(activeEvent)`, draw `LitePageBar` in pla
 ## Revision 2026-12-16 (owner review of the visual report)
 
 The QR button is always the centre, the account moves to the far left and ☰ to the far right, a one-page plan shows its page's icon instead of Home, ☰ only appears with two or more rows, and the QR button opens the QR settings while the guest code is off. The table and edge cases above are updated; older lines further down that still say Home or a middle gap are superseded by this.
+
+## Revision 2026-12-16, second review (owner on staging)
+
+- A one-page plan shows Home again in the left slot (the Bundle keeps its two page icons).
+- A host who can upgrade gets the StoryWall logo in ☰'s place; it opens the plan upgrade. Download all, and Share link on the Bundle, move under the banner on phones. Guests, co-hosts and hosts who can't upgrade keep ☰.
+- ☰ never lists the dashboard: the green Overview button now shows on lite events for the host, without the steps badge.
+- The banner gets the feed's "Add cover photo" button while there is no cover or theme art, and a pencil once there is; both open Settings at the cover photo.

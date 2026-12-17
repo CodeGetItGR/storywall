@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useAcceptEventInvitation } from '@/hooks/useEventInvitations';
-import { vendorKeys } from '@/hooks/useVendors';
+import { vendorKeys } from '@/lib/vendors';
 
 const post = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ api: { post } }));

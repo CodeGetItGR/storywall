@@ -46,7 +46,6 @@ const meta = {
         presets: STORY_PRESETS,
         text: 'Μαρία & Νίκος',
         onPreset: fn(),
-        onAddLink: fn(),
         onDelete: fn(),
     },
 } satisfies Meta<typeof FeedTextToolbar>;
