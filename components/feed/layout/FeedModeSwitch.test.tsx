@@ -9,10 +9,10 @@ import en from '@/messages/en.json';
 
 afterEach(cleanup);
 
-function renderSwitch(mode: 'invitation' | 'feed', onSelect = vi.fn(), onEdit?: () => void) {
+function renderSwitch(mode: 'invitation' | 'feed', onSelect = vi.fn()) {
     render(
         <NextIntlClientProvider locale="en" messages={en}>
-            <FeedModeSwitch mode={mode} onSelect={onSelect} onEdit={onEdit} />
+            <FeedModeSwitch mode={mode} onSelect={onSelect} />
         </NextIntlClientProvider>,
     );
     return onSelect;
@@ -32,23 +32,11 @@ describe('FeedModeSwitch', () => {
         expect(onSelect).toHaveBeenCalledExactlyOnceWith('feed');
     });
 
-    it('gives hosts an Edit button between the halves, not a toggle', async () => {
-        const onEdit = vi.fn();
-        const onSelect = renderSwitch('invitation', vi.fn(), onEdit);
-        const [invitation, edit, feed] = screen.getAllByRole('button');
-        expect(edit).toHaveAccessibleName(en.FeedEditor.edit);
-        expect(edit.hasAttribute('aria-pressed')).toBe(false);
-        expect(invitation).toHaveClass('bg-primary');
-        expect(feed).not.toHaveClass('bg-primary');
-        expect(document.querySelector('[data-feed-mode-thumb]')).toBeNull();
-        await userEvent.click(edit);
-        expect(onEdit).toHaveBeenCalledOnce();
-        expect(onSelect).not.toHaveBeenCalled();
-    });
-
-    it('gives guests no Edit button', () => {
+    it('has the two halves only, with no Edit button', () => {
         renderSwitch('invitation');
         expect(screen.getAllByRole('button')).toHaveLength(2);
+        expect(screen.queryByRole('button', { name: en.FeedEditor.edit })).toBeNull();
+        expect(document.querySelector('[data-feed-mode-thumb]')).not.toBeNull();
     });
 
     it('is 36 px tall, each half 30 px to look at and 40 px to tap', () => {

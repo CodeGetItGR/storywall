@@ -16,6 +16,7 @@ import { Header } from '@/components/feed/Header';
 import { HeOrShePromptCard } from '@/components/feed/HeOrShePromptCard';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
@@ -58,8 +59,19 @@ import { cn } from '@/lib/utils';
 import { useFeedPage } from './FeedPageContext';
 
 export function FeedPageContent() {
-    const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
-        useFeedPage();
+    const {
+        currentMemberRsvpId,
+        event,
+        eventId,
+        hasNextPage,
+        isFetchingNextPage,
+        isHost,
+        isRoleLoading,
+        loadMoreRef,
+        loadingMoreLabel,
+        moduleFlags,
+        posts,
+    } = useFeedPage();
     const top = useFeedTop(event);
     // The host's photo prompt goes between the posts (owner, 2026-12-11).
     const promptText = feedPromptText(top.frame.feed);
@@ -116,22 +128,10 @@ export function FeedPageContent() {
         startEditing();
     }, [feedMode, startEditing]);
     useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startFromLink });
-    const modeSwitch =
-        feedMode.mode &&
-        (editMode.editing ? (
-            // No switch while editing: the host edits the mode they were in. Its room stays, so nothing jumps.
-            <div className="h-4.5" />
-        ) : (
-            // Centred on the cover's bottom edge, half over it. It scrolls away with the cover.
-            <div className="relative z-10 -mt-4.5 flex justify-center">
-                <FeedModeSwitch
-                    mode={feedMode.mode}
-                    onSelect={feedMode.select}
-                    onEdit={editMode.canEdit ? startEditing : undefined}
-                    editRef={editPencil}
-                />
-            </div>
-        ));
+    // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
+    const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
+    // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
+    const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
     const emptyInvitation = showsEmptyInvitation({
         invitation,
@@ -153,7 +153,7 @@ export function FeedPageContent() {
                 topArt={topArt}
                 isHost={isHost}
                 wishlist={moduleFlags.wishlist}
-                clearPill={Boolean(modeSwitch)}
+                clearPill={false}
                 editing={editMode.editing}
                 places={coverPlaces}
                 // With edit mode's photo tools, a graduate just added shows before it has a name or a photo.
@@ -189,7 +189,7 @@ export function FeedPageContent() {
                 topArt={topArt}
                 isHost={false}
                 wishlist={moduleFlags.wishlist}
-                clearPill={Boolean(modeSwitch)}
+                clearPill={false}
                 places={coverPlaces}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
@@ -198,29 +198,11 @@ export function FeedPageContent() {
         rsvp: moduleFlags.rsvp ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
     };
 
-    // While edit mode loads, room for its row. Without a switch, the Edit pencil alone, centred under the cover.
-    const editRow = editMode.editing ? (
-        <div className="h-[61px] sm:h-[65px]" />
-    ) : (
-        editMode.canEdit &&
-        !modeSwitch && (
-            <div className="mt-3 flex justify-center">
-                <FeedEditPencil ref={editPencil} onClick={startEditing} />
-            </div>
-        )
-    );
+    // While edit mode loads, room for its row.
+    const editRow = editMode.editing ? <div className="h-[61px] sm:h-[65px]" /> : null;
 
     // Feed mode's sections go to the member page only: edit mode draws its own, where a pinned photo takes no tap.
-    const feedTop = (
-        <FeedTop
-            view={top}
-            mode={pageMode ?? 'single'}
-            modeSwitch={modeSwitch}
-            editRow={editRow}
-            {...topParts}
-            feedSection={feedSection}
-        />
-    );
+    const feedTop = <FeedTop view={top} mode={pageMode ?? 'single'} editRow={editRow} {...topParts} feedSection={feedSection} />;
 
     function openStoryModal(nextStoryId: string) {
         setStoryId(nextStoryId);
@@ -235,8 +217,10 @@ export function FeedPageContent() {
 
     return (
         <div className="mx-auto flex w-full flex-col lg:max-w-2xl" data-tab-bar-away={editMode.editing || undefined}>
-            {/* Header: the invitation has none */}
-            {!invitation && <Header countdownTime={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : 0} eventId={eventId} />}
+            {/* Header: the invitation has a top row instead */}
+            {!invitation && <Header modeSwitch={modeSwitch} />}
+            {/* Invitation top row */}
+            {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
             {/* Install */}
             <InstallAppBanner />
             {/* Invitation blocks, stories and RSVP */}
@@ -250,7 +234,6 @@ export function FeedPageContent() {
                     startOnCover={coverStart.startOnCover}
                     fallback={feedTop}
                     mode={pageMode}
-                    modeSwitch={modeSwitch}
                     {...topParts}
                 />
             ) : (

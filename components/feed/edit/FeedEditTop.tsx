@@ -111,7 +111,6 @@ export function FeedEditTop({
     startOnCover = false,
     source,
     mode = 'single',
-    modeSwitch,
     dateRow,
     graduatesRow,
     cover,
@@ -350,7 +349,6 @@ export function FeedEditTop({
             <FeedTopFrame
                 view={view}
                 mode={mode}
-                modeSwitch={modeSwitch}
                 editRow={editRow}
                 dateRow={dateRow}
                 graduatesRow={graduatesRow}

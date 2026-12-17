@@ -2,17 +2,17 @@
 
 import '@/components/event/feedBackdrop.css';
 
+import type { ReactNode } from 'react';
+
 import { Logo } from '@/components/common/Logo';
 import { AppLink } from '@/components/ui/AppLink';
 import { useFeedBackdropStrip } from '@/hooks/useFeedBackdropStrip';
 import { routes } from '@/lib/routes';
 
-import { Countdown } from './Countdown';
-
 // On a Save my date theme the header draws the page's own picture, lined up with it, so it hides the posts
 // scrolling under it. A thin line shows at its bottom edge once the page scrolls. A cover picture fixed to the screen
-// shows through its fill.
-export function Header({ countdownTime, eventId }: { countdownTime: number; eventId: string }) {
+// shows through its fill. The Invitation | Social Feed switch sits on the right (KAN-344).
+export function Header({ modeSwitch }: { modeSwitch?: ReactNode }) {
     const strip = useFeedBackdropStrip<HTMLDivElement>();
     return (
         <div ref={strip} className="sticky top-0 z-20 w-full">
@@ -23,8 +23,8 @@ export function Header({ countdownTime, eventId }: { countdownTime: number; even
                 <AppLink href={routes.landing} className="rounded-lg">
                     <Logo direction="row" wordmarkClassName="on-page-wordmark h-7 w-auto xxs:h-6 xs:h-8 sm:h-8" />
                 </AppLink>
-                {/* Countdown */}
-                <Countdown eventId={eventId} time={countdownTime} className="sm:ml-2" />
+                {/* Invitation | Social Feed */}
+                {modeSwitch}
             </div>
         </div>
     );

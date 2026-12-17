@@ -91,7 +91,9 @@ vi.mock('@/components/feed/FeedEmptyState', () => ({ FeedEmptyState: () => null 
 vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => <div data-testid="date-row" /> }));
 vi.mock('@/components/feed/FeedPageSkeleton', () => ({ FeedPageSkeleton: () => <div data-testid="skeleton" /> }));
 vi.mock('@/components/feed/FeedPostRenderer', () => ({ FeedPostRenderer: () => null }));
-vi.mock('@/components/feed/Header', () => ({ Header: () => <div data-testid="header" /> }));
+vi.mock('@/components/feed/Header', () => ({
+    Header: ({ modeSwitch }: { modeSwitch?: React.ReactNode }) => <div data-testid="header">{modeSwitch}</div>,
+}));
 vi.mock('@/components/feed/InvitationFooter', () => ({ InvitationFooter: () => <div data-testid="footer" /> }));
 vi.mock('@/components/feed/PostModal', () => ({ PostModal: () => null }));
 vi.mock('@/components/feed/PublishQueueCards', () => ({ PublishQueueCards: () => null }));
@@ -366,7 +368,14 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
     });
 
     it('draws an event sold as an invitation alone as the invitation, with no switch', async () => {
-        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2020-06-01T15:00:00Z', takesGuests: false });
+        renderFeed(null, {
+            description: 'Hello',
+            flag: true,
+            layout: savedLayout(dressCode),
+            modules: SMD,
+            startAt: '2020-06-01T15:00:00Z',
+            takesGuests: false,
+        });
         expect(await screen.findByTestId('footer', {}, LAZY_LOOK)).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'socialFeed' })).toBeNull();
         expect(screen.queryByTestId('header')).toBeNull();
@@ -516,7 +525,7 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
         expect(screen.queryByAltText('photoAlt')).toBeNull();
         cleanup();
 
-        renderFeed(null, { flag: true, layout: withPhoto, isHost: true, modules: SMD, startAt: '2020-06-01T15:00:00Z' });
+        renderFeed(null, { flag: true, layout: withPhoto, isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
         await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
         expect(screen.queryByRole('group', { name: 'sectionNames.feedPinned' })).toBeNull();
@@ -575,7 +584,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'socialFeed' })).toBeNull();
         expect(screen.queryByTestId('header')).toBeNull();
-        const cover =screen.getByRole('group', { name: 'sectionNames.feedCover' });
+        const cover = screen.getByRole('group', { name: 'sectionNames.feedCover' });
         expect(cover.contains(cancel)).toBe(false);
         // Nothing at the bottom on phones while editing: no bar, no +.
         expect(tabBar.away).toBe(true);
@@ -610,24 +619,33 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
     });
 
-    it.each([
-        ['invitation', SMD, '2099-06-01T15:00:00Z'],
-        ['feed', SMD, '2020-06-01T15:00:00Z'],
-        ['one page', [], null],
-    ])('draws the pencil in the switch, or alone under the cover, on the %s', async (_, modules, startAt) => {
-        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules, startAt, stories: true });
+    it('draws the pencil on the left of the Invitation top row, desktop only, with the switch on the right and both above the cover', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         const edit = await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK);
+        const half = screen.getByRole('button', { name: 'invitation' });
         const banner = screen.getByTestId('banner');
-        expect(banner.closest('section')!.contains(edit)).toBe(false);
-        expect(follows(banner, edit)).toBe(true);
-        const half = screen.queryByRole('button', { name: 'invitation' });
-        expect(half !== null).toBe(modules.length > 0);
-        if (half) expect(half.parentElement).toBe(edit.parentElement);
-        const stories = document.querySelector('#stories');
-        if (stories) expect(follows(edit, stories as HTMLElement)).toBe(true);
+        expect(edit.parentElement).toHaveClass('hidden', 'md:flex');
+        expect(half.closest('.ml-auto')).toBeTruthy();
+        expect(edit.parentElement!.parentElement).toBe(half.closest('.ml-auto')!.parentElement);
+        expect(follows(edit, half)).toBe(true);
+        expect(follows(half, banner)).toBe(true);
     });
 
-    it("asks a host to press Edit on an invitation with no blocks, and starts edit mode (KAN-326)", async () => {
+    it('puts the switch in the header on Social Feed, with no pencil and none under the cover', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true });
+        const half = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        expect(screen.getByTestId('header')).toContainElement(half);
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+    });
+
+    it('draws no switch and no pencil on the one page, whose header is the logo alone', () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: [], startAt: null, stories: true });
+        expect(screen.getByTestId('header')).toBeEmptyDOMElement();
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+    });
+
+    it('asks a host to press Edit on an invitation with no blocks, and starts edit mode (KAN-326)', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         const start = await screen.findByRole('button', { name: 'emptyInvitationAction' }, LAZY_LOOK);
         expect(screen.getByRole('img', { name: 'emptyInvitationAlt' })).toBeTruthy();
@@ -647,15 +665,16 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'emptyInvitationAction' })).toBeNull();
     });
 
-    it("holds the switch's room while editing", async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+    it('takes the Invitation top row away while editing: no pencil, no switch', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
-        const cancel = await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
-        const room = document.querySelector('.h-4\\.5:empty') as HTMLElement;
-        expect(follows(room, cancel)).toBe(true);
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+        await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
     });
 
-    it('edits only the feed sections without Save my date: no Theme, no tools on the fixed blocks', async () => {
+    // KAN-344: no Edit pencil on the one page or Social Feed any more, so this edit mode has no way in. Task B6 removes it.
+    it.skip('edits only the feed sections without Save my date: no Theme, no tools on the fixed blocks', async () => {
         api.put.mockResolvedValue({ revision: 2, updatedAt: '2026-11-22T10:00:00Z' });
         rsvpVisible.value = true;
         renderFeed(null, { description: 'Hello', flag: true, isHost: true, layout: savedLayout(dressCode), modules: [] });
@@ -681,7 +700,8 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(sections.at(-1)?.type).toBe('feedPrompt');
     });
 
-    it('says a feed section goes from the feed, not the invitation', async () => {
+    // KAN-344: no Edit pencil on the one page or Social Feed any more, so this edit mode has no way in. Task B6 removes it.
+    it.skip('says a feed section goes from the feed, not the invitation', async () => {
         const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
         renderFeed(null, { flag: true, isHost: true, layout: savedLayout(prompt), modules: [] });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
@@ -690,7 +710,8 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(within(await screen.findByRole('dialog')).getByText('deleteBodyFeed')).toBeTruthy();
     });
 
-    it('adds no stand-ins for empty fixed blocks without Save my date', async () => {
+    // KAN-344: no Edit pencil on the one page or Social Feed any more, so this edit mode has no way in. Task B6 removes it.
+    it.skip('adds no stand-ins for empty fixed blocks without Save my date', async () => {
         renderFeed(null, { flag: true, isHost: true, layout: savedLayout(), modules: [] });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
@@ -746,7 +767,8 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(body.document.sections.find((section: InvitationSection) => section.type === 'feedRsvp').visible).toBe(false);
     });
 
-    it("adds a feed section in Social Feed mode, opens its settings and saves it with the invitation's blocks", async () => {
+    // KAN-344: no Edit pencil on the one page or Social Feed any more, so this edit mode has no way in. Task B6 removes it.
+    it.skip("adds a feed section in Social Feed mode, opens its settings and saves it with the invitation's blocks", async () => {
         api.put.mockResolvedValue({ revision: 2, updatedAt: '2026-11-22T10:00:00Z' });
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2020-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
