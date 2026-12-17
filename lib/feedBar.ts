@@ -7,11 +7,16 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 
 export type FeedBarMain = { step: FeedNextStep; href: string | null; run: (() => void) | null };
 
+// The bar's big middle button (KAN-344). compose: the + (Post / Story / Song) when the viewer can post. edit: the host's
+// Edit pencil in the Invitation view. socialFeed: takes the Invitation view to Social Feed. null: no middle button.
+export type FeedBarMiddle = { kind: 'compose' } | { kind: 'edit'; run: () => void } | { kind: 'socialFeed'; run: () => void } | null;
+
 export type FeedBar = {
     eventId: string;
     eventType: EventTypeConvention;
-    // null: no step left for this viewer, the bar keeps ☰ and + only.
+    // null: no step left for this viewer; the bar leaves its slot out.
     main: FeedBarMain | null;
+    middle: FeedBarMiddle;
     // The invitation's sections in the host's order, for ☰.
     sections: readonly InvitationSection[];
     onSelectSection: (section: InvitationSection) => void;

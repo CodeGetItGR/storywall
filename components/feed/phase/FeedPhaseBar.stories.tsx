@@ -24,7 +24,7 @@ const SECTIONS = [sample('coupleNames'), sample('invitation'), sample('program')
 function FeedBarOnTabBar({ step, overPosts = false }: { step: FeedNextStep | null; overPosts?: boolean }) {
     const bar = useMemo(() => {
         const main: FeedBarMain | null = step && { step, href: step === 'rsvp' || step === 'wish' ? '/events/evt-story/tools/rsvp' : null, run: fn() };
-        return { eventId: STORY_EVENT_ID, eventType: 'WEDDING' as const, main, sections: SECTIONS, onSelectSection: fn() };
+        return { eventId: STORY_EVENT_ID, eventType: 'WEDDING' as const, main, middle: { kind: 'compose' as const }, sections: SECTIONS, onSelectSection: fn() };
     }, [step]);
     usePublishFeedBar(bar);
     return (

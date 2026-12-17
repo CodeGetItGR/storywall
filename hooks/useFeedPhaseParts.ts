@@ -63,7 +63,7 @@ export function useFeedPhaseParts({ event, isHost, rsvpPending: promptsRsvp, pag
     const bar = useMemo(
         (): FeedBar | null =>
             active && pageMode
-                ? { eventId: event.id, eventType: event.eventType, main, sections: sheetSections(pageMode, frame, twin, cardAsksRsvp), onSelectSection }
+                ? { eventId: event.id, eventType: event.eventType, main, middle: { kind: 'compose' }, sections: sheetSections(pageMode, frame, twin, cardAsksRsvp), onSelectSection }
                 : null,
         [active, cardAsksRsvp, event.eventType, event.id, frame, main, onSelectSection, pageMode, twin],
     );
