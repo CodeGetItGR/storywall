@@ -47,9 +47,12 @@ describe('FeedEditRow', () => {
         expect(screen.getByRole('button', { name: en.InvitationEditor.preview })).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it('says it is saving, and shows the save error under the row', () => {
+    it('keeps the Save label while saving, marks it busy, and shows the save error under the row', () => {
         renderRow({ saving: true, failed: true });
-        expect(screen.getByRole('button', { name: en.InvitationEditor.saving }).getAttribute('aria-busy')).toBe('true');
+        const save = screen.getByRole('button', { name: en.InvitationEditor.save });
+        expect(save.getAttribute('aria-busy')).toBe('true');
+        expect(save).toBeDisabled();
+        expect(screen.queryByText(en.InvitationEditor.saving)).toBeNull();
         expect(screen.getByRole('alert').textContent).toBe(en.FeedEditor.saveFailed);
     });
 
