@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useTextToolbarFocus } from '@/hooks/useTextToolbarFocus';
-import { addFeedBlockLink } from '@/lib/feedBlockEdits';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorState, InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { editedTextLock, type InvitationEventData } from '@/lib/invitation/eventLinks';
@@ -134,15 +133,6 @@ export function useInlineTextEdit(
         [activate, active, document, edit, lock, sectionId, wordsOnly],
     );
 
-    // The feed's + menu: an empty link after the text being edited (lib/feedBlockEdits). Answers the section it went
-    // into, so edit mode can open that block's settings, where the link's text and address are typed.
-    const addLink = useCallback((): string | null => {
-        if (!active || !sectionId || (wordsOnly && lock)) return null;
-        const after = active.kind === 'element' ? active.elementId : undefined;
-        edit(addFeedBlockLink(sectionId, `link-${crypto.randomUUID()}`, after));
-        return sectionId;
-    }, [active, edit, lock, sectionId, wordsOnly]);
-
     // An added text goes at once; a section's own text asks first.
     const requestDelete = useCallback(() => {
         if (!active || lock) return;
@@ -201,7 +191,6 @@ export function useInlineTextEdit(
             setStyle,
             applyColor,
             addText,
-            addLink,
             requestDelete,
             confirmDelete,
             cancelDelete,
@@ -228,7 +217,6 @@ export function useInlineTextEdit(
             setStyle,
             applyColor,
             addText,
-            addLink,
             requestDelete,
             confirmDelete,
             cancelDelete,

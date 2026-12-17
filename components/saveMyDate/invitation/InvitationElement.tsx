@@ -3,14 +3,7 @@ import { useTranslations } from 'next-intl';
 import { InvitationText } from '@/components/saveMyDate/invitation/InvitationText';
 import { PhotoFrame } from '@/components/saveMyDate/invitation/sections/media/PhotoFrame';
 import type { InvitationElement as Element } from '@/lib/invitation/elements';
-import {
-    elementTextRole,
-    type RenderContext,
-    resolveImage,
-    type TextContrast,
-    textStyleCss,
-    themeAssetName,
-} from '@/lib/invitation/render';
+import { elementTextRole, type RenderContext, resolveImage, type TextContrast, textStyleCss, themeAssetName } from '@/lib/invitation/render';
 
 type InvitationElementProps = {
     element: Element;
@@ -54,9 +47,11 @@ export function InvitationElement({ element, contrast, ctx }: InvitationElementP
         case 'link':
             return (
                 <div className="wedart-link-el">
-                    <a className="theme-btn" href={element.url || '#'} target="_blank" rel="noopener">
-                        {element.text || t('linkFallback')}
-                    </a>
+                    {ctx.canvasTools?.linkElement?.(element) ?? (
+                        <a className="theme-btn" href={element.url || '#'} target="_blank" rel="noopener">
+                            {element.text || t('linkFallback')}
+                        </a>
+                    )}
                 </div>
             );
         case 'photoFrame':

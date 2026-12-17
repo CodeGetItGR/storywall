@@ -371,7 +371,6 @@ export function FeedEditTop({
                 fieldLinks={textLock.fieldLinks}
                 eventType={event.eventType}
                 presets={textPresets.presets}
-                onLinkAdded={panels.openSettings}
                 paused={previewing}
             >
                 {/* The uploaded fonts the Style presets name */}
@@ -455,6 +454,9 @@ export function FeedEditTop({
                         !themeOnly && <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
                     }
                     onAdd={actions.add}
+                    elementKinds={actions.elementKinds}
+                    onAddElement={actions.addElement}
+                    finalFocus={actions.addFinalFocus}
                     onClose={actions.closeAdd}
                 />
                 <FeedAddSectionSheet kind="feed" open={addingFeed} items={feedItems} tiles={null} onAdd={actions.add} onClose={actions.closeAdd} />
