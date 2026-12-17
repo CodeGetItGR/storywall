@@ -93,6 +93,9 @@ const dressCode = storySection('dressCode');
 const automatic = onPage(dressCode);
 const taller = onPage(dressCode, { minHeight: 420, paddingY: 120 });
 const photo = { ...storySection('photo'), style: { ...storySection('photo').style, minHeight: 260 } } as Section;
+// A block ending in a spacer (KAN-336), with the least room below it: the spacer's own bar and ✕ sit inside it, clear
+// of the block's bar on the edge.
+const withSpacer = onPage({ ...dressCode, elements: [...dressCode.elements, { id: 'story-spacer', kind: 'spacer', height: 40 }] }, { paddingY: 20 });
 
 // The height bar of the feed editor's Save my date blocks. Also shows the saved height as guests see it.
 const meta = {
@@ -121,6 +124,17 @@ export const SavedHeightDesktop: Story = { args: { section: taller }, tags: ['vi
 export const SavedHeightAsGuest: Story = { args: { section: taller, guest: true }, tags: ['visual-mobile-only'] };
 // A photo block keeps its photo's height while editing; the tools room sits above it.
 export const Photo: Story = { args: { section: photo }, tags: ['visual-mobile-only'] };
+// A block with a spacer at its end keeps its own height bar; the spacer has its bar too.
+export const WithSpacer: Story = {
+    args: { section: withSpacer },
+    tags: ['visual-mobile-only'],
+    play: async ({ canvasElement, globals }) => {
+        const copy = copyFor(globals).InvitationEditor.handles;
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('slider', { name: copy.sectionHeight })).toBeInTheDocument();
+        await expect(canvas.getByRole('slider', { name: copy.spacerHeight })).toBeInTheDocument();
+    },
+};
 // The arrow keys change the height, and Home resets it. Its end state depends on measured fonts: not captured.
 export const Keyboard: Story = {
     tags: ['visual-skip'],
