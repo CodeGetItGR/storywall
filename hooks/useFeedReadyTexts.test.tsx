@@ -21,7 +21,9 @@ const TEXTS = [
     { id: 't2', body: 'Μαζί με τις οικογένειές μας' },
 ];
 
-function setup(openId: string, locale = 'el') {
+function setup(firstOpen: string | null, locale = 'el') {
+    // The block whose sheet is open; null: no sheet.
+    let openId = firstOpen;
     const base = defaultFeedLayout();
     const store = createInvitationEditorStore({ ...base, sections: [...base.sections, invitation, dressCode] });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -42,7 +44,11 @@ function setup(openId: string, locale = 'el') {
         const found = store.getState().document.sections.find((item) => item.id === 'inv');
         return found?.type === 'invitation' ? found.data.text : null;
     };
-    return { store, text, ...hook };
+    const openSheet = (id: string | null) => {
+        openId = id;
+        hook.rerender();
+    };
+    return { store, text, openSheet, ...hook };
 }
 
 beforeEach(() => apiGet.mockReset());
@@ -109,6 +115,17 @@ describe('useFeedReadyTexts', () => {
         await waitFor(() => expect(result.current).not.toBeNull());
         act(() => result.current?.openList());
         act(() => result.current?.closeList());
+        expect(result.current?.listOpen).toBe(false);
+    });
+
+    it('opens the sheet on its settings again after it was closed with the list open', async () => {
+        apiGet.mockResolvedValue(TEXTS);
+        const { result, openSheet } = setup('inv');
+        await waitFor(() => expect(result.current).not.toBeNull());
+        act(() => result.current?.openList());
+        act(() => openSheet(null));
+        expect(result.current).toBeNull();
+        act(() => openSheet('inv'));
         expect(result.current?.listOpen).toBe(false);
     });
 

@@ -24,9 +24,11 @@ export function useFeedReadyTexts(
     const invitation = section?.type === 'invitation' ? section : null;
     const query = useInvitationReadyTexts(eventType, language, invitation !== null);
     const texts = query.data ?? NO_TEXTS;
-    // The section whose list is open: another block's sheet starts on its settings.
+    // The section whose list is open. Closing the sheet, or opening another block's, forgets it: the pencil always opens on
+    // the settings.
     const [listFor, setListFor] = useState<string | null>(null);
     const sectionId = invitation?.id ?? null;
+    if (listFor !== null && listFor !== sectionId) setListFor(null);
 
     const openList = useCallback(() => setListFor(sectionId), [sectionId]);
     const closeList = useCallback(() => setListFor(null), []);
