@@ -36,10 +36,15 @@ const ceremonyAndReception = withSchedule([
 const birthday = storyEvent({ ...ceremonyAndReception, eventType: 'BIRTHDAY' });
 // Γάμος 001's pictures, then the stories' own media.
 const weddingMedia: MediaResolver = (mediaId) => stagingThemeMedia(mediaId) ?? storyInvitationMedia(mediaId);
+// The stories' theme with Γάμος 001's place pictures: the sample theme's own is a photo, which no theme has there.
+const PLACES_THEME: ThemeDesign = {
+    ...STORY_THEME,
+    art: { ...STORY_THEME.art, ceremonyIcon: WEDDING_001_THEME.art.ceremonyIcon, receptionIcon: WEDDING_001_THEME.art.receptionIcon },
+};
 // Without the Schedule module the backend sends no sessions: the event's own place shows.
 const noSessions = storyEvent({ location: { name: 'Santorini town hall', address: 'Fira, Santorini', mapsUrl: null } });
 
-function Page({ event, canvasTools, theme = STORY_THEME }: Args) {
+function Page({ event, canvasTools, theme = PLACES_THEME }: Args) {
     const data = feedEventData(event);
     const document: InvitationDocument = withEventDates(
         { ...SAMPLE_DOCUMENT, sections: [storySection('date'), storySection('countdown'), storySection('locations')] },
