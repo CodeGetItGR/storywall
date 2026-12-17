@@ -25,6 +25,8 @@ type FeedEditBlockProps = {
     onCard?: boolean;
     // One of its photos is on its way.
     uploading?: boolean;
+    // A Save my date block's height bar, on its bottom edge (KAN-340).
+    heightHandle?: ReactNode;
     children: ReactNode;
 };
 
@@ -32,7 +34,19 @@ type FeedEditBlockProps = {
 // A tap on it opens nothing: its settings open from its tools only (KAN-329). While they are open it keeps a faint
 // coral wash, under the tools.
 // Only middle blocks drag; the rest pass locked to the sortable, so they stay put.
-export function FeedEditBlock({ section, name, controls, hasSettings, actions, active = false, menuOpen = false, onCard = false, uploading = false, children }: FeedEditBlockProps) {
+export function FeedEditBlock({
+    section,
+    name,
+    controls,
+    hasSettings,
+    actions,
+    active = false,
+    menuOpen = false,
+    onCard = false,
+    uploading = false,
+    heightHandle,
+    children,
+}: FeedEditBlockProps) {
     const { setNodeRef, style, isDragging, drag } = useSectionSortable(section.id, name, !controls.movable);
 
     return (
@@ -69,6 +83,9 @@ export function FeedEditBlock({ section, name, controls, hasSettings, actions, a
                     onCard={onCard}
                     uploading={uploading}
                 />
+
+                {/* Height */}
+                {heightHandle}
             </FeedNative>
         </div>
     );

@@ -17,6 +17,7 @@ import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
 import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { feedPreviewParts } from '@/components/feed/edit/feedPreviewParts';
+import { FeedSectionHeightHandle } from '@/components/feed/edit/FeedSectionHeightHandle';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
@@ -65,6 +66,7 @@ import { coverTakesEditTaps } from '@/lib/feedGraduates';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
 import { typesEventText } from '@/lib/feedTextColor';
+import { hasFeedHeightHandle } from '@/lib/feedToolsRoom';
 import { feedImageUploader } from '@/lib/invitation/editorUploads';
 import { type InvitationSection, isFeedModeSectionType } from '@/lib/invitation/sections';
 import { themeColors } from '@/lib/invitation/textEditing';
@@ -244,7 +246,7 @@ export function FeedEditTop({
         </>
     );
 
-    const wrap = (section: InvitationSection, node: ReactNode) => (
+    const wrap = (section: InvitationSection, node: ReactNode, heightHandle?: ReactNode) => (
         <FeedEditBlock
             key={section.id}
             section={section}
@@ -257,6 +259,7 @@ export function FeedEditTop({
             active={sheet.section?.id === section.id}
             menuOpen={menu.openId === section.id}
             uploading={blockTools.uploadingId === section.id}
+            heightHandle={heightHandle}
         >
             {node}
         </FeedEditBlock>
@@ -298,15 +301,15 @@ export function FeedEditTop({
                 ),
             ),
         // Save my date blocks read the text editor's drawing from inside InlineTextEditing, so their text is typed in place.
+        // Each has a height bar on its bottom edge (KAN-340).
         invitation: (section) =>
-            wrap(
-                section,
-                view.look ? (
-                    <FeedEditInvitationSection section={section} index={view.sections.indexOf(section)} ctx={blockTools.ctx} />
-                ) : (
-                    base.invitation(section)
-                ),
-            ),
+            view.look
+                ? wrap(
+                      section,
+                      <FeedEditInvitationSection section={section} index={view.sections.indexOf(section)} ctx={blockTools.ctx} />,
+                      hasFeedHeightHandle(section) && <FeedSectionHeightHandle section={section} edit={session.store.getState().edit} />,
+                  )
+                : wrap(section, base.invitation(section)),
     };
 
     const guestFeedSection = useFeedSectionPart(event, uploads.media, true);
