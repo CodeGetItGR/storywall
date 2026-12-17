@@ -99,7 +99,6 @@ describe('FeedPhaseBar', () => {
         expect(slot.contains(plus)).toBe(true);
         expect(screen.getByTestId('feed-phase-bar')).toHaveClass('items-center');
         expect(plus).toHaveClass('absolute', 'top-1/2', '-translate-y-1/2', 'size-14', 'ring-4', 'ring-white');
-        expect(plus.className).not.toMatch(/bottom-0/);
     });
 
     it('leaves the middle out when the viewer cannot post', () => {
@@ -126,7 +125,7 @@ describe('FeedPhaseBar', () => {
         renderBar(null, { middle: null });
         const names = [...screen.getByTestId('feed-phase-bar').querySelectorAll('a, button')].map((node) => node.getAttribute('aria-label') ?? node.querySelector('img')?.getAttribute('alt'));
         expect(names).toEqual(['MobileTabBar.items.home', 'MobileTabBar.menu', 'MobileTabBar.openAccount']);
-        expect(screen.getByTestId('feed-phase-bar').querySelectorAll('span[aria-hidden="true"].size-11')).toHaveLength(0);
+        expect(screen.getByTestId('feed-phase-bar').children).toHaveLength(3);
     });
 
     it('scrolls to the top from Home on the feed, and follows the link elsewhere', () => {

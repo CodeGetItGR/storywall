@@ -1,16 +1,17 @@
 'use client';
 
 import { Menu } from '@base-ui/react/menu';
-import { CalendarPlus, Images, Menu as MenuIcon, Pencil, Plus, Share2 } from 'lucide-react';
+import { CalendarPlus, Images, type LucideIcon, Menu as MenuIcon, Pencil, Plus, Share2 } from 'lucide-react';
 import Image from 'next/image';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { ComposerMenuPopup } from '@/components/layout/mobile-tab-bar/ComposerMenuPopup';
 import { AppLink } from '@/components/ui/AppLink';
 import Avatar from '@/components/ui/avatar';
 import { useFeedPhaseBar } from '@/hooks/useFeedPhaseBar';
 import type { MobileTabBarItems } from '@/hooks/useMobileTabBarItems';
-import type { FeedBar, FeedBarMiddle } from '@/lib/feedBar';
+import type { FeedBar, FeedBarMain, FeedBarMiddle } from '@/lib/feedBar';
+import type { FeedBarSlot } from '@/lib/feedBarSlots';
 import type { FeedNextStep } from '@/lib/feedPhase';
 import { cn } from '@/lib/utils';
 
@@ -48,18 +49,7 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
             </AppLink>
         ),
         // Next step
-        step:
-            main && mainLabel ? (
-                main.href ? (
-                    <AppLink href={main.href} aria-label={mainLabel} className={ROUND}>
-                        <StepIcon step={main.step} label={mainLabel} />
-                    </AppLink>
-                ) : (
-                    <button type="button" onClick={main.run ?? undefined} aria-label={mainLabel} className={ROUND}>
-                        <StepIcon step={main.step} label={mainLabel} />
-                    </button>
-                )
-            ) : null,
+        step: main && mainLabel ? <StepButton main={main} label={mainLabel} /> : null,
         // The big round middle button
         middle: <BarMiddle middle={bar.middle} labels={labels} />,
         // Sections
@@ -81,13 +71,14 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
                 <Avatar src={account.avatarUrl} initials={account.initials} size="md" alt={labels.account} />
             </button>
         ),
-    };
+    } satisfies Record<FeedBarSlot, ReactNode>;
 
     return (
         <>
             {/* Bar */}
             <div className={BAR_WRAPPER}>
                 <nav aria-label={labels.bar} aria-hidden={hidden} data-testid="feed-phase-bar" className={barNavClass(hidden)}>
+                    {/* Home · next step · middle · ☰ · account (lib/feedBarSlots) */}
                     {slots.map((name) => (
                         <Fragment key={name}>{slot[name]}</Fragment>
                     ))}
@@ -109,6 +100,22 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
     );
 }
 
+// The next step: a link when it has a page, else a button that runs it.
+function StepButton({ main, label }: { main: FeedBarMain; label: string }) {
+    if (main.href) {
+        return (
+            <AppLink href={main.href} aria-label={label} className={ROUND}>
+                <StepIcon step={main.step} label={label} />
+            </AppLink>
+        );
+    }
+    return (
+        <button type="button" onClick={main.run ?? undefined} aria-label={label} className={ROUND}>
+            <StepIcon step={main.step} label={label} />
+        </button>
+    );
+}
+
 function StepIcon({ step, label }: { step: FeedNextStep; label: string }) {
     const Icon = STEP_ICONS[step];
     if (typeof Icon === 'string') return <Image src={Icon} alt={label} width={26} height={26} className="size-6.5" unoptimized />;
@@ -116,6 +123,23 @@ function StepIcon({ step, label }: { step: FeedNextStep; label: string }) {
 }
 
 type BarMiddleProps = { middle: FeedBarMiddle; labels: { compose: string; edit: string; socialFeed: string } };
+
+// The pencil and Social Feed buttons: each kind's icon and label.
+const MIDDLE_BUTTONS = {
+    edit: { Icon: Pencil, label: 'edit' },
+    socialFeed: { Icon: Images, label: 'socialFeed' },
+} satisfies Record<'edit' | 'socialFeed', { Icon: LucideIcon; label: 'edit' | 'socialFeed' }>;
+
+type ActionButtonProps = { middle: Exclude<FeedBarMiddle, { kind: 'compose' } | null>; labels: BarMiddleProps['labels'] };
+
+function ActionButton({ middle, labels }: ActionButtonProps) {
+    const { Icon, label } = MIDDLE_BUTTONS[middle.kind];
+    return (
+        <button type="button" onClick={middle.run} aria-label={labels[label]} className={BAR_RAISED}>
+            <Icon className="size-6" strokeWidth={2.25} aria-hidden="true" />
+        </button>
+    );
+}
 
 // The middle slot: the + with its Post / Story / Song menu, the host's Edit pencil, or the way to Social Feed.
 function BarMiddle({ middle, labels }: BarMiddleProps) {
@@ -136,13 +160,7 @@ function BarMiddle({ middle, labels }: BarMiddleProps) {
                 </Menu.Root>
             ) : (
                 // Edit pencil or Social Feed
-                <button type="button" onClick={middle.run} aria-label={middle.kind === 'edit' ? labels.edit : labels.socialFeed} className={BAR_RAISED}>
-                    {middle.kind === 'edit' ? (
-                        <Pencil className="size-6" strokeWidth={2.25} aria-hidden="true" />
-                    ) : (
-                        <Images className="size-6" strokeWidth={2.25} aria-hidden="true" />
-                    )}
-                </button>
+                <ActionButton middle={middle} labels={labels} />
             )}
         </span>
     );
