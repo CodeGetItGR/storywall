@@ -81,11 +81,8 @@ export function FeedPageContent() {
     const feedMode = useFeedMode(event);
     // null while the mode isn't known yet: the page keeps its loading state.
     const { pageMode } = feedMode;
-    // The invitation takes the whole phone: the switch to Social Feed brings the header and the tab bar back.
+    // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
-    useHideMobileTabBar(invitation, 'feed-invitation');
-    // Nothing at the bottom of the invitation on phones, not even the + (KAN-320): guests switch to Social Feed to post.
-    useHideComposerFab('feed-invitation', invitation);
     // Nothing at the bottom while the host edits either (KAN-320): no bar, no +, no Overview button.
     useHideMobileTabBar(editMode.editing, 'feed-editing');
     useHideComposerFab('feed-editing', editMode.editing);
@@ -98,6 +95,9 @@ export function FeedPageContent() {
         selectMode: feedMode.select,
         frame: top.frame,
         editing: editMode.editing,
+        canEdit: editMode.canEdit,
+        startEditing,
+        hasSocialFeed: feedMode.available,
     });
     // The bar stays put; today's tab bar still slides away while scrolling down.
     useHideMobileTabBarOnScroll(!phase.active);
@@ -234,7 +234,7 @@ export function FeedPageContent() {
     if (pageMode === null) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
 
     return (
-        <div className="mx-auto flex w-full flex-col lg:max-w-2xl" data-tab-bar-away={invitation || undefined}>
+        <div className="mx-auto flex w-full flex-col lg:max-w-2xl" data-tab-bar-away={editMode.editing || undefined}>
             {/* Header: the invitation has none */}
             {!invitation && <Header countdownTime={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : 0} eventId={eventId} />}
             {/* Install */}

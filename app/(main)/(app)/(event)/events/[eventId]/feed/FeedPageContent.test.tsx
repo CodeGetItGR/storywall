@@ -335,14 +335,17 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         frames.mockRestore();
     });
 
-    it('keeps the phone tab bar away on Invitation, and its room with it', async () => {
+    it('keeps the phone bar on Invitation (KAN-344), and keeps it away only while the host edits', async () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
-        const socialFeed = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
-        expect(tabBar.away).toBe(true);
-        expect(document.querySelector('[data-tab-bar-away]')).toBeTruthy();
-        fireEvent.click(socialFeed);
+        await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
         expect(tabBar.away).toBe(false);
         expect(document.querySelector('[data-tab-bar-away]')).toBeNull();
+    });
+
+    it('publishes the Social Feed button as the Invitation bar middle for a guest', async () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        await waitFor(() => expect(feedBarSnapshot()?.middle?.kind).toBe('socialFeed'));
     });
 
     it('has no header on Invitation, which ends with the footer, and the header alone on Social Feed', async () => {
@@ -450,12 +453,12 @@ describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
         expect(feedBarSnapshot()).toBeNull();
     });
 
-    it('hands the bar nothing on the Invitation, and leaves nothing at the bottom, not even the +', async () => {
+    it('hands the bar to the Invitation (KAN-344), with the tab bar and the + left to it', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         expect(await screen.findByTestId('banner', {}, LAZY_LOOK)).toBeTruthy();
-        expect(feedBarSnapshot()).toBeNull();
-        expect(tabBar.away).toBe(true);
-        expect(composerFab.away).toBe(true);
+        await waitFor(() => expect(feedBarSnapshot()).not.toBeNull());
+        expect(tabBar.away).toBe(false);
+        expect(composerFab.away).toBe(false);
     });
 
     it('keeps the + where the feed has it', async () => {
