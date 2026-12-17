@@ -8,7 +8,7 @@ const meta = {
     title: 'Feed/Edit/FeedEditRow',
     component: FeedEditRow,
     parameters: { layout: 'fullscreen' },
-    args: { saving: false, failed: false, previewing: false, onPreview: fn(), onTheme: fn(), onCancel: fn(), onSave: fn() },
+    args: { saving: false, failed: false, previewing: false, onPreview: fn(), onTheme: fn(), onCancel: fn(), onSave: fn(), onTour: fn() },
     decorators: [
         (Story) => (
             <div className="mx-auto max-w-2xl bg-event py-2">
@@ -31,7 +31,7 @@ export const SaveFailed: Story = { args: { failed: true } };
 
 export const OnDarkPage: Story = { decorators: [onDarkPage] };
 
-// A 360 px phone, the narrowest all four must fit on (the Greek words are the longest).
+// A 360 px phone, the narrowest all five must fit on (the Greek words are the longest).
 const onNarrowPhone: Story = {
     tags: ['visual-mobile-only'],
     decorators: [
@@ -50,3 +50,6 @@ export const NarrowPhoneSaving: Story = { ...onNarrowPhone, args: { saving: true
 
 // An event without Save my date: no Theme.
 export const WithoutTheme: Story = { args: { onTheme: undefined } };
+
+// An admin editing a theme's feed version: no Theme and no tour.
+export const ThemeVersion: Story = { args: { onTheme: undefined, onTour: undefined } };

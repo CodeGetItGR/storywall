@@ -1,0 +1,91 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
+import type { EditorTourState } from '@/hooks/useEditorTour';
+import { FEED_TOUR_STEPS, type FeedTourPhotoTool, type FeedTourStep, type FeedTourStepId } from '@/lib/feedEditTour';
+import en from '@/messages/en.json';
+
+// jsdom draws nothing, so there is nothing to scroll to.
+Element.prototype.scrollIntoView = () => {};
+
+function tourAt(id: FeedTourStepId | null, steps: readonly FeedTourStep[] = FEED_TOUR_STEPS, actions: Partial<EditorTourState<FeedTourStep>> = {}) {
+    const index = id === null ? null : steps.findIndex((step) => step.id === id);
+    return {
+        isOpen: index !== null,
+        step: index === null ? null : steps[index],
+        index: index ?? 0,
+        total: steps.length,
+        isFirst: index === 0,
+        isLast: index === steps.length - 1,
+        start: vi.fn(),
+        next: vi.fn(),
+        back: vi.fn(),
+        close: vi.fn(),
+        ...actions,
+    } satisfies EditorTourState<FeedTourStep>;
+}
+
+function renderTour(tour: EditorTourState<FeedTourStep>, photoTools: FeedTourPhotoTool[] = []) {
+    render(
+        <NextIntlClientProvider locale="en" messages={en}>
+            <FeedEditTour tour={tour} photoTools={photoTools} />
+        </NextIntlClientProvider>,
+    );
+}
+
+const rowNames = () =>
+    within(screen.getByRole('dialog'))
+        .queryAllByRole('listitem')
+        .map((row) => row.textContent);
+
+describe('FeedEditTour', () => {
+    afterEach(cleanup);
+
+    it('shows nothing when closed', () => {
+        renderTour(tourAt(null));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['welcome', en.InvitationEditor.tour.welcomeTitle, en.FeedEditor.tour.welcomeBody],
+        ['text', en.InvitationEditor.tour.textTitle, en.FeedEditor.tour.textBody],
+        ['add', en.InvitationEditor.tour.addTitle, en.InvitationEditor.tour.addBody],
+        ['sectionTools', en.InvitationEditor.tour.sectionToolsTitle, en.InvitationEditor.tour.sectionToolsBody],
+        ['photos', en.InvitationEditor.tour.photosTitle, en.InvitationEditor.tour.photosBody],
+        ['themes', en.FeedEditor.themes, en.FeedEditor.tour.themesBody],
+        ['preview', en.InvitationEditor.preview, en.FeedEditor.tour.previewBody],
+        ['save', en.FeedEditor.tour.saveTitle, en.FeedEditor.tour.saveBody],
+    ] as const)('names the %s step', (id, title, body) => {
+        renderTour(tourAt(id), ['change']);
+        const dialog = screen.getByRole('dialog', { name: title });
+        expect(dialog).toHaveAccessibleDescription(body);
+    });
+
+    it("lists a block's tools in the section tools step", () => {
+        renderTour(tourAt('sectionTools'));
+        const { sections } = en.InvitationEditor;
+        expect(rowNames()).toEqual([sections.hide, sections.drag, sections.options]);
+    });
+
+    it('lists only the photo tools the page has', () => {
+        const { photos } = en.InvitationEditor;
+        renderTour(tourAt('photos'), ['change', 'delete', 'move', 'zoomIn', 'zoomOut', 'addPhotos']);
+        expect(rowNames()).toEqual([photos.change, photos.gallery.delete, photos.move, photos.zoomIn, photos.zoomOut, photos.gallery.add]);
+
+        cleanup();
+        renderTour(tourAt('photos'), ['change']);
+        expect(rowNames()).toEqual([photos.change]);
+    });
+
+    it('counts only the steps shown, and ends on Save with Done', () => {
+        const shown = FEED_TOUR_STEPS.filter((step) => step.id !== 'text');
+        const close = vi.fn();
+        const next = vi.fn();
+        renderTour(tourAt('save', shown, { next, close }));
+        expect(screen.getByText(`${shown.length} / ${shown.length}`)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.tour.done }));
+        expect(next).toHaveBeenCalledTimes(1);
+    });
+});
