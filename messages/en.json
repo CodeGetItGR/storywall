@@ -6872,6 +6872,10 @@
         "madeWith": "Made with",
         "membersOnly":"Members only",
         "membersOnlyNote": "Only people logged in to their account see this section.",
+        "readyTexts": {
+            "title": "Ready-made texts",
+            "loadFailed": "We couldn't load the texts."
+        },
         "locked": {
             "join": "Sign in and join the event",
             "feed": "Photos and posts"

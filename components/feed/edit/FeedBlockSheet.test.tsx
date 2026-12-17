@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedBlockSheet } from '@/components/feed/edit/FeedBlockSheet';
+import type { FeedReadyTexts } from '@/hooks/useFeedReadyTexts';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
 import { feedBlockGroups, feedSettingsGroups } from '@/lib/feedEditing';
@@ -284,5 +285,71 @@ describe('FeedBlockSheet photo prompt', () => {
     it('has no prompt field on other blocks', () => {
         renderSheet(null);
         expect(screen.queryByRole('textbox', { name: en.FeedSections.prompt.question })).toBeNull();
+    });
+});
+
+describe('FeedBlockSheet ready-made texts (KAN-341)', () => {
+    const TEXTS = [
+        { id: 't1', body: 'Με μεγάλη χαρά\nσας προσκαλούμε' },
+        { id: 't2', body: 'Μαζί με τις οικογένειές μας' },
+    ];
+    const readyTexts = (extra: Partial<FeedReadyTexts> = {}): FeedReadyTexts => ({
+        listOpen: false,
+        texts: TEXTS,
+        loading: false,
+        failed: false,
+        currentText: TEXTS[1].body,
+        font: 'Georgia, serif',
+        openList: vi.fn(),
+        closeList: vi.fn(),
+        retry: vi.fn(),
+        pick: vi.fn(),
+        ...extra,
+    });
+    const copy = en.FeedLayout.readyTexts;
+
+    it('opens the list from the row at the top of the sheet', async () => {
+        const state = readyTexts();
+        renderSheet(false, vi.fn(), { readyTexts: state });
+        await userEvent.click(screen.getByRole('button', { name: copy.title }));
+        expect(state.openList).toHaveBeenCalled();
+        // The settings stay until the list opens.
+        expect(screen.getByRole('switch', { name: en.FeedLayout.membersOnly })).toBeTruthy();
+    });
+
+    it('has no row on other blocks, or when there are no texts', () => {
+        renderSheet(false);
+        expect(screen.queryByRole('button', { name: copy.title })).toBeNull();
+    });
+
+    it('shows every text in place of the settings, the current one pressed', async () => {
+        const state = readyTexts({ listOpen: true });
+        renderSheet(false, vi.fn(), { readyTexts: state });
+        expect(screen.getByRole('heading', { name: copy.title })).toBeTruthy();
+        expect(screen.queryByRole('switch', { name: en.FeedLayout.membersOnly })).toBeNull();
+        const first = screen.getByRole('button', { name: /Με μεγάλη χαρά/ });
+        const second = screen.getByRole('button', { name: TEXTS[1].body });
+        expect(first.getAttribute('aria-pressed')).toBe('false');
+        expect(second.getAttribute('aria-pressed')).toBe('true');
+        expect(first.textContent).toContain('σας προσκαλούμε');
+
+        await userEvent.click(first);
+        expect(state.pick).toHaveBeenCalledWith(TEXTS[0]);
+        await userEvent.click(screen.getByRole('button', { name: en.InvitationEditor.back }));
+        expect(state.closeList).toHaveBeenCalled();
+    });
+
+    it('says when the texts did not load, and tries again', async () => {
+        const state = readyTexts({ listOpen: true, texts: [], failed: true });
+        renderSheet(false, vi.fn(), { readyTexts: state });
+        expect(screen.getByText(copy.loadFailed)).toBeTruthy();
+        await userEvent.click(screen.getByRole('button', { name: en.InvitationEditor.retry }));
+        expect(state.retry).toHaveBeenCalled();
+    });
+
+    it('shows loading while it reads again', () => {
+        renderSheet(false, vi.fn(), { readyTexts: readyTexts({ listOpen: true, texts: [], failed: true, loading: true }) });
+        expect(screen.getByText(en.Common.loading)).toBeTruthy();
+        expect(screen.queryByText(copy.loadFailed)).toBeNull();
     });
 });
