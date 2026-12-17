@@ -1,5 +1,5 @@
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { type InvitationEventData, resolveEventDates, type SampleSections } from '@/lib/invitation/eventLinks';
+import { hasReceptionPlaces, type InvitationEventData, resolveEventDates, type SampleSections } from '@/lib/invitation/eventLinks';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
@@ -24,8 +24,14 @@ const PLACE_FIELDS = [
 ] as const;
 
 // The places a Places card shows, drawn as the feed draws them (KAN-330): the event's own, else the section's sample
-// places, else the hints of its empty fields, so the card is never blank.
-export function previewPlaces(section: InvitationSection, details: EventDetails | undefined, hint: SectionHinter | undefined): EventPlace[] {
+// places, else the hints of its empty fields, so the card is never blank. A sample place shows the theme's picture
+// for its field on weddings and baptisms, as the event's own would.
+export function previewPlaces(
+    section: InvitationSection,
+    details: EventDetails | undefined,
+    hint: SectionHinter | undefined,
+    eventType?: string,
+): EventPlace[] {
     if (details && details.places.length > 0) return [...details.places];
     if (section.type !== 'locations') return [];
     const data = section.data;
@@ -35,14 +41,15 @@ export function previewPlaces(section: InvitationSection, details: EventDetails 
         const name = data[nameField]?.trim() || hint?.(section, nameField) || '';
         const address = data[addressField]?.trim() || hint?.(section, addressField) || '';
         if (!name && !address) continue;
-        places.push({ key: nameField, sessions: [], name, address, mapUrl: data[mapField]?.trim() || mapsUrl(name, address), source: 'settings' });
+        const art = eventType && hasReceptionPlaces(eventType) ? nameField : undefined;
+        places.push({ key: nameField, sessions: [], name, address, mapUrl: data[mapField]?.trim() || mapsUrl(name, address), source: 'settings', art });
     }
     return places;
 }
 
 // A Places card's context: the feed draws Places from the event, never from the section's own fields.
-function placesContext(ctx: RenderContext, section: InvitationSection, details: EventDetails | undefined): RenderContext {
-    return { ...ctx, eventDetails: { iso: details?.iso ?? null, places: previewPlaces(section, details, ctx.hint) } };
+function placesContext(ctx: RenderContext, section: InvitationSection, details: EventDetails | undefined, eventType: string | undefined): RenderContext {
+    return { ...ctx, eventDetails: { iso: details?.iso ?? null, places: previewPlaces(section, details, ctx.hint, eventType) } };
 }
 
 // A card drawn with the event's values, as the feed draws that section (KAN-330): Date shows the event's date, Countdown
@@ -51,10 +58,10 @@ export function withEventPreview(
     item: FeedSectionPreview,
     document: InvitationDocument,
     ctx: RenderContext,
-    event: { details?: EventDetails; data?: InvitationEventData },
+    event: { details?: EventDetails; data?: InvitationEventData; eventType?: string },
 ): FeedSectionPreview {
     const { section } = item;
-    if (section.type === 'locations') return { ...item, ctx: placesContext(ctx, section, event.details) };
+    if (section.type === 'locations') return { ...item, ctx: placesContext(ctx, section, event.details, event.eventType ?? event.data?.eventType) };
     if (section.type === 'countdown' && event.details?.iso) return { ...item, ctx: { ...ctx, eventIso: event.details.iso } };
     if (section.type === 'date' && event.data?.startAt) return { ...item, section: resolveEventDates({ ...document, sections: [section] }, event.data).sections[0] };
     return item;
@@ -123,7 +130,7 @@ export function buildFeedSectionPreviews({
     };
     const items = types.map((type) => {
         const section = feedSectionPreview(type, samples?.sections ?? null, eventType, text);
-        return withEventPreview({ type, section, placeholder: feedPreviewNeedsPlaceholder(section, ctx) }, document, ctx, { details: eventDetails, data: eventData });
+        return withEventPreview({ type, section, placeholder: feedPreviewNeedsPlaceholder(section, ctx) }, document, ctx, { details: eventDetails, data: eventData, eventType });
     });
     const fontFaces = uploadedFontFaceCss(fonts, [document, theme, items.map((item) => item.section)]);
     return { items, ctx, lang: locale, fontFaces };
