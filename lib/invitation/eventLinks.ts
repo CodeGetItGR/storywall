@@ -69,6 +69,11 @@ const LOCKED_SECTION_TYPES: ReadonlySet<SectionType> = new Set([
 // Event types whose secondary session is the reception (lib/sessionLocations.ts).
 const RECEPTION_EVENT_TYPES = new Set(['WEDDING', 'BAPTISM']);
 
+// Whether the event type's places are a ceremony and a reception, so its Places draws the theme's place pictures.
+export function hasReceptionPlaces(eventType: string): boolean {
+    return RECEPTION_EVENT_TYPES.has(eventType);
+}
+
 // --- Event values, in the event's own time zone -------------------------------------------------------------------
 
 // "2027-07-12T18:30": the instant as the venue's clock shows it.

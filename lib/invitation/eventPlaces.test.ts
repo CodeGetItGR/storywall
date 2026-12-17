@@ -17,8 +17,12 @@ const session = (id: string, startAt: string | null, place: Partial<InvitationEv
     ...place,
 });
 
-const event = (sessions: InvitationEventSession[] | null, location: InvitationEventData['location'] = { name: null, address: null, mapsUrl: null }) =>
-    ({ eventType: 'WEDDING', title: 'A & B', timezone: 'Europe/Athens', startAt: null, rsvp: null, cover: null, location, sessions, joinUrl: null }) as InvitationEventData;
+const event = (
+    sessions: InvitationEventSession[] | null,
+    location: InvitationEventData['location'] = { name: null, address: null, mapsUrl: null },
+    eventType = 'WEDDING',
+) =>
+    ({ eventType, title: 'A & B', timezone: 'Europe/Athens', startAt: null, rsvp: null, cover: null, location, sessions, joinUrl: null }) as InvitationEventData;
 
 const church = { locationName: 'St. Nicholas', locationAddress: 'Pine 1, Athens' };
 const villa = { locationName: 'Villa Rosa', locationAddress: 'Sea road 4', mapsUrl: 'https://maps.example/villa' };
@@ -64,7 +68,7 @@ describe('eventPlaces', () => {
 
     it("shows the event's own place without sessions, or without one at a place", () => {
         const location = { name: 'Town hall', address: 'Square 1', mapsUrl: 'https://maps.example/hall' };
-        const own = [{ key: 'town hall|square 1', sessions: [], name: 'Town hall', address: 'Square 1', mapUrl: 'https://maps.example/hall', source: 'settings' as const }];
+        const own = [{ key: 'town hall|square 1', sessions: [], name: 'Town hall', address: 'Square 1', mapUrl: 'https://maps.example/hall', source: 'settings' as const, art: 'ceremony' as const }];
         expect(eventPlaces(event(null, location))).toEqual(own);
         expect(eventPlaces(event([session('Party', '2030-06-20T18:00:00Z')], location))).toEqual(own);
     });
@@ -79,5 +83,45 @@ describe('eventPlaces', () => {
         const ownPlaceOnly = event(null, { name: 'Villa Rosa', address: 'Sea road 4', mapsUrl: null });
         expect(eventPlaces(withSessions).every((place) => place.source === 'schedule')).toBe(true);
         expect(eventPlaces(ownPlaceOnly)[0].source).toBe('settings');
+    });
+});
+
+describe("the theme's place pictures", () => {
+    const hall = { locationName: 'Town hall', locationAddress: 'Square 1' };
+    const art = (places: ReturnType<typeof eventPlaces>) => places.map((place) => [place.name, place.art]);
+
+    it('gives the main session the ceremony, the secondary the reception and any other place the welcome', () => {
+        const places = eventPlaces(
+            event([
+                session('Ceremony', '2030-06-20T15:00:00Z', { ...church, isMain: true }),
+                session('Drinks', '2030-06-20T17:00:00Z', hall),
+                session('Reception', '2030-06-20T20:00:00Z', { ...villa, locationName: 'VILLA ROSA', isSecondary: true }),
+            ]),
+        );
+        expect(art(places)).toEqual([
+            ['St. Nicholas', 'ceremony'],
+            ['Town hall', 'welcome'],
+            ['VILLA ROSA', 'reception'],
+        ]);
+    });
+
+    it('goes by order without a main or secondary session: first the ceremony, last the reception', () => {
+        const places = eventPlaces(
+            event([session('A', '2030-06-20T15:00:00Z', church), session('B', '2030-06-20T17:00:00Z', hall), session('C', '2030-06-20T20:00:00Z', villa)], undefined, 'BAPTISM'),
+        );
+        expect(art(places)).toEqual([
+            ['St. Nicholas', 'ceremony'],
+            ['Town hall', 'welcome'],
+            ['Villa Rosa', 'reception'],
+        ]);
+    });
+
+    it('gives a single place the ceremony', () => {
+        expect(art(eventPlaces(event([session('Ceremony', null, { ...church, isSecondary: true })])))).toEqual([['St. Nicholas', 'ceremony']]);
+    });
+
+    it('gives no picture on other event types', () => {
+        const places = eventPlaces(event([session('Party', null, { ...church, isMain: true }), session('After', null, villa)], undefined, 'BIRTHDAY'));
+        expect(places.map((place) => place.art)).toEqual([undefined, undefined]);
     });
 });
