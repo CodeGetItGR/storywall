@@ -35,8 +35,8 @@ vi.mock('@/hooks/useFeedSectionName', () => ({ useFeedSectionName: () => ({ bloc
 
 const program = { id: 's-program', type: 'program' } as InvitationSection;
 
-function bar(main: FeedBar['main']): FeedBar {
-    return { eventId: 'e-1', eventType: 'WEDDING', main, sections: [program], onSelectSection: mocks.onSelectSection };
+function bar(main: FeedBar['main'], middle: FeedBar['middle'] = { kind: 'compose' }): FeedBar {
+    return { eventId: 'e-1', eventType: 'WEDDING', main, middle, sections: [program], onSelectSection: mocks.onSelectSection };
 }
 
 const items = {
@@ -49,8 +49,8 @@ const items = {
     context: { items: [{ key: 'manage', href: '/events/e-1/manage', icon: Settings, label: 'Dashboard' }], active: false, TriggerIcon: Settings, label: 'Event menu', open: mocks.openContext },
 } as unknown as MobileTabBarItems;
 
-function renderBar(main: FeedBar['main'], { onFeed = true, canCompose = true } = {}) {
-    render(<FeedPhaseBar bar={bar(main)} items={{ ...items, isFeedPage: onFeed }} hidden={false} canCompose={canCompose} />);
+function renderBar(main: FeedBar['main'], { onFeed = true, canCompose = true, middle }: { onFeed?: boolean; canCompose?: boolean; middle?: FeedBar['middle'] } = {}) {
+    render(<FeedPhaseBar bar={bar(main, middle)} items={{ ...items, isFeedPage: onFeed }} hidden={false} canCompose={canCompose} />);
 }
 
 describe('FeedPhaseBar', () => {
@@ -59,14 +59,14 @@ describe('FeedPhaseBar', () => {
         vi.clearAllMocks();
     });
 
-    it('draws Home, ☰, +, the next step and the account in that order', () => {
+    it('draws Home, the next step, +, ☰ and the account in that order (KAN-344)', () => {
         renderBar({ step: 'rsvp', href: '/events/e-1/tools/rsvp', run: null });
         const bar = screen.getByTestId('feed-phase-bar');
         // A control's name: its label, its text, or its icon's alt.
         const names = [...bar.querySelectorAll('a, button')].map(
             (node) => node.getAttribute('aria-label') ?? (node.textContent || node.querySelector('img')?.getAttribute('alt')),
         );
-        expect(names).toEqual(['MobileTabBar.items.home', 'MobileTabBar.menu', 'MobileTabBar.compose', 'FeedBar.steps.rsvp', 'MobileTabBar.openAccount']);
+        expect(names).toEqual(['MobileTabBar.items.home', 'FeedBar.steps.rsvp', 'MobileTabBar.compose', 'MobileTabBar.menu', 'MobileTabBar.openAccount']);
         expect(screen.getByRole('link', { name: 'FeedBar.steps.rsvp' }).getAttribute('href')).toBe('/events/e-1/tools/rsvp');
     });
 
@@ -91,26 +91,42 @@ describe('FeedPhaseBar', () => {
         expect(screen.getByRole('button', { name: `FeedBar.steps.${step}` }).querySelector('svg')).toBeTruthy();
     });
 
-    it('raises the + out of a slot as tall as the other items, so the bar stays slim (B1)', () => {
+    it('centres the + on the bar, sticking out the same above and below (KAN-344)', () => {
         renderBar(null);
-        const slot = screen.getByTestId('compose-slot');
+        const slot = screen.getByTestId('bar-middle-slot');
         expect(slot).toHaveClass('h-11');
         const plus = screen.getByRole('button', { name: 'MobileTabBar.compose' });
         expect(slot.contains(plus)).toBe(true);
-        // The 56px circle stands on the same bottom line as the other items and pokes out above the bar, ringed in
-        // the bar's colour.
-        expect(screen.getByTestId('feed-phase-bar')).toHaveClass('items-end');
-        expect(plus).toHaveClass('absolute', 'bottom-0', 'size-14', 'ring-4', 'ring-white');
-        expect(plus.className).not.toMatch(/-top-/);
-        expect(plus.className).not.toMatch(/-my-/);
+        expect(screen.getByTestId('feed-phase-bar')).toHaveClass('items-center');
+        expect(plus).toHaveClass('absolute', 'top-1/2', '-translate-y-1/2', 'size-14', 'ring-4', 'ring-white');
+        expect(plus.className).not.toMatch(/bottom-0/);
     });
 
-    it('keeps the next step in its place when the viewer cannot post', () => {
+    it('leaves the middle out when the viewer cannot post', () => {
         renderBar({ step: 'share', href: null, run: mocks.run }, { canCompose: false });
         expect(screen.queryByRole('button', { name: 'MobileTabBar.compose' })).toBeNull();
-        // The empty slot keeps the other items where they are.
-        expect(screen.getByTestId('compose-slot')).toHaveClass('h-11', 'w-14');
+        expect(screen.queryByTestId('bar-middle-slot')).toBeNull();
         expect(screen.getByRole('button', { name: 'FeedBar.steps.share' })).toBeTruthy();
+    });
+
+    it('draws the Edit pencil in the middle and runs it', () => {
+        renderBar(null, { middle: { kind: 'edit', run: mocks.run } });
+        fireEvent.click(screen.getByRole('button', { name: 'FeedEditor.edit' }));
+        expect(mocks.run).toHaveBeenCalledOnce();
+        expect(screen.queryByRole('button', { name: 'MobileTabBar.compose' })).toBeNull();
+    });
+
+    it('draws the Social Feed button in the middle and runs it', () => {
+        renderBar(null, { middle: { kind: 'socialFeed', run: mocks.run } });
+        fireEvent.click(screen.getByRole('button', { name: 'FeedLayout.socialFeed' }));
+        expect(mocks.run).toHaveBeenCalledOnce();
+    });
+
+    it('leaves out a missing step and middle, so no empty room is kept', () => {
+        renderBar(null, { middle: null });
+        const names = [...screen.getByTestId('feed-phase-bar').querySelectorAll('a, button')].map((node) => node.getAttribute('aria-label') ?? node.querySelector('img')?.getAttribute('alt'));
+        expect(names).toEqual(['MobileTabBar.items.home', 'MobileTabBar.menu', 'MobileTabBar.openAccount']);
+        expect(screen.getByTestId('feed-phase-bar').querySelectorAll('span[aria-hidden="true"].size-11')).toHaveLength(0);
     });
 
     it('scrolls to the top from Home on the feed, and follows the link elsewhere', () => {

@@ -6,14 +6,17 @@ import { type MouseEvent, useCallback, useState } from 'react';
 import { useFeedSheetLinks } from '@/hooks/useFeedSheetLinks';
 import type { MobileTabBarItems } from '@/hooks/useMobileTabBarItems';
 import type { FeedBar } from '@/lib/feedBar';
+import { feedBarSlots } from '@/lib/feedBarSlots';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { initialsFromName } from '@/lib/utils';
 import { useAccountPanel } from '@/providers/AccountPanelProvider';
 import { useAuth } from '@/providers/AuthProvider';
 
 // The feed's phone bar (KAN-320): its labels, the ☰ sheet and what each button does.
-export function useFeedPhaseBar(bar: FeedBar, items: MobileTabBarItems) {
+export function useFeedPhaseBar(bar: FeedBar, items: MobileTabBarItems, canCompose: boolean) {
     const t = useTranslations('MobileTabBar');
+    const tEditor = useTranslations('FeedEditor');
+    const tLayout = useTranslations('FeedLayout');
     const steps = useTranslations('FeedBar.steps');
     const { user } = useAuth();
     const { open: accountOpen, openAccount } = useAccountPanel();
@@ -41,7 +44,16 @@ export function useFeedPhaseBar(bar: FeedBar, items: MobileTabBarItems) {
     );
 
     return {
-        labels: { home: t('items.home'), menu: t('menu'), compose: t('compose'), account: t('openAccount'), bar: t('eventNavigation') },
+        labels: {
+            home: t('items.home'),
+            menu: t('menu'),
+            compose: t('compose'),
+            account: t('openAccount'),
+            bar: t('eventNavigation'),
+            edit: tEditor('edit'),
+            socialFeed: tLayout('socialFeed'),
+        },
+        slots: feedBarSlots({ hasStep: Boolean(bar.main), middle: bar.middle, canCompose }),
         mainLabel: bar.main ? steps(bar.main.step) : null,
         account: {
             open: accountOpen,
