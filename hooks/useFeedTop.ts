@@ -107,6 +107,8 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
                     labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
                     ownBackgrounds: true,
                     centerText: true,
+                    // Guests see a block at the height the host gave it (KAN-340).
+                    savedHeights: true,
                     scheduleNote,
                 },
                 details,

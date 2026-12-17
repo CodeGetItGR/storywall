@@ -53,6 +53,20 @@ describe('FeedEditInvitationSection', () => {
         expect(wrapper?.style.getPropertyValue('--feed-tools-room')).toBe('72px');
     });
 
+    it('stays as much taller than guests see it as the room it makes, at a saved height (KAN-340)', () => {
+        const tall = { ...BABY, style: { ...BABY.style, minHeight: 400, paddingY: 30 } };
+        const { container } = render(
+            <div className="smd-invitation">
+                <FeedEditInvitationSection section={tall} index={index} ctx={{ ...ctx, savedHeights: true }} />
+            </div>,
+        );
+        const wrapper = container.querySelector('section')?.parentElement;
+        expect(wrapper).toHaveClass('[&>section]:min-h-(--feed-min-height)!');
+        expect(wrapper?.style.getPropertyValue('--feed-tools-room')).toBe('72px');
+        expect(wrapper?.style.getPropertyValue('--feed-min-height')).toBe('442px');
+        expect(container.querySelector('section')).toHaveStyle({ minHeight: '400px', paddingBottom: '30px' });
+    });
+
     it("types a Save my date block's text in place in edit mode", () => {
         const store = createInvitationEditorStore(SAMPLE_DOCUMENT);
         render(
