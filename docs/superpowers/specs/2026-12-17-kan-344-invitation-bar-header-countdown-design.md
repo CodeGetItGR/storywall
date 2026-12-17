@@ -71,7 +71,9 @@ Today's standalone pencil row (`editRow`, for events without the switch) goes wi
   the cover; on a Graduation event under its graduates date row.
 - Same `Countdown` component and behaviour (including "started" and the fireworks).
 - Not in the Invitation view.
-- One page: see open point A.
+- Plain feed (one page, no Save my date): centred right under the event details block (date, place) below the cover,
+  before the stories.
+- Desktop: same as phones.
 
 ### No edit mode
 
@@ -137,8 +139,7 @@ needed.
 - Staging, signed in as host and as guest, at 375 px and desktop: both views, an invitation-only event, a one-page
   event, a Graduation event, prompt edit with and without presets.
 
-## Open points for the owner
+## Owner answers to the spec review (2026-12-17)
 
-- **A. One page's countdown.** The one page (no Save my date) has no date · place row under its cover today. Proposed:
-  the countdown sits centred right under the cover there.
-- **B. Desktop Social Feed.** Proposed: same header (logo + switch) and countdown placement as phones.
+- Plain feed's countdown: under the event details block (section 3).
+- Desktop Social Feed: same header and countdown placement as phones.
