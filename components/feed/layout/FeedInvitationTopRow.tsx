@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { cn } from '@/lib/utils';
+
 type FeedInvitationTopRowProps = {
     // The host's Edit pencil; phones have it in the bar, so it shows on desktop only.
     pencil: ReactNode;
@@ -11,7 +13,8 @@ type FeedInvitationTopRowProps = {
 export function FeedInvitationTopRow({ pencil, modeSwitch }: FeedInvitationTopRowProps) {
     if (!pencil && !modeSwitch) return null;
     return (
-        <div className="relative z-10 flex items-center gap-3 px-4 pt-4 pb-2">
+        // Only the desktop pencil: phones get no empty strip.
+        <div className={cn('relative z-10 items-center gap-3 px-4 pt-4 pb-2', modeSwitch ? 'flex' : 'hidden md:flex')}>
             {/* Edit */}
             {pencil && <div className="hidden md:flex">{pencil}</div>}
             {/* Invitation | Social Feed */}

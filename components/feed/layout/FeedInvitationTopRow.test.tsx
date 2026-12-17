@@ -24,6 +24,17 @@ describe('FeedInvitationTopRow', () => {
         expect(screen.getByText('pencil').parentElement).toHaveClass('hidden', 'md:flex');
     });
 
+    it('hides the whole row below md when it holds only the pencil', () => {
+        const { container } = render(<FeedInvitationTopRow pencil={<button type="button">pencil</button>} modeSwitch={null} />);
+        expect(container.firstChild).toHaveClass('hidden', 'md:flex');
+    });
+
+    it('keeps the row visible on phones when the switch is there', () => {
+        const { container } = render(<FeedInvitationTopRow pencil={<button type="button">pencil</button>} modeSwitch={<div>switch</div>} />);
+        expect(container.firstChild).toHaveClass('flex');
+        expect(container.firstChild).not.toHaveClass('hidden');
+    });
+
     it('draws nothing with neither', () => {
         const { container } = render(<FeedInvitationTopRow pencil={null} modeSwitch={null} />);
         expect(container.firstChild).toBeNull();

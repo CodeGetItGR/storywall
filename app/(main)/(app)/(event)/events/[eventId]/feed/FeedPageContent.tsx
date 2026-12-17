@@ -59,19 +59,8 @@ import { cn } from '@/lib/utils';
 import { useFeedPage } from './FeedPageContext';
 
 export function FeedPageContent() {
-    const {
-        currentMemberRsvpId,
-        event,
-        eventId,
-        hasNextPage,
-        isFetchingNextPage,
-        isHost,
-        isRoleLoading,
-        loadMoreRef,
-        loadingMoreLabel,
-        moduleFlags,
-        posts,
-    } = useFeedPage();
+    const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
+        useFeedPage();
     const top = useFeedTop(event);
     // The host's photo prompt goes between the posts (owner, 2026-12-11).
     const promptText = feedPromptText(top.frame.feed);
