@@ -73,9 +73,9 @@ const COVER_PHOTO = { id: 'cover-1', mediaUrl: 'https://cdn/cover.jpg', width: 1
 
 describe('withMissingCoverFrame (layouts saved before KAN-329)', () => {
     it("gives the cover the theme's main frame, the one the layout's old Frame photo section held", () => {
-        const old = layout(holding('photoFrame', { frameId: 'fr-heart', boxScale: 1.4, animation: 'fade' }));
+        const old = layout(holding('photoFrame', { frameId: 'fr-heart', boxScale: 1.4, animation: 'fade-in' }));
         const read = withMissingCoverFrame(old, ROUND_THEME);
-        expect(coverFrames(read)).toMatchObject([{ frameId: 'fr-heart', boxScale: 1.4, animation: 'fade' }]);
+        expect(coverFrames(read)).toMatchObject([{ frameId: 'fr-heart', boxScale: 1.4, animation: 'fade-in' }]);
         expect(framedPhotos(read)).toEqual([]);
     });
 
