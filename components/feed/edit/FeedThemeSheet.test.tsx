@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
 import type { ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
+import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
@@ -32,7 +33,7 @@ const options: ThemeRadioOption[] = [
     },
 ];
 
-function renderSheet(solidColor?: string, themes: ThemeRadioOption[] = options, disabled = false) {
+function renderSheet(solidColor?: string, themes: ThemeRadioOption[] = options, disabled = false, pairings: FontPairings | null = null) {
     const props = { onSelect: vi.fn(), onSolidColor: vi.fn() };
     render(
         <FeedThemeSheet
@@ -45,6 +46,7 @@ function renderSheet(solidColor?: string, themes: ThemeRadioOption[] = options, 
             solidDisabled={disabled}
             previewTitle="Wedding"
             solidColor={solidColor}
+            pairings={pairings}
             onSelect={props.onSelect}
             onSolidColor={props.onSolidColor}
             onClose={vi.fn()}
@@ -86,6 +88,41 @@ describe('FeedThemeSheet', () => {
         expect(screen.getByRole('radio', { name: /No theme/ })).toBeChecked();
         fireEvent.click(white);
         expect(onSolidColor).toHaveBeenCalledExactlyOnceWith('#FFFFFF');
+    });
+
+    // KAN-338: a Save my date design's font pairings, in a row right under the picked design's pair.
+    it('offers the font pairings right under the picked design and sends a pick', () => {
+        const choose = vi.fn();
+        const pairings: FontPairings = {
+            presets: [{ id: 'plain', name: 'Plain', titleFont: 'Georgia', bodyFont: 'Arial', buttonFont: null }],
+            selectedId: null,
+            isLoading: false,
+            preview: { title: 'Maria & Nikos', body: 'Monday, 12 July 2027' },
+            fontFaces: '',
+            choose,
+        };
+        const designs = ['rose', 'olive', 'sea', 'sand', 'pine'].map((name, index) => ({
+            ...options[1],
+            id: `invitation:${name}`,
+            presetId: `invitation:${name}`,
+            label: name,
+            selected: index === 2,
+        }));
+        renderSheet(undefined, [{ ...options[0], selected: false }, ...designs], false, pairings);
+        const fonts = screen.getByRole('radiogroup', { name: 'themeStyle.fontStyle' });
+        const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+        // "sea" is the 4th card: the row follows its pair (olive, sea) and comes before sand.
+        expect(screen.getByRole('radiogroup', { name: 'design' })).toContainElement(fonts);
+        expect(follows(screen.getByRole('radio', { name: /sea/ }), fonts)).toBe(true);
+        expect(follows(fonts, screen.getByRole('radio', { name: /sand/ }))).toBe(true);
+        expect(screen.getByText('Maria & Nikos')).toHaveStyle({ fontFamily: 'Georgia' });
+        fireEvent.click(screen.getByRole('radio', { name: 'Plain' }));
+        expect(choose).toHaveBeenCalledExactlyOnceWith('plain');
+    });
+
+    it('has no font style without a Save my date design', () => {
+        renderSheet();
+        expect(screen.queryByRole('radiogroup', { name: 'themeStyle.fontStyle' })).toBeNull();
     });
 
     it('holds the cards and the colours while Save runs or a theme loads', () => {

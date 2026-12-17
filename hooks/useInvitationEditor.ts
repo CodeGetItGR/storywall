@@ -9,6 +9,7 @@ import { useDraftThemes } from '@/hooks/useDraftThemes';
 import { useEditorLeave } from '@/hooks/useEditorLeave';
 import { useEditorTour } from '@/hooks/useEditorTour';
 import { useEditorWorkspace } from '@/hooks/useEditorWorkspace';
+import { useHostTypography } from '@/hooks/useHostTypography';
 import { useInvitationAddonCheck } from '@/hooks/useInvitationAddonCheck';
 import { useInvitationEditorStore } from '@/hooks/useInvitationEditorStore';
 import { useInvitationEventSync } from '@/hooks/useInvitationEventSync';
@@ -17,6 +18,7 @@ import { usePublishInvitation } from '@/hooks/usePublishInvitation';
 import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 import type { EditableDraft } from '@/lib/invitation/drafts';
 import { draftImageUploader } from '@/lib/invitation/editorUploads';
+import { themeWithHostTypography } from '@/lib/invitation/hostTypography';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 
 // Everything the editor shell shows and does for one open draft.
@@ -31,10 +33,15 @@ export function useInvitationEditor(draft: EditableDraft, uploadedFonts?: Invita
     const { status, flush, savedRevision } = useDraftAutosave(editor.store, draft.id, draft.revision, themes.themeFor);
     const leave = useEditorLeave(flush);
     const eventSync = useInvitationEventSync(editor.store, draft.eventId, shown.media, editor.themeSlug);
-    // The draft's images with the event's on top; new ones go to the draft.
+    const typography = useHostTypography({ store: editor.store, document: editor.document, eventType: draft.eventType, uploadedFonts });
+    // The draft's images with the event's on top; new ones go to the draft. The theme carries the host's font pairing.
     const source = useMemo(
-        () => ({ theme: shown.theme, media: eventSync.media, uploadImage: draftImageUploader(draft.id) }),
-        [draft.id, eventSync.media, shown.theme],
+        () => ({
+            theme: themeWithHostTypography(shown.theme, typography.selected),
+            media: eventSync.media,
+            uploadImage: draftImageUploader(draft.id),
+        }),
+        [draft.id, eventSync.media, shown.theme, typography.selected],
     );
     const workspace = useEditorWorkspace({
         editor,
@@ -80,6 +87,7 @@ export function useInvitationEditor(draft: EditableDraft, uploadedFonts?: Invita
         fieldLinks: eventSync.fieldLinks,
         textColor: editor.document.overrides.textColor ?? shown.theme.colors.text,
         setTextColor: editor.setTextColor,
+        typography,
         isBusy: workspace.isSaving || leave.isLeaving || publishing.isBusy,
         publishing,
         tour,

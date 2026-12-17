@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INK_COLOR } from '@/lib/contrast';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import type { InvitationElement } from '@/lib/invitation/elements';
+import { themeWithHostTypography } from '@/lib/invitation/hostTypography';
 import {
     buildRenderContext,
     customSectionLayout,
@@ -45,7 +46,7 @@ describe('buildRenderContext', () => {
     it('uses the theme fonts and text colour', () => {
         expect(ctx.titleFont).toBe('Georgia,serif');
         expect(ctx.textColor).toBe('#2f2b2d');
-        expect(ctx.forcePreset).toBe(false);
+        expect(ctx.presetMode).toBe(false);
     });
 
     it('takes the event date from the first date section, even when hidden', () => {
@@ -61,11 +62,12 @@ describe('buildRenderContext', () => {
         expect(buildRenderContext({ ...SAMPLE_DOCUMENT, sections: [english] }, SAMPLE_THEME, media).labels.countdownDays).toBe('DAYS');
     });
 
-    it('lets a host preset replace every font', () => {
-        const document = { ...SAMPLE_DOCUMENT, overrides: { typographyPresetId: 'p1', textColor: '#111111' } };
-        const forced = buildRenderContext(document, SAMPLE_THEME, media, { titleFont: 'Cinzel', bodyFont: 'Lora' });
-        expect(forced).toMatchObject({ titleFont: 'Cinzel', bodyFont: 'Lora', textColor: '#111111', forcePreset: true });
-        expect(resolveFont('Arial', 'body', forced)).toBe('var(--body-font)');
+    it("takes a host's pairing from the theme it is merged into, keeping fonts set on single texts", () => {
+        const preset = { id: 'p1', name: 'Classic', titleFont: 'Cinzel', bodyFont: 'Lora', buttonFont: null };
+        const paired = buildRenderContext(SAMPLE_DOCUMENT, themeWithHostTypography(SAMPLE_THEME, preset), media);
+        expect(paired).toMatchObject({ titleFont: 'Cinzel', bodyFont: 'Lora', presetMode: true });
+        expect(resolveFont(undefined, 'body', paired)).toBe('var(--body-font)');
+        expect(resolveFont('Arial', 'body', paired)).toBe('Arial');
     });
 });
 

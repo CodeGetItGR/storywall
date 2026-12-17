@@ -7,6 +7,7 @@ import {
     isHexColor,
     isThemedEventPage,
     isThemeFontUrl,
+    pickedRowEnd,
     themeFontFaceCss,
     themeFontScopeProps,
     themePreviewTitle,
@@ -200,5 +201,29 @@ describe('themePreviewTitle', () => {
         expect(themePreviewTitle('')).toBeUndefined();
         expect(themePreviewTitle(null)).toBeUndefined();
         expect(themePreviewTitle(undefined)).toBeUndefined();
+    });
+});
+
+describe('pickedRowEnd', () => {
+    const picked = (count: number, at: number) => Array.from({ length: count }, (_, index) => index === at);
+
+    it('ends the picked card\'s row: its pair at two a row', () => {
+        expect(pickedRowEnd(picked(7, 0), 2)).toBe(1);
+        expect(pickedRowEnd(picked(7, 3), 2)).toBe(3);
+        expect(pickedRowEnd(picked(7, 4), 2)).toBe(5);
+    });
+
+    it('stops at the last card when the picked card\'s row is short', () => {
+        expect(pickedRowEnd(picked(7, 6), 2)).toBe(6);
+        expect(pickedRowEnd(picked(5, 4), 3)).toBe(4);
+    });
+
+    it('takes the last card when the columns change with the width', () => {
+        expect(pickedRowEnd(picked(7, 1), null)).toBe(6);
+    });
+
+    it('is -1 when nothing is picked', () => {
+        expect(pickedRowEnd(picked(4, -1), 2)).toBe(-1);
+        expect(pickedRowEnd(picked(4, -1), null)).toBe(-1);
     });
 });

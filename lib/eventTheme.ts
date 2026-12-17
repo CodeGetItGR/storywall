@@ -98,3 +98,13 @@ export function canPickTheme(
 export function themePreviewTitle(title: string | null | undefined): string | undefined {
     return title?.trim() || undefined;
 }
+
+// The index of the last card on the picked card's row, in a grid of `columns` cards a row (null: one that changes with
+// the width, so the last card); -1 when nothing is picked. A full-width row drawn after it sits under the picked card
+// (the feed's Theme sheet puts its font style there).
+export function pickedRowEnd(selected: readonly boolean[], columns: number | null): number {
+    const picked = selected.indexOf(true);
+    if (picked === -1) return -1;
+    if (columns === null) return selected.length - 1;
+    return Math.min(selected.length - 1, (Math.floor(picked / columns) + 1) * columns - 1);
+}

@@ -1,15 +1,17 @@
 'use client';
 
-import { type KeyboardEvent, useState } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, useState } from 'react';
 
 import { ThemeFontFace } from '@/components/event/ThemeFontFace';
 import { ThemePresetOption } from '@/components/manage/ThemePresetOption';
 import type { EventThemeFontDto } from '@/lib/api/types';
-import { themeFontFaceCss } from '@/lib/eventTheme';
+import { pickedRowEnd, themeFontFaceCss } from '@/lib/eventTheme';
 import { cn } from '@/lib/utils';
 
 const NEXT_KEYS = ['ArrowRight', 'ArrowDown'];
 const PREVIOUS_KEYS = ['ArrowLeft', 'ArrowUp'];
+// `large` draws two cards a row at every width.
+const LARGE_COLUMNS = 2;
 
 export type ThemeRadioOption = {
     id: string;
@@ -40,6 +42,7 @@ export function ThemePresetRadioGroup({
     size = 'default',
     onDark = false,
     previewTitle,
+    afterPickedRow,
     onSelectAction,
 }: {
     options: ThemeRadioOption[];
@@ -53,6 +56,9 @@ export function ThemePresetRadioGroup({
     onDark?: boolean;
     // The event's title, previewed in each theme's font with the theme name below it.
     previewTitle?: string;
+    // A full-width row right under the picked card's row (`large` only; after the last card otherwise). The arrow keys
+    // pass over it. The feed's Theme sheet puts its font style here (KAN-338).
+    afterPickedRow?: ReactNode;
     onSelectAction: (presetId: string | null) => void;
 }) {
     // The option last focused; the tab stop follows it.
@@ -68,10 +74,18 @@ export function ThemePresetRadioGroup({
         if (font && themeFontFaceCss(font) !== null && !fontsByKey.has(font.key)) fontsByKey.set(font.key, font);
     }
     const fonts = [...fontsByKey.values()];
+    const rowEnd = afterPickedRow
+        ? pickedRowEnd(
+              options.map((option) => option.selected),
+              size === 'large' ? LARGE_COLUMNS : null,
+          )
+        : -1;
 
     function handleKeyDown(keyEvent: KeyboardEvent<HTMLDivElement>) {
         const { key } = keyEvent;
-        const radios = Array.from(keyEvent.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'));
+        const radios = Array.from(keyEvent.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')).filter(
+            (radio) => !radio.closest('[data-picked-row]'),
+        );
         const current = radios.indexOf(document.activeElement as HTMLElement);
         if (current === -1) return;
         let next: number;
@@ -94,30 +108,37 @@ export function ThemePresetRadioGroup({
             {fonts.map((font) => (
                 <ThemeFontFace key={font.key} font={font} />
             ))}
-            {options.map((option) => (
-                <ThemePresetOption
-                    key={option.id}
-                    optionId={option.id}
-                    presetId={option.presetId}
-                    label={option.label}
-                    backgroundColor={option.backgroundColor}
-                    illustrationUrl={option.illustrationUrl}
-                    titleColor={option.titleColor}
-                    headingFont={option.headingFont}
-                    titleFontFamily={option.titleFontFamily ?? null}
-                    neutralSwatch={option.neutralSwatch ?? false}
-                    locked={option.locked ?? false}
-                    lockedLabel={option.lockedLabel}
-                    selected={option.selected}
-                    saving={option.presetId !== undefined && savingPresetId !== undefined && savingPresetId === option.presetId}
-                    disabled={disabled}
-                    tabbable={option.id === tabbableId}
-                    size={size}
-                    onDark={onDark}
-                    previewTitle={previewTitle}
-                    onSelectAction={onSelectAction}
-                    onFocusAction={setFocusedId}
-                />
+            {options.map((option, index) => (
+                <Fragment key={option.id}>
+                    <ThemePresetOption
+                        optionId={option.id}
+                        presetId={option.presetId}
+                        label={option.label}
+                        backgroundColor={option.backgroundColor}
+                        illustrationUrl={option.illustrationUrl}
+                        titleColor={option.titleColor}
+                        headingFont={option.headingFont}
+                        titleFontFamily={option.titleFontFamily ?? null}
+                        neutralSwatch={option.neutralSwatch ?? false}
+                        locked={option.locked ?? false}
+                        lockedLabel={option.lockedLabel}
+                        selected={option.selected}
+                        saving={option.presetId !== undefined && savingPresetId !== undefined && savingPresetId === option.presetId}
+                        disabled={disabled}
+                        tabbable={option.id === tabbableId}
+                        size={size}
+                        onDark={onDark}
+                        previewTitle={previewTitle}
+                        onSelectAction={onSelectAction}
+                        onFocusAction={setFocusedId}
+                    />
+                    {/* After the picked row */}
+                    {index === rowEnd && (
+                        <div data-picked-row="" className={cn('col-span-full empty:hidden', size === 'large' && 'px-2')}>
+                            {afterPickedRow}
+                        </div>
+                    )}
+                </Fragment>
             ))}
         </div>
     );

@@ -6,12 +6,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { ThemeStylePanel } from '@/components/saveMyDate/editor/themeStyle/ThemeStylePanel';
 import { useInvitationEditorStore } from '@/hooks/useInvitationEditorStore';
-import { invitationTypographyPresetKeys } from '@/hooks/useInvitationTypographyPresets';
 import { useThemeStyle } from '@/hooks/useThemeStyle';
 import { DEFAULT_BUTTON_TEXT } from '@/lib/invitation/buttonText';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import { invitationTypographyPresetKeys } from '@/lib/invitation/themeEditing';
 import { PREVIEW_THEME, previewDocument } from '@/lib/saveMyDatePreview';
 import en from '@/messages/en.json';
 

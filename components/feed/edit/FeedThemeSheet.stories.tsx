@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { useState } from 'react';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
+import { STORY_TYPOGRAPHY_PRESETS } from '@/.storybook/editor';
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
 import type { ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
+import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
 import { useNoThemeCard } from '@/hooks/useWallThemeOptions';
 import type { EventThemeDto } from '@/lib/api/types';
 
@@ -16,27 +19,110 @@ const OLIVE: EventThemeDto = {
 };
 
 // Save my date themes after "No theme", each portrait picture on the same light neutral; names come from the server.
-const INVITATION_THEMES: ThemeRadioOption[] = [
-    { id: 'invitation:rose', label: 'Rose garden', titleColor: '#9C4A5A', titleFontFamily: 'Georgia, serif', art: '/landing/qr-wedding/table-card-pampas-en.webp' },
-    { id: 'invitation:olive', label: 'Olive branch', titleColor: '#4D5A2C', titleFontFamily: '"Courier New", monospace', art: '/landing/qr-wedding/table-card-olive-branch-en.webp' },
-].map(({ art, ...theme }) => ({
-    ...theme,
-    presetId: theme.id,
-    // The catalogue's card colour (every staging theme has this mint); the card leaves it out for one light neutral.
-    backgroundColor: '#B8DFD3',
-    illustrationUrl: art,
-    neutralSwatch: true,
-    headingFont: null,
-    selected: false,
-}));
+type StoryTheme = { id: string; label: string; titleColor: string; titleFontFamily: string; art: string };
 
-type ThemeSheetProps = { look: EventThemeDto | null; onWall: boolean; isDesktop: boolean; solidColor?: string };
+const THEMES: StoryTheme[] = [
+    {
+        id: 'invitation:rose',
+        label: 'Rose garden',
+        titleColor: '#9C4A5A',
+        titleFontFamily: 'Georgia, serif',
+        art: '/landing/qr-wedding/table-card-pampas-en.webp',
+    },
+    {
+        id: 'invitation:olive',
+        label: 'Olive branch',
+        titleColor: '#4D5A2C',
+        titleFontFamily: '"Courier New", monospace',
+        art: '/landing/qr-wedding/table-card-olive-branch-en.webp',
+    },
+];
+
+// A long catalogue (KAN-338): the font style row sits under the picked design, not after all of them.
+const MANY_THEMES = [
+    ...THEMES,
+    {
+        id: 'invitation:blue',
+        label: 'Blue flowers',
+        titleColor: '#3C5A8C',
+        titleFontFamily: 'Georgia, serif',
+        art: '/landing/qr-wedding/table-card-blue-flowers-en.webp',
+    },
+    {
+        id: 'invitation:gold',
+        label: 'Gold frame',
+        titleColor: '#8C6A2C',
+        titleFontFamily: 'Georgia, serif',
+        art: '/landing/qr-wedding/table-card-gold-frame-en.webp',
+    },
+    {
+        id: 'invitation:roses',
+        label: 'Gold roses',
+        titleColor: '#8C4A3C',
+        titleFontFamily: '"Courier New", monospace',
+        art: '/landing/qr-wedding/table-card-gold-roses-en.webp',
+    },
+    {
+        id: 'invitation:pampas',
+        label: 'Pampas',
+        titleColor: '#7A5A3C',
+        titleFontFamily: 'Georgia, serif',
+        art: '/landing/qr-wedding/table-card-pampas-en.webp',
+    },
+    {
+        id: 'invitation:branch',
+        label: 'Olive grove',
+        titleColor: '#4D5A2C',
+        titleFontFamily: 'Georgia, serif',
+        art: '/landing/qr-wedding/table-card-olive-branch-en.webp',
+    },
+].map(asCard);
+
+function asCard({ art, ...theme }: StoryTheme): ThemeRadioOption {
+    return {
+        ...theme,
+        presetId: theme.id,
+        // The catalogue's card colour (every staging theme has this mint); the card leaves it out for one light neutral.
+        backgroundColor: '#B8DFD3',
+        illustrationUrl: art,
+        neutralSwatch: true,
+        headingFont: null,
+        selected: false,
+    };
+}
+
+const INVITATION_THEMES = THEMES.map(asCard);
+
+type ThemeSheetProps = {
+    look: EventThemeDto | null;
+    onWall: boolean;
+    isDesktop: boolean;
+    solidColor?: string;
+    withPairings?: boolean;
+    // Seven Save my date designs, the picked one at this index, in place of the two.
+    pickedInMany?: number;
+};
+
+// The font pairings under Design (KAN-338), on the event's title and date; a pick marks the one picked.
+function useStoryPairings(shown: boolean): FontPairings | null {
+    const [selectedId, choose] = useState<string | null>(null);
+    if (!shown) return null;
+    const preview = { title: 'Anna & Nikos', body: 'Saturday, 12 June 2027' };
+    return { presets: STORY_TYPOGRAPHY_PRESETS, selectedId, isLoading: false, preview, fontFaces: '', choose };
+}
 
 // The Theme sheet of an event without the theme module: "No theme" in the event's current wall look,
 // then the Save my date themes. `onWall`: the feed is on the wall look, so "No theme" is the current card.
-function ThemeSheet({ look, onWall, isDesktop, solidColor }: ThemeSheetProps) {
+function ThemeSheet({ look, onWall, isDesktop, solidColor, withPairings = false, pickedInMany }: ThemeSheetProps) {
     const none = useNoThemeCard(look, onWall);
-    const options = [{ ...none, selected: none.selected && solidColor === undefined }, ...INVITATION_THEMES.map((theme, index) => ({ ...theme, selected: !onWall && index === 0 }))];
+    const pairings = useStoryPairings(withPairings && !onWall);
+    const options = [
+        { ...none, selected: none.selected && solidColor === undefined },
+        ...(pickedInMany === undefined ? INVITATION_THEMES : MANY_THEMES).map((theme, index) => ({
+            ...theme,
+            selected: !onWall && index === (pickedInMany ?? 0),
+        })),
+    ];
     return (
         <FeedThemeSheet
             open
@@ -48,6 +134,7 @@ function ThemeSheet({ look, onWall, isDesktop, solidColor }: ThemeSheetProps) {
             solidDisabled={false}
             previewTitle="Anna & Nikos"
             solidColor={solidColor ?? (onWall && look === null ? '#FFFFFF' : undefined)}
+            pairings={pairings}
             onSelect={fn()}
             onSolidColor={fn()}
             onClose={fn()}
@@ -87,3 +174,40 @@ export const NoThemePlainMobile: Story = { args: { look: null, isDesktop: false 
 
 // The phone sheet.
 export const NoThemeSelectedMobile: Story = { args: { isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
+
+// On a Save my date design: the font pairings under the designs (KAN-338). Picking one marks it.
+export const FontPairingsPicked: Story = {
+    args: { onWall: false, withPairings: true },
+    play: async ({ canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        const modern = await page.findByRole('radio', { name: 'Modern' });
+        await userEvent.click(modern);
+        await expect(modern).toHaveAttribute('aria-checked', 'true');
+    },
+};
+
+// The font pairings on the phone sheet.
+export const FontPairingsMobile: Story = {
+    args: { onWall: false, withPairings: true, isDesktop: false },
+    globals: { viewport: { value: 'mobile' } },
+};
+
+// Many designs, the picked one in the middle: the font style row opens right under its pair, the rest follow.
+export const FontPairingsManyDesigns: Story = {
+    args: { onWall: false, withPairings: true, pickedInMany: 3 },
+    play: async ({ canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        const fonts = await page.findByRole('radiogroup', { name: /Font style|Στυλ γραμματοσειρών/ });
+        // Gold frame is picked; Gold roses is its pair, so the row comes after it and before Pampas.
+        const pair = page.getByRole('radio', { name: /Gold roses/ });
+        const next = page.getByRole('radio', { name: /Pampas/ });
+        await expect(pair.compareDocumentPosition(fonts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        await expect(fonts.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+};
+
+// The same on the phone sheet.
+export const FontPairingsManyDesignsMobile: Story = {
+    args: { onWall: false, withPairings: true, pickedInMany: 3, isDesktop: false },
+    globals: { viewport: { value: 'mobile' } },
+};

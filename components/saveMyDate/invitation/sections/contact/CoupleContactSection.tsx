@@ -21,7 +21,7 @@ export function CoupleContactSection({ section, contrast, ctx }: CoupleContactSe
     return (
         <div className="section-inner">
             {/* Contact */}
-            <div className="couple-contact-wrap" style={contactVars(data.iconStyle, ctx)}>
+            <div className="couple-contact-wrap" style={contactVars(data.iconStyle)}>
                 <SectionText section={section} path="title" value={data.title} tag="h3" className="contact-title" contrast={contrast} ctx={ctx} />
                 <div className="couple-contact-grid">
                     <ContactPerson section={section} partner="partnerA" contrast={contrast} ctx={ctx} />

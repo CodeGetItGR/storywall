@@ -12,6 +12,8 @@ import { createFeedModeSection } from '@/lib/feedSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import { invitationTypographyPresetKeys } from '@/lib/invitation/themeEditing';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
@@ -31,11 +33,12 @@ const event = {
 const SMD = [{ moduleKey: 'save_my_date', isAvailable: true }];
 const smdEvent = { ...event, modules: SMD } as unknown as EventDetailResponseDto;
 
-// saved: the feed layout in the cache (null: nothing saved).
-function wrapperWith(saved: FeedLayoutDto | null) {
+// saved: the feed layout in the cache (null: nothing saved). pairings: the WEDDING font pairings in the cache.
+function wrapperWith(saved: FeedLayoutDto | null, pairings?: TypographyPresetOption[]) {
     return function Wrapper({ children }: { children: ReactNode }) {
         const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
         client.setQueryData(feedLayoutKeys.detail('e-1'), saved);
+        if (pairings) client.setQueryData(invitationTypographyPresetKeys.list('WEDDING'), pairings);
         return (
             <QueryClientProvider client={client}>
                 <FeedEditorFlagProvider enabled>{children}</FeedEditorFlagProvider>
@@ -237,6 +240,29 @@ describe('useFeedTop on a Save my date theme', () => {
         });
         expect(result.current.backdrop?.color).toBe('#D9E4C8');
         expect(result.current.backdrop?.image?.desktop).toBe('https://held.test/m-content');
+    });
+});
+
+describe("useFeedTop and the host's font pairing (KAN-338)", () => {
+    const PLAIN: TypographyPresetOption = { id: 'plain', name: 'Plain', titleFont: 'Georgia', bodyFont: 'Arial', buttonFont: null };
+    const wedding = { ...smdEvent, eventType: 'WEDDING' } as unknown as EventDetailResponseDto;
+    const paired = { ...defaultFeedLayout(), themeId: 'olive', overrides: { typographyPresetId: 'plain' } };
+    const saved = { themeSlug: 'olive', revision: 2, document: paired, design: SAMPLE_THEME, imageUrls: {}, updatedAt: '2026-12-16T10:00:00Z' };
+
+    it("draws a Save my date design in the pairing's fonts, for guests and while editing", () => {
+        const feed = renderHook(() => useFeedTop(wedding), { wrapper: wrapperWith(saved, [PLAIN]) });
+        expect(feed.result.current.ctx.theme.fonts).toEqual({ title: 'Georgia', body: 'Arial' });
+        const edit = renderHook(() => useFeedTop(wedding, { document: paired, theme: SAMPLE_THEME, media: () => undefined }), {
+            wrapper: wrapperWith(null, [PLAIN]),
+        });
+        expect(edit.result.current.ctx.theme.typographyPresetId).toBe('plain');
+    });
+
+    it("keeps the design's fonts with a pairing no longer offered, or without Save my date", () => {
+        const gone = renderHook(() => useFeedTop(wedding), { wrapper: wrapperWith(saved, []) });
+        expect(gone.result.current.ctx.theme.fonts).toEqual(SAMPLE_THEME.fonts);
+        const without = renderHook(() => useFeedTop({ ...wedding, modules: [] }), { wrapper: wrapperWith(saved, [PLAIN]) });
+        expect(without.result.current.ctx.theme.fonts).toEqual(SAMPLE_THEME.fonts);
     });
 });
 

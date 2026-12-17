@@ -73,6 +73,11 @@ export type BackgroundSlot = (typeof THEME_BACKGROUND_SLOTS)[number];
 // A font pairing from GET /api/invitation-typography-presets (InvitationTypographyPresetOptionDto).
 export type TypographyPresetOption = { id: string; name: string; titleFont: string; bodyFont: string; buttonFont: string | null };
 
+// The font pairings' query key. Here, not in the hook, so a server page can seed it.
+export const invitationTypographyPresetKeys = {
+    list: (eventType: string) => ['invitation-typography-presets', eventType] as const,
+};
+
 // Every font a section or text picked for itself. Keys ending in "font" are the
 // format's font fields; sizes, colours and the rest stay (old wedartClearSectionFontOverrides).
 export function clearSectionFontOverrides(sections: Draft<InvitationDocument['sections']>) {
