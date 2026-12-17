@@ -1,10 +1,10 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
-import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/hooks/useHeOrShe';
 import { endpoints } from '@/lib/api/endpoints';
 import { serverGet, serverModuleReadable } from '@/lib/api/serverFetch';
 import type { HeOrSheViewDto } from '@/lib/api/types';
 import { prefetchAccessToken } from '@/lib/auth/serverEventContext';
+import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/lib/heOrShe';
 import { makeQueryClient } from '@/lib/queryClient';
 
 import HeOrShePage from './PageClient';

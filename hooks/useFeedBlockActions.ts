@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useState } from 'react';
 
+import { useAddedElements } from '@/hooks/useAddedElements';
 import { useDeleteSectionConfirm } from '@/hooks/useDeleteSectionConfirm';
-import { HE_OR_SHE_MODULE } from '@/hooks/useHeOrShe';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
@@ -22,6 +22,8 @@ import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection, type TileModuleKey } from '@/lib/feedModuleBlocks';
 import { hasTimedSessions } from '@/lib/feedSchedule';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { HE_OR_SHE_MODULE } from '@/lib/heOrShe';
+import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
@@ -58,6 +60,10 @@ export function useFeedBlockActions(
     );
     const showAddFeed = addableFeed.length > 0;
     const [adding, setAdding] = useState<FeedAdding | null>(null);
+    // The block above the "+" the invitation sheet was last opened from, for the spacer and link button (KAN-336,
+    // KAN-337). It stays after the sheet closes, so the sheet keeps its choices while it fades out.
+    const [elementsAt, setElementsAt] = useState<string | null>(null);
+    const elements = useAddedElements(edit, document.sections, elementsAt);
     const text = useSectionCopy();
 
     const find = useCallback((id: string) => document.sections.find((section) => section.id === id) ?? null, [document]);
@@ -79,7 +85,9 @@ export function useFeedBlockActions(
     );
     const openAdd = useCallback(
         (kind: FeedAddKind, at: FeedAddPlace = null) => {
-            if (kind === 'feed' ? showAddFeed : showAdd) setAdding({ kind, at });
+            if (!(kind === 'feed' ? showAddFeed : showAdd)) return;
+            setAdding({ kind, at });
+            if (kind === 'invitation') setElementsAt(at?.after ?? null);
         },
         [showAdd, showAddFeed],
     );
@@ -106,7 +114,34 @@ export function useFeedBlockActions(
         [place],
     );
 
-    return { toggleVisible, reorder, askDelete, remove, addable, showAdd, addableFeed, showAddFeed, adding, openAdd, closeAdd, add, addModule };
+    // A spacer or link button at the end of the block above the "+".
+    const { add: addToBlock } = elements;
+    const addElement = useCallback(
+        (kind: AddedElementKind) => {
+            if (adding?.kind === 'invitation') addToBlock(kind);
+            setAdding(null);
+        },
+        [adding, addToBlock],
+    );
+
+    return {
+        toggleVisible,
+        reorder,
+        askDelete,
+        remove,
+        addable,
+        showAdd,
+        addableFeed,
+        showAddFeed,
+        adding,
+        openAdd,
+        closeAdd,
+        add,
+        addModule,
+        elementKinds: elements.kinds,
+        addElement,
+        addFinalFocus: elements.finalFocus,
+    };
 }
 
 export type FeedBlockActions = ReturnType<typeof useFeedBlockActions>;

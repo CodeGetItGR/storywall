@@ -36,17 +36,18 @@ export const EDITOR_TOUR_NARROW_MAX = 760;
 type TourStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 // Storage can be missing or throw (private windows, blocked site data); the tour then just doesn't remember.
-export function hasSeenEditorTour(storage: TourStorage | null | undefined): boolean {
+// key: which tour; the feed editor's has its own (lib/feedEditTour).
+export function hasSeenEditorTour(storage: TourStorage | null | undefined, key = EDITOR_TOUR_SEEN_KEY): boolean {
     try {
-        return storage?.getItem(EDITOR_TOUR_SEEN_KEY) === '1';
+        return storage?.getItem(key) === '1';
     } catch {
         return false;
     }
 }
 
-export function markEditorTourSeen(storage: TourStorage | null | undefined): void {
+export function markEditorTourSeen(storage: TourStorage | null | undefined, key = EDITOR_TOUR_SEEN_KEY): void {
     try {
-        storage?.setItem(EDITOR_TOUR_SEEN_KEY, '1');
+        storage?.setItem(key, '1');
     } catch {
         // Nothing to do: the tour may open again next time.
     }

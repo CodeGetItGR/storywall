@@ -144,6 +144,12 @@ describe('sectionShell', () => {
         expect(style.paddingTop).toBeUndefined();
     });
 
+    it('keeps every saved height on the feed (KAN-340)', () => {
+        const saved = { minHeight: 300, paddingY: 20 };
+        const style = sectionShell({ ...blank, style: { ...blank.style, ...saved } }, 0, { ...ctx, savedHeights: true }).style;
+        expect(style).toMatchObject({ minHeight: '300px', paddingTop: '20px', paddingBottom: '20px' });
+    });
+
     it('names footers and theme backgrounds', () => {
         // The sample section above the footer has art on its bottom edge.
         expect(sectionShell(SAMPLE_SECTIONS.footer, 0, ctx).className).toBe('section footer wedart-transition-adjacent');
