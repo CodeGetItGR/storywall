@@ -152,6 +152,13 @@ describe('sectionShell', () => {
         expect(style).toMatchObject({ minHeight: '300px', paddingTop: '20px', paddingBottom: '20px' });
     });
 
+    it("leaves out the height a theme switch gave the feed's cover, which has no height bar", () => {
+        const cover = defaultFeedLayout().sections.find((section) => section.type === 'feedCover') as InvitationSection;
+        const style = sectionShell({ ...cover, style: { ...cover.style, minHeight: 740, paddingY: 20 } }, 0, { ...ctx, savedHeights: true }).style;
+        expect(style.minHeight).toBeUndefined();
+        expect(style.paddingTop).toBeUndefined();
+    });
+
     it('names footers and theme backgrounds', () => {
         // The sample section above the footer has art on its bottom edge.
         expect(sectionShell(SAMPLE_SECTIONS.footer, 0, ctx).className).toBe('section footer wedart-transition-adjacent');

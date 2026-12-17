@@ -128,6 +128,17 @@ describe('readFeedLayout', () => {
         expect(view.themeSlug).toBe('olive-garden');
     });
 
+    it("puts the theme's frame on the cover of a layout saved before the frame went there (KAN-329)", () => {
+        const document = { ...layoutWith(dressCode), themeId: 'olive-garden' };
+        const cover = readFeedLayout(dto({ themeSlug: 'olive-garden', document, design: SAMPLE_THEME }), null).document.sections.find(
+            (section) => section.type === 'feedCover',
+        );
+        expect(cover?.elements.filter((element) => element.kind === 'photoFrame')).toMatchObject([{ frameId: SAMPLE_THEME.frames[0].id }]);
+        // The wall theme has no frames: the cover stays as saved.
+        const wall = readFeedLayout(dto({ document: layoutWith(dressCode) }), null).document.sections.find((section) => section.type === 'feedCover');
+        expect(wall?.elements.some((element) => element.kind === 'photoFrame')).toBe(false);
+    });
+
     it('drops the Description block a layout saved before KAN-324 still holds, keeping the rest', () => {
         const saved = layoutWith(dressCode);
         const description = { ...saved.sections[0], id: 'feed-feedDescription', type: 'feedDescription', name: 'feedDescription', data: {} };
