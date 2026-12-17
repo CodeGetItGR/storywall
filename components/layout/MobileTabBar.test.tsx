@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileTabBar } from './MobileTabBar';
 
-const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null, lite: false }));
+const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null, lite: false, showEventNavigation: true }));
 
 vi.mock('@/providers/ComposerProvider', () => ({ useComposer: () => ({ canComposePost: true, canComposeStory: false, canComposeSong: false }) }));
 vi.mock('@/providers/MobileChromeProvider', () => ({ useMobileChrome: () => ({ isComposerFabHidden: false, isMobileTabBarHidden: false }) }));
@@ -19,7 +19,7 @@ vi.mock('@/hooks/useMobileTabBarItems', () => ({
         isFeedPage: mocks.isFeedPage,
         isEventPage: mocks.isEventPage,
         isBusinessPage: mocks.isBusinessPage,
-        showEventNavigation: true,
+        showEventNavigation: mocks.showEventNavigation,
         home: { href: '/events/e-1/feed', active: false },
     }),
 }));
@@ -28,7 +28,7 @@ vi.mock('@/components/feed/phase/EventPageBar', () => ({ EventPageBar: () => <di
 vi.mock('@/components/business/BusinessPageBar', () => ({
     BusinessPageBar: ({ homeHref }: { homeHref: string }) => <div data-testid="business-page-bar" data-home={homeHref} />,
 }));
-vi.mock('@/components/layout/mobile-tab-bar/OverviewFab', () => ({ OverviewFab: () => null }));
+vi.mock('@/components/layout/mobile-tab-bar/OverviewFab', () => ({ OverviewFab: () => <div data-testid="overview-fab" /> }));
 vi.mock('@/components/layout/mobile-tab-bar/ComposerFab', () => ({ ComposerFab: () => <div data-testid="composer-fab" /> }));
 
 const BARS = ['feed-bar', 'event-page-bar', 'lite-page-bar', 'business-page-bar'];
@@ -41,6 +41,7 @@ describe('MobileTabBar', () => {
         mocks.isEventPage = true;
         mocks.isBusinessPage = false;
         mocks.feedBar = null;
+        mocks.showEventNavigation = true;
     });
 
     it("draws the event's bar on its other pages, such as the host pages", () => {
@@ -69,6 +70,13 @@ describe('MobileTabBar', () => {
         render(<MobileTabBar />);
         expect(barsOnScreen()).toEqual(['business-page-bar']);
         expect(screen.getByTestId('business-page-bar').dataset.home).toBe('/events/e-1/feed');
+    });
+
+    it('draws no bar and no Overview button where the event has no navigation, such as checkout', () => {
+        mocks.showEventNavigation = false;
+        render(<MobileTabBar />);
+        expect(barsOnScreen()).toEqual([]);
+        expect(screen.queryByTestId('overview-fab')).toBeNull();
     });
 
     it('draws no bar on other pages outside the event', () => {
