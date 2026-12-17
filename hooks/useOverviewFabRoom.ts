@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 
-import { isAccountRoute, isFeedRoute } from '@/components/layout/mobile-tab-bar/utils';
+import { isBarlessRoute, isFeedRoute } from '@/components/layout/mobile-tab-bar/utils';
 import { useOverviewFabEvent } from '@/hooks/useOverviewFabEvent';
 
 /**
@@ -12,5 +12,5 @@ import { useOverviewFabEvent } from '@/hooks/useOverviewFabEvent';
 export function useOverviewFabRoom(): boolean {
     const event = useOverviewFabEvent();
     const pathname = usePathname();
-    return event !== null && !isFeedRoute(pathname) && !isAccountRoute(pathname);
+    return event !== null && !isFeedRoute(pathname) && !isBarlessRoute(pathname);
 }
