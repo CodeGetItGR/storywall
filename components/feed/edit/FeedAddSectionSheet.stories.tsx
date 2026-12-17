@@ -12,6 +12,7 @@ import type { EventDetailResponseDto, EventTypeConvention } from '@/lib/api/type
 import { feedAddList } from '@/lib/feedAddList';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { buildFeedSectionPreviews } from '@/lib/feedSectionPreview';
+import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import type { NewSectionType } from '@/lib/invitation/newSection';
@@ -39,14 +40,16 @@ type InvitationArgs = {
     types: NewSectionType[];
     onAdd: () => void;
     onClose: () => void;
+    // The spacer and link button, when the "+" has a block above it (KAN-336, KAN-337).
+    elementKinds?: AddedElementKind[];
     eventDetails?: RenderContext['eventDetails'];
     eventData?: InvitationEventData;
 };
 
 // Invitation mode's list, as edit mode hands it to the sheet.
-function InvitationSheet({ eventType, types, onAdd, onClose, eventDetails, eventData }: InvitationArgs) {
+function InvitationSheet({ eventType, types, onAdd, onClose, elementKinds, eventDetails, eventData }: InvitationArgs) {
     const items = useFeedInvitationAddItems(previews(types, eventType, eventDetails, eventData), eventType);
-    return <FeedAddSectionSheet kind="invitation" open items={items} tiles={null} onAdd={onAdd} onClose={onClose} />;
+    return <FeedAddSectionSheet kind="invitation" open items={items} tiles={null} elementKinds={elementKinds} onAdd={onAdd} onClose={onClose} />;
 }
 
 const noMedia = () => undefined;
@@ -90,6 +93,8 @@ export const Baptism: Story = { args: { eventType: 'BAPTISM', types: listFor('BA
 export const BabyShower: Story = { tags: ['visual-desktop-only'], args: { eventType: 'BABY_SHOWER', types: listFor('BABY_SHOWER') } };
 export const Birthday: Story = { tags: ['visual-desktop-only'], args: { eventType: 'BIRTHDAY', types: listFor('BIRTHDAY') } };
 export const NothingLeft: Story = { args: { types: [] } };
+// A "+" under a block: the spacer and link button come first (KAN-336, KAN-337).
+export const UnderABlock: Story = { args: { elementKinds: ['spacer', 'link'] } };
 
 export const PreviewOpen: Story = {
     args: { types: ['faq', 'dressCode'] },

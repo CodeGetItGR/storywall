@@ -28,7 +28,6 @@ type FeedTextToolbarProps = {
     // The text being edited: the Style menu draws each preset on its start.
     text: string;
     onPreset: (preset: TextStylePresetDto) => void;
-    onAddLink: () => void;
     onDelete: () => void;
     toolbarRef?: RefObject<HTMLDivElement | null>;
     onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
@@ -51,18 +50,7 @@ const DOCKED_SELECT = 'appearance-none px-2 text-center';
 // text on a computer and docks above the keyboard on a phone, as the invitation editor's does.
 // It renders on the page's body: the desktop shell's <main> has a transform, so a fixed toolbar inside it would be
 // placed against <main> (shifted by the nav rail and the scroll) instead of the screen.
-export function FeedTextToolbar({
-    toolbar,
-    anchor,
-    canAdd,
-    presets,
-    text,
-    onPreset,
-    onAddLink,
-    onDelete,
-    toolbarRef,
-    onKeyDown,
-}: FeedTextToolbarProps) {
+export function FeedTextToolbar({ toolbar, anchor, canAdd, presets, text, onPreset, onDelete, toolbarRef, onKeyDown }: FeedTextToolbarProps) {
     const t = useTranslations('InvitationEditor');
     const ownRef = useRef<HTMLDivElement>(null);
     const ref = toolbarRef ?? ownRef;
@@ -89,9 +77,7 @@ export function FeedTextToolbar({
             {/* Tools */}
             <div className={cn('-m-1.5 flex items-center overflow-x-auto p-1.5', docked ? 'justify-between gap-0.5' : 'gap-1')}>
                 {/* Add: nothing for a schedule row, which is the event's */}
-                {!toolbar.lockedRow && (
-                    <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} onAddLink={onAddLink} className={docked ? DOCKED_TOOL : undefined} />
-                )}
+                {!toolbar.lockedRow && <TextAddMenu disabled={!canAdd} onAdd={toolbar.add} className={docked ? DOCKED_TOOL : undefined} />}
 
                 {/* Style, size, colour and weight: not for a list row */}
                 {!toolbar.wordsOnly && (

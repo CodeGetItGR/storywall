@@ -30,6 +30,8 @@ const SECTIONS = [
     'feedPrompt',
     'feedHeOrShe',
     'feedPinned',
+    'spacer',
+    'link',
 ];
 const MODULES = ['rsvp', 'wishbook', 'playlist', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery', 'vendors'];
 const GROUPS: [string, string[]][] = [

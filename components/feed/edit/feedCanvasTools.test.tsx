@@ -30,7 +30,10 @@ const slot = photoFieldSlot(couple.id, 'partnerA.photo');
 const gallery = { ...SAMPLE_SECTIONS.gallery, data: { ...SAMPLE_SECTIONS.gallery.data, images: [] } } as Section;
 const framed = (framePhoto: ImageRef | undefined) => {
     const section = createSection('photoFrame', 'WEDDING');
-    return { ...section, elements: section.elements.map((element) => ({ ...element, id: 'el-frame', frameId: 'fr-oval', photo: framePhoto })) } as Section;
+    return {
+        ...section,
+        elements: section.elements.map((element) => ({ ...element, id: 'el-frame', frameId: 'fr-oval', photo: framePhoto })),
+    } as Section;
 };
 const oneOfTwo: CoupleSection = {
     ...couple,
@@ -77,9 +80,29 @@ describe('feedCanvasTools', () => {
         expect(options.onRemoveElement).toHaveBeenCalledWith('p1');
     });
 
-    it('draws nothing in other elements', () => {
+    it('gives a spacer its height bar and a ✕ that deletes it (KAN-336)', () => {
+        const options = tools();
         const spacer = { id: 's1', kind: 'spacer', height: 24 } as InvitationElement;
-        expect(feedCanvasTools(tools()).element?.(spacer)).toBeNull();
+        show(feedCanvasTools(options).element?.(spacer));
+        expect(screen.getByRole('slider', { name: en.InvitationEditor.handles.spacerHeight })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.sections.delete }));
+        expect(options.edit).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws nothing in a photo frame', () => {
+        const frame = framed(undefined).elements[0];
+        expect(feedCanvasTools(tools()).element?.(frame)).toBeNull();
+    });
+
+    it("lets the host type an added link button's text, and leaves guests the plain link (KAN-337)", () => {
+        const section = { ...couple, elements: [{ id: 'l1', kind: 'link', text: '', url: '' }] } as Section;
+        showSection(section);
+        expect(screen.getByRole('textbox', { name: en.InvitationEditor.sectionSettings.buttonText })).toBeTruthy();
+        expect(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.link })).toBeTruthy();
+        cleanup();
+        showSection(section, { guest: true });
+        expect(screen.getByRole('link', { name: en.InvitationRenderer.linkFallback })).toBeTruthy();
+        expect(screen.queryByRole('textbox', { name: en.InvitationEditor.sectionSettings.buttonText })).toBeNull();
     });
 
     it("adds a photo to a person's empty place", () => {
