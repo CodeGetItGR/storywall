@@ -82,6 +82,15 @@ export function withCoverFrame(layout: InvitationDocument, source: ThemeFrameSou
     return { ...layout, sections };
 }
 
+// A layout saved on a theme before its frame went on the cover (KAN-329) has none there: the cover gets the theme's
+// main frame, as a switch to that theme would give it (the layout's old Frame photo section names it, when it has one).
+// A cover with a frame, or a theme without frames, stays as it is.
+export function withMissingCoverFrame(layout: InvitationDocument, theme: ThemeFrameSource['theme']): InvitationDocument {
+    const cover = layout.sections.find((section) => section.type === 'feedCover');
+    if (!cover || theme.frames.length === 0 || cover.elements.some((element) => element.kind === 'photoFrame')) return layout;
+    return withCoverFrame(layout, { document: layout, theme });
+}
+
 // The frame the cover holds, when the theme on screen has its art.
 export function coverFrame(cover: InvitationSection, ctx: RenderContext): PhotoFrameElement | null {
     if (cover.type !== 'feedCover') return null;

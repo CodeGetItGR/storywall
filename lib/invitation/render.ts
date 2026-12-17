@@ -408,8 +408,11 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
     // The countdown's numbers need almost the full width on phones.
     if (section.type === 'countdown') style['--section-side-pad-mobile'] = '4px';
     // The saved height and padding are editor aids: guests only see them where
-    // they are part of the composition (old wedartStripEditingUI), and everywhere on the feed.
-    if (KEEPS_SAVED_HEIGHT.has(section.type) || ctx.savedHeights || ctx.canvasTools?.savedHeights) {
+    // they are part of the composition (old wedartStripEditingUI), and on the feed's Save my date blocks, whose height
+    // the host sets (KAN-340). The feed's own blocks (the cover) have no height bar: a height a theme switch once gave
+    // them stays unseen.
+    const feedHeight = (ctx.savedHeights || ctx.canvasTools?.savedHeights) && isSaveMyDateSectionType(section.type);
+    if (KEEPS_SAVED_HEIGHT.has(section.type) || feedHeight) {
         if (minHeight) style.minHeight = `${minHeight}px`;
         if (paddingY !== undefined) {
             style.paddingTop = `${paddingY}px`;

@@ -110,6 +110,12 @@ describe('the Places card (KAN-330)', () => {
         expect(previewPlaces(places, undefined, undefined)).toEqual([]);
     });
 
+    it("gives the section's places the theme's picture for their field on weddings and baptisms only", () => {
+        const sample = { ...places, data: { ...places.data, ceremony: 'Church', reception: 'Villa' } } as InvitationSection;
+        expect(previewPlaces(sample, undefined, undefined, 'WEDDING').map((place) => place.art)).toEqual(['ceremony', 'reception']);
+        expect(previewPlaces(sample, undefined, undefined, 'BIRTHDAY').map((place) => place.art)).toEqual([undefined, undefined]);
+    });
+
     it('draws its card with the places, and leaves the other cards as they were', () => {
         const previews = buildFeedSectionPreviews({
             types: ['locations', 'faq'],

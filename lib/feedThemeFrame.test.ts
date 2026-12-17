@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
-import { coverFrame, coverFrameView, setCoverFramePosition, setCoverFrameZoom, themeFrame, withoutFramedPhotos } from '@/lib/feedThemeFrame';
+import {
+    coverFrame,
+    coverFrameView,
+    setCoverFramePosition,
+    setCoverFrameZoom,
+    themeFrame,
+    withMissingCoverFrame,
+    withoutFramedPhotos,
+} from '@/lib/feedThemeFrame';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -62,6 +70,26 @@ const coverFrames = (document: InvitationDocument) =>
     coverOf(document).elements.filter((element) => element.kind === 'photoFrame') as PhotoFrameElement[];
 const ctx = (theme: ThemeDesign, media = (id: string): string | undefined => `/${id}`) => buildRenderContext(defaultFeedLayout(), theme, media);
 const COVER_PHOTO = { id: 'cover-1', mediaUrl: 'https://cdn/cover.jpg', width: 1200, height: 800 };
+
+describe('withMissingCoverFrame (layouts saved before KAN-329)', () => {
+    it("gives the cover the theme's main frame, the one the layout's old Frame photo section held", () => {
+        const old = layout(holding('photoFrame', { frameId: 'fr-heart', boxScale: 1.4, animation: 'fade-in' }));
+        const read = withMissingCoverFrame(old, ROUND_THEME);
+        expect(coverFrames(read)).toMatchObject([{ frameId: 'fr-heart', boxScale: 1.4, animation: 'fade-in' }]);
+        expect(framedPhotos(read)).toEqual([]);
+    });
+
+    it("gives it the theme's first frame when the layout names none", () => {
+        expect(coverFrames(withMissingCoverFrame(layout(), ROUND_THEME))).toMatchObject([{ frameId: 'fr-round', boxScale: 1, animation: 'none' }]);
+    });
+
+    it('leaves a cover that has a frame, and a theme without frames, as they are', () => {
+        const framed = switchTo(layout(), ROUND_THEME, [holding('top', { frameId: 'fr-heart' })]);
+        expect(withMissingCoverFrame(framed, ROUND_THEME)).toBe(framed);
+        const plain = layout();
+        expect(withMissingCoverFrame(plain, PLAIN_THEME)).toBe(plain);
+    });
+});
 
 describe('themeFrame', () => {
     it('prefers the framed photo section, then the cover, then the top, then the first frame on the page', () => {

@@ -4,8 +4,9 @@ import { createSection, type NewSectionType, type SectionCopy } from '@/lib/invi
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
-// The sections a new Save my date event's feed starts with, per event type, in the owner's order, all hidden until the
-// host turns each on (KAN-295, 2026-11-25). Graduation: the birthday list with Graduates after the invitation (owner,
+// The sections a new Save my date event's feed starts with, per event type, in the owner's order (KAN-295), shown from
+// the start so the host sees something (owner, 2026-12-17; until then hidden until the host turned each on). Guests see
+// only those with something to show (lib/invitation/gallery isEmptyForGuests). Graduation: the birthday list with Graduates after the invitation (owner,
 // 2026-11-30). Events created before STARTER_SECTIONS_SINCE keep the plain default.
 const BIRTHDAY: readonly NewSectionType[] = ['invitation', 'date', 'countdown', 'gallery', 'contact'];
 
@@ -41,10 +42,10 @@ export function starterSectionTypes(event: StarterEvent): NewSectionType[] {
     });
 }
 
-// The starting sections, hidden. Their ids are fixed, so the default layout reads the same on every render until the
+// The starting sections, shown. Their ids are fixed, so the default layout reads the same on every render until the
 // host's first save keeps it. Their headings are in the host's language (`text`); nothing else is filled in (KAN-294).
 export function starterSections(event: StarterEvent, text: SectionCopy): InvitationSection[] {
-    return starterSectionTypes(event).map((type) => ({ ...createSection(type, event.eventType, starterIds(type), text), visible: false }));
+    return starterSectionTypes(event).map((type) => createSection(type, event.eventType, starterIds(type), text));
 }
 
 function starterIds(type: NewSectionType): () => string {

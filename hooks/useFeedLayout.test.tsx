@@ -84,7 +84,7 @@ describe('useFeedLayout', () => {
         expect(result.current.document).toEqual(defaultFeedLayout());
     });
 
-    it("starts a new Save my date event's feed with its type's sections, hidden (KAN-295)", async () => {
+    it("starts a new Save my date event's feed with its type's sections, shown (KAN-295)", async () => {
         get.mockRejectedValue(new ApiError(404, null));
         const fresh = {
             ...event,
@@ -96,7 +96,7 @@ describe('useFeedLayout', () => {
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         const started = result.current.document.sections.filter((section) => section.id.startsWith('feed-start-'));
         expect(started.map((section) => section.type)).toEqual(['invitation', 'date', 'countdown', 'locations', 'gallery', 'contact']);
-        expect(started.every((section) => !section.visible)).toBe(true);
+        expect(started.every((section) => section.visible)).toBe(true);
     });
 
     it('draws the default layout when the call fails', async () => {
