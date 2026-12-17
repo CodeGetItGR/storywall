@@ -19,9 +19,10 @@ vi.mock('@/components/event/create/wizard/CreateEventFeatureIcon', () => ({ Crea
 function option(code: string, months = 6, price = '€99') {
     return { id: `${code}-${months}`, months, price, listPrice: null };
 }
-function entry(code: string, sortOrder: number, maxMembers: number | null, moduleKeys: string[]) {
+function entry(code: string, sortOrder: number, maxMembers: number | null, moduleKeys: string[], takesGuests = true) {
+    const requirements = takesGuests ? null : { takesGuests: false, needsSchedule: false, needsVenue: false };
     return {
-        config: { code, name: code, sortOrder, maxMembers, moduleKeys },
+        config: { code, name: code, sortOrder, maxMembers, moduleKeys, requirements },
         featured: false,
         presentation: {
             code,
@@ -108,6 +109,23 @@ describe('PlanStep', () => {
         setup('STORY', { full: [entry('STORY', 1, 10, ['gallery', 'posts'])], lite: [] });
         expect(screen.getByText('STORY')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'CreateEventPage.wizard.plan.compare' })).not.toBeInTheDocument();
+    });
+
+    it('asks no guest count for a lite plan, so nothing on the step swaps it for a full plan', () => {
+        const { onSelectPlan } = setup('WISHBOOK', {
+            full: [entry('START', 1, 150, ['gallery', 'posts']), entry('STORY', 2, 300, ['gallery', 'posts', 'rsvp'])],
+            lite: [entry('WISHBOOK', 0, 10, ['wishbook'], false)],
+        });
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CreateEventPage.wizard.plan.headingLite');
+        expect(screen.queryByRole('radio', { name: /CreateEventPage.wizard.plan/ })).not.toBeInTheDocument();
+        expect(screen.getByText('WISHBOOK')).toBeInTheDocument();
+        expect(screen.getByText('25 GB')).toBeInTheDocument();
+        expect(onSelectPlan).not.toHaveBeenCalled();
+    });
+
+    it('names the guests on a full plan card', () => {
+        setup();
+        expect(screen.getByText('Up to 300 guests · 25 GB')).toBeInTheDocument();
     });
 
     it('counts a lite plan as a second plan to compare', () => {
