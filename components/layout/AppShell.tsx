@@ -7,7 +7,7 @@ import { AccountPanelShell } from '@/components/account/AccountPanelShell';
 import { DemoActAsBar } from '@/components/demo/DemoActAsBar';
 import { AuthLoadingState } from '@/components/layout/AuthLoadingState';
 import { DesktopNavRail } from '@/components/layout/DesktopNavRail';
-import { isAccountRoute } from '@/components/layout/mobile-tab-bar/utils';
+import { isBarlessRoute } from '@/components/layout/mobile-tab-bar/utils';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { ReviewPrompt } from '@/components/review/ReviewPrompt';
 import { useAdminDemoEventAccess } from '@/hooks/useAdminDemoEventAccess';
@@ -25,8 +25,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     const isAuthenticated = Boolean(user);
     const adminAccess = useAdminDemoEventAccess(pathname);
     const isBlockedAdmin = user?.role === 'ADMIN' && !adminAccess.isAdminAllowed;
-    // MobileTabBar stays off on account pages, so no room is kept for it there.
-    const reservesTabBar = !isAccountRoute(pathname);
+    // MobileTabBar stays off on account and checkout pages, so no room is kept for it there.
+    const reservesTabBar = !isBarlessRoute(pathname);
     // Room for the floating Overview button above the tab bar, so it never covers the last row.
     const reservesOverviewFab = useOverviewFabRoom();
 

@@ -4,8 +4,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 
 import { useCelebrationCard } from '@/hooks/useCelebrationCard';
+import { useEvent } from '@/hooks/useEvent';
 import type { GiftClaimResponseDto } from '@/lib/api/types';
 import { fireCelebrationConfetti } from '@/lib/celebrationConfetti';
+import { celebrationInviteHref } from '@/lib/checkoutCelebration';
 import { formatDate } from '@/lib/datetime';
 import { routes } from '@/lib/routes';
 
@@ -17,6 +19,7 @@ export function useGiftClaimCelebration(outcome: GiftClaimResponseDto) {
     const t = useTranslations('GiftMode.claim.outcome');
     const locale = useLocale();
     const card = useCelebrationCard(outcome.eventId);
+    const { data: event } = useEvent(outcome.eventId);
 
     // Once, when the screen appears. Nothing fires with reduced motion.
     useEffect(() => fireCelebrationConfetti(), []);
@@ -33,6 +36,6 @@ export function useGiftClaimCelebration(outcome: GiftClaimResponseDto) {
         heading: t('title'),
         line,
         feedHref: routes.events.feed(outcome.eventId),
-        inviteHref: routes.events.invitationsQr(outcome.eventId),
+        inviteHref: celebrationInviteHref(event),
     };
 }

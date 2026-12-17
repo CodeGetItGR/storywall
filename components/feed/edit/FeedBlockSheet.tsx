@@ -8,11 +8,14 @@ import { FeedBlockTextColorField } from '@/components/feed/edit/FeedBlockTextCol
 import { FeedEditSheetFrame } from '@/components/feed/edit/FeedEditSheetFrame';
 import { FeedPinnedField } from '@/components/feed/edit/FeedPinnedField';
 import { FeedPromptField } from '@/components/feed/edit/FeedPromptField';
+import { FeedReadyTextsList } from '@/components/feed/edit/FeedReadyTextsList';
+import { FeedReadyTextsRow } from '@/components/feed/edit/FeedReadyTextsRow';
 import { FeedSectionBackgroundFields } from '@/components/feed/edit/FeedSectionBackgroundFields';
 import { FeedSectionPhotoField } from '@/components/feed/edit/FeedSectionPhotoField';
 import { FeedSectionTextColorField } from '@/components/feed/edit/FeedSectionTextColorField';
 import { SectionSettingsPanel } from '@/components/saveMyDate/editor/settings/SectionSettingsPanel';
 import { SettingsToggle } from '@/components/saveMyDate/editor/settings/SettingsControls';
+import type { FeedReadyTexts } from '@/hooks/useFeedReadyTexts';
 import type { FeedSectionContent } from '@/hooks/useFeedSectionContent';
 import type { FeedTextColorField } from '@/hooks/useFeedTextColorField';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
@@ -48,6 +51,8 @@ type FeedBlockSheetProps = {
     content?: FeedSectionContent | null;
     // A feed block's one text colour (the cover, Description and Feed mode's sections with text); null on every other block.
     textColor?: FeedTextColorField | null;
+    // The invitation text section's ready-made texts (KAN-341); null on every other block, and while there are none.
+    readyTexts?: FeedReadyTexts | null;
     onAddPinned: (file: File) => void;
     onRemovePinned: (photoId: string) => void;
     onMovePinned: (activeId: string, overId: string) => void;
@@ -75,6 +80,7 @@ export function FeedBlockSheet({
     media,
     content = null,
     textColor = null,
+    readyTexts = null,
     onAddPinned,
     onRemovePinned,
     onMovePinned,
@@ -83,8 +89,14 @@ export function FeedBlockSheet({
 }: FeedBlockSheetProps) {
     const t = useTranslations('FeedLayout');
     const { beforeParts, inputs, style } = feedSheetGroups(groups);
-    const body = (
+    const body = readyTexts?.listOpen ? (
+        // Ready-made texts: in place of the settings until Back
+        <FeedReadyTextsList readyTexts={readyTexts} />
+    ) : (
         <div className="flex flex-col gap-5">
+            {/* Ready-made texts */}
+            {readyTexts && <FeedReadyTextsRow onOpen={readyTexts.openList} />}
+
             {/* Graduates: above the cover's photo and title */}
             {scope && beforeParts.length > 0 && <SectionSettingsPanel scope={scope} groups={beforeParts} />}
 
