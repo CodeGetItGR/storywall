@@ -31,6 +31,20 @@ export function isLiveLiteEvent(event: CapabilitiesInput | null | undefined): bo
     return eventCapabilities(event)?.kind === 'LITE';
 }
 
+// A Wishbook, QR or Bundle event: lite, and it opens on its wishbook or photo gallery page.
+export function hasLitePageHome(event: Pick<CapabilitiesInput, 'capabilities' | 'suspended'>): boolean {
+    const capabilities = eventCapabilities(event);
+    return capabilities?.kind === 'LITE' && capabilities.home !== 'MANAGE';
+}
+
+// Whether the host is offered the date and place (Settings, the Overview's date, the help steps). A Wishbook, QR
+// or Bundle event never is, even when its plan also has Save my date: they stay on the event, just not offered.
+// A Save my date–only event keeps them for its invitation (KAN-328).
+export function offersDateAndPlace(event: Pick<CapabilitiesInput, 'capabilities' | 'suspended'>): boolean {
+    if (hasLitePageHome(event)) return false;
+    return eventCapabilities(event)?.showsDetailsSettings ?? true;
+}
+
 // Sold as an invitation alone: Save my date without the feed (posts).
 export function isInvitationOnly(event: Pick<CapabilitiesInput, 'capabilities' | 'suspended' | 'modules'>): boolean {
     return isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY) && eventCapabilities(event)?.takesGuests === false;

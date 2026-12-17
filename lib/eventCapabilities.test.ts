@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventCapabilitiesDto, EventHome, EventModuleResponseDto, EventStatus } from '@/lib/api/types';
-import { eventCapabilities, eventHomeHref, isInvitationOnly, isLiteEventRouteAllowed, isLiveLiteEvent, liteModulePages } from '@/lib/eventCapabilities';
+import {
+    eventCapabilities,
+    eventHomeHref,
+    hasLitePageHome,
+    isInvitationOnly,
+    isLiteEventRouteAllowed,
+    isLiveLiteEvent,
+    liteModulePages,
+    offersDateAndPlace,
+} from '@/lib/eventCapabilities';
 
 function module_(moduleKey: string, isEnabled = true): EventModuleResponseDto {
     return {
@@ -100,6 +109,32 @@ describe('eventCapabilities', () => {
     it('reads an event without them (an old demo snapshot) as full', () => {
         const capabilities_ = eventCapabilities({ ...event_('START'), capabilities: undefined });
         expect(capabilities_).toMatchObject({ kind: 'FULL', home: 'FEED', takesGuests: true, hasSchedule: true });
+    });
+});
+
+describe('hasLitePageHome', () => {
+    it('is true for the Wishbook, QR and Bundle plans only', () => {
+        expect(hasLitePageHome({ ...PLANS.QR, suspended: false })).toBe(true);
+        expect(hasLitePageHome({ ...PLANS.WISHBOOK, suspended: false })).toBe(true);
+        expect(hasLitePageHome({ ...PLANS.BUNDLE, suspended: false })).toBe(true);
+        expect(hasLitePageHome({ ...PLANS.START, suspended: false })).toBe(false);
+        expect(hasLitePageHome({ ...PLANS.INVITATION, suspended: false })).toBe(false);
+    });
+});
+
+describe('offersDateAndPlace', () => {
+    it('offers them on a full event and a Save my date-only event', () => {
+        expect(offersDateAndPlace({ ...PLANS.START, suspended: false })).toBe(true);
+        expect(offersDateAndPlace({ suspended: false, capabilities: { ...PLANS.INVITATION.capabilities, showsDetailsSettings: true } })).toBe(true);
+    });
+
+    it('never offers them on a Wishbook, QR or Bundle event, even when its plan has Save my date', () => {
+        expect(offersDateAndPlace({ ...PLANS.QR, suspended: false })).toBe(false);
+        expect(offersDateAndPlace({ suspended: false, capabilities: { ...PLANS.WISHBOOK.capabilities, showsDetailsSettings: true } })).toBe(false);
+    });
+
+    it('offers them when the event has no capabilities, as a full event', () => {
+        expect(offersDateAndPlace({ suspended: false, capabilities: undefined })).toBe(true);
     });
 });
 
