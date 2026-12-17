@@ -10855,6 +10855,8 @@
         },
         "sections": {
             "add": "Add section",
+            "addSpacer": "Space",
+            "addLink": "Link button",
             "nothingToAdd": "There are no more sections to add.",
             "hide": "Hide section",
             "show": "Show section",

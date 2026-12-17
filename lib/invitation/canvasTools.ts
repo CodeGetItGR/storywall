@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { LinkElement } from '@/lib/invitation/addedElements';
 import type { ContactLinkTarget } from '@/lib/invitation/contactLinks';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import type { LinkButtonTarget } from '@/lib/invitation/linkButtons';
@@ -41,6 +42,9 @@ export type CanvasTools = {
     // place (KAN-326). It draws the button itself, with the page's classes and target.label as its text. With it, the
     // buttons show even while their link is empty.
     linkButton?: (target: LinkButtonTarget, className: string) => ReactNode;
+    // On a link button a host added, in edit mode: it draws the button with its text typed on it, the popup with its
+    // address and its ✕ (KAN-337). Guests get the plain link.
+    linkElement?: (element: LinkElement) => ReactNode;
     // Between the columns of a custom section.
     columnBreak?: (sectionId: string, elements: readonly InvitationElement[], breakId: string) => ReactNode;
     // The editor shows every section at its saved height. Guests see it only where it is

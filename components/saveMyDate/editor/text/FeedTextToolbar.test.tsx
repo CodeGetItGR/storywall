@@ -40,7 +40,7 @@ const toolbar = {
 } as unknown as TextToolbarState;
 
 function renderToolbar(container?: HTMLElement, state: TextToolbarState = toolbar) {
-    const on = { onAddLink: vi.fn(), onDelete: vi.fn(), onPreset: vi.fn() };
+    const on = { onDelete: vi.fn(), onPreset: vi.fn() };
     render(
         <NextIntlClientProvider locale="en" messages={en}>
             <FeedTextToolbar toolbar={state} anchor={null} canAdd presets={[]} text="Maria & Nikos" {...on} />
@@ -75,7 +75,13 @@ describe('FeedTextToolbar', () => {
 
     it("offers neither + nor delete on a schedule row, the event's, but both on an FAQ row", () => {
         const editor = en.InvitationEditor;
-        renderToolbar(undefined, { ...toolbar, wordsOnly: true, lock: 'schedule', lockedRow: true, lockHref: '/events/e1/tools/schedule' } as TextToolbarState);
+        renderToolbar(undefined, {
+            ...toolbar,
+            wordsOnly: true,
+            lock: 'schedule',
+            lockedRow: true,
+            lockHref: '/events/e1/tools/schedule',
+        } as TextToolbarState);
         expect(screen.queryByRole('button', { name: editor.addText })).toBeNull();
         expect(screen.queryByRole('button', { name: editor.deleteText })).toBeNull();
         expect(screen.getByRole('link', { name: editor.eventLock.schedule })).toBeTruthy();
@@ -85,11 +91,11 @@ describe('FeedTextToolbar', () => {
         expect(screen.getByRole('button', { name: editor.deleteText })).toBeTruthy();
     });
 
-    it('adds a link from the + menu', async () => {
-        const on = renderToolbar();
+    it('offers no link in the + menu: the "+" between sections adds it (KAN-337)', async () => {
+        renderToolbar();
         fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.addText }));
-        fireEvent.click(await screen.findByText(en.InvitationEditor.sectionSettings.link));
-        expect(on.onAddLink).toHaveBeenCalled();
+        await screen.findByText(en.InvitationEditor.addParagraph);
+        expect(screen.queryByText(en.InvitationEditor.sectionSettings.link)).toBeNull();
     });
 
     it('colours only this text: the colour picker offers no other scope', async () => {
