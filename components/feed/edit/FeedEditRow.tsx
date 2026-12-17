@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleHelp, Eye, Palette, Save, X } from 'lucide-react';
+import { CircleHelp, Eye, Loader2, Palette, Save, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Ref } from 'react';
 
@@ -21,7 +21,8 @@ type FeedEditRowProps = {
     cancelRef?: Ref<HTMLButtonElement>;
 };
 
-// Smaller and tighter on phones, so all five fit at 360 in Greek, saving too: under 384 px Cancel shows only its ✕.
+// Smaller and tighter on phones, so all five fit at 360 in Greek: under 384 px Cancel shows only its ✕. While saving, Save keeps
+// its label and its icon spins, so the row never changes width.
 // Each has a 40 px tap area.
 const SHAPE =
     'relative inline-flex h-8 items-center rounded-full text-[12.5px] whitespace-nowrap before:absolute before:-inset-y-1 before:inset-x-0 disabled:opacity-60 sm:h-9 sm:text-sm';
@@ -100,8 +101,12 @@ export function FeedEditRow({ saving, failed, onTheme, previewing, onPreview, on
                         <span className="max-[383px]:sr-only">{t('cancel')}</span>
                     </button>
                     <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className={PLAIN} data-editor-tour="save">
-                        <Save className={cn(ICON, 'text-[#17917f]')} aria-hidden="true" />
-                        {saving ? t('saving') : t('save')}
+                        {saving ? (
+                            <Loader2 className={cn(ICON, 'animate-spin text-[#17917f]')} aria-hidden="true" />
+                        ) : (
+                            <Save className={cn(ICON, 'text-[#17917f]')} aria-hidden="true" />
+                        )}
+                        {t('save')}
                     </button>
                 </div>
             </div>
