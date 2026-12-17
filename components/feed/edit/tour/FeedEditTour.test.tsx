@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
 import type { EditorTourState } from '@/hooks/useEditorTour';
-import { FEED_TOUR_STEPS, type FeedTourPhotoTool, type FeedTourStep, type FeedTourStepId } from '@/lib/feedEditTour';
+import { FEED_TOUR_STEPS, type FeedTourExtras, type FeedTourPhotoTool, type FeedTourStep, type FeedTourStepId } from '@/lib/feedEditTour';
 import en from '@/messages/en.json';
 
 // jsdom draws nothing, so there is nothing to scroll to.
@@ -27,10 +27,10 @@ function tourAt(id: FeedTourStepId | null, steps: readonly FeedTourStep[] = FEED
     } satisfies EditorTourState<FeedTourStep>;
 }
 
-function renderTour(tour: EditorTourState<FeedTourStep>, photoTools: FeedTourPhotoTool[] = []) {
+function renderTour(tour: EditorTourState<FeedTourStep>, photoTools: FeedTourPhotoTool[] = [], extras?: FeedTourExtras) {
     render(
         <NextIntlClientProvider locale="en" messages={en}>
-            <FeedEditTour tour={tour} photoTools={photoTools} />
+            <FeedEditTour tour={tour} photoTools={photoTools} extras={extras} />
         </NextIntlClientProvider>,
     );
 }
@@ -87,5 +87,39 @@ describe('FeedEditTour', () => {
         expect(screen.getByText(`${shown.length} / ${shown.length}`)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.tour.done }));
         expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    describe('the newer tools (KAN-343)', () => {
+        const all: FeedTourExtras = { addElements: ['spacer', 'link'], heightBar: true, readyTexts: true };
+        const none: FeedTourExtras = { addElements: [], heightBar: false, readyTexts: false };
+        const { InvitationEditor: editor, FeedLayout: layout } = en;
+
+        it('lists Space and Link button under Add a section, only when the + sheet has them', () => {
+            renderTour(tourAt('add'), [], all);
+            expect(rowNames()).toEqual([editor.sections.addSpacer, editor.sections.addLink]);
+            for (const name of [editor.sections.addSpacer, editor.sections.addLink]) expect(screen.getByAltText(name)).toBeInTheDocument();
+
+            cleanup();
+            renderTour(tourAt('add'), [], none);
+            expect(rowNames()).toEqual([]);
+        });
+
+        it('adds the height bar to the section tools, only when the page has one', () => {
+            renderTour(tourAt('sectionTools'), [], all);
+            expect(rowNames()).toEqual([editor.sections.hide, editor.sections.drag, editor.sections.options, editor.handles.sectionHeight]);
+
+            cleanup();
+            renderTour(tourAt('sectionTools'), [], none);
+            expect(rowNames()).not.toContain(editor.handles.sectionHeight);
+        });
+
+        it('lists the ready-made texts under Edit text, only when the page has them', () => {
+            renderTour(tourAt('text'), [], all);
+            expect(rowNames()).toEqual([layout.readyTexts.title]);
+
+            cleanup();
+            renderTour(tourAt('text'), [], none);
+            expect(rowNames()).toEqual([]);
+        });
     });
 });

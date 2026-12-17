@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FEED_TOUR_STEPS, feedTourPhotoTools, feedTourSteps } from '@/lib/feedEditTour';
+import { FEED_TOUR_STEPS, feedTourExtras, feedTourPhotoTools, feedTourSteps } from '@/lib/feedEditTour';
 import { sampleDraftDocument } from '@/lib/invitation/sampleDraft';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -72,5 +72,33 @@ describe('photo tools in the feed tour', () => {
             elements: section.elements.map((element) => (element.kind === 'photoFrame' ? { ...element, frameId: '' } : element)),
         })) as InvitationSection[];
         expect(tools(noFrame)).toEqual([]);
+    });
+});
+
+describe('feed tour extras (KAN-343)', () => {
+    const extras = (sections: InvitationSection[], look = true, hasReadyTexts = true) => feedTourExtras({ sections, look, hasReadyTexts });
+
+    it('names Space, Link button, the height bar and ready-made texts on a page that has them all', () => {
+        expect(extras(only('invitation', 'date'))).toEqual({ addElements: ['spacer', 'link'], heightBar: true, readyTexts: true });
+    });
+
+    it('has nothing for a page without Save my date blocks', () => {
+        expect(extras([])).toEqual({ addElements: [], heightBar: false, readyTexts: false });
+    });
+
+    it('leaves out Space and Link when no block takes them', () => {
+        const locked = only('date').map((section) => ({ ...section, locked: true }));
+        expect(extras(locked).addElements).toEqual([]);
+    });
+
+    it('leaves out the height bar when the blocks are drawn without their look, or only the footer has one', () => {
+        expect(extras(only('date'), false).heightBar).toBe(false);
+        const footer = { ...only('date')[0], type: 'footer' } as InvitationSection;
+        expect(extras([footer]).heightBar).toBe(false);
+    });
+
+    it('names ready-made texts only with an invitation text block, and only when its event type has some', () => {
+        expect(extras(only('date')).readyTexts).toBe(false);
+        expect(extras(only('invitation'), true, false).readyTexts).toBe(false);
     });
 });

@@ -2,6 +2,8 @@
 // (lib/invitation/editorTour), with the feed editor's own steps. It opens by itself the first time this browser opens
 // edit mode; the "?" in edit mode's row starts it again.
 
+import { hasFeedHeightHandle } from '@/lib/feedToolsRoom';
+import { ADDED_ELEMENT_KINDS, type AddedElementKind, takesAddedElements } from '@/lib/invitation/addedElements';
 import { EDITOR_TOUR_ATTRIBUTE } from '@/lib/invitation/editorTour';
 import { hasPhotoField } from '@/lib/invitation/photoSlots';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -70,4 +72,33 @@ export function feedTourSteps(photoTools: readonly FeedTourPhotoTool[], isOnPage
         if (step.id === 'photos') return photoTools.length > 0;
         return step.target === null || isOnPage(step.target);
     });
+}
+
+// The tools that came after the first tour (KAN-343), as rows under the step that covers them: the + sheet's Space and
+// Link button, the block's height bar, and the invitation text's ready-made texts. Each only when the page has it.
+export type FeedTourExtras = {
+    // Add a section: what the + sheet offers besides sections.
+    addElements: readonly AddedElementKind[];
+    // Section tools: the grey bar on a block's bottom edge.
+    heightBar: boolean;
+    // Edit text: the ready-made texts in the invitation text's settings.
+    readyTexts: boolean;
+};
+
+export const NO_FEED_TOUR_EXTRAS: FeedTourExtras = { addElements: [], heightBar: false, readyTexts: false };
+
+type FeedTourExtrasInput = {
+    sections: readonly InvitationSection[];
+    // Edit mode draws the blocks in their Save my date look, which is where the height bar sits.
+    look: boolean;
+    // The event type has ready-made texts.
+    hasReadyTexts: boolean;
+};
+
+export function feedTourExtras({ sections, look, hasReadyTexts }: FeedTourExtrasInput): FeedTourExtras {
+    return {
+        addElements: sections.some(takesAddedElements) ? ADDED_ELEMENT_KINDS : [],
+        heightBar: look && sections.some(hasFeedHeightHandle),
+        readyTexts: hasReadyTexts && sections.some((section) => section.type === 'invitation'),
+    };
 }
