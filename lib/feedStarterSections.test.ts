@@ -49,14 +49,14 @@ describe('starterSectionTypes (KAN-295)', () => {
 });
 
 describe('starterSections (KAN-295)', () => {
-    it('makes every section hidden, with fixed ids', () => {
+    it('makes every section shown, with fixed ids', () => {
         const sections = starterSections(event('BAPTISM'), sectionCopy('el'));
-        expect(sections.every((section) => !section.visible)).toBe(true);
+        expect(sections.every((section) => section.visible)).toBe(true);
         expect(sections.map((section) => section.id)).toEqual(starterSections(event('BAPTISM'), sectionCopy('el')).map((section) => section.id));
         expect(sections[0].id).toBe('feed-start-baby');
     });
 
-    it('goes into a new feed before RSVP, which stays last, and nothing of it draws', () => {
+    it('goes into a new feed before RSVP, which stays last, and all of it shown', () => {
         const layout = defaultFeedLayout({ sections: starterSections(event('WEDDING'), sectionCopy('el')) });
         expect(layout.sections.map((section) => section.type)).toEqual([
             'feedCover',
@@ -70,7 +70,15 @@ describe('starterSections (KAN-295)', () => {
             'feedRsvp',
         ]);
         expect(invitationDocumentSchema.safeParse(layout).success).toBe(true);
-        expect(feedFrame(layout, { ended: false, rsvpMoves: true }).middle.map((section) => section.type)).toEqual(['feedRsvp']);
+        expect(feedFrame(layout, { ended: false, rsvpMoves: true }).middle.map((section) => section.type)).toEqual([
+            'invitation',
+            'date',
+            'countdown',
+            'locations',
+            'gallery',
+            'contact',
+            'feedRsvp',
+        ]);
     });
 
     it("gives every type a valid layout; Graduation's Graduates section takes its people from the cover (KAN-306)", () => {
@@ -78,7 +86,7 @@ describe('starterSections (KAN-295)', () => {
             expect(invitationDocumentSchema.safeParse(defaultFeedLayout({ sections: starterSections(event(type), sectionCopy('el')) })).success).toBe(true);
         }
         const graduates = starterSections(event('GRADUATION'), sectionCopy('el')).find((section) => section.type === 'graduates');
-        expect(graduates).toMatchObject({ id: 'feed-start-graduates', visible: false });
+        expect(graduates).toMatchObject({ id: 'feed-start-graduates', visible: true });
         expect(graduates?.data).not.toHaveProperty('graduates');
     });
 
