@@ -23,7 +23,7 @@ function tourAt(id: FeedTourStepId): EditorTourState<FeedTourStep> {
 }
 
 // A page with every newer tool (KAN-343).
-const ALL_EXTRAS: FeedTourExtras = { addElements: ['spacer', 'link'], heightBar: true, readyTexts: true };
+const ALL_EXTRAS: FeedTourExtras = { addElements: ['spacer', 'link'], heightBar: true, readyTexts: true, fontStyle: true };
 
 const meta = {
     title: 'Feed/Edit/Tour/FeedEditTour',
@@ -101,6 +101,18 @@ export const TextWithReadyTexts: Story = {
             .getAllByRole('listitem')
             .map((row) => row.textContent);
         await expect(rows).toEqual([readyTexts.title]);
+    },
+};
+
+// Themes with the font style under the picked design (KAN-343).
+export const ThemesWithFontStyle: Story = {
+    args: { tour: tourAt('themes'), extras: ALL_EXTRAS },
+    play: async ({ canvasElement, globals }) => {
+        const { themeStyle } = copyFor(globals).InvitationEditor;
+        const rows = within(canvasElement.ownerDocument.body)
+            .getAllByRole('listitem')
+            .map((row) => row.textContent);
+        await expect(rows).toEqual([themeStyle.fontStyle]);
     },
 };
 

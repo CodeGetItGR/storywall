@@ -83,7 +83,7 @@ describe('useFeedEditTour', () => {
             });
 
             await waitFor(() => expect(result.current.extras.readyTexts).toBe(true));
-            expect(result.current.extras).toEqual({ addElements: ['spacer', 'link'], heightBar: true, readyTexts: true });
+            expect(result.current.extras).toEqual({ addElements: ['spacer', 'link'], heightBar: true, readyTexts: true, fontStyle: false });
             expect(apiGet).toHaveBeenCalledWith(expect.stringContaining('WEDDING'));
         });
 
@@ -103,6 +103,31 @@ describe('useFeedEditTour', () => {
                 wrapper,
             });
             expect(apiGet).not.toHaveBeenCalled();
+        });
+
+        it('names the font style on a Save my date design whose event type has pairings, and asks for none on No theme', async () => {
+            apiGet.mockImplementation((path: string) => Promise.resolve(path.includes('typography') ? [{ id: 'p1' }] : []));
+            const { result } = renderHook(
+                () => useFeedEditTour({ enabled: true, sections: frameSections, coverFrame: false, eventType: 'WEDDING', onDesign: true }),
+                { wrapper },
+            );
+            await waitFor(() => expect(result.current.extras.fontStyle).toBe(true));
+
+            apiGet.mockClear();
+            renderHook(() => useFeedEditTour({ enabled: true, sections: frameSections, coverFrame: false, eventType: 'WEDDING', onDesign: false }), {
+                wrapper,
+            });
+            expect(apiGet).not.toHaveBeenCalledWith(expect.stringContaining('typography'));
+        });
+
+        it('leaves the font style out when the event type has no pairings', async () => {
+            apiGet.mockResolvedValue([]);
+            const { result } = renderHook(
+                () => useFeedEditTour({ enabled: true, sections: frameSections, coverFrame: false, eventType: 'WEDDING', onDesign: true }),
+                { wrapper },
+            );
+            await waitFor(() => expect(apiGet).toHaveBeenCalledWith(expect.stringContaining('typography')));
+            expect(result.current.extras.fontStyle).toBe(false);
         });
     });
 });

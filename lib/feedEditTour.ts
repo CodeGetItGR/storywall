@@ -75,7 +75,8 @@ export function feedTourSteps(photoTools: readonly FeedTourPhotoTool[], isOnPage
 }
 
 // The tools that came after the first tour (KAN-343), as rows under the step that covers them: the + sheet's Space and
-// Link button, the block's height bar, and the invitation text's ready-made texts. Each only when the page has it.
+// Link button, the block's height bar, the invitation text's ready-made texts and the Theme sheet's font style. Each
+// only when the page has it.
 export type FeedTourExtras = {
     // Add a section: what the + sheet offers besides sections.
     addElements: readonly AddedElementKind[];
@@ -83,9 +84,11 @@ export type FeedTourExtras = {
     heightBar: boolean;
     // Edit text: the ready-made texts in the invitation text's settings.
     readyTexts: boolean;
+    // Themes: the font style under the picked design.
+    fontStyle: boolean;
 };
 
-export const NO_FEED_TOUR_EXTRAS: FeedTourExtras = { addElements: [], heightBar: false, readyTexts: false };
+export const NO_FEED_TOUR_EXTRAS: FeedTourExtras = { addElements: [], heightBar: false, readyTexts: false, fontStyle: false };
 
 type FeedTourExtrasInput = {
     sections: readonly InvitationSection[];
@@ -93,12 +96,17 @@ type FeedTourExtrasInput = {
     look: boolean;
     // The event type has ready-made texts.
     hasReadyTexts: boolean;
+    // The feed wears a Save my date design, under which the Theme sheet offers the font style.
+    onDesign?: boolean;
+    // The event type has font pairings.
+    hasFontPairings?: boolean;
 };
 
-export function feedTourExtras({ sections, look, hasReadyTexts }: FeedTourExtrasInput): FeedTourExtras {
+export function feedTourExtras({ sections, look, hasReadyTexts, onDesign = false, hasFontPairings = false }: FeedTourExtrasInput): FeedTourExtras {
     return {
         addElements: sections.some(takesAddedElements) ? ADDED_ELEMENT_KINDS : [],
         heightBar: look && sections.some(hasFeedHeightHandle),
         readyTexts: hasReadyTexts && sections.some((section) => section.type === 'invitation'),
+        fontStyle: onDesign && hasFontPairings,
     };
 }

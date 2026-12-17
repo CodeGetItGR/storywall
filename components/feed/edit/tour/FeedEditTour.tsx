@@ -7,6 +7,7 @@ import { FeedTourAddRows } from '@/components/feed/edit/tour/FeedTourAddRows';
 import { FeedTourBlockToolRows } from '@/components/feed/edit/tour/FeedTourBlockToolRows';
 import { FeedTourPhotoRows } from '@/components/feed/edit/tour/FeedTourPhotoRows';
 import { FeedTourTextRows } from '@/components/feed/edit/tour/FeedTourTextRows';
+import { FeedTourThemeRows } from '@/components/feed/edit/tour/FeedTourThemeRows';
 import { EditorTourOverlay } from '@/components/saveMyDate/editor/tour/EditorTourOverlay';
 import type { EditorTourState } from '@/hooks/useEditorTour';
 import { type FeedTourExtras, type FeedTourPhotoTool, type FeedTourStep, type FeedTourStepId, NO_FEED_TOUR_EXTRAS } from '@/lib/feedEditTour';
@@ -43,6 +44,7 @@ export function FeedEditTour({ tour, photoTools, extras = NO_FEED_TOUR_EXTRAS }:
             {step.id === 'add' && <FeedTourAddRows kinds={extras.addElements} />}
             {step.id === 'sectionTools' && <FeedTourBlockToolRows heightBar={extras.heightBar} />}
             {step.id === 'photos' && <FeedTourPhotoRows tools={photoTools} />}
+            {step.id === 'themes' && extras.fontStyle && <FeedTourThemeRows />}
         </EditorTourOverlay>,
         document.body,
     );
