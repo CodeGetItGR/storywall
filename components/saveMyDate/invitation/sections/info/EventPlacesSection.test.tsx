@@ -64,6 +64,25 @@ describe('Places on the feed (KAN-293)', () => {
         expect(screen.queryAllByRole('link', { name: labels.map })).toHaveLength(0);
     });
 
+    it("draws the theme's picture for each place that has one, named after the place", () => {
+        const icon = { image: { mediaId: 'church-art' }, scale: 1, animation: 'none' as const };
+        const theme = { ...SAMPLE_THEME, art: { ...SAMPLE_THEME.art, ceremonyIcon: icon, receptionIcon: undefined } };
+        const withArt: EventPlace[] = [
+            { ...places[0], art: 'ceremony' },
+            { ...places[1], art: 'reception' },
+        ];
+        const ctx = { ...base, theme, media: (id: string) => `https://media.test/${id}`, eventDetails: { iso: null, places: withArt } };
+        const items = draw(ctx).querySelectorAll('.location-item');
+        expect(within(items[0] as HTMLElement).getByRole('img', { name: 'St. Nicholas' }).getAttribute('src')).toBe('https://media.test/church-art');
+        expect(within(items[1] as HTMLElement).queryByRole('img')).toBeNull();
+    });
+
+    it('draws no picture for a place without one', () => {
+        const icon = { image: { mediaId: 'church-art' }, scale: 1, animation: 'none' as const };
+        const ctx = { ...base, theme: { ...SAMPLE_THEME, art: { ...SAMPLE_THEME.art, ceremonyIcon: icon } }, media: () => 'https://media.test/x', eventDetails: { iso: null, places } };
+        expect(draw(ctx).querySelector('.location-item img')).toBeNull();
+    });
+
     it('takes the whole width with one place', () => {
         const grid = draw({ ...base, eventDetails: { iso: null, places: places.slice(0, 1) } }).querySelector('.location-grid') as HTMLElement;
         expect(grid.style.gridTemplateColumns).toBe('minmax(0, 1fr)');

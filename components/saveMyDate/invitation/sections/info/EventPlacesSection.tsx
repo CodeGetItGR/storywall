@@ -1,10 +1,12 @@
+import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
 
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
 import { LinkButton } from '@/components/saveMyDate/invitation/sections/info/LinkButton';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
+import { ThemeArtImage } from '@/components/saveMyDate/invitation/sections/ThemeArtImage';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
-import type { RenderContext, TextContrast } from '@/lib/invitation/render';
+import { artAnimationClass, artImageStyle, type RenderContext, type TextContrast } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 type LocationsSection = Extract<InvitationSection, { type: 'locations' }>;
@@ -18,6 +20,9 @@ type EventPlacesSectionProps = {
 
 // One place takes the whole width; more sit two in a row on wider screens.
 const ONE_COLUMN: CSSProperties = { gridTemplateColumns: 'minmax(0, 1fr)' };
+
+// The place pictures' size, as the invitation's own Places draws them.
+const ICON_BASE = 110;
 
 // The feed's Places (KAN-293): each place of the event's sessions once, from the event, never typed here. The
 // sessions held there sit above, then the place, its address and the theme's map button. The texts take the
@@ -33,6 +38,9 @@ export function EventPlacesSection({ section, places, contrast, ctx }: EventPlac
             <div className="location-grid" style={places.length === 1 ? ONE_COLUMN : undefined}>
                 {places.map((place) => (
                     <div key={place.key} className="location-item">
+                        {/* Picture */}
+                        <PlaceArt place={place} ctx={ctx} />
+
                         {/* Sessions */}
                         {place.sessions.length > 0 && <SectionText {...text} path="note" value={place.sessions.join(' · ')} tag="p" />}
 
@@ -50,6 +58,24 @@ export function EventPlacesSection({ section, places, contrast, ctx }: EventPlac
 
             {/* Elements */}
             <InvitationElements elements={section.elements} contrast={contrast} ctx={ctx} />
+        </div>
+    );
+}
+
+// The theme's picture for the place (weddings and baptisms: ceremony, welcome or reception), when the theme has one.
+function PlaceArt({ place, ctx }: { place: EventPlace; ctx: RenderContext }) {
+    const t = useTranslations('InvitationRenderer');
+    const art = place.art ? ctx.theme.art[`${place.art}Icon`] : undefined;
+    const src = art && ctx.media(art.image.mediaId);
+    if (!art || !src) return null;
+    return (
+        <div className="wedart-asset-wrap">
+            <ThemeArtImage
+                className={['icon', artAnimationClass(art.animation)].filter(Boolean).join(' ')}
+                src={src}
+                alt={place.name || t('imageAlt')}
+                style={artImageStyle(ICON_BASE, art.scale, true)}
+            />
         </div>
     );
 }
