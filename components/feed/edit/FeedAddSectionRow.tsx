@@ -1,10 +1,10 @@
 'use client';
 
 import { Eye } from 'lucide-react';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
+import { FeedAddRowButton } from '@/components/feed/edit/FeedAddRowButton';
 import type { SectionType } from '@/lib/invitation/sections';
 
 type FeedAddSectionRowProps<T extends SectionType> = { type: T; name: string; onAdd: (type: T) => void; onPreview: (type: T) => void };
@@ -17,16 +17,8 @@ export function FeedAddSectionRow<T extends SectionType>({ type, name, onAdd, on
 
     return (
         <li className="flex items-center gap-1">
-            {/* Add: the button's label is the name, so the icon's alt isn't read twice */}
-            <button
-                type="button"
-                onClick={add}
-                aria-label={name}
-                className="flex min-h-12 flex-1 items-center gap-3 rounded-xl px-2 text-left text-[15px] text-ink hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            >
-                <Image src={`/icons/sections/${type}.svg`} alt={name} width={26} height={26} className="h-6.5 w-6.5 shrink-0" unoptimized />
-                <span aria-hidden="true">{name}</span>
-            </button>
+            {/* Add */}
+            <FeedAddRowButton icon={`/icons/sections/${type}.svg`} name={name} onClick={add} />
 
             {/* Preview */}
             <button
