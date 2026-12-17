@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAskDates } from '@/hooks/useAskDates';
 import { eventKeys } from '@/hooks/useEvent';
-import { vendorKeys } from '@/hooks/useVendors';
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
 import type { VendorRowDto } from '@/lib/api/types';
 import { inquiryDateBounds } from '@/lib/inquiries';
+import { vendorKeys } from '@/lib/vendors';
 import messages from '@/messages/en.json';
 
 const post = vi.hoisted(() => vi.fn());
@@ -65,9 +65,7 @@ describe('useAskDates', () => {
     });
 
     it('sends to the vendor route and closes the ask in the vendor list', async () => {
-        client.setQueryData<VendorRowDto[]>(vendorKeys.list('evt-1'), [
-            { id: 'v1', inquiry: { canAsk: true, sentAt: null } } as VendorRowDto,
-        ]);
+        client.setQueryData<VendorRowDto[]>(vendorKeys.list('evt-1'), [{ id: 'v1', inquiry: { canAsk: true, sentAt: null } } as VendorRowDto]);
         post.mockResolvedValue({ sentAt: '2026-11-23T10:00:00Z' });
         const { result } = renderHook(() => useAskDates('evt-1'), { wrapper });
         act(() => {

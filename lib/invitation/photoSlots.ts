@@ -42,6 +42,16 @@ export function isPhotoField(type: SectionType, path: string): boolean {
     });
 }
 
+// True when a section has a photo field to fill: a fixed one, or a list with at least one item.
+export function hasPhotoField(section: { type: SectionType; data: unknown }): boolean {
+    return (PHOTO_FIELDS[section.type] ?? []).some((pattern) => {
+        const listEnd = pattern.indexOf('.*');
+        if (listEnd < 0) return true;
+        const list = resolveTextField(section.data, pattern.slice(0, listEnd));
+        return Array.isArray(list) && list.length > 0;
+    });
+}
+
 export type PhotoFieldSlot = Extract<PhotoSlot, { kind: 'field' }>;
 
 export function photoFieldSlot(sectionId: string, path: string): PhotoFieldSlot {

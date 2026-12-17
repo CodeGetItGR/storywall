@@ -118,6 +118,11 @@ describe('useFeedTop while editing', () => {
         expect(result.current.ctx.graduates).toEqual([maria]);
     });
 
+    it('draws every block at its saved height, for guests and while editing (KAN-340)', () => {
+        expect(renderHook(() => useFeedTop(event), { wrapper }).result.current.ctx.savedHeights).toBe(true);
+        expect(renderHook(() => useFeedTop(event, { document: editing, theme, media }), { wrapper }).result.current.ctx.savedHeights).toBe(true);
+    });
+
     it('keeps the read-only rules without it', () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper });
         expect(result.current.frame.middle).toEqual([]);
