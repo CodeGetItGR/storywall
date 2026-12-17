@@ -13,7 +13,8 @@ switch, and take edit mode out of Social Feed: the only thing a host changes the
 
 ## 1. Phone bar (`components/feed/phase/FeedPhaseBar.tsx`, `barStyles.ts`)
 
-Applies everywhere the event bar shows (feed, host pages).
+Applies everywhere the event bar shows (feed, host pages). The centred big button also applies to the lite plan bar
+(its QR button) and the business page bar (its Home button), which share `BAR_RAISED`.
 
 - **Order:** Home · next step · middle · ☰ · account. The next-step slot (Share, RSVP, Save date, Add photo, Add wish)
   and ☰ swap places, for every viewer and every phase.
@@ -71,8 +72,9 @@ Today's standalone pencil row (`editRow`, for events without the switch) goes wi
   the cover; on a Graduation event under its graduates date row.
 - Same `Countdown` component and behaviour (including "started" and the fireworks).
 - Not in the Invitation view.
-- Plain feed (one page, no Save my date): centred right under the event details block (date, place) below the cover,
-  before the stories.
+- Plain feed (one page, no Save my date): it gets the same date · place row under the cover as Social Feed (it has
+  none today; its cover shows only the title and the round place buttons), with the countdown centred under it, then
+  the stories.
 - Desktop: same as phones.
 
 ### No edit mode
@@ -124,9 +126,9 @@ Today's standalone pencil row (`editRow`, for events without the switch) goes wi
 ## Text
 
 No user-facing wording changes without the owner's approval. Reused as is: Social Feed, Edit, Ready-made texts,
-Cancel, Save, What should guests photograph?, Photo prompt. Expected new strings (exact EN/EL wording asked in a
-popup before building): the admin kind labels (e.g. Invitation text / Photo prompt) and the admin cap hint, if one is
-needed.
+Cancel, Save, What should guests photograph?, Photo prompt. New strings, approved 2026-12-17 (admin only):
+`AdminPage.saveMyDate.texts.kind` Type / «Είδος», `kinds.invitation` Invitation text / «Κείμενο πρόσκλησης»,
+`kinds.photoPrompt` Photo prompt / «Ιδέα για φωτογραφία». The 80-character cap uses the field's limit, no hint text.
 
 ## Testing
 
@@ -141,5 +143,8 @@ needed.
 
 ## Owner answers to the spec review (2026-12-17)
 
-- Plain feed's countdown: under the event details block (section 3).
+- Plain feed: gets the date · place row, countdown under it (section 3). (An earlier answer assumed it had a
+  details block; it has none.)
+- The centred big button applies to all three bars (event, lite plan, business).
+- Admin wording approved (see Text).
 - Desktop Social Feed: same header and countdown placement as phones.
