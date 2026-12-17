@@ -1095,6 +1095,7 @@
             },
             "plan": {
                 "heading": "How many guests are you inviting?",
+                "headingLite": "Your plan",
                 "upTo": "Up to {count}",
                 "moreThan": "More than {count}",
                 "bestFit": "Best fit for you",

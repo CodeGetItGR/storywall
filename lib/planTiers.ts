@@ -133,7 +133,7 @@ export function findPlansUnlockingModule(plans: PlanTierResponseDto[], moduleKey
 }
 
 // A lite plan takes no guests (photos or wishes only), so it sits apart from the full plans.
-export function isLitePlan(plan: PlanTierResponseDto): boolean {
+export function isLitePlan(plan: Partial<Pick<PlanTierResponseDto, 'requirements'>>): boolean {
     return plan.requirements?.takesGuests === false;
 }
 
