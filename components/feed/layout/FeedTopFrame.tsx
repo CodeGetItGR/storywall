@@ -29,8 +29,10 @@ export type FeedTopProps = {
     mode?: FeedPageMode;
     // Edit mode's Theme, Cancel and Save, under the cover.
     editRow?: ReactNode;
-    // Social Feed mode's date + place row, under the pill.
+    // The date + place row: Social Feed and the plain feed (KAN-344), and every mode signed out.
     dateRow?: ReactNode;
+    // The countdown, centred under the date row on Social Feed and the plain feed (KAN-344).
+    countdown?: ReactNode;
     // A Graduation event's date + place row with its buttons (KAN-306), given the layout's cover block and the top's
     // context; null when the graduates don't take the top. It takes the date row's place, in both modes.
     graduatesRow?: (coverSection: InvitationSection, ctx: RenderContext) => ReactNode;
@@ -89,6 +91,7 @@ export function FeedTopFrame({
     mode = 'single',
     editRow,
     dateRow,
+    countdown,
     graduatesRow,
     cover,
     coverTools,
@@ -156,7 +159,10 @@ export function FeedTopFrame({
             {/* Date and place: in the cover's text colour */}
             {graduatesDateRow
                 ? parts.native(<FeedTextColor section={frame.cover}>{graduatesDateRow}</FeedTextColor>)
-                : (mode === 'feed' || signedOut) && dateRow && parts.native(<FeedTextColor section={frame.cover}>{dateRow}</FeedTextColor>)}
+                : (mode !== 'invitation' || signedOut) && dateRow && parts.native(<FeedTextColor section={frame.cover}>{dateRow}</FeedTextColor>)}
+
+            {/* Countdown */}
+            {mode !== 'invitation' && countdown && parts.native(<FeedTextColor section={frame.cover}>{countdown}</FeedTextColor>)}
 
             {/* Stories */}
             {mode !== 'invitation' && stories && parts.native(stories)}

@@ -395,10 +395,10 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         expect(screen.queryByTestId('date-row')).toBeNull();
     });
 
-    it('has no date row on the one page', () => {
+    it('draws the date row on the one page (KAN-344)', () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), stories: true });
         expect(document.querySelector('#stories')).toBeTruthy();
-        expect(screen.queryByTestId('date-row')).toBeNull();
+        expect(screen.queryByTestId('date-row')).toBeTruthy();
     });
 
     it('draws one page without Save my date: no switch, nothing folded', () => {

@@ -50,8 +50,48 @@ describe('FeedTopFrame', () => {
         expect(renderFrame('feed')).toEqual(['cover', 'edit row', 'date', 'stories', 'prompt', 'add feed']);
     });
 
-    it("draws one page without the date row, in today's order, the feed sections right above the posts", () => {
-        expect(renderFrame('single')).toEqual(['cover', 'edit row', 'stories', 'add', 'rsvp', 'prompt', 'add feed']);
+    it("draws one page with the date row, in today's order, the feed sections right above the posts", () => {
+        expect(renderFrame('single')).toEqual(['cover', 'edit row', 'date', 'stories', 'add', 'rsvp', 'prompt', 'add feed']);
+    });
+
+    it.each(['feed', 'single'] as const)('draws the date row and then the countdown under the cover in %s mode (KAN-344)', (mode) => {
+        const layout = defaultFeedLayout();
+        const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
+        render(
+            <FeedTopFrame
+                view={view}
+                mode={mode}
+                parts={PLAIN_PARTS}
+                cover={<span>cover</span>}
+                stories={<span>stories</span>}
+                rsvp={null}
+                dateRow={<p>date-row</p>}
+                countdown={<p>countdown</p>}
+            />,
+        );
+        const text = document.body.textContent ?? '';
+        expect(text.indexOf('date-row')).toBeGreaterThan(-1);
+        expect(text.indexOf('date-row')).toBeLessThan(text.indexOf('countdown'));
+        expect(text.indexOf('countdown')).toBeLessThan(text.indexOf('stories'));
+    });
+
+    it('draws no countdown and no date row on the Invitation', () => {
+        const layout = defaultFeedLayout();
+        const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
+        render(
+            <FeedTopFrame
+                view={view}
+                mode="invitation"
+                parts={PLAIN_PARTS}
+                cover={<span>cover</span>}
+                stories={null}
+                rsvp={null}
+                dateRow={<p>date-row</p>}
+                countdown={<p>countdown</p>}
+            />,
+        );
+        expect(screen.queryByText('countdown')).toBeNull();
+        expect(screen.queryByText('date-row')).toBeNull();
     });
 
     it("draws a Graduation event's row in the date row's place, in both modes (KAN-306)", () => {
