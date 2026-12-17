@@ -220,6 +220,8 @@ export function FeedEditTop({
         enabled: !themeOnly,
         sections: feedOnly || mode === 'feed' ? NO_SECTIONS : view.frame.middle,
         coverFrame: !feedOnly && mode === 'invitation' && coverFrame(view.frame.cover, view.ctx) !== null,
+        look: Boolean(view.look),
+        eventType: event.eventType,
     });
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
@@ -414,7 +416,7 @@ export function FeedEditTop({
                 </DndContext>
 
                 {/* Tour */}
-                <FeedEditTour tour={feedTour.tour} photoTools={feedTour.photoTools} />
+                <FeedEditTour tour={feedTour.tour} photoTools={feedTour.photoTools} extras={feedTour.extras} />
 
                 {/* Block settings */}
                 <FeedBlockSheet
