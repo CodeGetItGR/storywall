@@ -222,6 +222,7 @@ export function FeedEditTop({
         coverFrame: !feedOnly && mode === 'invitation' && coverFrame(view.frame.cover, view.ctx) !== null,
         look: Boolean(view.look),
         eventType: event.eventType,
+        onDesign: session.themeSlug !== '',
     });
     const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);

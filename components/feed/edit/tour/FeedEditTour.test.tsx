@@ -90,8 +90,8 @@ describe('FeedEditTour', () => {
     });
 
     describe('the newer tools (KAN-343)', () => {
-        const all: FeedTourExtras = { addElements: ['spacer', 'link'], heightBar: true, readyTexts: true };
-        const none: FeedTourExtras = { addElements: [], heightBar: false, readyTexts: false };
+        const all: FeedTourExtras = { addElements: ['spacer', 'link'], heightBar: true, readyTexts: true, fontStyle: true };
+        const none: FeedTourExtras = { addElements: [], heightBar: false, readyTexts: false, fontStyle: false };
         const { InvitationEditor: editor, FeedLayout: layout } = en;
 
         it('lists Space and Link button under Add a section, only when the + sheet has them', () => {
@@ -111,6 +111,15 @@ describe('FeedEditTour', () => {
             cleanup();
             renderTour(tourAt('sectionTools'), [], none);
             expect(rowNames()).not.toContain(editor.handles.sectionHeight);
+        });
+
+        it('lists the font style under Themes, only when the Theme sheet offers it', () => {
+            renderTour(tourAt('themes'), [], all);
+            expect(rowNames()).toEqual([editor.themeStyle.fontStyle]);
+
+            cleanup();
+            renderTour(tourAt('themes'), [], none);
+            expect(rowNames()).toEqual([]);
         });
 
         it('lists the ready-made texts under Edit text, only when the page has them', () => {

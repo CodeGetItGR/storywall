@@ -79,11 +79,11 @@ describe('feed tour extras (KAN-343)', () => {
     const extras = (sections: InvitationSection[], look = true, hasReadyTexts = true) => feedTourExtras({ sections, look, hasReadyTexts });
 
     it('names Space, Link button, the height bar and ready-made texts on a page that has them all', () => {
-        expect(extras(only('invitation', 'date'))).toEqual({ addElements: ['spacer', 'link'], heightBar: true, readyTexts: true });
+        expect(extras(only('invitation', 'date'))).toEqual({ addElements: ['spacer', 'link'], heightBar: true, readyTexts: true, fontStyle: false });
     });
 
     it('has nothing for a page without Save my date blocks', () => {
-        expect(extras([])).toEqual({ addElements: [], heightBar: false, readyTexts: false });
+        expect(extras([])).toEqual({ addElements: [], heightBar: false, readyTexts: false, fontStyle: false });
     });
 
     it('leaves out Space and Link when no block takes them', () => {
@@ -100,5 +100,13 @@ describe('feed tour extras (KAN-343)', () => {
     it('names ready-made texts only with an invitation text block, and only when its event type has some', () => {
         expect(extras(only('date')).readyTexts).toBe(false);
         expect(extras(only('invitation'), true, false).readyTexts).toBe(false);
+    });
+
+    it('names the font style only on a Save my date design whose event type has pairings', () => {
+        const fontStyle = (onDesign: boolean, hasFontPairings: boolean) =>
+            feedTourExtras({ sections: [], look: true, hasReadyTexts: false, onDesign, hasFontPairings }).fontStyle;
+        expect(fontStyle(true, true)).toBe(true);
+        expect(fontStyle(false, true)).toBe(false);
+        expect(fontStyle(true, false)).toBe(false);
     });
 });
