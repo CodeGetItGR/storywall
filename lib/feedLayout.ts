@@ -2,6 +2,7 @@ import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { themeFontFamily } from '@/lib/eventTheme';
 import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
 import { isFeedTypeOn } from '@/lib/feedPinned';
+import { withMissingCoverFrame } from '@/lib/feedThemeFrame';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver } from '@/lib/invitation/render';
@@ -227,5 +228,5 @@ export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeD
 
     const design = themeDesignSchema.safeParse(dto.design);
     if (!design.success) return { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, pageTone: null, revision, themeSlug: null };
-    return { document, theme: design.data, media, pageTone: dto.pageTone ?? null, revision, themeSlug: dto.themeSlug };
+    return { document: withMissingCoverFrame(document, design.data), theme: design.data, media, pageTone: dto.pageTone ?? null, revision, themeSlug: dto.themeSlug };
 }
