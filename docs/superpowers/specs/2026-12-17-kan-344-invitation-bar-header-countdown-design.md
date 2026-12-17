@@ -90,7 +90,7 @@ Today's standalone pencil row (`editRow`, for events without the switch) goes wi
 - **Boy or Girl** goes back to the fixed `HeOrShePromptCard`, shown whenever the event has the Boy or Girl module; the
   `feedHeOrShe` section is no longer drawn or offered.
 - **Photo prompt** stays between the posts (`FeedPromptPost`), now edited in place (section 4).
-- Phase-card twin logic for the schedule goes (the card is off anyway).
+- The phase card (switched off, `SHOWS_PHASE_CARD`) is left as it is.
 
 ## 4. Photo prompt, edited in place (`components/feed/prompt/FeedPromptPost.tsx`)
 
@@ -128,7 +128,9 @@ Today's standalone pencil row (`editRow`, for events without the switch) goes wi
 No user-facing wording changes without the owner's approval. Reused as is: Social Feed, Edit, Ready-made texts,
 Cancel, Save, What should guests photograph?, Photo prompt. New strings, approved 2026-12-17 (admin only):
 `AdminPage.saveMyDate.texts.kind` Type / «Είδος», `kinds.invitation` Invitation text / «Κείμενο πρόσκλησης»,
-`kinds.photoPrompt` Photo prompt / «Ιδέα για φωτογραφία». The 80-character cap uses the field's limit, no hint text.
+`kinds.photoPrompt` Photo prompt / «Ιδέα για φωτογραφία», and `AdminPage.saveMyDate.checks.upTo80` Enter 1 to 80
+characters. / «Γράψτε 1 έως 80 χαρακτήρες.» (the drawer's error for an empty photo prompt). The 80-character cap uses
+the field's limit, no hint text.
 
 ## Testing
 
