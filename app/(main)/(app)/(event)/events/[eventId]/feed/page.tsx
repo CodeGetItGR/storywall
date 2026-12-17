@@ -1,11 +1,7 @@
 import { dehydrate, HydrationBoundary, type QueryClient } from '@tanstack/react-query';
 
-import { guestOfferKeys } from '@/hooks/useGuestOffer';
-import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/hooks/useHeOrShe';
 import { mediaKeys, mediaListPath } from '@/hooks/useMedia';
 import { storyKeys } from '@/hooks/useStories';
-import { vendorKeys } from '@/hooks/useVendors';
-import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/hooks/useWishbook';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList, type Page } from '@/lib/api/pagination';
 import { serverGet, serverGetOrNull, serverModuleReadable, serverPublicCachedGet } from '@/lib/api/serverFetch';
@@ -25,9 +21,13 @@ import { preloadBannerImage } from '@/lib/feed/bannerImage';
 import { showsFeedEditor } from '@/lib/feedEditorRelease';
 import { feedLayoutKeys } from '@/lib/feedLayout';
 import { feedLayoutDrawsModule, feedLayoutTypographyPresetId } from '@/lib/feedModuleBlocks';
+import { guestOfferKeys } from '@/lib/guestOffer';
+import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/lib/heOrShe';
 import { invitationTypographyPresetKeys, type TypographyPresetOption } from '@/lib/invitation/themeEditing';
 import { postKeys, POSTS_PAGE_SIZE } from '@/lib/postQueries';
 import { makeQueryClient } from '@/lib/queryClient';
+import { vendorKeys } from '@/lib/vendors';
+import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/lib/wishbook/queries';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 import FeedPage from './PageClient';

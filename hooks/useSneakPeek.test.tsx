@@ -3,7 +3,6 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { vendorKeys } from '@/hooks/useVendors';
 import { ApiError } from '@/lib/api/client';
 import type { PostResponseDto, VendorMeDto } from '@/lib/api/types';
 import { postKeys } from '@/lib/postQueries';
@@ -12,6 +11,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), del
 vi.mock('@/lib/api/client', async (original) => ({ ...(await original<typeof import('@/lib/api/client')>()), api }));
 
 import { useCreateSneakPeek, useDeleteSneakPeek, useUpdateSneakPeek } from '@/hooks/useSneakPeek';
+import { vendorKeys } from '@/lib/vendors';
 
 const ME = { vendorId: 'v1', sneakPeek: { postId: null, mediaIds: [], content: null, used: false } } as unknown as VendorMeDto;
 const POST = { id: 'p1', eventId: 'e1', type: 'SNEAK_PEEK', content: 'Hi', media: [{ id: 'm2' }, { id: 'm1' }] } as unknown as PostResponseDto;

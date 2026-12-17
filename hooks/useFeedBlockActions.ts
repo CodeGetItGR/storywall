@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useAddedElements } from '@/hooks/useAddedElements';
 import { useDeleteSectionConfirm } from '@/hooks/useDeleteSectionConfirm';
-import { HE_OR_SHE_MODULE } from '@/hooks/useHeOrShe';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
@@ -23,6 +22,7 @@ import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection, type TileModuleKey } from '@/lib/feedModuleBlocks';
 import { hasTimedSessions } from '@/lib/feedSchedule';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { HE_OR_SHE_MODULE } from '@/lib/heOrShe';
 import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';

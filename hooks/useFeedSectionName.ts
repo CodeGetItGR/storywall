@@ -3,10 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
-import { HE_OR_SHE_MODULE } from '@/hooks/useHeOrShe';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import type { EventTypeConvention } from '@/lib/api/types';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
+import { HE_OR_SHE_MODULE } from '@/lib/heOrShe';
 import { sectionNameKey } from '@/lib/invitation/sectionNames';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 

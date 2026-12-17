@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 
 import { useAuth } from '@/hooks/useAuth';
 import { useModuleReadable } from '@/hooks/useModuleReadable';
-import { vendorKeys } from '@/hooks/useVendors';
 import { attachmentFilename } from '@/lib/adminOrders';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -13,6 +12,7 @@ import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { PrintItemPatch, PrintListArchiveManifestDto, PrintListDto, PrintListItemDto, PrintPicksContextDto } from '@/lib/api/types';
 import { downloadBlob } from '@/lib/download';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
+import { vendorKeys } from '@/lib/vendors';
 
 // Print picks (spec 2026-10-23). Exported for the server prefetches, which seed the same keys.
 export const printListKeys = {

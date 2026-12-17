@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { graduatePhotoSlot } from '@/lib/feedGraduates';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { isPhotoField, photoFieldSlot, photoFrameSlot, photoSlotKey, removeFieldPhoto, setSlotPhoto } from '@/lib/invitation/photoSlots';
+import {
+    hasPhotoField,
+    isPhotoField,
+    photoFieldSlot,
+    photoFrameSlot,
+    photoSlotKey,
+    removeFieldPhoto,
+    setSlotPhoto,
+} from '@/lib/invitation/photoSlots';
 import { sampleDraftDocument } from '@/lib/invitation/sampleDraft';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -27,6 +35,17 @@ describe('photo slots', () => {
         expect(isPhotoField('baby', 'babyName')).toBe(false);
         expect(isPhotoField('godparents', 'godparents.photo')).toBe(false);
         expect(isPhotoField('top', 'photo')).toBe(false);
+    });
+
+    it('knows which sections have a photo field to fill', () => {
+        const document = sampleDraftDocument();
+        expect(hasPhotoField(sectionOf(document, 'photo'))).toBe(true);
+        expect(hasPhotoField(sectionOf(document, 'parentsPhoto'))).toBe(true);
+        expect(hasPhotoField(sectionOf(document, 'godparents'))).toBe(true);
+        expect(hasPhotoField(sectionOf(document, 'invitation'))).toBe(false);
+        // A list with no one in it has no photo field yet.
+        const godparents = sectionOf(document, 'godparents');
+        expect(hasPhotoField({ ...godparents, data: { ...godparents.data, godparents: [] } })).toBe(false);
     });
 
     it('gives each slot its own key', () => {

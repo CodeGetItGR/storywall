@@ -2,13 +2,13 @@ import { dehydrate, HydrationBoundary, type QueryClient } from '@tanstack/react-
 
 import { eventSessionKeys } from '@/hooks/useEventSessions';
 import { usageKeys } from '@/hooks/useUsage';
-import { vendorKeys } from '@/hooks/useVendors';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList } from '@/lib/api/pagination';
 import { serverGet, serverGetOrNull, serverModuleReadable } from '@/lib/api/serverFetch';
 import type { EventSessionResponseDto, EventUsageResponseDto, VendorMeDto } from '@/lib/api/types';
 import { prefetchAccessToken, resolveServerEventContext } from '@/lib/auth/serverEventContext';
 import { makeQueryClient } from '@/lib/queryClient';
+import { vendorKeys } from '@/lib/vendors';
 
 import SchedulePage from './PageClient';
 
