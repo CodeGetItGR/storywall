@@ -149,4 +149,29 @@ describe('useFeedBlockActions', () => {
         act(() => result.current.remove.confirm());
         expect(store.getState().document.sections.some((section) => section.id === 'p')).toBe(false);
     });
+
+    it('adds a spacer and a link button to the end of the block above the "+" (KAN-336, KAN-337)', () => {
+        const { store, result } = setup();
+        act(() => result.current.openAdd('invitation', { after: 'dress' }));
+        expect(result.current.elementKinds).toEqual(['spacer', 'link']);
+        act(() => result.current.addElement('link'));
+        expect(result.current.adding).toBeNull();
+        const dress = () => store.getState().document.sections.find((section) => section.id === 'dress');
+        expect(dress()?.elements.at(-1)).toMatchObject({ kind: 'link', text: '', url: '' });
+        act(() => result.current.openAdd('invitation', { after: 'dress' }));
+        act(() => result.current.addElement('spacer'));
+        expect(dress()?.elements.at(-1)).toMatchObject({ kind: 'spacer', height: 40 });
+    });
+
+    it("offers no spacer or link without a host block above, nor in Feed mode's sheet", () => {
+        const { store, result } = setup();
+        act(() => result.current.openAdd('invitation'));
+        expect(result.current.elementKinds).toEqual([]);
+        const before = store.getState().document;
+        act(() => result.current.addElement('spacer'));
+        expect(store.getState().document).toBe(before);
+        act(() => result.current.openAdd('feed', { after: 'dress' }));
+        act(() => result.current.addElement('spacer'));
+        expect(store.getState().document).toBe(before);
+    });
 });

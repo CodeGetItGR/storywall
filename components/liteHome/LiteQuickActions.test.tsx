@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LiteQuickActions } from '@/components/liteHome/LiteQuickActions';
@@ -23,6 +23,8 @@ function home(overrides: Partial<LiteHomeState> = {}): LiteHomeState {
         event: { id: 'e1', title: 'Anna & Nick' } as EventDetailResponseDto,
         tabs: null,
         actions: ['qr', 'share', 'download', 'upgrade'],
+        phoneActions: ['download'],
+        cover: { addHref: '/events/e1/manage?tab=settings', editHref: null },
         guestLink,
         upgradeHref: '/events/e1/manage?tab=plan',
         onDownload: vi.fn(),
@@ -30,34 +32,56 @@ function home(overrides: Partial<LiteHomeState> = {}): LiteHomeState {
     };
 }
 
+const desktop = () => within(screen.getByTestId('lite-actions-desktop'));
+const phone = () => within(screen.getByTestId('lite-actions-phone'));
+
 describe('LiteQuickActions', () => {
-    it('labels every action', () => {
+    it('labels every action on desktop', () => {
         render(<LiteQuickActions home={home()} />);
         expect(screen.queryByRole('heading')).toBeNull();
         expect(screen.getByRole('region', { name: 'actionsTitle' })).toBeInTheDocument();
         for (const label of ['actions.qr', 'actions.share', 'actions.download', 'actions.upgrade']) {
-            expect(screen.getByText(label)).toBeInTheDocument();
+            expect(desktop().getByText(label)).toBeInTheDocument();
         }
     });
 
-    it('downloads everything through the page', () => {
+    it('downloads everything through the page, from either list', () => {
         const onDownload = vi.fn();
         render(<LiteQuickActions home={home({ onDownload })} />);
-        fireEvent.click(screen.getByRole('button', { name: 'actions.download' }));
-        expect(onDownload).toHaveBeenCalledOnce();
+        fireEvent.click(desktop().getByRole('button', { name: 'actions.download' }));
+        fireEvent.click(phone().getByRole('button', { name: 'actions.download' }));
+        expect(onDownload).toHaveBeenCalledTimes(2);
     });
 
     it('opens the guest code in a sheet', () => {
         render(<LiteQuickActions home={home()} />);
         expect(screen.queryByText(guestLink.publicUrl)).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: 'actions.qr' }));
+        fireEvent.click(desktop().getByRole('button', { name: 'actions.qr' }));
         expect(screen.getByRole('heading', { name: 'qrSheetTitle' })).toBeInTheDocument();
         expect(screen.getByText(guestLink.publicUrl)).toBeInTheDocument();
     });
 
     it('links the upgrade to the plan', () => {
         render(<LiteQuickActions home={home()} />);
-        expect(screen.getByRole('link', { name: 'actions.upgrade' })).toHaveAttribute('href', '/events/e1/manage?tab=plan');
+        expect(desktop().getByRole('link', { name: 'actions.upgrade' })).toHaveAttribute('href', '/events/e1/manage?tab=plan');
+    });
+
+    it('gives phones one row per action the bar has no slot for', () => {
+        render(<LiteQuickActions home={home({ phoneActions: ['download', 'share'] })} />);
+        expect(screen.getByRole('region', { name: 'actionsTitle' })).not.toHaveClass('hidden');
+        expect(screen.getByTestId('lite-actions-phone')).toHaveClass('md:hidden');
+        expect(screen.getByTestId('lite-actions-desktop')).toHaveClass('hidden', 'md:flex');
+        expect(
+            phone()
+                .getAllByRole('button')
+                .map((row) => row.textContent),
+        ).toEqual(['actions.download', 'actions.share']);
+    });
+
+    it('is desktop only when phones have nothing to show', () => {
+        render(<LiteQuickActions home={home({ phoneActions: [] })} />);
+        expect(screen.getByRole('region', { name: 'actionsTitle' })).toHaveClass('hidden', 'md:block');
+        expect(screen.queryByTestId('lite-actions-phone')).toBeNull();
     });
 
     it('shows only the actions it is given', () => {
