@@ -516,6 +516,24 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
         expect(screen.queryByText('Show us')).toBeNull();
     });
 
+    it('gives a host the photo prompt with its pencil on any plan, and the question without a prompt (KAN-344)', () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, posts: true });
+        const card = screen.getByTestId('feed-prompt-post');
+        expect(within(card).getByText('question')).toBeTruthy();
+        fireEvent.click(within(card).getByRole('button', { name: 'edit' }));
+        expect(within(card).getByRole('textbox', { name: 'question' })).toBeTruthy();
+        expect(within(card).getByRole('button', { name: 'save' })).toBeTruthy();
+    });
+
+    it('shows a guest no photo prompt without one, and no pencil with one (KAN-344)', () => {
+        const { unmount } = renderFeed(null, { flag: true, layout: savedLayout(), posts: true });
+        expect(screen.queryByTestId('feed-prompt-post')).toBeNull();
+        unmount();
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true });
+        const card = screen.getByTestId('feed-prompt-post');
+        expect(within(card).queryByRole('button', { name: 'edit' })).toBeNull();
+    });
+
     it('places the photo prompt after post 2, then every 5 posts', () => {
         const feedPosts = Array.from({ length: 8 }, (_, index) => ({ id: `post-${index + 1}`, type: 'TEXT' }));
         renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts });
@@ -691,7 +709,9 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         followUrl('?edit=blocks');
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: [], posts: true });
         await waitFor(() => expect(nav.search).toBe(''));
-        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+        // The photo prompt's own pencil stays: it edits the prompt in place, not the feed.
+        const pencils = screen.queryAllByRole('button', { name: 'edit' }).filter((button) => !button.closest('[data-testid="feed-prompt-post"]'));
+        expect(pencils).toHaveLength(0);
         expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull();
         expect(screen.getByTestId('header')).toBeTruthy();
     });

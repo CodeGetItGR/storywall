@@ -1,0 +1,162 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '@/lib/api/client';
+import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
+
+import { useFeedPromptEdit } from './useFeedPromptEdit';
+
+const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock('@/lib/api/client', async (original) => ({ ...(await original<typeof import('@/lib/api/client')>()), api }));
+vi.mock('@/hooks/useFeedStart', () => ({ useFeedStart: () => undefined }));
+vi.mock('next-intl', () => ({ useLocale: () => 'el' }));
+
+const event = { id: 'e-1', theme: null, eventType: 'WEDDING', modules: [], createdAt: '2026-01-01T00:00:00Z' } as never;
+const PRESETS_URL = '/api/invitation-texts?eventType=WEDDING&language=el&kind=PHOTO_PROMPT';
+const LAYOUT_URL = '/api/events/e-1/feed-layout';
+
+type Saved = { revision: number; document: { sections: { type: string; visible: boolean; data: { text?: string } }[] } };
+
+function wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>;
+}
+
+function submitEvent() {
+    return { preventDefault: vi.fn() } as unknown as React.SubmitEvent<HTMLFormElement>;
+}
+
+// The layout read answers 404 (nothing saved yet) unless a test says otherwise; the presets answer an empty list.
+function answer(layouts: (() => unknown)[] = [], presets: () => unknown = () => []) {
+    api.get.mockImplementation(async (url: string) => {
+        if (url === PRESETS_URL) return presets();
+        if (url === LAYOUT_URL) {
+            const next = layouts.shift();
+            if (next) return next();
+            throw new ApiError(404, null);
+        }
+        throw new Error(`unexpected ${url}`);
+    });
+}
+
+function savedPrompt(call: number) {
+    const request = api.put.mock.calls[call][1] as Saved;
+    return { revision: request.revision, prompt: request.document.sections.find((section) => section.type === 'feedPrompt') };
+}
+
+describe('useFeedPromptEdit', () => {
+    beforeEach(() => {
+        api.get.mockReset();
+        api.put.mockReset();
+        answer();
+    });
+
+    it('opens on the saved text and closes on cancel', () => {
+        const { result } = renderHook(() => useFeedPromptEdit(event, 'Η τούρτα', true), { wrapper });
+        expect(result.current.draft).toBeNull();
+        act(() => result.current.open());
+        expect(result.current.draft).toBe('Η τούρτα');
+        act(() => result.current.cancel());
+        expect(result.current.draft).toBeNull();
+    });
+
+    it('never opens for someone who cannot edit', () => {
+        const { result } = renderHook(() => useFeedPromptEdit(event, 'Η τούρτα', false), { wrapper });
+        act(() => result.current.open());
+        expect(result.current.draft).toBeNull();
+        expect(api.get).not.toHaveBeenCalled();
+    });
+
+    it('saves the new text into the latest layout, shown, and closes', async () => {
+        api.put.mockResolvedValueOnce({ revision: 1, updatedAt: 'now' });
+        const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
+        act(() => result.current.open());
+        act(() => result.current.pick('Τον πρώτο χορό'));
+        await act(async () => result.current.submit(submitEvent()));
+        expect(api.put).toHaveBeenCalledOnce();
+        expect(api.put.mock.calls[0][0]).toBe(LAYOUT_URL);
+        const { revision, prompt } = savedPrompt(0);
+        expect(revision).toBe(0);
+        expect(prompt?.data.text).toBe('Τον πρώτο χορό');
+        expect(prompt?.visible).toBe(true);
+        await waitFor(() => expect(result.current.draft).toBeNull());
+    });
+
+    it('reads the layout again and tries once more when another save came first', async () => {
+        const stale = new ApiError(409, { status: 409, errorCode: DRAFT_REVISION_STALE_ERROR_CODE });
+        api.put.mockRejectedValueOnce(stale).mockResolvedValueOnce({ revision: 6, updatedAt: 'now' });
+        const { result } = renderHook(() => useFeedPromptEdit(event, 'x', true), { wrapper });
+        act(() => result.current.open());
+        answer([
+            () => {
+                throw new ApiError(404, null);
+            },
+            () => ({ revision: 5, themeSlug: null, document: { schemaVersion: 1, themeId: 'wall', overrides: {}, sections: [] } }),
+        ]);
+        await act(async () => result.current.submit(submitEvent()));
+        expect(api.put).toHaveBeenCalledTimes(2);
+        expect(savedPrompt(1).revision).toBe(5);
+        expect(savedPrompt(1).prompt?.data.text).toBe('x');
+        expect(result.current.draft).toBeNull();
+        expect(result.current.failed).toBe(false);
+    });
+
+    it('keeps the box open with the error when the save fails', async () => {
+        api.put.mockRejectedValueOnce(new ApiError(500, 'boom'));
+        const { result } = renderHook(() => useFeedPromptEdit(event, 'x', true), { wrapper });
+        act(() => result.current.open());
+        await act(async () => result.current.submit(submitEvent()));
+        expect(result.current.draft).toBe('x');
+        expect(result.current.failed).toBe(true);
+        expect(api.put).toHaveBeenCalledOnce();
+    });
+
+    it('saves once for two taps in a row', async () => {
+        api.put.mockResolvedValue({ revision: 1, updatedAt: 'now' });
+        const { result } = renderHook(() => useFeedPromptEdit(event, 'x', true), { wrapper });
+        act(() => result.current.open());
+        await act(async () => {
+            void result.current.submit(submitEvent());
+            await result.current.submit(submitEvent());
+        });
+        await waitFor(() => expect(result.current.draft).toBeNull());
+        expect(api.put).toHaveBeenCalledOnce();
+    });
+
+    it('cuts typed text to 80 characters', () => {
+        const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
+        act(() => result.current.open());
+        act(() => result.current.change({ currentTarget: { value: 'α'.repeat(90) } } as never));
+        expect(result.current.draft).toBe('α'.repeat(80));
+    });
+
+    it('asks for the photo prompt presets in the app language only while open, and offers them', async () => {
+        answer([], () => [{ id: 't-1', body: 'Η τούρτα' }]);
+        const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
+        expect(api.get).not.toHaveBeenCalledWith(PRESETS_URL);
+        expect(result.current.presets).toBeNull();
+        act(() => result.current.open());
+        expect(api.get).toHaveBeenCalledWith(PRESETS_URL);
+        await waitFor(() => expect(result.current.presets?.texts).toEqual([{ id: 't-1', body: 'Η τούρτα' }]));
+        act(() => result.current.presets?.toggleList());
+        expect(result.current.presets?.listOpen).toBe(true);
+        act(() => result.current.pick('Η τούρτα'));
+        expect(result.current.draft).toBe('Η τούρτα');
+        expect(result.current.presets?.listOpen).toBe(false);
+    });
+
+    it('offers no presets row when there are none, and a retry when they fail', async () => {
+        const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
+        act(() => result.current.open());
+        await waitFor(() => expect(api.get).toHaveBeenCalledWith(PRESETS_URL));
+        expect(result.current.presets).toBeNull();
+
+        answer([], () => {
+            throw new ApiError(500, null);
+        });
+        const failing = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
+        act(() => failing.result.current.open());
+        await waitFor(() => expect(failing.result.current.presets?.failed).toBe(true));
+    });
+});

@@ -2,8 +2,8 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, PLAIN_FEED_STYLE } from '@/lib/feedLayout';
-import { createFeedModeSection, feedPreviewSection, hasFeedSection, setFeedPromptText } from '@/lib/feedSections';
-import { invitationDocumentSchema } from '@/lib/invitation/document';
+import { createFeedModeSection, feedPreviewSection, hasFeedSection, setFeedPromptText, withFeedPromptText } from '@/lib/feedSections';
+import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { FEED_MODE_SECTION_TYPES } from '@/lib/invitation/sections';
 
 describe('feed sections', () => {
@@ -44,5 +44,38 @@ describe('feed sections', () => {
         const typed = produce(layout, setFeedPromptText('p', 'x'.repeat(90)));
         expect((typed.sections[3].data as { text: string }).text).toHaveLength(80);
         expect(produce(layout, setFeedPromptText('feed-feedDetails', 'Hi'))).toBe(layout);
+    });
+});
+
+const promptOf = (document: InvitationDocument) => document.sections.find((section) => section.type === 'feedPrompt');
+
+describe('withFeedPromptText', () => {
+    it('sets the prompt section text, trimmed and cut to 80, and shows it', () => {
+        const start = defaultFeedLayout({ promptText: 'Η τούρτα' });
+        const hidden = { ...start, sections: start.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: false } : section)) };
+        const next = withFeedPromptText(hidden, `  ${'α'.repeat(90)}  `);
+        const section = promptOf(next);
+        expect(section?.type === 'feedPrompt' && section.data.text).toBe('α'.repeat(80));
+        expect(section?.visible).toBe(true);
+        expect(next.sections).toHaveLength(hidden.sections.length);
+    });
+
+    it('adds a shown prompt section last when the layout has none', () => {
+        const start = defaultFeedLayout();
+        const next = withFeedPromptText(start, 'Η τούρτα', () => 'new-id');
+        const section = promptOf(next);
+        expect(section?.id).toBe('new-id');
+        expect(section?.visible).toBe(true);
+        expect(section?.type === 'feedPrompt' && section.data.text).toBe('Η τούρτα');
+        expect(next.sections).toHaveLength(start.sections.length + 1);
+        expect(next.sections.at(-1)).toBe(section);
+        expect(invitationDocumentSchema.safeParse(next).success).toBe(true);
+    });
+
+    it('leaves the input untouched', () => {
+        const start = defaultFeedLayout({ promptText: 'Η τούρτα' });
+        const before = JSON.stringify(start);
+        withFeedPromptText(start, 'x');
+        expect(JSON.stringify(start)).toBe(before);
     });
 });

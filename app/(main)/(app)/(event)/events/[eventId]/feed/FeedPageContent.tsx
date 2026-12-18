@@ -32,6 +32,7 @@ import { StoriesRow } from '@/components/feed/StoriesRow';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
+import { useCanEditFeedPrompt } from '@/hooks/useCanEditFeedPrompt';
 import { useFeedEditCoverStart } from '@/hooks/useFeedEditCoverStart';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
@@ -42,6 +43,7 @@ import { useFeedMode } from '@/hooks/useFeedMode';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
+import { useFeedPromptEdit } from '@/hooks/useFeedPromptEdit';
 import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
@@ -63,9 +65,13 @@ export function FeedPageContent() {
     const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
         useFeedPage();
     const top = useFeedTop(event);
-    // The host's photo prompt goes between the posts (owner, 2026-12-11).
+    // The host's photo prompt goes between the posts (owner, 2026-12-11). KAN-344: the host edits it in place, so a host
+    // who may change it gets its post even without a prompt.
     const promptText = feedPromptText(top.frame.feed);
-    const feedItems = useFeedItems(posts, event.partnerBranding, promptText !== null);
+    const canEditPrompt = useCanEditFeedPrompt(event, isHost);
+    const promptEdit = useFeedPromptEdit(event, promptText ?? '', canEditPrompt);
+    const hasPromptPost = promptText !== null || canEditPrompt;
+    const feedItems = useFeedItems(posts, event.partnerBranding, hasPromptPost);
     const endsWithPost = feedEndsWithPost(feedItems, hasNextPage);
     const [storyId, setStoryId] = useState<string | null>(null);
     const shouldShowRSVP = useRsvpPromptVisible({
@@ -110,7 +116,7 @@ export function FeedPageContent() {
         (section: InvitationSection) => (section.type === twin || section.type === 'feedPrompt' ? null : drawFeedSection(section)),
         [drawFeedSection, twin],
     );
-    const promptPost = promptText !== null && <FeedPromptPost author={event.title} text={promptText} />;
+    const promptPost = hasPromptPost && <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} />;
     const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
     // Edit mode is the Invitation's (KAN-344): the Overview's Start editing (?edit=blocks) and a Graduation event's empty
     // top on Social Feed switch to it first.

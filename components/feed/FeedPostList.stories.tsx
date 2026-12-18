@@ -43,7 +43,7 @@ function FeedEnd({ posts, partnerBranding, prompt = null }: { posts: PostRespons
                 partnerBranding={partnerBranding}
                 eventId="evt-story"
                 endsWithPost={endsWithPost}
-                prompt={prompt && <FeedPromptPost author="Maria & Nikos" text={prompt} />}
+                prompt={prompt && <FeedPromptPost author="Maria & Nikos" text={prompt} edit={null} />}
             />
         </div>
     );
