@@ -1,14 +1,16 @@
 import type { FeedBarMiddle } from '@/lib/feedBar';
 
-// KAN-344: the phone bar's buttons, left to right. A slot with nothing in it is left out, so the rest spread evenly and
-// the bar never shows a hole.
-export type FeedBarSlot = 'home' | 'step' | 'middle' | 'menu' | 'account';
+// KAN-344: the phone bar's buttons, left to right. With a middle button, a missing next step keeps an empty spot of a
+// button's width, so both sides hold two and the middle button stays at the bar's centre (owner, 2026-12-18). With no
+// middle button, a slot with nothing in it is left out and the rest spread evenly.
+export type FeedBarSlot = 'home' | 'step' | 'spacer' | 'middle' | 'menu' | 'account';
 
 type SlotInput = { hasStep: boolean; middle: FeedBarMiddle; canCompose: boolean };
 
 export function feedBarSlots({ hasStep, middle, canCompose }: SlotInput): FeedBarSlot[] {
     const drawsMiddle = middle !== null && (middle.kind !== 'compose' || canCompose);
-    return ['home', ...(hasStep ? (['step'] as const) : []), ...(drawsMiddle ? (['middle'] as const) : []), 'menu', 'account'];
+    const left = hasStep ? (['step'] as const) : drawsMiddle ? (['spacer'] as const) : [];
+    return ['home', ...left, ...(drawsMiddle ? (['middle'] as const) : []), 'menu', 'account'];
 }
 
 type InvitationMiddleInput = { canEdit: boolean; edit: () => void; socialFeed: (() => void) | null };

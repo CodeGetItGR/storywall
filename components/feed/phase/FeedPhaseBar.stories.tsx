@@ -109,10 +109,10 @@ export const InvitationOnlyGuest: Story = { args: { middle: null }, tags: ['visu
 // No step left and no middle button: Home · ☰ · account, spread evenly.
 export const NoStepNoMiddle: Story = { args: { step: null, middle: null }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
-// No step left, with the +: Home · + · ☰ · account, the + still in the middle of the bar.
+// No step left, with the +: Home · an empty spot · + · ☰ · account, so the + holds the bar's centre (owner, 2026-12-18).
 export const NoStepCompose: Story = { args: { step: null, middle: 'compose' }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
-// No step left, with the host's Edit pencil: Home · pencil · ☰ · account, the pencil still in the middle of the bar.
+// No step left, with the host's Edit pencil: Home · an empty spot · pencil · ☰ · account, the pencil at the centre.
 export const NoStepEdit: Story = {
     args: { step: null, middle: 'edit' },
     parameters: { app: { member: storyMember({ role: 'HOST' }) } },

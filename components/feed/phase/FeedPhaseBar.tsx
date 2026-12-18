@@ -15,7 +15,7 @@ import type { FeedBarSlot } from '@/lib/feedBarSlots';
 import type { FeedNextStep } from '@/lib/feedPhase';
 import { cn } from '@/lib/utils';
 
-import { BAR_RAISED, BAR_RAISED_SLOT, BAR_ROUND as ROUND, BAR_WRAPPER, barNavClass } from './barStyles';
+import { BAR_RAISED, BAR_RAISED_SLOT, BAR_ROUND as ROUND, BAR_SPACER, BAR_WRAPPER, barNavClass } from './barStyles';
 import { FeedSectionsSheet } from './FeedSectionsSheet';
 
 type FeedPhaseBarProps = {
@@ -36,7 +36,8 @@ const STEP_ICONS: Record<FeedNextStep, string | typeof CalendarPlus> = {
 };
 
 // KAN-320 / KAN-344: the phone bar in the tab bar's place: Home · the viewer's next step · the middle button · ☰ · the
-// account. A slot with nothing in it is left out (lib/feedBarSlots).
+// account. With a middle button, a missing step keeps an empty spot so the middle button stays at the centre; without
+// one, a slot with nothing in it is left out (lib/feedBarSlots).
 export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarProps) {
     const { labels, mainLabel, account, sheet, goHome, slots } = useFeedPhaseBar(bar, items, canCompose);
     const { main } = bar;
@@ -50,6 +51,8 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
         ),
         // Next step
         step: main && mainLabel ? <StepButton main={main} label={mainLabel} /> : null,
+        // The empty spot for a missing step, so the middle button holds the centre
+        spacer: <span aria-hidden="true" inert data-testid="bar-spacer" className={BAR_SPACER} />,
         // The big round middle button
         middle: <BarMiddle middle={bar.middle} labels={labels} />,
         // Sections
@@ -78,7 +81,7 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
             {/* Bar */}
             <div className={BAR_WRAPPER}>
                 <nav aria-label={labels.bar} aria-hidden={hidden} data-testid="feed-phase-bar" className={barNavClass(hidden)}>
-                    {/* Home · next step · middle · ☰ · account (lib/feedBarSlots) */}
+                    {/* Home · next step (or its empty spot) · middle · ☰ · account (lib/feedBarSlots) */}
                     {slots.map((name) => (
                         <Fragment key={name}>{slot[name]}</Fragment>
                     ))}

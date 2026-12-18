@@ -21,8 +21,10 @@ Applies everywhere the event bar shows (feed, host pages). The centred big butto
 - **Middle button:** keeps its 56 px size and white ring; the bar keeps its slim height. The button is centred on the
   bar's horizontal middle line, so it sticks out by the same amount above and below the bar (replaces B1's
   bottom-aligned look).
-- **No holes:** a slot with nothing in it is left out, and the remaining buttons spread evenly (`justify-between` over
-  the drawn items only). Today the empty next step and an empty compose slot keep placeholder spans; those go.
+- **No holes, centre held:** with a middle button, it stays exactly at the bar's horizontal centre: a missing next
+  step keeps an empty, hidden spot of a side button's width, so both sides hold two (owner, 2026-12-18). With no
+  middle button, a slot with nothing in it is left out and the remaining buttons spread evenly (`justify-between`
+  over the drawn items only), e.g. Home · ☰ · account.
 
 ## 2. Invitation view
 

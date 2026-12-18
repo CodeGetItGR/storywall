@@ -121,11 +121,34 @@ describe('FeedPhaseBar', () => {
         expect(mocks.run).toHaveBeenCalledOnce();
     });
 
+    it.each([
+        ['+', { kind: 'compose' }],
+        ['Edit pencil', { kind: 'edit', run: () => undefined }],
+        ['Social Feed button', { kind: 'socialFeed', run: () => undefined }],
+    ] as const)('keeps an empty, hidden spot for a missing step, so the %s holds the centre (owner, 2026-12-18)', (_name, middle) => {
+        renderBar(null, { middle });
+        const nav = screen.getByTestId('feed-phase-bar');
+        expect(nav.children).toHaveLength(5);
+        const spacer = nav.children[1];
+        expect(spacer).toBe(screen.getByTestId('bar-spacer'));
+        expect(spacer.getAttribute('aria-hidden')).toBe('true');
+        expect(spacer.hasAttribute('inert')).toBe(true);
+        expect(spacer).toHaveClass('size-11', 'shrink-0');
+        expect(spacer.childElementCount).toBe(0);
+        expect(nav.children[2]).toBe(screen.getByTestId('bar-middle-slot'));
+    });
+
+    it('keeps no empty spot when there is a next step', () => {
+        renderBar({ step: 'rsvp', href: '/events/e-1/tools/rsvp', run: null });
+        expect(screen.queryByTestId('bar-spacer')).toBeNull();
+    });
+
     it('leaves out a missing step and middle, so no empty room is kept', () => {
         renderBar(null, { middle: null });
         const names = [...screen.getByTestId('feed-phase-bar').querySelectorAll('a, button')].map((node) => node.getAttribute('aria-label') ?? node.querySelector('img')?.getAttribute('alt'));
         expect(names).toEqual(['MobileTabBar.items.home', 'MobileTabBar.menu', 'MobileTabBar.openAccount']);
         expect(screen.getByTestId('feed-phase-bar').children).toHaveLength(3);
+        expect(screen.queryByTestId('bar-spacer')).toBeNull();
     });
 
     it('scrolls to the top from Home on the feed, and follows the link elsewhere', () => {

@@ -16,6 +16,9 @@ export function barNavClass(hidden: boolean) {
 // A plain round button.
 export const BAR_ROUND = 'flex size-11 shrink-0 items-center justify-center rounded-full focus-ring transition-colors hover:bg-surface-muted';
 
+// An empty spot as wide as a round button, so the middle button keeps the bar's centre when a side has one fewer.
+export const BAR_SPACER = 'size-11 shrink-0';
+
 // The big round middle button's slot: as tall as the other items, so the bar stays slim.
 export const BAR_RAISED_SLOT = 'relative h-11 w-14 shrink-0';
 
