@@ -3203,7 +3203,8 @@
             "eventTypesHint": "None picked means every event type.",
             "checks": {
                 "upTo100": "Enter 1 to 100 characters.",
-                "upTo2000": "Enter 1 to 2,000 characters."
+                "upTo2000": "Enter 1 to 2,000 characters.",
+                "upTo80": "Enter 1 to 80 characters."
             },
             "fonts": {
                 "title": "Fonts",
@@ -3233,7 +3234,12 @@
                 "delete": "Delete",
                 "deleteTitle": "Delete this text?",
                 "deleteBody": "Invitations that used it keep their wording.",
-                "deleteConfirm": "Delete text"
+                "deleteConfirm": "Delete text",
+                "kind": "Type",
+                "kinds": {
+                    "invitation": "Invitation text",
+                    "photoPrompt": "Photo prompt"
+                }
             }
         },
         "tabs": {

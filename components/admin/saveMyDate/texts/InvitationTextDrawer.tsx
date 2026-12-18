@@ -12,9 +12,10 @@ import { useInvitationTextDrawer } from '@/hooks/useInvitationTextDrawer';
 import type { EventTypeOption } from '@/hooks/useInvitationThemesCatalog';
 import {
     type AdminInvitationTextDto,
-    INVITATION_TEXT_BODY_MAX,
+    INVITATION_TEXT_KINDS,
     INVITATION_TEXT_LABEL_MAX,
     INVITATION_TEXT_LANGUAGES,
+    type InvitationTextKind,
     type InvitationTextLanguage,
 } from '@/lib/adminInvitationTexts';
 
@@ -23,12 +24,15 @@ const FORM_ID = 'invitation-text-form';
 export function InvitationTextDrawer({
     text,
     texts,
+    kind,
     eventTypes,
     onCloseAction,
 }: {
     text: AdminInvitationTextDto | null;
     // The whole list, so a new or moved text goes last in its group.
     texts: AdminInvitationTextDto[];
+    // The kind the list shows: a new text starts on it.
+    kind: InvitationTextKind;
     eventTypes: EventTypeOption[];
     onCloseAction: () => void;
 }) {
@@ -38,10 +42,14 @@ export function InvitationTextDrawer({
     const tLanguages = useTranslations('AdminPage.partnerApplications.languages');
     const tFields = useTranslations('AdminPage.partnerApplications.fields');
     const apiErrorMessage = useApiErrorMessage();
-    const form = useInvitationTextDrawer({ text, texts, eventTypes, onDoneAction: onCloseAction });
+    const form = useInvitationTextDrawer({ text, texts, kind, eventTypes, onDoneAction: onCloseAction });
     const languageOptions: { value: InvitationTextLanguage; label: string }[] = INVITATION_TEXT_LANGUAGES.map((language) => ({
         value: language,
         label: tLanguages(language),
+    }));
+    const kindOptions = INVITATION_TEXT_KINDS.map((value) => ({
+        value,
+        label: t(value === 'PHOTO_PROMPT' ? 'kinds.photoPrompt' : 'kinds.invitation'),
     }));
     const busy = form.isSaving || form.isDeleting;
 
@@ -103,6 +111,12 @@ export function InvitationTextDrawer({
                         </p>
                     )}
 
+                    {/* Kind */}
+                    <div className="space-y-1.5">
+                        <p className="text-[11px] font-bold tracking-wide text-ink-muted uppercase">{t('kind')}</p>
+                        <InvitationThemeSegmented label={t('kind')} options={kindOptions} value={form.draft.kind} onChangeAction={form.handleKindChange} fill />
+                    </div>
+
                     {/* Where it shows */}
                     <div className="grid gap-4 sm:grid-cols-2">
                         <AdminField label={tDrawer('eventType')} required>
@@ -140,12 +154,12 @@ export function InvitationTextDrawer({
                     </AdminField>
 
                     {/* Text */}
-                    <AdminField label={t('body')} required hint={form.errors.body ? tChecks('upTo2000') : undefined}>
+                    <AdminField label={t('body')} required hint={form.errors.body ? tChecks(form.draft.kind === 'PHOTO_PROMPT' ? 'upTo80' : 'upTo2000') : undefined}>
                         <textarea
                             name="body"
                             value={form.draft.body}
                             onChange={form.handleFieldChange}
-                            maxLength={INVITATION_TEXT_BODY_MAX}
+                            maxLength={form.bodyMax}
                             rows={8}
                             aria-invalid={Boolean(form.errors.body)}
                             className={adminInputClass('resize-y')}
