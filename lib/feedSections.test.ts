@@ -1,12 +1,12 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
-import { defaultFeedLayout, PLAIN_FEED_STYLE } from '@/lib/feedLayout';
+import { defaultFeedLayout, feedFrame, PLAIN_FEED_STYLE } from '@/lib/feedLayout';
 import {
     createFeedModeSection,
+    feedPromptText,
     hasFeedSection,
     oneLinePrompt,
-    savedFeedPromptText,
     setFeedPromptText,
     withFeedPromptText,
 } from '@/lib/feedSections';
@@ -82,12 +82,12 @@ describe('withFeedPromptText', () => {
     });
 });
 
-describe('the prompt as saved, on one line', () => {
-    it('reads the saved prompt, hidden too, or nothing without one', () => {
+describe('the prompt on one line', () => {
+    it('gives no prompt text while the host has hidden it, so the in-place edit starts empty', () => {
         const start = defaultFeedLayout({ promptText: 'Η τούρτα' });
-        const hidden = start.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: false } : section));
-        expect(savedFeedPromptText(hidden)).toBe('Η τούρτα');
-        expect(savedFeedPromptText(defaultFeedLayout().sections)).toBe('');
+        const hidden = { ...start, sections: start.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: false } : section)) };
+        expect(feedPromptText(feedFrame(start, { ended: false }).feed)).toBe('Η τούρτα');
+        expect(feedPromptText(feedFrame(hidden, { ended: false }).feed)).toBeNull();
     });
 
     it('turns line breaks, with the spaces around them, into one space, and cuts to 80', () => {

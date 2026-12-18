@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
-import { type ChangeEvent, type KeyboardEvent, useCallback, useRef, useState } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { fetchFeedLayout } from '@/hooks/useFeedLayout';
 import { useFeedLayoutSave } from '@/hooks/useFeedLayoutSave';
@@ -16,50 +16,78 @@ import { type InvitationReadyText, readyTextLanguage } from '@/lib/invitation/re
 
 const NO_TEXTS: InvitationReadyText[] = [];
 
-// KAN-344: the host edits the photo prompt in place on the feed. draft is null while the post isn't being edited.
-// savedText: the prompt as saved, hidden or not, which the box starts from. The prompt is one line: Enter saves, Escape
-// cancels, and line breaks become spaces. Save reads the latest saved layout, puts the prompt in it and saves; a save
-// another tab made first is read and the prompt put in again, once. A failed save keeps the box open with the error.
-// pencil: a callback ref for the post's pencil, which takes focus back as the box closes.
+// KAN-344: the host edits the photo prompt in place on the feed. The feed draws the prompt at several places
+// (lib/feed/promptCards.ts): slot is the one being edited and draft its text, both null while none is. promptText: the
+// prompt guests see, which the box starts from, so it starts empty while the host has hidden it (owner, 2026-12-18).
+// The prompt is one line: Enter saves, Escape cancels, and line breaks become spaces. Save reads the latest saved
+// layout, puts the prompt in it and saves; a save another tab made first is read and the prompt put in again, once. A
+// failed save keeps the box open with the error. Editing turned off drops the box. pencil: a callback ref for every
+// place's pencil, each marked with its slot (data-prompt-slot); the edited place's pencil takes focus back as the box
+// closes.
 export function useFeedPromptEdit(
     event: Pick<EventDetailResponseDto, 'id' | 'theme' | 'eventType' | 'modules' | 'createdAt'>,
-    savedText: string,
+    promptText: string,
     enabled: boolean,
 ) {
     const queryClient = useQueryClient();
     const save = useFeedLayoutSave(event.id);
     const start = useFeedStart(event);
     const locale = useLocale();
+    const [slot, setSlot] = useState<string | null>(null);
     const [draft, setDraft] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
     const [saving, setSaving] = useState(false);
     const [listOpen, setListOpen] = useState(false);
     // Set synchronously: two taps in one tick both see saving false.
     const inFlight = useRef(false);
-    // The pencil takes focus once it is back on the page.
-    const focusPencil = useRef(false);
+    // The slot whose pencil takes focus once it is back on the page. Only while editing is on, so it never fires later
+    // on a pencil that mounts for another reason.
+    const focusSlot = useRef<string | null>(null);
+    const enabledNow = useRef(enabled);
+    useEffect(() => {
+        enabledNow.current = enabled;
+        if (!enabled) focusSlot.current = null;
+    }, [enabled]);
+
+    // Editing turned off drops the box, so an old draft doesn't come back when it turns on again.
+    const [wasEnabled, setWasEnabled] = useState(enabled);
+    if (wasEnabled !== enabled) {
+        setWasEnabled(enabled);
+        if (!enabled) {
+            setSlot(null);
+            setDraft(null);
+            setFailed(false);
+            setListOpen(false);
+        }
+    }
 
     const editing = enabled && draft !== null;
     const presets = useInvitationReadyTexts(event.eventType, readyTextLanguage(locale), editing, 'PHOTO_PROMPT');
     const texts = presets.data ?? NO_TEXTS;
 
     const pencil = useCallback((node: HTMLButtonElement | null) => {
-        if (node === null || !focusPencil.current) return;
-        focusPencil.current = false;
+        if (node === null || focusSlot.current === null || node.dataset.promptSlot !== focusSlot.current) return;
+        focusSlot.current = null;
         node.focus();
     }, []);
 
     const close = useCallback(() => {
-        focusPencil.current = true;
+        focusSlot.current = enabledNow.current ? slot : null;
+        setSlot(null);
         setDraft(null);
         setFailed(false);
         setListOpen(false);
-    }, []);
-    const open = useCallback(() => {
-        setDraft(oneLinePrompt(savedText));
-        setFailed(false);
-        setListOpen(false);
-    }, [savedText]);
+    }, [slot]);
+    const open = useCallback(
+        (nextSlot: string) => {
+            if (!enabled) return;
+            setSlot(nextSlot);
+            setDraft(oneLinePrompt(promptText));
+            setFailed(false);
+            setListOpen(false);
+        },
+        [enabled, promptText],
+    );
     const cancel = useCallback(() => {
         if (!inFlight.current) close();
     }, [close]);
@@ -130,7 +158,8 @@ export function useFeedPromptEdit(
     const offersPresets = texts.length > 0 || presets.isError;
 
     return {
-        draft: enabled ? draft : null,
+        slot: editing ? slot : null,
+        draft: editing ? draft : null,
         failed,
         saving,
         open,

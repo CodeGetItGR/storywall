@@ -15,6 +15,7 @@ vi.mock('@/providers/composer/ComposerContext', () => ({
 
 function editStub(overrides: Partial<FeedPromptEdit> = {}): FeedPromptEdit {
     return {
+        slot: null,
         draft: null,
         failed: false,
         saving: false,
@@ -78,11 +79,22 @@ describe('FeedPromptPost', () => {
         const edit = editStub();
         render(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} />);
         fireEvent.click(screen.getByRole('button', { name: 'FeedEditor.edit' }));
-        expect(edit.open).toHaveBeenCalledOnce();
+        expect(edit.open).toHaveBeenCalledExactlyOnceWith('prompt');
+    });
+
+    it('opens its own place, and keeps the post with no pencil while another place is edited', () => {
+        const edit = editStub();
+        const { rerender } = render(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} slot="prompt-7" />);
+        fireEvent.click(screen.getByRole('button', { name: 'FeedEditor.edit' }));
+        expect(edit.open).toHaveBeenCalledExactlyOnceWith('prompt-7');
+        rerender(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={editStub({ slot: 'prompt-2', draft: 'abc' })} slot="prompt-7" />);
+        expect(screen.getByText('Show us')).toBeTruthy();
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'FeedEditor.edit' })).toBeNull();
     });
 
     it('swaps the text and photo slot for the text box while the host edits', () => {
-        const edit = editStub({ draft: 'abc' });
+        const edit = editStub({ slot: 'prompt', draft: 'abc' });
         render(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} />);
         expect((screen.getByRole('textbox', { name: 'FeedSections.prompt.question' }) as HTMLTextAreaElement).value).toBe('abc');
         expect(screen.queryByText('Show us')).toBeNull();
@@ -95,7 +107,7 @@ describe('FeedPromptPost', () => {
     });
 
     it('saves from the form and shows the save error', () => {
-        const edit = editStub({ draft: 'abc', failed: true });
+        const edit = editStub({ slot: 'prompt', draft: 'abc', failed: true });
         render(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} />);
         expect(screen.getByRole('alert').textContent).toBe('FeedEditor.saveFailed');
         fireEvent.submit(screen.getByRole('button', { name: 'InvitationEditor.save' }).closest('form') as HTMLFormElement);
@@ -105,6 +117,7 @@ describe('FeedPromptPost', () => {
     it('puts a ready-made prompt in the box', () => {
         const toggleList = vi.fn();
         const edit = editStub({
+            slot: 'prompt',
             draft: '',
             presets: { listOpen: true, texts: [{ id: 't', body: 'Η τούρτα' }], loading: false, failed: false, toggleList, retry: vi.fn() },
         });
@@ -117,7 +130,7 @@ describe('FeedPromptPost', () => {
 
     it('offers a retry when the ready-made prompts failed', () => {
         const retry = vi.fn();
-        const edit = editStub({ draft: '', presets: { listOpen: true, texts: [], loading: false, failed: true, toggleList: vi.fn(), retry } });
+        const edit = editStub({ slot: 'prompt', draft: '', presets: { listOpen: true, texts: [], loading: false, failed: true, toggleList: vi.fn(), retry } });
         render(<FeedPromptPost author="Maria & Nikos" text={null} edit={edit} />);
         expect(screen.getByText('FeedLayout.readyTexts.loadFailed')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'InvitationEditor.retry' }));
@@ -132,7 +145,7 @@ describe('FeedPromptPost text box', () => {
     });
 
     it('hands its keys to the edit and turns read-only while saving', () => {
-        const edit = editStub({ draft: 'abc', saving: true });
+        const edit = editStub({ slot: 'prompt', draft: 'abc', saving: true });
         render(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} />);
         const box = screen.getByRole('textbox', { name: 'FeedSections.prompt.question' }) as HTMLTextAreaElement;
         expect(box.readOnly).toBe(true);

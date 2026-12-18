@@ -35,12 +35,6 @@ export function setFeedPromptText(id: string, text: string) {
     };
 }
 
-// The prompt as the host saved it, shown or hidden, for the in-place edit to start from (KAN-344); '' without one.
-export function savedFeedPromptText(sections: readonly InvitationSection[]): string {
-    const prompt = sections.find((section) => section.type === 'feedPrompt');
-    return prompt?.type === 'feedPrompt' ? prompt.data.text : '';
-}
-
 // The prompt kept to one line: line breaks, with the spaces around them, become one space (KAN-344).
 export function oneLinePrompt(text: string): string {
     return text.replace(/\s*\n\s*/g, ' ').slice(0, FEED_PROMPT_MAX_LENGTH);
