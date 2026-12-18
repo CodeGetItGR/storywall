@@ -2,7 +2,15 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, PLAIN_FEED_STYLE } from '@/lib/feedLayout';
-import { createFeedModeSection, feedPreviewSection, hasFeedSection, setFeedPromptText, withFeedPromptText } from '@/lib/feedSections';
+import {
+    createFeedModeSection,
+    feedPreviewSection,
+    hasFeedSection,
+    oneLinePrompt,
+    savedFeedPromptText,
+    setFeedPromptText,
+    withFeedPromptText,
+} from '@/lib/feedSections';
 import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { FEED_MODE_SECTION_TYPES } from '@/lib/invitation/sections';
 
@@ -77,5 +85,25 @@ describe('withFeedPromptText', () => {
         const before = JSON.stringify(start);
         withFeedPromptText(start, 'x');
         expect(JSON.stringify(start)).toBe(before);
+    });
+});
+
+describe('the prompt as saved, on one line', () => {
+    it('reads the saved prompt, hidden too, or nothing without one', () => {
+        const start = defaultFeedLayout({ promptText: 'Η τούρτα' });
+        const hidden = start.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: false } : section));
+        expect(savedFeedPromptText(hidden)).toBe('Η τούρτα');
+        expect(savedFeedPromptText(defaultFeedLayout().sections)).toBe('');
+    });
+
+    it('turns line breaks, with the spaces around them, into one space, and cuts to 80', () => {
+        expect(oneLinePrompt('Η τούρτα \n\n  και ο χορός')).toBe('Η τούρτα και ο χορός');
+        expect(oneLinePrompt('α'.repeat(90))).toBe('α'.repeat(80));
+    });
+
+    it('saves the prompt on one line', () => {
+        const next = withFeedPromptText(defaultFeedLayout(), 'Η τούρτα\nκαι ο χορός\n', () => 'p');
+        const section = promptOf(next);
+        expect(section?.type === 'feedPrompt' && section.data.text).toBe('Η τούρτα και ο χορός');
     });
 });

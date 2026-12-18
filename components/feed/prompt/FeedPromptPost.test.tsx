@@ -21,6 +21,7 @@ function editStub(overrides: Partial<FeedPromptEdit> = {}): FeedPromptEdit {
         open: vi.fn(),
         cancel: vi.fn(),
         change: vi.fn(),
+        keyDown: vi.fn(),
         submit: vi.fn(),
         pick: vi.fn(),
         presets: null,
@@ -121,5 +122,27 @@ describe('FeedPromptPost', () => {
         expect(screen.getByText('FeedLayout.readyTexts.loadFailed')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'InvitationEditor.retry' }));
         expect(retry).toHaveBeenCalledOnce();
+    });
+});
+
+describe('FeedPromptPost text box', () => {
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+    });
+
+    it('hands its keys to the edit and turns read-only while saving', () => {
+        const edit = editStub({ draft: 'abc', saving: true });
+        render(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} />);
+        const box = screen.getByRole('textbox', { name: 'FeedSections.prompt.question' }) as HTMLTextAreaElement;
+        expect(box.readOnly).toBe(true);
+        fireEvent.keyDown(box, { key: 'Enter' });
+        expect(edit.keyDown).toHaveBeenCalledOnce();
+    });
+
+    it('hands the pencil to its callback ref, so focus can come back to it', () => {
+        const pencilRef = vi.fn();
+        render(<FeedPromptPost author="Maria & Nikos" text="Show us" edit={editStub()} pencilRef={pencilRef} />);
+        expect(pencilRef).toHaveBeenCalledWith(screen.getByRole('button', { name: 'FeedEditor.edit' }));
     });
 });

@@ -25,12 +25,14 @@ export function FeedPromptEditForm({ edit, draft }: FeedPromptEditFormProps) {
             <textarea
                 value={draft}
                 onChange={edit.change}
+                onKeyDown={edit.keyDown}
+                readOnly={edit.saving}
                 maxLength={FEED_PROMPT_MAX_LENGTH}
                 rows={2}
                 aria-label={tPrompt('question')}
                 placeholder={tPrompt('question')}
                 autoFocus
-                className="w-full resize-none rounded-xl border border-border bg-white px-3 py-2 text-[15px] leading-relaxed text-ink focus-ring"
+                className="w-full resize-none rounded-xl border border-border bg-white px-3 py-2 text-[15px] leading-relaxed text-ink focus-ring read-only:opacity-60"
             />
 
             {/* Ready-made texts */}

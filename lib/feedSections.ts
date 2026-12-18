@@ -35,10 +35,21 @@ export function setFeedPromptText(id: string, text: string) {
     };
 }
 
+// The prompt as the host saved it, shown or hidden, for the in-place edit to start from (KAN-344); '' without one.
+export function savedFeedPromptText(sections: readonly InvitationSection[]): string {
+    const prompt = sections.find((section) => section.type === 'feedPrompt');
+    return prompt?.type === 'feedPrompt' ? prompt.data.text : '';
+}
+
+// The prompt kept to one line: line breaks, with the spaces around them, become one space (KAN-344).
+export function oneLinePrompt(text: string): string {
+    return text.replace(/\s*\n\s*/g, ' ').slice(0, FEED_PROMPT_MAX_LENGTH);
+}
+
 // The layout with the host's photo prompt set to `text`, edited in place on the feed (KAN-344): its prompt section gets
 // the text and shows, or a new prompt section is added last when the layout has none.
 export function withFeedPromptText(document: InvitationDocument, text: string, newId: () => string = newSectionId): InvitationDocument {
-    const clean = text.trim().slice(0, FEED_PROMPT_MAX_LENGTH);
+    const clean = oneLinePrompt(text.trim()).trim();
     const has = hasFeedSection(document.sections, 'feedPrompt');
     const sections = has
         ? document.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: true, data: { ...section.data, text: clean } } : section))

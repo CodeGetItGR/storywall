@@ -54,7 +54,7 @@ import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { showsPlaces } from '@/lib/feedEventDetails';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
-import { feedPromptText } from '@/lib/feedSections';
+import { feedPromptText, savedFeedPromptText } from '@/lib/feedSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
@@ -66,10 +66,10 @@ export function FeedPageContent() {
         useFeedPage();
     const top = useFeedTop(event);
     // The host's photo prompt goes between the posts (owner, 2026-12-11). KAN-344: the host edits it in place, so a host
-    // who may change it gets its post even without a prompt.
+    // who may change it gets its post even without a prompt, and the box starts from the saved prompt, hidden or not.
     const promptText = feedPromptText(top.frame.feed);
     const canEditPrompt = useCanEditFeedPrompt(event, isHost);
-    const promptEdit = useFeedPromptEdit(event, promptText ?? '', canEditPrompt);
+    const { pencil: promptPencil, ...promptEdit } = useFeedPromptEdit(event, savedFeedPromptText(top.sections), canEditPrompt);
     const hasPromptPost = promptText !== null || canEditPrompt;
     const feedItems = useFeedItems(posts, event.partnerBranding, hasPromptPost);
     const endsWithPost = feedEndsWithPost(feedItems, hasNextPage);
@@ -116,7 +116,9 @@ export function FeedPageContent() {
         (section: InvitationSection) => (section.type === twin || section.type === 'feedPrompt' ? null : drawFeedSection(section)),
         [drawFeedSection, twin],
     );
-    const promptPost = hasPromptPost && <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} />;
+    const promptPost = hasPromptPost && (
+        <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} pencilRef={promptPencil} />
+    );
     const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
     // Edit mode is the Invitation's (KAN-344): the Overview's Start editing (?edit=blocks) and a Graduation event's empty
     // top on Social Feed switch to it first.

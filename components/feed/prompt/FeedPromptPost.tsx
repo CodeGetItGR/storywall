@@ -16,13 +16,15 @@ type FeedPromptPostProps = {
     text: string | null;
     // The in-place edit, for a host who may change the prompt; null for everyone else.
     edit: FeedPromptEdit | null;
+    // The edit's callback ref for the pencil, which takes focus back as the text box closes.
+    pencilRef?: (node: HTMLButtonElement | null) => void;
 };
 
 // The host's photo prompt between the posts (owner, 2026-12-11), drawn as a post from the host: their prompt as its text
 // and a photo slot under it. A tap picks photos, then opens the post composer with them. A viewer who can't post sees
 // nothing, and nor does a guest without a prompt.
 // KAN-344: a host edits it in place with the pencil; without a prompt they see the question it answers.
-export function FeedPromptPost({ author, text, edit }: FeedPromptPostProps) {
+export function FeedPromptPost({ author, text, edit, pencilRef }: FeedPromptPostProps) {
     const t = useTranslations('FeedEditor');
     const tPrompt = useTranslations('FeedSections.prompt');
     const { canPost, accept, inputRef, pick, onFiles } = useFeedPhotoPrompt();
@@ -42,6 +44,7 @@ export function FeedPromptPost({ author, text, edit }: FeedPromptPostProps) {
                 {edit && draft === null && (
                     <button
                         type="button"
+                        ref={pencilRef}
                         onClick={edit.open}
                         aria-label={t('edit')}
                         className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted focus-ring"

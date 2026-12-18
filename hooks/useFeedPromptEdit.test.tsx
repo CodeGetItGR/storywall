@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
@@ -124,11 +124,21 @@ describe('useFeedPromptEdit', () => {
         expect(api.put).toHaveBeenCalledOnce();
     });
 
-    it('cuts typed text to 80 characters', () => {
+    it('keeps typed and picked text on one line, cut to 80 characters', () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
         act(() => result.current.open());
         act(() => result.current.change({ currentTarget: { value: 'α'.repeat(90) } } as never));
         expect(result.current.draft).toBe('α'.repeat(80));
+        act(() => result.current.change({ currentTarget: { value: 'Η τούρτα \n και ο χορός' } } as never));
+        expect(result.current.draft).toBe('Η τούρτα και ο χορός');
+        act(() => result.current.pick('Τον πρώτο\nχορό'));
+        expect(result.current.draft).toBe('Τον πρώτο χορό');
+    });
+
+    it('starts from the saved prompt, on one line', () => {
+        const { result } = renderHook(() => useFeedPromptEdit(event, 'Η τούρτα\nκαι ο χορός', true), { wrapper });
+        act(() => result.current.open());
+        expect(result.current.draft).toBe('Η τούρτα και ο χορός');
     });
 
     it('asks for the photo prompt presets in the app language only while open, and offers them', async () => {
@@ -158,5 +168,90 @@ describe('useFeedPromptEdit', () => {
         const failing = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
         act(() => failing.result.current.open());
         await waitFor(() => expect(failing.result.current.presets?.failed).toBe(true));
+    });
+});
+
+// The post's pencil and text box as FeedPromptPost wires them, without its looks.
+function PromptHarness({ savedText = 'x' }: { savedText?: string }) {
+    const { pencil, ...edit } = useFeedPromptEdit(event, savedText, true);
+    if (edit.draft === null) {
+        return (
+            <button type="button" ref={pencil} onClick={edit.open}>
+                pencil
+            </button>
+        );
+    }
+    return (
+        <form onSubmit={edit.submit}>
+            <textarea aria-label="prompt" value={edit.draft} onChange={edit.change} onKeyDown={edit.keyDown} readOnly={edit.saving} autoFocus />
+            <button type="button" onClick={edit.cancel}>
+                cancel
+            </button>
+        </form>
+    );
+}
+
+function renderHarness() {
+    return render(<PromptHarness />, { wrapper });
+}
+
+describe('useFeedPromptEdit keys and focus', () => {
+    beforeEach(() => {
+        api.get.mockReset();
+        api.put.mockReset();
+        answer();
+    });
+    afterEach(cleanup);
+
+    it('leaves focus alone as the post first draws', () => {
+        renderHarness();
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('gives the pencil focus back after Cancel', () => {
+        renderHarness();
+        fireEvent.click(screen.getByRole('button', { name: 'pencil' }));
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'pencil' }));
+    });
+
+    it('cancels with Escape', () => {
+        renderHarness();
+        fireEvent.click(screen.getByRole('button', { name: 'pencil' }));
+        fireEvent.keyDown(screen.getByRole('textbox', { name: 'prompt' }), { key: 'Escape' });
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'pencil' }));
+        expect(api.put).not.toHaveBeenCalled();
+    });
+
+    it('saves with Enter instead of starting a new line, then gives the pencil focus back', async () => {
+        api.put.mockResolvedValueOnce({ revision: 1, updatedAt: 'now' });
+        renderHarness();
+        fireEvent.click(screen.getByRole('button', { name: 'pencil' }));
+        const box = screen.getByRole('textbox', { name: 'prompt' });
+        fireEvent.change(box, { target: { value: 'Η τούρτα' } });
+        const enter = fireEvent.keyDown(box, { key: 'Enter' });
+        // false: the key's default (a new line) was prevented.
+        expect(enter).toBe(false);
+        const pencil = await screen.findByRole('button', { name: 'pencil' });
+        expect(document.activeElement).toBe(pencil);
+        expect(api.put).toHaveBeenCalledOnce();
+        expect(savedPrompt(0).prompt?.data.text).toBe('Η τούρτα');
+    });
+
+    it('makes the box read-only while saving, and Escape does not cancel the save', async () => {
+        let finish: (value: unknown) => void = () => undefined;
+        api.put.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+        renderHarness();
+        fireEvent.click(screen.getByRole('button', { name: 'pencil' }));
+        const box = screen.getByRole('textbox', { name: 'prompt' }) as HTMLTextAreaElement;
+        fireEvent.keyDown(box, { key: 'Enter' });
+        await waitFor(() => expect(box.readOnly).toBe(true));
+        fireEvent.keyDown(box, { key: 'Escape' });
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(screen.getByRole('textbox', { name: 'prompt' })).toBe(box);
+        await act(async () => finish({ revision: 1, updatedAt: 'now' }));
+        expect(await screen.findByRole('button', { name: 'pencil' })).toBeTruthy();
+        expect(api.put).toHaveBeenCalledOnce();
     });
 });
