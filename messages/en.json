@@ -6875,6 +6875,10 @@
     "FeedLayout": {
         "invitation": "Invitation",
         "socialFeed": "Social Feed",
+        "modeSwitchTip": {
+            "title": "Invitation and Social Feed",
+            "body": "Switch between the invitation and the guests' photos and posts."
+        },
         "madeWith": "Made with",
         "membersOnly":"Members only",
         "membersOnlyNote": "Only people logged in to their account see this section.",

@@ -89,3 +89,8 @@ type EmptyInvitationInput = { invitation: boolean; canEdit: boolean; editing: bo
 export function showsEmptyInvitation({ invitation, canEdit, editing, drawsBlocks }: EmptyInvitationInput): boolean {
     return invitation && canEdit && !editing && !drawsBlocks;
 }
+
+// The one-time tip that lights up the switch the first time this browser shows it (owner, 2026-12-18).
+export const MODE_SWITCH_TIP_SEEN_KEY = 'storywall:feed-mode-switch-tip:seen:v1';
+export type ModeSwitchTipStep = { id: 'modeSwitch'; target: string };
+export const MODE_SWITCH_TIP_STEPS: readonly ModeSwitchTipStep[] = [{ id: 'modeSwitch', target: '[data-feed-mode-switch]' }];

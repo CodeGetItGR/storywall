@@ -19,6 +19,7 @@ import { FeedCountdownRow } from '@/components/feed/layout/FeedCountdownRow';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
+import { FeedModeSwitchTip } from '@/components/feed/layout/FeedModeSwitchTip';
 import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
@@ -40,6 +41,7 @@ import { useFeedEditTrigger } from '@/hooks/useFeedEditTrigger';
 import { useFeedGraduatesRowPart } from '@/hooks/useFeedGraduatesRowPart';
 import { useFeedItems } from '@/hooks/useFeedItems';
 import { useFeedMode } from '@/hooks/useFeedMode';
+import { useFeedModeSwitchTip } from '@/hooks/useFeedModeSwitchTip';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
@@ -128,6 +130,8 @@ export function FeedPageContent() {
     useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
     // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
+    // The first time this browser shows the switch, a tip lights it up and says what it does.
+    const switchTip = useFeedModeSwitchTip(modeSwitch !== null);
     // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
     const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
@@ -218,6 +222,8 @@ export function FeedPageContent() {
             {!invitation && <Header modeSwitch={modeSwitch} />}
             {/* Invitation top row */}
             {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
+            {/* What the switch does, once */}
+            <FeedModeSwitchTip tip={switchTip} />
             {/* Install */}
             <InstallAppBanner />
             {/* Invitation blocks, stories and RSVP */}

@@ -46,6 +46,21 @@ describe('FeedModeSwitch', () => {
         expect(half).toHaveClass('h-[30px]', 'whitespace-nowrap', 'before:-inset-y-[5px]');
     });
 
+    it('shows the icons alone on phones, 40 px wide each, with the words as names and hover text', () => {
+        renderSwitch('invitation');
+        for (const label of [en.FeedLayout.invitation, en.FeedLayout.socialFeed]) {
+            const half = screen.getByRole('button', { name: label });
+            expect(half).toHaveAttribute('title', label);
+            expect(half).toHaveClass('max-sm:w-10', 'max-sm:px-0');
+            expect(screen.getByText(label, { selector: 'span' })).toHaveClass('max-sm:hidden');
+        }
+    });
+
+    it('is what the tip lights up', () => {
+        renderSwitch('invitation');
+        expect(document.querySelectorAll('[data-feed-mode-switch]')).toHaveLength(1);
+    });
+
     it('names the second half Social Feed, in both languages', () => {
         expect(en.FeedLayout.socialFeed).toBe('Social Feed');
         expect(el.FeedLayout.socialFeed).toBe('Social Feed');

@@ -12,6 +12,7 @@ import { sb } from 'storybook/test';
 import { rootFontClassName } from '@/components/layout/rootFonts';
 import { defaultLocale, type Locale } from '@/i18n/config';
 import { FEED_TOUR_SEEN_KEY } from '@/lib/feedEditTour';
+import { MODE_SWITCH_TIP_SEEN_KEY } from '@/lib/feedMode';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
@@ -46,11 +47,12 @@ function freezeClock() {
     };
 }
 
-// The feed editor's tour opens by itself about a second after edit mode does, which a capture may or may not catch.
-// It counts as seen in every story; the tour's own stories open it themselves.
+// The feed editor's tour opens by itself about a second after edit mode does, and the switch's tip a second after the
+// switch shows, which a capture may or may not catch. Both count as seen in every story; their own stories open them.
 function markFeedTourSeen() {
     try {
         localStorage.setItem(FEED_TOUR_SEEN_KEY, '1');
+        localStorage.setItem(MODE_SWITCH_TIP_SEEN_KEY, '1');
     } catch {
         // No storage: the tour may open.
     }
