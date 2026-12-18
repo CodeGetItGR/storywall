@@ -42,9 +42,7 @@ export function ThemeFeedEditor({ feed, source, onDone }: ThemeFeedEditorProps) 
                     source={source}
                     guest={{ cover: cover(false), rsvp: null }}
                     onDone={onDone}
-                    mode="invitation"
                     cover={cover(true)}
-                    stories={null}
                     rsvp={null}
                 />
             </div>

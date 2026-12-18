@@ -13,12 +13,11 @@ type FeedCoverFrameProps = {
     coverMedia: CoverFrameMedia | null;
     title: string;
     actions?: ReactNode;
-    clearPill?: boolean;
 };
 
 // The theme's frame in the cover's place (KAN-329), with the event's cover photo inside and the event's title under
 // it, never over the frame's art. The session and gift buttons sit as on the theme's top illustration.
-export function FeedCoverFrame({ frame, coverMedia, title, actions, clearPill = false }: FeedCoverFrameProps) {
+export function FeedCoverFrame({ frame, coverMedia, title, actions }: FeedCoverFrameProps) {
     const view = useFeedCoverFrameView(frame, coverMedia);
 
     return (
@@ -30,7 +29,7 @@ export function FeedCoverFrame({ frame, coverMedia, title, actions, clearPill = 
             <div className="absolute top-0 right-2 z-20 flex flex-col items-end gap-2 p-3">{actions}</div>
 
             {/* Title */}
-            <BannerTitle title={title} clearPill={clearPill} />
+            <BannerTitle title={title} />
         </div>
     );
 }

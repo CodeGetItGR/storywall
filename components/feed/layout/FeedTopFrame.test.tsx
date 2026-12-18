@@ -27,14 +27,12 @@ function renderFrame(mode: FeedPageMode) {
         <FeedTopFrame
             view={view}
             mode={mode}
-            modeSwitch={mode === 'single' ? undefined : <span>pill</span>}
             parts={PLAIN_PARTS}
             cover={<span>cover</span>}
             stories={<span>stories</span>}
             rsvp={<span>rsvp</span>}
             between={addRow}
             feedSection={feedSectionOf}
-            afterFeed={<span>add feed</span>}
             editRow={<span>edit row</span>}
             dateRow={<span>date</span>}
         />,
@@ -43,30 +41,56 @@ function renderFrame(mode: FeedPageMode) {
 }
 
 describe('FeedTopFrame', () => {
-    it('draws the invitation: cover, switch, edit row, the middle and RSVP, without stories, the date row or feed sections', () => {
-        expect(renderFrame('invitation')).toEqual([
-            'cover',
-            'pill',
-            'edit row',
-            'add',
-            'rsvp',
-        ]);
+    it('draws the invitation: cover, edit row, the middle and RSVP, without a switch, stories, the date row or feed sections', () => {
+        expect(renderFrame('invitation')).toEqual(['cover', 'edit row', 'add', 'rsvp']);
     });
 
-    it('draws the feed: cover, switch, edit row, the date row, stories, then the feed sections', () => {
-        expect(renderFrame('feed')).toEqual(['cover', 'pill', 'edit row', 'date', 'stories', 'prompt', 'add feed']);
+    it('draws the feed: cover, edit row, the date row, stories, then the feed sections, with no switch under the cover', () => {
+        expect(renderFrame('feed')).toEqual(['cover', 'edit row', 'date', 'stories', 'prompt']);
     });
 
-    it("draws one page without the switch or the date row, in today's order, the feed sections right above the posts", () => {
-        expect(renderFrame('single')).toEqual([
-            'cover',
-            'edit row',
-            'stories',
-            'add',
-            'rsvp',
-            'prompt',
-            'add feed',
-        ]);
+    it("draws one page with the date row, in today's order, the feed sections right above the posts", () => {
+        expect(renderFrame('single')).toEqual(['cover', 'edit row', 'date', 'stories', 'add', 'rsvp', 'prompt']);
+    });
+
+    it.each(['feed', 'single'] as const)('draws the date row and then the countdown under the cover in %s mode (KAN-344)', (mode) => {
+        const layout = defaultFeedLayout();
+        const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
+        render(
+            <FeedTopFrame
+                view={view}
+                mode={mode}
+                parts={PLAIN_PARTS}
+                cover={<span>cover</span>}
+                stories={<span>stories</span>}
+                rsvp={null}
+                dateRow={<p>date-row</p>}
+                countdown={<p>countdown</p>}
+            />,
+        );
+        const text = document.body.textContent ?? '';
+        expect(text.indexOf('date-row')).toBeGreaterThan(-1);
+        expect(text.indexOf('date-row')).toBeLessThan(text.indexOf('countdown'));
+        expect(text.indexOf('countdown')).toBeLessThan(text.indexOf('stories'));
+    });
+
+    it('draws no countdown and no date row on the Invitation', () => {
+        const layout = defaultFeedLayout();
+        const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
+        render(
+            <FeedTopFrame
+                view={view}
+                mode="invitation"
+                parts={PLAIN_PARTS}
+                cover={<span>cover</span>}
+                stories={null}
+                rsvp={null}
+                dateRow={<p>date-row</p>}
+                countdown={<p>countdown</p>}
+            />,
+        );
+        expect(screen.queryByText('countdown')).toBeNull();
+        expect(screen.queryByText('date-row')).toBeNull();
     });
 
     it("draws a Graduation event's row in the date row's place, in both modes (KAN-306)", () => {
@@ -157,7 +181,15 @@ describe('FeedTopFrame', () => {
         const frame = feedFrame(document, { ended: false });
         const view = { frame, sections: document.sections } as unknown as FeedTopView;
         const frameWith = (moduleBlock?: (section: InvitationSection) => ReactNode) => (
-            <FeedTopFrame view={view} mode="invitation" parts={PLAIN_PARTS} cover={<span>cover</span>} stories={null} rsvp={null} moduleBlock={moduleBlock} />
+            <FeedTopFrame
+                view={view}
+                mode="invitation"
+                parts={PLAIN_PARTS}
+                cover={<span>cover</span>}
+                stories={null}
+                rsvp={null}
+                moduleBlock={moduleBlock}
+            />
         );
         const { rerender } = render(frameWith(moduleOf));
         expect(screen.getByText('module m')).toBeTruthy();
@@ -191,16 +223,7 @@ describe("the theme's top illustration", () => {
     const ctx = { theme: SAMPLE_THEME, media: (id: string) => `/${id}` };
     const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections, ctx } as unknown as FeedTopView;
     const coverOf = (mode: FeedPageMode) => {
-        render(
-            <FeedTopFrame
-                view={view}
-                mode={mode}
-                parts={PLAIN_PARTS}
-                cover={coverWith}
-                stories={null}
-                rsvp={null}
-            />,
-        );
+        render(<FeedTopFrame view={view} mode={mode} parts={PLAIN_PARTS} cover={coverWith} stories={null} rsvp={null} />);
         return document.querySelector('span')?.textContent;
     };
 
@@ -221,9 +244,7 @@ describe('the cover block', () => {
     it("goes to the cover with the top's context and what edit mode adds (KAN-306)", () => {
         const cover = vi.fn<(topArt: FeedTopArt | null, section: InvitationSection, top: FeedCoverTop) => ReactNode>(() => <span>cover</span>);
         const onAddGraduate = vi.fn();
-        render(
-            <FeedTopFrame view={view} mode="feed" parts={PLAIN_PARTS} cover={cover} coverTools={{ onAddGraduate }} stories={null} rsvp={null} />,
-        );
+        render(<FeedTopFrame view={view} mode="feed" parts={PLAIN_PARTS} cover={cover} coverTools={{ onAddGraduate }} stories={null} rsvp={null} />);
         expect(cover).toHaveBeenCalledWith(null, view.frame.cover, { ctx, onAddGraduate });
     });
 

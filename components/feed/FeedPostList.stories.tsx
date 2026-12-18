@@ -36,6 +36,9 @@ const branding: PartnerBrandingDto = {
 function FeedEnd({ posts, partnerBranding, prompt = null }: { posts: PostResponseDto[]; partnerBranding: PartnerBrandingDto | null; prompt?: string | null }) {
     const items = useFeedItems(posts, partnerBranding, prompt !== null);
     const endsWithPost = feedEndsWithPost(items, false);
+    function promptPost(slot: string) {
+        return <FeedPromptPost author="Maria & Nikos" text={prompt} edit={null} slot={slot} />;
+    }
     return (
         <div className={cn('flow-root', !endsWithPost && 'pb-24 md:pb-16')}>
             <FeedPostList
@@ -43,7 +46,7 @@ function FeedEnd({ posts, partnerBranding, prompt = null }: { posts: PostRespons
                 partnerBranding={partnerBranding}
                 eventId="evt-story"
                 endsWithPost={endsWithPost}
-                prompt={prompt && <FeedPromptPost author="Maria & Nikos" text={prompt} />}
+                prompt={prompt ? promptPost : undefined}
             />
         </div>
     );

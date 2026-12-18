@@ -1,9 +1,16 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
-import { defaultFeedLayout, PLAIN_FEED_STYLE } from '@/lib/feedLayout';
-import { createFeedModeSection, feedPreviewSection, hasFeedSection, setFeedPromptText } from '@/lib/feedSections';
-import { invitationDocumentSchema } from '@/lib/invitation/document';
+import { defaultFeedLayout, feedFrame, PLAIN_FEED_STYLE } from '@/lib/feedLayout';
+import {
+    createFeedModeSection,
+    feedPromptText,
+    hasFeedSection,
+    oneLinePrompt,
+    setFeedPromptText,
+    withFeedPromptText,
+} from '@/lib/feedSections';
+import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { FEED_MODE_SECTION_TYPES } from '@/lib/invitation/sections';
 
 describe('feed sections', () => {
@@ -19,11 +26,6 @@ describe('feed sections', () => {
         expect(createFeedModeSection('feedSchedule', () => 'id-2').data).toEqual({});
         expect(createFeedModeSection('feedHeOrShe', () => 'id-3').data).toEqual({});
         expect(createFeedModeSection('feedPinned', () => 'id-4').data).toEqual({ photos: [] });
-    });
-
-    it("draws the Add sheet's picture of the prompt with the placeholder line", () => {
-        expect(feedPreviewSection('feedPrompt', 'Show us').data).toEqual({ text: 'Show us' });
-        expect(feedPreviewSection('feedSchedule', 'Show us').data).toEqual({});
     });
 
     it('makes sections the document takes', () => {
@@ -44,5 +46,58 @@ describe('feed sections', () => {
         const typed = produce(layout, setFeedPromptText('p', 'x'.repeat(90)));
         expect((typed.sections[3].data as { text: string }).text).toHaveLength(80);
         expect(produce(layout, setFeedPromptText('feed-feedDetails', 'Hi'))).toBe(layout);
+    });
+});
+
+const promptOf = (document: InvitationDocument) => document.sections.find((section) => section.type === 'feedPrompt');
+
+describe('withFeedPromptText', () => {
+    it('sets the prompt section text, trimmed and cut to 80, and shows it', () => {
+        const start = defaultFeedLayout({ promptText: 'Η τούρτα' });
+        const hidden = { ...start, sections: start.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: false } : section)) };
+        const next = withFeedPromptText(hidden, `  ${'α'.repeat(90)}  `);
+        const section = promptOf(next);
+        expect(section?.type === 'feedPrompt' && section.data.text).toBe('α'.repeat(80));
+        expect(section?.visible).toBe(true);
+        expect(next.sections).toHaveLength(hidden.sections.length);
+    });
+
+    it('adds a shown prompt section last when the layout has none', () => {
+        const start = defaultFeedLayout();
+        const next = withFeedPromptText(start, 'Η τούρτα', () => 'new-id');
+        const section = promptOf(next);
+        expect(section?.id).toBe('new-id');
+        expect(section?.visible).toBe(true);
+        expect(section?.type === 'feedPrompt' && section.data.text).toBe('Η τούρτα');
+        expect(next.sections).toHaveLength(start.sections.length + 1);
+        expect(next.sections.at(-1)).toBe(section);
+        expect(invitationDocumentSchema.safeParse(next).success).toBe(true);
+    });
+
+    it('leaves the input untouched', () => {
+        const start = defaultFeedLayout({ promptText: 'Η τούρτα' });
+        const before = JSON.stringify(start);
+        withFeedPromptText(start, 'x');
+        expect(JSON.stringify(start)).toBe(before);
+    });
+});
+
+describe('the prompt on one line', () => {
+    it('gives no prompt text while the host has hidden it, so the in-place edit starts empty', () => {
+        const start = defaultFeedLayout({ promptText: 'Η τούρτα' });
+        const hidden = { ...start, sections: start.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: false } : section)) };
+        expect(feedPromptText(feedFrame(start, { ended: false }).feed)).toBe('Η τούρτα');
+        expect(feedPromptText(feedFrame(hidden, { ended: false }).feed)).toBeNull();
+    });
+
+    it('turns line breaks, with the spaces around them, into one space, and cuts to 80', () => {
+        expect(oneLinePrompt('Η τούρτα \n\n  και ο χορός')).toBe('Η τούρτα και ο χορός');
+        expect(oneLinePrompt('α'.repeat(90))).toBe('α'.repeat(80));
+    });
+
+    it('saves the prompt on one line', () => {
+        const next = withFeedPromptText(defaultFeedLayout(), 'Η τούρτα\nκαι ο χορός\n', () => 'p');
+        const section = promptOf(next);
+        expect(section?.type === 'feedPrompt' && section.data.text).toBe('Η τούρτα και ο χορός');
     });
 });

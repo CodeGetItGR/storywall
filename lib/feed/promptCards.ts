@@ -4,6 +4,8 @@ import type { FeedItem } from '@/lib/feed/partnerBranding';
 // whatever the guest is reading.
 export const PROMPT_FIRST_AFTER = 2;
 export const PROMPT_EVERY = 5;
+// The slot of the one prompt a feed without posts draws (KAN-344). The prompts between posts use their cards' keys.
+export const PROMPT_ONLY_SLOT = 'prompt';
 
 /** Whether the prompt follows the post at this 1-based position. A feed shorter than the first slot gets it after its last post. */
 export function isPromptSlot(position: number, postCount: number): boolean {

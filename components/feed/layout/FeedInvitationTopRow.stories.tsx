@@ -1,0 +1,39 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { fn } from 'storybook/test';
+
+import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
+import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
+import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
+
+const noop = () => undefined;
+
+const meta = {
+    title: 'Feed/Layout/FeedInvitationTopRow',
+    component: FeedInvitationTopRow,
+    parameters: { layout: 'fullscreen' },
+    decorators: [
+        (Story) => (
+            <div className="mx-auto max-w-2xl bg-event">
+                <Story />
+            </div>
+        ),
+    ],
+} satisfies Meta<typeof FeedInvitationTopRow>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+// A host: the pencil on the left (desktop only), the switch on the right.
+export const PencilAndSwitch: Story = {
+    args: { pencil: <FeedEditPencil onClick={fn()} />, modeSwitch: <FeedModeSwitch mode="invitation" onSelect={noop} /> },
+};
+
+// A guest: the switch alone.
+export const SwitchOnly: Story = {
+    args: { pencil: null, modeSwitch: <FeedModeSwitch mode="invitation" onSelect={noop} /> },
+};
+
+// A host on an invitation-only event: the pencil alone on desktop, no row on phones.
+export const PencilOnly: Story = {
+    args: { pencil: <FeedEditPencil onClick={fn()} />, modeSwitch: null },
+};

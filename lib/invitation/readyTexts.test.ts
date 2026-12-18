@@ -2,7 +2,7 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout } from '@/lib/feedLayout';
-import { readyTextLanguage, setInvitationText } from '@/lib/invitation/readyTexts';
+import { photoPromptTexts, readyTextLanguage, setInvitationText } from '@/lib/invitation/readyTexts';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -11,6 +11,21 @@ describe('readyTextLanguage', () => {
         expect(readyTextLanguage('en')).toBe('en');
         expect(readyTextLanguage('el')).toBe('el');
         expect(readyTextLanguage('fr')).toBe('el');
+    });
+});
+
+describe('photoPromptTexts', () => {
+    it('keeps only the texts marked as photo prompts, in their order', () => {
+        const texts = [
+            { id: 'p-2', kind: 'PHOTO_PROMPT' as const, body: 'Η τούρτα' },
+            { id: 'i-1', kind: 'INVITATION' as const, body: 'Σας προσκαλούμε' },
+            { id: 'p-1', kind: 'PHOTO_PROMPT' as const, body: 'Ο πρώτος χορός' },
+        ];
+        expect(photoPromptTexts(texts).map((text) => text.id)).toEqual(['p-2', 'p-1']);
+    });
+
+    it('keeps none of the texts a server from before KAN-344 sends, which have no kind', () => {
+        expect(photoPromptTexts([{ id: 'i-1', body: 'Σας προσκαλούμε' }])).toEqual([]);
     });
 });
 

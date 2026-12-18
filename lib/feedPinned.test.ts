@@ -2,7 +2,7 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout } from '@/lib/feedLayout';
-import { addPinnedPhoto, movePinnedPhoto, pinnedPhotos, removePinnedPhoto } from '@/lib/feedPinned';
+import { addPinnedPhoto, isFeedTypeOn, movePinnedPhoto, pinnedPhotos, removePinnedPhoto } from '@/lib/feedPinned';
 import { createFeedModeSection } from '@/lib/feedSections';
 
 const base = defaultFeedLayout();
@@ -36,5 +36,14 @@ describe('Pinned photos edits', () => {
         expect(ids(produce(three, movePinnedPhoto('pp', 'p3', 'p1')))).toEqual(['p3', 'p1', 'p2']);
         expect(ids(produce(three, movePinnedPhoto('pp', 'p1', 'p3')))).toEqual(['p2', 'p3', 'p1']);
         expect(produce(three, movePinnedPhoto('pp', 'p1', 'gone'))).toEqual(three);
+    });
+});
+
+describe('isFeedTypeOn', () => {
+    it('keeps only the photo prompt on Social Feed (KAN-344)', () => {
+        expect(isFeedTypeOn('feedPrompt')).toBe(true);
+        expect(isFeedTypeOn('feedSchedule')).toBe(false);
+        expect(isFeedTypeOn('feedHeOrShe')).toBe(false);
+        expect(isFeedTypeOn('feedPinned')).toBe(false);
     });
 });

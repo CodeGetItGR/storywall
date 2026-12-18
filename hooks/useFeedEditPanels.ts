@@ -2,14 +2,14 @@
 
 import { useCallback, useState } from 'react';
 
-import type { FeedAddKind, FeedAddPlace } from '@/lib/feedEditing';
+import type { FeedAddPlace } from '@/lib/feedEditing';
 
 // Edit mode shows one settings surface at a time: the theme sheet, one block's settings, or the Add section sheet.
 export function useFeedEditPanels(
     // itemId: one item of the block's list to open with it.
     openSettingsFor: (id: string, itemId?: string | null) => void,
     closeSettings: () => void,
-    openAddSection: (kind: FeedAddKind, at?: FeedAddPlace) => void,
+    openAddSection: (at?: FeedAddPlace) => void,
 ) {
     const [themeOpen, setThemeOpen] = useState(false);
     const openTheme = useCallback(() => {
@@ -32,14 +32,10 @@ export function useFeedEditPanels(
     const openAdd = useCallback(
         (at: FeedAddPlace) => {
             closeOthers();
-            openAddSection('invitation', at);
+            openAddSection(at);
         },
         [closeOthers, openAddSection],
     );
-    const openAddFeed = useCallback(() => {
-        closeOthers();
-        openAddSection('feed');
-    }, [closeOthers, openAddSection]);
 
-    return { themeOpen, openTheme, closeTheme, openSettings, openAdd, openAddFeed, closeAll: closeOthers };
+    return { themeOpen, openTheme, closeTheme, openSettings, openAdd, closeAll: closeOthers };
 }

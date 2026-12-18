@@ -8,9 +8,10 @@ import { FEED_PINNED_MAX_PHOTOS, type InvitationSection } from '@/lib/invitation
 // for business events later.
 export const FEED_PINNED_ON = false;
 
-// Whether a feed section's type is drawn and offered while Pinned photos are off.
+// Social Feed draws and offers only the photo prompt (KAN-344): Today's schedule and Boy or Girl as sections, and Pinned
+// photos, stay saved but don't draw. Boy or Girl shows as its fixed card. Pinned photos stay kept for business events.
 export function isFeedTypeOn(type: string): boolean {
-    return FEED_PINNED_ON || type !== 'feedPinned';
+    return type === 'feedPrompt' || (FEED_PINNED_ON && type === 'feedPinned');
 }
 
 export type PinnedPhoto = { id: string; image: { source: 'media'; mediaId: string } };

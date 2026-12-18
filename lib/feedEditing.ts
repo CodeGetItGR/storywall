@@ -3,15 +3,11 @@ import type { Draft } from 'immer';
 import type { EventModuleResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { feedAddList } from '@/lib/feedAddList';
 import { type FeedFrame, feedFrame } from '@/lib/feedLayout';
-import type { FeedPageMode } from '@/lib/feedMode';
 import { isFeedTypeOn } from '@/lib/feedPinned';
-import { hasFeedSection } from '@/lib/feedSections';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { NewSectionType } from '@/lib/invitation/newSection';
 import { deleteSection, type MoveDirection, setSectionVisible } from '@/lib/invitation/sectionActions';
 import {
-    FEED_MODE_SECTION_TYPES,
-    type FeedModeSectionType,
     type InvitationSection,
     isFeedModeSectionType,
     isFeedSectionType,
@@ -24,10 +20,9 @@ import type { SettingsPart } from '@/lib/settingsPreview';
 // orders, hides and deletes the rest, and Feed mode's sections among themselves.
 // Every edit is an Immer recipe for the old editor's store.
 
-// What edit mode may change. all: with Save my date. feedSections: without it, only Feed mode's sections; the fixed
-// blocks, the invitation's sections, themes and the background are out of reach.
+// What edit mode may change. all: a host's Save my date event (only Save my date events have edit mode, KAN-344).
 // theme: an admin editing a Save my date theme's feed version (KAN-280): its invitation blocks only, no theme pick.
-export type FeedEditScope = 'all' | 'feedSections' | 'theme';
+export type FeedEditScope = 'all' | 'theme';
 
 type DocumentDraft = Draft<InvitationDocument>;
 type Block = Pick<InvitationSection, 'id' | 'type' | 'locked'>;
@@ -63,12 +58,6 @@ export function feedEditFrame(layout: InvitationDocument, options: HostBlockOpti
         rsvp: options.rsvpMoves ? null : find('feedRsvp'),
         feed: layout.sections.filter((section) => isFeedModeBlock(section) && isFeedTypeOn(section.type)),
     };
-}
-
-// What drags on screen, in order: only the blocks the mode draws, so the place read out while dragging counts those.
-export function draggableFeedBlocks({ middle, feed }: Pick<FeedFrame, 'middle' | 'feed'>, mode: FeedPageMode): InvitationSection[] {
-    if (mode === 'invitation') return middle;
-    return mode === 'feed' ? feed : [...middle, ...feed];
 }
 
 export function canHideFeedBlock(section: Block): boolean {
@@ -193,22 +182,6 @@ export function insertFeedSection(section: InvitationSection, place: FeedAddPlac
 // a module the event has.
 export function addableFeedSectionTypes(document: InvitationDocument, eventType: string, modules: readonly EventModuleResponseDto[]): NewSectionType[] {
     return feedAddList(document, eventType, modules);
-}
-
-// What the event offers the feed sections that need something of it.
-// hasSchedule: a date and timed sessions. hasHeOrShe: the Boy or Girl module.
-export type FeedModeAvailability = { hasSchedule: boolean; hasHeOrShe: boolean };
-
-// The feed sections the host may add: each once; the schedule and Boy or Girl only when the event has what they draw.
-export function addableFeedModeTypes(document: InvitationDocument, { hasSchedule, hasHeOrShe }: FeedModeAvailability): FeedModeSectionType[] {
-    if (document.sections.length >= MAX_SECTIONS) return [];
-    return FEED_MODE_SECTION_TYPES.filter(
-        (type) =>
-            isFeedTypeOn(type) &&
-            (type !== 'feedSchedule' || hasSchedule) &&
-            (type !== 'feedHeOrShe' || hasHeOrShe) &&
-            !hasFeedSection(document.sections, type),
-    );
 }
 
 // The event's own fields each feed block shows, edited on the event as the Settings page does.

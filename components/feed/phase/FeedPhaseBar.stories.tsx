@@ -9,23 +9,33 @@ import { hostPanelHandlers } from '@/.storybook/handlers';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { usePublishFeedBar } from '@/hooks/useFeedBar';
-import type { FeedBarMain } from '@/lib/feedBar';
+import type { FeedBarMain, FeedBarMiddle } from '@/lib/feedBar';
 import type { FeedNextStep } from '@/lib/feedPhase';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 
-// KAN-320: on a phone the feed's bar takes the tab bar's place: Home · ☰ · + · the next step (an icon) · the account.
-// The story publishes the bar as the feed page does and draws the real tab bar.
+// KAN-320 / KAN-344: on a phone the feed's bar takes the tab bar's place: Home · the next step (an icon) · the middle
+// button · ☰ · the account. The story publishes the bar as the feed page does and draws the real tab bar.
 
 const sample = (type: SectionType) => ({ ...(SAMPLE_SECTIONS[type] as InvitationSection), id: `s-${type}` }) as InvitationSection;
 const SECTIONS = [sample('coupleNames'), sample('invitation'), sample('program'), sample('locations'), sample('dressCode'), sample('gift'), sample('faq')];
 
+type MiddleKind = 'compose' | 'edit' | 'socialFeed' | null;
+
+// The middle button each kind stands for (lib/feedBar): the +, the host's Edit pencil, the way to Social Feed, or none.
+function middleOf(kind: MiddleKind): FeedBarMiddle {
+    if (kind === null) return null;
+    return kind === 'compose' ? { kind } : { kind, run: fn() };
+}
+
+type FeedBarOnTabBarProps = { step: FeedNextStep | null; middle?: MiddleKind; overPosts?: boolean };
+
 // overPosts: cards fill the page behind the bar, as on the feed.
-function FeedBarOnTabBar({ step, overPosts = false }: { step: FeedNextStep | null; overPosts?: boolean }) {
+function FeedBarOnTabBar({ step, middle = 'compose', overPosts = false }: FeedBarOnTabBarProps) {
     const bar = useMemo(() => {
         const main: FeedBarMain | null = step && { step, href: step === 'rsvp' || step === 'wish' ? '/events/evt-story/tools/rsvp' : null, run: fn() };
-        return { eventId: STORY_EVENT_ID, eventType: 'WEDDING' as const, main, sections: SECTIONS, onSelectSection: fn() };
-    }, [step]);
+        return { eventId: STORY_EVENT_ID, eventType: 'WEDDING' as const, main, middle: middleOf(middle), sections: SECTIONS, onSelectSection: fn() };
+    }, [step, middle]);
     usePublishFeedBar(bar);
     return (
         <div className="h-screen bg-background">
@@ -71,6 +81,40 @@ export const OverPosts: Story = { args: { step: 'photo', overPosts: true }, tags
 // Hosts and co-hosts before the day: their invitation link.
 export const HostShare: Story = {
     args: { step: 'share' },
+    parameters: { app: { member: storyMember({ role: 'HOST' }) } },
+    beforeEach({ msw }) {
+        msw.use(...hostPanelHandlers());
+    },
+    tags: ['visual-mobile-only'],
+    globals: { viewport: { value: 'mobile' } },
+};
+
+// KAN-344, the Invitation view. A host who can edit: the Edit pencil in the middle.
+export const InvitationHost: Story = {
+    args: { step: 'share', middle: 'edit' },
+    parameters: { app: { member: storyMember({ role: 'HOST' }) } },
+    beforeEach({ msw }) {
+        msw.use(...hostPanelHandlers());
+    },
+    tags: ['visual-mobile-only'],
+    globals: { viewport: { value: 'mobile' } },
+};
+
+// A guest on the Invitation view: the Social Feed button in the middle.
+export const InvitationGuest: Story = { args: { middle: 'socialFeed' }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
+
+// A guest of an invitation-only event: no middle button, so Home · RSVP · ☰ · account.
+export const InvitationOnlyGuest: Story = { args: { middle: null }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
+
+// No step left and no middle button: Home · ☰ · account, spread evenly.
+export const NoStepNoMiddle: Story = { args: { step: null, middle: null }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
+
+// No step left, with the +: Home · an empty spot · + · ☰ · account, so the + holds the bar's centre (owner, 2026-12-18).
+export const NoStepCompose: Story = { args: { step: null, middle: 'compose' }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
+
+// No step left, with the host's Edit pencil: Home · an empty spot · pencil · ☰ · account, the pencil at the centre.
+export const NoStepEdit: Story = {
+    args: { step: null, middle: 'edit' },
     parameters: { app: { member: storyMember({ role: 'HOST' }) } },
     beforeEach({ msw }) {
         msw.use(...hostPanelHandlers());

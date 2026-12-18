@@ -292,27 +292,27 @@ describe('useFeedTop and a schedule with no sessions', () => {
         return [...frame.middle, ...frame.feed].map((section) => section.id);
     };
 
-    it('leaves both schedule blocks out for guests', () => {
+    it('leaves the schedule block out for guests', () => {
         expect(idsOf(eventWith())).toEqual([]);
     });
 
-    it('keeps both for hosts, on the feed and in edit mode, but not in the guest preview', () => {
+    it("keeps the schedule block for hosts, on the feed and in edit mode, but not in the guest preview; never Today's schedule (KAN-344)", () => {
         viewer.isHost = true;
-        expect(idsOf(eventWith())).toEqual(['module', 'today']);
-        expect(idsOf(eventWith(), false)).toEqual(['module', 'today']);
+        expect(idsOf(eventWith())).toEqual(['module']);
+        expect(idsOf(eventWith(), false)).toEqual(['module']);
         expect(idsOf(eventWith(), true)).toEqual([]);
     });
 
-    it('keeps both for everyone once a session has a time', () => {
-        expect(idsOf(eventWith({ sessions: [church] }))).toEqual(['module', 'today']);
+    it('keeps the schedule block for everyone once a session has a time', () => {
+        expect(idsOf(eventWith({ sessions: [church] }))).toEqual(['module']);
         expect(idsOf(eventWith({ sessions: [{ ...church, startAt: null }] }))).toEqual([]);
     });
 
-    it('leaves both out once the last session is over, but keeps them in edit mode (KAN-293)', () => {
+    it('leaves the schedule block out once the last session is over, but keeps it in edit mode (KAN-293)', () => {
         viewer.isHost = true;
         const past = eventWith({ sessions: [{ ...church, startAt: '2021-06-20T16:00:00Z', endAt: '2021-06-20T17:00:00Z' }] });
         expect(idsOf(past)).toEqual([]);
-        expect(idsOf(past, false)).toEqual(['module', 'today']);
+        expect(idsOf(past, false)).toEqual(['module']);
     });
 
     it("leaves the host's card out after the event", () => {

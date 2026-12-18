@@ -13,7 +13,9 @@ import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedPostList } from '@/components/feed/FeedPostList';
 import { Header } from '@/components/feed/Header';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
+import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
+import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { PostCard } from '@/components/feed/PostCard';
 import { RightContextPanel } from '@/components/layout/RightContextPanel';
 import type { FeedTopView } from '@/hooks/useFeedTop';
@@ -158,12 +160,14 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps
                 rsvp={<Box label="RSVP" />}
             />
             {/* Posts, in a plain block as FeedPostList draws them */}
-<div>{children ?? (
-                <>
-                    <PostCard post={storyPost({ media: [storyPhotos[0]] })} />
-                    <PostCard post={storyPost({ id: 'post-text', type: 'TEXT', media: [], content: 'What a day!' })} endsPage />
-                </>
-            )}</div>
+            <div>
+                {children ?? (
+                    <>
+                        <PostCard post={storyPost({ media: [storyPhotos[0]] })} />
+                        <PostCard post={storyPost({ id: 'post-text', type: 'TEXT', media: [], content: 'What a day!' })} endsPage />
+                    </>
+                )}
+            </div>
         </>
     );
 }
@@ -205,7 +209,8 @@ function ThemedPage({ whole = false, ...props }: PageProps) {
                     {/* Feed */}
                     <div className="min-w-0 flex-1">
                         <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', invitation && 'pb-8')}>
-                            {!invitation && <Header countdownTime={Date.parse('2026-07-04T15:00:00Z')} eventId="evt-story" />}
+                            {!invitation && <Header modeSwitch={<FeedModeSwitch mode="feed" onSelect={noop} />} />}
+                            {invitation && <FeedInvitationTopRow pencil={null} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} />} />}
                             <FeedColumn {...props} />
                             {invitation && <InvitationFooter />}
                         </div>
@@ -217,6 +222,8 @@ function ThemedPage({ whole = false, ...props }: PageProps) {
         </div>
     );
 }
+
+const noop = () => undefined;
 
 // Scrolls the page to `top` (the end when it's past it) and waits for the header strip's line.
 const scrollPageTo =
@@ -267,7 +274,12 @@ export const WholePageScrolled: Story = { args: { theme: LIGHT, document: PICKED
 export const WholePageScrolledMobile: Story = { ...WholePageScrolled, globals: { viewport: { value: 'mobile' } } };
 
 // Posts with a playlist digest between them, on the page's picture.
-export const PostsWithDigest: Story = { args: { theme: LIGHT, children: <FeedPostList items={withPartnerCards(DIGEST_POSTS, null)} partnerBranding={null} eventId="evt-story" endsWithPost /> } };
+export const PostsWithDigest: Story = {
+    args: {
+        theme: LIGHT,
+        children: <FeedPostList items={withPartnerCards(DIGEST_POSTS, null)} partnerBranding={null} eventId="evt-story" endsWithPost />,
+    },
+};
 
 // The host's side panel on every kind of theme: a white curtain over the page's picture or colour.
 const hostPanel: Pick<Story, 'parameters' | 'beforeEach' | 'globals'> = {

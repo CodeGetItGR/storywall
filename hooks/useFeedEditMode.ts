@@ -9,7 +9,7 @@ import type { FeedEditScope } from '@/lib/feedEditing';
 import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 // Whether the feed shows the Edit pencil, and whether edit mode is on. Hosts and co-hosts only, on a writable event
-// on any feed plan, once the saved layout is in. `scope`: what edit mode may change (Save my date opens all of it).
+// on a Save my date event, once the saved layout is in. `scope`: what edit mode may change (all of it).
 // `settled`: the role and the layout are known, so a request to edit (?edit=blocks) can be answered.
 export function useFeedEditMode(
     event: Pick<EventDetailResponseDto, 'id' | 'theme' | 'status' | 'modules' | 'eventType' | 'createdAt'>,
@@ -18,8 +18,10 @@ export function useFeedEditMode(
 ) {
     const enabled = useFeedEditorEnabled();
     const layout = useFeedLayout(event, { enabled });
-    const canEdit = enabled && isHost && isEventWritable(event.status) && layout.isLoaded;
-    const scope: FeedEditScope = isModuleAvailable(event.modules, 'save_my_date') ? 'all' : 'feedSections';
+    const saveMyDate = isModuleAvailable(event.modules, 'save_my_date');
+    // KAN-344: edit mode is the Invitation's; an event without Save my date has nothing to edit on the feed.
+    const canEdit = enabled && isHost && saveMyDate && isEventWritable(event.status) && layout.isLoaded;
+    const scope: FeedEditScope = 'all';
     const settled = !isRoleLoading && !layout.isLoading;
     const [editing, setEditing] = useState(false);
     // Once editing isn't allowed any more, edit mode ends for good: it can't come back on its own later.

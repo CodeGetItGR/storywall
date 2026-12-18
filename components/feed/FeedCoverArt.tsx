@@ -6,11 +6,11 @@ import { ThemeArtImage } from '@/components/saveMyDate/invitation/sections/Theme
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import { artAnimationClass, artImageStyle, MAIN_ART_BASE } from '@/lib/invitation/render';
 
-type FeedCoverArtProps = { art: FeedTopArt; title: string; actions?: ReactNode; clearPill?: boolean };
+type FeedCoverArtProps = { art: FeedTopArt; title: string; actions?: ReactNode };
 
 // The theme's top illustration in the cover's place, straight on the page at the invitation's size, with the event's
 // title under it.
-export function FeedCoverArt({ art, title, actions, clearPill = false }: FeedCoverArtProps) {
+export function FeedCoverArt({ art, title, actions }: FeedCoverArtProps) {
     const t = useTranslations('InvitationRenderer');
 
     return (
@@ -27,7 +27,7 @@ export function FeedCoverArt({ art, title, actions, clearPill = false }: FeedCov
             <div className="absolute top-0 right-2 z-20 flex flex-col items-end gap-2 p-3">{actions}</div>
 
             {/* Title */}
-            <BannerTitle title={title} clearPill={clearPill} />
+            <BannerTitle title={title} />
         </div>
     );
 }

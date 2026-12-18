@@ -15,7 +15,9 @@ import { GuestOfferCard } from '@/components/feed/guestOffer/GuestOfferCard';
 import { Header } from '@/components/feed/Header';
 import { HeOrShePromptCard } from '@/components/feed/HeOrShePromptCard';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
+import { FeedCountdownRow } from '@/components/feed/layout/FeedCountdownRow';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
@@ -30,6 +32,7 @@ import { StoriesRow } from '@/components/feed/StoriesRow';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
+import { useCanEditFeedPrompt } from '@/hooks/useCanEditFeedPrompt';
 import { useFeedEditCoverStart } from '@/hooks/useFeedEditCoverStart';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
@@ -40,17 +43,18 @@ import { useFeedMode } from '@/hooks/useFeedMode';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
-import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
+import { useFeedPromptEdit } from '@/hooks/useFeedPromptEdit';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
+import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
 import { showsPlaces } from '@/lib/feedEventDetails';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
-import { feedPromptText, hasFeedSection } from '@/lib/feedSections';
+import { feedPromptText } from '@/lib/feedSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
@@ -61,9 +65,14 @@ export function FeedPageContent() {
     const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
         useFeedPage();
     const top = useFeedTop(event);
-    // The host's photo prompt goes between the posts (owner, 2026-12-11).
+    // The host's photo prompt goes between the posts (owner, 2026-12-11). KAN-344: the host edits it in place, so a host
+    // who may change it gets its post even without a prompt, and the box starts from the prompt guests see: empty while
+    // it is hidden.
     const promptText = feedPromptText(top.frame.feed);
-    const feedItems = useFeedItems(posts, event.partnerBranding, promptText !== null);
+    const canEditPrompt = useCanEditFeedPrompt(event, isHost);
+    const { pencil: promptPencil, ...promptEdit } = useFeedPromptEdit(event, promptText ?? '', canEditPrompt);
+    const hasPromptPost = promptText !== null || canEditPrompt;
+    const feedItems = useFeedItems(posts, event.partnerBranding, hasPromptPost);
     const endsWithPost = feedEndsWithPost(feedItems, hasNextPage);
     const [storyId, setStoryId] = useState<string | null>(null);
     const shouldShowRSVP = useRsvpPromptVisible({
@@ -74,18 +83,15 @@ export function FeedPageContent() {
         deadline: event.schedule.rsvpDeadline ?? null,
     });
     const moduleBlock = useFeedModuleBlockPart(event);
-    const drawFeedSection = useFeedSectionPart(event, top.ctx.media);
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
     const editMode = useFeedEditMode(event, isHost, isRoleLoading);
     const { start: startEditing, finish: finishEditing, editPencil, cancelPill } = useFeedEditFocus(editMode.start, editMode.finish);
     const feedMode = useFeedMode(event);
-    // null while the mode isn't known yet: the page keeps its loading state.
-    const { pageMode } = feedMode;
-    // The invitation takes the whole phone: the switch to Social Feed brings the header and the tab bar back.
+    // null while the mode isn't known yet: the page keeps its loading state. Edit mode is the Invitation's (KAN-344): while
+    // the host edits, a Social Feed pick from elsewhere (a link, the stored pick) can't swap the page under the editor.
+    const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
+    // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
-    useHideMobileTabBar(invitation, 'feed-invitation');
-    // Nothing at the bottom of the invitation on phones, not even the + (KAN-320): guests switch to Social Feed to post.
-    useHideComposerFab('feed-invitation', invitation);
     // Nothing at the bottom while the host edits either (KAN-320): no bar, no +, no Overview button.
     useHideMobileTabBar(editMode.editing, 'feed-editing');
     useHideComposerFab('feed-editing', editMode.editing);
@@ -98,40 +104,32 @@ export function FeedPageContent() {
         selectMode: feedMode.select,
         frame: top.frame,
         editing: editMode.editing,
+        canEdit: editMode.canEdit,
+        startEditing,
+        hasSocialFeed: feedMode.available,
     });
     // The bar stays put; today's tab bar still slides away while scrolling down.
     useHideMobileTabBarOnScroll(!phase.active);
-    // The host's Feed section the card already shows isn't drawn a second time, and the photo prompt is drawn between the
-    // posts instead (owner, 2026-12-11).
-    const { twin } = phase;
-    const feedSection = useCallback(
-        (section: InvitationSection) => (section.type === twin || section.type === 'feedPrompt' ? null : drawFeedSection(section)),
-        [drawFeedSection, twin],
-    );
-    const promptPost = promptText !== null && <FeedPromptPost author={event.title} text={promptText} />;
+    // Drawn at each of its places; only the place being edited shows the text box.
+    function promptPost(slot: string) {
+        return (
+            hasPromptPost && (
+                <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} pencilRef={promptPencil} slot={slot} />
+            )
+        );
+    }
     const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
-    // The Overview's Start editing (?edit=blocks) opens the invitation.
-    const startFromLink = useCallback(() => {
-        if (feedMode.available) feedMode.select('invitation');
+    // Edit mode is the Invitation's (KAN-344): the Overview's Start editing (?edit=blocks) and a Graduation event's empty
+    // top on Social Feed switch to it first.
+    const startOnInvitation = useCallback(() => {
+        if (feedMode.available && feedMode.mode !== 'invitation') feedMode.select('invitation');
         startEditing();
     }, [feedMode, startEditing]);
-    useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startFromLink });
-    const modeSwitch =
-        feedMode.mode &&
-        (editMode.editing ? (
-            // No switch while editing: the host edits the mode they were in. Its room stays, so nothing jumps.
-            <div className="h-4.5" />
-        ) : (
-            // Centred on the cover's bottom edge, half over it. It scrolls away with the cover.
-            <div className="relative z-10 -mt-4.5 flex justify-center">
-                <FeedModeSwitch
-                    mode={feedMode.mode}
-                    onSelect={feedMode.select}
-                    onEdit={editMode.canEdit ? startEditing : undefined}
-                    editRef={editPencil}
-                />
-            </div>
-        ));
+    useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
+    // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
+    const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
+    // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
+    const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
     const emptyInvitation = showsEmptyInvitation({
         invitation,
@@ -142,8 +140,8 @@ export function FeedPageContent() {
     // While the invitation shows its own Places, the cover leaves out its place buttons (KAN-293).
     const coverPlaces = !(invitation && showsPlaces(top.frame.middle));
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
-    const coverStart = useFeedEditCoverStart(startEditing, editMode.editing);
-    const addGraduate = editMode.canEdit && !editMode.editing && editMode.scope === 'all' ? coverStart.startCoverEditing : undefined;
+    const coverStart = useFeedEditCoverStart(startOnInvitation, editMode.editing);
+    const addGraduate = editMode.canEdit && !editMode.editing ? coverStart.startCoverEditing : undefined;
     // A Graduation event's date and place row, with its buttons, under the graduates (KAN-306).
     const graduatesRow = useFeedGraduatesRowPart(coverEvent, moduleFlags.wishlist, editMode.editing);
     const topParts = {
@@ -153,7 +151,6 @@ export function FeedPageContent() {
                 topArt={topArt}
                 isHost={isHost}
                 wishlist={moduleFlags.wishlist}
-                clearPill={Boolean(modeSwitch)}
                 editing={editMode.editing}
                 places={coverPlaces}
                 // With edit mode's photo tools, a graduate just added shows before it has a name or a photo.
@@ -163,8 +160,9 @@ export function FeedPageContent() {
                 graduatePhotoTool={coverTop.graduatePhotoTool}
             />
         ),
-        // Social Feed mode only (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
+        // Social Feed and the plain feed (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-3 w-full px-4" />,
+        countdown: <FeedCountdownRow eventId={eventId} time={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : 0} />,
         graduatesRow,
         stories: moduleFlags.stories && (
             // On a Save my date theme the row sits on the page's own background: inside the scope that draws
@@ -189,7 +187,6 @@ export function FeedPageContent() {
                 topArt={topArt}
                 isHost={false}
                 wishlist={moduleFlags.wishlist}
-                clearPill={Boolean(modeSwitch)}
                 places={coverPlaces}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
@@ -198,29 +195,11 @@ export function FeedPageContent() {
         rsvp: moduleFlags.rsvp ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
     };
 
-    // While edit mode loads, room for its row. Without a switch, the Edit pencil alone, centred under the cover.
-    const editRow = editMode.editing ? (
-        <div className="h-[61px] sm:h-[65px]" />
-    ) : (
-        editMode.canEdit &&
-        !modeSwitch && (
-            <div className="mt-3 flex justify-center">
-                <FeedEditPencil ref={editPencil} onClick={startEditing} />
-            </div>
-        )
-    );
+    // While edit mode loads, room for its row.
+    const editRow = editMode.editing ? <div className="h-[61px] sm:h-[65px]" /> : null;
 
-    // Feed mode's sections go to the member page only: edit mode draws its own, where a pinned photo takes no tap.
-    const feedTop = (
-        <FeedTop
-            view={top}
-            mode={pageMode ?? 'single'}
-            modeSwitch={modeSwitch}
-            editRow={editRow}
-            {...topParts}
-            feedSection={feedSection}
-        />
-    );
+    // Social Feed draws none of its sections above the posts: the photo prompt goes between them (KAN-344).
+    const feedTop = <FeedTop view={top} mode={pageMode ?? 'single'} editRow={editRow} {...topParts} />;
 
     function openStoryModal(nextStoryId: string) {
         setStoryId(nextStoryId);
@@ -234,9 +213,11 @@ export function FeedPageContent() {
     if (pageMode === null) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
 
     return (
-        <div className="mx-auto flex w-full flex-col lg:max-w-2xl" data-tab-bar-away={invitation || undefined}>
-            {/* Header: the invitation has none */}
-            {!invitation && <Header countdownTime={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : 0} eventId={eventId} />}
+        <div className="mx-auto flex w-full flex-col lg:max-w-2xl" data-tab-bar-away={editMode.editing || undefined}>
+            {/* Header: the invitation has a top row instead */}
+            {!invitation && <Header modeSwitch={modeSwitch} />}
+            {/* Invitation top row */}
+            {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
             {/* Install */}
             <InstallAppBanner />
             {/* Invitation blocks, stories and RSVP */}
@@ -249,8 +230,6 @@ export function FeedPageContent() {
                     cancelRef={cancelPill}
                     startOnCover={coverStart.startOnCover}
                     fallback={feedTop}
-                    mode={pageMode}
-                    modeSwitch={modeSwitch}
                     {...topParts}
                 />
             ) : (
@@ -280,16 +259,14 @@ export function FeedPageContent() {
                             <PublishQueueCards />
                             {/* Guest offer */}
                             <GuestOfferCard eventId={eventId} isHost={isHost} />
-                            {/* Boy or Girl? prompt: the fixed card, unless the host placed the section */}
-                            {!hasFeedSection(top.sections, 'feedHeOrShe') && (
-                                <HeOrShePromptCard eventId={eventId} eventType={event.eventType} enabled={moduleFlags.he_or_she} />
-                            )}
+                            {/* Boy or Girl? prompt: the fixed card (KAN-344) */}
+                            <HeOrShePromptCard eventId={eventId} eventType={event.eventType} enabled={moduleFlags.he_or_she} />
                             {/* Phase card */}
                             {phaseCard}
                             <div className="flex flex-col">
                                 {posts.length === 0 ? (
                                     <>
-                                        {promptPost}
+                                        {promptPost(PROMPT_ONLY_SLOT)}
                                         <FeedEmptyState />
                                     </>
                                 ) : (

@@ -4,14 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { EventModuleResponseDto } from '@/lib/api/types';
 import { feedAddList } from '@/lib/feedAddList';
 import {
-    addableFeedModeTypes,
     addableFeedSectionTypes,
     appendFeedSection,
     canDeleteFeedBlock,
     canHideFeedBlock,
     canMoveFeedBlock,
     deleteFeedBlock,
-    draggableFeedBlocks,
     feedBlockControls,
     feedBlockGroups,
     feedBlockParts,
@@ -25,7 +23,6 @@ import {
     setFeedBlockVisible,
 } from '@/lib/feedEditing';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
-import type { FeedPageMode } from '@/lib/feedMode';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { createFeedModeSection } from '@/lib/feedSections';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -48,17 +45,6 @@ function layout(...extra: InvitationSection[]): InvitationDocument {
 }
 
 const ids = (document: InvitationDocument) => document.sections.map((section) => section.id);
-
-describe('draggableFeedBlocks', () => {
-    it('holds only what the mode draws', () => {
-        const prompt = createFeedModeSection('feedPrompt', () => 'prompt');
-        const frame = feedEditFrame(layout(dressCode, prompt), { rsvpMoves: true });
-        const idsIn = (mode: FeedPageMode) => draggableFeedBlocks(frame, mode).map((section) => section.id);
-        expect(idsIn('invitation')).toEqual(['feed-feedRsvp', 'dress']);
-        expect(idsIn('feed')).toEqual(['prompt']);
-        expect(idsIn('single')).toEqual(['feed-feedRsvp', 'dress', 'prompt']);
-    });
-});
 
 describe('feedEditFrame', () => {
     it('lists every block, hidden ones too', () => {
@@ -348,31 +334,21 @@ describe('feed sections in edit mode', () => {
             while (draft.sections.length < MAX_SECTIONS) draft.sections.push({ ...faq, id: `x${draft.sections.length}` });
         });
         expect(produce(full, appendFeedSection(prompt, OFF))).toBe(full);
-        expect(addableFeedModeTypes(full, { hasSchedule: true, hasHeOrShe: true })).toEqual([]);
     });
 
     it('still adds an invitation section after the last host block, before the feed sections', () => {
         expect(ids(produce(layout(prompt), appendFeedSection(faq, ON))).slice(-3)).toEqual(['feed-feedRsvp', 'faq', 'p']);
     });
 
-    it('lists only the feed sections not on the page, each when the event has what it draws', () => {
-        const added = produce(defaultFeedLayout(), appendFeedSection(prompt, OFF));
-        expect(addableFeedModeTypes(added, { hasSchedule: true, hasHeOrShe: true })).toEqual(['feedSchedule', 'feedHeOrShe']);
-        expect(addableFeedModeTypes(page, { hasSchedule: true, hasHeOrShe: false })).toEqual([]);
-        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: false })).toEqual(['feedPrompt']);
-        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: true })).toEqual(['feedPrompt', 'feedHeOrShe']);
-    });
-
-    it("doesn't offer Pinned photos while they're off, and leaves a saved one out of the edit frame", () => {
+    it("leaves a saved Pinned photos section out of the frames while they're off", () => {
         const pinned = createFeedModeSection('feedPinned', () => 'pp');
-        expect(addableFeedModeTypes(layout(), { hasSchedule: false, hasHeOrShe: false })).not.toContain('feedPinned');
         expect(feedEditFrame(layout(prompt, pinned), OFF).feed.map((section) => section.id)).toEqual(['p']);
         expect(feedFrame(layout(prompt, pinned), { ended: false }).feed.map((section) => section.id)).toEqual(['p']);
     });
 
-    it('lists the feed sections in the edit frame, hidden ones too', () => {
-        const frame = feedEditFrame(layout(faq, prompt, { ...schedule, visible: false }), OFF);
-        expect(frame.feed.map((section) => section.id)).toEqual(['p', 's']);
+    it('lists the photo prompt in the edit frame, hidden too, and leaves a saved schedule out (KAN-344)', () => {
+        const frame = feedEditFrame(layout(faq, { ...prompt, visible: false }, schedule), OFF);
+        expect(frame.feed.map((section) => section.id)).toEqual(['p']);
         expect(frame.middle.map((section) => section.id)).toEqual(['faq']);
     });
 });

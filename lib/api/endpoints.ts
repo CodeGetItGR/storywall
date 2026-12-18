@@ -12,6 +12,7 @@ import type {
     ThemeFontLibrary,
     VendorContactStatus,
 } from '@/lib/api/types';
+import type { ReadyTextKind } from '@/lib/invitation/readyTexts';
 
 // ?since=&until=, leaving out a bound that isn't set.
 function rangeQuery(since?: string | null, until?: string | null): string {
@@ -290,9 +291,10 @@ export const endpoints = {
     // The font pairings the invitation editor offers for an event type (guestwall-be InvitationCatalogueController).
     invitationTypographyPresets: (eventType: string) => `/api/invitation-typography-presets?eventType=${encodeURIComponent(eventType)}`,
 
-    // The ready-made texts the feed editor offers for an event type, in one language (KAN-341; guestwall-be InvitationCatalogueController).
-    invitationTexts: (eventType: string, language: string) =>
-        `/api/invitation-texts?eventType=${encodeURIComponent(eventType)}&language=${encodeURIComponent(language)}`,
+    // The ready-made texts the feed offers for an event type, in one language (KAN-341); photo prompts with
+    // kind=PHOTO_PROMPT (KAN-344). Invitation texts keep the URL without a kind. guestwall-be InvitationCatalogueController.
+    invitationTexts: (eventType: string, language: string, kind: ReadyTextKind = 'INVITATION') =>
+        `/api/invitation-texts?eventType=${encodeURIComponent(eventType)}&language=${encodeURIComponent(language)}${kind === 'INVITATION' ? '' : `&kind=${kind}`}`,
 
     // Whether an invitation link is free (guestwall-be InvitationPublicationController).
     invitationSlugs: {

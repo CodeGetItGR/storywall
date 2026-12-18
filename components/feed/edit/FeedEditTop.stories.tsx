@@ -10,16 +10,13 @@ import { storyEvent, storyHostMember, storyModules, storyPhotos, storySession } 
 import { storyGraduates } from '@/.storybook/invitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
-import { EventInfo } from '@/components/feed/EventInfo';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import type { FeedEditScope } from '@/lib/feedEditing';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
-import type { FeedPageMode } from '@/lib/feedMode';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
-import { createFeedModeSection } from '@/lib/feedSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
@@ -34,15 +31,6 @@ const PHOTOS: Record<string, string> = {
     flowers: '/images/post-flowers.png',
     ...Object.fromEntries([1, 2, 3].map((n) => [`m-grad-${n}`, `/storybook-assets/graduation/grad-${n}.webp`])),
 };
-
-const sectionsWith = (promptText: string): InvitationSection[] => [
-    createFeedModeSection('feedSchedule', () => 'schedule'),
-    { ...createFeedModeSection('feedPrompt', () => 'prompt'), data: { text: promptText } } as InvitationSection,
-    {
-        ...createFeedModeSection('feedPinned', () => 'pinned'),
-        data: { photos: Object.keys(PHOTOS).map((mediaId) => ({ id: mediaId, image: { source: 'media', mediaId } })) },
-    } as InvitationSection,
-];
 
 // The saved layout, already in the cache when edit mode opens.
 function Saved({ event, sections, sectionsFirst, graduates, children }: Pick<EditArgs, 'event' | 'sections' | 'sectionsFirst' | 'graduates'> & { children: ReactNode }) {
@@ -73,13 +61,12 @@ type EditArgs = {
     sections: InvitationSection[];
     // The sections come right after the cover, above the feed's own blocks.
     sectionsFirst?: boolean;
-    mode: FeedPageMode;
     scope: FeedEditScope;
     // A Graduation event's graduates on the cover: the cover draws them, with edit mode's tools (KAN-306).
     graduates?: Graduate[];
 };
 
-function EditStory({ event, sections, sectionsFirst, mode, scope, graduates }: EditArgs) {
+function EditStory({ event, sections, sectionsFirst, scope, graduates }: EditArgs) {
     const graduatesCover = (editing: boolean) =>
         function GraduatesCover(_topArt: unknown, coverSection: InvitationSection, top: FeedCoverTop) {
             return (
@@ -99,7 +86,6 @@ function EditStory({ event, sections, sectionsFirst, mode, scope, graduates }: E
         <Saved event={event} sections={sections} sectionsFirst={sectionsFirst} graduates={graduates}>
             <FeedEditTop
                 event={event}
-                mode={mode}
                 scope={scope}
                 guest={{
                     cover: graduates ? graduatesCover(false) : <FeedCoverBlock event={event} isHost={false} wishlist={false} />,
@@ -107,10 +93,8 @@ function EditStory({ event, sections, sectionsFirst, mode, scope, graduates }: E
                 }}
                 onDone={fn()}
                 cover={graduates ? graduatesCover(true) : <FeedCoverBlock event={event} isHost wishlist={false} editing />}
-                dateRow={<EventInfo date={Date.UTC(2026, 6, 4)} place="Rhodes" className="mt-3 w-full px-4" />}
-                stories={<Box label="Stories" />}
-                // In Invitation mode it has tools: none here, so it is drawn by its name.
-                rsvp={mode === 'invitation' ? null : <Box label="RSVP" />}
+                // RSVP has tools: none here, so it is drawn by its name.
+                rsvp={null}
             />
         </Saved>
     );
@@ -118,11 +102,11 @@ function EditStory({ event, sections, sectionsFirst, mode, scope, graduates }: E
 
 const withSaveMyDate = storyEvent({ modules: storyModules(['posts', 'stories', 'save_my_date']) });
 
-// Also shows how each feed section sits under its tools.
+// Edit mode is always the Invitation (KAN-344).
 const meta = {
     title: 'Feed/Edit/FeedEditTop',
     component: EditStory,
-    args: { event: withSaveMyDate, sections: [], mode: 'feed', scope: 'all' },
+    args: { event: withSaveMyDate, sections: [], scope: 'all' },
     parameters: { layout: 'fullscreen', app: { event: withSaveMyDate, member: storyHostMember } },
     beforeEach({ msw }) {
         msw.use(
@@ -143,18 +127,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Feed mode: its sections under the stories, each with its tools, then Add section.
-export const FeedMode: Story = {
-    render: (args, { globals }) => <EditStory {...args} sections={sectionsWith(copyFor(globals).FeedSections.prompt.placeholder)} />,
-};
-
 // Invitation mode: a Save my date block, and a module block with its tools inside the card.
 const withModules = storyEvent({ modules: storyModules(['posts', 'stories', 'save_my_date', 'quiz_polls']) });
 
 export const InvitationMode: Story = {
     args: {
         event: withModules,
-        mode: 'invitation',
         sections: [{ ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' }, feedModuleSection('quiz_polls', () => 'quiz')],
     },
     parameters: { app: { event: withModules, member: storyHostMember } },
@@ -164,11 +142,11 @@ export const InvitationMode: Story = {
 const withSchedule = (sessions: EventDetailResponseDto['sessions']) => storyEvent({ sessions, modules: storyModules(['posts', 'stories', 'save_my_date', 'schedule']) });
 
 export const InvitationModeSchedule: Story = {
-    args: { event: withSchedule([storySession()]), mode: 'invitation', sections: [feedModuleSection('schedule', () => 'schedule')] },
+    args: { event: withSchedule([storySession()]), sections: [feedModuleSection('schedule', () => 'schedule')] },
 };
 
 export const InvitationModeNoSessions: Story = {
-    args: { event: withSchedule([]), mode: 'invitation', sections: [feedModuleSection('schedule', () => 'schedule')] },
+    args: { event: withSchedule([]), sections: [feedModuleSection('schedule', () => 'schedule')] },
 };
 
 export const InvitationModeNoSessionsPreview: Story = {
@@ -178,14 +156,9 @@ export const InvitationModeNoSessionsPreview: Story = {
     },
 };
 
-export const FeedModeNoSessions: Story = {
-    args: { event: withSchedule([]), sections: [createFeedModeSection('feedSchedule', () => 'schedule')] },
-};
-
 // A section with nothing in it yet is barely taller than its tools: they keep off Add section.
 export const InvitationModeShortSection: Story = {
     args: {
-        mode: 'invitation',
         sections: [{ ...createSection('gallery', 'WEDDING', () => 'gallery'), data: { title: '', images: [], layout: 'grid', shape: 'roundedSquare' } } as InvitationSection],
         sectionsFirst: true,
     },
@@ -204,7 +177,6 @@ export const InvitationModeShortSectionMenu: Story = {
 // Save my date sections start below their tools, a full-width photo too.
 export const InvitationModeSections: Story = {
     args: {
-        mode: 'invitation',
         sections: [
             SAMPLE_SECTIONS.coupleNames,
             { ...SAMPLE_SECTIONS.photo, data: { photo: { source: 'media', mediaId: 'florals' }, imageY: 50 } },
@@ -213,11 +185,9 @@ export const InvitationModeSections: Story = {
     },
 };
 
-const withoutSaveMyDate = storyEvent({ modules: storyModules(['posts', 'stories', 'rsvp']) });
-
 // A cover photo, at 360 px.
-export const FeedModeNarrow: Story = {
-    args: { event: storyEvent({ modules: withSaveMyDate.modules, coverMedia: storyPhotos[0] }) },
+export const Narrow: Story = {
+    args: { event: storyEvent({ modules: withSaveMyDate.modules, coverMedia: storyPhotos[0] }), sections: [{ ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' }] },
     tags: ['visual-mobile-only'],
     decorators: [
         (Story) => (
@@ -226,32 +196,6 @@ export const FeedModeNarrow: Story = {
             </div>
         ),
     ],
-    render: (args, { globals }) => <EditStory {...args} sections={sectionsWith(copyFor(globals).FeedSections.prompt.placeholder)} />,
-};
-
-// Without Save my date, on the one page: no Theme, and tools on the feed sections only.
-export const WithoutSaveMyDate: Story = {
-    args: { event: withoutSaveMyDate, mode: 'single', scope: 'feedSections' },
-    parameters: { app: { event: withoutSaveMyDate, member: storyHostMember } },
-    render: (args, { globals }) => (
-        <EditStory {...args} sections={[sectionsWith(copyFor(globals).FeedSections.prompt.placeholder)[1], createFeedModeSection('feedPinned')]} />
-    ),
-};
-
-// The eye: as guests will see it, the hidden section gone with the tools.
-export const Preview: Story = {
-    render: (args, { globals }) => {
-        const [schedule, prompt, pinned] = sectionsWith(copyFor(globals).FeedSections.prompt.placeholder);
-        return <EditStory {...args} sections={[schedule, { ...prompt, visible: false }, pinned]} />;
-    },
-    play: async ({ canvasElement, globals }) => {
-        await userEvent.click(await within(canvasElement).findByRole('button', { name: copyFor(globals).InvitationEditor.preview }));
-    },
-};
-
-// Just added: nothing to show yet, so each one is drawn by its name.
-export const FeedModeEmptySections: Story = {
-    args: { sections: [createFeedModeSection('feedPrompt', () => 'prompt'), createFeedModeSection('feedPinned', () => 'pinned')] },
 };
 
 // A Graduation event's top in edit mode (KAN-306): each graduate's photo with its change and delete, and the camera on
@@ -260,7 +204,7 @@ const graduation = storyEvent({ eventType: 'GRADUATION', modules: withSaveMyDate
 const GRADUATES = [...storyGraduates(3), ...storyGraduates(5, false).slice(3)];
 
 export const InvitationModeGraduates: Story = {
-    args: { event: graduation, mode: 'invitation', graduates: GRADUATES },
+    args: { event: graduation, graduates: GRADUATES },
     parameters: { app: { event: graduation, member: storyHostMember } },
 };
 
@@ -278,7 +222,7 @@ export const InvitationModeGraduatesNarrow: Story = {
 
 // No graduates yet: the top adds the first one.
 export const InvitationModeGraduatesEmpty: Story = {
-    args: { event: graduation, mode: 'invitation', graduates: [] },
+    args: { event: graduation, graduates: [] },
     parameters: { app: { event: graduation, member: storyHostMember } },
 };
 

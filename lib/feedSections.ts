@@ -35,15 +35,25 @@ export function setFeedPromptText(id: string, text: string) {
     };
 }
 
+// The prompt kept to one line: line breaks, with the spaces around them, become one space (KAN-344).
+export function oneLinePrompt(text: string): string {
+    return text.replace(/\s*\n\s*/g, ' ').slice(0, FEED_PROMPT_MAX_LENGTH);
+}
+
+// The layout with the host's photo prompt set to `text`, edited in place on the feed (KAN-344): its prompt section gets
+// the text and shows, or a new prompt section is added last when the layout has none.
+export function withFeedPromptText(document: InvitationDocument, text: string, newId: () => string = newSectionId): InvitationDocument {
+    const clean = oneLinePrompt(text.trim()).trim();
+    const has = hasFeedSection(document.sections, 'feedPrompt');
+    const sections = has
+        ? document.sections.map((section) => (section.type === 'feedPrompt' ? { ...section, visible: true, data: { ...section.data, text: clean } } : section))
+        : [...document.sections, { ...createFeedModeSection('feedPrompt', newId), data: { text: clean } } as InvitationSection];
+    return { ...document, sections };
+}
+
 // Whether a layout holds a section of this type, shown or hidden. A feed holds at most one of each.
 export function hasFeedSection(sections: readonly Pick<InvitationSection, 'type'>[], type: FeedModeSectionType): boolean {
     return sections.some((section) => section.type === type);
-}
-
-// The Add sheet's live picture of a feed section: the prompt with its placeholder line.
-export function feedPreviewSection(type: FeedModeSectionType, promptPlaceholder: string): InvitationSection {
-    const section = createFeedModeSection(type, () => `preview-${type}`);
-    return section.type === 'feedPrompt' ? { ...section, data: { text: promptPlaceholder } } : section;
 }
 
 // The host's photo prompt among a frame's Feed sections: its text, or null without one (or with an empty one).
