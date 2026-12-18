@@ -9,10 +9,10 @@ import { InvitationThemeSegmented } from '@/components/admin/saveMyDate/themes/I
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useInvitationTextDrawer } from '@/hooks/useInvitationTextDrawer';
+import { useInvitationTextKindOptions } from '@/hooks/useInvitationTextKindOptions';
 import type { EventTypeOption } from '@/hooks/useInvitationThemesCatalog';
 import {
     type AdminInvitationTextDto,
-    INVITATION_TEXT_KINDS,
     INVITATION_TEXT_LABEL_MAX,
     INVITATION_TEXT_LANGUAGES,
     type InvitationTextKind,
@@ -47,10 +47,7 @@ export function InvitationTextDrawer({
         value: language,
         label: tLanguages(language),
     }));
-    const kindOptions = INVITATION_TEXT_KINDS.map((value) => ({
-        value,
-        label: t(value === 'PHOTO_PROMPT' ? 'kinds.photoPrompt' : 'kinds.invitation'),
-    }));
+    const kindOptions = useInvitationTextKindOptions();
     const busy = form.isSaving || form.isDeleting;
 
     const footer = (

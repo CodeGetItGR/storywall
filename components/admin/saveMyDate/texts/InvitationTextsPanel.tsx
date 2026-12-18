@@ -7,10 +7,11 @@ import { InvitationTextDrawer } from '@/components/admin/saveMyDate/texts/Invita
 import { InvitationTextsTable } from '@/components/admin/saveMyDate/texts/InvitationTextsTable';
 import { InvitationThemeSegmented } from '@/components/admin/saveMyDate/themes/InvitationThemeSegmented';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { useInvitationTextKindOptions } from '@/hooks/useInvitationTextKindOptions';
 import { useInvitationTextsList } from '@/hooks/useInvitationTextsList';
 import { useRecordDrawer } from '@/hooks/useRecordDrawer';
 import { useSaveMyDateEventTypes } from '@/hooks/useSaveMyDateEventTypes';
-import { type AdminInvitationTextDto, INVITATION_TEXT_KINDS } from '@/lib/adminInvitationTexts';
+import type { AdminInvitationTextDto } from '@/lib/adminInvitationTexts';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
 
 // Save my date → Texts: ready-made wording the invitation editor offers, per event type and language.
@@ -20,10 +21,7 @@ export function InvitationTextsPanel() {
     const tCommon = useTranslations('Common');
     const list = useInvitationTextsList();
     const eventTypes = useSaveMyDateEventTypes();
-    const kindOptions = INVITATION_TEXT_KINDS.map((kind) => ({
-        value: kind,
-        label: t(kind === 'PHOTO_PROMPT' ? 'kinds.photoPrompt' : 'kinds.invitation'),
-    }));
+    const kindOptions = useInvitationTextKindOptions();
     const { drawer, openDrawer, openCreate, closeDrawer } = useRecordDrawer<AdminInvitationTextDto>();
 
     return (
