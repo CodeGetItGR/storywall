@@ -528,13 +528,13 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
         expect(within(card).getByRole('button', { name: 'save' })).toBeTruthy();
     });
 
-    it("starts a host's edit from a hidden prompt's saved text, while the post shows the question (KAN-344)", () => {
+    it("starts a host's edit of a hidden prompt from an empty box, while the post shows the question (KAN-344)", () => {
         renderFeed(null, { flag: true, layout: savedLayout({ ...prompt, visible: false }), isHost: true, posts: true });
         const card = screen.getByTestId('feed-prompt-post');
         expect(within(card).queryByText('Show us')).toBeNull();
         expect(within(card).getByText('question')).toBeTruthy();
         fireEvent.click(within(card).getByRole('button', { name: 'edit' }));
-        expect((within(card).getByRole('textbox', { name: 'question' }) as HTMLTextAreaElement).value).toBe('Show us');
+        expect((within(card).getByRole('textbox', { name: 'question' }) as HTMLTextAreaElement).value).toBe('');
     });
 
     it('shows a guest no photo prompt without one, and no pencil with one (KAN-344)', () => {
