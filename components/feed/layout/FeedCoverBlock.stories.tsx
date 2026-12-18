@@ -111,9 +111,11 @@ function withFrame(frame: FeedCoverFrame) {
 
 export const FramedCover: Story = { args: { event: withPhoto, isHost: false }, decorators: [withFrame(guestFrame)] };
 
-// No cover photo: guests see the theme's top illustration, or the banner without one.
+// No cover photo: the theme's top illustration, or without one the empty frame (with the host's camera, a link to
+// the cover photo's setting).
 export const FramedNoPhotoTopArt: Story = { args: { isHost: false, topArt }, decorators: [withFrame(guestFrame)] };
-export const FramedNoPhotoBanner: Story = { args: { isHost: false }, decorators: [withFrame(guestFrame)] };
+export const FramedNoPhotoGuest: Story = { args: { isHost: false }, decorators: [withFrame(guestFrame)] };
+export const FramedNoPhotoHost: Story = { args: {}, decorators: [withFrame(guestFrame)] };
 
 // Edit mode: the empty frame with its camera, and with a photo, the move and zoom tools.
 export const FramedEditingEmpty: Story = { args: { editing: true }, decorators: [withFrame(editingFrame)] };
