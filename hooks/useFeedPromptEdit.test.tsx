@@ -164,13 +164,13 @@ describe('useFeedPromptEdit', () => {
     });
 
     it('asks for the photo prompt presets in the app language only while open, and offers them', async () => {
-        answer([], () => [{ id: 't-1', body: 'Η τούρτα' }]);
+        answer([], () => [{ id: 't-1', kind: 'PHOTO_PROMPT', body: 'Η τούρτα' }]);
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
         expect(api.get).not.toHaveBeenCalledWith(PRESETS_URL);
         expect(result.current.presets).toBeNull();
         act(() => result.current.open('prompt-2'));
         expect(api.get).toHaveBeenCalledWith(PRESETS_URL);
-        await waitFor(() => expect(result.current.presets?.texts).toEqual([{ id: 't-1', body: 'Η τούρτα' }]));
+        await waitFor(() => expect(result.current.presets?.texts).toEqual([{ id: 't-1', kind: 'PHOTO_PROMPT', body: 'Η τούρτα' }]));
         act(() => result.current.presets?.toggleList());
         expect(result.current.presets?.listOpen).toBe(true);
         act(() => result.current.pick('Η τούρτα'));
@@ -190,6 +190,30 @@ describe('useFeedPromptEdit', () => {
         const failing = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
         act(() => failing.result.current.open('prompt-2'));
         await waitFor(() => expect(failing.result.current.presets?.failed).toBe(true));
+    });
+
+    it('offers no presets row when the server sends texts that are not marked as photo prompts, as one from before KAN-344', async () => {
+        const fetched = vi.fn(() => [
+            { id: 'i-1', body: 'Σας προσκαλούμε στον γάμο μας' },
+            { id: 'i-2', kind: 'INVITATION', body: 'Ελάτε να γιορτάσουμε μαζί' },
+        ]);
+        answer([], fetched);
+        const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
+        act(() => result.current.open('prompt-2'));
+        await waitFor(() => expect(fetched).toHaveBeenCalled());
+        // Lets the answer reach the query and the hook render with it.
+        await act(async () => {});
+        expect(result.current.presets).toBeNull();
+    });
+
+    it('offers only the texts marked as photo prompts', async () => {
+        answer([], () => [
+            { id: 'i-1', body: 'Σας προσκαλούμε' },
+            { id: 'p-1', kind: 'PHOTO_PROMPT', body: 'Τον πρώτο χορό' },
+        ]);
+        const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
+        act(() => result.current.open('prompt-2'));
+        await waitFor(() => expect(result.current.presets?.texts).toEqual([{ id: 'p-1', kind: 'PHOTO_PROMPT', body: 'Τον πρώτο χορό' }]));
     });
 });
 

@@ -12,14 +12,14 @@ import { pageToneOf, pageToneProps, pageToneStyle } from '@/lib/pageTone';
 const PROMPT = { el: 'Δείξτε μας τον πρώτο χορό!', en: 'Show us the first dance!' };
 const PRESETS = {
     el: [
-        { id: 'p1', body: 'Τον πρώτο χορό' },
-        { id: 'p2', body: 'Την κοπή της τούρτας' },
-        { id: 'p3', body: 'Τη μεγαλύτερη αγκαλιά της βραδιάς' },
+        { id: 'p1', kind: 'PHOTO_PROMPT', body: 'Τον πρώτο χορό' },
+        { id: 'p2', kind: 'PHOTO_PROMPT', body: 'Την κοπή της τούρτας' },
+        { id: 'p3', kind: 'PHOTO_PROMPT', body: 'Τη μεγαλύτερη αγκαλιά της βραδιάς' },
     ],
     en: [
-        { id: 'p1', body: 'The first dance' },
-        { id: 'p2', body: 'The cake cutting' },
-        { id: 'p3', body: 'The biggest hug of the night' },
+        { id: 'p1', kind: 'PHOTO_PROMPT', body: 'The first dance' },
+        { id: 'p2', kind: 'PHOTO_PROMPT', body: 'The cake cutting' },
+        { id: 'p3', kind: 'PHOTO_PROMPT', body: 'The biggest hug of the night' },
     ],
 };
 

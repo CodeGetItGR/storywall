@@ -119,7 +119,7 @@ describe('FeedPromptPost', () => {
         const edit = editStub({
             slot: 'prompt',
             draft: '',
-            presets: { listOpen: true, texts: [{ id: 't', body: 'Η τούρτα' }], loading: false, failed: false, toggleList, retry: vi.fn() },
+            presets: { listOpen: true, texts: [{ id: 't', kind: 'PHOTO_PROMPT', body: 'Η τούρτα' }], loading: false, failed: false, toggleList, retry: vi.fn() },
         });
         render(<FeedPromptPost author="Maria & Nikos" text={null} edit={edit} />);
         fireEvent.click(screen.getByRole('button', { name: 'FeedLayout.readyTexts.title' }));
