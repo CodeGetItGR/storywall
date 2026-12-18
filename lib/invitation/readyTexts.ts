@@ -6,6 +6,9 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 // InvitationCatalogueController). The wording only: the admin's label stays in the admin screen.
 export type InvitationReadyText = { id: string; body: string };
 
+// What a ready-made text is for (KAN-344; guestwall-be InvitationTextKind).
+export type ReadyTextKind = 'INVITATION' | 'PHOTO_PROMPT';
+
 // The languages the texts are written in. The feed editor writes in the app's language.
 export type ReadyTextLanguage = 'el' | 'en';
 
