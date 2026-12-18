@@ -42,7 +42,6 @@ const meta = {
         graduates: SEVEN.slice(0, 1),
         title: 'Δοκιμή αποφοίτησης',
         media: ctx,
-        clearPill: true,
     },
     parameters: { layout: 'fullscreen' },
     decorators: [

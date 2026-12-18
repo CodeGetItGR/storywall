@@ -22,8 +22,6 @@ type FeedCoverBlockProps = {
     event: EventDetailResponseDto;
     isHost: boolean;
     wishlist: boolean;
-    // The Invitation | Social Feed pill sits on the cover's bottom edge: the title keeps clear of it.
-    clearPill?: boolean;
     // In edit mode the cover takes no taps and draws no buttons of its own.
     editing?: boolean;
     // A Save my date theme's top illustration: what an event without a cover photo shows in the invitation.
@@ -48,7 +46,6 @@ export function FeedCoverBlock({
     event,
     isHost,
     wishlist,
-    clearPill,
     editing = false,
     topArt = null,
     places = true,
@@ -76,7 +73,7 @@ export function FeedCoverBlock({
     if (kind === 'graduates' && graduatesCtx) {
         return (
             <section className="relative isolate mt-3">
-                <GraduatesTop graduates={graduates} title={event.title} media={graduatesCtx} clearPill={clearPill} photoTool={graduatePhotoTool} />
+                <GraduatesTop graduates={graduates} title={event.title} media={graduatesCtx} photoTool={graduatePhotoTool} />
             </section>
         );
     }
@@ -88,7 +85,7 @@ export function FeedCoverBlock({
                 <GraduatesEmptyTop onAdd={onAddGraduate} />
 
                 {/* Title */}
-                <BannerTitle title={event.title} clearPill={Boolean(clearPill)} />
+                <BannerTitle title={event.title} />
             </section>
         );
     }
@@ -96,7 +93,7 @@ export function FeedCoverBlock({
     if (frame && (coverMedia || frame.tools?.onAddPhoto)) {
         return (
             <section className="relative isolate mt-3">
-                <FeedCoverFrame frame={frame} coverMedia={coverMedia} title={event.title} actions={actions} clearPill={clearPill} />
+                <FeedCoverFrame frame={frame} coverMedia={coverMedia} title={event.title} actions={actions} />
             </section>
         );
     }
@@ -104,7 +101,7 @@ export function FeedCoverBlock({
     if (topArt && !event.coverMedia) {
         return (
             <section className="relative isolate mt-3">
-                <FeedCoverArt art={topArt} title={event.title} actions={actions} clearPill={clearPill} />
+                <FeedCoverArt art={topArt} title={event.title} actions={actions} />
             </section>
         );
     }
@@ -119,7 +116,6 @@ export function FeedCoverBlock({
                 glowVisible={cover.pageLoaded}
                 fallbackActionHref={addPhotoHref}
                 fallbackActionLabel={t('addCoverPhoto')}
-                clearPill={clearPill}
                 actions={actions}
             />
         </section>

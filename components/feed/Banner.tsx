@@ -15,7 +15,6 @@ export function Banner({
     glowVisible,
     fallbackActionHref,
     fallbackActionLabel,
-    clearPill = false,
 }: {
     image: string | null;
     // A theme's illustration. Takes the cover's place, and so also the "add cover photo" prompt's.
@@ -27,8 +26,6 @@ export function Banner({
     glowVisible: boolean;
     fallbackActionHref?: string;
     fallbackActionLabel?: string;
-    // The feed's Invitation | Social Feed pill sits half over the cover's bottom edge: the title moves up, clear of it.
-    clearPill?: boolean;
 }) {
     // Illustration mode: the art sits clean on the theme colour and the title goes below it in
     // dark ink. The cover-photo overlay (dark gradient, white title) would only muddy it.
@@ -51,7 +48,7 @@ export function Banner({
                         <div className="flex h-full flex-col items-end justify-between gap-2">{actions}</div>
                     </div>
                 </div>
-                <BannerTitle title={title} clearPill={clearPill} />
+                <BannerTitle title={title} />
             </div>
         );
     }
@@ -67,7 +64,7 @@ export function Banner({
                         <BannerFallback actionHref={fallbackActionHref} actionLabel={fallbackActionLabel} />
                     )}
                 </div>
-                <BannerOverlay title={title} actions={actions} glowVisible={glowVisible} clearPill={clearPill} />
+                <BannerOverlay title={title} actions={actions} glowVisible={glowVisible} />
             </div>
         </div>
     );

@@ -194,20 +194,10 @@ export function addableFeedSectionTypes(document: InvitationDocument, eventType:
     return feedAddList(document, eventType, modules);
 }
 
-// What the event offers the feed sections that need something of it.
-// hasSchedule: a date and timed sessions. hasHeOrShe: the Boy or Girl module.
-export type FeedModeAvailability = { hasSchedule: boolean; hasHeOrShe: boolean };
-
-// The feed sections the host may add: each once; the schedule and Boy or Girl only when the event has what they draw.
-export function addableFeedModeTypes(document: InvitationDocument, { hasSchedule, hasHeOrShe }: FeedModeAvailability): FeedModeSectionType[] {
+// The feed sections the host may add, each once: only the ones Social Feed draws (KAN-344: the photo prompt).
+export function addableFeedModeTypes(document: InvitationDocument): FeedModeSectionType[] {
     if (document.sections.length >= MAX_SECTIONS) return [];
-    return FEED_MODE_SECTION_TYPES.filter(
-        (type) =>
-            isFeedTypeOn(type) &&
-            (type !== 'feedSchedule' || hasSchedule) &&
-            (type !== 'feedHeOrShe' || hasHeOrShe) &&
-            !hasFeedSection(document.sections, type),
-    );
+    return FEED_MODE_SECTION_TYPES.filter((type) => isFeedTypeOn(type) && !hasFeedSection(document.sections, type));
 }
 
 // The event's own fields each feed block shows, edited on the event as the Settings page does.

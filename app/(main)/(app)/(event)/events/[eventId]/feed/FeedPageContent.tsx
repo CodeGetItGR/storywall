@@ -44,7 +44,6 @@ import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
 import { useFeedPromptEdit } from '@/hooks/useFeedPromptEdit';
-import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
@@ -82,7 +81,6 @@ export function FeedPageContent() {
         deadline: event.schedule.rsvpDeadline ?? null,
     });
     const moduleBlock = useFeedModuleBlockPart(event);
-    const drawFeedSection = useFeedSectionPart(event, top.ctx.media);
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
     const editMode = useFeedEditMode(event, isHost, isRoleLoading);
     const { start: startEditing, finish: finishEditing, editPencil, cancelPill } = useFeedEditFocus(editMode.start, editMode.finish);
@@ -109,13 +107,6 @@ export function FeedPageContent() {
     });
     // The bar stays put; today's tab bar still slides away while scrolling down.
     useHideMobileTabBarOnScroll(!phase.active);
-    // The host's Feed section the card already shows isn't drawn a second time, and the photo prompt is drawn between the
-    // posts instead (owner, 2026-12-11).
-    const { twin } = phase;
-    const feedSection = useCallback(
-        (section: InvitationSection) => (section.type === twin || section.type === 'feedPrompt' ? null : drawFeedSection(section)),
-        [drawFeedSection, twin],
-    );
     const promptPost = hasPromptPost && (
         <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} pencilRef={promptPencil} />
     );
@@ -152,7 +143,6 @@ export function FeedPageContent() {
                 topArt={topArt}
                 isHost={isHost}
                 wishlist={moduleFlags.wishlist}
-                clearPill={false}
                 editing={editMode.editing}
                 places={coverPlaces}
                 // With edit mode's photo tools, a graduate just added shows before it has a name or a photo.
@@ -189,7 +179,6 @@ export function FeedPageContent() {
                 topArt={topArt}
                 isHost={false}
                 wishlist={moduleFlags.wishlist}
-                clearPill={false}
                 places={coverPlaces}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
@@ -201,8 +190,8 @@ export function FeedPageContent() {
     // While edit mode loads, room for its row.
     const editRow = editMode.editing ? <div className="h-[61px] sm:h-[65px]" /> : null;
 
-    // Feed mode's sections go to the member page only: edit mode draws its own, where a pinned photo takes no tap.
-    const feedTop = <FeedTop view={top} mode={pageMode ?? 'single'} editRow={editRow} {...topParts} feedSection={feedSection} />;
+    // Social Feed draws none of its sections above the posts: the photo prompt goes between them (KAN-344).
+    const feedTop = <FeedTop view={top} mode={pageMode ?? 'single'} editRow={editRow} {...topParts} />;
 
     function openStoryModal(nextStoryId: string) {
         setStoryId(nextStoryId);

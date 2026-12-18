@@ -48,7 +48,7 @@ export type FeedTopProps = {
     moduleBlock?: (section: InvitationSection) => ReactNode;
     // Edit mode's "+ Add section" rows (plan 7c): one after each host block; with none, one row (null).
     between?: (place: FeedAddPlace) => ReactNode;
-    // Draws one of Feed mode's sections (FeedModeSection), given by the page.
+    // Draws one of Feed mode's sections (FeedModeSection), given by edit mode.
     feedSection?: (section: InvitationSection) => ReactNode;
     // Edit mode's Add section row after the feed sections.
     afterFeed?: ReactNode;

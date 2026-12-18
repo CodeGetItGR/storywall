@@ -84,5 +84,5 @@ export function useFeedPhaseParts({ event, isHost, rsvpPending: promptsRsvp, pag
     );
     usePublishFeedBar(bar);
 
-    return { active, card, promptText, twin, calendar };
+    return { active, card, promptText, calendar };
 }

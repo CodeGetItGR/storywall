@@ -6,7 +6,6 @@ import { useAddedElements } from '@/hooks/useAddedElements';
 import { useDeleteSectionConfirm } from '@/hooks/useDeleteSectionConfirm';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { isModuleAvailable } from '@/lib/eventLifecycle';
 import {
     addableFeedModeTypes,
     addableFeedSectionTypes,
@@ -20,9 +19,7 @@ import {
 } from '@/lib/feedEditing';
 import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection, type TileModuleKey } from '@/lib/feedModuleBlocks';
-import { hasTimedSessions } from '@/lib/feedSchedule';
 import { createFeedModeSection } from '@/lib/feedSections';
-import { HE_OR_SHE_MODULE } from '@/lib/heOrShe';
 import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -37,7 +34,7 @@ export type FeedAdding = { kind: FeedAddKind; at: FeedAddPlace };
 export function useFeedBlockActions(
     store: InvitationEditorStore,
     document: InvitationDocument,
-    event: Pick<EventDetailResponseDto, 'eventType' | 'modules' | 'sessions' | 'schedule'>,
+    event: Pick<EventDetailResponseDto, 'eventType' | 'modules'>,
     options: HostBlockOptions,
 ) {
     const edit = useCallback<SectionEdit>((recipe) => store.getState().edit(recipe), [store]);
@@ -50,14 +47,7 @@ export function useFeedBlockActions(
     // an empty list: the Premium tiles may still be there.
     const showAdd = document.sections.length < MAX_SECTIONS;
     // Feed mode's sheet has only its sections, so its row goes once there are none left to add.
-    const addableFeed = useMemo(
-        () =>
-            addableFeedModeTypes(document, {
-                hasSchedule: hasTimedSessions(event),
-                hasHeOrShe: isModuleAvailable(event.modules, HE_OR_SHE_MODULE),
-            }),
-        [document, event],
-    );
+    const addableFeed = useMemo(() => addableFeedModeTypes(document), [document]);
     const showAddFeed = addableFeed.length > 0;
     const [adding, setAdding] = useState<FeedAdding | null>(null);
     // The block above the "+" the invitation sheet was last opened from, for the spacer and link button (KAN-336,

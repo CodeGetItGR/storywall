@@ -14,8 +14,6 @@ type GraduatesTopProps = {
     title: string;
     // The layout's media and theme, to turn each photo into a URL.
     media: GraduatePhotoContext;
-    // The Invitation | Social Feed pill sits under the top: the title leaves it room.
-    clearPill?: boolean;
     // Edit mode wraps each photo (or its empty place) in the photo tools.
     photoTool?: (graduate: Graduate, photo: ReactNode) => ReactNode;
 };
@@ -32,7 +30,7 @@ const PHOTO_TOOLS = [
 // caps tossed over the corners and the event's title underneath. Each tile carries only the name; a graduate alone on
 // the top has the photo to themselves, with the name, degree and university under it. The ceremony, venue and gift
 // buttons live in the date and place row under the top, so nothing on a photo reads as one graduate's.
-export function GraduatesTop({ graduates, title, media, clearPill = false, photoTool }: GraduatesTopProps) {
+export function GraduatesTop({ graduates, title, media, photoTool }: GraduatesTopProps) {
     const rows = graduatesInRows(graduates);
     const alone = graduates.length === 1;
 
@@ -69,7 +67,7 @@ export function GraduatesTop({ graduates, title, media, clearPill = false, photo
             {alone && <LoneGraduateInfo graduate={graduates[0]} />}
 
             {/* Title */}
-            <BannerTitle title={title} clearPill={clearPill} subdued={alone} />
+            <BannerTitle title={title} subdued={alone} />
         </div>
     );
 }

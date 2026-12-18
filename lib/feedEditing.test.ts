@@ -348,7 +348,7 @@ describe('feed sections in edit mode', () => {
             while (draft.sections.length < MAX_SECTIONS) draft.sections.push({ ...faq, id: `x${draft.sections.length}` });
         });
         expect(produce(full, appendFeedSection(prompt, OFF))).toBe(full);
-        expect(addableFeedModeTypes(full, { hasSchedule: true, hasHeOrShe: true })).toEqual([]);
+        expect(addableFeedModeTypes(full)).toEqual([]);
     });
 
     it('still adds an invitation section after the last host block, before the feed sections', () => {
@@ -357,15 +357,14 @@ describe('feed sections in edit mode', () => {
 
     it('offers only the photo prompt, once, never the schedule or Boy or Girl (KAN-344)', () => {
         const added = produce(defaultFeedLayout(), appendFeedSection(prompt, OFF));
-        expect(addableFeedModeTypes(added, { hasSchedule: true, hasHeOrShe: true })).toEqual([]);
-        expect(addableFeedModeTypes(page, { hasSchedule: true, hasHeOrShe: false })).toEqual([]);
-        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: false, hasHeOrShe: false })).toEqual(['feedPrompt']);
-        expect(addableFeedModeTypes(defaultFeedLayout(), { hasSchedule: true, hasHeOrShe: true })).toEqual(['feedPrompt']);
+        expect(addableFeedModeTypes(added)).toEqual([]);
+        expect(addableFeedModeTypes(page)).toEqual([]);
+        expect(addableFeedModeTypes(defaultFeedLayout())).toEqual(['feedPrompt']);
     });
 
     it("doesn't offer Pinned photos while they're off, and leaves a saved one out of the edit frame", () => {
         const pinned = createFeedModeSection('feedPinned', () => 'pp');
-        expect(addableFeedModeTypes(layout(), { hasSchedule: false, hasHeOrShe: false })).not.toContain('feedPinned');
+        expect(addableFeedModeTypes(layout())).not.toContain('feedPinned');
         expect(feedEditFrame(layout(prompt, pinned), OFF).feed.map((section) => section.id)).toEqual(['p']);
         expect(feedFrame(layout(prompt, pinned), { ended: false }).feed.map((section) => section.id)).toEqual(['p']);
     });
