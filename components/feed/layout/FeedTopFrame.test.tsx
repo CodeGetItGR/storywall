@@ -33,7 +33,6 @@ function renderFrame(mode: FeedPageMode) {
             rsvp={<span>rsvp</span>}
             between={addRow}
             feedSection={feedSectionOf}
-            afterFeed={<span>add feed</span>}
             editRow={<span>edit row</span>}
             dateRow={<span>date</span>}
         />,
@@ -47,11 +46,11 @@ describe('FeedTopFrame', () => {
     });
 
     it('draws the feed: cover, edit row, the date row, stories, then the feed sections, with no switch under the cover', () => {
-        expect(renderFrame('feed')).toEqual(['cover', 'edit row', 'date', 'stories', 'prompt', 'add feed']);
+        expect(renderFrame('feed')).toEqual(['cover', 'edit row', 'date', 'stories', 'prompt']);
     });
 
     it("draws one page with the date row, in today's order, the feed sections right above the posts", () => {
-        expect(renderFrame('single')).toEqual(['cover', 'edit row', 'date', 'stories', 'add', 'rsvp', 'prompt', 'add feed']);
+        expect(renderFrame('single')).toEqual(['cover', 'edit row', 'date', 'stories', 'add', 'rsvp', 'prompt']);
     });
 
     it.each(['feed', 'single'] as const)('draws the date row and then the countdown under the cover in %s mode (KAN-344)', (mode) => {

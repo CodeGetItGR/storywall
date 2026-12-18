@@ -85,8 +85,9 @@ export function FeedPageContent() {
     const editMode = useFeedEditMode(event, isHost, isRoleLoading);
     const { start: startEditing, finish: finishEditing, editPencil, cancelPill } = useFeedEditFocus(editMode.start, editMode.finish);
     const feedMode = useFeedMode(event);
-    // null while the mode isn't known yet: the page keeps its loading state.
-    const { pageMode } = feedMode;
+    // null while the mode isn't known yet: the page keeps its loading state. Edit mode is the Invitation's (KAN-344): while
+    // the host edits, a Social Feed pick from elsewhere (a link, the stored pick) can't swap the page under the editor.
+    const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
     // Nothing at the bottom while the host edits either (KAN-320): no bar, no +, no Overview button.
@@ -222,7 +223,6 @@ export function FeedPageContent() {
                     cancelRef={cancelPill}
                     startOnCover={coverStart.startOnCover}
                     fallback={feedTop}
-                    mode={pageMode}
                     {...topParts}
                 />
             ) : (

@@ -48,10 +48,9 @@ export type FeedTopProps = {
     moduleBlock?: (section: InvitationSection) => ReactNode;
     // Edit mode's "+ Add section" rows (plan 7c): one after each host block; with none, one row (null).
     between?: (place: FeedAddPlace) => ReactNode;
-    // Draws one of Feed mode's sections (FeedModeSection), given by edit mode.
+    // Draws one of Feed mode's sections (FeedModeSection). Nothing passes it since KAN-344: Social Feed draws the photo
+    // prompt between the posts, and Pinned photos are off (kept for business events).
     feedSection?: (section: InvitationSection) => ReactNode;
-    // Edit mode's Add section row after the feed sections.
-    afterFeed?: ReactNode;
     // The signed-out page (KAN-246): the date row under the cover in every mode, and the locks of members-only
     // sections, drawn after the block they followed (null: before the first one).
     signedOut?: boolean;
@@ -100,7 +99,6 @@ export function FeedTopFrame({
     moduleBlock,
     between,
     feedSection,
-    afterFeed,
     signedOut = false,
     locked,
     parts,
@@ -136,12 +134,7 @@ export function FeedTopFrame({
         </Fragment>
     ));
 
-    const feed = (
-        <>
-            {feedSection && frame.feed.map((section) => parts.feed(section, <FeedTextColor section={section}>{feedSection(section)}</FeedTextColor>))}
-            {afterFeed}
-        </>
-    );
+    const feed = feedSection && frame.feed.map((section) => parts.feed(section, <FeedTextColor section={section}>{feedSection(section)}</FeedTextColor>));
 
     return (
         <>

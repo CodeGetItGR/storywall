@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -7,6 +7,7 @@ import { eventKeys } from '@/hooks/useEvent';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { feedBarSnapshot } from '@/lib/feedBar';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
+import { saveFeedModePick } from '@/lib/feedModeStore';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
 import { createFeedModeSection } from '@/lib/feedSections';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -43,6 +44,8 @@ vi.mock('next/navigation', () => ({
 // Opens the page at ?search, and keeps the query string in step with the page's own URL changes.
 function followUrl(search: string) {
     nav.search = search;
+    // The real address too: an earlier test may have left a ?view= on it, which a sheet's history entry would copy.
+    window.history.replaceState(null, '', `/events/e-1/feed${search}`);
     const replaceState = window.history.replaceState.bind(window.history);
     const spy = vi.spyOn(window.history, 'replaceState').mockImplementation((state, unused, url) => {
         nav.search = new URL(String(url), 'http://localhost').search;
@@ -712,6 +715,26 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
         await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+    });
+
+    it('keeps the Invitation editor when a Social Feed pick lands while editing, and switches once done (KAN-344)', async () => {
+        followUrl('');
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z', stories: true });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+        // A link's ?view=feed and the stored pick both say Social Feed.
+        act(() => {
+            window.history.replaceState(null, '', '/events/e-1/feed?view=feed');
+            saveFeedModePick('e-1', { mode: 'feed', savedDay: '2026-12-18' });
+        });
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
+        expect(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
+        expect(screen.queryByTestId('header')).toBeNull();
+        expect(screen.getByTestId('footer')).toBeTruthy();
+        expect(document.querySelector('#posts')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(await screen.findByTestId('header')).toBeTruthy();
+        expect(screen.queryByTestId('footer')).toBeNull();
     });
 
     it('gives a host without Save my date no edit mode, from a Start editing link either (KAN-344)', async () => {

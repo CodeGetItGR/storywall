@@ -12,9 +12,7 @@ import { storyEvent, storyHostMember, storyMember, storyModules, storySession } 
 import { onDarkPage, onMiddlePage } from '@/.storybook/pageTone';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
-import { useFeedEditSectionPart } from '@/hooks/useFeedEditSectionPart';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
-import { useFeedSectionPart } from '@/hooks/useFeedSectionPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import type { EventDetailResponseDto, EventSessionResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { eventThemeStyle } from '@/lib/eventTheme';
@@ -23,7 +21,6 @@ import type { FeedPageMode } from '@/lib/feedMode';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { feedBackdropClassName, type FeedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsCard } from '@/lib/feedSchedule';
-import { createFeedModeSection } from '@/lib/feedSections';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
@@ -32,8 +29,7 @@ import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 const Box = ({ label }: { label: string }) => <div className="mx-4 my-3 rounded-xl bg-surface-muted p-4 text-sm text-ink">{label}</div>;
 
 const block = feedModuleSection('schedule', () => 'module');
-const todays = createFeedModeSection('feedSchedule', () => 'today');
-const SECTIONS: InvitationSection[] = [block, todays];
+const SECTIONS: InvitationSection[] = [block];
 
 function eventWith(sessions: EventSessionResponseDto[]): EventDetailResponseDto {
     const event = storyEvent({ sessions, modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp', 'schedule']) });
@@ -89,7 +85,6 @@ const PAGE: FeedPageBackdrop = { color: '#dfe9e4', image: null, size: '', repeat
 function Feed({ event, mode, backdrop }: PageArgs) {
     const view = useFeedTop(event);
     const moduleBlock = useFeedModuleBlockPart(event);
-    const feedSection = useFeedSectionPart(event, view.ctx.media);
     const style = backdrop
         ? ({ ...eventThemeStyle(PAGE.color, { cardColor: PAGE.cardColor }) } as CSSProperties)
         : undefined;
@@ -102,7 +97,6 @@ function Feed({ event, mode, backdrop }: PageArgs) {
                 stories={<Box label="Stories" />}
                 rsvp={<Box label="RSVP" />}
                 moduleBlock={moduleBlock}
-                feedSection={feedSection}
             />
             <Box label="Posts" />
         </div>
@@ -113,17 +107,16 @@ const controls = { canHide: true, canDelete: true, movable: true, canMoveUp: tru
 const actions = { onToggleVisible: fn(), onDelete: fn(), onOpenSettings: fn(), onMenuOpenChange: fn() };
 
 // The block alone under its tools; edit mode's whole page is in FeedEditTop's stories.
-function EditBlocks({ event, mode }: PageArgs) {
+function EditBlocks({ event }: PageArgs) {
     const moduleBlock = useFeedModuleBlockPart(event, true);
-    const feedSection = useFeedEditSectionPart(event, () => undefined);
-    const section = mode === 'feed' ? todays : block;
+    const section = block;
     const onCard = drawsCard(section, event);
-    const content = mode === 'feed' ? feedSection(section) : moduleBlock(section);
+    const content = moduleBlock(section);
     return (
         <DndContext>
             <SortableContext items={[section.id]}>
                 <FeedEditBlock section={section} name="Schedule" controls={controls} hasSettings={false} actions={actions} onCard={onCard}>
-                    <div className={mode === 'feed' && !onCard ? 'pt-15' : undefined}>{content}</div>
+                    {content}
                 </FeedEditBlock>
             </SortableContext>
         </DndContext>
@@ -182,14 +175,7 @@ export const OnDarkPage: Story = { args: { event: severalDays }, decorators: [on
 export const OnDarkPageMobile: Story = { ...OnDarkPage, globals: mobile };
 export const OnMiddlePage: Story = { args: { event: severalDays }, decorators: [onMiddlePage] };
 
-// Today's schedule in Social Feed mode, with no sessions.
-export const TodayNoneGuest: Story = { args: { event: none, mode: 'feed' } };
-export const TodayNoneHost: Story = { args: { event: none, mode: 'feed' }, parameters: host };
-export const TodayNoneHostMobile: Story = { ...TodayNoneHost, globals: mobile };
-
 // Edit mode: the tools over the timeline, or inside the card.
 export const EditTimeline: Story = { args: { event: severalDays, editing: true }, parameters: host };
 export const EditTimelineMobile: Story = { ...EditTimeline, globals: mobile };
 export const EditCard: Story = { args: { event: none, editing: true }, parameters: host };
-export const EditTodayCard: Story = { args: { event: none, editing: true, mode: 'feed' }, parameters: host };
-export const EditTodayCardMobile: Story = { ...EditTodayCard, globals: mobile };

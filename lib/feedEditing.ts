@@ -3,15 +3,11 @@ import type { Draft } from 'immer';
 import type { EventModuleResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { feedAddList } from '@/lib/feedAddList';
 import { type FeedFrame, feedFrame } from '@/lib/feedLayout';
-import type { FeedPageMode } from '@/lib/feedMode';
 import { isFeedTypeOn } from '@/lib/feedPinned';
-import { hasFeedSection } from '@/lib/feedSections';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { NewSectionType } from '@/lib/invitation/newSection';
 import { deleteSection, type MoveDirection, setSectionVisible } from '@/lib/invitation/sectionActions';
 import {
-    FEED_MODE_SECTION_TYPES,
-    type FeedModeSectionType,
     type InvitationSection,
     isFeedModeSectionType,
     isFeedSectionType,
@@ -62,12 +58,6 @@ export function feedEditFrame(layout: InvitationDocument, options: HostBlockOpti
         rsvp: options.rsvpMoves ? null : find('feedRsvp'),
         feed: layout.sections.filter((section) => isFeedModeBlock(section) && isFeedTypeOn(section.type)),
     };
-}
-
-// What drags on screen, in order: only the blocks the mode draws, so the place read out while dragging counts those.
-export function draggableFeedBlocks({ middle, feed }: Pick<FeedFrame, 'middle' | 'feed'>, mode: FeedPageMode): InvitationSection[] {
-    if (mode === 'invitation') return middle;
-    return mode === 'feed' ? feed : [...middle, ...feed];
 }
 
 export function canHideFeedBlock(section: Block): boolean {
@@ -192,12 +182,6 @@ export function insertFeedSection(section: InvitationSection, place: FeedAddPlac
 // a module the event has.
 export function addableFeedSectionTypes(document: InvitationDocument, eventType: string, modules: readonly EventModuleResponseDto[]): NewSectionType[] {
     return feedAddList(document, eventType, modules);
-}
-
-// The feed sections the host may add, each once: only the ones Social Feed draws (KAN-344: the photo prompt).
-export function addableFeedModeTypes(document: InvitationDocument): FeedModeSectionType[] {
-    if (document.sections.length >= MAX_SECTIONS) return [];
-    return FEED_MODE_SECTION_TYPES.filter((type) => isFeedTypeOn(type) && !hasFeedSection(document.sections, type));
 }
 
 // The event's own fields each feed block shows, edited on the event as the Settings page does.

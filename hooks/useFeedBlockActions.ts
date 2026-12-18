@@ -7,10 +7,8 @@ import { useDeleteSectionConfirm } from '@/hooks/useDeleteSectionConfirm';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import {
-    addableFeedModeTypes,
     addableFeedSectionTypes,
     canDeleteFeedBlock,
-    type FeedAddKind,
     type FeedAddPlace,
     type HostBlockOptions,
     insertFeedSection,
@@ -19,16 +17,15 @@ import {
 } from '@/lib/feedEditing';
 import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection, type TileModuleKey } from '@/lib/feedModuleBlocks';
-import { createFeedModeSection } from '@/lib/feedSections';
 import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import type { SectionEdit } from '@/lib/invitation/sectionActions';
-import { type FeedModeSectionType, type InvitationSection, isFeedModeSectionType } from '@/lib/invitation/sections';
+import type { InvitationSection } from '@/lib/invitation/sections';
 
-// The Add sheet that is open, and the row it was opened from. Feed mode's sections always go last.
-export type FeedAdding = { kind: FeedAddKind; at: FeedAddPlace };
+// The Add sheet that is open, and the row it was opened from.
+export type FeedAdding = { at: FeedAddPlace };
 
 // What the tools on the feed's blocks do, and the Add section rows.
 export function useFeedBlockActions(
@@ -46,9 +43,6 @@ export function useFeedBlockActions(
     // At the section limit nothing more fits, so the Add section rows aren't drawn. Otherwise the sheet opens even with
     // an empty list: the Premium tiles may still be there.
     const showAdd = document.sections.length < MAX_SECTIONS;
-    // Feed mode's sheet has only its sections, so its row goes once there are none left to add.
-    const addableFeed = useMemo(() => addableFeedModeTypes(document), [document]);
-    const showAddFeed = addableFeed.length > 0;
     const [adding, setAdding] = useState<FeedAdding | null>(null);
     // The block above the "+" the invitation sheet was last opened from, for the spacer and link button (KAN-336,
     // KAN-337). It stays after the sheet closes, so the sheet keeps its choices while it fades out.
@@ -74,12 +68,12 @@ export function useFeedBlockActions(
         [ask, find, options],
     );
     const openAdd = useCallback(
-        (kind: FeedAddKind, at: FeedAddPlace = null) => {
-            if (!(kind === 'feed' ? showAddFeed : showAdd)) return;
-            setAdding({ kind, at });
-            if (kind === 'invitation') setElementsAt(at?.after ?? null);
+        (at: FeedAddPlace = null) => {
+            if (!showAdd) return;
+            setAdding({ at });
+            setElementsAt(at?.after ?? null);
         },
-        [showAdd, showAddFeed],
+        [showAdd],
     );
     const closeAdd = useCallback(() => setAdding(null), []);
     // Puts a new block at the row the sheet was opened from.
@@ -91,12 +85,8 @@ export function useFeedBlockActions(
         [adding, edit, options],
     );
     const add = useCallback(
-        (type: NewSectionType | FeedModeSectionType) => {
-            if (!isFeedModeSectionType(type)) place(createSection(type, event.eventType, undefined, text));
-            // Each feed section once: a second tap while the sheet closes adds nothing.
-            else if (addableFeed.includes(type)) place(createFeedModeSection(type));
-        },
-        [addableFeed, event.eventType, place, text],
+        (type: NewSectionType) => place(createSection(type, event.eventType, undefined, text)),
+        [event.eventType, place, text],
     );
     // A Premium tile that adds: RSVP's own block, or the module's block (lib/feedModuleBlocks), in the sheet's place.
     const addModule = useCallback(
@@ -108,7 +98,7 @@ export function useFeedBlockActions(
     const { add: addToBlock } = elements;
     const addElement = useCallback(
         (kind: AddedElementKind) => {
-            if (adding?.kind === 'invitation') addToBlock(kind);
+            if (adding) addToBlock(kind);
             setAdding(null);
         },
         [adding, addToBlock],
@@ -121,8 +111,6 @@ export function useFeedBlockActions(
         remove,
         addable,
         showAdd,
-        addableFeed,
-        showAddFeed,
         adding,
         openAdd,
         closeAdd,

@@ -1,14 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { http, HttpResponse } from 'msw';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
-import { storyEvent, storyHostMember, storyModules } from '@/.storybook/fixtures';
 import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
-import { useFeedModeAddItems } from '@/hooks/useFeedModeAddItems';
-import type { EventDetailResponseDto, EventTypeConvention } from '@/lib/api/types';
+import type { EventTypeConvention } from '@/lib/api/types';
 import { feedAddList } from '@/lib/feedAddList';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { buildFeedSectionPreviews } from '@/lib/feedSectionPreview';
@@ -17,7 +14,6 @@ import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import type { NewSectionType } from '@/lib/invitation/newSection';
 import type { RenderContext } from '@/lib/invitation/render';
-import { FEED_MODE_SECTION_TYPES, type FeedModeSectionType } from '@/lib/invitation/sections';
 
 // The wall theme: no Save my date samples, so every row previews a new section.
 const previews = (types: NewSectionType[], eventType: string, eventDetails?: RenderContext['eventDetails'], eventData?: InvitationEventData) =>
@@ -51,22 +47,6 @@ function InvitationSheet({ eventType, types, onAdd, onClose, elementKinds, event
     const items = useFeedInvitationAddItems(previews(types, eventType, eventDetails, eventData), eventType);
     return <FeedAddSectionSheet kind="invitation" open items={items} tiles={null} elementKinds={elementKinds} onAdd={onAdd} onClose={onClose} />;
 }
-
-const noMedia = () => undefined;
-
-type FeedArgs = { event: EventDetailResponseDto; types: readonly FeedModeSectionType[] };
-
-// Feed mode's list. Also shows FeedModeSectionPicture, in the eye's window.
-function FeedSheet({ event, types }: FeedArgs) {
-    const items = useFeedModeAddItems(event, types, noMedia, true);
-    return <FeedAddSectionSheet kind="feed" open items={items} tiles={null} onAdd={fn()} onClose={fn()} />;
-}
-
-const boyOrGirl = storyEvent({
-    eventType: 'GENDER_REVEAL',
-    title: 'Baby Alexiou',
-    modules: storyModules(['posts', 'stories', 'gallery', 'he_or_she']),
-});
 
 const meta = {
     title: 'Feed/Edit/FeedAddSectionSheet',
@@ -152,39 +132,3 @@ export const PreviewDate: Story = {
         await expect(await within(canvasElement.ownerDocument.body).findAllByText('18')).not.toHaveLength(0);
     },
 };
-
-const feedStory = (types: readonly FeedModeSectionType[]): Story => ({
-    parameters: { app: { event: boyOrGirl, member: storyHostMember } },
-    beforeEach({ msw }) {
-        msw.use(
-            http.get('*/api/events/:eventId/he-or-she', () =>
-                HttpResponse.json({
-                    status: 'OPEN',
-                    closesAt: '2026-06-18T20:30:00Z',
-                    canGuess: false,
-                    myGuess: null,
-                    tally: { he: 8, she: 12 },
-                    questions: [],
-                    myAnswers: {},
-                }),
-            ),
-        );
-    },
-    render: () => <FeedSheet event={boyOrGirl} types={types} />,
-});
-
-// Feed mode's schedule goes by the Schedule module's name (KAN-293).
-const feedPreview = (type: 'feedSchedule' | 'feedPrompt' | 'feedPinned'): Story => ({
-    ...feedStory(FEED_MODE_SECTION_TYPES),
-    play: async ({ globals }) => {
-        const copy = copyFor(globals);
-        const name = type === 'feedSchedule' ? copy.Modules.schedule.name : copy.InvitationEditor.sectionNames[type];
-        await openPreview(name, copy.InvitationEditor);
-    },
-});
-
-// Feed mode: its own sections only, with no intro and no Premium.
-export const FeedMode: Story = feedStory(FEED_MODE_SECTION_TYPES);
-export const FeedModePreviewSchedule: Story = feedPreview('feedSchedule');
-export const FeedModePreviewPrompt: Story = feedPreview('feedPrompt');
-export const FeedModePreviewPinned: Story = feedPreview('feedPinned');

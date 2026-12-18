@@ -62,12 +62,6 @@ export function hasFeedSection(sections: readonly Pick<InvitationSection, 'type'
     return sections.some((section) => section.type === type);
 }
 
-// The Add sheet's live picture of a feed section: the prompt with its placeholder line.
-export function feedPreviewSection(type: FeedModeSectionType, promptPlaceholder: string): InvitationSection {
-    const section = createFeedModeSection(type, () => `preview-${type}`);
-    return section.type === 'feedPrompt' ? { ...section, data: { text: promptPlaceholder } } : section;
-}
-
 // The host's photo prompt among a frame's Feed sections: its text, or null without one (or with an empty one).
 export function feedPromptText(sections: readonly InvitationSection[]): string | null {
     const prompt = sections.find((section) => section.type === 'feedPrompt');
