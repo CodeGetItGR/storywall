@@ -58,7 +58,8 @@ export function FeedCoverBlock({
     const cover = useFeedCoverBlock(event, wishlist);
     const addPhotoHref = isHost && !editing ? coverPhotoSettingsHref(event.id) : undefined;
     const kind = coverTopKind(event.eventType, graduates, Boolean(onAddGraduate));
-    // Guests see the frame once the event has a cover photo; the host editing, the empty frame with its camera.
+    // The theme's frame, empty until the event has a cover photo, in the plain banner's place: the host's camera in it
+    // adds one. A theme's top illustration still shows before there is a photo (owner, 2026-12-18).
     const frame = useFeedCoverFrameContext();
     const coverMedia = event.coverMedia?.mediaUrl ? event.coverMedia : null;
 
@@ -90,10 +91,10 @@ export function FeedCoverBlock({
         );
     }
 
-    if (frame && (coverMedia || frame.tools?.onAddPhoto)) {
+    if (frame && (coverMedia || frame.tools || !topArt)) {
         return (
             <section className="relative isolate mt-3">
-                <FeedCoverFrame frame={frame} coverMedia={coverMedia} title={event.title} actions={actions} />
+                <FeedCoverFrame frame={frame} coverMedia={coverMedia} title={event.title} actions={actions} addPhotoHref={addPhotoHref} />
             </section>
         );
     }

@@ -13,6 +13,7 @@ import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { buildRenderContext } from '@/lib/invitation/render';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
+import { coverPhotoSettingsHref } from '@/lib/manageSectionTargets';
 import en from '@/messages/en.json';
 
 vi.mock('@/hooks/useFeedCoverBlock', () => ({
@@ -172,6 +173,7 @@ describe("FeedCoverBlock with the theme's frame (KAN-329)", () => {
     const guest: FeedCoverFrame = { element: coverFrame(cover, ctx)!, cover, ctx };
     const withPhoto = storyEvent({ coverMedia: storyPhotos[0] });
     const frameArt = () => screen.queryByRole('img', { name: SAMPLE_THEME.frames[0].name });
+    const cameraLink = () => screen.queryByRole('link', { name: en.InvitationEditor.photos.upload });
 
     function renderFramed(frame: FeedCoverFrame, props: Partial<ComponentProps<typeof FeedCoverBlock>> = {}) {
         render(
@@ -193,9 +195,36 @@ describe("FeedCoverBlock with the theme's frame (KAN-329)", () => {
         expect(session('mainSession')).toBeTruthy();
     });
 
-    it('shows guests the banner while the event has no cover photo', () => {
+    it('shows guests the empty frame while the event has no cover photo, with no camera', () => {
         renderFramed(guest, { isHost: false });
+        expect(frameArt()).toBeTruthy();
+        expect(document.querySelector('.photo-frame-svg')).toBeNull();
+        expect(cameraLink()).toBeNull();
+        expect(addPhoto()).toBeNull();
+    });
+
+    it("shows the host the empty frame outside edit mode, whose camera opens the cover photo's setting", () => {
+        renderFramed(guest);
+        expect(frameArt()).toBeTruthy();
+        expect(cameraLink()).toHaveAttribute('href', coverPhotoSettingsHref(storyEvent().id));
+        expect(addPhoto()).toBeNull();
+    });
+
+    it("gives way to the theme's top illustration until the event has a cover photo", () => {
+        renderFramed(guest, { isHost: false, topArt: TOP_ART });
         expect(frameArt()).toBeNull();
+        expect(screen.getByRole('img', { name: artAlt })).toBeTruthy();
+    });
+
+    it('draws over the top illustration once the event has a cover photo', () => {
+        renderFramed(guest, { isHost: false, topArt: TOP_ART, event: withPhoto });
+        expect(frameArt()).toBeTruthy();
+    });
+
+    it('gives the host no camera outside edit mode once the event has a cover photo', () => {
+        renderFramed(guest, { event: withPhoto });
+        expect(frameArt()).toBeTruthy();
+        expect(cameraLink()).toBeNull();
     });
 
     it('shows the host the empty frame in edit mode, whose camera adds the cover photo', () => {
