@@ -14,12 +14,14 @@ type FeedModeSwitchProps = {
 };
 
 // The Invitation | Social Feed pill (look A1): two halves with an icon each, coral under the chosen one.
-// 36 px tall; each half is 30 px to look at and 40 px to tap.
+// 36 px tall; each half is 30 px to look at and 40 px to tap. Phones (under 640 px) show the icons alone, 40 px wide each,
+// so the full logo fits beside it; the words stay as each half's name and hover text (owner, 2026-12-18).
 export function FeedModeSwitch({ mode, onSelect, className }: FeedModeSwitchProps) {
     const half = { mode, onSelect };
 
     return (
         <div
+            data-feed-mode-switch=""
             className={cn(
                 'relative inline-grid h-9 content-center items-center rounded-full bg-white p-[3px] font-sans shadow-[0_6px_20px_rgba(0,0,0,0.14)]',
                 'grid-cols-2',
@@ -61,15 +63,17 @@ function FeedModeHalf({ half, label, Icon, mode, onSelect }: FeedModeHalfProps) 
     return (
         <button
             type="button"
+            aria-label={t(label)}
+            title={t(label)}
             aria-pressed={pressed}
             onClick={select}
             className={cn(
-                'relative z-10 flex h-[30px] items-center justify-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-200 before:absolute before:inset-x-0 before:-inset-y-[5px] motion-reduce:transition-none',
+                'relative z-10 flex h-[30px] items-center justify-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-200 before:absolute before:inset-x-0 before:-inset-y-[5px] motion-reduce:transition-none max-sm:w-10 max-sm:px-0',
                 pressed ? 'text-primary-foreground' : 'text-ink-muted hover:text-ink',
             )}
         >
-            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {t(label)}
+            <Icon className="h-3.5 w-3.5 shrink-0 max-sm:h-4 max-sm:w-4" aria-hidden="true" />
+            <span className="max-sm:hidden">{t(label)}</span>
         </button>
     );
 }

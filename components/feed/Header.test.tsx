@@ -39,14 +39,13 @@ describe('Header', () => {
         expect(screen.queryByText('Countdown')).toBeNull();
     });
 
-    it('shows the round logo alone beside the switch on screens under 400 px', () => {
+    it('keeps the full logo beside the switch at every width', () => {
         render(<Header modeSwitch={<span>switch</span>} />);
-        expect(wordmarkClasses()).toContain('max-xxs:hidden');
+        expect(wordmarkClasses().some((name) => /hidden/.test(name))).toBe(false);
     });
 
     it('keeps the full logo without the switch', () => {
         render(<Header />);
-        expect(wordmarkClasses()).not.toContain('max-xxs:hidden');
         expect(wordmarkClasses().some((name) => /hidden/.test(name))).toBe(false);
     });
 });

@@ -67,6 +67,8 @@ Today's standalone pencil row (`editRow`, for events without the switch) goes wi
 
 - Stays pinned at the top, as today.
 - Left: logo. Right: the switch (Social Feed) where the countdown was. The one page has no switch: logo only.
+- Phones (under 640 px) show the switch as icons only, 40 px a half, so the full logo fits beside it; the words stay as each half's name and hover text (owner, 2026-12-18).
+- The first time a browser shows the switch, a one-time tip lights it up: "Invitation and Social Feed" / «Πρόσκληση και Social Feed», "Switch between the invitation and the guests' photos and posts." / «Αλλάξτε ανάμεσα στην πρόσκληση και στις φωτογραφίες και αναρτήσεις των καλεσμένων.», with Done only (owner, 2026-12-18).
 
 ### Countdown
 

@@ -96,6 +96,14 @@ describe('EditorTour', () => {
         expect(tour.close).toHaveBeenCalledTimes(2);
     });
 
+    it('has no count and no Skip on a one-step tip, only Done', () => {
+        renderTour({ ...tourAt(0), total: 1, isLast: true });
+        const card = screen.getByRole('dialog');
+        expect(within(card).queryByText('1 / 1')).toBeNull();
+        expect(within(card).queryByRole('button', { name: en.InvitationEditor.tour.skip })).toBeNull();
+        expect(within(card).getAllByRole('button').map((button) => button.textContent)).toEqual([en.InvitationEditor.tour.done]);
+    });
+
     it('says Done on the last step', () => {
         const tour = tourAt(5);
         renderTour(tour);
