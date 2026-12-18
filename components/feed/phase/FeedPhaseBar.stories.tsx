@@ -109,6 +109,20 @@ export const InvitationOnlyGuest: Story = { args: { middle: null }, tags: ['visu
 // No step left and no middle button: Home · ☰ · account, spread evenly.
 export const NoStepNoMiddle: Story = { args: { step: null, middle: null }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
+// No step left, with the +: Home · + · ☰ · account, the + still in the middle of the bar.
+export const NoStepCompose: Story = { args: { step: null, middle: 'compose' }, tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
+
+// No step left, with the host's Edit pencil: Home · pencil · ☰ · account, the pencil still in the middle of the bar.
+export const NoStepEdit: Story = {
+    args: { step: null, middle: 'edit' },
+    parameters: { app: { member: storyMember({ role: 'HOST' }) } },
+    beforeEach({ msw }) {
+        msw.use(...hostPanelHandlers());
+    },
+    tags: ['visual-mobile-only'],
+    globals: { viewport: { value: 'mobile' } },
+};
+
 // ☰: the sections in the host's order, then the tab bar's other items.
 export const SectionsSheet: Story = {
     tags: ['visual-mobile-only'],
