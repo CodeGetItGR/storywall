@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, Eye, Loader2, Paintbrush } from 'lucide-react';
+import { Copy, Eye, Loader2, Paintbrush, Rows3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -86,6 +86,16 @@ export function InvitationThemeDetailsForm({
                 >
                     <Paintbrush className="h-4 w-4" aria-hidden="true" />
                     {t('editDesign')}
+                </AppLink>
+                <AppLink
+                    href={routes.saveMyDateAdmin.themeFeed(form.saved.id)}
+                    onClick={handleEditDesign}
+                    aria-disabled={form.duplicateBlocked}
+                    title={form.isDirty ? t('duplicateUnsaved') : undefined}
+                    className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                >
+                    <Rows3 className="h-4 w-4" aria-hidden="true" />
+                    {t('editOnFeed')}
                 </AppLink>
             </div>
 

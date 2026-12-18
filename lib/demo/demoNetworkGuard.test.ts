@@ -26,7 +26,7 @@ async function send(method: string, path: string, body?: unknown, base = API): P
     try {
         return await fetch(`${base}${path}`, init);
     } catch {
-        // A passthrough request has no real server to reach in tests.
+        // A request that gets through has no network to reach in tests.
         return new Response(null, { status: 599 });
     }
 }
@@ -115,12 +115,16 @@ beforeAll(async () => {
         const entry = pending.get(requestId);
         left = left.filter((item) => item !== entry);
     });
+    // A request that gets through would look up a host that doesn't exist, which can take seconds and time the test
+    // out. It fails at once instead; MSW keeps this fetch as the network behind it.
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')));
     server.listen({ onUnhandledRequest: 'bypass' });
 });
 
 afterAll(() => {
     server?.close();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
 });
 
 beforeEach(() => {
@@ -300,6 +304,21 @@ describe('demo network guard', () => {
     it("lets the map preview's short-link lookup through to this app", async () => {
         await send('GET', `/api/maps/resolve?url=${encodeURIComponent('https://share.google/abc')}`, undefined, 'http://localhost');
         expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/maps/resolve?url=https%3A%2F%2Fshare.google%2Fabc' }]);
+    });
+
+    it("lets INVIART's cards through to this app's own route", async () => {
+        await send('GET', '/api/inviart/WEDDING', undefined, 'http://localhost');
+        expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/inviart/WEDDING' }]);
+    });
+
+    it('answers the calls a fresh event makes, without contacting the backend', async () => {
+        const json = async (path: string) => (await send('GET', path)).json();
+        expect(await json('/api/events/evt-demo/vendors')).toEqual([]);
+        expect(await json('/api/events/evt-demo/print-picks')).toEqual({ guestScope: 'OFF', photographers: [] });
+        expect(await json('/api/events/evt-demo/withdrawals')).toEqual([]);
+        expect(await json('/api/invitation-drafts')).toEqual([]);
+        expect((await send('GET', '/api/me/business-profile')).status).toBe(404);
+        expect(left).toEqual([]);
     });
 
     it("lets the QR promo's live discount through to this app", async () => {

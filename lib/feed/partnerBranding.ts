@@ -1,7 +1,7 @@
 import { api } from '@/lib/api/client';
 import type { PartnerBrandingPlacementDto, PartnerBrandingTextDto, PostResponseDto } from '@/lib/api/types';
 
-export type FeedItem = { kind: 'post'; post: PostResponseDto; index: number } | { kind: 'partner'; key: string };
+export type FeedItem = { kind: 'post'; post: PostResponseDto; index: number } | { kind: 'partner'; key: string } | { kind: 'prompt'; key: string };
 
 /**
  * Whether a partner card follows the post at this 1-based feed position: after

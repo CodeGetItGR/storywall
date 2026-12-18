@@ -9,14 +9,15 @@ type PhotoFrameProps = {
 
 // The host's photo seen through a frame's mask, with the frame's art on top. An
 // SVG mask rather than CSS mask-image, as the old page uses, so the frame and
-// the photo share one coordinate system. Guests see a frame only with its photo;
-// the editor shows an empty frame with its camera, and admins a frame not chosen yet.
-export function PhotoFrame({ element, ctx }: PhotoFrameProps) {
+// the photo share one coordinate system. Guests see a frame only with its photo,
+// unless drawEmpty (the feed's cover: the theme's frame shows before the event has a
+// cover photo); the editor shows an empty frame with its camera, and admins a frame not chosen yet.
+export function PhotoFrame({ element, ctx, drawEmpty = false }: PhotoFrameProps & { drawEmpty?: boolean }) {
     const frame = resolveFrameArt(element, ctx);
     const photo = resolveImage(element.photo, ctx);
     const tools = ctx.canvasTools;
     if (!frame) return tools?.frameSettings ? <FrameNotChosen element={element} ctx={ctx} /> : null;
-    if (!photo && !tools?.photo) return null;
+    if (!photo && !tools?.photo && !drawEmpty) return null;
 
     const geometry = photoFrameGeometry(element, frame);
     const width = photoFrameWidth(element.boxScale);

@@ -33,8 +33,9 @@ export const WithoutPhotos: Story = {
     args: { section: storySection('godparents', { godparents: storyPeople(3, false) }, noStyles) },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const NoPeople: Story = {
-    args: { section: storySection('godparents', { godparents: [] }, noStyles) },
+    args: { hostEventType: 'BAPTISM', section: storySection('godparents', { godparents: [] }, noStyles) },
 };
 
 export const LongContent: Story = {

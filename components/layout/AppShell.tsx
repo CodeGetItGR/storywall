@@ -7,7 +7,7 @@ import { AccountPanelShell } from '@/components/account/AccountPanelShell';
 import { DemoActAsBar } from '@/components/demo/DemoActAsBar';
 import { AuthLoadingState } from '@/components/layout/AuthLoadingState';
 import { DesktopNavRail } from '@/components/layout/DesktopNavRail';
-import { isAccountRoute } from '@/components/layout/mobile-tab-bar/utils';
+import { isBarlessRoute } from '@/components/layout/mobile-tab-bar/utils';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { ReviewPrompt } from '@/components/review/ReviewPrompt';
 import { useAdminDemoEventAccess } from '@/hooks/useAdminDemoEventAccess';
@@ -25,8 +25,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     const isAuthenticated = Boolean(user);
     const adminAccess = useAdminDemoEventAccess(pathname);
     const isBlockedAdmin = user?.role === 'ADMIN' && !adminAccess.isAdminAllowed;
-    // MobileTabBar stays off on account pages, so no room is kept for it there.
-    const reservesTabBar = !isAccountRoute(pathname);
+    // MobileTabBar stays off on account and checkout pages, so no room is kept for it there.
+    const reservesTabBar = !isBarlessRoute(pathname);
     // Room for the floating Overview button above the tab bar, so it never covers the last row.
     const reservesOverviewFab = useOverviewFabRoom();
 
@@ -53,6 +53,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={cn(
                     'desktop-account-page h-full min-w-0 flex-1 overflow-y-auto overscroll-contain bg-background md:ml-20 md:pb-0',
                     reservesTabBar && 'pb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))]',
+                    // A page that keeps the tab bar hidden (the feed's invitation) gets its room back.
+                    'has-data-tab-bar-away:[--tab-bar-h:env(safe-area-inset-bottom,0px)]',
                     reservesOverviewFab && '[--overview-fab-room:3.5rem]',
                 )}
             >

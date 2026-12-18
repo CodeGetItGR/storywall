@@ -21,7 +21,7 @@ describe('manageSections', () => {
 
     it('groups the nav under Event and People, with the two pages among the People', () => {
         expect(manageNavGroups).toEqual([
-            { key: 'event', items: ['overview', 'settings', 'theme', 'billing', 'gift'] },
+            { key: 'event', items: ['overview', 'settings', 'schedule', 'theme', 'billing', 'gift'] },
             { key: 'people', items: ['rsvp', 'invitationsQr', 'members', 'vendors'] },
         ]);
     });
@@ -31,15 +31,23 @@ describe('manageSections', () => {
         expect(manageNavHref('e1', 'settings')).toBe(routes.events.manage('e1', { tab: 'settings' }));
         expect(manageNavHref('e1', 'invitationsQr')).toBe(routes.events.invitationsQr('e1'));
         expect(manageNavHref('e1', 'vendors')).toBe(routes.events.manageVendors('e1'));
+        expect(manageNavHref('e1', 'schedule')).toBe(routes.events.tools.schedule('e1'));
+    });
+
+    it('puts Schedule after Settings when a Save my date event shows it (KAN-328)', () => {
+        const visibleSections = visibleManageSections({ canDelete: true, rsvpAvailable: false, membersAvailable: false });
+        expect(visibleManageNav(visibleSections, { invitationsQr: false, vendors: false, schedule: true }).groups).toEqual([
+            { key: 'event', items: ['overview', 'settings', 'schedule', 'billing'] },
+        ]);
     });
 
     it('visibleManageNav keeps only visible entries, drops empty groups and keeps Danger zone apart', () => {
         const visibleSections = visibleManageSections({ canDelete: true, rsvpAvailable: false, membersAvailable: false });
-        expect(visibleManageNav(visibleSections, { invitationsQr: false, vendors: false })).toEqual({
+        expect(visibleManageNav(visibleSections, { invitationsQr: false, vendors: false, schedule: false })).toEqual({
             groups: [{ key: 'event', items: ['overview', 'settings', 'billing'] }],
             showDanger: true,
         });
-        expect(visibleManageNav(visibleManageSections({ canDelete: false, rsvpAvailable: true }), { invitationsQr: true, vendors: true })).toEqual({
+        expect(visibleManageNav(visibleManageSections({ canDelete: false, rsvpAvailable: true }), { invitationsQr: true, vendors: true, schedule: false })).toEqual({
             groups: [
                 { key: 'event', items: ['overview', 'settings', 'billing'] },
                 { key: 'people', items: ['rsvp', 'invitationsQr', 'members', 'vendors'] },

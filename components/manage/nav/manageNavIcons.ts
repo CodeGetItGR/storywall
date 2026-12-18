@@ -1,12 +1,13 @@
 // components/manage/nav/manageNavIcons.ts
-import { CreditCard, Gift, LayoutDashboard, type LucideIcon, Palette, Settings, Store, Ticket, Trash2, Users } from 'lucide-react';
+import { CalendarDays, CreditCard, Gift, LayoutDashboard, type LucideIcon, Palette, Settings, Store, Ticket, Trash2, Users } from 'lucide-react';
 
 import type { ManageNavKey } from '@/lib/manageSections';
 
-// Invitations & QR codes and Vendors keep the icons they have in the event menu.
+// Invitations & QR codes, Vendors and Schedule keep the icons they have in the event and Tools menus.
 export const manageNavIcons: Record<ManageNavKey, LucideIcon> = {
     overview: LayoutDashboard,
     settings: Settings,
+    schedule: CalendarDays,
     theme: Palette,
     billing: CreditCard,
     gift: Gift,

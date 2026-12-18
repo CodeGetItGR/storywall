@@ -20,6 +20,7 @@ import type {
 import type { SessionHandoff } from '@/lib/auth/sessionHandoff';
 import { clearSession, getAuthState, getSessionGeneration, setSession, subscribeAuthState, updateSessionProfile } from '@/lib/auth/tokenStore';
 import { clearCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { trackTikTokCompleteRegistration } from '@/lib/tiktokPixel';
 
 const BOOTSTRAP_TIMEOUT_MS = 8000;
 const RETRY_BASE_MS = 1000;
@@ -185,6 +186,8 @@ export function AuthProvider({ children, handoff = null }: { children: ReactNode
             // clear before setSession so nothing ever renders their data.
             resetSessionCaches();
             setSession(session);
+            // A no-op without ads consent.
+            void trackTikTokCompleteRegistration({ userId: session.userId, email: session.email });
             return session;
         },
         [resetSessionCaches],
@@ -205,6 +208,7 @@ export function AuthProvider({ children, handoff = null }: { children: ReactNode
             const session = await authClient.oauth(provider, input);
             resetSessionCaches();
             setSession(session);
+            if (session.newAccount) void trackTikTokCompleteRegistration({ userId: session.userId, email: session.email });
             return session;
         },
         [resetSessionCaches],

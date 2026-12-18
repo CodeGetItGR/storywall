@@ -84,6 +84,18 @@ describe('qrLandingPlan', () => {
     });
 });
 
+// Join on a join link signs the guest up or in, then into the event, with no other page between.
+describe('Join on a join link', () => {
+    it('links to the invite page and offers sign-up and log-in', () => {
+        const plan = qrLandingPlan(resolution({ inviteToken: 'inv', uploadToken: 'up' }), guest);
+        expect(qrLandingChoiceHref('join', plan, 'e1')).toBe(routes.inviteToken('inv'));
+        expect(qrJoinAccountHrefs(plan, 'e1')).toEqual({
+            register: routes.auth.register({ invite: 'inv', next: routes.events.feed('e1') }),
+            login: routes.auth.login({ invite: 'inv', next: routes.events.feed('e1') }),
+        });
+    });
+});
+
 describe('qrLandingStart', () => {
     it('opens the chooser for several choices, the one choice otherwise, and nothing for none', () => {
         expect(qrLandingStart(qrLandingPlan(resolution({ inviteToken: 'inv', uploadToken: 'up' }), guest))).toBe('chooser');
@@ -109,6 +121,36 @@ describe('qrLandingChoiceHref', () => {
     it('opens the published invitation', () => {
         const invitationPlan: QrLandingPlan = { choices: ['invitation'], joinInviteToken: null, uploadToken: null, wishToken: null, invitationSlug: 'maria-nikos' };
         expect(qrLandingChoiceHref('invitation', invitationPlan, 'e1')).toBe(invitationPublicUrl(SITE_URL, 'maria-nikos'));
+    });
+
+    // KAN-332: while the customizable feed is out, a join link's invitation is its signed-out feed.
+    describe('with the customizable feed out', () => {
+        const feedPath = routes.qrFeed('scanned');
+        const withFeed = (visitor: typeof guest) => ({ ...visitor, invitationFeedPath: feedPath });
+
+        it('opens the join link signed-out feed for a guest and for a member', () => {
+            const join = resolution({ inviteToken: 'inv', invitationSlug: 'maria-nikos' });
+            expect(qrLandingChoiceHref('invitation', qrLandingPlan(join, withFeed(guest)), 'e1')).toBe(feedPath);
+            expect(qrLandingChoiceHref('invitation', qrLandingPlan(join, withFeed(member)), 'e1')).toBe(feedPath);
+        });
+
+        it('keeps the published invitation on guest and upload codes, which have no signed-out feed', () => {
+            for (const targetType of ['GUEST', 'MEDIA_UPLOAD'] as const) {
+                const plan = qrLandingPlan(resolution({ targetType, joinInviteToken: 'inv', invitationSlug: 'maria-nikos' }), withFeed(guest));
+                expect(qrLandingChoiceHref('invitation', plan, 'e1')).toBe(invitationPublicUrl(SITE_URL, 'maria-nikos'));
+            }
+        });
+
+        it('leaves an event without a published invitation as it is', () => {
+            const plan = qrLandingPlan(resolution({ inviteToken: 'inv' }), withFeed(guest));
+            expect(plan).toEqual({ choices: ['join'], joinInviteToken: 'inv', uploadToken: null, wishToken: null, invitationSlug: null });
+            expect(qrLandingChoiceHref('invitation', plan, 'e1')).toBeNull();
+        });
+
+        it('keeps the published invitation while the feed is not out', () => {
+            const plan = qrLandingPlan(resolution({ inviteToken: 'inv', invitationSlug: 'maria-nikos' }), { ...guest, invitationFeedPath: null });
+            expect(qrLandingChoiceHref('invitation', plan, 'e1')).toBe(invitationPublicUrl(SITE_URL, 'maria-nikos'));
+        });
     });
 });
 

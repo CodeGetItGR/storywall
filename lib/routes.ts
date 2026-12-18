@@ -88,8 +88,9 @@ export const routes = {
         tools: {
             // Only redirects now (KAN-227): hosts land on manage?tab=rsvp. Kept for old links.
             rsvp: (eventId: string) => `${eventBasePath(eventId)}/tools/rsvp`,
-            rsvpSubmit: (eventId: string, attending?: 'attending' | 'not-attending' | null) =>
-                withQuery(`${eventBasePath(eventId)}/tools/rsvp/submit`, { attending }),
+            // session: open the form on that session's question (Today's schedule's RSVP button).
+            rsvpSubmit: (eventId: string, attending?: 'attending' | 'not-attending' | null, params: { session?: string | null } = {}) =>
+                withQuery(`${eventBasePath(eventId)}/tools/rsvp/submit`, { attending, ...params }),
             gallery: (eventId: string) => `${eventBasePath(eventId)}/tools/gallery`,
             playlist: (eventId: string) => `${eventBasePath(eventId)}/tools/playlist`,
             quiz: (eventId: string) => `${eventBasePath(eventId)}/tools/quiz`,
@@ -106,9 +107,19 @@ export const routes = {
         // The .ics file for one calendar entry; no session = the event's own date.
         calendar: (eventId: string, session?: string | null) => withQuery(`${eventBasePath(eventId)}/calendar`, { session }),
         location: (eventId: string, role?: 'main' | 'secondary' | null) => `${eventBasePath(eventId)}/location${role ? `/${role}` : ''}`,
-        // compose: opens the composer in that mode (lib/announcementComposer.ts).
-        feed: (eventId: string, params: { post?: string | null; sheet?: 'role' | null; compose?: 'announcement' | null } = {}) =>
-            withQuery(`${eventBasePath(eventId)}/feed`, params),
+        // compose: opens the composer in that mode (lib/announcementComposer.ts). edit: opens edit mode (lib/feedEditLink.ts).
+        // view: opens that mode (lib/feedMode.ts). section: scrolls to that section once it's drawn (KAN-320).
+        feed: (
+            eventId: string,
+            params: {
+                post?: string | null;
+                sheet?: 'role' | null;
+                compose?: 'announcement' | null;
+                edit?: 'blocks' | null;
+                view?: 'invitation' | 'feed' | null;
+                section?: string | null;
+            } = {},
+        ) => withQuery(`${eventBasePath(eventId)}/feed`, params),
         settingsAddons: (eventId: string, { add }: { add?: string | null } = {}) =>
             withQuery(`${eventBasePath(eventId)}/settings/addons`, { [ADDONS_PRESELECT_PARAM]: add }),
         // code: the plan (upgrade) or paid service (storage); option: the upgrade's or extension's coverage option id.
@@ -123,6 +134,8 @@ export const routes = {
         root: '/admin/save-my-date',
         themes: '/admin/save-my-date/themes',
         themeEditor: (themeId: string) => `/admin/save-my-date/themes/${themeId}/editor`,
+        // The theme on a sample feed, in the hosts' edit mode (KAN-280).
+        themeFeed: (themeId: string) => `/admin/save-my-date/themes/${themeId}/feed`,
         fonts: '/admin/save-my-date/fonts',
         fontPairings: '/admin/save-my-date/font-pairings',
         texts: '/admin/save-my-date/texts',
@@ -139,9 +152,12 @@ export const routes = {
     },
     // Public.
     contact: '/contact',
-    inviteToken: (token: string) => `/invite/${token}`,
+    // next: a page of the event to land on after joining (KAN-246); followed only inside that event.
+    inviteToken: (token: string, params: { next?: string | null } = {}) => withQuery(`/invite/${token}`, params),
     // The page a scanned event code opens. choice opens one of its forms straight away.
     qrCode: (token: string, params: { choice?: 'upload' } = {}) => withQuery(`/q/${token}`, params),
+    // A join link's feed for a guest with no account (KAN-246).
+    qrFeed: (token: string) => `/q/${token}/feed`,
     // Public: where a gift card's QR leads.
     giftClaim: (token: string) => `/gift/${token}`,
     auth: {

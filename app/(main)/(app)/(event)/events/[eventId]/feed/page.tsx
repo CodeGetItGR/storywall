@@ -1,16 +1,34 @@
 import { dehydrate, HydrationBoundary, type QueryClient } from '@tanstack/react-query';
 
-import { guestOfferKeys } from '@/hooks/useGuestOffer';
-import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/hooks/useHeOrShe';
+import { mediaKeys, mediaListPath } from '@/hooks/useMedia';
 import { storyKeys } from '@/hooks/useStories';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList, type Page } from '@/lib/api/pagination';
-import { serverGet, serverGetOrNull, serverModuleReadable } from '@/lib/api/serverFetch';
-import type { GuestOfferDto, HeOrSheViewDto, PostResponseDto, StoryResponseDto } from '@/lib/api/types';
+import { serverGet, serverGetOrNull, serverModuleReadable, serverPublicCachedGet } from '@/lib/api/serverFetch';
+import type {
+    FeedLayoutDto,
+    GuestOfferDto,
+    HeOrSheViewDto,
+    MediaResponseDto,
+    PostResponseDto,
+    StoryResponseDto,
+    VendorRowDto,
+    WishbookEntryResponseDto,
+} from '@/lib/api/types';
 import { prefetchAccessToken, resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
+import { readableModuleKeys } from '@/lib/eventLifecycle';
 import { preloadBannerImage } from '@/lib/feed/bannerImage';
+import { showsFeedEditor } from '@/lib/feedEditorRelease';
+import { feedLayoutKeys } from '@/lib/feedLayout';
+import { feedLayoutDrawsModule, feedLayoutTypographyPresetId } from '@/lib/feedModuleBlocks';
+import { guestOfferKeys } from '@/lib/guestOffer';
+import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/lib/heOrShe';
+import { invitationTypographyPresetKeys, type TypographyPresetOption } from '@/lib/invitation/themeEditing';
 import { postKeys, POSTS_PAGE_SIZE } from '@/lib/postQueries';
 import { makeQueryClient } from '@/lib/queryClient';
+import { vendorKeys } from '@/lib/vendors';
+import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/lib/wishbook/queries';
+import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 import FeedPage from './PageClient';
 
@@ -53,6 +71,69 @@ async function prefetchGuestOffer(queryClient: QueryClient, eventId: string, acc
     }
 }
 
+// The feed's saved layout (KAN-244), read by every member. 404 caches as null: the default layout.
+async function prefetchFeedLayout(queryClient: QueryClient, eventId: string, accessToken: string): Promise<void> {
+    try {
+        const layout = await serverGetOrNull<FeedLayoutDto>(endpoints.events.feedLayout(eventId), accessToken);
+        queryClient.setQueryData(feedLayoutKeys.detail(eventId), layout);
+    } catch {
+        // Best-effort — useFeedLayout fetches normally on the client if this fails.
+    }
+}
+
+// The Gallery, Wishbook and Vendors blocks' content (KAN-299, KAN-296), when the saved layout draws them: the gallery's
+// first page, everyone's wishes for a host or the guest's own, and the vendor list. The layout and the event are deduped with the reads above.
+async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, accessToken: string): Promise<void> {
+    try {
+        const [layout, context] = await Promise.all([
+            serverGetOrNull<FeedLayoutDto>(endpoints.events.feedLayout(eventId), accessToken),
+            resolveServerEventContext(eventId),
+        ]);
+        const event = await resolveServerEventDetail(eventId);
+        if (!context || !event) return;
+        const readable = readableModuleKeys(event);
+        const gallery = readable.has('gallery') && feedLayoutDrawsModule(layout, event, 'gallery');
+        const wishbook = readable.has('wishbook') && feedLayoutDrawsModule(layout, event, 'wishbook');
+        const vendors = readable.has('vendors') && feedLayoutDrawsModule(layout, event, 'vendors');
+        const wishesPath = `${context.isHost ? endpoints.events.wishbook(eventId) : endpoints.events.wishbookMine(eventId)}?page=0&size=${WISHBOOK_PAGE_SIZE}`;
+        await Promise.all([
+            gallery &&
+                serverGet<Page<MediaResponseDto>>(mediaListPath(eventId, 'GUEST', 0), accessToken).then((page) =>
+                    queryClient.setQueryData(mediaKeys.list(eventId), { pages: [page], pageParams: [0] }),
+                ),
+            wishbook &&
+                serverGet<Page<WishbookEntryResponseDto>>(wishesPath, accessToken).then((page) =>
+                    queryClient.setQueryData(context.isHost ? wishbookKeys.list(eventId) : wishbookKeys.mine(eventId), {
+                        pages: [page],
+                        pageParams: [0],
+                    }),
+                ),
+            vendors &&
+                serverGet<VendorRowDto[]>(endpoints.events.vendors(eventId), accessToken).then((rows) =>
+                    queryClient.setQueryData(vendorKeys.list(eventId), rows),
+                ),
+        ]);
+    } catch {
+        // Best-effort — useEventMedia, useWishbook / useMyWishes and useEventVendors fetch normally on the client if this fails.
+    }
+}
+
+// The font pairings of the event type, when the saved layout names one (KAN-338): the Save my date blocks draw in its
+// fonts from the first paint. The layout and the event are deduped with the reads above.
+async function prefetchFeedTypography(queryClient: QueryClient, eventId: string, accessToken: string): Promise<void> {
+    try {
+        const [layout, event] = await Promise.all([
+            serverGetOrNull<FeedLayoutDto>(endpoints.events.feedLayout(eventId), accessToken),
+            resolveServerEventDetail(eventId),
+        ]);
+        if (!event || !feedLayoutTypographyPresetId(layout, event)) return;
+        const presets = await serverPublicCachedGet<TypographyPresetOption[]>(endpoints.invitationTypographyPresets(event.eventType), 300);
+        queryClient.setQueryData(invitationTypographyPresetKeys.list(event.eventType), presets);
+    } catch {
+        // Best-effort — useInvitationTypographyPresets fetches normally on the client if this fails.
+    }
+}
+
 // Starts the banner image, the feed's largest paint, with the page. The event detail is deduped with
 // events/[eventId]/layout.tsx.
 async function preloadBanner(eventId: string): Promise<void> {
@@ -71,12 +152,13 @@ async function prefetchStories(queryClient: QueryClient, eventId: string, access
 }
 
 // Prefetches what the top of the feed shows: the first page of posts, the Boy or Girl? view for its
-// prompt card, the guest offer card, and the stories row, all at once. FeedPageBoundary then finds them cached and skips
-// its skeletons. The event itself is already prefetched one level up by the (event) layout.
+// prompt card, the guest offer card, the stories row and the saved feed layout, all at once. FeedPageBoundary then finds them cached and skips
+// its skeletons. The saved layout's font pairing comes with it. The event itself is already prefetched one level up by the (event) layout.
 export default async function Page({ params }: PageProps) {
     const { eventId } = await params;
     const accessToken = await prefetchAccessToken();
     const queryClient = makeQueryClient();
+    const feedEditor = showsFeedEditor();
 
     if (accessToken) {
         await Promise.all([
@@ -85,12 +167,17 @@ export default async function Page({ params }: PageProps) {
             prefetchHeOrShe(queryClient, eventId, accessToken),
             prefetchStories(queryClient, eventId, accessToken),
             prefetchGuestOffer(queryClient, eventId, accessToken),
+            feedEditor ? prefetchFeedLayout(queryClient, eventId, accessToken) : Promise.resolve(),
+            feedEditor ? prefetchModuleBlocks(queryClient, eventId, accessToken) : Promise.resolve(),
+            feedEditor ? prefetchFeedTypography(queryClient, eventId, accessToken) : Promise.resolve(),
         ]);
     }
 
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
-            <FeedPage params={params} />
+            <FeedEditorFlagProvider enabled={feedEditor}>
+                <FeedPage params={params} />
+            </FeedEditorFlagProvider>
         </HydrationBoundary>
     );
 }

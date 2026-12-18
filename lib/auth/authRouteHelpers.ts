@@ -18,6 +18,7 @@ export function toSessionDto(auth: AuthResponseDto): AuthSessionDto {
         isGuestAccount: auth.isGuestAccount,
         status: auth.status,
         createdAt: auth.createdAt,
+        newAccount: auth.newAccount ?? false,
     };
 }
 

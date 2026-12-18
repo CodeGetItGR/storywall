@@ -24,30 +24,37 @@ function contentHeight(section: HTMLElement): number {
     return Math.max(0, section.getBoundingClientRect().height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
 }
 
-// The bar under a section that drags its height, and resets it with a double tap.
-export function useSectionHeightHandle(section: Pick<InvitationSection, 'id' | 'type' | 'style'>, edit: InvitationEditorState['edit']) {
+// The bar under a section that drags its height, and resets it with a double tap. extraTop: how much taller the section
+// is drawn here than guests see it (the feed's room for a block's tools, KAN-340). It is taken off and never saved.
+export function useSectionHeightHandle(section: Pick<InvitationSection, 'id' | 'type' | 'style'>, edit: InvitationEditorState['edit'], extraTop = 0) {
     const handleRef = useRef<HTMLDivElement>(null);
     const [height, setHeight] = useState(0);
     const { id, type } = section;
+    const { minHeight, paddingY } = section.style;
     const canReset = hasSavedSize(section);
 
-    // The section's height on screen, for the keyboard and screen readers.
+    // The section's height on screen, for the keyboard and screen readers. Measured again after every saved change too:
+    // the tools room (extraTop) shrinks as the padding grows, and a resize seen with the old room would stay on screen.
     useEffect(() => {
         const element = sectionElement(handleRef.current, id);
         if (!element) return;
-        const measure = () => setHeight(Math.round(element.getBoundingClientRect().height));
+        const measure = () => setHeight(Math.round(element.getBoundingClientRect().height - extraTop));
         measure();
         if (typeof ResizeObserver === 'undefined') return;
         const observer = new ResizeObserver(measure);
         observer.observe(element);
         return () => observer.disconnect();
-    }, [id]);
+    }, [extraTop, id, minHeight, paddingY]);
 
     const start = useCallback((): SectionStart | null => {
         const element = sectionElement(handleRef.current, id);
         if (!element) return null;
-        return { height: element.getBoundingClientRect().height, content: contentHeight(element), key: nextGestureKey(`section-height:${id}`) };
-    }, [id]);
+        return {
+            height: element.getBoundingClientRect().height - extraTop,
+            content: contentHeight(element),
+            key: nextGestureKey(`section-height:${id}`),
+        };
+    }, [extraTop, id]);
 
     const move = useCallback(
         (delta: { y: number }, from: SectionStart) => {

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 
-import { LONG_TEXT, LONG_TITLE, onDark, SectionStory, STORY_THEME, storySection } from '@/.storybook/invitation';
+import { LINK_EDIT_TOOLS, LONG_TEXT, LONG_TITLE, onDark, SectionStory, STORY_THEME, storySection } from '@/.storybook/invitation';
 
 const section = storySection('locations');
 const welcome = { welcomeEnabled: true, welcome: 'Καλωσόρισμα', welcomeAddress: 'Λιμάνι Ρόδου', welcomeMap: '' };
@@ -47,12 +48,30 @@ export const LongContent: Story = {
     },
 };
 
+// A place that isn't filled in has no map button.
+export const OnePlaceEmpty: Story = {
+    args: { section: storySection('locations', { reception: '', receptionAddress: '', receptionMap: '' }) },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('.theme-btn')).toHaveLength(1);
+    },
+};
+
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const Empty: Story = {
     args: {
+        hostEventType: 'WEDDING',
         section: storySection('locations', { ceremony: '', ceremonyAddress: '', ceremonyMap: '', reception: '', receptionAddress: '' }),
     },
 };
 
 export const OnDarkBackground: Story = {
     args: { section: onDark(storySection('locations', welcome)) },
+};
+
+// What the host sees in the editor: both map buttons, the empty one greyed.
+export const HostEditing: Story = {
+    args: {
+        section: storySection('locations', { ceremonyMap: 'https://maps.google.com/?q=Rhodes', receptionMap: '' }),
+        canvasTools: LINK_EDIT_TOOLS,
+    },
 };

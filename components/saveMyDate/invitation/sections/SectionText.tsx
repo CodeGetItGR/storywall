@@ -21,6 +21,7 @@ export function SectionText({ section, path, value, tag = 'div', className = '',
             render={ctx.renderText}
             target={{ sectionId: section.id, kind: 'field', path }}
             value={value}
+            hint={ctx.hint?.(section, path)}
             tag={tag}
             className={['text-block', className].filter(Boolean).join(' ')}
             style={fieldTextCss(section, path, tag, className, contrast, ctx)}

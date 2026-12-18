@@ -1,5 +1,5 @@
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
-import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
+import { type InvitationSection, isSaveMyDateSectionType, type SectionType } from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
@@ -155,6 +155,9 @@ export const SAMPLE_SECTIONS: { [T in SectionType]: SectionOf<T> } = {
         desktopColumns: 2,
     }),
     weddingSponsorsSimple: section('weddingSponsorsSimple', { sponsorsTitle: 'Κουμπάροι', sponsorsNames: 'Κώστας\nΔήμητρα' }),
+    // Late in the list, so fewer sample sections change their alternating background.
+    // Its graduates are the cover's (KAN-306).
+    graduates: section('graduates', { title: 'Οι απόφοιτοί μας', style: 'cap' }),
     photoFrame: section('photoFrame', {}, {
         elements: [{
             id: 'e-frame',
@@ -175,6 +178,27 @@ export const SAMPLE_SECTIONS: { [T in SectionType]: SectionOf<T> } = {
         locked: true,
         style: { ...themeStyle, background: { kind: 'color', color: '#efe7ec' } },
     }),
+    // A Graduation event's graduates, drawn in place of the banner (KAN-306).
+    feedCover: section('feedCover', {
+        graduates: [
+            {
+                id: 'g1',
+                name: 'Μαρία',
+                degree: 'Πτυχίο Νομικής',
+                university: 'ΑΠΘ',
+                photo: photo('m-grad-1'),
+                facts: ['Παίζει κιθάρα', 'Έχει ταξιδέψει σε 12 χώρες'],
+            },
+            { id: 'g2', name: 'Νίκος', degree: 'Πτυχίο Πληροφορικής', university: 'ΑΠΘ', photo: photo('m-grad-2') },
+        ],
+    }),
+    feedDetails: section('feedDetails', {}),
+    feedRsvp: section('feedRsvp', {}),
+    feedModule: section('feedModule', { module: 'playlist' }),
+    feedSchedule: section('feedSchedule', {}),
+    feedPrompt: section('feedPrompt', { text: '' }),
+    feedHeOrShe: section('feedHeOrShe', {}),
+    feedPinned: section('feedPinned', { photos: [] }),
 };
 
 export const SAMPLE_THEME: ThemeDesign = {
@@ -198,5 +222,6 @@ export const SAMPLE_DOCUMENT: InvitationDocument = {
     schemaVersion: INVITATION_SCHEMA_VERSION,
     themeId: 'theme-1',
     overrides: {},
-    sections: Object.values(SAMPLE_SECTIONS),
+    // The feed's own blocks belong to a feed layout, not to an invitation.
+    sections: Object.values(SAMPLE_SECTIONS).filter((section) => isSaveMyDateSectionType(section.type)),
 };

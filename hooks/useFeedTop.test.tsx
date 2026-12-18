@@ -1,0 +1,440 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+import { produce } from 'immer';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { useFeedTop } from '@/hooks/useFeedTop';
+import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import { defaultFeedLayout, feedLayoutKeys, wallThemeDesign } from '@/lib/feedLayout';
+import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import { createFeedModeSection } from '@/lib/feedSections';
+import { createSection } from '@/lib/invitation/newSection';
+import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
+import type { InvitationSection } from '@/lib/invitation/sections';
+import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import { invitationTypographyPresetKeys } from '@/lib/invitation/themeEditing';
+import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
+
+vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
+const viewer = vi.hoisted(() => ({ isHost: false }));
+vi.mock('@/providers/EventProvider', () => ({ useIsHost: () => viewer.isHost }));
+vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => ({ data: [] }) }));
+
+// An event that has ended: the read-only feed keeps its sections but RSVP (KAN-323).
+const event = {
+    id: 'e-1',
+    theme: null,
+    description: null,
+    location: { name: null, address: null, mapsUrl: null },
+    schedule: { endAt: '2020-01-01T00:00:00Z' },
+} as unknown as EventDetailResponseDto;
+
+const SMD = [{ moduleKey: 'save_my_date', isAvailable: true }];
+const smdEvent = { ...event, modules: SMD } as unknown as EventDetailResponseDto;
+
+// saved: the feed layout in the cache (null: nothing saved). pairings: the WEDDING font pairings in the cache.
+function wrapperWith(saved: FeedLayoutDto | null, pairings?: TypographyPresetOption[]) {
+    return function Wrapper({ children }: { children: ReactNode }) {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        client.setQueryData(feedLayoutKeys.detail('e-1'), saved);
+        if (pairings) client.setQueryData(invitationTypographyPresetKeys.list('WEDDING'), pairings);
+        return (
+            <QueryClientProvider client={client}>
+                <FeedEditorFlagProvider enabled>{children}</FeedEditorFlagProvider>
+            </QueryClientProvider>
+        );
+    };
+}
+
+const wrapper = wrapperWith(null);
+
+// The starter prompt reads next-intl, which these tests do not provide.
+vi.mock('@/hooks/useFeedStarterPrompt', () => ({ useFeedStarterPrompt: () => undefined }));
+
+// New sections' headings and hints read next-intl, which these tests do not provide: the real Greek messages stand in (KAN-294).
+vi.mock('@/hooks/useSectionCopy', async () => {
+    const { sectionCopy } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const copy = sectionCopy('el');
+    return { useSectionCopy: () => copy };
+});
+vi.mock('@/hooks/useSectionHinter', async () => {
+    const { sectionHinter } = await import('@/lib/invitation/__fixtures__/sectionStart');
+    const hinter = sectionHinter('el', 'wedding');
+    return { useSectionHinter: () => hinter };
+});
+
+describe('useFeedTop while editing', () => {
+    const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
+    const base = defaultFeedLayout();
+    const editing = produce({ ...base, sections: [...base.sections, dressCode] }, (draft) => {
+        draft.sections[2].visible = false;
+    });
+    const theme = { ...wallThemeDesign(null), colors: { ...wallThemeDesign(null).colors, primary: '#123456' } };
+    const media = () => 'https://example.test/held.jpg';
+
+    it('draws the edited document with every block, never folded, even after the event', () => {
+        const { result } = renderHook(() => useFeedTop(smdEvent, { document: editing, theme, media }), { wrapper });
+        expect(result.current.frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'dress']);
+        expect(result.current.frame.rsvp).toBeNull();
+        expect(result.current.look).toBe(true);
+        expect(result.current.sections).toBe(editing.sections);
+    });
+
+    it("leaves Save my date's sections out on an event without the module", () => {
+        const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), visible: false };
+        const document = { ...editing, sections: [...editing.sections, feedModuleSection('playlist', () => 'module'), prompt] };
+        const { result } = renderHook(() => useFeedTop(event, { document, theme, media }), { wrapper });
+        expect(result.current.frame.feed.map((section) => section.id)).toEqual(['p']);
+        expect(result.current.sections.map((section) => section.type)).not.toContain('dressCode');
+        expect(result.current.look).toBe(false);
+    });
+
+    it('draws everything but the feed sections as on the feed without Save my date: nothing else is edited there', () => {
+        const open = { ...event, description: 'Hello', schedule: { endAt: null } } as unknown as EventDetailResponseDto;
+        const frameOf = (shown: EventDetailResponseDto, document = base) =>
+            renderHook(() => useFeedTop(shown, { document, theme, media }), { wrapper }).result.current.frame;
+        // The event's description is never drawn (KAN-324).
+        expect(frameOf(open)).toMatchObject({ middle: [], rsvp: { type: 'feedRsvp' } });
+        // Hidden: not drawn. After the event RSVP leaves (KAN-323).
+        expect(frameOf(open, editing)).toMatchObject({ middle: [], rsvp: null });
+        expect(frameOf(event)).toMatchObject({ middle: [], rsvp: null });
+    });
+
+    it('draws the held theme and its images, and the picked background colour', () => {
+        const coloured = produce(editing, (draft) => {
+            draft.overrides.backgroundColor = '#F5E6D3';
+        });
+        const { result } = renderHook(() => useFeedTop(event, { document: coloured, theme, media }), { wrapper });
+        expect(result.current.ctx.theme).toBe(theme);
+        expect(result.current.ctx.media('m-1')).toBe('https://example.test/held.jpg');
+        expect(result.current.pageBackground).toBe('#F5E6D3');
+    });
+
+    it("hands the edited cover's graduates to the render context (KAN-306)", () => {
+        const maria = { id: 'g1', name: 'Μαρία', degree: 'Πτυχίο Νομικής', university: 'ΑΠΘ' };
+        const document = produce(editing, (draft) => {
+            const cover = draft.sections.find((section) => section.type === 'feedCover')!;
+            if (cover.type === 'feedCover') cover.data.graduates = [maria];
+        });
+        const { result } = renderHook(() => useFeedTop(smdEvent, { document, theme, media }), { wrapper });
+        expect(result.current.ctx.graduates).toEqual([maria]);
+    });
+
+    it('draws every block at its saved height, for guests and while editing (KAN-340)', () => {
+        expect(renderHook(() => useFeedTop(event), { wrapper }).result.current.ctx.savedHeights).toBe(true);
+        expect(renderHook(() => useFeedTop(event, { document: editing, theme, media }), { wrapper }).result.current.ctx.savedHeights).toBe(true);
+    });
+
+    it('keeps the read-only rules without it', () => {
+        const { result } = renderHook(() => useFeedTop(event), { wrapper });
+        expect(result.current.frame.middle).toEqual([]);
+        expect(result.current.frame.rsvp).toBeNull();
+        expect(result.current.pageBackground).toBeNull();
+    });
+});
+
+describe('useFeedTop on the feed', () => {
+    it("hands back the saved layout's background colour", () => {
+        const document = produce(defaultFeedLayout(), (draft) => {
+            draft.overrides.backgroundColor = '#F5E6D3';
+        });
+        const saved: FeedLayoutDto = { themeSlug: null, revision: 3, document, design: null, imageUrls: {}, updatedAt: '2026-11-22T10:00:00Z' };
+        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(saved) });
+        expect(result.current.pageBackground).toBe('#F5E6D3');
+    });
+});
+
+describe('useFeedTop and the Save my date module', () => {
+    const faq = { ...(SAMPLE_SECTIONS.faq as InvitationSection), id: 'faq' };
+    const prompt = createFeedModeSection('feedPrompt', () => 'p');
+    const base = defaultFeedLayout();
+    const document = { ...base, sections: [...base.sections, faq, feedModuleSection('playlist', () => 'module'), prompt] };
+    const saved: FeedLayoutDto = { themeSlug: null, revision: 3, document, design: null, imageUrls: {}, updatedAt: '2026-11-22T10:00:00Z' };
+    const upcoming = (modules: string[]) =>
+        ({
+            ...event,
+            schedule: { endAt: null },
+            modules: modules.map((moduleKey) => ({ moduleKey, isAvailable: true })),
+        }) as unknown as EventDetailResponseDto;
+    const topOf = (modules: string[]) => renderHook(() => useFeedTop(upcoming(modules)), { wrapper: wrapperWith(saved) }).result.current;
+
+    it('draws its sections and module blocks with it', () => {
+        const top = topOf(['save_my_date', 'playlist']);
+        expect(top.frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'faq', 'module']);
+        expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
+        expect(top.look).toBe(true);
+    });
+
+    it('keeps drawing them after the event, in the same order, without RSVP (KAN-323)', () => {
+        const ended = { ...upcoming(['save_my_date', 'playlist']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
+        expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
+        expect(top.frame.rsvp).toBeNull();
+        expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
+    });
+
+    it('keeps them for the host after the event too (KAN-323)', () => {
+        viewer.isHost = true;
+        const ended = { ...upcoming(['save_my_date', 'playlist']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
+        viewer.isHost = false;
+        expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
+    });
+
+    it('draws neither without it, only the feed sections', () => {
+        const top = topOf(['playlist']);
+        expect(top.frame.middle).toEqual([]);
+        expect(top.sections.map((section) => section.id)).not.toContain('faq');
+        expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
+        expect(top.look).toBe(false);
+    });
+});
+
+describe('useFeedTop on a Save my date theme', () => {
+    const themed = { ...defaultFeedLayout(), themeId: 'olive' };
+    const saved: FeedLayoutDto = {
+        themeSlug: 'olive',
+        revision: 2,
+        document: themed,
+        design: SAMPLE_THEME,
+        imageUrls: { 'm-content': 'https://media.test/content.jpg' },
+        updatedAt: '2026-11-22T10:00:00Z',
+    };
+
+    it("hands back the theme's backdrop, its picture included, and tells the renderer the page draws it", () => {
+        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(saved) });
+        expect(result.current.backdrop).toMatchObject({ color: '#efe7ec' });
+        expect(result.current.backdrop?.image?.desktop).toBe('https://media.test/content.jpg');
+        expect(result.current.ctx.pageBackdrop).toBe(true);
+    });
+
+    it('has none on the wall theme', () => {
+        const { result } = renderHook(() => useFeedTop(event), { wrapper });
+        expect(result.current.backdrop).toBeNull();
+        expect(result.current.ctx.pageBackdrop).toBeFalsy();
+    });
+
+    it('puts white text on a picture the backend says is dark', () => {
+        const pageTone = { mean: 0.03, dark: 0.01, light: 0.08 };
+        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, pageTone }) });
+        expect(result.current.backdrop?.pictureTone).toEqual(pageTone);
+        expect(result.current.ctx.textColor).toBe('#FFFFFF');
+    });
+
+    it("puts white text on a theme's dark colour without a picture", () => {
+        const dark = {
+            ...SAMPLE_THEME,
+            colors: { ...SAMPLE_THEME.colors, secondary: '#1B2A4A' },
+            backgrounds: { ...SAMPLE_THEME.backgrounds, content: { mode: 'cover' as const, stableRepeat: false } },
+        };
+        const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, design: dark }) });
+        expect(result.current.backdrop?.color).toBe('#1B2A4A');
+        expect(result.current.ctx.textColor).toBe('#FFFFFF');
+    });
+
+    it('follows the theme held in edit mode', () => {
+        const held = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, secondary: '#D9E4C8' } };
+        const { result } = renderHook(() => useFeedTop(event, { document: themed, theme: held, media: (id) => `https://held.test/${id}` }), {
+            wrapper,
+        });
+        expect(result.current.backdrop?.color).toBe('#D9E4C8');
+        expect(result.current.backdrop?.image?.desktop).toBe('https://held.test/m-content');
+    });
+});
+
+describe("useFeedTop and the host's font pairing (KAN-338)", () => {
+    const PLAIN: TypographyPresetOption = { id: 'plain', name: 'Plain', titleFont: 'Georgia', bodyFont: 'Arial', buttonFont: null };
+    const wedding = { ...smdEvent, eventType: 'WEDDING' } as unknown as EventDetailResponseDto;
+    const paired = { ...defaultFeedLayout(), themeId: 'olive', overrides: { typographyPresetId: 'plain' } };
+    const saved = { themeSlug: 'olive', revision: 2, document: paired, design: SAMPLE_THEME, imageUrls: {}, updatedAt: '2026-12-16T10:00:00Z' };
+
+    it("draws a Save my date design in the pairing's fonts, for guests and while editing", () => {
+        const feed = renderHook(() => useFeedTop(wedding), { wrapper: wrapperWith(saved, [PLAIN]) });
+        expect(feed.result.current.ctx.theme.fonts).toEqual({ title: 'Georgia', body: 'Arial' });
+        const edit = renderHook(() => useFeedTop(wedding, { document: paired, theme: SAMPLE_THEME, media: () => undefined }), {
+            wrapper: wrapperWith(null, [PLAIN]),
+        });
+        expect(edit.result.current.ctx.theme.typographyPresetId).toBe('plain');
+    });
+
+    it("keeps the design's fonts with a pairing no longer offered, or without Save my date", () => {
+        const gone = renderHook(() => useFeedTop(wedding), { wrapper: wrapperWith(saved, []) });
+        expect(gone.result.current.ctx.theme.fonts).toEqual(SAMPLE_THEME.fonts);
+        const without = renderHook(() => useFeedTop({ ...wedding, modules: [] }), { wrapper: wrapperWith(saved, [PLAIN]) });
+        expect(without.result.current.ctx.theme.fonts).toEqual(SAMPLE_THEME.fonts);
+    });
+});
+
+describe('useFeedTop and a schedule with no sessions', () => {
+    afterEach(() => {
+        viewer.isHost = false;
+    });
+
+    const base = defaultFeedLayout();
+    const document = {
+        ...base,
+        sections: [base.sections[0], feedModuleSection('schedule', () => 'module'), createFeedModeSection('feedSchedule', () => 'today')],
+    };
+    const saved: FeedLayoutDto = { themeSlug: null, revision: 3, document, design: null, imageUrls: {}, updatedAt: '2026-11-22T10:00:00Z' };
+    const church = { id: 'church', title: 'Church', startAt: '2030-06-20T16:00:00Z', endAt: null, deletedAt: null };
+    const eventWith = (over: object = {}) =>
+        ({
+            ...event,
+            modules: ['save_my_date', 'schedule'].map((moduleKey) => ({ moduleKey, isAvailable: true })),
+            schedule: { startAt: '2030-06-20T16:00:00Z', timezone: 'Europe/Athens', endAt: null },
+            sessions: [],
+            ...over,
+        }) as unknown as EventDetailResponseDto;
+    const idsOf = (shown: EventDetailResponseDto, asGuest?: boolean) => {
+        const editing = asGuest === undefined ? undefined : { document, theme: wallThemeDesign(null), media: () => undefined, asGuest };
+        const { frame } = renderHook(() => useFeedTop(shown, editing), { wrapper: wrapperWith(saved) }).result.current;
+        return [...frame.middle, ...frame.feed].map((section) => section.id);
+    };
+
+    it('leaves the schedule block out for guests', () => {
+        expect(idsOf(eventWith())).toEqual([]);
+    });
+
+    it("keeps the schedule block for hosts, on the feed and in edit mode, but not in the guest preview; never Today's schedule (KAN-344)", () => {
+        viewer.isHost = true;
+        expect(idsOf(eventWith())).toEqual(['module']);
+        expect(idsOf(eventWith(), false)).toEqual(['module']);
+        expect(idsOf(eventWith(), true)).toEqual([]);
+    });
+
+    it('keeps the schedule block for everyone once a session has a time', () => {
+        expect(idsOf(eventWith({ sessions: [church] }))).toEqual(['module']);
+        expect(idsOf(eventWith({ sessions: [{ ...church, startAt: null }] }))).toEqual([]);
+    });
+
+    it('leaves the schedule block out once the last session is over, but keeps it in edit mode (KAN-293)', () => {
+        viewer.isHost = true;
+        const past = eventWith({ sessions: [{ ...church, startAt: '2021-06-20T16:00:00Z', endAt: '2021-06-20T17:00:00Z' }] });
+        expect(idsOf(past)).toEqual([]);
+        expect(idsOf(past, false)).toEqual(['module']);
+    });
+
+    it("leaves the host's card out after the event", () => {
+        viewer.isHost = true;
+        expect(idsOf(eventWith({ schedule: { startAt: '2020-01-01T00:00:00Z', timezone: 'Europe/Athens', endAt: '2020-01-02T00:00:00Z' } }))).toEqual(
+            [],
+        );
+    });
+});
+
+describe("useFeedTop and the invitation's schedules (KAN-326)", () => {
+    afterEach(() => {
+        viewer.isHost = false;
+    });
+
+    const base = defaultFeedLayout();
+    const programIcons = { ...(SAMPLE_SECTIONS.programIcons as InvitationSection), id: 'icons' };
+    const document = { ...base, sections: [...base.sections, { ...(SAMPLE_SECTIONS.program as InvitationSection), id: 'plain' }, programIcons] };
+    const saved: FeedLayoutDto = { themeSlug: null, revision: 3, document, design: null, imageUrls: {}, updatedAt: '2026-11-22T10:00:00Z' };
+    const church = {
+        id: 'church',
+        title: 'Church',
+        description: null,
+        startAt: '2030-06-20T16:00:00Z',
+        locationName: null,
+        locationAddress: null,
+        mapsUrl: null,
+        displayOrder: 0,
+        isMain: true,
+        isSecondary: false,
+        deletedAt: null,
+    };
+    const eventWith = (sessions: unknown[] | null) =>
+        ({
+            ...event,
+            title: 'Maria & Nikos',
+            modules: ['save_my_date', 'schedule'].map((moduleKey) => ({ moduleKey, isAvailable: true })),
+            schedule: { startAt: '2030-06-20T16:00:00Z', timezone: 'Europe/Athens', endAt: null },
+            coverMedia: null,
+            sessions,
+        }) as unknown as EventDetailResponseDto;
+    const topOf = (shown: EventDetailResponseDto, asGuest?: boolean) => {
+        const editing = asGuest === undefined ? undefined : { document, theme: wallThemeDesign(null), media: () => undefined, asGuest };
+        return renderHook(() => useFeedTop(shown, editing), { wrapper: wrapperWith(saved) }).result.current;
+    };
+    const schedules = (top: ReturnType<typeof topOf>) => top.frame.middle.filter((section) => section.id === 'plain' || section.id === 'icons');
+
+    it('shows guests and the guest preview no schedule while the event has no session, nor a note', () => {
+        for (const sessions of [[], null]) {
+            const member = topOf(eventWith(sessions));
+            expect(schedules(member)).toEqual([]);
+            expect(member.ctx.scheduleNote).toBeUndefined();
+            viewer.isHost = true;
+            const preview = topOf(eventWith(sessions), true);
+            expect(schedules(preview)).toEqual([]);
+            expect(preview.ctx.scheduleNote).toBeUndefined();
+            viewer.isHost = false;
+        }
+    });
+
+    it('shows the host on the feed its saved rows, with the note, while the event has no session', () => {
+        viewer.isHost = true;
+        for (const sessions of [[], null]) {
+            const top = topOf(eventWith(sessions));
+            const shown = schedules(top);
+            expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
+            expect(shown[0].type === 'program' && shown[0].data.items).toEqual(
+                SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items,
+            );
+            expect(top.ctx.scheduleNote).toBeDefined();
+        }
+    });
+
+    it('gives the note in edit mode too, but not once the event has a session', () => {
+        viewer.isHost = true;
+        expect(topOf(eventWith([]), false).ctx.scheduleNote).toBeDefined();
+        expect(topOf(eventWith([church])).ctx.scheduleNote).toBeUndefined();
+        expect(topOf(eventWith([church]), false).ctx.scheduleNote).toBeUndefined();
+    });
+
+    it('keeps them in edit mode with the rows they hold', () => {
+        viewer.isHost = true;
+        const shown = schedules(topOf(eventWith([]), false));
+        expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
+        expect(shown[0].type === 'program' && shown[0].data.items).toEqual(
+            SAMPLE_SECTIONS.program.type === 'program' && SAMPLE_SECTIONS.program.data.items,
+        );
+    });
+
+    it("draws the event's sessions as the rows once it has one, for everyone", () => {
+        viewer.isHost = true;
+        expect(schedules(topOf(eventWith([church]))).map((section) => section.id)).toEqual(['plain', 'icons']);
+        expect(schedules(topOf(eventWith([church]), true)).map((section) => section.id)).toEqual(['plain', 'icons']);
+        viewer.isHost = false;
+        const shown = schedules(topOf(eventWith([church])));
+        expect(shown.map((section) => section.id)).toEqual(['plain', 'icons']);
+        for (const section of shown) {
+            if (section.type !== 'program' && section.type !== 'programIcons') throw new Error('Expected a schedule');
+            expect(section.data.items.map((item) => [item.id, item.time, item.label])).toEqual([['church', '19:00', 'Church']]);
+        }
+    });
+});
+
+describe('useFeedTop and a saved framed photo section', () => {
+    const base = defaultFeedLayout();
+    const PHOTO = { source: 'media', mediaId: 'mine' };
+    const framed = (photo: unknown) => {
+        const section = createSection('photoFrame', 'WEDDING', () => 'framed');
+        return { ...section, elements: section.elements.map((element) => ({ ...element, frameId: 'fr-oval', photo })) } as InvitationSection;
+    };
+    const open = { ...smdEvent, schedule: { endAt: null } } as unknown as EventDetailResponseDto;
+    const media = (id: string) => `/${id}`;
+    const draws = (section: InvitationSection, { theme = SAMPLE_THEME, asGuest = false }) => {
+        const document = { ...base, sections: [...base.sections, section] };
+        const { result } = renderHook(() => useFeedTop(open, { document, theme, media, asGuest }), { wrapper });
+        return result.current.frame.middle.some((item) => item.id === 'framed');
+    };
+
+    // KAN-329: the theme's frame is on the cover now; a framed photo section saved before is left out.
+    it('leaves out a saved framed photo section, for the host editing and for guests', () => {
+        expect(draws(framed(undefined), {})).toBe(false);
+        expect(draws(framed(PHOTO), {})).toBe(false);
+        expect(draws(framed(PHOTO), { asGuest: true })).toBe(false);
+    });
+});

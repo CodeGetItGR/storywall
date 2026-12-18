@@ -17,11 +17,15 @@ export const CONSENT_COOKIE = 'sw_consent';
 // The last campaign link, kept only with analytics consent. Defined here so lib/campaignAttribution.ts can read the consent without a cycle.
 export const CAMPAIGN_ATTRIBUTION_COOKIE = 'sw_campaign';
 // Bump to ask everyone again, e.g. when a new optional category is added or a switch's meaning widens.
-export const CONSENT_VERSION = 4;
+export const CONSENT_VERSION = 5;
 // Six months, then the banner asks again.
 const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 182;
-// Google Ads' click and conversion cookies, and the Meta Pixel's (_fbp, _fbc).
-const AD_COOKIE_PREFIXES = ['_gcl_', '_fbp', '_fbc'];
+// Google Ads' click and conversion cookies, the Meta Pixel's (_fbp, _fbc), and TikTok's: _ttp, its
+// _tt_ settings (_tt_enable_cookie), ttcsid session cookies (ttcsid, ttcsid_<id>) and its own ttclid,
+// plus our own sw_ttclid.
+const AD_COOKIE_PREFIXES = ['_gcl_', '_fbp', '_fbc', '_ttp', '_tt_', 'ttcsid', 'ttclid', 'sw_ttclid'];
+// TikTok's script also keeps its session data in session storage under these.
+const AD_SESSION_STORAGE_PREFIXES = ['tt_'];
 // Google Analytics' visitor and session cookies (_ga, _ga_<id>).
 const ANALYTICS_COOKIE_PREFIX = '_ga';
 
@@ -67,6 +71,21 @@ function cookieDomains(hostname: string): string[] {
 
 export function clearAdCookies(): void {
     for (const prefix of AD_COOKIE_PREFIXES) clearCookiesStartingWith(prefix);
+    for (const prefix of AD_SESSION_STORAGE_PREFIXES) clearSessionStorageStartingWith(prefix);
+}
+
+function clearSessionStorageStartingWith(prefix: string): void {
+    try {
+        if (typeof window === 'undefined' || !window.sessionStorage) return;
+        const keys: string[] = [];
+        for (let i = 0; i < window.sessionStorage.length; i++) {
+            const key = window.sessionStorage.key(i);
+            if (key?.startsWith(prefix)) keys.push(key);
+        }
+        for (const key of keys) window.sessionStorage.removeItem(key);
+    } catch {
+        // Blocked storage: nothing to clear.
+    }
 }
 
 // Google Analytics' cookies, and the signup source and campaign link, which are kept only with analytics consent.

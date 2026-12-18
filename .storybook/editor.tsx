@@ -113,6 +113,8 @@ export function draftHandlers(draft: SampleDraftDto = sampleDraftDto()) {
     let revision = draft.revision;
     return [
         http.get('*/api/invitation-drafts/:id', () => HttpResponse.json({ ...draft, revision })),
+        // The host's font pairings (KAN-338).
+        http.get('*/api/invitation-typography-presets', () => HttpResponse.json(STORY_TYPOGRAPHY_PRESETS)),
         http.put('*/api/invitation-drafts/:id', () => {
             revision += 1;
             return HttpResponse.json({ id: draft.id, revision, expiresAt: null, updatedAt: draft.updatedAt });

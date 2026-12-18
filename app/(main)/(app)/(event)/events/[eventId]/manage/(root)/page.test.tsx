@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
     resolveServerEventDetail: vi.fn(),
     serverGet: vi.fn(),
     serverGetOrNull: vi.fn(),
+    fetchThemeCatalogue: vi.fn(),
+    showsFeedEditor: vi.fn(),
     redirect: vi.fn(() => {
         throw new Error('NEXT_REDIRECT');
     }),
@@ -16,10 +18,16 @@ vi.mock('@/lib/auth/serverEventContext', () => ({
     resolveServerEventContext: mocks.resolveServerEventContext,
     resolveServerEventDetail: mocks.resolveServerEventDetail,
 }));
-vi.mock('@/lib/api/serverFetch', () => ({ serverGet: mocks.serverGet, serverGetOrNull: mocks.serverGetOrNull }));
+vi.mock('@/lib/api/serverFetch', () => ({
+    serverGet: mocks.serverGet,
+    serverGetOrNull: mocks.serverGetOrNull,
+}));
+vi.mock('@/lib/invitation/serverThemeCatalogue', () => ({ fetchThemeCatalogue: mocks.fetchThemeCatalogue }));
+vi.mock('@/lib/feedEditorRelease', () => ({ showsFeedEditor: mocks.showsFeedEditor }));
 vi.mock('@/i18n/serverLocale', () => ({ getServerLocale: async () => 'en' }));
 vi.mock('../PageClient', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+
 
 import Page from './page';
 
@@ -54,6 +62,7 @@ describe('ManagePage (server)', () => {
         mocks.resolveServerEventDetail.mockReset().mockResolvedValue(liveEvent);
         mocks.serverGet.mockReset().mockResolvedValue([]);
         mocks.serverGetOrNull.mockReset().mockResolvedValue(null);
+        mocks.showsFeedEditor.mockReset().mockReturnValue(false);
         mocks.redirect.mockClear();
     });
 
@@ -251,5 +260,19 @@ describe('ManagePage (server)', () => {
 
         expect(seededKeys(await visit())).toEqual([]);
         expect(mocks.serverGet).not.toHaveBeenCalled();
+    });
+
+    it("fetches nothing for the Overview's feed banner, which has no picture", async () => {
+        mocks.showsFeedEditor.mockReturnValue(true);
+        mocks.resolveServerEventDetail.mockResolvedValue({
+            ...liveEvent,
+            eventType: 'WEDDING',
+            modules: [...liveEvent.modules, { moduleKey: 'save_my_date', isAvailable: true, isEnabled: true }],
+        });
+
+        await visit();
+
+        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/feed-layout', 'token-1');
+        expect(mocks.fetchThemeCatalogue).not.toHaveBeenCalled();
     });
 });

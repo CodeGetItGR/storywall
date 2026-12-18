@@ -12,6 +12,7 @@ import type {
     ThemeFontLibrary,
     VendorContactStatus,
 } from '@/lib/api/types';
+import type { ReadyTextKind } from '@/lib/invitation/readyTexts';
 
 // ?since=&until=, leaving out a bound that isn't set.
 function rangeQuery(since?: string | null, until?: string | null): string {
@@ -39,6 +40,9 @@ export const endpoints = {
     themePresets: {
         byEventType: (eventType: string) => `/api/theme-presets?eventType=${encodeURIComponent(eventType)}`,
     },
+
+    // The feed text toolbar's Style menu (KAN-262).
+    textStylePresets: '/api/text-style-presets',
 
     auth: {
         register: '/api/auth/register',
@@ -85,6 +89,8 @@ export const endpoints = {
         business: '/api/me/business',
         businessEvents: (page: number, size: number) => `/api/me/business/events?page=${page}&size=${size}`,
         businessMessages: '/api/me/business/messages',
+        businessInquiries: (page: number, size: number) => `/api/me/business/inquiries?page=${page}&size=${size}`,
+        businessInquiry: (id: string) => `/api/me/business/inquiries/${id}`,
     },
 
     contentNotices: { submit: '/api/content-notices' },
@@ -189,6 +195,9 @@ export const endpoints = {
         guestOfferDismiss: (eventId: string) => `/api/events/${eventId}/guest-offer/dismiss`,
         guestOfferActivity: (eventId: string) => `/api/events/${eventId}/guest-offer/activity`,
         heOrShe: (eventId: string) => `/api/events/${eventId}/he-or-she`,
+        feedLayout: (eventId: string) => `/api/events/${eventId}/feed-layout`,
+        feedLayoutImages: (eventId: string) => `/api/events/${eventId}/feed-layout/images`,
+        feedLayoutImage: (eventId: string, mediaId: string) => `/api/events/${eventId}/feed-layout/images/${encodeURIComponent(mediaId)}`,
         heOrSheAnswers: (eventId: string) => `/api/events/${eventId}/he-or-she/answers`,
         heOrSheSettings: (eventId: string) => `/api/events/${eventId}/he-or-she/settings`,
         heOrSheQuestions: (eventId: string) => `/api/events/${eventId}/he-or-she/questions`,
@@ -235,6 +244,8 @@ export const endpoints = {
         vendorLinks: (eventId: string) => `/api/events/${eventId}/vendors/links`,
         vendorLinkReset: (eventId: string, vendorType: string) => `/api/events/${eventId}/vendors/links/${encodeURIComponent(vendorType)}/reset`,
         vendorMe: (eventId: string) => `/api/events/${eventId}/vendors/me`,
+        vendorInquiries: (eventId: string, vendorId: string) => `/api/events/${eventId}/vendors/${vendorId}/inquiries`,
+        partnerBrandingInquiries: (eventId: string) => `/api/events/${eventId}/partner-branding/inquiries`,
         printPicks: (eventId: string) => `/api/events/${eventId}/print-picks`,
         hostPrintList: (eventId: string, vendorId: string) => `/api/events/${eventId}/print-lists/host?vendorId=${encodeURIComponent(vendorId)}`,
         hostPrintItems: (eventId: string) => `/api/events/${eventId}/print-lists/host/items`,
@@ -280,6 +291,11 @@ export const endpoints = {
     // The font pairings the invitation editor offers for an event type (guestwall-be InvitationCatalogueController).
     invitationTypographyPresets: (eventType: string) => `/api/invitation-typography-presets?eventType=${encodeURIComponent(eventType)}`,
 
+    // The ready-made texts the feed offers for an event type, in one language (KAN-341); photo prompts with
+    // kind=PHOTO_PROMPT (KAN-344). Invitation texts keep the URL without a kind. guestwall-be InvitationCatalogueController.
+    invitationTexts: (eventType: string, language: string, kind: ReadyTextKind = 'INVITATION') =>
+        `/api/invitation-texts?eventType=${encodeURIComponent(eventType)}&language=${encodeURIComponent(language)}${kind === 'INVITATION' ? '' : `&kind=${kind}`}`,
+
     // Whether an invitation link is free (guestwall-be InvitationPublicationController).
     invitationSlugs: {
         availability: (slug: string) => `/api/invitation-slugs/availability?slug=${encodeURIComponent(slug)}`,
@@ -297,6 +313,12 @@ export const endpoints = {
         media: (token: string) => `/api/qr/${token}/media`,
         mediaBatch: (token: string) => `/api/qr/${token}/media/batch`,
         wishes: (token: string) => `/api/qr/${token}/wishes`,
+    },
+
+    // The event's feed for a guest with no account, behind its join link (KAN-243, KAN-246).
+    publicFeed: {
+        view: (token: string) => `/api/public/feed/${encodeURIComponent(token)}`,
+        rsvp: (token: string) => `/api/public/feed/${encodeURIComponent(token)}/rsvp`,
     },
 
     partners: {
@@ -341,11 +363,13 @@ export const endpoints = {
         comments: (postId: string) => `/api/posts/${postId}/comments`,
         reactions: (postId: string) => `/api/posts/${postId}/reactions`,
         media: (postId: string) => `/api/posts/${postId}/media`,
+        translation: (postId: string, lang: string) => `/api/posts/${postId}/translation?lang=${encodeURIComponent(lang)}`,
     },
 
     comments: {
         create: '/api/comments',
         byId: (id: string) => `/api/comments/${id}`,
+        translation: (commentId: string, lang: string) => `/api/comments/${commentId}/translation?lang=${encodeURIComponent(lang)}`,
     },
 
     reactions: {
@@ -461,6 +485,13 @@ export const endpoints = {
                 const query = params.toString();
                 return `/api/admin/metrics/module-usage${query ? `?${query}` : ''}`;
             },
+            translations: (range: { since: string | null; until: string | null }) => {
+                const params = new URLSearchParams();
+                if (range.since) params.set('since', range.since);
+                if (range.until) params.set('until', range.until);
+                const query = params.toString();
+                return `/api/admin/metrics/translations${query ? `?${query}` : ''}`;
+            },
         },
         orders: {
             list: '/api/admin/orders',
@@ -522,6 +553,7 @@ export const endpoints = {
             list: '/api/admin/invitation-themes',
             byId: (id: string) => `/api/admin/invitation-themes/${id}`,
             duplicate: (id: string) => `/api/admin/invitation-themes/${id}/duplicate`,
+            feedDocument: (id: string) => `/api/admin/invitation-themes/${id}/feed-document`,
             assets: (id: string) => `/api/admin/invitation-themes/${id}/assets`,
             asset: (id: string, assetId: string) => `/api/admin/invitation-themes/${id}/assets/${encodeURIComponent(assetId)}`,
         },
@@ -537,6 +569,10 @@ export const endpoints = {
             listIn: (library: ThemeFontLibrary) => (library === 'WALL' ? '/api/admin/theme-fonts' : `/api/admin/theme-fonts?library=${library}`),
             byId: (id: string) => `/api/admin/theme-fonts/${id}`,
             file: (id: string) => `/api/admin/theme-fonts/${id}/file`,
+        },
+        textStylePresets: {
+            list: '/api/admin/text-style-presets',
+            byId: (id: string) => `/api/admin/text-style-presets/${id}`,
         },
         memberRoles: {
             collection: '/api/admin/member-roles',

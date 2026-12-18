@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QrLandingChoices } from '@/components/qrLanding/QrLandingChoices';
 import { invitationPublicUrl } from '@/lib/invitation/publication';
 import type { QrEventDetails, QrLandingPlan } from '@/lib/qrLanding';
+import { routes } from '@/lib/routes';
 import { SITE_URL } from '@/lib/seo';
 
 const trackFlow = vi.hoisted(() => vi.fn());
@@ -107,5 +108,19 @@ describe('QrLandingChoices', () => {
 
         expect(screen.getByRole('link', { name: /choices\.invitation/ })).toHaveAttribute('href', invitationPublicUrl(SITE_URL, 'maria-nikos'));
         expect(screen.getByRole('img', { name: 'choices.invitation' })).toBeInTheDocument();
+    });
+
+    // KAN-332: while the customizable feed is out, the join link's signed-out feed is the invitation.
+    it('links See the invitation to the join link feed while the customizable feed is out', () => {
+        renderChoices({
+            choices: ['join', 'invitation'],
+            joinInviteToken: 'inv',
+            uploadToken: null,
+            wishToken: null,
+            invitationSlug: 'maria-nikos',
+            invitationFeedPath: routes.qrFeed('scanned'),
+        });
+
+        expect(screen.getByRole('link', { name: /choices\.invitation/ })).toHaveAttribute('href', routes.qrFeed('scanned'));
     });
 });

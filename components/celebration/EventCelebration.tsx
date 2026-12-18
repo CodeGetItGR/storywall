@@ -12,12 +12,13 @@ type EventCelebrationProps = {
     heading: string;
     line: string;
     feedHref: string;
-    inviteHref: string;
+    // Null hides Invite guests: an event that takes no guests (a lite plan), or one still loading.
+    inviteHref: string | null;
     // False on a page without the app's 4rem header, so the buttons sit at the bottom of the screen.
     belowHeader?: boolean;
 };
 
-// The event card tilted on white, a heading and a line, then Open event and Invite guests.
+// The event card tilted on white, a heading and a line, then Open event and, when there is a link, Invite guests.
 export function EventCelebration({ card, heading, line, feedHref, inviteHref, belowHeader = true }: EventCelebrationProps) {
     const t = useTranslations('EventCelebration');
 
@@ -53,13 +54,15 @@ export function EventCelebration({ card, heading, line, feedHref, inviteHref, be
                 >
                     {t('openEvent')}
                 </AppLink>
-                <AppLink
-                    href={inviteHref}
-                    className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-[#e4d3c0] bg-white text-[15px] font-semibold text-ink focus-ring"
-                >
-                    <QrCode aria-hidden="true" className="size-5" />
-                    {t('inviteGuests')}
-                </AppLink>
+                {inviteHref && (
+                    <AppLink
+                        href={inviteHref}
+                        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-[#e4d3c0] bg-white text-[15px] font-semibold text-ink focus-ring"
+                    >
+                        <QrCode aria-hidden="true" className="size-5" />
+                        {t('inviteGuests')}
+                    </AppLink>
+                )}
             </div>
         </div>
     );

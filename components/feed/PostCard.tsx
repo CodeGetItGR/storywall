@@ -15,12 +15,14 @@ import { PostReactionPicker } from '@/components/feed/post/PostReactionPicker';
 import { isAnnouncementPost, isSneakPeekPost } from '@/components/feed/post/postUtils';
 import { ReactionSummary } from '@/components/feed/post/ReactionSummary';
 import { SneakPeekLabel } from '@/components/feed/post/SneakPeekLabel';
+import { TranslateToggle } from '@/components/feed/post/TranslateToggle';
 import { AuthorRoleChip } from '@/components/memberRoles/AuthorRoleChip';
 import { ReportTargetModal } from '@/components/reports/ReportTargetModal';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useContentAccess } from '@/hooks/useContentAccess';
+import { useContentTranslation } from '@/hooks/useContentTranslation';
 import { useCustomRoleReport } from '@/hooks/useCustomRoleReport';
 import { useMemberAvatarUrl } from '@/hooks/useMemberAvatarUrl';
 import { openPostModal } from '@/hooks/usePostModal';
@@ -36,9 +38,13 @@ interface PostCardProps {
     post: PostResponseDto;
     showCommentLink?: boolean;
     isLcpCandidate?: boolean;
+    // The feed's first card, rounded on top on phones too.
+    isFirst?: boolean;
+    // The feed's last card, at the very end of the page: no gap below it.
+    endsPage?: boolean;
 }
 
-export function PostCard({ post, showCommentLink = true, isLcpCandidate = false }: PostCardProps) {
+export function PostCard({ post, showCommentLink = true, isLcpCandidate = false, isFirst = false, endsPage = false }: PostCardProps) {
     const t = useTranslations('PostCard');
     const tRoles = useTranslations('MemberRoles');
     const [selectedMediaIndex, setSelectedMediaIndex] = useState<number | null>(null);
@@ -52,6 +58,7 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false 
     const authorName = post.author?.displayName ?? t('unknownAuthor');
     const timeAgo = useMemo(() => timeAgoParts(post.createdAt), [post.createdAt]);
     const media = post.media;
+    const hasComments = post.commentCount > 0;
     const isHostPost = post.author?.role === 'HOST';
     const isAnnouncement = isAnnouncementPost(post);
     const isSneakPeek = isSneakPeekPost(post);
@@ -68,6 +75,7 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false 
     const toErrorMessage = useApiErrorMessage();
     const deletePost = useDeletePost(post.eventId);
     const updatePost = useUpdatePost(post.eventId);
+    const translation = useContentTranslation({ kind: 'post', id: post.id, text: post.content });
     const canWrite = isEventWritable(activeEvent?.status);
     const isMyPost = activeMember?.id !== undefined && post.authorMemberId === activeMember.id;
     const isLocked = contentAccess.isLocked(post.id);
@@ -169,7 +177,14 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false 
                 'relative border-b border-event-card-line bg-event-card',
                 // The tint sits over the card colour, so it reads on every event theme.
                 isLabelled && 'bg-linear-to-b from-primary/12 to-primary/5',
-                showHostPostBadge && 'pt-3 sm:pt-0 sm:pr-3',
+                // Phones: full width, joined to the next post. Desktop: a card of its own, rounded without clipping, since
+                // the reaction menu and messages hang over its edges, and as wide as the music and vendor cards.
+                'lg:mx-2 lg:my-4 lg:rounded-xl lg:border',
+                isFirst && 'rounded-t-xl',
+                endsPage && 'border-b-0 lg:mb-0 lg:rounded-b-none lg:border-b-0',
+                // Its own colour continues behind the tab bar, or its comments' below.
+                endsPage && !hasComments && 'max-md:pb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))]',
+                showHostPostBadge && 'pt-3 sm:pt-0',
             )}
             ref={viewRef}
         >
@@ -231,7 +246,10 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false 
             {/* Post text */}
             {post.content && (
                 <div className="px-4 pb-3">
-                    <p className={cn('leading-relaxed text-ink', isAnnouncement ? 'text-base font-medium' : 'text-sm')}>{post.content}</p>
+                    <p className={cn('leading-relaxed text-ink', isAnnouncement ? 'text-base font-medium' : 'text-sm')}>
+                        {translation.displayText}
+                    </p>
+                    {translation.canTranslate && <TranslateToggle translation={translation} />}
                 </div>
             )}
 
@@ -317,8 +335,13 @@ export function PostCard({ post, showCommentLink = true, isLcpCandidate = false 
             </div>
 
             {/* Comment preview */}
-            {post.commentCount > 0 && (
-                <div className="border-t border-border/50 bg-[#f8f8f8] px-4 pt-3 pb-4">
+            {hasComments && (
+                <div
+                    className={cn(
+                        'rounded-b-[inherit] border-t border-border/50 bg-[#f8f8f8] px-4 pt-3 pb-4',
+                        endsPage && 'max-md:pb-[calc(1rem+var(--tab-bar-h)+var(--overview-fab-room,0px))]',
+                    )}
+                >
                     <CommentsList comments={post.recentComments} compact />
                     {post.commentCount > post.recentComments.length && (
                         <button

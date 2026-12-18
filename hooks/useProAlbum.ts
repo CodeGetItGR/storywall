@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useDeleteMedia, useEventMedia, useUploadMediaBatch } from '@/hooks/useMedia';
-import { vendorKeys } from '@/hooks/useVendors';
+import { vendorKeys } from '@/lib/vendors';
 import { useActiveMember } from '@/providers/EventProvider';
 
 // The vendor's own Pro items: upload, list and delete. Every change refreshes vendors/me for the meter.

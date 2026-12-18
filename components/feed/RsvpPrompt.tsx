@@ -9,7 +9,15 @@ import { dateTimeFormat } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-export function RsvpPrompt({ eventId, deadline, className }: { eventId: string; deadline: string | null; className?: string }) {
+type RsvpPromptProps = {
+    eventId: string;
+    deadline: string | null;
+    className?: string;
+    // In place of the member's RSVP page: the signed-out page's own form (KAN-246).
+    onAnswer?: (attending: boolean) => void;
+};
+
+export function RsvpPrompt({ eventId, deadline, className, onAnswer }: RsvpPromptProps) {
     const t = useTranslations('RsvpPrompt');
     const locale = useLocale();
     const router = useRouter();
@@ -24,9 +32,10 @@ export function RsvpPrompt({ eventId, deadline, className }: { eventId: string; 
 
     const go = useCallback(
         (attending: 'attending' | 'not-attending') => {
-            router.push(routes.events.tools.rsvpSubmit(eventId, attending));
+            if (onAnswer) onAnswer(attending === 'attending');
+            else router.push(routes.events.tools.rsvpSubmit(eventId, attending));
         },
-        [eventId, router],
+        [eventId, onAnswer, router],
     );
 
     const handleClick = useCallback(

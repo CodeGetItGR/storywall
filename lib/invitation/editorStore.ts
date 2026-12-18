@@ -21,8 +21,12 @@ export type EditOptions = { gesture?: boolean };
 // A theme's share image: a theme asset id, or none. Saved beside the design.
 export type ThemeShare = { imageId: string | null };
 
-// What the history covers: the document, and the theme and its share image when an admin edits one.
-type Edited = { document: InvitationDocument; theme: ThemeDesign | undefined; share: ThemeShare | undefined };
+// What an editor keeps beside the document until it is saved, with undo and redo too: the feed editor's held wall
+// preset and typed event title (KAN-329). Plain data only. Empty elsewhere.
+export type EditorHeld = Readonly<Record<string, unknown>>;
+
+// What the history covers: the document, the held values, and the theme and its share image when an admin edits one.
+type Edited = { document: InvitationDocument; held: EditorHeld; theme: ThemeDesign | undefined; share: ThemeShare | undefined };
 
 export type InvitationEditorState = Edited & {
     // The slug of the theme the editor shows. Two themes can share a document themeId (a copied
@@ -40,11 +44,19 @@ export type InvitationEditorState = Edited & {
         mergeKey?: string,
         options?: EditOptions,
     ) => void;
+    // A change to the held values, with the document in the same undo step when the recipe changes it too.
+    editHeld: (recipe: (held: Draft<Record<string, unknown>>, document: Draft<InvitationDocument>) => void, mergeKey?: string) => void;
     // A change the host didn't make (the event's data written into the fields that follow it): saved, but not an
     // undo step, and it never takes a field over.
     sync: (recipe: (draft: Draft<InvitationDocument>) => void) => void;
-    // One undo step that moves the invitation to another theme and changes the document with it.
-    switchTheme: (themeSlug: string, recipe: (draft: Draft<InvitationDocument>) => void) => void;
+    // A held value changed from outside (the event saved meanwhile): not an undo step.
+    syncHeld: (recipe: (held: Draft<Record<string, unknown>>) => void) => void;
+    // One undo step that moves the invitation to another theme and changes the document, and the held values, with it.
+    switchTheme: (
+        themeSlug: string,
+        recipe: (draft: Draft<InvitationDocument>) => void,
+        heldRecipe?: (held: Draft<Record<string, unknown>>) => void,
+    ) => void;
     undo: () => void;
     redo: () => void;
 };
@@ -61,7 +73,7 @@ export function createInvitationEditorStore(
     share?: ThemeShare,
 ): InvitationEditorStore {
     return createStore<InvitationEditorState>()((set, get) => {
-        const edited = (): Edited => ({ document: get().document, theme: get().theme, share: get().share });
+        const edited = (): Edited => ({ document: get().document, held: get().held, theme: get().theme, share: get().share });
 
         const record = (recipe: (draft: Draft<Edited>) => void, mergeKey: string | undefined, options: EditOptions | undefined) => {
             const { past, changeCount } = get();
@@ -82,6 +94,7 @@ export function createInvitationEditorStore(
 
         return {
             document,
+            held: {},
             theme,
             share: theme ? (share ?? { imageId: null }) : undefined,
             themeSlug,
@@ -107,6 +120,18 @@ export function createInvitationEditorStore(
                 record((draft) => recipe(draft.theme as Draft<ThemeDesign>, draft.document, draft.share as Draft<ThemeShare>), mergeKey, options);
             },
 
+            editHeld: (recipe, mergeKey) => {
+                const current = get().document;
+                record(
+                    (draft) => {
+                        recipe(draft.held as Draft<Record<string, unknown>>, draft.document);
+                        takeOverEditedFields(current, draft.document);
+                    },
+                    mergeKey,
+                    undefined,
+                );
+            },
+
             sync: (recipe) => {
                 const { changeCount } = get();
                 const [next, patches] = produceWithPatches(edited(), (draft) => recipe(draft.document));
@@ -114,10 +139,20 @@ export function createInvitationEditorStore(
                 set({ ...next, changeCount: changeCount + 1 });
             },
 
-            switchTheme: (nextSlug, recipe) => {
+            syncHeld: (recipe) => {
+                const { changeCount } = get();
+                const [next, patches] = produceWithPatches(edited(), (draft) => recipe(draft.held as Draft<Record<string, unknown>>));
+                if (patches.length === 0) return;
+                set({ ...next, changeCount: changeCount + 1 });
+            },
+
+            switchTheme: (nextSlug, recipe, heldRecipe) => {
                 const { themeSlug: currentSlug, past, changeCount } = get();
                 if (nextSlug === currentSlug) return;
-                const [next, patches, inversePatches] = produceWithPatches(edited(), (draft) => recipe(draft.document));
+                const [next, patches, inversePatches] = produceWithPatches(edited(), (draft) => {
+                    recipe(draft.document);
+                    heldRecipe?.(draft.held as Draft<Record<string, unknown>>);
+                });
                 const step: HistoryStep = { patches, inversePatches, at: Date.now(), theme: { from: currentSlug, to: nextSlug } };
                 set({
                     ...next,

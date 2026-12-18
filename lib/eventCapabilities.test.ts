@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventCapabilitiesDto, EventHome, EventModuleResponseDto, EventStatus } from '@/lib/api/types';
-import { eventCapabilities, eventHomeHref, isLiteEventRouteAllowed, isLiveLiteEvent, liteModulePages } from '@/lib/eventCapabilities';
+import {
+    eventCapabilities,
+    eventHomeHref,
+    hasLitePageHome,
+    isInvitationOnly,
+    isLiteEventRouteAllowed,
+    isLiveLiteEvent,
+    liteModulePages,
+    offersDateAndPlace,
+} from '@/lib/eventCapabilities';
 
 function module_(moduleKey: string, isEnabled = true): EventModuleResponseDto {
     return {
@@ -35,6 +44,7 @@ const PLANS = {
     WISHBOOK: { modules: [module_('wishbook')], capabilities: capabilities('LITE', 'WISHBOOK') },
     BUNDLE: { modules: [module_('gallery'), module_('wishbook')], capabilities: capabilities('LITE', 'GALLERY') },
     START: { modules: [module_('posts'), module_('gallery')], capabilities: capabilities('FULL', 'FEED') },
+    INVITATION: { modules: [module_('save_my_date')], capabilities: capabilities('LITE', 'MANAGE') },
 };
 
 type State = { status: EventStatus; deletedAt: string | null; suspended: boolean };
@@ -102,6 +112,47 @@ describe('eventCapabilities', () => {
     });
 });
 
+describe('hasLitePageHome', () => {
+    it('is true for the Wishbook, QR and Bundle plans only', () => {
+        expect(hasLitePageHome({ ...PLANS.QR, suspended: false })).toBe(true);
+        expect(hasLitePageHome({ ...PLANS.WISHBOOK, suspended: false })).toBe(true);
+        expect(hasLitePageHome({ ...PLANS.BUNDLE, suspended: false })).toBe(true);
+        expect(hasLitePageHome({ ...PLANS.START, suspended: false })).toBe(false);
+        expect(hasLitePageHome({ ...PLANS.INVITATION, suspended: false })).toBe(false);
+    });
+});
+
+describe('offersDateAndPlace', () => {
+    it('offers them on a full event and a Save my date-only event', () => {
+        expect(offersDateAndPlace({ ...PLANS.START, suspended: false })).toBe(true);
+        expect(offersDateAndPlace({ suspended: false, capabilities: { ...PLANS.INVITATION.capabilities, showsDetailsSettings: true } })).toBe(true);
+    });
+
+    it('never offers them on a Wishbook, QR or Bundle event, even when its plan has Save my date', () => {
+        expect(offersDateAndPlace({ ...PLANS.QR, suspended: false })).toBe(false);
+        expect(offersDateAndPlace({ suspended: false, capabilities: { ...PLANS.WISHBOOK.capabilities, showsDetailsSettings: true } })).toBe(false);
+    });
+
+    it('offers them when the event has no capabilities, as a full event', () => {
+        expect(offersDateAndPlace({ suspended: false, capabilities: undefined })).toBe(true);
+    });
+});
+
+describe('isInvitationOnly', () => {
+    const saveMyDate = module_('save_my_date');
+
+    it('is Save my date without the feed', () => {
+        expect(isInvitationOnly({ ...event_('QR'), modules: [saveMyDate] })).toBe(true);
+        expect(isInvitationOnly({ ...event_('START'), modules: [module_('posts'), saveMyDate] })).toBe(false);
+        expect(isInvitationOnly(event_('QR'))).toBe(false);
+    });
+
+    it('is not a suspended event, nor one without capabilities', () => {
+        expect(isInvitationOnly({ ...event_('QR', 'suspended'), modules: [saveMyDate] })).toBe(false);
+        expect(isInvitationOnly({ ...event_('QR'), modules: [saveMyDate], capabilities: undefined })).toBe(false);
+    });
+});
+
 describe('liteModulePages', () => {
     it('lists the gallery and wishbook the plan paid for', () => {
         expect(liteModulePages(PLANS.QR.modules)).toEqual(['gallery']);
@@ -142,6 +193,12 @@ describe('isLiteEventRouteAllowed', () => {
         ]) {
             expect(isLiteEventRouteAllowed(path, bundle)).toBe(false);
         }
+    });
+
+    it('allows the Schedule page only with Save my date (KAN-328)', () => {
+        expect(isLiteEventRouteAllowed('/events/e1/tools/schedule', event_('INVITATION'))).toBe(true);
+        expect(isLiteEventRouteAllowed('/events/e1/tools/schedule', bundle)).toBe(false);
+        expect(isLiteEventRouteAllowed('/events/e1/feed', event_('INVITATION'))).toBe(false);
     });
 
     it('blocks a module the plan lacks', () => {

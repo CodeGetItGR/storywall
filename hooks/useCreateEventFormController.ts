@@ -19,6 +19,7 @@ import { useMe } from '@/hooks/useMe';
 import { usePartnerBrandingConsent } from '@/hooks/usePartnerBrandingConsent';
 import { usePlanTiersForEventType } from '@/hooks/usePlanTiersForEventType';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
+import { useTikTokCheckoutPixel } from '@/hooks/useTikTokPixel';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -59,12 +60,14 @@ import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { defaultSelectedPlan, liveInitialOptions, planAsksEventDetails, resolveInitialOption } from '@/lib/planTiers';
+import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
 import type { CreateEventFormValue, CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
 
 export const CREATE_EVENT_FORM_ID = 'create-event-form';
 
 export function useCreateEventFormController({ mode = 'legacy' }: { mode?: CreateEventFlowMode } = {}): CreateEventFormValue {
+    useTikTokCheckoutPixel();
     const isWizard = mode === 'wizard';
     const t = useTranslations('CreateEventPage');
     const locale = useLocale();
@@ -550,6 +553,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                     ...(appliedCheckoutCode ? { collaborationCode: appliedCheckoutCode } : {}),
                     ...partnerBranding.requestFields,
                     ...checkoutAttribution(),
+                    ...checkoutAdTracking(),
                     requestsImmediateStart: consent.requestsImmediateStart,
                     acknowledgesWithdrawalTerms: consent.acknowledgesWithdrawalTerms,
                     termsVersion: consent.termsVersion!,

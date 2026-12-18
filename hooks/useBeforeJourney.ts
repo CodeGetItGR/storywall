@@ -7,7 +7,7 @@ import { useModuleCopy } from '@/hooks/useModuleCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { formatDate } from '@/lib/datetime';
-import { eventCapabilities } from '@/lib/eventCapabilities';
+import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
 import { type JourneyChip, type JourneyStopModel, journeyTimeZone, sessionsByPhase, sessionStates, setupStepKeys } from '@/lib/eventJourney';
 import { routes } from '@/lib/routes';
 
@@ -46,7 +46,7 @@ export function useBeforeJourney(event: EventDetailResponseDto, counts: JourneyC
     const locale = useLocale();
     const moduleCopy = useModuleCopy(event.eventType);
     const sessions = (event.sessions ?? []).filter((item) => !item.deletedAt);
-    const progress = useHelpProgress({ eventId: event.id, title: event.title, schedule: event.schedule, location: event.location, sessions, showsDetails: eventCapabilities(event)?.showsDetailsSettings ?? true });
+    const progress = useHelpProgress({ eventId: event.id, title: event.title, schedule: event.schedule, location: event.location, sessions, showsDetails: offersDateAndPlace(event) });
 
     // A lite event takes no guests, so it has no schedule or venue session to set up.
     const takesGuests = eventCapabilities(event)?.takesGuests ?? true;

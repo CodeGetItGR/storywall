@@ -3,10 +3,12 @@ import { useLocale } from 'next-intl';
 import { expect, waitFor } from 'storybook/test';
 
 import { hiddenDate, STORY_THEME, storyDocument, storyInvitationMedia, storySection } from '@/.storybook/invitation';
+import { stagingSlot, stagingThemeMedia } from '@/.storybook/stagingThemes';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
 import { requestPhotoTone } from '@/lib/invitation/photoToneStore';
 import type { MediaResolver } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import type { ThemeDesign } from '@/lib/invitation/theme';
 
 // Text on a photo background. Once the photo is measured, a soft tint goes
 // between it and the text when the text would be hard to read.
@@ -24,7 +26,10 @@ const PHOTOS: Record<string, string> = {
 // A gold the host picked for the first name.
 const HOST_GOLD = '#c9a24b';
 
-const media: MediaResolver = (mediaId) => PHOTOS[mediaId] ?? storyInvitationMedia(mediaId);
+const media: MediaResolver = (mediaId) => PHOTOS[mediaId] ?? stagingThemeMedia(mediaId) ?? storyInvitationMedia(mediaId);
+
+// A theme whose top is Γάμος 005's dark painted background from staging: the theme's own text needs help on it.
+const DARK_TOP_THEME: ThemeDesign = { ...STORY_THEME, backgrounds: { ...STORY_THEME.backgrounds, top: stagingSlot('wedding-005-content') } };
 
 type Contrast = InvitationSection['style']['textContrast'];
 
@@ -45,7 +50,7 @@ function PhotoStory({ mediaId = 'story-busy-photo', textContrast = 'auto', theme
             : onPhoto(section, mediaId, textContrast),
     );
 
-    return <InvitationRenderer document={storyDocument([hiddenDate(locale), ...sections])} theme={STORY_THEME} media={media} />;
+    return <InvitationRenderer document={storyDocument([hiddenDate(locale), ...sections])} theme={themeBackground ? DARK_TOP_THEME : STORY_THEME} media={media} />;
 }
 
 const meta = {
@@ -90,7 +95,7 @@ export const BusyPhoto: Story = {
     },
 };
 
-// The theme's own background photo, as on the staging preview.
+// The theme's own background, measured like a photo: a dark one gets white text.
 export const ThemeBackgroundPhoto: Story = {
     args: { themeBackground: true },
     play: async ({ canvasElement }) => {

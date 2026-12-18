@@ -1,0 +1,354 @@
+import { produce } from 'immer';
+import { describe, expect, it } from 'vitest';
+
+import type { EventModuleResponseDto } from '@/lib/api/types';
+import { feedAddList } from '@/lib/feedAddList';
+import {
+    addableFeedSectionTypes,
+    appendFeedSection,
+    canDeleteFeedBlock,
+    canHideFeedBlock,
+    canMoveFeedBlock,
+    deleteFeedBlock,
+    feedBlockControls,
+    feedBlockGroups,
+    feedBlockParts,
+    feedEditFrame,
+    feedSettingsGroups,
+    feedSheetGroups,
+    insertFeedSection,
+    isHostBlock,
+    moveFeedBlock,
+    reorderFeedBlocks,
+    setFeedBlockVisible,
+} from '@/lib/feedEditing';
+import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
+import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import { createFeedModeSection } from '@/lib/feedSections';
+import type { InvitationDocument } from '@/lib/invitation/document';
+import { MAX_SECTIONS } from '@/lib/invitation/document';
+import { createSection } from '@/lib/invitation/newSection';
+import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
+import { type InvitationSection, isSaveMyDateSectionType } from '@/lib/invitation/sections';
+
+// Without Save my date: RSVP keeps its fixed place.
+const OFF = { rsvpMoves: false };
+
+const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
+const faq = { ...(SAMPLE_SECTIONS.faq as InvitationSection), id: 'faq' };
+const lockedFaq = { ...faq, locked: true };
+
+// cover, details, rsvp, then the Save my date blocks the host added.
+function layout(...extra: InvitationSection[]): InvitationDocument {
+    const base = defaultFeedLayout();
+    return { ...base, sections: [...base.sections, ...extra] };
+}
+
+const ids = (document: InvitationDocument) => document.sections.map((section) => section.id);
+
+describe('feedEditFrame', () => {
+    it('lists every block, hidden ones too', () => {
+        const hidden = produce(layout(faq, dressCode), (draft) => {
+            draft.sections[1].visible = false;
+            draft.sections[4].visible = false;
+        });
+        const frame = feedEditFrame(hidden, OFF);
+        expect(frame.cover.type).toBe('feedCover');
+        expect(frame.middle.map((section) => section.id)).toEqual(['faq', 'dress']);
+        expect(frame.rsvp?.type).toBe('feedRsvp');
+    });
+});
+
+describe('which block may do what', () => {
+    const [cover, details, rsvp] = defaultFeedLayout().sections;
+
+    it('hides every block but the cover', () => {
+        expect(canHideFeedBlock(cover)).toBe(false);
+        expect([details, rsvp, dressCode].every(canHideFeedBlock)).toBe(true);
+    });
+
+    it('deletes only Save my date blocks without Save my date', () => {
+        expect([cover, details, rsvp].some((section) => canDeleteFeedBlock(section, OFF))).toBe(false);
+        expect(canDeleteFeedBlock(dressCode, OFF)).toBe(true);
+    });
+
+    it("hides and moves the theme's framed photo, never deletes it", () => {
+        const framed = createSection('photoFrame', 'WEDDING');
+        const on = { rsvpMoves: true };
+        expect(feedBlockControls(layout(framed).sections, framed, on)).toMatchObject({ canHide: true, canDelete: false, movable: true });
+        expect(produce(layout(framed), deleteFeedBlock(framed.id, on)).sections).toHaveLength(layout(framed).sections.length);
+    });
+
+    it('moves only middle blocks, and only among themselves', () => {
+        const sections = layout(faq, dressCode).sections;
+        expect(isHostBlock(faq, OFF)).toBe(true);
+        expect(isHostBlock(details, OFF)).toBe(false);
+        expect(isHostBlock(rsvp, OFF)).toBe(false);
+        expect(canMoveFeedBlock(sections, 'faq', -1, OFF)).toBe(false);
+        expect(canMoveFeedBlock(sections, 'faq', 1, OFF)).toBe(true);
+        expect(canMoveFeedBlock(sections, 'dress', 1, OFF)).toBe(false);
+        expect(canMoveFeedBlock(sections, 'feed-feedRsvp', -1, OFF)).toBe(false);
+    });
+
+    it('never moves a locked block, nor another block into its place', () => {
+        const locked = { ...lockedFaq, id: 'locked' };
+        const sections = layout(faq, dressCode, locked).sections;
+        expect(canMoveFeedBlock(sections, 'locked', -1, OFF)).toBe(false);
+        expect(canMoveFeedBlock(sections, 'dress', 1, OFF)).toBe(false);
+        expect(canMoveFeedBlock(sections, 'dress', -1, OFF)).toBe(true);
+        expect(feedBlockControls(sections, locked, OFF)).toEqual({ canHide: false, canDelete: false, movable: false, canMoveUp: false, canMoveDown: false });
+    });
+
+    it('tells a Save my date block from the feed blocks and module blocks', () => {
+        expect(isSaveMyDateSectionType(dressCode.type)).toBe(true);
+        expect([cover, details, rsvp, feedModuleSection('playlist', () => 'm')].some((section) => isSaveMyDateSectionType(section.type))).toBe(false);
+    });
+
+    it('sums it up per block', () => {
+        const sections = layout(faq, dressCode).sections;
+        expect(feedBlockControls(sections, cover, OFF)).toEqual({ canHide: false, canDelete: false, movable: false, canMoveUp: false, canMoveDown: false });
+        expect(feedBlockControls(sections, dressCode, OFF)).toEqual({ canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: false });
+    });
+});
+
+describe('edits', () => {
+    it('moves a middle block past its middle neighbour and leaves the frame in place', () => {
+        const next = produce(layout(dressCode, faq), moveFeedBlock('faq', -1, OFF));
+        expect(ids(next)).toEqual(['feed-feedCover', 'feed-feedDetails', 'feed-feedRsvp', 'faq', 'dress']);
+    });
+
+    it('leaves the document alone when a block cannot move further', () => {
+        const start = layout(dressCode, faq);
+        expect(produce(start, moveFeedBlock('dress', -1, OFF))).toBe(start);
+        expect(produce(start, moveFeedBlock('faq', 1, OFF))).toBe(start);
+    });
+
+    it('appends right before RSVP when there is no middle block', () => {
+        const next = produce(layout(), appendFeedSection(faq, OFF));
+        expect(ids(next)).toEqual(['feed-feedCover', 'feed-feedDetails', 'faq', 'feed-feedRsvp']);
+    });
+
+    it('appends nothing at the section limit', () => {
+        const start = produce(layout(), (draft) => {
+            while (draft.sections.length < MAX_SECTIONS) draft.sections.push({ ...faq, id: `x${draft.sections.length}` });
+        });
+        expect(produce(start, appendFeedSection(faq, OFF))).toBe(start);
+    });
+
+    it('drags among middle blocks only', () => {
+        const next = produce(layout(dressCode, faq), reorderFeedBlocks('faq', 'dress', OFF));
+        expect(next.sections.filter((section) => isHostBlock(section, OFF)).map((section) => section.id)).toEqual(['faq', 'dress']);
+        expect(next.sections[0].id).toBe('feed-feedCover');
+        expect(next.sections[1].id).toBe('feed-feedDetails');
+    });
+
+    it('keeps a locked block in its place when dragging', () => {
+        const start = layout(dressCode, lockedFaq);
+        expect(produce(start, reorderFeedBlocks('faq', 'dress', OFF))).toBe(start);
+        expect(produce(start, reorderFeedBlocks('dress', 'faq', OFF))).toBe(start);
+        expect(produce(start, moveFeedBlock('dress', 1, OFF))).toBe(start);
+        const next = produce(layout(dressCode, faq, { ...lockedFaq, id: 'lockedFaq' }), reorderFeedBlocks('faq', 'dress', OFF));
+        expect(next.sections.filter((section) => isHostBlock(section, OFF)).map((section) => section.id)).toEqual(['faq', 'dress', 'lockedFaq']);
+    });
+
+    it('ignores a drop on a block outside the middle', () => {
+        const start = layout(dressCode);
+        expect(produce(start, reorderFeedBlocks('dress', 'feed-feedRsvp', OFF))).toBe(start);
+    });
+
+    it('never hides the cover', () => {
+        const start = layout();
+        expect(produce(start, setFeedBlockVisible('feed-feedCover', false))).toBe(start);
+        expect(produce(start, setFeedBlockVisible('feed-feedRsvp', false)).sections[2].visible).toBe(false);
+    });
+
+    it('never deletes a feed block', () => {
+        const start = layout(dressCode);
+        expect(produce(start, deleteFeedBlock('feed-feedDetails', OFF))).toBe(start);
+        expect(ids(produce(start, deleteFeedBlock('dress', OFF)))).not.toContain('dress');
+    });
+
+    it('appends after the last middle block', () => {
+        const start = produce(layout(dressCode), (draft) => {
+            // RSVP last, as a saved layout can order it.
+            const [rsvp] = draft.sections.splice(2, 1);
+            draft.sections.push(rsvp);
+        });
+        const next = produce(start, appendFeedSection(faq, OFF));
+        expect(ids(next)).toEqual(['feed-feedCover', 'feed-feedDetails', 'dress', 'faq', 'feed-feedRsvp']);
+    });
+});
+
+describe('what the add row offers', () => {
+    it("is the event type's Add section list", () => {
+        const modules = [{ moduleKey: 'schedule', isAvailable: true } as EventModuleResponseDto];
+        expect(addableFeedSectionTypes(layout(dressCode), 'WEDDING', modules)).toEqual(feedAddList(layout(dressCode), 'WEDDING', modules));
+    });
+});
+
+describe('the pencil sheet', () => {
+    it('maps each feed block to its event parts, among those the event has', () => {
+        expect(feedBlockParts('feedCover', ['cover', 'title', 'date', 'location', 'description'])).toEqual(['cover', 'title']);
+        expect(feedBlockParts('feedDetails', ['cover', 'title', 'description'])).toEqual([]);
+        expect(feedBlockParts('feedDetails', ['cover', 'title', 'date', 'location', 'description'])).toEqual(['date', 'location']);
+        expect(feedBlockParts('feedRsvp', ['cover', 'title', 'date', 'location', 'description'])).toEqual([]);
+        expect(feedBlockParts('dressCode', ['cover'])).toEqual([]);
+    });
+
+    it("keeps the gallery's layout, and shows the date's language and layout apart", () => {
+        expect(feedSettingsGroups(['gallery', 'follow', 'background', 'buttons'])).toEqual(['galleryPhotos', 'galleryLayout', 'buttons']);
+        expect(feedSettingsGroups(['date'])).toEqual(['dateLanguage', 'dateLayout']);
+    });
+
+    it("gives a Graduation event's cover its graduates first, and no other block or event type", () => {
+        const sections = defaultFeedLayout().sections;
+        const cover = sections.find((section) => section.type === 'feedCover')!;
+        const details = sections.find((section) => section.type === 'feedDetails')!;
+        expect(feedBlockGroups(cover, ['follow', 'buttons'], 'GRADUATION')).toEqual(['coverGraduates', 'buttons']);
+        expect(feedBlockGroups(cover, [], 'GRADUATION')).toEqual(['coverGraduates']);
+        expect(feedBlockGroups(cover, [], 'WEDDING')).toEqual([]);
+        expect(feedBlockGroups(cover, [], null)).toEqual([]);
+        expect(feedBlockGroups(details, [], 'GRADUATION')).toEqual([]);
+        expect(feedBlockGroups(SAMPLE_SECTIONS.date, ['date'], 'GRADUATION')).toEqual(['dateLanguage', 'dateLayout']);
+    });
+
+    it('puts the graduates above the event parts, then the inputs, then the styling', () => {
+        expect(feedSheetGroups(['coverGraduates', 'dateLanguage', 'dateLayout'])).toEqual({
+            beforeParts: ['coverGraduates'],
+            inputs: ['dateLanguage'],
+            style: ['dateLayout'],
+        });
+        expect(feedSheetGroups(['faqItems', 'faq'])).toEqual({ beforeParts: [], inputs: ['faqItems'], style: ['faq'] });
+    });
+});
+
+describe('RSVP as a host block', () => {
+    const dress = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
+    const sections = [...defaultFeedLayout().sections, dress];
+
+    it('moves and deletes only with Save my date', () => {
+        const rsvp = sections.find((section) => section.type === 'feedRsvp')!;
+        expect(feedBlockControls(sections, rsvp, { rsvpMoves: false })).toMatchObject({ movable: false, canDelete: false, canHide: true });
+        expect(feedBlockControls(sections, rsvp, { rsvpMoves: true })).toMatchObject({ movable: true, canDelete: true, canHide: true, canMoveUp: false, canMoveDown: true });
+    });
+
+    it('reorders RSVP among the host blocks with Save my date', () => {
+        const document = { ...defaultFeedLayout(), sections };
+        const moved = produce(document, reorderFeedBlocks('feed-feedRsvp', 'dress', { rsvpMoves: true }));
+        expect(moved.sections.filter((section) => isHostBlock(section, { rsvpMoves: true })).map((section) => section.id)).toEqual(['dress', 'feed-feedRsvp']);
+    });
+
+    it('leaves RSVP where it is without Save my date', () => {
+        const document = { ...defaultFeedLayout(), sections };
+        const moved = produce(document, reorderFeedBlocks('feed-feedRsvp', 'dress', { rsvpMoves: false }));
+        expect(moved).toEqual(document);
+    });
+
+    it('lists RSVP among the host blocks in edit mode with Save my date', () => {
+        const document = { ...defaultFeedLayout(), sections };
+        expect(feedEditFrame(document, { rsvpMoves: true }).middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'dress']);
+        expect(feedEditFrame(document, { rsvpMoves: true }).rsvp).toBeNull();
+        expect(feedEditFrame(document, { rsvpMoves: false }).rsvp?.id).toBe('feed-feedRsvp');
+    });
+});
+
+describe("RSVP's ✕", () => {
+    const rsvp = defaultFeedLayout().sections.find((section) => section.type === 'feedRsvp')!;
+
+    it('shows on Save my date events only', () => {
+        expect(canDeleteFeedBlock(rsvp, { rsvpMoves: true })).toBe(true);
+        expect(canDeleteFeedBlock(rsvp, { rsvpMoves: false })).toBe(false);
+    });
+
+    it('never on the cover or details', () => {
+        for (const section of defaultFeedLayout().sections.filter((item) => item.type !== 'feedRsvp')) {
+            expect(canDeleteFeedBlock(section, { rsvpMoves: true })).toBe(false);
+        }
+    });
+
+    it('deletes RSVP when it moves', () => {
+        const next = produce(defaultFeedLayout(), deleteFeedBlock(rsvp.id, { rsvpMoves: true }));
+        expect(next.sections.some((section) => section.type === 'feedRsvp')).toBe(false);
+    });
+});
+
+describe('insertFeedSection', () => {
+    const options = { rsvpMoves: true };
+    const dress = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
+    const faq = { ...(SAMPLE_SECTIONS.faq as InvitationSection), id: 'faq' };
+    const layout: InvitationDocument = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, dress, faq] };
+    const contact = () => createSection('contact', 'WEDDING', () => 'new');
+
+    it('puts the new block right after the one it was asked from', () => {
+        const next = produce(layout, insertFeedSection(contact(), { after: 'dress' }, options));
+        const ids = next.sections.map((section) => section.id);
+        expect(ids.indexOf('new')).toBe(ids.indexOf('dress') + 1);
+    });
+
+    it('appends when asked from nowhere', () => {
+        const next = produce(layout, insertFeedSection(contact(), null, options));
+        expect(next).toEqual(produce(layout, appendFeedSection(contact(), options)));
+    });
+
+    it('appends when the block it was asked from is gone', () => {
+        const next = produce(layout, insertFeedSection(contact(), { after: 'missing' }, options));
+        expect(next).toEqual(produce(layout, appendFeedSection(contact(), options)));
+    });
+});
+
+describe('feed sections in edit mode', () => {
+    const prompt = { ...SAMPLE_SECTIONS.feedPrompt, id: 'p' } as InvitationSection;
+    const schedule = { ...SAMPLE_SECTIONS.feedSchedule, id: 's' } as InvitationSection;
+    const page = layout(faq, prompt, schedule);
+    const ON = { rsvpMoves: true };
+
+    it('is never one of the host blocks of the middle', () => {
+        expect([isHostBlock(prompt, OFF), isHostBlock(prompt, ON)]).toEqual([false, false]);
+    });
+
+    it.each([OFF, ON])('moves a feed section only among the feed sections (%o)', (options) => {
+        expect(feedBlockControls(page.sections, prompt, options)).toEqual({ canHide: true, canDelete: true, movable: true, canMoveUp: false, canMoveDown: true });
+        expect(feedBlockControls(page.sections, schedule, options)).toMatchObject({ canMoveUp: true, canMoveDown: false });
+        const moved = produce(page, moveFeedBlock('p', 1, options));
+        expect(ids(moved).slice(-2)).toEqual(['s', 'p']);
+        expect(produce(page, moveFeedBlock('p', -1, options))).toBe(page);
+        expect(produce(page, reorderFeedBlocks('p', 'faq', options))).toBe(page);
+        expect(produce(page, reorderFeedBlocks('faq', 'p', options))).toBe(page);
+    });
+
+    it('leaves the blocks between two feed sections where they are', () => {
+        const apart = layout(prompt, dressCode, faq, schedule);
+        expect(ids(produce(apart, reorderFeedBlocks('s', 'p', OFF))).slice(-4)).toEqual(['s', 'dress', 'faq', 'p']);
+        expect(feedBlockControls(apart.sections, faq, OFF)).toMatchObject({ canMoveUp: true, canMoveDown: false });
+    });
+
+    it('hides and deletes a feed section', () => {
+        expect(produce(page, setFeedBlockVisible('p', false)).sections.find((section) => section.id === 'p')?.visible).toBe(false);
+        expect(ids(produce(page, deleteFeedBlock('p', OFF)))).not.toContain('p');
+    });
+
+    it('adds a feed section at the end, never past the limit', () => {
+        expect(ids(produce(layout(faq), appendFeedSection(prompt, OFF))).at(-1)).toBe('p');
+        expect(ids(produce(layout(faq), insertFeedSection(prompt, { after: 'faq' }, OFF))).at(-1)).toBe('p');
+        const full = produce(layout(), (draft) => {
+            while (draft.sections.length < MAX_SECTIONS) draft.sections.push({ ...faq, id: `x${draft.sections.length}` });
+        });
+        expect(produce(full, appendFeedSection(prompt, OFF))).toBe(full);
+    });
+
+    it('still adds an invitation section after the last host block, before the feed sections', () => {
+        expect(ids(produce(layout(prompt), appendFeedSection(faq, ON))).slice(-3)).toEqual(['feed-feedRsvp', 'faq', 'p']);
+    });
+
+    it("leaves a saved Pinned photos section out of the frames while they're off", () => {
+        const pinned = createFeedModeSection('feedPinned', () => 'pp');
+        expect(feedEditFrame(layout(prompt, pinned), OFF).feed.map((section) => section.id)).toEqual(['p']);
+        expect(feedFrame(layout(prompt, pinned), { ended: false }).feed.map((section) => section.id)).toEqual(['p']);
+    });
+
+    it('lists the photo prompt in the edit frame, hidden too, and leaves a saved schedule out (KAN-344)', () => {
+        const frame = feedEditFrame(layout(faq, { ...prompt, visible: false }, schedule), OFF);
+        expect(frame.feed.map((section) => section.id)).toEqual(['p']);
+        expect(frame.middle.map((section) => section.id)).toEqual(['faq']);
+    });
+});

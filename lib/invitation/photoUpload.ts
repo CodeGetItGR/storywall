@@ -12,10 +12,10 @@ export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const PHOTO_COMPRESSION = { maxSizeMB: 1.5, maxWidthOrHeight: 2560, initialQuality: 0.85, useWebWorker: true } as const;
 
 // Why a photo isn't on the page: a file the server would refuse, a failed upload,
-// a draft (100) or an account (300) with no room left, or a gallery that holds 10 already.
+// a draft or feed (100) or an account (300) with no room left, or a gallery that holds 10 already.
 export type PhotoProblem = 'type' | 'size' | 'failed' | 'full' | 'galleryFull';
 
-const NO_ROOM_CODES = new Set([5213, 5215]);
+const NO_ROOM_CODES = new Set([5213, 5215, 5228]);
 
 export function photoFileProblem(file: Pick<File, 'type' | 'size'>): PhotoProblem | null {
     if (!PHOTO_TYPES.includes(file.type)) return 'type';
@@ -26,6 +26,29 @@ export function photoFileProblem(file: Pick<File, 'type' | 'size'>): PhotoProble
 export function photoUploadProblem(error: unknown): PhotoProblem {
     if (error instanceof ApiError && NO_ROOM_CODES.has(Number(error.problem?.errorCode))) return 'full';
     return 'failed';
+}
+
+// Smaller before sending; the original goes when the browser can't make it smaller.
+export async function compressPhoto(file: File, onProgress?: (percent: number) => void): Promise<File> {
+    try {
+        const { default: imageCompression } = await import('browser-image-compression');
+        return await imageCompression(file, { ...PHOTO_COMPRESSION, onProgress });
+    } catch {
+        return file;
+    }
+}
+
+// One photo checked, made smaller and sent: what the upload answered, or why the photo isn't on the page.
+export type CheckedPhotoUpload<T> = { image: T; problem: null } | { image: null; problem: PhotoProblem };
+
+export async function uploadCheckedPhoto<T>(file: File, send: (file: File) => Promise<T>): Promise<CheckedPhotoUpload<T>> {
+    const found = photoFileProblem(file);
+    if (found) return { image: null, problem: found };
+    try {
+        return { image: await send(await compressPhoto(file)), problem: null };
+    } catch (error) {
+        return { image: null, problem: photoUploadProblem(error) };
+    }
 }
 
 // The upload's progress as one number: making the file smaller is the first 90%,

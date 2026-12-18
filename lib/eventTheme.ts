@@ -46,7 +46,14 @@ export function themeFontFaceCss(font: EventThemeFontDto | null | undefined): st
     return `@font-face{font-family:"theme-${font.key}";src:url("${font.url}") format("woff2");font-display:swap;}`;
 }
 
-export type EventThemeExtras = { titleColor?: string | null; headingFont?: EventThemeFontDto | null };
+export type EventThemeExtras = {
+    titleColor?: string | null;
+    headingFont?: EventThemeFontDto | null;
+    // The post cards' own colour (the feed's Save my date theme, spec P1). Without one they take the page colour.
+    cardColor?: string | null;
+    // The page is too dark for ink (KAN-278): the pills on it follow the cards' tone instead.
+    toned?: boolean;
+};
 
 // The theme as CSS custom properties: --event-bg for `bg-event` surfaces, the same colour for post
 // cards (--event-card-bg) with a darker shade of it as their divider (--event-card-line), the muted
@@ -56,13 +63,15 @@ export type EventThemeExtras = { titleColor?: string | null; headingFont?: Event
 // Undefined keeps the default look: no theme, or a value that isn't #RRGGBB.
 export function eventThemeStyle(backgroundColor: string | null | undefined, extras: EventThemeExtras = {}): CSSProperties | undefined {
     if (!backgroundColor || !isHexColor(backgroundColor)) return undefined;
+    const card = extras.cardColor && isHexColor(extras.cardColor) ? extras.cardColor : backgroundColor;
     const style: Record<string, string> = {
         '--event-bg': backgroundColor,
-        '--event-card-bg': backgroundColor,
-        '--event-card-line': `color-mix(in oklab, ${backgroundColor} 85%, #000000)`,
-        '--surface-muted': `color-mix(in oklab, ${backgroundColor} 15%, #ffffff)`,
+        '--event-card-bg': card,
+        '--event-card-line': `color-mix(in oklab, ${card} 85%, #000000)`,
+        '--surface-muted': `color-mix(in oklab, ${extras.toned ? card : backgroundColor} 15%, #ffffff)`,
         '--orangish': '#ffffff',
     };
+    if (extras.toned) style['--event-muted'] = card;
     if (extras.titleColor && isHexColor(extras.titleColor)) style['--event-title'] = extras.titleColor;
     if (usableFont(extras.headingFont)) style['--event-heading-font'] = themeFontFamily(extras.headingFont);
     return style as CSSProperties;
@@ -88,4 +97,14 @@ export function canPickTheme(
 // The event title the theme cards preview, or undefined when it is blank (the cards then show just the theme name).
 export function themePreviewTitle(title: string | null | undefined): string | undefined {
     return title?.trim() || undefined;
+}
+
+// The index of the last card on the picked card's row, in a grid of `columns` cards a row (null: one that changes with
+// the width, so the last card); -1 when nothing is picked. A full-width row drawn after it sits under the picked card
+// (the feed's Theme sheet puts its font style there).
+export function pickedRowEnd(selected: readonly boolean[], columns: number | null): number {
+    const picked = selected.indexOf(true);
+    if (picked === -1) return -1;
+    if (columns === null) return selected.length - 1;
+    return Math.min(selected.length - 1, (Math.floor(picked / columns) + 1) * columns - 1);
 }

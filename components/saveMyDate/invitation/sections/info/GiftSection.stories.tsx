@@ -28,8 +28,17 @@ export const LongContent: Story = {
     },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const Empty: Story = {
-    args: { section: storySection('gift', { title: '', bank: '', iban: '' }) },
+    args: { hostEventType: 'WEDDING', section: storySection('gift', { title: '', bank: '', iban: '' }) },
+};
+
+// Nothing to copy, so no copy button.
+export const WithoutIban: Story = {
+    args: { section: storySection('gift', { iban: '' }) },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('.gift-copy-btn')).toBeNull();
+    },
 };
 
 export const OnDarkBackground: Story = {

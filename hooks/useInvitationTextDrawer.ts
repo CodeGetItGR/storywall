@@ -6,10 +6,12 @@ import { useCreateInvitationText, useDeleteInvitationText, usePatchInvitationTex
 import type { EventTypeOption } from '@/hooks/useInvitationThemesCatalog';
 import {
     type AdminInvitationTextDto,
+    bodyMaxOf,
     buildInvitationTextCreate,
     buildInvitationTextPatch,
     draftFromText,
     type InvitationTextDraft,
+    type InvitationTextKind,
     type InvitationTextLanguage,
     validateInvitationTextDraft,
 } from '@/lib/adminInvitationTexts';
@@ -20,10 +22,13 @@ type TextField = 'label' | 'body';
 export function useInvitationTextDrawer({
     text,
     texts,
+    kind,
     eventTypes,
     onDoneAction,
 }: {
     text: AdminInvitationTextDto | null;
+    // The kind the list shows: a new text starts on it.
+    kind: InvitationTextKind;
     // The whole list, so a new or moved text goes last in its group.
     texts: AdminInvitationTextDto[];
     eventTypes: EventTypeOption[];
@@ -33,7 +38,7 @@ export function useInvitationTextDrawer({
     const patch = usePatchInvitationText();
     const remove = useDeleteInvitationText();
 
-    const [draft, setDraft] = useState<InvitationTextDraft>(() => draftFromText(text));
+    const [draft, setDraft] = useState<InvitationTextDraft>(() => draftFromText(text, kind));
     const [submitted, setSubmitted] = useState(false);
     const [failure, setFailure] = useState<unknown>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -59,6 +64,10 @@ export function useInvitationTextDrawer({
     const handleEventTypeChange = useCallback((event: ChangeEvent<HTMLSelectElement>) => {
         const value = event.currentTarget.value;
         setDraft((current) => ({ ...current, eventType: value }));
+    }, []);
+
+    const handleKindChange = useCallback((next: InvitationTextKind) => {
+        setDraft((current) => ({ ...current, kind: next }));
     }, []);
 
     const handleLanguageChange = useCallback((language: InvitationTextLanguage) => {
@@ -110,6 +119,7 @@ export function useInvitationTextDrawer({
     return {
         isCreate: text === null,
         draft,
+        bodyMax: bodyMaxOf(draft.kind),
         eventType,
         errors: submitted ? errors : {},
         failure,
@@ -118,6 +128,7 @@ export function useInvitationTextDrawer({
         confirmingDelete,
         handleFieldChange,
         handleEventTypeChange,
+        handleKindChange,
         handleLanguageChange,
         handleSubmit,
         openDelete,

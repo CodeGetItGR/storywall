@@ -18,6 +18,7 @@ import { CanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHand
 import { SectionSettings } from '@/components/saveMyDate/editor/settings/SectionSettings';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import type { useEditorLeave } from '@/hooks/useEditorLeave';
+import { useEditorMode } from '@/hooks/useEditorMode';
 import type { EditorWorkspace } from '@/hooks/useEditorWorkspace';
 import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
@@ -49,6 +50,8 @@ type EditorFrameProps = {
     joinUrl?: string;
     // The canvas's photo slots, which reach the canvas and the section settings alike. A theme has none.
     photoSlots?: PhotoUploadSlots | null;
+    // The draft's event type, which names the schedule (sectionNameKey). A theme has none.
+    eventType?: string | null;
     // Sheets and dialogs of its own, like the host's publishing and tour.
     children?: ReactNode;
 };
@@ -73,9 +76,11 @@ export function EditorFrame({
     fieldLinks = null,
     joinUrl,
     photoSlots = null,
+    eventType,
     children,
 }: EditorFrameProps) {
     const t = useTranslations('InvitationEditor');
+    const mode = useEditorMode();
     const { sectionSettings } = editor;
 
     return (
@@ -111,8 +116,10 @@ export function EditorFrame({
                     uploadedFonts={uploadedFonts}
                     event={event}
                     fieldLinks={fieldLinks}
+                    mode={mode}
+                    eventType={eventType}
                 >
-                    <CanvasHandles store={editor.store} frames={editor.theme.frames}>
+                    <CanvasHandles store={editor.store} frames={editor.theme.frames} event={event} fieldLinks={fieldLinks}>
                         <EditorCanvas
                             document={editor.document}
                             theme={editor.theme}
@@ -120,11 +127,12 @@ export function EditorFrame({
                             uploadedFonts={uploadedFonts}
                             sections={editor.sections}
                             sectionSettings={sectionSettings.opener}
+                            eventType={eventType}
                         />
                     </CanvasHandles>
                 </InlineTextEditing>
                 {sectionSettings.isDocked && sectionSettings.panel ? (
-                    <SectionSettings panel={sectionSettings.panel} isDocked onClose={sectionSettings.close} />
+                    <SectionSettings panel={sectionSettings.panel} isDocked eventType={eventType} onClose={sectionSettings.close} />
                 ) : (
                     <EditorDockedPanel title={t('settings')}>{settings}</EditorDockedPanel>
                 )}
@@ -140,7 +148,7 @@ export function EditorFrame({
             </EditorPanelSheet>
 
             {/* Section settings on small screens */}
-            {!sectionSettings.isDocked && <SectionSettings panel={sectionSettings.panel} isDocked={false} onClose={sectionSettings.close} />}
+            {!sectionSettings.isDocked && <SectionSettings panel={sectionSettings.panel} isDocked={false} eventType={eventType} onClose={sectionSettings.close} />}
 
             {/* Preview */}
             <EditorPreview

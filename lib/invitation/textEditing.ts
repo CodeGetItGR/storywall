@@ -4,6 +4,7 @@ import type { CSSProperties, ElementType, ReactNode } from 'react';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { MAX_TEXT, type TextStyle } from '@/lib/invitation/primitives';
+import { isRowTextPath, rowTextMax } from '@/lib/invitation/rowText';
 import { type InvitationSection, resolveTextField } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
@@ -23,6 +24,8 @@ export type InvitationTextProps = {
     value: string;
     // What guests read, when it differs from what is stored (date labels in capitals).
     display?: string;
+    // The grey hint the host sees while the text is empty (KAN-294). Guests never see it.
+    hint?: string;
     tag: ElementType;
     className: string;
     style: CSSProperties;
@@ -43,12 +46,6 @@ export type FontOption = { value: string; label: string };
 // The old editor's size and line spacing lists.
 export const TEXT_SIZES = [14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 68, 80, 96, 120] as const;
 export const LINE_HEIGHTS = [1.1, 1.3, 1.5, 1.7, 1.9, 2.2] as const;
-
-// The old editor's own colours, after the theme's and the ones in use.
-export const BASE_TEXT_COLORS = [
-    '#2f2b2d', '#ffffff', '#000000', '#b8dfd3', '#efe7ec', '#c98f88',
-    '#9bb7d4', '#c7b08b', '#8aa58d', '#d8b4c8', '#d6c36f', '#7f7f7f',
-] as const;
 
 // The fonts the old editor offered, by the CSS value it stored.
 export const INVITATION_FONTS: readonly FontOption[] = [
@@ -75,8 +72,7 @@ export const THEME_FONT = 'inherit';
 // Starting size of a new text, as in the old editor.
 export const NEW_TEXT_SIZES: Record<TextRole, number> = { title: 32, subtitle: 22, paragraph: 16 };
 
-const MAX_ELEMENTS = 100;
-const RECENT_LIMIT = 10;
+export const MAX_ELEMENTS = 100;
 
 export function textTargetKey(target: TextTarget): string {
     return target.kind === 'field' ? `field:${target.sectionId}:${target.path}` : `element:${target.elementId}`;
@@ -162,13 +158,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function writeText(draft: Draft<InvitationDocument>, target: TextTarget, text: string) {
     const section = findTargetSection(draft, target);
     if (!section) return;
-    const value = text.slice(0, MAX_TEXT);
     if (target.kind === 'element') {
         const element = findTextElement(section, target.elementId);
-        if (element) element.text = value;
+        if (element) element.text = text.slice(0, MAX_TEXT);
         return;
     }
-    setTextField(section, target.path, value);
+    setTextField(section, target.path, text.slice(0, rowTextMax(section.type, target.path)));
 }
 
 function patchStyle(style: Draft<TextStyle>, patch: TextStylePatch) {
@@ -218,7 +213,8 @@ function colorSectionExtras(section: Draft<InvitationSection>, color: string) {
 
 function colorSection(section: Draft<InvitationSection>, color: string, fieldPaths: Iterable<string>) {
     for (const path of fieldPaths) {
-        if (readTextField(section, path) === undefined) continue;
+        // A list row's colour is its style group's (colorSectionExtras); a style of its own would never be drawn.
+        if (isRowTextPath(section.type, path) || readTextField(section, path) === undefined) continue;
         section.textStyles[path] = { ...section.textStyles[path], color };
     }
     for (const element of section.elements) {
@@ -248,6 +244,12 @@ export function writeColor(
     // Every text: fields with no style of their own follow the invitation's text colour.
     draft.overrides.textColor = color;
     for (const section of draft.sections) colorSection(section, color, Object.keys(section.textStyles));
+}
+
+// Every text in one section, without a text being edited (the feed block's droplet, KAN-262).
+export function writeSectionColor(draft: Draft<InvitationDocument>, sectionId: string, color: string, sectionPaths: Iterable<string> = []) {
+    const section = draft.sections.find((item) => item.id === sectionId);
+    if (section) colorSection(section, color, [...sectionPaths, ...Object.keys(section.textStyles)]);
 }
 
 export function canAddText(document: InvitationDocument, sectionId: string): boolean {
@@ -310,13 +312,9 @@ function uniqueBy<T>(values: T[], key: (value: T) => string): T[] {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-// The theme's colours, the ones already used in the invitation, then the old editor's own.
-export function textColorSwatches(document: InvitationDocument, theme: ThemeDesign): string[] {
-    const used = [document.overrides.textColor, ...allTextStyles(document).map((style) => style.color)]
-        .filter((color): color is string => Boolean(color && HEX.test(color)))
-        .slice(0, RECENT_LIMIT);
-    const themeColors = [theme.colors.primary, theme.colors.secondary, theme.colors.text].filter((color) => HEX.test(color));
-    return uniqueBy([...themeColors, ...used, ...BASE_TEXT_COLORS], (color) => color.toLowerCase());
+// The theme's own colours.
+export function themeColors({ colors }: Pick<ThemeDesign, 'colors'>): string[] {
+    return [colors.primary, colors.secondary, colors.text].filter((color) => HEX.test(color));
 }
 
 export function fontLabel(value: string): string {

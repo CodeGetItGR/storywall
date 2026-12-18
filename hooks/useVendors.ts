@@ -10,13 +10,7 @@ import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { PartnerRole, VendorCapability, VendorLinkDto, VendorMeDto, VendorRowDto } from '@/lib/api/types';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
-import { hasVendorCapability } from '@/lib/vendors';
-
-export const vendorKeys = {
-    links: (eventId: string) => ['events', eventId, 'vendors', 'links'] as const,
-    list: (eventId: string) => ['events', eventId, 'vendors', 'list'] as const,
-    me: (eventId: string) => ['events', eventId, 'vendors', 'me'] as const,
-};
+import { hasVendorCapability, vendorKeys } from '@/lib/vendors';
 
 // A host sends hiddenByHost, a vendor sends optedOut: exactly one per request.
 export type VendorPatch = { hiddenByHost: boolean; optedOut?: never } | { optedOut: boolean; hiddenByHost?: never };

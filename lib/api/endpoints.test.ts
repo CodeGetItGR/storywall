@@ -20,3 +20,11 @@ describe('endpoints.admin.campaigns', () => {
         expect(endpoints.admin.campaigns.links('c-1')).toBe('/api/admin/campaigns/c-1/links');
     });
 });
+
+describe('endpoints.invitationTexts', () => {
+    it('keeps the invitation texts URL without a kind and adds the kind for photo prompts', () => {
+        expect(endpoints.invitationTexts('WEDDING', 'el')).toBe('/api/invitation-texts?eventType=WEDDING&language=el');
+        expect(endpoints.invitationTexts('WEDDING', 'el', 'INVITATION')).toBe('/api/invitation-texts?eventType=WEDDING&language=el');
+        expect(endpoints.invitationTexts('WEDDING', 'en', 'PHOTO_PROMPT')).toBe('/api/invitation-texts?eventType=WEDDING&language=en&kind=PHOTO_PROMPT');
+    });
+});

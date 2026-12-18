@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { createDraftServer } from '@/hooks/invitationDraftTestServer';
 import { TEST_USER, testAuth, WithAuth } from '@/hooks/testAuthContext';
+import { AUTOSAVE_DEBOUNCE_MS } from '@/lib/invitation/draftAutosave';
 import { EDITOR_TOUR_SEEN_KEY } from '@/lib/invitation/editorTour';
 import { keyboardDrag, layOut } from '@/lib/testing/keyboardDrag';
 import en from '@/messages/en.json';
@@ -86,6 +87,8 @@ function storedSection(id: string) {
 // Each case renders the whole editor and waits on its saves, which can pass 5 seconds when the
 // whole suite runs at once.
 const EDITOR_FLOW_TIMEOUT_MS = 15_000;
+// The admin's draft saves by itself, after the typing settles (lib/invitation/draftAutosave).
+const AUTOSAVE_WAIT = { timeout: AUTOSAVE_DEBOUNCE_MS + 2_000 };
 
 describe('Invitation editor: section settings', { timeout: EDITOR_FLOW_TIMEOUT_MS }, () => {
     beforeAll(() => backend.server.listen({ onUnhandledRequest: 'error' }));
@@ -127,10 +130,20 @@ describe('Invitation editor: section settings', { timeout: EDITOR_FLOW_TIMEOUT_M
         expect(storedSection('s-date')).toMatchObject({ data: { displayStyle: 'calendar' } });
     });
 
-    it('adds a moment to the schedule and edits it on its own', async () => {
+    // A host's moments are the event's sessions (KAN-326): the schedule's rows change on the event.
+    it("offers a host no new moments, and says where the schedule's rows change", async () => {
         await openEditor();
-        openSettings('Event schedule');
-        const settings = panel('Event schedule');
+        openSettings('Wedding schedule');
+        const settings = panel('Wedding schedule');
+        expect(within(settings).queryByRole('button', { name: 'Add moment' })).toBeNull();
+        expect(within(settings).queryByRole('button', { name: 'Drag to reorder' })).toBeNull();
+        expect(within(settings).getByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeInTheDocument();
+    });
+
+    it('lets the admin add a moment to the schedule and edit it on its own', async () => {
+        await openEditor({ asAdmin: true });
+        openSettings('Wedding schedule');
+        const settings = panel('Wedding schedule');
 
         fireEvent.click(within(settings).getByRole('button', { name: 'Add moment' }));
         const title = within(settings).getByLabelText('Text');
@@ -139,33 +152,41 @@ describe('Invitation editor: section settings', { timeout: EDITOR_FLOW_TIMEOUT_M
         fireEvent.click(within(within(settings).getByRole('group', { name: 'Moment' })).getByRole('button', { name: 'Done' }));
 
         expect(within(settings).getByRole('button', { name: /Δείπνο/ })).toBeInTheDocument();
-        await save();
-        const program = storedSection('s-program');
-        expect(program.type === 'program' && program.data.items.map((item) => item.label)).toEqual(['Μυστήριο', 'Δείπνο']);
+        expect(within(settings).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['18:00Μυστήριο', 'Δείπνο']);
+        // The draft saves by itself; the next case starts after it has.
+        await waitFor(() => {
+            const program = storedSection('s-program');
+            expect(program.type === 'program' && program.data.items.map((item) => item.label)).toEqual(['Μυστήριο', 'Δείπνο']);
+        }, AUTOSAVE_WAIT);
     });
 
-    it('moves a moment with the keyboard, and Undo puts it back', async () => {
-        await openEditor();
-        openSettings('Event schedule');
-        const settings = panel('Event schedule');
+    it('lets the admin move a moment with the keyboard, and Undo puts it back', async () => {
+        await openEditor({ asAdmin: true });
+        openSettings('Wedding schedule');
+        const settings = panel('Wedding schedule');
         fireEvent.click(within(settings).getByRole('button', { name: 'Add moment' }));
         const title = within(settings).getByLabelText('Text');
         fireEvent.change(title, { target: { value: 'Δείπνο' } });
         fireEvent.blur(title);
         fireEvent.click(within(within(settings).getByRole('group', { name: 'Moment' })).getByRole('button', { name: 'Done' }));
-        const labels = () => within(settings).getAllByRole('listitem').map((row) => row.textContent);
+        const labels = () =>
+            within(settings)
+                .getAllByRole('listitem')
+                .map((row) => row.textContent);
 
         layOut(within(settings).getAllByRole('listitem'));
         await keyboardDrag(within(settings).getAllByRole('button', { name: 'Drag to reorder' })[0], ['ArrowDown']);
-        expect(labels()).toEqual(['Δείπνο', '18:00Μυστήριο']);
+        await waitFor(() => expect(labels()).toEqual(['Δείπνο', '18:00Μυστήριο']));
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
         expect(labels()).toEqual(['18:00Μυστήριο', 'Δείπνο']);
 
         fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
-        await save();
-        const program = storedSection('s-program');
-        expect(program.type === 'program' && program.data.items.map((item) => item.label)).toEqual(['Δείπνο', 'Μυστήριο']);
+        expect(labels()).toEqual(['Δείπνο', '18:00Μυστήριο']);
+        await waitFor(() => {
+            const program = storedSection('s-program');
+            expect(program.type === 'program' && program.data.items.map((item) => item.label)).toEqual(['Δείπνο', 'Μυστήριο']);
+        }, AUTOSAVE_WAIT);
     });
 
     it('adds a question to the FAQ, shows it on the invitation and saves it', async () => {
@@ -204,7 +225,8 @@ describe('Invitation editor: section settings', { timeout: EDITOR_FLOW_TIMEOUT_M
 
         fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
         expect(within(settings).getByRole('button', { name: 'Untitled' })).toBeInTheDocument();
-        expect(within(settings).queryByRole('group', { name: 'Untitled' })).not.toBeInTheDocument();        await save();
+        expect(within(settings).queryByRole('group', { name: 'Untitled' })).not.toBeInTheDocument();
+        await save();
         const faq = storedSection('s-faq');
         expect(faq.type === 'faq' && faq.data.items).toHaveLength(3);
     });
@@ -249,10 +271,10 @@ describe('Invitation editor: section settings', { timeout: EDITOR_FLOW_TIMEOUT_M
 
     it('keeps a bad link out and saves a good one', async () => {
         await openEditor();
-        openSettings('Accommodation');
-        const settings = panel('Accommodation');
-        fireEvent.click(within(settings).getByRole('button', { name: /Ξενοδοχείο/ }));
-        const website = within(settings).getByLabelText('Website');
+        // The stay's website is typed in the popup of its button on the page (KAN-326).
+        fireEvent.click(within(section('Accommodation')).getAllByRole('button', { name: /^(Ιστοσελίδα|Website)$/ })[0]);
+        const settings = screen.getByRole('dialog');
+        const website = within(settings).getByRole('textbox');
 
         fireEvent.change(website, { target: { value: 'not a link' } });
         fireEvent.blur(website);

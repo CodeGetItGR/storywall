@@ -38,6 +38,12 @@ export function useManageNav() {
     const { groups, showDanger } = visibleManageNav(visibleSections, {
         invitationsQr: !isDeleted && !isDraft && showsShareLinks,
         vendors: !isDeleted && !isDraft && readableModuleKeys(activeEvent).has('vendors'),
+        // Save my date's invitation shows the schedule; without the Schedule module the Tools menu has no entry for it (KAN-328).
+        schedule:
+            !isDeleted &&
+            !isDraft &&
+            isModuleAvailable(activeEvent.modules, 'save_my_date') &&
+            !isModuleAvailable(activeEvent.modules, 'schedule'),
     });
 
     return { eventId, isDraft, isDeleted, canDelete, rsvpAvailable, giftSection, visibleSections, groups, showDanger };

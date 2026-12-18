@@ -16,7 +16,7 @@ import {
     setThemeBackground,
 } from '@/lib/invitation/sectionBackgrounds';
 import type { InvitationSection } from '@/lib/invitation/sections';
-import { type DocumentRecipe, patchStyle, settingMergeKey, settingsGroups } from '@/lib/invitation/sectionSettings';
+import { type DocumentRecipe, groupsOfKind, patchStyle, settingMergeKey, settingsGroups } from '@/lib/invitation/sectionSettings';
 import {
     addDressCodeColor,
     addProgramItem,
@@ -29,6 +29,7 @@ import {
     setContactLink,
     setDateLanguage,
     setDateLayout,
+    setGraduatesStyle,
     setLinkButton,
     setLocationMap,
     setPartnerContactLink,
@@ -87,6 +88,16 @@ describe('settingsGroups', () => {
     it('adds the buttons group when the section has a link button', () => {
         const withLink = { ...SAMPLE_SECTIONS.blank, elements: [{ id: 'l1', kind: 'link' as const, text: 'Map', url: '' }] };
         expect(settingsGroups(withLink, 'admin', SAMPLE_THEME)).toContain('buttons');
+    });
+
+    it('puts what a section says before how it looks', () => {
+        const withLink = { ...SAMPLE_SECTIONS.faq, elements: [{ id: 'l1', kind: 'link' as const, text: 'Map', url: '' }] };
+        const groups = settingsGroups(withLink, 'host', SAMPLE_THEME);
+        expect(groups).toEqual(['faqItems', 'buttons', 'faq', 'background']);
+        expect(groupsOfKind(groups, 'inputs')).toEqual(['faqItems', 'buttons']);
+        expect(groupsOfKind(groups, 'style')).toEqual(['faq', 'background']);
+        expect(settingsGroups(SAMPLE_SECTIONS.contact, 'host', SAMPLE_THEME)).toEqual(['contactStyle', 'background']);
+        expect(settingsGroups(SAMPLE_SECTIONS.coupleContact, 'host', SAMPLE_THEME)).toEqual(['contactStyle', 'background']);
     });
 
     it('leaves out the transition when the theme has none', () => {
@@ -148,6 +159,14 @@ describe('date', () => {
         expect(sectionOf(run(doc, setDateLayout(id, 'calendar')), 'date').data.displayStyle).toBe('calendar');
         const same = run(doc, setDateLanguage(id, SAMPLE_SECTIONS.date.data.displayLanguage));
         expect(sectionOf(same, 'date').data).toEqual(SAMPLE_SECTIONS.date.data);
+    });
+});
+
+describe('Graduates style', () => {
+    it('sets the Graduates style', () => {
+        const doc = documentWith(SAMPLE_SECTIONS.graduates);
+        const id = SAMPLE_SECTIONS.graduates.id;
+        expect(sectionOf(run(doc, setGraduatesStyle(id, 'polaroids')), 'graduates').data.style).toBe('polaroids');
     });
 });
 

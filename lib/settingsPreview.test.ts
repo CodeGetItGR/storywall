@@ -23,6 +23,16 @@ describe('getSettingsParts', () => {
     it('leaves out the date and place on a lite event', () => {
         expect(getSettingsParts(storyEvent({ capabilities: LITE }))).toEqual(['cover', 'title', 'description']);
     });
+
+    it('leaves them out on a Wishbook event whose plan also has Save my date', () => {
+        const capabilities = { ...LITE, home: 'WISHBOOK' as const, showsDetailsSettings: true };
+        expect(getSettingsParts(storyEvent({ capabilities }))).toEqual(['cover', 'title', 'description']);
+    });
+
+    it('shows them on a Save my date event, which the backend says shows its details (KAN-328)', () => {
+        const capabilities = { ...LITE, home: 'MANAGE' as const, showsDetailsSettings: true };
+        expect(getSettingsParts(storyEvent({ capabilities }))).toEqual(['cover', 'title', 'date', 'location', 'description']);
+    });
 });
 
 describe('showsVenuePart', () => {
@@ -44,6 +54,15 @@ describe('showsVenuePart', () => {
 
     it('hides on a lite event', () => {
         expect(showsVenuePart(storyEvent({ capabilities: LITE }))).toBe(false);
+    });
+
+    it('shows on a Save my date wedding without the feed or the schedule (KAN-328)', () => {
+        expect(showsVenuePart(storyEvent({ capabilities: { ...LITE, home: 'MANAGE' }, modules: storyModules(['save_my_date']) }))).toBe(true);
+    });
+
+    it('hides on a Wishbook event whose plan also has Save my date', () => {
+        const capabilities = { ...LITE, home: 'WISHBOOK' as const, showsDetailsSettings: true };
+        expect(showsVenuePart(storyEvent({ capabilities, modules: storyModules(['wishbook', 'save_my_date']) }))).toBe(false);
     });
 });
 

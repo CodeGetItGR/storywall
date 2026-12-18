@@ -32,6 +32,19 @@ vi.mock('@/components/feed/post/PostActionsMenu', () => ({
 }));
 vi.mock('@/components/feed/post/PostReactionPicker', () => ({ PostReactionPicker: () => null }));
 vi.mock('@/components/memberRoles/AuthorRoleChip', () => ({ AuthorRoleChip: () => null }));
+const translation = vi.hoisted(() => ({
+    state: {
+        canTranslate: false,
+        isShowingTranslation: false,
+        translatedText: null as string | null,
+        displayText: 'Να ζήσετε!',
+        isPending: false,
+        error: false,
+        isUnavailable: false,
+        toggle: () => {},
+    },
+}));
+vi.mock('@/hooks/useContentTranslation', () => ({ useContentTranslation: () => translation.state }));
 
 function post(type: PostResponseDto['type']): PostResponseDto {
     return {
@@ -102,5 +115,73 @@ describe('PostCard sneak peek actions', () => {
         render(<PostCard post={post('TEXT')} />);
         expect(screen.getByText('editPost')).toBeTruthy();
         expect(screen.getByText('deletePost')).toBeTruthy();
+    });
+});
+
+describe('PostCard corners', () => {
+    afterEach(cleanup);
+
+    const classes = (isFirst?: boolean) => {
+        render(<PostCard post={post('TEXT')} isFirst={isFirst} />);
+        return screen.getByRole('article').className.split(' ');
+    };
+
+    it('is square on phones and a rounded card of its own on desktop', () => {
+        const names = classes();
+        expect(names.some((name) => name.startsWith('rounded'))).toBe(false);
+        expect(names).toEqual(expect.arrayContaining(['lg:mx-2', 'lg:my-4', 'lg:rounded-xl', 'lg:border']));
+    });
+
+    it('rounds the top of the first card on phones', () => {
+        const names = classes(true);
+        expect(names).toContain('rounded-t-xl');
+        expect(names.some((name) => name.startsWith('rounded-b'))).toBe(false);
+    });
+
+    it('never clips, so menus and reactions can hang over the edge', () => {
+        expect(classes(true).some((name) => name.startsWith('overflow'))).toBe(false);
+    });
+});
+
+describe('PostCard at the end of the page', () => {
+    afterEach(cleanup);
+
+    it('leaves nothing below it: no line, margin or rounded bottom', () => {
+        render(<PostCard post={post('TEXT')} endsPage />);
+        const names = screen.getByRole('article').className.split(' ');
+        expect(names).toEqual(expect.arrayContaining(['border-b-0', 'lg:mb-0', 'lg:rounded-b-none', 'lg:border-b-0']));
+        expect(names.some((name) => name.startsWith('max-md:pb-'))).toBe(true);
+    });
+
+    it('lets its comments fill the room behind the tab bar', () => {
+        const { container } = render(<PostCard post={{ ...post('TEXT'), commentCount: 1 }} endsPage />);
+        expect(container.querySelector('article')?.className).not.toContain('max-md:pb-');
+        expect(container.querySelector('article > div[class*="max-md:pb-"]')).not.toBeNull();
+    });
+});
+
+describe('PostCard translation', () => {
+    afterEach(() => {
+        cleanup();
+        translation.state = { ...translation.state, canTranslate: false, isShowingTranslation: false, translatedText: null, displayText: 'Να ζήσετε!' };
+    });
+
+    it('offers Translate only when the hook says so', () => {
+        render(<PostCard post={{ ...post('TEXT'), content: 'Να ζήσετε!' }} />);
+        expect(screen.queryByRole('button', { name: 'translate' })).not.toBeInTheDocument();
+        cleanup();
+
+        translation.state = { ...translation.state, canTranslate: true };
+        render(<PostCard post={{ ...post('TEXT'), content: 'Να ζήσετε!' }} />);
+        expect(screen.getByRole('button', { name: 'translate' })).toBeInTheDocument();
+    });
+
+    it('shows the translation in place of the text', () => {
+        translation.state = { ...translation.state, canTranslate: true, isShowingTranslation: true, translatedText: 'Congratulations!', displayText: 'Congratulations!' };
+        render(<PostCard post={{ ...post('TEXT'), content: 'Να ζήσετε!' }} />);
+
+        expect(screen.getByText('Congratulations!')).toBeInTheDocument();
+        expect(screen.queryByText('Να ζήσετε!')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'showOriginal' })).toBeInTheDocument();
     });
 });

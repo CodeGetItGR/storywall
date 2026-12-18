@@ -10,7 +10,9 @@ export const idSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 
 export const textSchema = z.string().max(MAX_TEXT);
 
-export const shortTextSchema = z.string().max(300);
+export const MAX_SHORT_TEXT = 300;
+
+export const shortTextSchema = z.string().max(MAX_SHORT_TEXT);
 
 export const colorSchema = z.union([
     z.string().regex(/^#[0-9a-fA-F]{3,8}$/),
@@ -66,6 +68,9 @@ export const textStyleSchema = z
         align: alignSchema.optional(),
         bold: z.boolean().optional(),
         italic: z.boolean().optional(),
+        // Style presets (KAN-262): pixels between letters, and capitals.
+        letterSpacing: z.number().min(-5).max(50).optional(),
+        uppercase: z.boolean().optional(),
         lineHeight: z.number().min(0.5).max(4).optional(),
         marginTop: z.number().min(-500).max(1000).optional(),
         marginBottom: z.number().min(-500).max(1000).optional(),

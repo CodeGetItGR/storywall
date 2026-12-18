@@ -2,7 +2,7 @@ import { useLocale } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useEventSessions } from '@/hooks/useEventSessions';
-import { useCreateRsvpSessionResponse } from '@/hooks/useRsvps';
+import { useCreateRsvpSessionResponse, useRsvpSessionResponses } from '@/hooks/useRsvps';
 import { isNotFoundError, isRsvpNotAttendingError, isSessionRsvpNotEnabledError } from '@/lib/api/errors';
 import type { EventModuleResponseDto } from '@/lib/api/types';
 import { formatShortDateTime } from '@/lib/datetime';
@@ -21,13 +21,21 @@ export type AttendingStatus = 'attending' | 'not-attending';
 // Only sessions the host opened (rsvpEnabled) are asked, and only while both
 // rsvp and schedule are available. See plan-owned-modules-fe-integration.md §7.
 // Every question needs an answer: a missing one is reported as "no answer", so
-// the form doesn't send a "coming" RSVP until all are given.
-export function useRsvpSessionQuestions(eventId: string | null, modules: EventModuleResponseDto[] | null | undefined) {
+// the form doesn't send a "coming" RSVP until all are given. A guest who
+// already answered starts from those answers and changes only what they want.
+export function useRsvpSessionQuestions(eventId: string | null, modules: EventModuleResponseDto[] | null | undefined, rsvpId: string | null = null) {
     const locale = useLocale();
     const isAvailable = isModuleAvailable(modules, 'rsvp') && isModuleAvailable(modules, 'schedule');
     const sessionsQuery = useEventSessions(isAvailable ? eventId : null);
     const createResponse = useCreateRsvpSessionResponse(eventId ?? '');
+    const savedResponses = useRsvpSessionResponses(isAvailable ? rsvpId : null);
     const [answers, setAnswers] = useState<Record<string, boolean>>({});
+
+    // The guest's earlier answers, under whatever they pick on the form now.
+    const savedAnswers = useMemo(
+        () => Object.fromEntries((savedResponses.data ?? []).map((response) => [response.eventSessionId, response.isAttending])),
+        [savedResponses.data],
+    );
 
     const openSessions = useMemo(
         () => (sessionsQuery.data ?? []).filter((session) => session.rsvpEnabled).sort((a, b) => a.displayOrder - b.displayOrder),
@@ -40,9 +48,9 @@ export function useRsvpSessionQuestions(eventId: string | null, modules: EventMo
                 id: session.id,
                 title: session.title,
                 when: session.startAt ? formatShortDateTime(session.startAt, locale) : null,
-                answer: answers[session.id] ?? null,
+                answer: answers[session.id] ?? savedAnswers[session.id] ?? null,
             })),
-        [answers, locale, openSessions],
+        [answers, locale, openSessions, savedAnswers],
     );
 
     const onAnswer = useCallback((sessionId: string, isAttending: boolean) => {

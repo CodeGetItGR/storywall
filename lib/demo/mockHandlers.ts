@@ -13,6 +13,7 @@ import type {
     MediaResponseDto,
     PlaylistSuggestionLeaderboardDto,
     PostResponseDto,
+    PrintPicksContextDto,
     QrLinkResponseDto,
     QrLinkStatsDto,
     RsvpResponseDto,
@@ -456,11 +457,16 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
         ...(appOrigin ? [http.get(`${appOrigin}/api/qr-card-artwork/:templateId/:version`, () => passthrough())] : []),
         // The live discount on the QR page's promo: public, the same for every visitor.
         ...(appOrigin ? [http.get(`${appOrigin}/api/discount-campaign`, () => passthrough())] : []),
+        // INVIART's cards on the Overview: public shop data, the same for every visitor.
+        ...(appOrigin ? [http.get(`${appOrigin}/api/inviart/:eventType`, () => passthrough())] : []),
 
         // --- Me ---
         http.get(`${API_BASE_URL}/api/me`, () => HttpResponse.json(me())),
         // A language change saves nothing in the demo.
         http.patch(`${API_BASE_URL}/api/me`, () => HttpResponse.json(me())),
+        // The demo host has no business profile and no invitation drafts.
+        http.get(`${API_BASE_URL}/api/me/business-profile`, () => new HttpResponse(null, { status: 404 })),
+        http.get(`${API_BASE_URL}/api/invitation-drafts`, () => HttpResponse.json([])),
         http.get(`${API_BASE_URL}/api/me/events`, () => HttpResponse.json(db.list('members').filter((m) => m.id === viewerMemberId))),
 
         // --- Live feed stream: useEventFeedStream skips the demo. If anything still asks, 404 stops its retries. ---
@@ -485,6 +491,13 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
         http.get(`${API_BASE_URL}/api/events/:eventId/billing`, () => HttpResponse.json(billing())),
         http.get(`${API_BASE_URL}/api/events/:eventId/upgrade-options`, () => HttpResponse.json([])),
         http.get(`${API_BASE_URL}/api/events/:eventId/extension-options`, () => HttpResponse.json([])),
+        http.get(`${API_BASE_URL}/api/events/:eventId/withdrawals`, () => HttpResponse.json([])),
+
+        // --- Vendors: the snapshot has none yet (KAN-321), so the section stays hidden ---
+        http.get(`${API_BASE_URL}/api/events/:eventId/vendors`, () => HttpResponse.json([])),
+        http.get(`${API_BASE_URL}/api/events/:eventId/print-picks`, () =>
+            HttpResponse.json({ guestScope: 'OFF', photographers: [] } satisfies PrintPicksContextDto),
+        ),
         http.get(`${API_BASE_URL}/api/events/:eventId/qr-links/stats`, () => HttpResponse.json(qrLinkStats())),
         // The designs the real event has, carried by the snapshot: the demo prints the same cards production does.
         http.get(`${API_BASE_URL}/api/events/:eventId/qr-card-templates`, () =>

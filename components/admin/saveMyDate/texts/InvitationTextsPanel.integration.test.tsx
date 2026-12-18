@@ -24,6 +24,7 @@ const EVENT_TYPES = [
 ];
 const TEXT: AdminInvitationTextDto = {
     id: 't1',
+    kind: 'INVITATION',
     eventType: 'BAPTISM',
     language: 'el',
     label: 'Formal',
@@ -107,6 +108,7 @@ describe('InvitationTextsPanel', () => {
 
         await waitFor(() =>
             expect(api.post).toHaveBeenCalledWith('/api/admin/invitation-texts', {
+                kind: 'INVITATION',
                 eventType: 'WEDDING',
                 language: 'el',
                 label: 'Casual',
