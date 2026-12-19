@@ -9,6 +9,7 @@ import { INVITATION_SCHEMA_VERSION } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 import { CreateEventFormContext, type CreateEventFormValue } from '@/providers/createEvent/CreateEventFormContext';
 
 // The wizard's Save my date theme stories (KAN-345): two of staging's wedding themes (Γάμος 001, cream florals, and
@@ -67,7 +68,10 @@ const CARDS = [
     { slug: WIZARD_THEME_SLUGS.second, name: 'Γάμος 002', cardColor: '#ece8f5', illustrationUrl: `${THEMES}/wedding-002-content-mobile.webp`, titleColor: '#7d6fa8' },
 ];
 
-const WEDDING_PLAN = storyWizardPlans.find((plan) => plan.code === 'STORY');
+// The wizard offers this step only to a plan with Save my date (usesSaveMyDateThemes), and the preview's starting
+// sections come from that module (starterSectionTypes): without it the preview draws the cover alone.
+const STORY_PLAN = storyWizardPlans.find((plan) => plan.code === 'STORY');
+const WEDDING_PLAN = STORY_PLAN && { ...STORY_PLAN, moduleKeys: [...STORY_PLAN.moduleKeys, SAVE_MY_DATE_MODULE_KEY] };
 
 type StubProps = { children: ReactNode; uses?: boolean; isLoading?: boolean; error?: string | null };
 
