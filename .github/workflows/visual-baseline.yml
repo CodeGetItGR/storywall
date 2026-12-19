@@ -150,6 +150,18 @@ jobs:
                   path: visual-output/base
                   key: ${{ needs.build.outputs.key }}
 
+            # Also keeps the base in the shot store, which still has it after the cache drops it. Skipped until the
+            # store is set up, and never fails the run: the cache already has the base.
+            - if: vars.VISUAL_STORE_URL != ''
+              continue-on-error: true
+              run: node visual-runtime/ci.mjs store-base --dir visual-output/base --storybook visual-output/base/storybook --sha "$GITHUB_SHA" --base-key "$BASE_KEY"
+              env:
+                  BASE_KEY: ${{ needs.build.outputs.key }}
+                  VISUAL_STORE_ENDPOINT: ${{ vars.VISUAL_STORE_ENDPOINT }}
+                  VISUAL_STORE_BUCKET: ${{ vars.VISUAL_STORE_BUCKET }}
+                  VISUAL_STORE_KEY_ID: ${{ secrets.VISUAL_STORE_KEY_ID }}
+                  VISUAL_STORE_SECRET: ${{ secrets.VISUAL_STORE_SECRET }}
+
             - uses: actions/cache/save@v6
               with:
                   path: visual-output/timings
