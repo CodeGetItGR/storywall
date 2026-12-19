@@ -10,12 +10,22 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { Modal } from '@/components/ui/modal';
 import { useWizardThemePreview } from '@/hooks/useWizardThemePreview';
 
-type Props = { slug: string | null; name: string; fontFaces: string; onPick: (slug: string) => void; onClose: () => void };
+type Props = {
+    // The theme being previewed; null: closed.
+    slug: string | null;
+    // The theme whose invitation is drawn: the last opened one, kept while the modal closes so it doesn't go blank.
+    // Defaults to slug.
+    shownSlug?: string | null;
+    name: string;
+    fontFaces: string;
+    onPick: (slug: string) => void;
+    onClose: () => void;
+};
 
 // A Save my date theme full screen on the wizard's sample event, with Pick theme at the bottom (KAN-345).
-export function ThemePreviewModal({ slug, name, fontFaces, onPick, onClose }: Props) {
+export function ThemePreviewModal({ slug, shownSlug, name, fontFaces, onPick, onClose }: Props) {
     const t = useTranslations('CreateEventPage.wizard');
-    const { state } = useWizardThemePreview(slug);
+    const { state } = useWizardThemePreview(shownSlug ?? slug);
     const titleId = useId();
     const pick = useCallback(() => {
         if (slug !== null) onPick(slug);

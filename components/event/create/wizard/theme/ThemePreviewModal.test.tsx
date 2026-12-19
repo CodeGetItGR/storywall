@@ -15,8 +15,13 @@ import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import { WIZARD_PREVIEW_EVENT_ID, wizardPreviewEvent, wizardPreviewLayout } from '@/lib/wizardThemePreview';
 import messages from '@/messages/en.json';
 
-const preview = vi.hoisted(() => ({ state: { status: 'closed' } as WizardThemePreviewState }));
-vi.mock('@/hooks/useWizardThemePreview', () => ({ useWizardThemePreview: () => ({ state: preview.state }) }));
+const preview = vi.hoisted(() => ({ state: { status: 'closed' } as WizardThemePreviewState, slugs: [] as (string | null)[] }));
+vi.mock('@/hooks/useWizardThemePreview', () => ({
+    useWizardThemePreview: (slug: string | null) => {
+        preview.slugs.push(slug);
+        return { state: preview.state };
+    },
+}));
 
 // Only the integration test draws the real invitation; the rest stand it in.
 const invitation = vi.hoisted(() => ({ real: false }));
@@ -63,6 +68,7 @@ afterEach(() => {
     vi.clearAllMocks();
     invitation.real = false;
     preview.state = { status: 'closed' };
+    preview.slugs = [];
 });
 
 describe('ThemePreviewModal', () => {
@@ -95,6 +101,22 @@ describe('ThemePreviewModal', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(onPick).not.toHaveBeenCalled();
+    });
+
+    it('keeps drawing the last shown theme while it closes', () => {
+        preview.state = { status: 'loading' };
+        render(
+            <Providers>
+                <ThemePreviewModal slug={null} shownSlug="gamos-002" name="Γάμος 002" fontFaces="" onPick={vi.fn()} onClose={vi.fn()} />
+            </Providers>,
+        );
+        expect(preview.slugs.at(-1)).toBe('gamos-002');
+    });
+
+    it('reads the open theme without a shown one', () => {
+        preview.state = { status: 'loading' };
+        renderModal('gamos-002');
+        expect(preview.slugs.at(-1)).toBe('gamos-002');
     });
 
     it('draws nothing while no theme is previewed', () => {
