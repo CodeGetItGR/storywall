@@ -3061,10 +3061,11 @@ export interface CampaignDto {
     createdAt: string;
 }
 
-// Visitors on one Athens day, date as YYYY-MM-DD.
+// One Athens day, date as YYYY-MM-DD: visitors who arrived, and sales paid through the campaign's links.
 export interface CampaignDayDto {
     date: string;
     visitors: number;
+    sales: number;
 }
 
 // previous is null for all time.

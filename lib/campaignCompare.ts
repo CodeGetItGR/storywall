@@ -202,8 +202,25 @@ export function campaignFunnel(current: CampaignCountsDto, previous: CampaignCou
 // null past the previous period's days, and on every day for all time.
 export type CampaignDailyRow = { date: string; current: number; previous: number | null };
 
-export function campaignDailyRows(daily: readonly CampaignDayDto[], previousDaily: readonly CampaignDayDto[]): CampaignDailyRow[] {
-    return daily.map((day, index) => ({ date: day.date, current: day.visitors, previous: previousDaily[index]?.visitors ?? null }));
+// What the daily chart counts: visitors by visit date, or sales by payment date.
+export type CampaignDailyMeasure = 'visitors' | 'sales';
+
+export const CAMPAIGN_DAILY_MEASURES: readonly CampaignDailyMeasure[] = ['visitors', 'sales'];
+
+export function campaignDailyRows(
+    daily: readonly CampaignDayDto[],
+    previousDaily: readonly CampaignDayDto[],
+    measure: CampaignDailyMeasure = 'visitors',
+): CampaignDailyRow[] {
+    return daily.map((day, index) => ({ date: day.date, current: day[measure], previous: previousDaily[index]?.[measure] ?? null }));
+}
+
+// Both of the daily chart's measures, worked out once.
+export function campaignDailyRowsByMeasure(
+    daily: readonly CampaignDayDto[],
+    previousDaily: readonly CampaignDayDto[],
+): Record<CampaignDailyMeasure, CampaignDailyRow[]> {
+    return { visitors: campaignDailyRows(daily, previousDaily, 'visitors'), sales: campaignDailyRows(daily, previousDaily, 'sales') };
 }
 
 // The days the daily chart labels: the first, the last and evenly spaced days between, picked
