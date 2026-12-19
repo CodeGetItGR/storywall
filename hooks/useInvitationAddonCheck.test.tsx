@@ -76,7 +76,10 @@ describe('useInvitationAddonCheck', () => {
         mocks.memberships.mockResolvedValue([{ id: 'mem-host', eventId: 'evt-1', role: 'HOST', deletedAt: null }]);
         mocks.event.mockResolvedValue({ hosts: [{ memberId: 'mem-host', displayOrder: 0 }] });
         mocks.billing.mockResolvedValue({ eventStatus: 'ACTIVE', planTierCode: 'LITE', addons: [], orders: [] });
-        mocks.modules.mockResolvedValue([{ moduleKey: 'posts', isEnabled: true }]);
+        mocks.modules.mockResolvedValue([
+            { moduleKey: 'posts', isEnabled: true },
+            { moduleKey: 'save_my_date', isEnabled: false },
+        ]);
         mocks.withdrawals.mockResolvedValue([]);
     });
 

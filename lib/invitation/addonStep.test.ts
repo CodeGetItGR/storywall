@@ -57,8 +57,8 @@ const platformModules = ['posts', 'rsvp', 'save_my_date'].map(
 const lite = { id: 'plan-lite', code: 'LITE', scope: 'EVENT', sortOrder: 0, moduleKeys: ['posts'] } as unknown as PlanTierResponseDto;
 const full = { id: 'plan-full', code: 'FULL', scope: 'EVENT', sortOrder: 1, moduleKeys: ['posts', 'save_my_date'] } as unknown as PlanTierResponseDto;
 
-function moduleRow(moduleKey: string): EventModuleResponseDto {
-    return { id: moduleKey, moduleKey, isEnabled: true } as EventModuleResponseDto;
+function moduleRow(moduleKey: string, isEnabled = true): EventModuleResponseDto {
+    return { id: moduleKey, moduleKey, isEnabled } as EventModuleResponseDto;
 }
 
 function addon(code: string): EventAddonDto {
@@ -74,7 +74,8 @@ function sources(eventStatus: EventStatus = 'ACTIVE', planTierCode = 'LITE', add
             EventBillingResponseDto,
             'eventStatus' | 'planTierCode' | 'addons' | 'orders'
         >,
-        eventModules: [moduleRow('posts')],
+        // One row per module the event's type supports.
+        eventModules: [moduleRow('posts'), moduleRow('save_my_date', false), moduleRow('rsvp', false)],
     };
 }
 
@@ -104,7 +105,7 @@ describe('invitationAddonStep', () => {
     });
 
     it('leaves RSVP out when the event already has it', () => {
-        expect(invitationAddonStep({ ...sources(), eventModules: [moduleRow('posts'), moduleRow('rsvp')] }, true)?.rsvp).toBeNull();
+        expect(invitationAddonStep({ ...sources(), eventModules: [moduleRow('posts'), moduleRow('save_my_date', false), moduleRow('rsvp')] }, true)?.rsvp).toBeNull();
     });
 
     it('is null when the plan includes the invitation or no add-on is sold', () => {

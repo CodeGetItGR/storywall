@@ -13,7 +13,7 @@ import { useEventBilling } from '@/hooks/useBilling';
 import { useFeatureAddons } from '@/hooks/useFeatureAddons';
 import { usePurchaseBlock } from '@/hooks/usePurchaseBlock';
 import type { EventAddonDto } from '@/lib/api/types';
-import { addonsStorageArea } from '@/lib/featureAddons';
+import { addonsStorageArea, storagePackOffers } from '@/lib/featureAddons';
 import { scopedPlans } from '@/lib/planTiers';
 import { routes } from '@/lib/routes';
 import { useRouteEventId } from '@/providers/EventProvider';
@@ -40,15 +40,7 @@ export default function EventAddonsSettingsBoundary() {
         [appConfig.data?.planTiers, data?.planTierCode],
     );
 
-    const storagePacks = useMemo(
-        () =>
-            (appConfig.data?.paidServices ?? []).filter(
-                (service) =>
-                    service.kind === 'STORAGE_PACK' &&
-                    (service.planTierIds.length === 0 || (currentPlan ? service.planTierIds.includes(currentPlan.id) : false)),
-            ),
-        [appConfig.data?.paidServices, currentPlan],
-    );
+    const storagePacks = useMemo(() => storagePackOffers(appConfig.data?.paidServices ?? [], currentPlan), [appConfig.data?.paidServices, currentPlan]);
 
     const featureAddons = useFeatureAddons({
         eventId,

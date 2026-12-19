@@ -8,7 +8,7 @@ import { useEventBilling, useUpgradeOptions } from '@/hooks/useBilling';
 import { useEventModules } from '@/hooks/useEventModules';
 import { useEventUsage } from '@/hooks/useUsage';
 import { billingCurrency, formatBillingDate, newestBillingOrder, paidBillingTotal } from '@/lib/billing';
-import { featureAddonMode, featureAddonOffers } from '@/lib/featureAddons';
+import { featureAddonMode, featureAddonOffers, soldOnPlan, storagePackOffers } from '@/lib/featureAddons';
 import { scopedPlans } from '@/lib/planTiers';
 
 const ORDER_PREVIEW_COUNT = 6;
@@ -44,15 +44,16 @@ export function useEventBillingPanel(eventId: string, { isDeleted = false, canPu
             })),
         [eventPlans, upgradeOptions.data],
     );
-    const paidAddonOffers = useMemo(
-        () =>
-            isDeleted
-                ? []
-                : (appConfigQuery.data?.paidServices ?? []).filter(
-                      (service) => service.planTierIds.length === 0 || (currentPlan ? service.planTierIds.includes(currentPlan.id) : false),
-                  ),
-        [appConfigQuery.data?.paidServices, currentPlan, isDeleted],
-    );
+    // What the plan sells besides feature add-ons, which featureAddonCount below counts once filtered
+    // to what the event can use. No storage packs on a plan with unlimited storage (KAN-248).
+    const paidAddonOffers = useMemo(() => {
+        if (isDeleted) return [];
+        const services = appConfigQuery.data?.paidServices ?? [];
+        const others = services.filter(
+            (service) => service.kind !== 'STORAGE_PACK' && service.kind !== 'MODULE_UNLOCK' && soldOnPlan(service, currentPlan),
+        );
+        return [...storagePackOffers(services, currentPlan), ...others];
+    }, [appConfigQuery.data?.paidServices, currentPlan, isDeleted]);
     // Feature add-ons the Add-ons page sells this event (KAN-82); a draft can add them too.
     const eventModules = useEventModules(isDeleted ? null : eventId);
     const featureAddonCount = useMemo(

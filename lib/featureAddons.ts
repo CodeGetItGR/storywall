@@ -30,6 +30,8 @@ export type FeatureAddonOffer = {
  * The feature add-ons the Add-ons page offers: public, assignable module unlocks sold on the
  * event's plan for a module the plan lacks. A module the event already has (bought, or granted
  * by an admin) isn't offered again; on a draft, its own opt-ins stay listed so they can be removed.
+ * Nor is a module the event's type doesn't support (KAN-247): the event has a module row for each
+ * module its type supports and none for the others, which the server refuses (MODULE_NOT_AVAILABLE).
  */
 export function featureAddonOffers({
     paidServices,
@@ -49,14 +51,30 @@ export function featureAddonOffers({
     if (!mode) return [];
 
     const ownedCodes = new Set(ownedAddons.map((addon) => addon.code));
+    const supportedModules = new Set(eventModules.map((module_) => module_.moduleKey as string));
     const enabledModules = new Set(eventModules.filter((module_) => module_.isEnabled).map((module_) => module_.moduleKey as string));
 
     return publicAssignableModuleUnlocks(paidServices, platformModules, plan).flatMap((service): FeatureAddonOffer[] => {
         const owned = ownedCodes.has(service.code);
         if (owned) return mode === 'draft' ? [{ service, added: true }] : [];
-        if (service.grantsModuleKey && enabledModules.has(service.grantsModuleKey)) return [];
+        if (!service.grantsModuleKey || !supportedModules.has(service.grantsModuleKey)) return [];
+        if (enabledModules.has(service.grantsModuleKey)) return [];
         return [{ service, added: false }];
     });
+}
+
+/**
+ * The storage packs sold on the event's plan. None on a plan with unlimited storage (KAN-248):
+ * there is nothing to add to it.
+ */
+export function storagePackOffers(paidServices: PaidServiceResponseDto[], plan: PlanTierResponseDto | null | undefined): PaidServiceResponseDto[] {
+    if (plan && plan.storageBytes === null) return [];
+    return paidServices.filter((service) => service.kind === 'STORAGE_PACK' && soldOnPlan(service, plan));
+}
+
+// Sold on every plan, or on this one.
+export function soldOnPlan(service: PaidServiceResponseDto, plan: PlanTierResponseDto | null | undefined): boolean {
+    return service.planTierIds.length === 0 || (plan ? service.planTierIds.includes(plan.id) : false);
 }
 
 // The catalogue total of the picked add-ons: no promotion or code applies to them.

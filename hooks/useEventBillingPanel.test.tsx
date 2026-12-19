@@ -173,6 +173,7 @@ describe('useEventBillingPanel', () => {
         it('lets a draft manage add-ons when its plan sells a feature', () => {
             mocks.useAppConfig.mockReturnValue(queryResult(config));
             mocks.useEventBilling.mockReturnValue(queryResult({ ...billingData, eventStatus: 'DRAFT' }));
+            mocks.useEventModules.mockReturnValue(queryResult([{ moduleKey: 'rsvp', isEnabled: false }]));
 
             const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
 
@@ -188,12 +189,53 @@ describe('useEventBillingPanel', () => {
             expect(result.current.derived?.hasFeatureAddons).toBe(false);
         });
 
+        it("offers no feature the event's type doesn't support (KAN-247)", () => {
+            mocks.useAppConfig.mockReturnValue(queryResult(config));
+            mocks.useEventModules.mockReturnValue(queryResult([{ moduleKey: 'posts', isEnabled: true }]));
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.derived).toMatchObject({ canManageAddons: false, hasFeatureAddons: false });
+        });
+
         it('keeps a draft without features away from the Add-ons page', () => {
             mocks.useEventBilling.mockReturnValue(queryResult({ ...billingData, eventStatus: 'DRAFT' }));
 
             const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
 
             expect(result.current.derived).toMatchObject({ canManageAddons: false, hasFeatureAddons: false });
+        });
+    });
+
+    describe('storage packs (KAN-248)', () => {
+        const storagePack = { id: 'svc-5gb', code: 'STORAGE_5GB', kind: 'STORAGE_PACK', planTierIds: [] };
+        const planWith = (storageBytes: number | null) => ({
+            id: 'plan-sig',
+            code: 'WEDDING_SIGNATURE',
+            scope: 'EVENT',
+            isPublic: true,
+            isAssignable: true,
+            sortOrder: 1,
+            moduleKeys: ['posts'],
+            storageBytes,
+        });
+
+        it('lets a live event manage add-ons when its plan sells storage', () => {
+            mocks.useAppConfig.mockReturnValue(queryResult({ planTiers: [planWith(5_000_000_000)], paidServices: [storagePack], modules: [] }));
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.paidAddonOffers.map((service) => service.code)).toEqual(['STORAGE_5GB']);
+            expect(result.current.derived?.canManageAddons).toBe(true);
+        });
+
+        it('sells no storage to a plan with unlimited storage', () => {
+            mocks.useAppConfig.mockReturnValue(queryResult({ planTiers: [planWith(null)], paidServices: [storagePack], modules: [] }));
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.paidAddonOffers).toEqual([]);
+            expect(result.current.derived?.canManageAddons).toBe(false);
         });
     });
 });
