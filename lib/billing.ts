@@ -6,6 +6,7 @@ import type {
     OrderSummaryDto,
     PartnerBrandingNoticeDto,
     PlanTierResponseDto,
+    PriceBreakdown,
 } from '@/lib/api/types';
 import { getSafeReturnPath } from '@/lib/auth/returnPath';
 import { dateTimeFormat, numberFormat } from '@/lib/format';
@@ -194,6 +195,12 @@ function promotedLine(listMinor: number, ownMinor: number, ownActive: boolean, p
         }
     }
     return { amountMinor: ownMinor, discountActive: ownActive, discountLabel: plan.discountLabel };
+}
+
+// A code never adds to a live discount campaign (KAN-128): the customer gets the lower price. True when
+// the campaign won, so the code on the event takes nothing off.
+export function isCodeOutbidBySale(breakdown: Pick<PriceBreakdown, 'discounts'>): boolean {
+    return breakdown.discounts.some((discount) => Boolean(discount.campaignId)) && !breakdown.discounts.some((discount) => discount.source === 'CODE');
 }
 
 // An amount after the best of the plan's percent and the campaign.
