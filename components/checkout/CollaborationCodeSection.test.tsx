@@ -32,6 +32,31 @@ afterEach(() => {
     localStorage.clear();
 });
 
+describe('CollaborationCodeSection result line', () => {
+    afterEach(() => {
+        preview.data = undefined;
+    });
+
+    function applyCode(discounts: unknown[]) {
+        preview.data = { label: 'PARTNER10', discountPercent: 10, combinedDiscountPercent: 30, payableAmountMinor: 7_000, currency: 'EUR', breakdown: { discounts } };
+        preview.mutateAsync.mockResolvedValue(preview.data);
+        render(<CollaborationCodeSection eventId="event-1" onPreviewChangeAction={vi.fn()} />);
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'PARTNER10' } });
+        fireEvent.submit(screen.getByRole('textbox').closest('form') as HTMLFormElement);
+    }
+
+    it('says the code applied when it priced the plan', async () => {
+        applyCode([{ source: 'CODE', label: 'PARTNER10', percent: 10 }]);
+        expect(await screen.findByText('applied')).toBeTruthy();
+    });
+
+    it('says the sale already gives more when the campaign outbid the code', async () => {
+        applyCode([{ source: 'PLAN_PROMOTION', label: 'Black Friday', percent: 30, campaignId: 'c-1' }]);
+        expect(await screen.findByText('saleIsLower')).toBeTruthy();
+        expect(screen.queryByText('applied')).toBeNull();
+    });
+});
+
 describe('CollaborationCodeSection with a code from a partner link', () => {
     it('opens with the code filled in and applies it', async () => {
         savePartnerCode('CARDS10');

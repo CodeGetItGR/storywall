@@ -9,7 +9,7 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { usePreviewCollaborationCode } from '@/hooks/useBilling';
 import { useDisclosure } from '@/hooks/useDisclosure';
 import type { CollaborationCodePreviewResponseDto } from '@/lib/api/types';
-import { formatMoney } from '@/lib/billing';
+import { formatMoney, isCodeOutbidBySale } from '@/lib/billing';
 import { clearPartnerCode, readPartnerCode, subscribePartnerCode } from '@/lib/partnerCodeLink';
 
 const MAX_COLLABORATION_CODE_LENGTH = 40;
@@ -168,13 +168,16 @@ export function CollaborationCodeSection({
                                 {previewCode.isPending ? t('checking') : t('apply')}
                             </button>
                         </form>
+                        {/* Applied, or outbid by the live sale (KAN-128) */}
                         {preview && (
                             <p className="mt-3 text-sm font-semibold text-emerald-700">
-                                {t('applied', {
-                                    label: preview.label,
-                                    discount: preview.combinedDiscountPercent,
-                                    amount: formatMoney(locale, preview.payableAmountMinor, preview.currency),
-                                })}
+                                {isCodeOutbidBySale(preview.breakdown)
+                                    ? t('saleIsLower', { amount: formatMoney(locale, preview.payableAmountMinor, preview.currency) })
+                                    : t('applied', {
+                                          label: preview.label,
+                                          discount: preview.combinedDiscountPercent,
+                                          amount: formatMoney(locale, preview.payableAmountMinor, preview.currency),
+                                      })}
                             </p>
                         )}
                         {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}

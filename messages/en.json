@@ -1313,6 +1313,7 @@
             "apply": "Apply",
             "checking": "Checking",
             "applied": "{discount}% discount applied",
+            "saleIsLower": "The current sale already gives more than this code.",
             "invalid": "That code cannot be applied."
         },
         "overview": {
@@ -2030,7 +2031,8 @@
             "reveal": "Have a discount code?",
             "apply": "Apply",
             "checking": "Checking...",
-            "applied": "{label}: {discount}% off. Plan charge is now {amount}."
+            "applied": "{label}: {discount}% off. Plan charge is now {amount}.",
+            "saleIsLower": "The current sale already gives more than this code. Plan charge is {amount}."
         },
         "items": {
             "planActivation": "{plan} plan activation",
