@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     useUpgradeOptions: vi.fn(),
     useEventUsage: vi.fn(),
     useEventModules: vi.fn(),
+    useEventSupportedModules: vi.fn(),
 }));
 
 vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: mocks.useAppConfig }));
@@ -19,6 +20,7 @@ vi.mock('@/hooks/useBilling', () => ({
 }));
 vi.mock('@/hooks/useUsage', () => ({ useEventUsage: mocks.useEventUsage }));
 vi.mock('@/hooks/useEventModules', () => ({ useEventModules: mocks.useEventModules }));
+vi.mock('@/hooks/useEventTypeModules', () => ({ useEventSupportedModules: mocks.useEventSupportedModules }));
 
 const billingData: EventBillingResponseDto = {
     eventStatus: 'ACTIVE',
@@ -68,6 +70,7 @@ describe('useEventBillingPanel', () => {
         mocks.useUpgradeOptions.mockReturnValue(queryResult([upgradeOption]));
         mocks.useEventUsage.mockReturnValue(queryResult(undefined));
         mocks.useEventModules.mockReturnValue(queryResult([]));
+        mocks.useEventSupportedModules.mockReturnValue({ data: new Set(['posts', 'rsvp']), isLoading: false, isError: false });
     });
 
     it('uses the server-provided eligible target even when the global catalog cannot resolve it', () => {
@@ -134,6 +137,7 @@ describe('useEventBillingPanel', () => {
 
         expect(mocks.useUpgradeOptions).toHaveBeenCalledWith('event-1', false);
         expect(mocks.useEventUsage).toHaveBeenCalledWith(null);
+        expect(mocks.useEventSupportedModules).toHaveBeenCalledWith(null);
         expect(result.current.upgradeTargets).toEqual([]);
         expect(result.current.paidAddonOffers).toEqual([]);
     });
@@ -173,6 +177,7 @@ describe('useEventBillingPanel', () => {
         it('lets a draft manage add-ons when its plan sells a feature', () => {
             mocks.useAppConfig.mockReturnValue(queryResult(config));
             mocks.useEventBilling.mockReturnValue(queryResult({ ...billingData, eventStatus: 'DRAFT' }));
+            mocks.useEventModules.mockReturnValue(queryResult([{ moduleKey: 'rsvp', isEnabled: false }]));
 
             const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
 
@@ -188,12 +193,64 @@ describe('useEventBillingPanel', () => {
             expect(result.current.derived?.hasFeatureAddons).toBe(false);
         });
 
+        it("offers no feature the event's type doesn't support, even with a module row left from before (KAN-247)", () => {
+            mocks.useAppConfig.mockReturnValue(queryResult(config));
+            mocks.useEventModules.mockReturnValue(queryResult([{ moduleKey: 'rsvp', isEnabled: false }]));
+            mocks.useEventSupportedModules.mockReturnValue({ data: new Set(['posts']), isLoading: false, isError: false });
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.derived).toMatchObject({ canManageAddons: false, hasFeatureAddons: false });
+        });
+
+        it("offers no feature before the event's type says what it supports", () => {
+            mocks.useAppConfig.mockReturnValue(queryResult(config));
+            mocks.useEventModules.mockReturnValue(queryResult([{ moduleKey: 'rsvp', isEnabled: false }]));
+            mocks.useEventSupportedModules.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.derived?.hasFeatureAddons).toBe(false);
+        });
+
         it('keeps a draft without features away from the Add-ons page', () => {
             mocks.useEventBilling.mockReturnValue(queryResult({ ...billingData, eventStatus: 'DRAFT' }));
 
             const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
 
             expect(result.current.derived).toMatchObject({ canManageAddons: false, hasFeatureAddons: false });
+        });
+    });
+
+    describe('storage packs (KAN-248)', () => {
+        const storagePack = { id: 'svc-5gb', code: 'STORAGE_5GB', kind: 'STORAGE_PACK', planTierIds: [] };
+        const planWith = (storageBytes: number | null) => ({
+            id: 'plan-sig',
+            code: 'WEDDING_SIGNATURE',
+            scope: 'EVENT',
+            isPublic: true,
+            isAssignable: true,
+            sortOrder: 1,
+            moduleKeys: ['posts'],
+            storageBytes,
+        });
+
+        it('lets a live event manage add-ons when its plan sells storage', () => {
+            mocks.useAppConfig.mockReturnValue(queryResult({ planTiers: [planWith(5_000_000_000)], paidServices: [storagePack], modules: [] }));
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.paidAddonOffers.map((service) => service.code)).toEqual(['STORAGE_5GB']);
+            expect(result.current.derived?.canManageAddons).toBe(true);
+        });
+
+        it('sells no storage to a plan with unlimited storage', () => {
+            mocks.useAppConfig.mockReturnValue(queryResult({ planTiers: [planWith(null)], paidServices: [storagePack], modules: [] }));
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.paidAddonOffers).toEqual([]);
+            expect(result.current.derived?.canManageAddons).toBe(false);
         });
     });
 });

@@ -42,6 +42,8 @@ type AddonStepSources = {
     planTiers: PlanTierResponseDto[];
     billing: Pick<EventBillingResponseDto, 'eventStatus' | 'planTierCode' | 'addons' | 'orders'>;
     eventModules: EventModuleResponseDto[];
+    // The modules the event's type supports: only those are sold (KAN-247).
+    supportedModuleKeys: ReadonlySet<string>;
 };
 
 /**
@@ -56,6 +58,7 @@ export function invitationAddonStep(sources: AddonStepSources, showsRsvp: boolea
         platformModules: sources.platformModules,
         plan: eventPlan(sources.planTiers, sources.billing.planTierCode),
         eventModules: sources.eventModules,
+        supportedModuleKeys: sources.supportedModuleKeys,
         ownedAddons: sources.billing.addons,
         mode,
     });
