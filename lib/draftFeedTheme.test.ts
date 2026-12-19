@@ -28,7 +28,7 @@ describe('saveDraftFeedTheme', () => {
     it('saves the starter layout on the theme when the draft has none', async () => {
         const deps = io();
         await expect(saveDraftFeedTheme({ event, moduleKeys, slug: THEME_PUBLIC_DTO.slug, io: deps })).resolves.toEqual({ status: 'saved' });
-        const request = deps.save.mock.calls[0][0];
+        const request = vi.mocked(deps.save).mock.calls[0][0];
         expect(request).toMatchObject({ revision: 0, themeSlug: THEME_PUBLIC_DTO.slug });
         expect(JSON.stringify(request.document)).toContain('locations');
     });
@@ -42,7 +42,7 @@ describe('saveDraftFeedTheme', () => {
     it('saves on the draft’s revision when it already has a layout', async () => {
         const deps = io({ fetchLayout: vi.fn().mockResolvedValue(layout()) });
         await expect(saveDraftFeedTheme({ event, moduleKeys, slug: THEME_PUBLIC_DTO.slug, io: deps })).resolves.toEqual({ status: 'saved' });
-        expect(deps.save.mock.calls[0][0]).toMatchObject({ revision: 2, themeSlug: THEME_PUBLIC_DTO.slug });
+        expect(vi.mocked(deps.save).mock.calls[0][0]).toMatchObject({ revision: 2, themeSlug: THEME_PUBLIC_DTO.slug });
     });
 
     it('says withdrawn when the theme is gone or refused', async () => {
