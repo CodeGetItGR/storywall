@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
 import { datetimeLocalValueToIso } from '@/lib/datetime';
+import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
+import { defaultFeedLayout } from '@/lib/feedLayout';
+import { starterSections } from '@/lib/feedStarterSections';
 import { THEME_PUBLIC_DTO } from '@/lib/invitation/__fixtures__/themePublicDto';
 import { invitationEventDataFromDetail } from '@/lib/invitation/eventData';
 import { eventPlaces } from '@/lib/invitation/eventPlaces';
@@ -66,5 +70,20 @@ describe('wizardPreviewLayout', () => {
         const layout = wizardPreviewLayout(THEME_PUBLIC_DTO);
         expect(layout.themeSlug).toBe(THEME_PUBLIC_DTO.slug);
         expect(layout.document.themeId).not.toBe('wall');
+    });
+
+    it('shows the layout the new event will be saved with', async () => {
+        const event = { id: 'e1', eventType: 'WEDDING' as const, createdAt: '2026-12-19T10:00:00Z' };
+        const moduleKeys = ['save_my_date'];
+        const sectionCopy = (key: string) => key;
+        const save = vi.fn().mockResolvedValue({ revision: 1 });
+        await saveDraftFeedTheme({
+            event,
+            moduleKeys,
+            slug: THEME_PUBLIC_DTO.slug,
+            io: { fetchLayout: vi.fn().mockResolvedValue(null), loadTheme: vi.fn().mockResolvedValue(THEME_PUBLIC_DTO), save, sectionCopy },
+        });
+        const start = defaultFeedLayout({ sections: starterSections(planStarterEvent(event, moduleKeys), sectionCopy) });
+        expect(wizardPreviewLayout(THEME_PUBLIC_DTO, start).document).toEqual(save.mock.calls[0][0].document);
     });
 });

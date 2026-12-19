@@ -72,6 +72,7 @@ export function wizardPreviewEvent(input: WizardPreviewInput): EventDetailRespon
 // The theme as a new event's feed starts on it: its feed version, or what a theme switch builds on the starter layout.
 export function wizardPreviewLayout(dto: InvitationThemePublicDto, start: InvitationDocument = defaultFeedLayout()): FeedLayoutView {
     const preview = readThemePreview(dto);
-    const document = readFeedVersion(dto) ?? planFeedThemeSwitch(start, { ...preview, imageIds: themeImageIds(dto.assetUrls) }, new Set());
+    // The same switch a new event's feed goes through, so the preview shows what the event will start with.
+    const document = planFeedThemeSwitch(start, { ...preview, imageIds: themeImageIds(dto.assetUrls), feedDocument: readFeedVersion(dto) }, new Set());
     return { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, revision: 0, themeSlug: dto.slug };
 }
