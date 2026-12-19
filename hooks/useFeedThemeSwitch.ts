@@ -1,28 +1,23 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { fetchFeedLayout } from '@/hooks/useFeedLayout';
 import { useFeedLayoutSave } from '@/hooks/useFeedLayoutSave';
 import { useFeedStart } from '@/hooks/useFeedStart';
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { feedLayoutKeys, type FeedLayoutView, readFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
-import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
-import { isStaleRevision } from '@/lib/invitation/drafts';
+import { feedLayoutKeys, readFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import { type FeedLayoutState, type FeedThemeSwitchDeps, saveFeedLayoutSwitch } from '@/lib/feedThemeSwitch';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
-import { readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
-import { themeImageIds } from '@/lib/invitation/themeSwitch';
-
-type LayoutState = Pick<FeedLayoutView, 'document' | 'revision' | 'themeSlug'>;
 
 // Moves the feed layout onto a Save my date theme (a slug) or back to the wall theme (null), and saves
 // it. A save another tab made first is read and the switch made again on top of it, once. Any other
 // refusal is shown, the previous layout stays and is read again. Resolves to whether it saved.
 export function useFeedThemeSwitch(
     event: Pick<EventDetailResponseDto, 'id' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
-    current: LayoutState,
+    current: FeedLayoutState,
 ) {
     const queryClient = useQueryClient();
     const save = useFeedLayoutSave(event.id);
@@ -38,23 +33,7 @@ export function useFeedThemeSwitch(
         [queryClient],
     );
 
-    const plan = useCallback(
-        async (layout: LayoutState, slug: string | null) => {
-            // The old theme's images must not stay behind; a theme that no longer loads leaves none to strip.
-            const oldIds = layout.themeSlug
-                ? await loadTheme(layout.themeSlug).then(
-                      (theme) => themeImageIds(theme.assetUrls),
-                      () => new Set<string>(),
-                  )
-                : new Set<string>();
-            if (slug === null) return planFeedWallSwitch(layout.document, wallThemeDesign(event.theme), event.eventType, oldIds);
-            const target = await loadTheme(slug);
-            return planFeedThemeSwitch(layout.document, { ...readThemePreview(target), imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) }, oldIds);
-        },
-        [event.eventType, event.theme, loadTheme],
-    );
-
-    const freshLayout = useCallback(async (): Promise<LayoutState> => {
+    const freshLayout = useCallback(async (): Promise<FeedLayoutState> => {
         const dto = await queryClient.fetchQuery({
             queryKey: feedLayoutKeys.detail(event.id),
             queryFn: () => fetchFeedLayout(event.id),
@@ -62,6 +41,11 @@ export function useFeedThemeSwitch(
         });
         return readFeedLayout(dto, event.theme, start);
     }, [event.id, event.theme, start, queryClient]);
+
+    const deps = useMemo<FeedThemeSwitchDeps>(
+        () => ({ loadTheme, save: save.mutateAsync, freshLayout, wall: wallThemeDesign(event.theme), eventType: event.eventType }),
+        [loadTheme, save.mutateAsync, freshLayout, event.theme, event.eventType],
+    );
 
     const switchTo = useCallback(
         async (slug: string | null): Promise<boolean> => {
@@ -72,17 +56,7 @@ export function useFeedThemeSwitch(
             setIsSaved(false);
             setError(null);
             try {
-                let layout: LayoutState = current;
-                for (let attempt = 0; ; attempt++) {
-                    const document = await plan(layout, slug);
-                    try {
-                        await save.mutateAsync({ revision: layout.revision, themeSlug: slug, document });
-                        break;
-                    } catch (saveError) {
-                        if (attempt > 0 || !isStaleRevision(saveError)) throw saveError;
-                        layout = await freshLayout();
-                    }
-                }
+                await saveFeedLayoutSwitch(current, slug, deps);
                 setIsSaved(true);
                 return true;
             } catch (switchError) {
@@ -94,7 +68,7 @@ export function useFeedThemeSwitch(
                 setIsSaving(false);
             }
         },
-        [current, event.id, freshLayout, plan, queryClient, save],
+        [current, deps, event.id, queryClient],
     );
 
     return { switchTo, isSaving, isSaved, error };
