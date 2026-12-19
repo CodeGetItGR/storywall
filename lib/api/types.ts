@@ -169,7 +169,7 @@ export interface PlanTierResponseDto {
     // The promotion window, for the percent and every duration's promo price alike. null = open bound.
     discountStartsAt: string | null;
     discountEndsAt: string | null;
-    // The discount campaign that is live or next up, on public responses only. The browser checks the
+    // The live discount campaign (never an upcoming one), on public responses only. The browser checks the
     // dates itself, because the catalog is cached. Always compared with the plan's own promotion.
     campaignDiscountPercent?: number | null;
     campaignDiscountLabel?: string | null;
