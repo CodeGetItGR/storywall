@@ -267,6 +267,14 @@ describe('shadowResult', () => {
         head[2] = { ...head[2], trace: { ...traces['b--one'], classes: ['b', 'c'] } };
         expect(shadowResult(prediction, head, records(ALL), []).traceDrift).toEqual(['b--one--en--mobile']);
     });
+
+    it('ignores hashed build files getting new names', () => {
+        const head = records(ALL).map((record) =>
+            record.trace ? { ...record, trace: { ...record.trace, urls: record.trace.urls.map((url) => url.replace('AbCd1234', 'EfGh5678')) } } : record,
+        );
+        const nothingAffected = { everything: null, affected: new Map() };
+        expect(shadowResult(nothingAffected, head, records(ALL), []).traceDrift).toEqual([]);
+    });
 });
 
 describe('joinShadowResults', () => {

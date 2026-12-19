@@ -319,7 +319,9 @@ export function predict(base: Build | null, head: Build | null, baseRecords: Cap
     return { everything: null, affected };
 }
 
-const sameTrace = (a: CaptureTrace, b: CaptureTrace) => JSON.stringify(a) === JSON.stringify(b);
+// Hashed build files get new names whenever their content changes; the code and CSS parts already cover them.
+const comparableTrace = (trace: CaptureTrace) => ({ ...trace, urls: trace.urls.filter((url) => !SKIPPED_PATH.test(url)) });
+const sameTrace = (a: CaptureTrace, b: CaptureTrace) => JSON.stringify(comparableTrace(a)) === JSON.stringify(comparableTrace(b));
 
 export type ShadowResult = AffectedSummary;
 
