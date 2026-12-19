@@ -4,6 +4,7 @@ import type React from 'react';
 import { createContext, useContext } from 'react';
 
 import type { CreateEventGift } from '@/hooks/useCreateEventGift';
+import type { WizardSaveMyDateThemes } from '@/hooks/useWizardSaveMyDateThemes';
 import type {
     AppEventTypeResponseDto,
     AppMediaConfigDto,
@@ -96,6 +97,8 @@ export interface CreateEventFormValue {
     // Null for "No theme".
     selectedThemePresetId: string | null;
     onSelectThemePreset: (presetId: string | null) => void;
+    // The wizard's Save my date themes (KAN-345), used instead of the wall presets when `uses`.
+    saveMyDateThemes: WizardSaveMyDateThemes & { uses: boolean };
 
     // "Buy as a gift", on plans that can be given.
     gift: CreateEventGift;
