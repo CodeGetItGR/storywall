@@ -21,6 +21,7 @@ import { parseArgs } from 'node:util';
 
 import { baseState, findPendingBaselineRun, runStatus, waitForRun } from './baseline';
 import { captureAll, captureTarget } from './capture';
+import { loadBuild, predict, type ShadowResult, shadowResult } from './footprint';
 import { findMissingStories } from './missingStories';
 import { compareCaptures } from './report';
 import { joinShareFiles, parseShare, writeShareRecords } from './shards';
@@ -146,9 +147,26 @@ async function compareShare() {
                 baseRecheck,
             }),
         );
-        writeShareReport(REPORT_DIR, share.index, { ...comparison, headRecords });
+        const shadow = shadowFor(baseRecords, headRecords, comparison.entries);
+        writeShareReport(REPORT_DIR, share.index, { ...comparison, headRecords, shadow });
         print(`Share ${share.index + 1}: ${comparison.entries.length} entries`);
     });
+}
+
+// The affected-only trial: which of this share's captures the footprints of the two builds predict as affected, checked
+// against what the full capture found. It only reports; a broken prediction never fails the check.
+function shadowFor(baseRecords: CaptureRecord[], headRecords: CaptureRecord[], entries: { id: string; state: string }[]): ShadowResult | undefined {
+    try {
+        const prediction = predict(loadBuild(required('base-storybook')), loadBuild(STORYBOOK_DIR), baseRecords, headRecords);
+        const result = shadowResult(prediction, headRecords, baseRecords, entries);
+        const scope = result.everything ? `everything (${result.everything})` : `${result.predicted} of ${result.total}`;
+        print(`Affected-only trial: would capture ${scope}, ${result.misses.length} missed, ${result.traceDrift.length} drifted.`);
+        for (const id of result.misses) print(`MISSED ${id}`);
+        return result;
+    } catch (error) {
+        print(`Affected-only trial failed: ${error instanceof Error ? error.message : String(error)}`);
+        return undefined;
+    }
 }
 
 function joinReport() {

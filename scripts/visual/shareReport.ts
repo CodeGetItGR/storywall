@@ -1,12 +1,14 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { joinShadowResults, type ShadowResult } from './footprint';
 import { type Comparison, finishReport } from './report';
 import { joinShares } from './shards';
 import type { CaptureRecord, CaptureTarget, Manifest } from './types';
 
-// One share's compare: its entries and change signatures, and its head records so the join can check none is lost.
-export type ShareReport = Comparison & { headRecords: CaptureRecord[] };
+// One share's compare: its entries and change signatures, its head records so the join can check none is lost,
+// and its affected-only trial result.
+export type ShareReport = Comparison & { headRecords: CaptureRecord[]; shadow?: ShadowResult };
 
 const SHARE_FILE = /^share-\d+\.json$/;
 
@@ -44,6 +46,7 @@ export function joinShareReports(
         headSha,
         totalCaptures: headRecords.length,
         missingStories,
+        affected: joinShadowResults(reports.flatMap((report) => (report.shadow ? [report.shadow] : []))),
     });
     for (const name of files) rmSync(join(dir, name));
     return { manifest, headRecords };
