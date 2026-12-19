@@ -10,6 +10,7 @@ import type { PaidServiceResponseDto } from '@/lib/api/types';
 const mocks = vi.hoisted(() => ({
     billing: vi.fn(),
     modules: vi.fn(),
+    typeModules: vi.fn(),
     withdrawals: vi.fn(),
     memberships: vi.fn(),
     event: vi.fn(),
@@ -53,6 +54,10 @@ vi.mock('@/hooks/useEventModules', () => ({
     eventModuleKeys: { list: (id: string) => ['events', id, 'modules'] },
     fetchEventModules: mocks.modules,
 }));
+vi.mock('@/hooks/useEventTypeModules', () => ({
+    eventTypeModuleKeys: { list: (type: string) => ['event-types', type, 'modules'] },
+    fetchEventTypeModuleKeys: mocks.typeModules,
+}));
 vi.mock('@/hooks/useMyEvents', () => ({ myEventsKeys: { all: ['me', 'events'] }, fetchMyEvents: mocks.memberships }));
 vi.mock('@/hooks/useEvent', () => ({ eventKeys: { detail: (id: string) => ['events', id] }, fetchEventDetail: mocks.event }));
 vi.mock('@/providers/EventProvider', () => ({ useContentAccessMode: () => mocks.accessMode.value }));
@@ -74,7 +79,8 @@ describe('useInvitationAddonCheck', () => {
         mocks.incident.value = false;
         mocks.accessMode.value = 'standard';
         mocks.memberships.mockResolvedValue([{ id: 'mem-host', eventId: 'evt-1', role: 'HOST', deletedAt: null }]);
-        mocks.event.mockResolvedValue({ hosts: [{ memberId: 'mem-host', displayOrder: 0 }] });
+        mocks.event.mockResolvedValue({ eventType: 'WEDDING', hosts: [{ memberId: 'mem-host', displayOrder: 0 }] });
+        mocks.typeModules.mockResolvedValue(['posts', 'save_my_date', 'rsvp']);
         mocks.billing.mockResolvedValue({ eventStatus: 'ACTIVE', planTierCode: 'LITE', addons: [], orders: [] });
         mocks.modules.mockResolvedValue([
             { moduleKey: 'posts', isEnabled: true },
@@ -86,6 +92,12 @@ describe('useInvitationAddonCheck', () => {
     it('opens the step when the plan sells the invitation', async () => {
         await expect(check()).resolves.toBe(true);
         expect(mocks.billing).toHaveBeenCalledWith('evt-1');
+        expect(mocks.typeModules).toHaveBeenCalledWith('WEDDING');
+    });
+
+    it("skips the step when the event's type doesn't support the invitation (KAN-247)", async () => {
+        mocks.typeModules.mockResolvedValue(['posts', 'rsvp']);
+        await expect(check()).resolves.toBe(false);
     });
 
     it('stays shut for a co-host: only the main host buys', async () => {

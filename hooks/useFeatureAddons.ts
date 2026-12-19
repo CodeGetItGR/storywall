@@ -9,6 +9,7 @@ import { useAppConfig } from '@/hooks/useAppConfig';
 import { billingKeys, useAddEventAddon, useAddonCheckout, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
 import { useStoragePurchasePaused } from '@/hooks/useBillingWithdrawals';
 import { eventModuleKeys, useEventModules } from '@/hooks/useEventModules';
+import { useEventSupportedModules } from '@/hooks/useEventTypeModules';
 import { usePurchaseBlock } from '@/hooks/usePurchaseBlock';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
@@ -20,6 +21,7 @@ import { INCIDENT_MODE } from '@/lib/incident';
 import { ADDONS_PRESELECT_PARAM } from '@/lib/routes';
 
 const NO_CODES: ReadonlySet<string> = new Set();
+const NO_MODULES: ReadonlySet<string> = new Set();
 
 /**
  * The Add-ons page's "Add features" section (KAN-82): which feature add-ons the event's plan
@@ -40,6 +42,8 @@ export function useFeatureAddons({
     const queryClient = useQueryClient();
     const appConfig = useAppConfig();
     const eventModules = useEventModules(eventId || null);
+    // Only modules the event's type supports are sold (KAN-247).
+    const supportedModules = useEventSupportedModules(eventId || null);
     const purchaseBlock = usePurchaseBlock();
     const canPurchase = purchaseBlock === null && !INCIDENT_MODE;
     const mode = featureAddonMode(eventStatus);
@@ -62,10 +66,11 @@ export function useFeatureAddons({
                 platformModules: appConfig.data?.modules ?? [],
                 plan,
                 eventModules: eventModules.data ?? [],
+                supportedModuleKeys: supportedModules.data ?? NO_MODULES,
                 ownedAddons,
                 mode,
             }),
-        [appConfig.data?.modules, appConfig.data?.paidServices, eventModules.data, mode, ownedAddons, plan],
+        [appConfig.data?.modules, appConfig.data?.paidServices, eventModules.data, mode, ownedAddons, plan, supportedModules.data],
     );
 
     // Opening the page from "Add the invitation" ticks that add-on.
@@ -164,11 +169,17 @@ export function useFeatureAddons({
     return {
         mode,
         offers,
-        // Only once the modules are known: an add-on the event already has must not flash up.
-        isLoading: eventModules.isLoading,
+        // Only once the modules are known: an add-on the event already has, or can't use, must not flash up.
+        isLoading: eventModules.isLoading || supportedModules.isLoading,
         // Without the event's modules, an add-on it already has could be offered again.
-        modulesFailed: eventModules.isError,
-        isOffered: mode !== null && !eventModules.isLoading && !eventModules.isError && offers.length > 0,
+        modulesFailed: eventModules.isError || supportedModules.isError,
+        isOffered:
+            mode !== null &&
+            !eventModules.isLoading &&
+            !eventModules.isError &&
+            !supportedModules.isLoading &&
+            !supportedModules.isError &&
+            offers.length > 0,
         purchaseBlock,
         canPurchase,
         paused,

@@ -76,6 +76,8 @@ function sources(eventStatus: EventStatus = 'ACTIVE', planTierCode = 'LITE', add
         >,
         // One row per module the event's type supports.
         eventModules: [moduleRow('posts'), moduleRow('save_my_date', false), moduleRow('rsvp', false)],
+        // The modules the event's type supports.
+        supportedModuleKeys: new Set(['posts', 'save_my_date', 'rsvp']) as ReadonlySet<string>,
     };
 }
 
@@ -105,7 +107,14 @@ describe('invitationAddonStep', () => {
     });
 
     it('leaves RSVP out when the event already has it', () => {
-        expect(invitationAddonStep({ ...sources(), eventModules: [moduleRow('posts'), moduleRow('save_my_date', false), moduleRow('rsvp')] }, true)?.rsvp).toBeNull();
+        expect(
+            invitationAddonStep({ ...sources(), eventModules: [moduleRow('posts'), moduleRow('save_my_date', false), moduleRow('rsvp')] }, true)
+                ?.rsvp,
+        ).toBeNull();
+    });
+
+    it("leaves RSVP out when the event's type doesn't support it (KAN-247)", () => {
+        expect(invitationAddonStep({ ...sources(), supportedModuleKeys: new Set(['posts', 'save_my_date']) }, true)?.rsvp).toBeNull();
     });
 
     it('is null when the plan includes the invitation or no add-on is sold', () => {

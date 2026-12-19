@@ -36,6 +36,11 @@ export const endpoints = {
         byEventType: (eventType: string) => `/api/plan-tiers?eventType=${encodeURIComponent(eventType)}`,
     },
 
+    // The modules an event type supports (signed in).
+    eventTypes: {
+        modules: (eventType: string) => `/api/event-types/${encodeURIComponent(eventType)}/modules`,
+    },
+
     // The creation form's theme step, before the event exists.
     themePresets: {
         byEventType: (eventType: string) => `/api/theme-presets?eventType=${encodeURIComponent(eventType)}`,

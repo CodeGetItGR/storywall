@@ -30,14 +30,15 @@ export type FeatureAddonOffer = {
  * The feature add-ons the Add-ons page offers: public, assignable module unlocks sold on the
  * event's plan for a module the plan lacks. A module the event already has (bought, or granted
  * by an admin) isn't offered again; on a draft, its own opt-ins stay listed so they can be removed.
- * Nor is a module the event's type doesn't support (KAN-247): the event has a module row for each
- * module its type supports and none for the others, which the server refuses (MODULE_NOT_AVAILABLE).
+ * Nor is a module the event's type doesn't support (KAN-247), which the server refuses
+ * (MODULE_NOT_AVAILABLE): supportedModuleKeys is the type's list (useEventSupportedModules).
  */
 export function featureAddonOffers({
     paidServices,
     platformModules,
     plan,
     eventModules,
+    supportedModuleKeys,
     ownedAddons,
     mode,
 }: {
@@ -45,19 +46,19 @@ export function featureAddonOffers({
     platformModules: PlatformModuleResponseDto[];
     plan: PlanTierResponseDto | null | undefined;
     eventModules: EventModuleResponseDto[];
+    supportedModuleKeys: ReadonlySet<string>;
     ownedAddons: EventAddonDto[];
     mode: FeatureAddonMode;
 }): FeatureAddonOffer[] {
     if (!mode) return [];
 
     const ownedCodes = new Set(ownedAddons.map((addon) => addon.code));
-    const supportedModules = new Set(eventModules.map((module_) => module_.moduleKey as string));
     const enabledModules = new Set(eventModules.filter((module_) => module_.isEnabled).map((module_) => module_.moduleKey as string));
 
     return publicAssignableModuleUnlocks(paidServices, platformModules, plan).flatMap((service): FeatureAddonOffer[] => {
         const owned = ownedCodes.has(service.code);
         if (owned) return mode === 'draft' ? [{ service, added: true }] : [];
-        if (!service.grantsModuleKey || !supportedModules.has(service.grantsModuleKey)) return [];
+        if (!service.grantsModuleKey || !supportedModuleKeys.has(service.grantsModuleKey)) return [];
         if (enabledModules.has(service.grantsModuleKey)) return [];
         return [{ service, added: false }];
     });

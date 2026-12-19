@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useEventBilling, useUpgradeOptions } from '@/hooks/useBilling';
 import { useEventModules } from '@/hooks/useEventModules';
+import { useEventSupportedModules } from '@/hooks/useEventTypeModules';
 import { useEventUsage } from '@/hooks/useUsage';
 import { billingCurrency, formatBillingDate, newestBillingOrder, paidBillingTotal } from '@/lib/billing';
 import { featureAddonMode, featureAddonOffers, soldOnPlan, storagePackOffers } from '@/lib/featureAddons';
@@ -56,19 +57,31 @@ export function useEventBillingPanel(eventId: string, { isDeleted = false, canPu
     }, [appConfigQuery.data?.paidServices, currentPlan, isDeleted]);
     // Feature add-ons the Add-ons page sells this event (KAN-82); a draft can add them too.
     const eventModules = useEventModules(isDeleted ? null : eventId);
+    // Only modules the event's type supports are sold (KAN-247): none counted until that's known.
+    const supportedModules = useEventSupportedModules(isDeleted ? null : eventId);
     const featureAddonCount = useMemo(
         () =>
-            isDeleted
+            isDeleted || !supportedModules.data
                 ? 0
                 : featureAddonOffers({
                       paidServices: appConfigQuery.data?.paidServices ?? [],
                       platformModules: appConfigQuery.data?.modules ?? [],
                       plan: currentPlan,
                       eventModules: eventModules.data ?? [],
+                      supportedModuleKeys: supportedModules.data,
                       ownedAddons: data?.addons ?? [],
                       mode: featureAddonMode(data?.eventStatus),
                   }).length,
-        [appConfigQuery.data?.modules, appConfigQuery.data?.paidServices, currentPlan, data?.addons, data?.eventStatus, eventModules.data, isDeleted],
+        [
+            appConfigQuery.data?.modules,
+            appConfigQuery.data?.paidServices,
+            currentPlan,
+            data?.addons,
+            data?.eventStatus,
+            eventModules.data,
+            isDeleted,
+            supportedModules.data,
+        ],
     );
     const insights = useMemo(() => {
         if (!data) return null;

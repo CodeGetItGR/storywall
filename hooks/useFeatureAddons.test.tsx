@@ -24,12 +24,13 @@ function unlock(code: string, moduleKey: string, priceAmountMinor: number): Paid
     };
 }
 
-// The event's type supports these modules; it has posts.
-const SUPPORTED_MODULES = [
+// The event has posts; its type also supports RSVP and Save my date.
+const EVENT_MODULES = [
     { moduleKey: 'posts', isEnabled: true },
     { moduleKey: 'rsvp', isEnabled: false },
     { moduleKey: 'save_my_date', isEnabled: false },
 ];
+const SUPPORTED = new Set(['posts', 'rsvp', 'save_my_date']);
 
 const mocks = vi.hoisted(() => ({
     params: new URLSearchParams(),
@@ -44,6 +45,7 @@ const mocks = vi.hoisted(() => ({
     staleHandled: false,
     invalidate: vi.fn(),
     modules: { data: [] as unknown[], isLoading: false, isError: false } as Record<string, unknown>,
+    supported: { data: undefined, isLoading: false, isError: false } as Record<string, unknown>,
 }));
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => mocks.params }));
@@ -60,6 +62,7 @@ vi.mock('@/hooks/useEventModules', () => ({
     eventModuleKeys: { list: (eventId: string) => ['events', eventId, 'modules'] },
     useEventModules: () => mocks.modules,
 }));
+vi.mock('@/hooks/useEventTypeModules', () => ({ useEventSupportedModules: () => mocks.supported }));
 vi.mock('@/hooks/useBilling', () => ({
     billingKeys: { event: (eventId: string) => ['events', eventId, 'billing'] },
     useAddonCheckout: () => ({ mutateAsync: mocks.checkout, isPending: false, reset: vi.fn() }),
@@ -101,7 +104,8 @@ describe('useFeatureAddons', () => {
         mocks.paused = false;
         mocks.purchaseBlock = null;
         mocks.staleHandled = false;
-        mocks.modules = { data: SUPPORTED_MODULES, isLoading: false, isError: false };
+        mocks.modules = { data: EVENT_MODULES, isLoading: false, isError: false };
+        mocks.supported = { data: SUPPORTED, isLoading: false, isError: false };
     });
 
     it('ticks the add-on named in the link and totals it', () => {
@@ -267,6 +271,19 @@ describe('useFeatureAddons', () => {
     it('offers the features once the modules are known', () => {
         expect(render().result.current.isOffered).toBe(true);
         mocks.modules = { data: undefined, isLoading: true, isError: false };
+        expect(render().result.current.isOffered).toBe(false);
+    });
+
+    it("offers nothing while the event type's modules can't be read", () => {
+        mocks.supported = { data: undefined, isLoading: false, isError: true };
+        const { result } = render();
+
+        expect(result.current.modulesFailed).toBe(true);
+        expect(result.current.isOffered).toBe(false);
+    });
+
+    it("offers nothing while the event's type is still loading", () => {
+        mocks.supported = { data: undefined, isLoading: true, isError: false };
         expect(render().result.current.isOffered).toBe(false);
     });
 

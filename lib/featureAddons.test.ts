@@ -59,10 +59,15 @@ function owned(code: string): EventAddonDto {
 
 // One row per module the event's type supports, switched on when it has it.
 function supportedModules(...enabled: string[]): EventModuleResponseDto[] {
-    return ['posts', 'rsvp', 'gallery', 'save_my_date'].map((moduleKey) => eventModule(moduleKey, moduleKey === 'posts' || enabled.includes(moduleKey)));
+    return ['posts', 'rsvp', 'gallery', 'save_my_date'].map((moduleKey) =>
+        eventModule(moduleKey, moduleKey === 'posts' || enabled.includes(moduleKey)),
+    );
 }
 
-const base = { paidServices, platformModules, plan, eventModules: supportedModules(), ownedAddons: [] as EventAddonDto[] };
+// What the event's type supports (useEventSupportedModules).
+const supportedModuleKeys: ReadonlySet<string> = new Set(['posts', 'rsvp', 'gallery', 'save_my_date']);
+
+const base = { paidServices, platformModules, plan, eventModules: supportedModules(), supportedModuleKeys, ownedAddons: [] as EventAddonDto[] };
 
 describe('featureAddonMode', () => {
     it('pays on its own when live, with the plan when a draft, and not at all otherwise', () => {
@@ -100,14 +105,14 @@ describe('featureAddonOffers', () => {
         expect(offers.map((offer) => offer.service.code)).toContain('RSVP');
     });
 
-    it("leaves out a module the event's type doesn't support, which has no row (KAN-247)", () => {
-        const eventModules = supportedModules().filter((module_) => module_.moduleKey !== 'gallery');
-        const offers = featureAddonOffers({ ...base, eventModules, mode: 'checkout' });
+    it("leaves out a module the event's type doesn't support, even with a module row left from before (KAN-247)", () => {
+        const offers = featureAddonOffers({ ...base, supportedModuleKeys: new Set(['posts', 'rsvp', 'save_my_date']), mode: 'checkout' });
         expect(offers.map((offer) => offer.service.code)).toEqual(['RSVP', 'SMD']);
     });
 
-    it('offers nothing before the event says which modules its type supports', () => {
-        expect(featureAddonOffers({ ...base, eventModules: [], mode: 'checkout' })).toEqual([]);
+    it("keeps a draft's own add-on listed so it can be removed, whatever its type supports", () => {
+        const offers = featureAddonOffers({ ...base, supportedModuleKeys: new Set(['posts']), ownedAddons: [owned('RSVP')], mode: 'draft' });
+        expect(offers).toEqual([{ service: rsvp, added: true }]);
     });
 
     it('hides an add-on a live event already bought', () => {
@@ -152,7 +157,12 @@ describe('saveMyDateAddon', () => {
 });
 
 describe('storagePackOffers', () => {
-    const pack = (code: string, planTierIds: string[] = []) => ({ ...unlock(code, '', 500), kind: 'STORAGE_PACK' as const, grantsModuleKey: null, planTierIds });
+    const pack = (code: string, planTierIds: string[] = []) => ({
+        ...unlock(code, '', 500),
+        kind: 'STORAGE_PACK' as const,
+        grantsModuleKey: null,
+        planTierIds,
+    });
     const limited = { ...plan, storageBytes: 5_000_000_000 };
 
     it('sells the storage packs on the plan', () => {
