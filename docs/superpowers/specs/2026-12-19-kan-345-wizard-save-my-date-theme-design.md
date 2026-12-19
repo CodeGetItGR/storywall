@@ -23,6 +23,29 @@ Every other event keeps today's Theme step unchanged: the wall presets, shown on
 - The pick is kept with the wizard's saved draft state, like the wall preset is today, so Back, reload and Back from checkout keep it.
 - The step shows once the catalogue has loaded with at least one theme for the type. With none (an error or an empty list), the step is left out, as today when there are no presets.
 
+## Invitation preview
+
+Added 2026-12-19 at the owner's request, so the host sees how the invitation will look before picking.
+
+- Each theme card gets a small **Preview** button under it. It opens the invitation full screen (the app's full-size modal), scrollable, with the theme's name at the top, the wizard's Close button, and a **Pick theme** button at the bottom. Pick theme selects that card and closes the preview. Close leaves the current pick as it was.
+- The invitation is the feed invitation the event will get: the theme's feed version, or without one what a theme switch builds. It is drawn by the same code as the admin's sample feed (KAN-280, `lib/themeFeed.ts`), with nothing editable.
+- Content: the host's own title, date and place from the Details step. Where they typed nothing (or the plan asks for no details), the sample couple or child, the sample date and the sample place stand in. The feed reads its schedule and places from the event's sessions, so the sample event gets two: the ceremony (the wizard's own first-session title, Ceremony / Τελετή, at the host's place and time) and a reception (the existing label Reception / Δεξίωση, at the samples' Κτήμα, Ρόδος, three hours later). Places then shows both place pictures. Everything else is the theme's sample content.
+- The preview draws as a guest sees it (the signed-out event context), so no host tools show.
+- It uses the theme's public answer (`GET /api/invitation-themes/{slug}`), which the cards already load. Until it loads, the preview shows the app's loading state; if it fails, the preview says it failed, using the existing error copy, and Pick theme still works.
+
+### Preview copy (approved 2026-12-19)
+
+Only existing labels, and wording approved today:
+
+| Where | EN | EL |
+|---|---|---|
+| Button under each card | Preview | Προεπισκόπηση |
+| Its screen-reader label | Preview {theme name} | Προεπισκόπηση {theme name} |
+| Preview title | the theme's name | the theme's name |
+| Close | Close | Κλείσιμο |
+| Bottom button | Pick theme | Επιλογή θέματος |
+| When the theme cannot load (the admin preview's wording, approved for here 2026-12-19) | This theme can't be shown. | Αυτό το θέμα δεν μπορεί να εμφανιστεί. |
+
 ## Saving the theme
 
 The theme lives in the feed layout, not on the event. Unpaid drafts may already save a themed layout when the plan includes Save my date: the backend's `requireAvailableForSetup` checks the plan, not payment. So this is frontend only.
@@ -57,7 +80,7 @@ Dismissing uses the app's existing close label. No other copy changes.
 
 - The plain look's design (KAN-346).
 - Save my date themes for other event types (none exist yet).
-- Picking a theme on the classic one-page create form (`/events/new` without the wizard), if it is still reachable. The plan checks whether it is.
+- The old one-page create form (`/events/new`) is still live and shares the wizard's controller. It keeps today's Theme step: everything here applies to the wizard only (`isWizard`).
 
 ## Testing
 
