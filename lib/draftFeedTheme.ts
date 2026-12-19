@@ -16,6 +16,8 @@ type DraftFeedThemeIo = {
     loadTheme: (slug: string) => Promise<InvitationThemePublicDto>;
     save: (request: FeedLayoutSaveRequestDto) => Promise<unknown>;
     sectionCopy: SectionCopy;
+    // The feed's photo prompt for the event type, as a new feed starts with it.
+    promptText?: string;
 };
 
 // The wizard's Save my date theme on the new draft's feed (KAN-345), before checkout: the layout the paid event
@@ -34,7 +36,7 @@ export async function saveDraftFeedTheme({
     try {
         const dto = await io.fetchLayout(event.id);
         if (dto?.themeSlug === slug) return { status: 'saved' };
-        const start: FeedStart = { sections: starterSections(planStarterEvent(event, moduleKeys), io.sectionCopy) };
+        const start: FeedStart = { promptText: io.promptText, sections: starterSections(planStarterEvent(event, moduleKeys), io.sectionCopy) };
         const freshLayout = async () => readFeedLayout(await io.fetchLayout(event.id), null, start);
         const current = readFeedLayout(dto, null, start);
         await saveFeedLayoutSwitch(current, slug, { loadTheme: io.loadTheme, save: io.save, freshLayout, wall: wallThemeDesign(null), eventType: event.eventType });

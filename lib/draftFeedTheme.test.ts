@@ -30,7 +30,14 @@ describe('saveDraftFeedTheme', () => {
         await expect(saveDraftFeedTheme({ event, moduleKeys, slug: THEME_PUBLIC_DTO.slug, io: deps })).resolves.toEqual({ status: 'saved' });
         const request = vi.mocked(deps.save).mock.calls[0][0];
         expect(request).toMatchObject({ revision: 0, themeSlug: THEME_PUBLIC_DTO.slug });
-        expect(JSON.stringify(request.document)).toContain('locations');
+        expect(request.document.sections.map((section: { type: string }) => section.type)).toContain('locations');
+    });
+
+    it("keeps the feed's photo prompt, as a new feed starts with it", async () => {
+        const deps = io({ promptText: 'Share your photos' });
+        await saveDraftFeedTheme({ event, moduleKeys, slug: THEME_PUBLIC_DTO.slug, io: deps });
+        const request = vi.mocked(deps.save).mock.calls[0][0];
+        expect(request.document.sections.map((section: { type: string }) => section.type)).toContain('feedPrompt');
     });
 
     it('does nothing when the draft is already on the theme', async () => {
