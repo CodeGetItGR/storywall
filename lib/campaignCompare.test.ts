@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CampaignCountsDto, CampaignDto, CampaignLinkDto, CampaignLinkStatsDto, CampaignListItemDto } from '@/lib/api/types';
 import {
     campaignDailyRows,
+    campaignDailyRowsByMeasure,
     campaignFunnel,
     campaignListRows,
     campaignPlatformRows,
@@ -177,7 +178,7 @@ describe('sumCounts', () => {
 });
 
 describe('trendOf', () => {
-    const days = (values: number[]) => values.map((visitors, index) => ({ date: `2026-11-0${index + 1}`, visitors }));
+    const days = (values: number[]) => values.map((visitors, index) => ({ date: `2026-11-0${index + 1}`, visitors, sales: 0 }));
 
     it('compares the second half of the range with the first', () => {
         expect(trendOf(days([1, 2, 5, 6]))).toBe('up');
@@ -313,15 +314,31 @@ describe('campaignDailyRows', () => {
         expect(
             campaignDailyRows(
                 [
-                    { date: '2026-11-01', visitors: 4 },
-                    { date: '2026-11-02', visitors: 6 },
+                    { date: '2026-11-01', visitors: 4, sales: 1 },
+                    { date: '2026-11-02', visitors: 6, sales: 0 },
                 ],
-                [{ date: '2026-10-30', visitors: 3 }],
+                [{ date: '2026-10-30', visitors: 3, sales: 2 }],
             ),
         ).toEqual([
             { date: '2026-11-01', current: 4, previous: 3 },
             { date: '2026-11-02', current: 6, previous: null },
         ]);
+    });
+
+    it('counts sales instead when asked', () => {
+        const rows = campaignDailyRowsByMeasure(
+            [
+                { date: '2026-11-01', visitors: 4, sales: 1 },
+                { date: '2026-11-02', visitors: 6, sales: 0 },
+            ],
+            [{ date: '2026-10-30', visitors: 3, sales: 2 }],
+        );
+
+        expect(rows.sales).toEqual([
+            { date: '2026-11-01', current: 1, previous: 2 },
+            { date: '2026-11-02', current: 0, previous: null },
+        ]);
+        expect(rows.visitors[0]).toEqual({ date: '2026-11-01', current: 4, previous: 3 });
     });
 });
 

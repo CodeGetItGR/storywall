@@ -9,7 +9,7 @@ import type { FunnelBounds } from '@/lib/adminFunnel';
 import { ApiError } from '@/lib/api/client';
 import type { CampaignDetailDto, CampaignListItemDto } from '@/lib/api/types';
 import {
-    campaignDailyRows,
+    campaignDailyRowsByMeasure,
     campaignFunnel,
     campaignPlatformRows,
     type CampaignTab,
@@ -37,7 +37,7 @@ function detailView(data: CampaignDetailDto, id: string, items: readonly Campaig
             : null,
         salesChange: changeOf(data.current.sales, data.previous?.sales),
         revenueChange: revenueChangeOf(data.current.salesRevenueMinorByCurrency, data.previous?.salesRevenueMinorByCurrency),
-        dailyRows: campaignDailyRows(data.daily, data.previousDaily),
+        dailyRows: campaignDailyRowsByMeasure(data.daily, data.previousDaily),
     };
 }
 

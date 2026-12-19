@@ -46,7 +46,8 @@ describe('useCampaignDetail', () => {
         expect(result.current.view?.funnel[0]).toMatchObject({ step: 'visitors', value: 1240 });
         expect(result.current.view?.platforms.map((row) => row.platform)).toEqual(['instagram', 'facebook', 'google', 'email', 'partner']);
         expect(result.current.view?.measure).toBe('sales');
-        expect(result.current.view?.dailyRows).toHaveLength(30);
+        expect(result.current.view?.dailyRows.visitors).toHaveLength(30);
+        expect(result.current.view?.dailyRows.sales).toHaveLength(30);
     });
 
     it('compares the campaign with the other campaigns in the list', () => {

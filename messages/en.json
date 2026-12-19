@@ -6522,6 +6522,7 @@
             },
             "chart": {
                 "title": "Visitors over time",
+                "salesTitle": "Sales over time",
                 "current": "This period",
                 "previous": "Previous period"
             },
