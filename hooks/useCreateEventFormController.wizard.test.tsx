@@ -63,6 +63,7 @@ const savedDraft = {
     locationAddress: '',
     mapsUrl: '',
     themePresetId: null,
+    saveMyDateThemeSlug: null,
     gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
     checkoutCode: '',
 };
@@ -93,6 +94,7 @@ describe('useCreateEventFormController in wizard mode', () => {
             locationAddress: '',
             mapsUrl: '',
             themePresetId: null,
+            saveMyDateThemeSlug: null,
             gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
             checkoutCode: '',
         });
@@ -116,6 +118,7 @@ describe('useCreateEventFormController in wizard mode', () => {
             locationAddress: '',
             mapsUrl: '',
             themePresetId: null,
+            saveMyDateThemeSlug: null,
             gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
             checkoutCode: '',
         });

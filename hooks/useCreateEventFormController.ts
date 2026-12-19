@@ -331,6 +331,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             locationAddress,
             mapsUrl,
             themePresetId,
+            saveMyDateThemeSlug: null,
             gift: { isGift: gift.isGift, details: gift.details.value },
             checkoutCode,
             accountStepShown,
