@@ -1558,7 +1558,7 @@
                 "uploads": "Uploads by joined guests",
                 "notAvailable": "N/A",
                 "lastJoined": "Last joined",
-                "lastJoinedAt": "Last joined {date, date, medium}",
+                "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "No guests have joined through this code yet.",
                 "lowSlots": "{count} slots left"
             },

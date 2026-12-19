@@ -1788,7 +1788,7 @@
                 "uploads": "Μεταφορτώσεις από καλεσμένους",
                 "notAvailable": "N/A",
                 "lastJoined": "Τελευταία συμμετοχή",
-                "lastJoinedAt": "Τελευταία συμμετοχή {date, date, medium}",
+                "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "Κανένας καλεσμένος δεν έχει μπει ακόμη από αυτόν τον κωδικό.",
                 "lowSlots": "{count} θέσεις"
             },
