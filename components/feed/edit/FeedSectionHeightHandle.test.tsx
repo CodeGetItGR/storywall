@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
 
 import { FeedSectionHeightHandle } from '@/components/feed/edit/FeedSectionHeightHandle';
+import { feedToolsRoom } from '@/lib/feedToolsRoom';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createInvitationEditorStore, type InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { SAMPLE_DOCUMENT } from '@/lib/invitation/samples';
@@ -126,6 +127,43 @@ describe('FeedSectionHeightHandle', () => {
         tap(handle);
         expect(sectionIn(store, 's-date').style).not.toHaveProperty('minHeight');
         expect(sectionIn(store, 's-date').style).not.toHaveProperty('paddingY');
+    });
+
+    it('measures the box a change ends at, not one still in its reduced-motion transition', () => {
+        // With reduced motion on, padding and min-height move over 1 ms: until then the block still has its old box. Only
+        // with its transition turned off does it show where it ends.
+        const store = createInvitationEditorStore(document);
+        const observed: unknown[] = [];
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(_target: Element, options?: unknown) {
+                    observed.push(options);
+                }
+                disconnect() {}
+            },
+        );
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            if (this.dataset.sectionId !== 's-date') return { height: 0 } as DOMRect;
+            if (this.style.transition !== 'none') return { height: 316 } as DOMRect;
+            const section = sectionIn(store, 's-date');
+            return { height: (section.style.minHeight ?? 300) + feedToolsRoom(section).extra } as DOMRect;
+        });
+        render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                <Block store={store} id="s-date" />
+            </NextIntlClientProvider>,
+        );
+        Object.defineProperty(window.document.querySelector('[data-section-id="s-date"] .section-inner'), 'scrollHeight', { value: 200 });
+        const handle = screen.getByRole('slider', { name: LABEL });
+
+        fireEvent.keyDown(handle, { key: 'ArrowUp', shiftKey: true });
+        fireEvent.keyDown(handle, { key: 'ArrowUp', shiftKey: true });
+
+        expect(sectionIn(store, 's-date').style).toMatchObject({ minHeight: 320, paddingY: 60 });
+        expect(handle).toHaveAttribute('aria-valuenow', '320');
+        // A change that is all padding leaves the content box as it was: the whole box is watched.
+        expect(observed.at(-1)).toEqual({ box: 'border-box' });
     });
 
     it('sits on the bottom edge, on the right', () => {
