@@ -60,11 +60,11 @@ export const Welcome: Story = {
 export const SectionTools: Story = {
     args: { tour: tourAt('sectionTools') },
     play: async ({ canvasElement, globals }) => {
-        const { sections } = copyFor(globals).InvitationEditor;
+        const { sections, sectionSettings } = copyFor(globals).InvitationEditor;
         const rows = within(canvasElement.ownerDocument.body)
             .getAllByRole('listitem')
             .map((row) => row.textContent);
-        await expect(rows).toEqual([sections.hide, sections.drag, sections.options]);
+        await expect(rows).toEqual([sections.delete, sections.hide, sections.drag, sectionSettings.open]);
     },
 };
 
@@ -72,11 +72,11 @@ export const SectionTools: Story = {
 export const SectionToolsWithHeightBar: Story = {
     args: { tour: tourAt('sectionTools'), extras: ALL_EXTRAS },
     play: async ({ canvasElement, globals }) => {
-        const { sections, handles } = copyFor(globals).InvitationEditor;
+        const { sections, sectionSettings, handles } = copyFor(globals).InvitationEditor;
         const rows = within(canvasElement.ownerDocument.body)
             .getAllByRole('listitem')
             .map((row) => row.textContent);
-        await expect(rows).toEqual([sections.hide, sections.drag, sections.options, handles.sectionHeight]);
+        await expect(rows).toEqual([sections.delete, sections.hide, sections.drag, sectionSettings.open, handles.sectionHeight]);
     },
 };
 
