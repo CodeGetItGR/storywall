@@ -54,7 +54,7 @@ const COVERED_BY: Partial<Record<NewSectionType, string>> = { gift: 'wishlist' }
 // Every type any list holds: these are the Save my date blocks the feed may add.
 export const FEED_ADD_TYPES: readonly NewSectionType[] = [...new Set([...WEDDING, ...BAPTISM, ...SHOWER, ...BIRTHDAY, ...GRADUATION])];
 
-export function feedAddList(document: InvitationDocument, eventType: string, modules: readonly EventModuleResponseDto[]): NewSectionType[] {
+export function feedAddList(document: Pick<InvitationDocument, 'sections'>, eventType: string, modules: readonly EventModuleResponseDto[]): NewSectionType[] {
     if (document.sections.length >= MAX_SECTIONS) return [];
     const used = new Set(document.sections.map((section) => section.type));
     return (LISTS[eventType] ?? BIRTHDAY).filter((type) => {

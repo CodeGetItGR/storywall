@@ -4,7 +4,7 @@ import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { CSSProperties } from 'react';
-import { expect, fn, waitFor, within } from 'storybook/test';
+import { fn } from 'storybook/test';
 
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { eventThemeStyle } from '@/lib/eventTheme';
@@ -31,12 +31,10 @@ const meta = {
         // Story data standing in for the translated block name.
         name: 'Dress code',
         controls: { canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: false },
-        hasSettings: true,
         actions: {
             onToggleVisible: fn(),
             onDelete: fn(),
-            onOpenSettings: fn(),
-            onMenuOpenChange: fn(),
+            onSelect: fn(),
         },
         children: <div className="h-40 bg-[#f4efe9]" />,
     },
@@ -47,31 +45,24 @@ type Story = StoryObj<typeof meta>;
 
 export const Visible: Story = {};
 export const Hidden: Story = { args: { section: { ...section, visible: false } } };
-// The cover: no eye and no name on screen, only its settings.
+// The cover, selected: nothing to remove, hide or drag.
 export const Cover: Story = {
     args: {
+        selected: true,
         section: newFeedBlock('feedCover'),
         name: 'Cover',
         controls: { canHide: false, canDelete: false, movable: false, canMoveUp: false, canMoveDown: false },
     },
 };
-// Its settings are open.
-export const Active: Story = { args: { active: true } };
-// Its dropdown is open.
-// The open pill sits below the chevron, never over it (KAN-330).
-export const Dropdown: Story = {
-    args: { menuOpen: true, children: <div className="h-72 bg-[#f4efe9]" /> },
-    play: async ({ canvasElement }) => {
-        const menu = await within(canvasElement.ownerDocument.body).findByRole('menu');
-        const chevron = canvasElement.querySelector('[aria-haspopup="menu"]') as HTMLElement;
-        await waitFor(() => expect(menu.getBoundingClientRect().top).toBeGreaterThanOrEqual(chevron.getBoundingClientRect().bottom));
-    },
-};
+// Selected: dashed lines above and below, and its tools.
+export const Selected: Story = { args: { selected: true } };
+export const SelectedHidden: Story = { args: { selected: true, section: { ...section, visible: false, membersOnly: true } } };
 // One of its photos is on its way.
 export const UploadingPhoto: Story = { args: { uploading: true }, tags: ['visual-skip'] };
 
 // On a Save my date theme: no strip above the block, the tools float over it on the page.
 export const OnThemedPage: Story = {
+    args: { selected: true },
     decorators: [
         (Story) => (
             <div

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { EventModuleResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedFrame, readFeedLayout } from '@/lib/feedLayout';
-import { STARTER_SECTIONS_SINCE, type StarterEvent, starterSections, starterSectionTypes } from '@/lib/feedStarterSections';
+import { EVERY_SECTION_SINCE, everySection, STARTER_SECTIONS_SINCE, type StarterEvent, starterSections, starterSectionTypes } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import { invitationDocumentSchema } from '@/lib/invitation/document';
 
@@ -45,6 +45,54 @@ describe('starterSectionTypes (KAN-295)', () => {
             starterSectionTypes(event('WEDDING', { modules: [{ moduleKey: 'save_my_date', isAvailable: false } as EventModuleResponseDto] })),
         ).toEqual([]);
         expect(starterSectionTypes(event('WEDDING', { createdAt: '' }))).toEqual([]);
+    });
+});
+
+describe('everySection', () => {
+    const typesOf = (sections: ReturnType<typeof everySection>) =>
+        sections.map((section) => (section.type === 'feedModule' ? section.data.module : section.type));
+
+    it("holds the type's whole Add list without Photo and Blank, then the tools the event has", () => {
+        const modules = [on('save_my_date'), on('rsvp'), on('vendors'), on('wishbook')];
+        expect(typesOf(everySection(event('WEDDING', { modules }), sectionCopy('el')))).toEqual([
+            'invitation',
+            'coupleNames',
+            'coupleProfiles',
+            'parentsPhoto',
+            'weddingSponsors',
+            'date',
+            'countdown',
+            'locations',
+            'gallery',
+            'ourStoryProposal',
+            'dressCode',
+            'faq',
+            'accommodation',
+            'gift',
+            'coupleContact',
+            'contact',
+            'wishbook',
+            'vendors',
+        ]);
+    });
+
+    it('leaves the Gift section to the gift list tool, and is empty without Save my date', () => {
+        const modules = [on('save_my_date'), on('wishlist')];
+        const types = typesOf(everySection(event('BAPTISM', { modules }), sectionCopy('el')));
+        expect(types).not.toContain('gift');
+        expect(types.at(-1)).toBe('wishlist');
+        expect(everySection(event('WEDDING', { modules: [] }), sectionCopy('el'))).toEqual([]);
+    });
+
+    it('is what a new event starts with, valid and with RSVP last; an older one keeps its short list', () => {
+        const fresh = event('WEDDING', { createdAt: EVERY_SECTION_SINCE });
+        expect(starterSections(fresh, sectionCopy('el'))).toEqual(everySection(fresh, sectionCopy('el')));
+        expect(starterSections(event('WEDDING'), sectionCopy('el'))).toHaveLength(6);
+        for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GRADUATION']) {
+            const layout = defaultFeedLayout({ sections: everySection(event(type), sectionCopy('el')) });
+            expect(invitationDocumentSchema.safeParse(layout).success).toBe(true);
+            expect(layout.sections.at(-1)?.type).toBe('feedRsvp');
+        }
     });
 });
 

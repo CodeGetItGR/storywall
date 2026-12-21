@@ -6908,6 +6908,7 @@
         "background": {
             "color": "Background color"
         },
+        "bar": "Editing tools",
         "banner": {
             "startEditing": "Start editing",
             "title": "Want more customization?",
@@ -6931,6 +6932,8 @@
         "style": "Style",
         "themes": "Themes",
         "tour": {
+            "addBody": "Use + to add a section after the one you selected.",
+            "sectionToolsBody": "Tap a section to see its tools.",
             "previewBody": "The eye shows the page as your guests will see it.",
             "saveBody": "Guests see your changes after you tap Save.",
             "saveTitle": "Save your changes",

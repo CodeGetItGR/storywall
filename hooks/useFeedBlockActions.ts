@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAddedElements } from '@/hooks/useAddedElements';
 import { useDeleteSectionConfirm } from '@/hooks/useDeleteSectionConfirm';
@@ -22,17 +22,19 @@ import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import type { SectionEdit } from '@/lib/invitation/sectionActions';
+import { sectionFrame } from '@/lib/invitation/sectionFrame';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
-// The Add sheet that is open, and the row it was opened from.
+// The Add sheet that is open, and the place it adds at.
 export type FeedAdding = { at: FeedAddPlace };
 
-// What the tools on the feed's blocks do, and the Add section rows.
+// What the tools on the feed's blocks do, and the Add section sheet. onAdded: a new block is on the page.
 export function useFeedBlockActions(
     store: InvitationEditorStore,
     document: InvitationDocument,
     event: Pick<EventDetailResponseDto, 'eventType' | 'modules'>,
     options: HostBlockOptions,
+    onAdded: (id: string) => void,
 ) {
     const edit = useCallback<SectionEdit>((recipe) => store.getState().edit(recipe), [store]);
     const remove = useDeleteSectionConfirm(edit, document);
@@ -40,11 +42,11 @@ export function useFeedBlockActions(
         () => addableFeedSectionTypes(document, event.eventType, event.modules ?? []),
         [document, event.eventType, event.modules],
     );
-    // At the section limit nothing more fits, so the Add section rows aren't drawn. Otherwise the sheet opens even with
+    // At the section limit nothing more fits, so + is off. Otherwise the sheet opens even with
     // an empty list: the Premium tiles may still be there.
     const showAdd = document.sections.length < MAX_SECTIONS;
     const [adding, setAdding] = useState<FeedAdding | null>(null);
-    // The block above the "+" the invitation sheet was last opened from, for the spacer and link button (KAN-336,
+    // The block selected when the sheet was last opened, for the spacer and link button (KAN-336,
     // KAN-337). It stays after the sheet closes, so the sheet keeps its choices while it fades out.
     const [elementsAt, setElementsAt] = useState<string | null>(null);
     const elements = useAddedElements(edit, document.sections, elementsAt);
@@ -76,13 +78,17 @@ export function useFeedBlockActions(
         [showAdd],
     );
     const closeAdd = useCallback(() => setAdding(null), []);
-    // Puts a new block at the row the sheet was opened from.
+    // The block added last, which takes focus once the sheet closes.
+    const added = useRef<string | null>(null);
+    // Puts a new block after the one selected when the sheet opened.
     const place = useCallback(
         (section: InvitationSection) => {
             edit(insertFeedSection(section, adding?.at ?? null, options));
             setAdding(null);
+            added.current = section.id;
+            onAdded(section.id);
         },
-        [adding, edit, options],
+        [adding, edit, onAdded, options],
     );
     const add = useCallback(
         (type: NewSectionType) => place(createSection(type, event.eventType, undefined, text)),
@@ -94,8 +100,8 @@ export function useFeedBlockActions(
         [place],
     );
 
-    // A spacer or link button at the end of the block above the "+".
-    const { add: addToBlock } = elements;
+    // A spacer or link button at the end of the selected block.
+    const { add: addToBlock, finalFocus: elementFocus } = elements;
     const addElement = useCallback(
         (kind: AddedElementKind) => {
             if (adding) addToBlock(kind);
@@ -103,6 +109,13 @@ export function useFeedBlockActions(
         },
         [adding, addToBlock],
     );
+
+    // For the sheet's finalFocus: the new block, a new link's text, else back to the +.
+    const addFinalFocus = useCallback(() => {
+        const id = added.current;
+        added.current = null;
+        return (id && sectionFrame(id)) || elementFocus();
+    }, [elementFocus]);
 
     return {
         toggleVisible,
@@ -118,7 +131,7 @@ export function useFeedBlockActions(
         addModule,
         elementKinds: elements.kinds,
         addElement,
-        addFinalFocus: elements.finalFocus,
+        addFinalFocus,
     };
 }
 

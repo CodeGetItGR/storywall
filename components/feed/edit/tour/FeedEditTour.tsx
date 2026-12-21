@@ -30,8 +30,8 @@ export function FeedEditTour({ tour, photoTools, extras = NO_FEED_TOUR_EXTRAS }:
     const copy: Record<FeedTourStepId, { title: string; body: string }> = {
         welcome: { title: t('tour.welcomeTitle'), body: tFeed('tour.welcomeBody') },
         text: { title: t('tour.textTitle'), body: tFeed('tour.textBody') },
-        add: { title: t('tour.addTitle'), body: t('tour.addBody') },
-        sectionTools: { title: t('tour.sectionToolsTitle'), body: t('tour.sectionToolsBody') },
+        add: { title: t('tour.addTitle'), body: tFeed('tour.addBody') },
+        sectionTools: { title: t('tour.sectionToolsTitle'), body: tFeed('tour.sectionToolsBody') },
         photos: { title: t('tour.photosTitle'), body: t('tour.photosBody') },
         themes: { title: tFeed('themes'), body: tFeed('tour.themesBody') },
         preview: { title: t('preview'), body: tFeed('tour.previewBody') },

@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type FeedCoverTop, FeedTopFrame, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import type { FeedTopView } from '@/hooks/useFeedTop';
-import type { FeedAddPlace } from '@/lib/feedEditing';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import type { FeedTopArt } from '@/lib/feedTopArt';
@@ -13,8 +12,6 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 
 afterEach(cleanup);
 
-const row = (place: FeedAddPlace) => <i>{place ? JSON.stringify(place) : 'end'}</i>;
-const addRow = (place: FeedAddPlace) => <span>{place ? JSON.stringify(place) : 'add'}</span>;
 const prompt = { ...SAMPLE_SECTIONS.feedPrompt, id: 'p' } as InvitationSection;
 const feedSectionOf = () => <span>prompt</span>;
 const moduleOf = (section: InvitationSection) => <span>module {section.id}</span>;
@@ -31,9 +28,7 @@ function renderFrame(mode: FeedPageMode) {
             cover={<span>cover</span>}
             stories={<span>stories</span>}
             rsvp={<span>rsvp</span>}
-            between={addRow}
             feedSection={feedSectionOf}
-            editRow={<span>edit row</span>}
             dateRow={<span>date</span>}
         />,
     );
@@ -41,16 +36,16 @@ function renderFrame(mode: FeedPageMode) {
 }
 
 describe('FeedTopFrame', () => {
-    it('draws the invitation: cover, edit row, the middle and RSVP, without a switch, stories, the date row or feed sections', () => {
-        expect(renderFrame('invitation')).toEqual(['cover', 'edit row', 'add', 'rsvp']);
+    it('draws the invitation: cover, the middle and RSVP, without a switch, stories, the date row or feed sections', () => {
+        expect(renderFrame('invitation')).toEqual(['cover', 'rsvp']);
     });
 
-    it('draws the feed: cover, edit row, the date row, stories, then the feed sections, with no switch under the cover', () => {
-        expect(renderFrame('feed')).toEqual(['cover', 'edit row', 'date', 'stories', 'prompt']);
+    it('draws the feed: cover, the date row, stories, then the feed sections, with no switch under the cover', () => {
+        expect(renderFrame('feed')).toEqual(['cover', 'date', 'stories', 'prompt']);
     });
 
     it("draws one page with the date row, in today's order, the feed sections right above the posts", () => {
-        expect(renderFrame('single')).toEqual(['cover', 'edit row', 'date', 'stories', 'add', 'rsvp', 'prompt']);
+        expect(renderFrame('single')).toEqual(['cover', 'date', 'stories', 'rsvp', 'prompt']);
     });
 
     it.each(['feed', 'single'] as const)('draws the date row and then the countdown under the cover in %s mode (KAN-344)', (mode) => {
@@ -146,34 +141,6 @@ describe('FeedTopFrame', () => {
         expect(draw('feed')).toEqual(['cover', 'stories']);
     });
 
-    it('draws an Add section row above the first host block and after each, RSVP still last when fixed', () => {
-        const base = defaultFeedLayout();
-        const block = (id: string) => ({ ...(SAMPLE_SECTIONS.faq as InvitationSection), id });
-        const document = { ...base, sections: [base.sections[0], base.sections[1], block('a'), block('b'), base.sections[2]] };
-        const frame = feedFrame(document, { ended: false });
-        const view = { frame, sections: document.sections, rsvpMoves: false } as unknown as FeedTopView;
-        const parts = { ...PLAIN_PARTS, invitation: (section: InvitationSection) => <span key={section.id}>{section.id}</span> };
-        const { container } = render(
-            <FeedTopFrame
-                view={view}
-                mode="invitation"
-                parts={parts}
-                cover={<span>cover</span>}
-                stories={null}
-                rsvp={<span>rsvp</span>}
-                between={row}
-            />,
-        );
-        expect(Array.from(container.querySelectorAll('span, i'), (node) => node.textContent)).toEqual([
-            'cover',
-            'a',
-            '{"after":"a"}',
-            'b',
-            '{"after":"b"}',
-            'rsvp',
-        ]);
-    });
-
     it('draws a module block with its part, and nothing without one', () => {
         const document = defaultFeedLayout();
         const block = { id: 'm', type: 'feedModule', visible: true, props: { module: 'playlist' } } as unknown as InvitationSection;
@@ -195,24 +162,6 @@ describe('FeedTopFrame', () => {
         expect(screen.getByText('module m')).toBeTruthy();
         rerender(frameWith(undefined));
         expect(screen.queryByText('module m')).toBeNull();
-    });
-
-    it('draws one row with no host blocks', () => {
-        const document = defaultFeedLayout();
-        const frame = feedFrame(document, { ended: false });
-        const view = { frame, sections: document.sections, rsvpMoves: false } as unknown as FeedTopView;
-        render(
-            <FeedTopFrame
-                view={view}
-                mode="invitation"
-                parts={PLAIN_PARTS}
-                cover={<span>cover</span>}
-                stories={null}
-                rsvp={<span>rsvp</span>}
-                between={row}
-            />,
-        );
-        expect(screen.getAllByText(/end|before|after/).map((node) => node.textContent)).toEqual(['end']);
     });
 });
 

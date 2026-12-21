@@ -56,7 +56,7 @@ export const Welcome: Story = {
     },
 };
 
-// A block's tools: the eye, the drag handle and the dropdown.
+// A block's tools: remove, the eye, the drag handle and the bar's settings.
 export const SectionTools: Story = {
     args: { tour: tourAt('sectionTools') },
     play: async ({ canvasElement, globals }) => {

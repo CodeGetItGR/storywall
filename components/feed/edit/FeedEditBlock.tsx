@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 
 import { FeedBlockTools } from '@/components/feed/edit/FeedBlockTools';
 import { FeedNative } from '@/components/feed/layout/FeedLook';
-import type { FeedBlockToolActions } from '@/hooks/useFeedBlockHandlers';
+import { type FeedBlockToolActions, useFeedBlockHandlers } from '@/hooks/useFeedBlockHandlers';
 import { useSectionSortable } from '@/hooks/useSectionSortable';
 import type { FeedBlockControls } from '@/lib/feedEditing';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -16,38 +16,34 @@ type FeedEditBlockProps = {
     section: InvitationSection;
     name: string;
     controls: FeedBlockControls;
-    hasSettings: boolean;
     actions: FeedBlockToolActions;
-    // Its settings are open: the wash stays on.
-    active?: boolean;
-    menuOpen?: boolean;
+    // The block the host is working on: dashed lines above and below it, and its tools.
+    selected?: boolean;
     // The block is a white card (lib/feedSchedule drawsCard): its tools sit inside it.
     onCard?: boolean;
     // One of its photos is on its way.
     uploading?: boolean;
-    // A Save my date block's height bar, on its bottom edge (KAN-340).
+    // A Save my date block's height bar, on its bottom edge while selected (KAN-340).
     heightHandle?: ReactNode;
     children: ReactNode;
 };
 
-// One block of the feed while editing: dimmed when hidden, with its tools floating over its top.
-// A tap on it opens nothing: its settings open from its tools only (KAN-329). While they are open it keeps a faint
-// coral wash, under the tools.
+// One block of the feed while editing: dimmed when hidden. A tap anywhere on it, or keyboard focus, selects it, on top of
+// what the tap does there (typing in a text, a photo's camera); its settings open from the bar's ⚙.
 // Only middle blocks drag; the rest pass locked to the sortable, so they stay put.
 export function FeedEditBlock({
     section,
     name,
     controls,
-    hasSettings,
     actions,
-    active = false,
-    menuOpen = false,
+    selected = false,
     onCard = false,
     uploading = false,
     heightHandle,
     children,
 }: FeedEditBlockProps) {
     const { setNodeRef, style, isDragging, drag } = useSectionSortable(section.id, name, !controls.movable);
+    const { select } = useFeedBlockHandlers(section.id, actions);
 
     return (
         <div
@@ -56,13 +52,16 @@ export function FeedEditBlock({
             data-editor-section={section.id}
             role="group"
             aria-label={name}
-            aria-current={active || undefined}
-            // Not a tab stop, but takes focus after the block next to it is deleted.
-            tabIndex={-1}
+            aria-current={selected || undefined}
+            aria-busy={uploading || undefined}
+            // A tab stop, so the keyboard can select a block with nothing to type in.
+            tabIndex={0}
+            onClickCapture={select}
+            onFocusCapture={select}
             className={cn(
-                'smd-editor relative rounded-[14px] outline-primary focus-visible:outline-2 focus-visible:-outline-offset-2',
-                'after:pointer-events-none after:absolute after:inset-1.5 after:z-30 after:rounded-[14px]',
-                active && 'after:bg-primary/8',
+                'smd-editor relative outline-primary focus-visible:outline-2 focus-visible:-outline-offset-2',
+                'after:pointer-events-none after:absolute after:inset-0 after:z-30 after:border-y after:border-dashed',
+                selected ? 'after:border-(--page-ink-muted,rgb(0_0_0/0.45))' : 'after:border-transparent',
                 isDragging && 'z-50 shadow-[0_10px_28px_rgba(0,0,0,0.35)]',
             )}
         >
@@ -74,18 +73,16 @@ export function FeedEditBlock({
                 {/* Tools */}
                 <FeedBlockTools
                     section={section}
-                    name={name}
                     controls={controls}
-                    hasSettings={hasSettings}
                     drag={drag}
                     actions={actions}
-                    menuOpen={menuOpen}
+                    selected={selected}
                     onCard={onCard}
                     uploading={uploading}
                 />
 
                 {/* Height */}
-                {heightHandle}
+                {selected && heightHandle}
             </FeedNative>
         </div>
     );

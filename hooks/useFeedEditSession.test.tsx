@@ -698,3 +698,46 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
         expect(result.current).toMatchObject({ failed: true, conflict: false });
     });
 });
+
+describe('useFeedEditSession on a feed never saved (every section by default)', () => {
+    const smd = [{ moduleKey: 'save_my_date', isAvailable: true }];
+    const older = { ...event, modules: smd, createdAt: '2026-12-01T10:00:00Z' } as unknown as EventDetailResponseDto;
+    const fresh = { ...older, createdAt: '2026-12-22T10:00:00Z' } as unknown as EventDetailResponseDto;
+
+    beforeEach(() => client.setQueryData(feedLayoutKeys.detail('e-1'), null));
+
+    it('opens an older event on every section; Cancel does not ask and Save publishes them untouched', async () => {
+        mocks.put.mockResolvedValue({ revision: 1 });
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(older, onDone), { wrapper });
+        expect(result.current.document.sections.map((section) => section.type)).toContain('dressCode');
+        expect(result.current.dirty).toBe(false);
+        act(() => result.current.cancel());
+        expect(result.current.leaving).toBe(false);
+        expect(onDone).toHaveBeenCalledTimes(1);
+
+        await act(() => result.current.save());
+        expect(mocks.put).toHaveBeenCalledTimes(1);
+        expect(mocks.put.mock.calls[0][1]).toMatchObject({ revision: 0, document: result.current.document });
+        expect(onDone).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends nothing for a new event left as it is: guests already see every section', async () => {
+        const { result } = renderHook(() => useFeedEditSession(fresh, vi.fn()), { wrapper });
+        await act(() => result.current.save());
+        expect(mocks.put).not.toHaveBeenCalled();
+    });
+
+    it('leaves for Social Feed at once without changes, and asks first with them', () => {
+        const then = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(older, vi.fn()), { wrapper });
+        act(() => result.current.leaveFor(then));
+        expect(then).toHaveBeenCalledTimes(1);
+        hideRsvp(result.current);
+        act(() => result.current.leaveFor(then));
+        expect(then).toHaveBeenCalledTimes(1);
+        expect(result.current.leaving).toBe(true);
+        act(() => result.current.leave());
+        expect(then).toHaveBeenCalledTimes(2);
+    });
+});

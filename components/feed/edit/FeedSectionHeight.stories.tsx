@@ -22,7 +22,7 @@ import type { InvitationSection as Section } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
 const noop = () => {};
-const ACTIONS = { onToggleVisible: noop, onDelete: noop, onOpenSettings: noop, onMenuOpenChange: noop };
+const ACTIONS = { onSelect: noop, onToggleVisible: noop, onDelete: noop };
 // No theme pictures: the blocks sit on the feed's plain colours.
 const PLAIN: ThemeDesign = {
     ...STORY_THEME,
@@ -72,7 +72,7 @@ function HeightStory({ section, guest = false }: HeightStoryProps) {
                     section={current}
                     name={current.name}
                     controls={feedBlockControls(document.sections, current, { rsvpMoves: true })}
-                    hasSettings
+                    selected
                     actions={ACTIONS}
                     heightHandle={<FeedSectionHeightHandle section={current} edit={store.getState().edit} />}
                 >
