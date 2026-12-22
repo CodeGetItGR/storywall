@@ -62,7 +62,7 @@ import { eventWindowFromLocalStart, formatDate, getScheduleDatetimeLocalBounds, 
 import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
-import { rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
+import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 import { defaultSelectedPlan, liveInitialOptions, planAsksEventDetails, resolveInitialOption } from '@/lib/planTiers';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
@@ -585,6 +585,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                     return;
                 }
                 if (result.status === 'failed') rememberPendingFeedTheme(eventId, smdSlug);
+                // An earlier try's theme must not replace this one on the feed.
+                else forgetPendingFeedTheme(eventId);
             }
 
             // A gift is declared on the draft before paying for it.

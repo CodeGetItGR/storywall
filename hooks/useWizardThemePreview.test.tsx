@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useWizardThemePreview } from '@/hooks/useWizardThemePreview';
+import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
+import { starterSectionTypes, starterSections } from '@/lib/feedStarterSections';
 import { THEME_PUBLIC_DTO } from '@/lib/invitation/__fixtures__/themePublicDto';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import { WIZARD_PREVIEW_EVENT_ID } from '@/lib/wizardThemePreview';
@@ -67,6 +69,18 @@ describe('useWizardThemePreview', () => {
         expect(state.event.sessions?.map((session) => session.title)).toEqual(['Ceremony', 'Reception']);
         expect(state.layout.themeSlug).toBe(THEME_PUBLIC_DTO.slug);
         expect(state.layout.document.sections.map((section) => section.type)).toContain('locations');
+    });
+
+    it('starts from the sections an event created now gets', async () => {
+        server.get.mockResolvedValue(THEME_PUBLIC_DTO);
+        const { result } = preview(THEME_PUBLIC_DTO.slug);
+        await waitFor(() => expect(result.current.state.status).toBe('ready'));
+        const { state } = result.current;
+        if (state.status !== 'ready') throw new Error('not ready');
+        const now = planStarterEvent({ id: 'e1', eventType: 'WEDDING', createdAt: new Date().toISOString() }, ['save_my_date']);
+        const expected = starterSections(now, (type) => type).map((section) => section.type);
+        expect(expected.length).toBeGreaterThan(starterSectionTypes(now).length);
+        expect(state.layout.document.sections.map((section) => section.type)).toEqual(expect.arrayContaining(expected));
     });
 
     it('uses the sample place when the plan asks for no date or place', async () => {

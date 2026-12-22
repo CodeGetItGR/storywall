@@ -93,7 +93,12 @@ vi.mock('@/hooks/useInvitationThemeCards', () => ({
     }),
     fetchInvitationTheme: vi.fn(),
 }));
-vi.mock('@/lib/pendingFeedTheme', () => ({ rememberPendingFeedTheme: (id: string, slug: string) => pending.remembered.push([id, slug]) }));
+vi.mock('@/lib/pendingFeedTheme', () => ({
+    rememberPendingFeedTheme: (id: string, slug: string) => pending.remembered.push([id, slug]),
+    forgetPendingFeedTheme: (id: string) => {
+        pending.remembered = pending.remembered.filter(([eventId]) => eventId !== id);
+    },
+}));
 
 let queryClient: QueryClient;
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -341,6 +346,19 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         expect(smd.calls).toHaveLength(2);
         expect(smd.calls[1]).toEqual(expect.objectContaining({ slug: 'gamos-001', event: expect.objectContaining({ id: 'e1' }) }));
         expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
+    });
+
+    it('forgets a theme an earlier try could not save once a later one saves, so the feed never goes back to it', async () => {
+        smd.result = { status: 'failed', error: new Error('offline') };
+        checkout.post.mockRejectedValueOnce(new Error('declined'));
+        const { result } = openOverview('SMD', ['save_my_date']);
+
+        await act(async () => result.current.handleSubmit(submitEvent()));
+        expect(pending.remembered).toEqual([['e1', 'gamos-001']]);
+
+        smd.result = { status: 'saved' };
+        await act(async () => result.current.handleSubmit(submitEvent()));
+        expect(pending.remembered).toEqual([]);
     });
 
     it('leaves a plan without Save my date as it was', async () => {

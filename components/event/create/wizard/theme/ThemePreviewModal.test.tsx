@@ -8,7 +8,7 @@ import { ThemePreviewModal } from '@/components/event/create/wizard/theme/ThemeP
 import type { WizardThemePreviewState } from '@/hooks/useWizardThemePreview';
 import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
 import { defaultFeedLayout } from '@/lib/feedLayout';
-import { STARTER_SECTIONS_SINCE, starterSections } from '@/lib/feedStarterSections';
+import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import { THEME_PUBLIC_DTO } from '@/lib/invitation/__fixtures__/themePublicDto';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -144,7 +144,7 @@ describe('ThemePreviewModal', () => {
 
 // The theme on the starter layout a new wedding with Save my date gets, as the hook builds it.
 function sampleLayout() {
-    const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: 'WEDDING', createdAt: STARTER_SECTIONS_SINCE }, ['save_my_date']);
+    const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: 'WEDDING', createdAt: EVERY_SECTION_SINCE }, ['save_my_date']);
     return wizardPreviewLayout(THEME_PUBLIC_DTO, defaultFeedLayout({ sections: starterSections(starter, sectionCopy('en')) }));
 }
 

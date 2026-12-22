@@ -10,7 +10,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { getInitialSessionTitleKey } from '@/lib/createEventCatalog';
 import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
 import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
-import { STARTER_SECTIONS_SINCE, starterSections } from '@/lib/feedStarterSections';
+import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import { readThemePreview } from '@/lib/invitation/themePreview';
 import { WIZARD_PREVIEW_EVENT_ID, wizardPreviewEvent, wizardPreviewLayout } from '@/lib/wizardThemePreview';
@@ -44,9 +44,9 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
         if (query.error) return { status: 'failed' };
         if (!query.data) return { status: 'loading' };
         try {
-            // Any moment from STARTER_SECTIONS_SINCE on gives the starter sections an event created now gets; a fixed one
+            // Any moment from EVERY_SECTION_SINCE on gives the starter sections an event created now gets; a fixed one
             // keeps the layout the same on every render.
-            const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: selectedEventType, createdAt: STARTER_SECTIONS_SINCE }, moduleKeys ?? []);
+            const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: selectedEventType, createdAt: EVERY_SECTION_SINCE }, moduleKeys ?? []);
             const start = defaultFeedLayout({ sections: starterSections(starter, sectionCopy) });
             // A plan that asks for no date or place: the samples' stand in, as the draft gets none.
             const event = wizardPreviewEvent({
