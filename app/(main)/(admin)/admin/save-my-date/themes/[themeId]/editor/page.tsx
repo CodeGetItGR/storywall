@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type PageProps = { params: Promise<{ themeId: string }> };
 
-// An admin's theme in the invitation editor (KAN-68). The layout checks Save my date shows
-// and the shell lets admins only; the theme is prefetched on a full page load.
+// An admin's theme in the invitation editor (KAN-68). The shell lets admins only;
+// the theme is prefetched on a full page load.
 export default async function Page({ params }: PageProps) {
     const { themeId } = await params;
     const queryClient = makeQueryClient();
