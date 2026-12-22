@@ -16,6 +16,7 @@ const meta = {
     beforeEach({ msw }) {
         msw.use(
             http.get('*/api/admin/invitation-themes/:id', () => HttpResponse.json(storyTheme({ status: 'HIDDEN' }))),
+            http.get('*/api/invitation-*', () => HttpResponse.json([])),
             http.get('*/api/invitation-fonts/files', () => HttpResponse.json([])),
         );
     },
@@ -28,7 +29,7 @@ type Story = StoryObj<typeof meta>;
 export const Ready: Story = {
     play: async () => {
         const dialog = await waitForOpen('dialog');
-        await waitFor(() => expect(dialog.querySelector('.smd-invitation')).not.toBeNull());
+        await waitFor(() => expect(dialog.querySelector('[data-section-id]')).not.toBeNull());
     },
 };
 
