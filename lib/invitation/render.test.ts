@@ -415,3 +415,29 @@ describe('feed text', () => {
         expect(css.textTransform).toBe('uppercase');
     });
 });
+
+// A new event's invitation on the feed (lib/feedThemeLook.ts).
+describe('the theme look', () => {
+    const base = buildRenderContext(SAMPLE_DOCUMENT, SAMPLE_THEME, media);
+    const section = SAMPLE_DOCUMENT.sections.find((item) => item.type === 'faq')!;
+    const on = (background: InvitationSection['style']['background']) => ({ ...section, textStyles: {}, style: { ...section.style, background, textContrast: 'auto' } }) as InvitationSection;
+    const auto = on({ kind: 'theme', slot: 'auto' });
+    const look = { ...base, themeLook: { autoSlots: new Map([[section.id, 'top' as const]]), slotText: { top: '#D7C5AD' } } };
+
+    it("draws the slot the page's order gives an auto section, with the theme's colour for it", () => {
+        const shell = sectionShell(auto, 1, look);
+        expect(shell.style).toMatchObject({ '--smd-bg-desktop': expect.stringContaining('m-top'), color: '#D7C5AD' });
+        expect(shell.className).not.toContain('smd-page-text');
+        expect(sectionPhotoTint(auto, 1, look)).toMatchObject({ textColor: '#D7C5AD' });
+    });
+
+    it('gives a block saved without a look the background too', () => {
+        expect(sectionBackground(on({ kind: 'color', color: 'transparent' }), 1, look).hasThemeImage).toBe(true);
+    });
+
+    it("keeps the designer's colour, and text on it readable", () => {
+        const shell = sectionShell(on({ kind: 'color', color: '#1B1B1B' }), 1, look);
+        expect(shell.style).toMatchObject({ background: '#1B1B1B', color: '#FFFFFF' });
+        expect(shell.className).toContain('smd-page-text-light');
+    });
+});
