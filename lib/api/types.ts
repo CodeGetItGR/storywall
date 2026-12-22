@@ -1253,6 +1253,8 @@ export interface PublicFeedDto {
     rsvpOpen: boolean;
     // Of Save my date and each shown module block's module, the ones the event has now (KAN-246). Missing from an older backend.
     modules?: string[];
+    // When the event was made, for the ready invitation of new events. Missing from an older backend.
+    createdAt?: string | null;
 }
 
 // A photo uploaded for the feed layout (guestwall-be FeedLayoutImageDto). url expires: never store it in a document.

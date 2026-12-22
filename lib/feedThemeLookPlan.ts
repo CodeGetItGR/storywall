@@ -1,7 +1,9 @@
 import { COVER_FRAME_SUFFIX } from '@/lib/feedThemeFrame';
+import { slotTextColors } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import type { TextStyle } from '@/lib/invitation/primitives';
+import type { ThemeSlot } from '@/lib/invitation/render';
 import type { FeedModuleKey, InvitationSection, PartnerFrame, SectionType } from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -40,16 +42,34 @@ function isFramedCouple(section: InvitationSection): boolean {
     return section.type === 'blank' && section.elements.filter((element) => element.kind === 'photoFrame').length > 1;
 }
 
+type SlotColors = ReturnType<typeof slotTextColors>;
+
+// The original always opens on its top background, whatever its data says, so a stored slot can be wrong: it is when the
+// title is in the colour the theme writes on its top background and not in the one it writes on that slot.
+function topSlot(top: InvitationSection, stored: ThemeSlot | 'auto', written: SlotColors): ThemeSlot {
+    if (stored === 'auto') return 'top';
+    const color = titleStyleOf(top)?.color;
+    return color && written.top === color && written[stored] !== color ? 'top' : stored;
+}
+
+function titleStyleOf(top: InvitationSection): TextStyle | undefined {
+    const title = top.elements.find((element) => element.kind === 'text' && element.role === 'title');
+    return title?.kind === 'text' ? title.style : top.textStyles.title;
+}
+
 // An "auto" background is the slot its place in the theme gives it, as the original invitation alternates them.
-function placedBackground(section: InvitationSection, index: number): Background {
+function placedBackground(section: InvitationSection, index: number, written: SlotColors): Background {
     const { background } = section.style;
-    if (background.kind !== 'theme' || background.slot !== 'auto') return background;
-    return { kind: 'theme', slot: section.type === 'top' || index % 2 === 0 ? 'top' : 'content' };
+    if (background.kind !== 'theme') return background;
+    if (section.type === 'top') return { kind: 'theme', slot: topSlot(section, background.slot, written) };
+    if (background.slot !== 'auto') return background;
+    return { kind: 'theme', slot: index % 2 === 0 ? 'top' : 'content' };
 }
 
 // The background the theme was designed with for one of the host's sections; undefined when it has nothing alike.
 export function themeBackgrounds(theme: Pick<InvitationDocument, 'sections'>): (section: InvitationSection) => Background | undefined {
-    const placed = theme.sections.map((section, index) => ({ section, background: placedBackground(section, index) }));
+    const written = slotTextColors({ sections: theme.sections.filter((section) => section.type !== 'top') });
+    const placed = theme.sections.map((section, index) => ({ section, background: placedBackground(section, index, written) }));
     const ofType = (type: SectionType) => placed.find(({ section }) => section.type === type)?.background;
     return (section) => {
         const kin = section.type === 'feedModule' ? (MODULE_KIN[section.data.module] ?? []) : [section.type, ...(KIN[section.type] ?? [])];
@@ -86,8 +106,7 @@ function coverLook({ sections }: ThemeLookSource) {
     const version = sections.find((section) => section.type === 'feedCover' && section.data.titleStyle);
     const top = version ?? sections.find((section) => section.type === 'top');
     if (!top) return { before: [], after: [] };
-    const title = top.elements.find((element) => element.kind === 'text' && element.role === 'title');
-    const style = top.type === 'feedCover' ? top.data.titleStyle : title?.kind === 'text' ? title.style : top.textStyles.title;
+    const style = top.type === 'feedCover' ? top.data.titleStyle : titleStyleOf(top);
     const frame = top.elements.findIndex((element) => element.kind === 'photoFrame');
     const pictures = top.elements.map((element, index) => ({ element, index })).filter(({ element }) => isThemePicture(element));
     return {

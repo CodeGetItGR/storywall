@@ -7,6 +7,7 @@ import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import { useInvitationTypographyPresets } from '@/hooks/useInvitationTypographyPresets';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { useReadyInvitation } from '@/hooks/useReadyInvitation';
 import { useScheduleNote } from '@/hooks/useScheduleNote';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
@@ -18,6 +19,7 @@ import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
+import { feedThemeLook } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
@@ -42,6 +44,8 @@ export type FeedTopView = {
     lang: string;
     fontFaces: string;
     ctx: RenderContext;
+    // Social Feed's: the page's own background, never the theme's bands (the same as ctx on an older event).
+    pageCtx: RenderContext;
     themeId: string;
     // Every section, for each one's position (the shell's background alternates by it).
     sections: InvitationSection[];
@@ -106,8 +110,13 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
 
     const backdrop = useMemo(() => feedPageBackdrop(document, theme, media, pageTone), [document, theme, media, pageTone]);
 
-    const ctx = useMemo(() => {
-        const plain = buildRenderContext(document, theme, media);
+    // A new event's invitation (docs/superpowers/specs/2026-12-22-finished-look-design.md): it reads as ready, and on a Save
+    // my date theme each section draws the theme's own background instead of the page's.
+    const invitation = useReadyInvitation(event, asHost && editing === undefined);
+    const themed = invitation.ready && backdrop !== null;
+
+    const plain = useMemo(() => buildRenderContext(document, theme, media), [document, theme, media]);
+    const pageCtx = useMemo(() => {
         // The Graduates cards read the cover's list (KAN-306); in edit mode, the draft's.
         const cover = document.sections.find((section) => section.type === 'feedCover');
         return withGraduates(
@@ -120,12 +129,13 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
                     // Guests see a block at the height the host gave it (KAN-340).
                     savedHeights: true,
                     scheduleNote,
+                    ...invitation.ctx,
                 },
                 details,
             ),
             cover,
         );
-    }, [document, theme, media, locale, backdrop, details, scheduleNote]);
+    }, [plain, document, locale, backdrop, details, scheduleNote, invitation]);
 
     const frame = useMemo(() => {
         const edited = isEditing ? feedEditFrame(document, { rsvpMoves }) : null;
@@ -142,16 +152,22 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
             // A module block draws only while the event has the module.
             const key = moduleOfBlock(section);
             if (key) return isModuleAvailable(event.modules, key) && drawsSchedule(section);
-            return !isEmptyForGuests(section, ctx);
+            return !isEmptyForGuests(section, pageCtx);
         };
         return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsSchedule) };
-    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, ctx, now]);
+    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now]);
+
+    const ctx = useMemo(
+        () => (themed ? { ...pageCtx, ...feedThemeLook(plain, document, frame) } : pageCtx),
+        [themed, pageCtx, plain, document, frame],
+    );
 
     return {
         look,
         lang: locale,
         fontFaces: look ? uploadedFontFaceCss(fonts.data ?? [], [document, theme]) : '',
         ctx,
+        pageCtx,
         themeId: document.themeId,
         sections: document.sections,
         frame,

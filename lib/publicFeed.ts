@@ -1,6 +1,7 @@
 import type { EventDetailResponseDto, EventModuleResponseDto, FeedLayoutDto, PublicFeedDto, QrLinkResolutionDto } from '@/lib/api/types';
 import type { LockedSection } from '@/lib/feedMembersOnly';
 import { feedModuleToolHref } from '@/lib/feedModuleBlocks';
+import { isNewEvent } from '@/lib/feedStarterSections';
 import type { FeedModuleKey } from '@/lib/invitation/sections';
 import { routes } from '@/lib/routes';
 
@@ -93,7 +94,8 @@ export function publicFeedEvent(feed: PublicFeedDto, resolution: QrLinkResolutio
                 deletedAt: null,
             })) ?? null,
         rsvpSummary: null,
-        createdAt: '',
+        // The ready invitation, on new events only: an older one draws as it always did.
+        createdAt: isNewEvent(feed.createdAt) ? (feed.createdAt ?? '') : '',
         updatedAt: '',
         deletedAt: null,
         deletionScheduledFor: null,

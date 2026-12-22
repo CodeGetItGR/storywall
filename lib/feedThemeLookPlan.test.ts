@@ -61,6 +61,15 @@ describe('the backgrounds a theme switch stores', () => {
         expect(backgroundOf(next, 'dressCode')).toEqual({ kind: 'color', color: '#EFE9E1' });
     });
 
+    it("open on the theme's top background when the title is written for that one", () => {
+        const olive = '#6B6333';
+        const top = section('top', slot('content'), { elements: [text('title', 'Νίκος', { color: olive })] });
+        const onTop = section('gift', slot('top'), { textStyles: { title: { color: olive } } } as Partial<InvitationSection>);
+        const onContent = (color: string) => section('faq', slot('content'), { textStyles: { title: { color } } } as Partial<InvitationSection>);
+        expect(backgroundOf(switched(layout(), [top, onContent('#FDF6E3'), onTop]), 'feedCover')).toEqual(slot('top'));
+        expect(backgroundOf(switched(layout(), [top, onContent(olive), onTop]), 'feedCover')).toEqual(slot('content'));
+    });
+
     it("are a kin's when the theme has no such section, and the page's when it has no kin", () => {
         const couple = section('blank', slot('extra'), { elements: [frame('fr-oval'), frame('fr-round')] });
         const next = switched(layout(section('coupleProfiles'), section('weddingSponsors'), section('contact'), section('faq')), [

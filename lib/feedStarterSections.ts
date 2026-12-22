@@ -1,10 +1,11 @@
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedAddList } from '@/lib/feedAddList';
+import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { PREMIUM_TILE_MODULES } from '@/lib/feedModuleTiles';
 import { createSection, type NewSectionType, type SectionCopy } from '@/lib/invitation/newSection';
-import { type FeedModuleKey, type InvitationSection, MULTI_INSTANCE_SECTION_TYPES } from '@/lib/invitation/sections';
+import { type FeedModuleKey, type InvitationSection, MULTI_INSTANCE_SECTION_TYPES, type SectionType } from '@/lib/invitation/sections';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
 // The sections a new Save my date event's feed starts with, per event type, in the owner's order (KAN-295), shown from
@@ -49,28 +50,90 @@ export function starterSectionTypes(event: StarterEvent): NewSectionType[] {
     });
 }
 
+// A new event's sections in the order of the original ready-to-publish invitations (owner, 2026-12-22), RSVP and the tools'
+// blocks among them. An event skips the ones its type doesn't offer or it has no tool for. Left out, still in the Add
+// list: the couple's names (the title says them), the gallery tool's block, and a wedding's second contact.
+type ReadyStep = NewSectionType | 'feedRsvp' | { module: FeedModuleKey };
+const READY_ORDER: readonly ReadyStep[] = [
+    'invitation',
+    'baby',
+    'graduates',
+    'date',
+    'countdown',
+    'locations',
+    'coupleProfiles',
+    'parentsPhoto',
+    'godparents',
+    'gallery',
+    'weddingSponsors',
+    'ourStoryProposal',
+    'dressCode',
+    { module: 'schedule' },
+    'feedRsvp',
+    'accommodation',
+    'faq',
+    'gift',
+    { module: 'wishlist' },
+    { module: 'wishbook' },
+    { module: 'playlist' },
+    { module: 'he_or_she' },
+    { module: 'quiz_polls' },
+    { module: 'vendors' },
+    'coupleContact',
+    'contact',
+];
+
+// A new event's invitation looks ready from the start: Save my date, created at or after EVERY_SECTION_SINCE. The one
+// question every part of the finished look asks (docs/superpowers/specs/2026-12-22-finished-look-design.md).
+export function isReadyInvitation(event: Pick<StarterEvent, 'modules' | 'createdAt'>): boolean {
+    return isModuleAvailable(event.modules ?? [], SAVE_MY_DATE_MODULE_KEY) && isNewEvent(event.createdAt);
+}
+
+export function isNewEvent(createdAt: string | null | undefined): boolean {
+    return Date.parse(createdAt ?? '') >= Date.parse(EVERY_SECTION_SINCE);
+}
+
+function readySections(event: StarterEvent, text: SectionCopy): InvitationSection[] {
+    const modules = event.modules ?? [];
+    const offered = new Set<SectionType>(feedAddList({ sections: [] }, event.eventType, modules));
+    if (offered.has('coupleContact')) offered.delete('contact');
+    return READY_ORDER.flatMap((step): InvitationSection[] => {
+        if (typeof step === 'object') return isModuleAvailable(modules, step.module) ? [toolBlock(step.module)] : [];
+        if (step === 'feedRsvp') return [newFeedBlock(step)];
+        return offered.has(step) ? [startSection(step, event.eventType, text)] : [];
+    });
+}
+
+function toolBlock(module: FeedModuleKey): InvitationSection {
+    return feedModuleSection(module, () => `feed-start-module-${module}`);
+}
+
+// The dress code starts with no colours: the host picks them, and guests see none until then.
+function startSection(type: NewSectionType, eventType: string, text: SectionCopy): InvitationSection {
+    const section = createSection(type, eventType, starterIds(type), text);
+    return section.type === 'dressCode' ? { ...section, data: { ...section.data, colors: [] } } : section;
+}
+
 // Every section the feed can hold for the event: its type's Add list without Photo and Blank, which can be added many
 // times, then a block for each tool the event has. RSVP is one of the feed's own blocks (defaultFeedLayout), last.
-// Empty without Save my date. Edit mode opens on it for an event whose layout was never saved.
+// Empty without Save my date. Edit mode opens on it for an event whose layout was never saved. A new event's are the
+// ones it started with, in their own order.
 export function everySection(event: StarterEvent, text: SectionCopy): InvitationSection[] {
     const modules = event.modules ?? [];
     if (!isModuleAvailable(modules, SAVE_MY_DATE_MODULE_KEY)) return [];
+    if (isReadyInvitation(event)) return readySections(event, text);
     const types = feedAddList({ sections: [] }, event.eventType, modules).filter((type) => !MULTI_INSTANCE_SECTION_TYPES.has(type));
     const tools = PREMIUM_TILE_MODULES.filter((module): module is FeedModuleKey => module !== 'rsvp' && isModuleAvailable(modules, module));
     return [
         ...types.map((type) => createSection(type, event.eventType, starterIds(type), text)),
-        ...tools.map((module) => feedModuleSection(module, () => `feed-start-module-${module}`)),
+        ...tools.map(toolBlock),
     ];
-}
-
-function startsWithEverySection({ createdAt }: StarterEvent): boolean {
-    return Date.parse(createdAt) >= Date.parse(EVERY_SECTION_SINCE);
 }
 
 // The starting sections, shown: every one on a new event, the short list on an older one. Their ids are fixed, so the default layout reads the same on every render until the
 // host's first save keeps it. Their headings are in the host's language (`text`); nothing else is filled in (KAN-294).
 export function starterSections(event: StarterEvent, text: SectionCopy): InvitationSection[] {
-    if (startsWithEverySection(event)) return everySection(event, text);
+    if (isNewEvent(event.createdAt)) return everySection(event, text);
     return starterSectionTypes(event).map((type) => createSection(type, event.eventType, starterIds(type), text));
 }
 

@@ -1,5 +1,6 @@
+import type { FeedFrame } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import type { ThemeSlot } from '@/lib/invitation/render';
+import type { RenderContext, ThemeSlot } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
@@ -69,4 +70,22 @@ export function slotTextColors(document: Pick<InvitationDocument, 'sections'>): 
         if (most) result[slot] = most[0];
     }
     return result;
+}
+
+// What a new event's invitation changes in the feed's render context: the theme's backgrounds in place of the page's,
+// and the text colours that go with them. plain: the theme's own context, as a published invitation has it.
+export function feedThemeLook(
+    plain: RenderContext,
+    document: InvitationDocument,
+    { cover, middle, rsvp }: Pick<FeedFrame, 'cover' | 'middle' | 'rsvp'>,
+): Partial<RenderContext> {
+    const drawn = [cover, ...middle, ...(rsvp ? [rsvp] : [])];
+    return {
+        textColor: plain.textColor,
+        themeTextColor: plain.themeTextColor,
+        hostTextColor: plain.hostTextColor,
+        pageBackdrop: undefined,
+        ownBackgrounds: undefined,
+        themeLook: { autoSlots: resolveAutoSlots(drawn, plain.theme), slotText: slotTextColors(document) },
+    };
 }

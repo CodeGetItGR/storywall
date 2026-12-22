@@ -323,10 +323,16 @@ function sectionTextColor(own: string | undefined, ctx: RenderContext): string {
     return textColorOn(own, ctx.themeTextColor ?? ctx.textColor);
 }
 
+// The colour the theme itself writes in on the section's background, when that is one of the theme's.
+function slotTextColor(section: InvitationSection, index: number, ctx: RenderContext): string | undefined {
+    if (storesColor(section, ctx) || section.style.background.kind === 'image') return undefined;
+    return ctx.themeLook?.slotText[themeSlot(section, index, ctx)];
+}
+
 // The same in the theme look: the colour the theme writes in on the section's background. On a colour it can't be read
 // on, ink, white or black; on a picture the tint takes over (sectionPhotoTint).
 function themeLookTextColor(section: InvitationSection, index: number, ctx: RenderContext): { color: string; changed: boolean } {
-    const slotText = storesColor(section, ctx) || section.style.background.kind === 'image' ? undefined : ctx.themeLook?.slotText[themeSlot(section, index, ctx)];
+    const slotText = slotTextColor(section, index, ctx);
     const color = (ctx.hostTextColor ? undefined : slotText) ?? ctx.textColor;
     const readable = ctx.hostTextColor ? color : textColorOn(solidBackgroundColor(section, index, ctx), color);
     return { color: readable, changed: readable !== color };
@@ -335,9 +341,11 @@ function themeLookTextColor(section: InvitationSection, index: number, ctx: Rend
 // What the browser needs to keep text on a photo readable: the photos and the
 // colour of text that has none of its own. A host who picked the text
 // contrast by hand gets no tint, and a photo section's photo is its content,
-// not a background.
+// not a background. Nor does a new event's invitation tint a picture the theme
+// itself writes on: its colours there are the design.
 export function sectionPhotoTint(section: InvitationSection, index: number, ctx: RenderContext): SectionPhotoTint | undefined {
     if (section.style.textContrast !== 'auto' || section.type === 'photo') return undefined;
+    if (!ctx.hostTextColor && slotTextColor(section, index, ctx)) return undefined;
     const photos = sectionBackgroundPhotos(section, index, ctx);
     return photos ? { photos, textColor: ctx.themeLook ? themeLookTextColor(section, index, ctx).color : ctx.textColor } : undefined;
 }
@@ -418,6 +426,11 @@ export type SectionShell = {
 
 export const KEEPS_SAVED_HEIGHT: ReadonlySet<InvitationSection['type']> = new Set(['photo', 'photoFrame', 'footer']);
 
+// Closer to white than to ink: the cards on such a section's background go dark (feedLayout.css).
+function isLightText(color: string): boolean {
+    return contrastOn(color, '#FFFFFF') < contrastOn(color, INK_COLOR);
+}
+
 // The <section> around every section type (old sectionHtml).
 export function sectionShell(section: InvitationSection, index: number, ctx: RenderContext): SectionShell {
     const contrast = sectionTextContrast(section, index, ctx);
@@ -459,6 +472,7 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
         contrast === 'light' && 'wedart-text-contrast-light',
         changed && 'smd-page-text',
         changed && textColor === '#FFFFFF' && 'smd-page-text-light',
+        look && isLightText(baseText) && 'smd-light-text',
         ctx.transitionAdjacent.has(section.id) && 'wedart-transition-adjacent',
         effect && 'wedart-bg-effect-active',
     ]
@@ -511,9 +525,17 @@ type TextCssOptions = {
     defaultMarginTop?: number;
 };
 
+// A theme pulls its own sample words together with negative margins, which would draw a host's text over its neighbour:
+// a new event's invitation leaves them out.
+function themedMargin(margin: number | undefined, ctx: RenderContext): number | undefined {
+    if (margin === undefined || !ctx.themeLook) return margin;
+    return Math.max(margin, 0);
+}
+
 export function textStyleCss(style: TextStyle, options: TextCssOptions, ctx: RenderContext): CSSProperties {
     const align = ctx.centerText ? 'center' : (style.align ?? 'center');
-    const marginTop = style.marginTop ?? options.defaultMarginTop;
+    const marginTop = themedMargin(style.marginTop, ctx) ?? options.defaultMarginTop;
+    const marginBottom = themedMargin(style.marginBottom, ctx);
     const css: CSSProperties = {
         fontFamily: resolveFont(style.font, options.role, ctx),
         color: resolveTextColor(options.contrast, style.color, ctx),
@@ -524,7 +546,7 @@ export function textStyleCss(style: TextStyle, options: TextCssOptions, ctx: Ren
     };
     if (style.size) css.fontSize = `${style.size}px`;
     if (marginTop !== undefined) css.marginTop = `${marginTop}px`;
-    if (style.marginBottom !== undefined) css.marginBottom = `${style.marginBottom}px`;
+    if (marginBottom !== undefined) css.marginBottom = `${marginBottom}px`;
     else if (options.defaultMarginTop !== undefined) css.marginBottom = 0;
     if (style.lineHeight) css.lineHeight = style.lineHeight;
     if (style.bold) css.fontWeight = 700;

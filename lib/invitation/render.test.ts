@@ -428,11 +428,29 @@ describe('the theme look', () => {
         const shell = sectionShell(auto, 1, look);
         expect(shell.style).toMatchObject({ '--smd-bg-desktop': expect.stringContaining('m-top'), color: '#D7C5AD' });
         expect(shell.className).not.toContain('smd-page-text');
-        expect(sectionPhotoTint(auto, 1, look)).toMatchObject({ textColor: '#D7C5AD' });
+    });
+
+    it('marks light text, for the cards on its background', () => {
+        const written = (top: string) => sectionShell(auto, 1, { ...look, themeLook: { ...look.themeLook, slotText: { top } } }).className;
+        expect(written('#D7C5AD')).toContain('smd-light-text');
+        expect(written('#92763a')).not.toContain('smd-light-text');
+        expect(sectionShell(auto, 1, { ...base, textColor: '#ffffff' }).className).not.toContain('smd-light-text');
+    });
+
+    it("leaves a picture the theme writes on as designed, and tints it for the host's colour or where the theme never writes", () => {
+        expect(sectionPhotoTint(auto, 1, look)).toBeUndefined();
+        expect(sectionPhotoTint(auto, 1, { ...look, textColor: '#7A1F3D', hostTextColor: true })).toMatchObject({ textColor: '#7A1F3D' });
+        expect(sectionPhotoTint(auto, 1, { ...look, themeLook: { ...look.themeLook, slotText: {} } })).toMatchObject({ textColor: look.textColor });
     });
 
     it('gives a block saved without a look the background too', () => {
         expect(sectionBackground(on({ kind: 'color', color: 'transparent' }), 1, look).hasThemeImage).toBe(true);
+    });
+
+    it("keeps a theme's negative margins from pulling a text onto its neighbour", () => {
+        const css = textStyleCss({ size: 24, marginTop: -4, marginBottom: -35 }, { role: 'body', contrast: 'normal' }, look);
+        expect(css).toMatchObject({ marginTop: '0px', marginBottom: '0px' });
+        expect(textStyleCss({ size: 24, marginBottom: -35 }, { role: 'body', contrast: 'normal' }, base).marginBottom).toBe('-35px');
     });
 
     it("keeps the designer's colour, and text on it readable", () => {

@@ -89,9 +89,18 @@ export function countdownVars(data: CountdownData, contrast: TextContrast, ctx: 
     });
 }
 
+// As low as the original themes write on their own cards.
+const CARD_TEXT_CONTRAST = 3;
+
 // Text on a fill of its own, where the section's text is white or black for the page behind it (.smd-page-text).
 function textOnFill(fill: string | undefined): string | undefined {
     return fill && /^#[0-9a-f]{6}$/i.test(fill) ? readableTextOn(fill) : undefined;
+}
+
+// On a new event's invitation a card's text is the theme's own colour where it reads on the card, else ink or white.
+function cardText(fill: string | undefined, ctx: RenderContext): string | undefined {
+    const plain = textOnFill(fill);
+    return ctx.themeLook && fill && plain && contrastRatio(ctx.textColor, fill) >= CARD_TEXT_CONTRAST ? ctx.textColor : plain;
 }
 
 type FaqData = Extract<InvitationSection, { type: 'faq' }>['data'];
@@ -106,7 +115,7 @@ export function faqVars(data: FaqData, contrast: TextContrast, ctx: RenderContex
         '--faq-q-color': resolveTextColor(contrast, style.questionColor, ctx),
         '--faq-a-color': resolveTextColor(contrast, style.answerColor, ctx),
         '--faq-fill-color': style.fillColor,
-        '--faq-fill-text': textOnFill(style.fillColor),
+        '--faq-fill-text': cardText(style.fillColor, ctx),
         '--faq-border-color': style.borderColor,
         '--faq-border-width': px(style.borderWidth),
     });
@@ -149,13 +158,13 @@ function readsOnWhite(color: string | undefined): color is string {
 
 type AccommodationData = Extract<InvitationSection, { type: 'accommodation' }>['data'];
 
-export function stayVars(data: AccommodationData): CSSProperties | undefined {
+export function stayVars(data: AccommodationData, ctx: RenderContext): CSSProperties | undefined {
     const style = data.cardStyle ?? {};
     return cssVars({
         '--stay-border-width': px(style.borderWidth),
         '--stay-border-color': style.borderColor,
         '--stay-fill-color': style.fillColor,
-        '--stay-fill-text': textOnFill(style.fillColor),
+        '--stay-fill-text': cardText(style.fillColor, ctx),
     });
 }
 
