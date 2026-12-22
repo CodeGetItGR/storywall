@@ -36,17 +36,17 @@ export function ThemeFeedEditor({ theme, feed, source, onDone }: ThemeFeedEditor
     const design = useCallback(
         ({ session, ...edit }: FeedEditAside) =>
             session.content && (
-            <ThemeDesignAside
-                {...edit}
-                session={session}
-                content={session.content}
-                eventType={eventType}
-                name={name}
-                status={status}
-                open={designOpen}
-                onClose={closeDesign}
-            />
-        ),
+                <ThemeDesignAside
+                    {...edit}
+                    session={session}
+                    content={session.content}
+                    eventType={eventType}
+                    name={name}
+                    status={status}
+                    open={designOpen}
+                    onClose={closeDesign}
+                />
+            ),
         [closeDesign, designOpen, eventType, name, status],
     );
     const cover = (isHost: boolean) =>
@@ -71,21 +71,21 @@ export function ThemeFeedEditor({ theme, feed, source, onDone }: ThemeFeedEditor
             {/* Invitation blocks, beside the design panel while it's there */}
             <div className="lg:has-data-theme-design:pr-85">
                 <div className="mx-auto flex w-full flex-col pb-24 lg:max-w-2xl">
-                <FeedEditTop
-                    event={feed.event}
-                    scope="theme"
-                    source={source}
-                    aside={design}
-                    rowAction={
-                        <button type="button" onClick={openDesign} className={cn(FEED_EDIT_ROW_BUTTON, 'lg:hidden')}>
-                            {t('open')}
-                        </button>
-                    }
-                    guest={{ cover: cover(false), rsvp: null }}
-                    onDone={onDone}
-                    cover={cover(true)}
-                    rsvp={null}
-                />
+                    <FeedEditTop
+                        event={feed.event}
+                        scope="theme"
+                        source={source}
+                        aside={design}
+                        rowAction={
+                            <button type="button" onClick={openDesign} className={cn(FEED_EDIT_ROW_BUTTON, 'lg:hidden')}>
+                                {t('open')}
+                            </button>
+                        }
+                        guest={{ cover: cover(false), rsvp: null }}
+                        onDone={onDone}
+                        cover={cover(true)}
+                        rsvp={null}
+                    />
                 </div>
             </div>
         </ThemeFeedSurface>

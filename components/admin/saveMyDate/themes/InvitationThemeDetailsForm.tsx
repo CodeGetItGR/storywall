@@ -57,11 +57,11 @@ export function InvitationThemeDetailsForm({
     const footer = (
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
             {/* Actions */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
                 <button
                     type="button"
                     onClick={handlePreview}
-                    className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas"
+                    className="inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas"
                 >
                     <Eye className="h-4 w-4" aria-hidden="true" />
                     {t('preview')}
@@ -72,7 +72,7 @@ export function InvitationThemeDetailsForm({
                     // aria-disabled, not disabled: a disabled button gets no hover, so "Save first" would never show.
                     aria-disabled={form.duplicateBlocked}
                     title={form.isDirty ? t('duplicateUnsaved') : undefined}
-                    className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                    className="inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
                 >
                     <Copy className="h-4 w-4" aria-hidden="true" />
                     {t('duplicate')}
@@ -82,7 +82,7 @@ export function InvitationThemeDetailsForm({
                     onClick={handleEditDesign}
                     aria-disabled={form.duplicateBlocked}
                     title={form.isDirty ? t('duplicateUnsaved') : undefined}
-                    className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                    className="inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
                 >
                     <Paintbrush className="h-4 w-4" aria-hidden="true" />
                     {t('editDesign')}
