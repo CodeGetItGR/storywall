@@ -35,7 +35,7 @@ export function AccommodationSection({ section, contrast, ctx }: AccommodationSe
             <SectionText section={section} path="title" value={data.title} tag="h2" contrast={contrast} ctx={ctx} />
             <SectionText section={section} path="subtitle" value={data.subtitle} tag="p" contrast={contrast} ctx={ctx} />
             {/* Stays */}
-            <div className={listClass(count)} style={stayVars(data)}>
+            <div className={listClass(count)} style={stayVars(data, ctx)}>
                 {stays.map((item) => (
                     <StayCard key={item.id} section={section} item={item} contrast={contrast} ctx={ctx} />
                 ))}

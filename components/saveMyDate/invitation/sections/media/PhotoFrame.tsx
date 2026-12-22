@@ -5,6 +5,8 @@ import { type RenderContext, resolveImage } from '@/lib/invitation/render';
 type PhotoFrameProps = {
     element: PhotoFrameElement;
     ctx: RenderContext;
+    // Whose photo it is; without one, the event's.
+    alt?: string;
 };
 
 // The host's photo seen through a frame's mask, with the frame's art on top. An
@@ -12,7 +14,7 @@ type PhotoFrameProps = {
 // the photo share one coordinate system. Guests see a frame only with its photo,
 // unless drawEmpty (the feed's cover: the theme's frame shows before the event has a
 // cover photo); the editor shows an empty frame with its camera, and admins a frame not chosen yet.
-export function PhotoFrame({ element, ctx, drawEmpty = false }: PhotoFrameProps & { drawEmpty?: boolean }) {
+export function PhotoFrame({ element, ctx, alt, drawEmpty = false }: PhotoFrameProps & { drawEmpty?: boolean }) {
     const frame = resolveFrameArt(element, ctx);
     const photo = resolveImage(element.photo, ctx);
     const tools = ctx.canvasTools;
@@ -31,7 +33,7 @@ export function PhotoFrame({ element, ctx, drawEmpty = false }: PhotoFrameProps 
                     <svg
                         className="photo-frame-svg"
                         role="img"
-                        aria-label={ctx.labels.eventPhotoAlt}
+                        aria-label={alt ?? ctx.labels.eventPhotoAlt}
                         viewBox={`0 0 ${frame.width} ${frame.height}`}
                         preserveAspectRatio="none"
                         xmlns="http://www.w3.org/2000/svg"

@@ -283,6 +283,7 @@ export function FeedEditTop({
             const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
             return wrap(section, block);
         },
+        cover: base.cover,
         native: base.native,
         // Feed mode's sections: never drawn on the Invitation.
         feed: base.feed,

@@ -1,7 +1,8 @@
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
 import { CoupleProfileText } from '@/components/saveMyDate/invitation/sections/couple/CoupleProfileText';
-import { FamilyPhoto } from '@/components/saveMyDate/invitation/sections/family/FamilyPhoto';
+import { PartnerPhoto } from '@/components/saveMyDate/invitation/sections/couple/PartnerPhoto';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
+import { framesCouple } from '@/lib/invitation/partnerFrame';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -18,12 +19,12 @@ export function CoupleProfilesSection({ section, contrast, ctx }: CoupleProfiles
     return (
         <div className="section-inner">
             {/* Profiles */}
-            <div className="couple-profiles-grid">
+            <div className={framesCouple(section, ctx) ? 'couple-profiles-grid couple-profiles-framed' : 'couple-profiles-grid'}>
                 {(['partnerA', 'partnerB'] as const).map((path) => {
                     const partner = path === 'partnerA' ? partnerA : partnerB;
                     return (
                         <div key={path} className="couple-profile-block">
-                            <FamilyPhoto photo={partner.photo} name={partner.name} sectionId={section.id} path={`${path}.photo`} ctx={ctx} />
+                            <PartnerPhoto section={section} path={path} ctx={ctx} />
                             <SectionText section={section} path={`${path}.name`} value={partner.name} tag="h2" contrast={contrast} ctx={ctx} />
                             <CoupleProfileText section={section} path={path} partner={partner} contrast={contrast} ctx={ctx} />
                         </div>
