@@ -76,13 +76,13 @@ export function themeFeedEvent(eventType: string, title: string): EventDetailRes
     };
 }
 
-// The theme as the feed editor opens it: its feed version, or without one what a host picking the theme gets today.
-// Throws when the theme isn't in the format the feed draws.
-export function readThemeFeed(dto: AdminInvitationThemeDto): ThemeFeed {
+// The theme as the feed editor opens it: its feed version, or without one what a host whose feed is `start` gets from
+// picking the theme today. Throws when the theme isn't in the format the feed draws.
+export function readThemeFeed(dto: AdminInvitationThemeDto, start: InvitationDocument = defaultFeedLayout()): ThemeFeed {
     const preview = adminThemePreview(dto);
     const imageIds = new Set(dto.assets.map((asset) => asset.assetId));
     const feedVersion = readFeedVersion(dto);
-    const document = feedVersion ?? planFeedThemeSwitch(defaultFeedLayout(), { ...preview, imageIds }, new Set());
+    const document = feedVersion ?? planFeedThemeSwitch(start, { ...preview, imageIds }, new Set());
     return {
         revision: dto.revision,
         event: themeFeedEvent(dto.eventType, themeFeedTitle(dto.eventType, preview.document)),
