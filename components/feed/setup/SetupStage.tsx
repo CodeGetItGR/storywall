@@ -75,7 +75,7 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
 
     if (content.kind === 'cover') {
         return (
-            <FittedPiece key="cover">
+            <FittedPiece key="cover" smallest={0.5}>
                 <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={null} />
             </FittedPiece>
         );
@@ -107,17 +107,27 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
     );
 }
 
-// A piece of the invitation in the middle of the picture, clear of the progress above and the sheet's edge below.
-function FittedPiece({ children, focus = 'start' }: { children: ReactNode; focus?: StageFocus }) {
-    const { roomRef, pieceRef, style } = useInvitationSetupFit(focus);
+// A piece of the invitation in the middle of the picture, clear of the progress above and the sheet's edge below. A
+// taller one scrolls by itself, fading out at the edges; nothing in it can be pressed.
+function FittedPiece({ children, focus = 'start', smallest }: { children: ReactNode; focus?: StageFocus; smallest?: number }) {
+    const t = useTranslations('InvitationEditor');
+    const { roomRef, pieceRef, style, box, scrolls } = useInvitationSetupFit(focus, smallest);
 
     return (
-        <div inert className="absolute inset-x-0 top-10 bottom-8 lg:bottom-10">
-            <div ref={roomRef} className="h-full">
-                <div className={RISE}>
-                    <div ref={pieceRef} style={style} className="relative mx-auto w-full max-w-md motion-safe:transition-transform motion-safe:duration-300">
-                        {children}
-                    </div>
+        <div
+            ref={roomRef}
+            role="region"
+            aria-label={t('preview')}
+            tabIndex={scrolls ? 0 : undefined}
+            className="absolute inset-x-0 top-8 bottom-8 no-scrollbar scroll-fade overflow-x-hidden overflow-y-auto overscroll-contain focus-ring motion-safe:scroll-smooth lg:bottom-10"
+        >
+            <div inert style={box} className={`overflow-hidden ${RISE}`}>
+                <div
+                    ref={pieceRef}
+                    style={style}
+                    className="relative mx-auto w-full max-w-md motion-safe:transition-transform motion-safe:duration-300"
+                >
+                    {children}
                 </div>
             </div>
         </div>

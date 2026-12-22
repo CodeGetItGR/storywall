@@ -1,12 +1,13 @@
 'use client';
 
-import { type CSSProperties, useCallback, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 
 import { fitStage, type StageFocus } from '@/lib/invitationSetup/stage';
 
 // Makes a piece of the invitation small enough for the setup wizard's picture, as the piece and the screen change.
-// focus: what to show of one that doesn't fit; a number is one of its sections.
-export function useInvitationSetupFit(focus: StageFocus) {
+// One that still doesn't fit scrolls. focus: where it starts then; a number is one of its sections. smallest: how small it
+// may get.
+export function useInvitationSetupFit(focus: StageFocus, smallest?: number) {
     const room = useRef<HTMLElement | null>(null);
     const piece = useRef<HTMLElement | null>(null);
     const [size, setSize] = useState({ content: 0, room: 0, starts: [] as number[] });
@@ -42,8 +43,14 @@ export function useInvitationSetupFit(focus: StageFocus) {
         },
         [watch],
     );
-    const fit = fitStage(size.content, size.room, typeof focus === 'number' ? (size.starts[focus] ?? 0) : focus);
+    const fit = fitStage(size.content, size.room, typeof focus === 'number' ? (size.starts[focus] ?? 0) : focus, smallest);
     const style: CSSProperties = { transform: `translateY(${fit.top}px) scale(${fit.scale})`, transformOrigin: 'top center' };
+    // As tall as the piece looks: a transform leaves the space it takes as it was.
+    const box: CSSProperties = { height: Math.max(size.room, size.content * fit.scale) };
 
-    return { roomRef, pieceRef, style };
+    useEffect(() => {
+        if (room.current) room.current.scrollTop = fit.scroll;
+    }, [fit.scroll]);
+
+    return { roomRef, pieceRef, style, box, scrolls: size.content * fit.scale > size.room + 1 };
 }

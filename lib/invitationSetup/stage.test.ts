@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { storyModules } from '@/.storybook/fixtures';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
-import { INVITATION_SCHEMA_VERSION,type InvitationDocument } from '@/lib/invitation/document';
+import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { SetupExtraId, SetupStepId } from '@/lib/invitationSetup/config';
@@ -14,9 +14,20 @@ const context = { eventType: 'WEDDING', modules: storyModules(['save_my_date', '
 const faq = { ...SAMPLE_SECTIONS.faq, id: 'faq', visible: true } as InvitationSection;
 const text = { ...SAMPLE_SECTIONS.invitation, id: 'text', visible: false } as InvitationSection;
 
-const layout = (sections: InvitationSection[]): InvitationDocument => ({ schemaVersion: INVITATION_SCHEMA_VERSION, themeId: 'wall', overrides: {}, sections });
+const layout = (sections: InvitationSection[]): InvitationDocument => ({
+    schemaVersion: INVITATION_SCHEMA_VERSION,
+    themeId: 'wall',
+    overrides: {},
+    sections,
+});
 
-const show = (over: { step?: SetupStepId; current?: SetupExtraId | null; ticked?: SetupExtraId[]; whole?: boolean; sections?: InvitationSection[] }) => {
+const show = (over: {
+    step?: SetupStepId;
+    current?: SetupExtraId | null;
+    ticked?: SetupExtraId[];
+    whole?: boolean;
+    sections?: InvitationSection[];
+}) => {
     const step = over.step ?? 'extras';
     const document = stageDocument(layout(over.sections ?? [faq, text]), step, ['Maria', 'Giannis'], context);
     return stageContent({
@@ -84,24 +95,24 @@ describe('namedPlaces', () => {
 
 describe('fitStage', () => {
     it('keeps a piece that fits at its size, in the middle', () => {
-        expect(fitStage(200, 300)).toEqual({ scale: 1, top: 50 });
+        expect(fitStage(200, 300)).toEqual({ scale: 1, top: 50, scroll: 0 });
     });
 
     it('makes a tall one smaller', () => {
-        expect(fitStage(600, 450)).toEqual({ scale: 0.75, top: 0 });
+        expect(fitStage(600, 450)).toEqual({ scale: 0.75, top: 0, scroll: 0 });
     });
 
-    it('stops at the smallest size and starts at the top', () => {
-        expect(fitStage(3000, 300)).toEqual({ scale: 0.5, top: 0 });
+    it('stops at the smallest size and scrolls from the top', () => {
+        expect(fitStage(3000, 300)).toEqual({ scale: 0.75, top: 0, scroll: 0 });
     });
 
-    it('shows the part the host is on when it does not fit, and never past the end', () => {
-        expect(fitStage(1000, 300, 200).top).toBe(-100);
-        expect(fitStage(1000, 300, 'end').top).toBe(-200);
-        expect(fitStage(1000, 300, 900).top).toBe(-200);
+    it('starts from the part the host is on when it does not fit, and never past the end', () => {
+        expect(fitStage(1000, 300, 200).scroll).toBe(150);
+        expect(fitStage(1000, 300, 'end').scroll).toBe(450);
+        expect(fitStage(1000, 300, 900).scroll).toBe(450);
     });
 
     it('does nothing before anything is measured', () => {
-        expect(fitStage(0, 0)).toEqual({ scale: 1, top: 0 });
+        expect(fitStage(0, 0)).toEqual({ scale: 1, top: 0, scroll: 0 });
     });
 });

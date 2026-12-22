@@ -31,7 +31,12 @@ const STEP_SECTIONS: Partial<Record<SetupStepId, readonly NewSectionType[]>> = {
 
 // The invitation the picture draws: with the step's sections in it even where the host took them out, since the step
 // still fills them in, and the couple named even before they have a photo.
-export function stageDocument(document: InvitationDocument, step: SetupStepId, names: SetupEventValues['names'], { eventType, copy }: SetupContext): InvitationDocument {
+export function stageDocument(
+    document: InvitationDocument,
+    step: SetupStepId,
+    names: SetupEventValues['names'],
+    { eventType, copy }: SetupContext,
+): InvitationDocument {
     if (step === 'extras') return produce(document, setPartnerNames(names, names, copy, { withoutPhotos: true }));
     const missing = (STEP_SECTIONS[step] ?? []).filter((type) => !document.sections.some((section) => section.type === type));
     if (missing.length === 0) return document;
@@ -63,12 +68,17 @@ export function namedPlaces(values: SetupEventValues, ceremony: string, receptio
 export type StageFocus = 'start' | 'end' | number;
 
 // How a piece of the invitation sits in the picture: made smaller until it fits, but never too small to read, then in
-// the middle. One that still doesn't fit shows the part the host is on.
-export function fitStage(content: number, room: number, focus: StageFocus = 'start', smallest = 0.5): { scale: number; top: number } {
-    if (content <= 0 || room <= 0) return { scale: 1, top: 0 };
+// the middle. One that still doesn't fit scrolls (owner, 2026-12-22), from the part the host is on.
+export function fitStage(
+    content: number,
+    room: number,
+    focus: StageFocus = 'start',
+    smallest = 0.75,
+): { scale: number; top: number; scroll: number } {
+    if (content <= 0 || room <= 0) return { scale: 1, top: 0, scroll: 0 };
     const scale = Math.max(smallest, Math.min(1, room / content));
     const spare = room - content * scale;
-    if (spare >= 0) return { scale, top: spare / 2 };
-    const offset = focus === 'start' ? 0 : focus === 'end' ? spare : -focus * scale;
-    return { scale, top: Math.max(spare, offset) };
+    if (spare >= 0) return { scale, top: spare / 2, scroll: 0 };
+    const start = focus === 'start' ? 0 : focus === 'end' ? -spare : focus * scale;
+    return { scale, top: 0, scroll: Math.min(-spare, start) };
 }
