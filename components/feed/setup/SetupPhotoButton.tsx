@@ -20,7 +20,15 @@ type SetupPhotoButtonProps = {
 };
 
 // The button that opens the device's photos. The file input itself takes the tap and the keyboard.
-export function SetupPhotoButton({ text, label, icon = '/icons/sections/photo.svg', problem, disabled, plain = false, onPick }: SetupPhotoButtonProps) {
+export function SetupPhotoButton({
+    text,
+    label,
+    icon = '/icons/sections/photo.svg',
+    problem,
+    disabled,
+    plain = false,
+    onPick,
+}: SetupPhotoButtonProps) {
     const change = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
             const file = event.target.files?.[0];

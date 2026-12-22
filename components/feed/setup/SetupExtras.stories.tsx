@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { http, HttpResponse } from 'msw';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
@@ -42,13 +42,19 @@ type Story = StoryObj<typeof meta>;
 
 type Copy = ReturnType<typeof copyFor>;
 
+type Globals = Parameters<typeof copyFor>[0];
+type Tile = (copy: Copy) => string;
+
 // Opens an extra's form from its tile.
+async function openExtra(globals: Globals, tile: Tile) {
+    await goToSetupStep(globals, 4);
+    await pressSetup(tile(copyFor(globals)), 'checkbox');
+}
+
 const open =
-    (tile: (copy: Copy) => string): Story['play'] =>
-    async ({ globals }) => {
-        await goToSetupStep(globals, 4);
-        await pressSetup(tile(copyFor(globals)), 'checkbox');
-    };
+    (tile: Tile): Story['play'] =>
+    ({ globals }) =>
+        openExtra(globals, tile);
 
 const sectionNames = (copy: Copy) => copy.InvitationEditor.sectionNames;
 
@@ -73,6 +79,23 @@ export const PlacesToStay: Story = { play: open((copy) => sectionNames(copy).acc
 
 // The bank account on the invitation itself.
 export const Gift: Story = { play: open((copy) => copy.ImageAlt.gift) };
+
+// The IBAN keeps to its line in the picture as it is typed.
+export const GiftFilled: Story = {
+    play: async ({ globals }) => {
+        await openExtra(globals, (names) => names.ImageAlt.gift);
+        const copy = copyFor(globals);
+        const body = within(document.body);
+        await userEvent.type(await body.findByLabelText(copy.GiftsPage.fields.bankName), 'Εθνική Τράπεζα');
+        await userEvent.type(body.getByLabelText(copy.GiftsPage.fields.iban), 'GR1601101250000000012300695');
+        await waitFor(() => {
+            const line = document.querySelector<HTMLElement>('.iban');
+            if (!line) throw new Error('The IBAN is missing');
+            expect(line.textContent).toContain('0695');
+            expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+        });
+    },
+};
 
 // The event's own gift account, already filled in.
 export const GiftAccount: Story = {

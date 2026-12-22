@@ -19,7 +19,14 @@ export function ExtrasStep({ wizard }: SetupFormProps) {
     return (
         <div className="grid grid-cols-3 gap-1.5">
             {extras.map((id) => (
-                <ExtraTile key={id} id={id} name={names.extra(id)} icon={SETUP_EXTRAS[id].icon} checked={draft.ticked.includes(id)} onTap={tapExtra} />
+                <ExtraTile
+                    key={id}
+                    id={id}
+                    name={names.extra(id)}
+                    icon={SETUP_EXTRAS[id].icon}
+                    checked={draft.ticked.includes(id)}
+                    onTap={tapExtra}
+                />
             ))}
         </div>
     );

@@ -46,7 +46,7 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
             </div>
 
             {ready ? (
-                <div className="relative z-10 -mt-6.5 flex flex-none flex-col items-center justify-center gap-4 rounded-t-[28px] bg-white px-5.5 pt-6 pb-[calc(env(safe-area-inset-bottom,0px)+1.375rem)] text-center lg:mt-0 lg:flex-1 lg:rounded-none lg:p-8.5">
+                <div className="relative z-10 -mt-6.5 flex flex-none flex-col items-center justify-center gap-4 rounded-t-[28px] bg-white px-5.5 pt-6 pb-[calc(env(safe-area-inset-bottom,0px)+1.375rem)] text-center shadow-[0_-10px_34px_rgba(0,0,0,0.09)] lg:mt-0 lg:flex-1 lg:rounded-none lg:p-8.5">
                     {/* Ready */}
                     <h2 className={SETUP_TITLE}>{t('ready')}</h2>
                     <button
@@ -63,7 +63,7 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
                     className={
                         preview
                             ? 'absolute inset-x-0 bottom-0 z-10'
-                            : 'relative z-10 -mt-6.5 flex max-h-[70%] flex-none flex-col overflow-hidden rounded-t-[28px] bg-white px-5.5 pt-6 lg:mt-0 lg:max-h-none lg:min-w-0 lg:flex-1 lg:justify-center lg:rounded-none lg:px-8.5 lg:pt-8.5'
+                            : 'relative z-10 -mt-6.5 flex max-h-[70%] flex-none flex-col overflow-hidden rounded-t-[28px] bg-white px-5.5 pt-6 shadow-[0_-10px_34px_rgba(0,0,0,0.09)] lg:mt-0 lg:max-h-none lg:min-w-0 lg:flex-1 lg:justify-center lg:rounded-none lg:px-8.5 lg:pt-8.5'
                     }
                 >
                     {/* What the step asks */}

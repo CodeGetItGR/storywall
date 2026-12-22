@@ -98,7 +98,7 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
         <FittedPiece key={content.key} focus={content.key === 'place' ? PART_FOCUS[part] : 'start'}>
             <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
                 {content.sections.map((section) => (
-                    <div key={section.id} data-setup-section="">
+                    <div key={drawKey(section)} data-setup-section="">
                         {draw(section)}
                     </div>
                 ))}
@@ -106,6 +106,9 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
         </FittedPiece>
     );
 }
+
+// The gift section fits its IBAN to one line only when it is first drawn, so each new IBAN draws it again.
+const drawKey = (section: InvitationSection) => (section.type === 'gift' ? `${section.id} ${section.data.iban}` : section.id);
 
 // A piece of the invitation in the middle of the picture, clear of the progress above and the sheet's edge below. A
 // taller one scrolls by itself, fading out at the edges; nothing in it can be pressed.

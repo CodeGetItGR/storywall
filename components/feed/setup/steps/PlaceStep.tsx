@@ -25,7 +25,10 @@ export function PlaceStep({ wizard }: SetupFormProps) {
     const setDate = useCallback((date: string) => change({ date }), [change]);
     const setTime = useCallback((time: string) => change({ time }), [change]);
     const setCeremony = useCallback((patch: Partial<SetupPlace>) => change({ ceremony: { ...ceremony, ...patch } }), [ceremony, change]);
-    const setReception = useCallback((patch: Partial<SetupReception>) => reception && change({ reception: { ...reception, ...patch } }), [change, reception]);
+    const setReception = useCallback(
+        (patch: Partial<SetupReception>) => reception && change({ reception: { ...reception, ...patch } }),
+        [change, reception],
+    );
 
     return (
         <div>
@@ -121,7 +124,7 @@ function ReceptionFields({ reception, onChange }: { reception: SetupReception; o
     }, []);
 
     return (
-        <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_9.25rem] gap-2.5 ps-11.5">
+        <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_9.25rem] gap-2.5 ps-11.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
             <PlaceName id={RECEPTION_NAME} label={t('reception')} place={reception} onChange={onChange} />
             <SetupField type="time" label={tCommon('time')} value={reception.time} onChange={setTime} required />
             <PlaceAddress place={reception} onChange={onChange} className="col-span-2" />

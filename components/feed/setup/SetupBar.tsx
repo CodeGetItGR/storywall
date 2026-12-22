@@ -68,7 +68,10 @@ function BarButton({ Icon, label, onClick, disabled = false, pressed }: BarButto
             aria-pressed={pressed}
             aria-label={label}
             title={label}
-            className={cn(BAR_ROUND, 'text-ink disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-[#fbe3d3] aria-pressed:text-[#c2582c]')}
+            className={cn(
+                BAR_ROUND,
+                'text-ink disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-[#fbe3d3] aria-pressed:text-[#c2582c]',
+            )}
         >
             <Icon className="size-5.5" aria-hidden="true" />
         </button>

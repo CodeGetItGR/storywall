@@ -63,7 +63,8 @@ const openExtra = (name: string) => {
     press(name, 'checkbox');
 };
 const sent = () => (mocks.put.mock.calls.at(-1) as [string, { document: InvitationDocument }])[1].document;
-const section = <T extends string>(kind: T) => sent().sections.find((item) => item.type === kind) as Extract<InvitationDocument['sections'][number], { type: T }>;
+const section = <T extends string>(kind: T) =>
+    sent().sections.find((item) => item.type === kind) as Extract<InvitationDocument['sections'][number], { type: T }>;
 
 class NoResize {
     observe() {}
@@ -77,7 +78,15 @@ beforeEach(() => {
     Object.values(mocks).forEach((mock) => mock.mockReset());
     mocks.get.mockImplementation(async (url: string) => (url.includes('invitation-texts') ? TEXTS : {}));
     mocks.put.mockImplementation(async (_url: string, body: { revision: number }) => ({ ...body, revision: body.revision + 1 }));
-    mocks.patch.mockImplementation(async (_url: string, body: object) => ({ id: 'evt-story', title: 'Eleni & Nikos', startAt: START, endAt: null, timezone: 'Europe/Athens', rsvpDeadline: null, ...body }));
+    mocks.patch.mockImplementation(async (_url: string, body: object) => ({
+        id: 'evt-story',
+        title: 'Eleni & Nikos',
+        startAt: START,
+        endAt: null,
+        timezone: 'Europe/Athens',
+        rsvpDeadline: null,
+        ...body,
+    }));
 });
 afterEach(cleanup);
 
@@ -175,7 +184,9 @@ describe('the setup wizard', () => {
         type(screen.getByRole('textbox', { name: 'Bank name' }), 'Bank');
         type(screen.getByRole('textbox', { name: 'IBAN' }), 'GR1601101250000000012300695');
         press('Done');
-        await waitFor(() => expect(mocks.put).toHaveBeenCalledWith(expect.stringContaining('gift-account'), expect.objectContaining({ accountHolder: 'Eleni G.' })));
+        await waitFor(() =>
+            expect(mocks.put).toHaveBeenCalledWith(expect.stringContaining('gift-account'), expect.objectContaining({ accountHolder: 'Eleni G.' })),
+        );
     });
 
     it('asks before closing with something typed, and closes at once without', () => {
