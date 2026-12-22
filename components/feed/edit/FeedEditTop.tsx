@@ -38,7 +38,7 @@ import { useFeedBlockSheet } from '@/hooks/useFeedBlockSheet';
 import { useFeedEditBlockTools } from '@/hooks/useFeedEditBlockTools';
 import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
-import { useFeedEditSession } from '@/hooks/useFeedEditSession';
+import { type FeedEditSession, useFeedEditSession } from '@/hooks/useFeedEditSession';
 import type { FeedEditStart } from '@/hooks/useFeedEditStartOn';
 import { useFeedEditTour } from '@/hooks/useFeedEditTour';
 import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
@@ -72,15 +72,28 @@ import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
 import { typesEventText } from '@/lib/feedTextColor';
 import { coverFrame } from '@/lib/feedThemeFrame';
 import { hasFeedHeightHandle } from '@/lib/feedToolsRoom';
-import { feedImageUploader } from '@/lib/invitation/editorUploads';
+import { feedImageUploader, type ImageUploader, type UploadedImage } from '@/lib/invitation/editorUploads';
+import type { MediaResolver } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { themeColors } from '@/lib/invitation/textEditing';
+import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 import type { SettingsPart } from '@/lib/settingsPreview';
 
 const MODIFIERS = [restrictToVerticalAxis];
 
 // The pieces a guest sees differently from the host editing.
 export type FeedGuestParts = Pick<FeedTopProps, 'cover' | 'rsvp'>;
+
+// What an admin's theme editor shows beside edit mode: the theme's design, over the same store.
+export type FeedEditAside = {
+    session: FeedEditSession;
+    media: MediaResolver;
+    uploadImage: ImageUploader;
+    remember: (image: Pick<UploadedImage, 'mediaId' | 'url'>) => void;
+    fonts?: InvitationFontDto[];
+    previewing: boolean;
+    isDesktop: boolean;
+};
 
 // scope: what may change (useFeedEditMode). guest: for the preview. cancelRef: the Cancel pill, which takes focus as
 // edit mode opens. startOn: what edit mode opens on, the cover's settings or the Theme sheet (useFeedEditStartOn).
@@ -96,6 +109,9 @@ type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'countd
     onSocialFeed?: () => void;
     // A Save my date theme's feed version instead of the event's layout (KAN-280), with scope 'theme'.
     source?: FeedEditSource;
+    // Beside the feed, and its button in the top row while not previewing (an admin's theme).
+    aside?: (edit: FeedEditAside) => ReactNode;
+    rowAction?: ReactNode;
 };
 
 // The event's own fields are set on the event: a theme's feed version has none to set.
@@ -112,6 +128,8 @@ export function FeedEditTop({
     startOn = null,
     onSocialFeed,
     source,
+    aside,
+    rowAction,
     graduatesRow,
     cover,
     rsvp,
@@ -355,6 +373,7 @@ export function FeedEditTop({
                     onSave={session.save}
                     onTour={feedTour.start}
                     modeSwitch={onSocialFeed && <FeedModeSwitch mode="invitation" onSelect={onMode} />}
+                    action={!previewing && rowAction}
                     cancelRef={cancelRef}
                 />
 
@@ -396,6 +415,17 @@ export function FeedEditTop({
                     </>
                 )}
 
+                {/* Theme's design */}
+                {aside?.({
+                    session,
+                    media: uploads.media,
+                    uploadImage,
+                    remember: uploads.remember,
+                    fonts: fonts.data,
+                    previewing,
+                    isDesktop: preview.isDesktop,
+                })}
+
                 {/* Tour */}
                 <FeedEditTour tour={feedTour.tour} photoTools={feedTour.photoTools} extras={feedTour.extras} />
 
@@ -408,6 +438,7 @@ export function FeedEditTop({
                     parts={sheet.parts}
                     partLabels={preview.labels}
                     isDesktop={preview.isDesktop}
+                    besidePanel={Boolean(aside)}
                     membersOnly={sheet.membersOnly}
                     onMembersOnly={sheet.setMembersOnly}
                     promptText={sheet.promptText}

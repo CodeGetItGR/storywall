@@ -5631,7 +5631,6 @@
         },
         "invitationThemes": {
             "editDesign": "Edit design of {name}",
-            "editOnFeed": "Edit {name} on the feed",
             "title": "Themes",
             "create": "New theme",
             "search": "Search by name or slug",
@@ -5660,7 +5659,6 @@
             },
             "drawer": {
                 "editDesign": "Edit design",
-                "editOnFeed": "Edit on the feed",
                 "name": "Name",
                 "eventType": "Event type",
                 "status": "Status",
@@ -5687,6 +5685,16 @@
                 "create": "Create",
                 "duplicate": "Duplicate",
                 "cancel": "Cancel"
+            },
+            "design": {
+                "open": "Design",
+                "tabs": {
+                    "style": "Style",
+                    "images": "Images",
+                    "card": "Card"
+                },
+                "cardImage": "Card image",
+                "cardColor": "Card color"
             },
             "previewOverlay": {
                 "close": "Close preview",

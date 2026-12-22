@@ -18,6 +18,7 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { FeedLayoutSaveRequestDto } from '@/lib/api/types';
 import type { FeedEditSource } from '@/lib/feedEditSource';
+import type { InvitationDocument } from '@/lib/invitation/document';
 import { type ImageUploader, themeImageUploader } from '@/lib/invitation/editorUploads';
 import { mediaIdsIn } from '@/lib/invitation/themeAssets';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
@@ -82,7 +83,7 @@ export function useThemeFeedEditSource(themeId: string, options: { prefetched?: 
         async (request: FeedLayoutSaveRequestDto, content?: ThemeEdits) => {
             const edits = content ?? stored;
             if (!dto || !edits) throw new Error('The theme is not loaded');
-            const saved = await mutateAsync(themeEditorRequest(dto, edits, request.document, request.revision));
+            const saved = await mutateAsync(themeEditorRequest(dto, edits, request.document as InvitationDocument, request.revision));
             deleteUnusedFiles(dto, saved, uploads.current);
             return { revision: saved.revision };
         },
