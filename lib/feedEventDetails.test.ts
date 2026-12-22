@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { feedEventData, feedEventDetails, showsPlaces, withEventDates, withEventDetails } from '@/lib/feedEventDetails';
+import { feedEventData, feedEventDetails, withEventDates, withEventDetails } from '@/lib/feedEventDetails';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { dateOnlyEventData, editedTextLock } from '@/lib/invitation/eventLinks';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
@@ -67,10 +67,5 @@ describe("the feed's event details (KAN-293)", () => {
         const document = { ...layout, sections: [...layout.sections, names] };
         expect(editedTextLock(document, { sectionId: date.id, kind: 'field', path: 'month' }, event)).toBe('settings');
         expect(editedTextLock(document, { sectionId: names.id, kind: 'field', path: 'partnerAName' }, event)).toBeNull();
-    });
-
-    it('tells when the invitation shows its own Places', () => {
-        expect(showsPlaces([createSection('locations', 'WEDDING')])).toBe(true);
-        expect(showsPlaces([date])).toBe(false);
     });
 });

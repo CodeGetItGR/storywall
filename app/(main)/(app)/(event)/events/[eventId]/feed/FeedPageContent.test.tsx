@@ -10,6 +10,7 @@ import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { saveFeedModePick } from '@/lib/feedModeStore';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
@@ -67,8 +68,19 @@ vi.mock('@/hooks/useModuleCopy', () => {
     };
 });
 vi.mock('@/components/feed/Banner', () => ({
-    Banner: ({ illustrationUrl, onIllustrationError }: { illustrationUrl?: string | null; onIllustrationError?: () => void }) => (
-        <button data-testid="banner" data-illustration={illustrationUrl ?? ''} onClick={onIllustrationError} />
+    Banner: ({
+        illustrationUrl,
+        onIllustrationError,
+        actions,
+    }: {
+        illustrationUrl?: string | null;
+        onIllustrationError?: () => void;
+        actions?: ReactNode;
+    }) => (
+        <>
+            <button data-testid="banner" data-illustration={illustrationUrl ?? ''} onClick={onIllustrationError} />
+            {actions}
+        </>
     ),
 }));
 // next/font only works when Next compiles the file.
@@ -104,7 +116,7 @@ vi.mock('@/hooks/useHideComposerFab', () => ({
 }));
 vi.mock('@/hooks/useRsvpPromptVisible', () => ({ useRsvpPromptVisible: () => rsvpVisible.value }));
 vi.mock('@/components/feed/ComposerCard', () => ({ ComposerCard: () => null }));
-vi.mock('@/components/feed/EventSessionActionButtons', () => ({ EventSessionActionButtons: () => null }));
+vi.mock('@/components/feed/EventSessionActionButtons', () => ({ EventSessionActionButtons: () => <div data-testid="place-buttons" /> }));
 vi.mock('@/components/feed/FeedEmptyState', () => ({ FeedEmptyState: () => null }));
 vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => <div data-testid="date-row" /> }));
 vi.mock('@/components/feed/FeedPageSkeleton', () => ({ FeedPageSkeleton: () => <div data-testid="skeleton" /> }));
@@ -316,6 +328,21 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         expect(screen.getByRole('button', { name: 'invitation' }).getAttribute('aria-pressed')).toBe('true');
         expect(document.querySelector('#stories')).toBeNull();
         expect(document.querySelector('#posts')).toBeNull();
+    });
+
+    it.each([
+        ['with a Places section', [createSection('locations', 'WEDDING')]],
+        ['without one', []],
+    ])("leaves the cover's place buttons out of the invitation, %s", async (_name, sections) => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode, ...sections), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(dressCodeBlock()).toBeTruthy(), LAZY_LOOK);
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(screen.queryByTestId('place-buttons')).toBeNull();
+    });
+
+    it("keeps the cover's place buttons on Social Feed", () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2020-06-01T15:00:00Z' });
+        expect(screen.getByTestId('place-buttons')).toBeTruthy();
     });
 
     it('opens on Feed from the event day: stories and posts, no details or RSVP', async () => {
