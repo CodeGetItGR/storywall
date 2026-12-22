@@ -11295,5 +11295,26 @@
         "heading": "Invitations and more by INVIART",
         "cta": "See it on INVIART",
         "was": "Was"
+    },
+    "InvitationSetup": {
+        "steps": {
+            "names": "Your names",
+            "place": "When and where",
+            "photo": "Your photo",
+            "text": "Your invitation text",
+            "extras": "What else would you like to show?"
+        },
+        "photoLine": "It goes at the top of the invitation.",
+        "receptionAsk": "There is a reception afterwards",
+        "ownText": "Write your own",
+        "ourStory": "Our story",
+        "parentsOf": "Parents: {name}",
+        "ready": "Your invitation is ready",
+        "see": "See the invitation",
+        "guide": "Invitation guide",
+        "deleteReception": {
+            "title": "Delete the reception?",
+            "body": "It will be removed from the schedule too."
+        }
     }
 }

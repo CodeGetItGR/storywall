@@ -163,8 +163,8 @@ const cleared = (value: string, ...starting: string[]) => (starting.includes(val
 
 // Who each partner is, in the sections that name them: the contacts, the parents' sides, and the couple's photos. A
 // couple's section without a photo gets no name, which alone would show it to guests; with one, it loses the starting
-// roles and headings, which don't say who is who.
-export function setPartnerNames(previous: Names, names: Names, copy: SectionCopy): LayoutRecipe {
+// roles and headings, which don't say who is who. withoutPhotos: named all the same, for the wizard's own picture.
+export function setPartnerNames(previous: Names, names: Names, copy: SectionCopy, { withoutPhotos = false } = {}): LayoutRecipe {
     return (draft) => {
         for (const section of draft.sections) {
             if (section.type === 'coupleContact') {
@@ -175,7 +175,7 @@ export function setPartnerNames(previous: Names, names: Names, copy: SectionCopy
                 const { parentA, parentB } = section.data;
                 parentA.label = named(parentA.label, copy('bride'), previous[0], names[0]);
                 parentB.label = named(parentB.label, copy('groom'), previous[1], names[1]);
-            } else if (section.type === 'coupleProfiles' && (section.data.partnerA.photo || section.data.partnerB.photo)) {
+            } else if (section.type === 'coupleProfiles' && (withoutPhotos || section.data.partnerA.photo || section.data.partnerB.photo)) {
                 [section.data.partnerA, section.data.partnerB].forEach((partner, index) => {
                     partner.name = named(partner.name, '', previous[index], names[index]);
                     partner.role = cleared(partner.role, copy('groom'), copy('bride'));

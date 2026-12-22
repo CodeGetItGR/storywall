@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 
 import { useUpdateEvent } from '@/hooks/useEvent';
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
+import { useInvitationSetupCover } from '@/hooks/useInvitationSetupCover';
 import type { SetupLayout } from '@/hooks/useInvitationSetupDraft';
 import { useInvitationSetupDraft } from '@/hooks/useInvitationSetupDraft';
 import { useInvitationSetupSaves } from '@/hooks/useInvitationSetupSaves';
@@ -18,7 +19,7 @@ import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOn
 import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
 import { dropEmptyItems } from '@/lib/invitationSetup/sectionEdits';
 
-type SetupWizardInput = {
+export type SetupWizardInput = {
     event: EventDetailResponseDto;
     layout: SetupLayout;
     sessions: EventSessionResponseDto[];
@@ -27,6 +28,8 @@ type SetupWizardInput = {
     canEditAccount: boolean;
     onClose: () => void;
 };
+
+export type SetupPlacePart = 'date' | 'ceremony' | 'reception';
 
 // The rows of a list left empty are dropped once its form closes.
 const LISTS = { faq: 'faq', stay: 'accommodation' } as const;
@@ -40,9 +43,9 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
     const { saving, isBusy, clearError } = saves;
     const schedule = useInvitationSetupSchedule(draft.saved.event, values);
     const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember });
-    const [coverUploading, setCoverUploading] = useState(false);
+    const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover });
     const photosUploading = useStore(photos.uploads, (state) => Object.keys(state.uploads).length > 0);
-    const uploading = coverUploading || photosUploading;
+    const uploading = cover.uploading || photosUploading;
     const { mutate: patchEvent } = useUpdateEvent(event.id);
 
     const config = setupConfig(event.eventType);
@@ -52,6 +55,8 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
     const [form, setForm] = useState<SetupExtraId | null>(null);
     // The extra last opened or ticked: the picture shows it, and its tile gets the focus back.
     const [current, setCurrent] = useState<SetupExtraId | null>(null);
+    // The part of the place step the host is in: the picture keeps it in view.
+    const [part, setPart] = useState<SetupPlacePart>('date');
     const [preview, setPreview] = useState(false);
     const [ready, setReady] = useState(false);
     const [askReception, setAskReception] = useState(false);
@@ -184,6 +189,9 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         setReady(true);
     }, [form, go, isBusy, index, isLast, mark, restore, step, uploading]);
 
+    // Escape closes what is on top; from a step, the wizard.
+    const dismiss = useCallback(() => (preview || form ? back() : close()), [back, close, form, preview]);
+
     const togglePreview = useCallback(() => setPreview((shown) => !shown), []);
 
     // --- Extras ---
@@ -250,7 +258,7 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         draft,
         schedule,
         photos,
-        setCoverUploading,
+        cover,
         steps,
         index,
         step,
@@ -258,6 +266,8 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         extras,
         form,
         current,
+        part,
+        setPart,
         preview,
         ready,
         saving,
@@ -268,6 +278,7 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         submit,
         skip,
         close,
+        dismiss,
         togglePreview,
         tapExtra,
         removeExtra,

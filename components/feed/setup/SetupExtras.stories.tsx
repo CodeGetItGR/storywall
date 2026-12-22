@@ -1,0 +1,123 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { http, HttpResponse } from 'msw';
+import { fn } from 'storybook/test';
+
+import { withAppContext } from '@/.storybook/appContext';
+import { copyFor } from '@/.storybook/copy';
+import { storyHostMember, storyModules } from '@/.storybook/fixtures';
+import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupEvent } from '@/.storybook/invitationSetup';
+import { InvitationSetup } from '@/components/feed/setup/InvitationSetup';
+import type { EventDetailResponseDto } from '@/lib/api/types';
+import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
+import type { InvitationSection } from '@/lib/invitation/sections';
+
+const EVENT = setupEvent();
+const WITH_GIFTS = setupEvent({ modules: storyModules(['save_my_date', 'rsvp', 'posts', 'wishlist']) });
+const WITH_SCHEDULE = setupEvent({ modules: storyModules(['save_my_date', 'rsvp', 'posts', 'schedule']) });
+
+type StoryProps = { event: EventDetailResponseDto; sections?: InvitationSection[]; onClose: () => void };
+
+function SetupExtrasStory({ event, sections, onClose }: StoryProps) {
+    return (
+        <SavedInvitation event={event} sections={sections}>
+            <InvitationSetup event={event} onClose={onClose} />
+        </SavedInvitation>
+    );
+}
+
+// The setup wizard's last step with one extra's form open, on a new wedding.
+const meta = {
+    title: 'Feed/Setup/Extras',
+    component: SetupExtrasStory,
+    decorators: [withAppContext],
+    parameters: { layout: 'fullscreen', app: { event: EVENT, member: storyHostMember } },
+    args: { event: EVENT, onClose: fn() },
+    beforeEach({ msw, args }) {
+        mockSetup(msw, args.event, args.event.sessions);
+    },
+} satisfies Meta<typeof SetupExtrasStory>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+type Copy = ReturnType<typeof copyFor>;
+
+// Opens an extra's form from its tile.
+const open =
+    (tile: (copy: Copy) => string): Story['play'] =>
+    async ({ globals }) => {
+        await goToSetupStep(globals, 4);
+        await pressSetup(tile(copyFor(globals)), 'checkbox');
+    };
+
+const sectionNames = (copy: Copy) => copy.InvitationEditor.sectionNames;
+
+export const Rsvp: Story = { play: open((copy) => sectionNames(copy).feedRsvp) };
+
+// Its tile only adds it: there is nothing to fill in.
+export const Program: Story = {
+    args: { event: WITH_SCHEDULE },
+    parameters: { app: { event: WITH_SCHEDULE, member: storyHostMember } },
+    play: open((copy) => copy.FeedPage.scheduleBadge),
+};
+
+export const Contact: Story = { play: open((copy) => sectionNames(copy).contact) };
+
+export const Couple: Story = { play: open((copy) => sectionNames(copy).coupleProfiles) };
+
+export const Parents: Story = { play: open((copy) => sectionNames(copy).parentsPhoto) };
+
+export const Sponsors: Story = { play: open((copy) => sectionNames(copy).weddingSponsors) };
+
+export const PlacesToStay: Story = { play: open((copy) => sectionNames(copy).accommodation) };
+
+// The bank account on the invitation itself.
+export const Gift: Story = { play: open((copy) => copy.ImageAlt.gift) };
+
+// The event's own gift account, already filled in.
+export const GiftAccount: Story = {
+    args: { event: WITH_GIFTS },
+    parameters: { app: { event: WITH_GIFTS, member: storyHostMember } },
+    beforeEach({ msw }) {
+        mockSetup(msw, WITH_GIFTS);
+        msw.use(
+            http.get('*/api/events/:id/gift-account', () =>
+                HttpResponse.json({ accountHolder: 'Μαρία Γεωργίου', bankName: 'Εθνική Τράπεζα', iban: 'GR1601101250000000012300695', note: null }),
+            ),
+        );
+    },
+    play: open((copy) => copy.ImageAlt.gift),
+};
+
+export const DressCode: Story = { play: open((copy) => sectionNames(copy).dressCode) };
+
+export const OurStory: Story = { play: open((copy) => copy.InvitationSetup.ourStory) };
+
+export const Gallery: Story = { play: open((copy) => sectionNames(copy).gallery) };
+
+export const Faq: Story = { play: open((copy) => sectionNames(copy).faq) };
+
+// Several questions: one open at a time.
+export const FaqWithQuestions: Story = {
+    args: {
+        sections: [
+            {
+                ...SAMPLE_SECTIONS.faq,
+                id: 'sec-faq',
+                visible: true,
+                data: {
+                    ...SAMPLE_SECTIONS.faq.data,
+                    items: [
+                        { id: 'q1', question: 'Θα υπάρχει χώρος στάθμευσης;', answer: 'Ναι, δίπλα στο κτήμα.' },
+                        { id: 'q2', question: 'Μπορώ να φέρω τα παιδιά μου;', answer: 'Φυσικά, θα υπάρχει χώρος για παιχνίδι.' },
+                    ],
+                },
+            },
+        ],
+    },
+    play: async ({ globals }) => {
+        await goToSetupStep(globals, 4);
+        await pressSetup(sectionNames(copyFor(globals)).faq, 'checkbox');
+        await pressSetup(/Θα υπάρχει χώρος στάθμευσης; ?Ναι/);
+    },
+};

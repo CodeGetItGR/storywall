@@ -1,0 +1,200 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
+import { SetupWizard } from '@/components/feed/setup/SetupWizard';
+import type { EventDetailResponseDto, EventGiftAccountResponseDto } from '@/lib/api/types';
+import { readFeedLayout } from '@/lib/feedLayout';
+import { everySection } from '@/lib/feedStarterSections';
+import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
+import type { InvitationDocument } from '@/lib/invitation/document';
+import en from '@/messages/en.json';
+
+const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), del: vi.fn() }));
+
+vi.mock('@/lib/api/client', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/api/client')>();
+    return { ...actual, api: { ...actual.api, get: mocks.get, put: mocks.put, patch: mocks.patch, post: mocks.post, del: mocks.del } };
+});
+vi.mock('@/hooks/useOverlayHistory', () => ({ useOverlayHistory: () => ({ requestClose: () => undefined }) }));
+// The picture has its own stories; here only the forms count.
+vi.mock('@/components/feed/setup/SetupStage', () => ({ SetupStage: () => null }));
+vi.mock('@/hooks/useInvitationSetupPicture', () => ({ useInvitationSetupPicture: () => ({}) }));
+
+const START = '2090-07-03T15:00:00.000Z';
+const main = storySession({ startAt: START, locationName: 'Church' });
+const wedding = (modules: Parameters<typeof storyModules>[0] = ['save_my_date', 'rsvp']): EventDetailResponseDto =>
+    storyEvent({
+        title: 'Eleni & Nikos',
+        schedule: { ...storyEvent().schedule, startAt: START, endAt: null, coverageEndsAt: null, rsvpDeadline: null },
+        location: { name: 'Church', address: null, mapsUrl: null },
+        modules: storyModules(modules),
+        sessions: [main],
+    });
+
+const TEXTS = [
+    { id: 't1', body: 'Come and celebrate with us.' },
+    { id: 't2', body: 'Your presence will make our day.' },
+];
+
+function setup({ event = wedding(), account = null }: { event?: EventDetailResponseDto; account?: EventGiftAccountResponseDto | null } = {}) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const onClose = vi.fn();
+    const layout = readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, sectionCopy('en')) });
+    render(
+        <QueryClientProvider client={client}>
+            <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+                <SetupWizard event={event} layout={layout} sessions={[main]} account={account} canEditAccount onClose={onClose} />
+            </NextIntlClientProvider>
+        </QueryClientProvider>,
+    );
+    return { onClose };
+}
+
+const press = (name: string, role: 'button' | 'checkbox' | 'radio' = 'button') => fireEvent.click(screen.getByRole(role, { name }));
+const skip = (times: number) => {
+    for (let step = 0; step < times; step++) press('Skip');
+};
+const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+const openExtra = (name: string) => {
+    skip(4);
+    press(name, 'checkbox');
+};
+const sent = () => (mocks.put.mock.calls.at(-1) as [string, { document: InvitationDocument }])[1].document;
+const section = <T extends string>(kind: T) => sent().sections.find((item) => item.type === kind) as Extract<InvitationDocument['sections'][number], { type: T }>;
+
+class NoResize {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+}
+
+beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', NoResize);
+    window.localStorage.clear();
+    Object.values(mocks).forEach((mock) => mock.mockReset());
+    mocks.get.mockImplementation(async (url: string) => (url.includes('invitation-texts') ? TEXTS : {}));
+    mocks.put.mockImplementation(async (_url: string, body: { revision: number }) => ({ ...body, revision: body.revision + 1 }));
+    mocks.patch.mockImplementation(async (_url: string, body: object) => ({ id: 'evt-story', title: 'Eleni & Nikos', startAt: START, endAt: null, timezone: 'Europe/Athens', rsvpDeadline: null, ...body }));
+});
+afterEach(cleanup);
+
+describe('the setup wizard', () => {
+    it('saves the typed names, then asks when and where with the title focused', async () => {
+        setup();
+        const [first, second] = screen.getAllByRole('textbox', { name: 'Name' });
+        type(first, 'Maria');
+        type(second, 'John');
+        press('Continue');
+        const title = await screen.findByRole('heading', { name: 'When and where' });
+        expect(mocks.patch.mock.calls[0][1]).toEqual({ title: 'Maria & John' });
+        await waitFor(() => expect(document.activeElement).toBe(title));
+        expect(screen.getByRole('img', { name: 'Step 2 of 5' })).toBeTruthy();
+    });
+
+    it('puts the cursor in the reception when it is ticked', async () => {
+        setup();
+        skip(1);
+        const toggle = screen.getByRole('checkbox', { name: 'There is a reception afterwards' });
+        toggle.focus();
+        fireEvent.click(toggle);
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Reception' })));
+        expect((screen.getAllByLabelText('Time')[1] as HTMLInputElement).value).toBe('21:00');
+    });
+
+    it("writes a ready text, and keeps the host's own while they look at the ready ones", async () => {
+        setup();
+        skip(3);
+        await screen.findByRole('radio', { name: TEXTS[0].body });
+        press('Write your own', 'radio');
+        type(screen.getByRole('textbox', { name: 'Write your own' }), 'Our own words');
+        press(TEXTS[1].body, 'radio');
+        expect(screen.queryByRole('textbox', { name: 'Write your own' })).toBeNull();
+        press('Write your own', 'radio');
+        expect((screen.getByRole('textbox', { name: 'Write your own' }) as HTMLTextAreaElement).value).toBe('Our own words');
+        press('Continue');
+        await screen.findByRole('heading', { name: 'What else would you like to show?' });
+        expect(section('invitation')).toMatchObject({ visible: true, data: { text: 'Our own words' } });
+    });
+
+    it("opens an extra's form on its first field, saves it, and goes back to its tile", async () => {
+        setup();
+        openExtra('Wedding sponsors');
+        const names = screen.getByRole('textbox', { name: 'Names' });
+        await waitFor(() => expect(document.activeElement).toBe(names));
+        type(names, 'Anna, Petros');
+        press('Done');
+        const tile = await screen.findByRole('checkbox', { name: 'Wedding sponsors' });
+        expect(tile.getAttribute('aria-checked')).toBe('true');
+        await waitFor(() => expect(document.activeElement).toBe(tile));
+        expect(section('weddingSponsors').data.sponsors.map((sponsor) => sponsor.name)).toEqual(['Anna', 'Petros']);
+    });
+
+    it('takes an extra off from its form', () => {
+        setup();
+        openExtra('Wedding sponsors');
+        press('Remove');
+        expect(screen.getByRole('checkbox', { name: 'Wedding sponsors' }).getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('keeps one question open at a time, and saves only the filled ones', async () => {
+        setup();
+        openExtra('FAQ');
+        expect(screen.getAllByRole('textbox', { name: 'Question' })).toHaveLength(1);
+        type(screen.getByRole('textbox', { name: 'Question' }), 'Is there parking?');
+        type(screen.getByRole('textbox', { name: 'Answer' }), 'Yes');
+        press('Add question');
+        expect((screen.getByRole('textbox', { name: 'Question' }) as HTMLInputElement).value).toBe('');
+        // The open one is still empty: no second new one.
+        press('Add question');
+        expect(screen.getAllByRole('listitem')).toHaveLength(2);
+        press('Done');
+        await screen.findByRole('checkbox', { name: 'FAQ' });
+        expect(section('faq').data.items.map((item) => item.question)).toEqual(['Is there parking?']);
+    });
+
+    it('does not send an IBAN that cannot be right', () => {
+        setup();
+        openExtra('Gift');
+        const iban = screen.getByRole('textbox', { name: /IBAN/ }) as HTMLInputElement;
+        type(iban, 'GR00 0000');
+        expect(within(iban.closest('label') as HTMLElement).getByRole('alert')).toBeTruthy();
+        expect(iban.validity.valid).toBe(false);
+        press('Done');
+        expect(mocks.put).not.toHaveBeenCalled();
+        type(iban, 'GR1601101250000000012300695');
+        expect(iban.validity.valid).toBe(true);
+    });
+
+    it("saves the event's own gift account where it has one", async () => {
+        setup({ event: wedding(['save_my_date', 'rsvp', 'wishlist']) });
+        openExtra('Gift');
+        type(screen.getByRole('textbox', { name: 'Account holder' }), 'Eleni G.');
+        type(screen.getByRole('textbox', { name: 'Bank name' }), 'Bank');
+        type(screen.getByRole('textbox', { name: 'IBAN' }), 'GR1601101250000000012300695');
+        press('Done');
+        await waitFor(() => expect(mocks.put).toHaveBeenCalledWith(expect.stringContaining('gift-account'), expect.objectContaining({ accountHolder: 'Eleni G.' })));
+    });
+
+    it('asks before closing with something typed, and closes at once without', () => {
+        const { onClose } = setup();
+        type(screen.getAllByRole('textbox', { name: 'Name' })[0], 'Maria');
+        press('Close');
+        expect(onClose).not.toHaveBeenCalled();
+        cleanup();
+        const second = setup();
+        press('Close');
+        expect(second.onClose).toHaveBeenCalledOnce();
+    });
+
+    it('goes back from the preview to the step', () => {
+        setup();
+        press('Preview');
+        expect(screen.getByRole('button', { name: 'Preview' }).getAttribute('aria-pressed')).toBe('true');
+        press('Continue');
+        expect(screen.getByRole('heading', { name: 'Your names' })).toBeTruthy();
+        expect(mocks.patch).not.toHaveBeenCalled();
+    });
+});
