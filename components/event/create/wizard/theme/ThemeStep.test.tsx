@@ -128,8 +128,10 @@ describe('ThemeStep (wizard)', () => {
         expect(screen.queryByTestId('wall-themes')).toBeNull();
     });
 
-    it('shows an error', () => {
+    it('shows an error above the themes, where a host sent back to pick again sees it', () => {
         setup({ error: 'Something went wrong' });
-        expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent('Something went wrong');
+        expect(alert.compareDocumentPosition(screen.getAllByRole('radio')[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 });
