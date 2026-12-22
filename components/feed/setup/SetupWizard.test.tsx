@@ -128,6 +128,20 @@ describe('the setup wizard', () => {
         expect(section('invitation')).toMatchObject({ visible: true, data: { text: 'Our own words' } });
     });
 
+    it('goes straight to the writing box when there are no ready texts', async () => {
+        const answer = mocks.get.getMockImplementation();
+        mocks.get.mockImplementation((path: string, ...rest: unknown[]) =>
+            path.includes('invitation-texts') ? Promise.resolve([]) : answer?.(path, ...rest),
+        );
+        setup();
+        skip(3);
+        type(await screen.findByRole('textbox', { name: 'Write your own' }), 'Our own words');
+        expect(screen.queryByRole('radio')).toBeNull();
+        press('Continue');
+        await screen.findByRole('heading', { name: 'What else would you like to show?' });
+        expect(section('invitation')).toMatchObject({ visible: true, data: { text: 'Our own words' } });
+    });
+
     it("opens an extra's form on its first field, saves it, and goes back to its tile", async () => {
         setup();
         openExtra('Wedding sponsors');

@@ -20,7 +20,9 @@ export function useInvitationSetupTexts({ store, document, context }: Invitation
     // The host's own words stay while they look at the ready texts.
     const [own, setOwn] = useState<string | null>(null);
     const [picksOwn, setPicksOwn] = useState(false);
-    const writing = picksOwn || (!query.isLoading && text.trim() !== '' && !match);
+    // Nothing to choose from: the host writes their own.
+    const noneReady = query.isSuccess && texts.length === 0;
+    const writing = noneReady || picksOwn || (!query.isLoading && text.trim() !== '' && !match);
 
     const write = useCallback((value: string) => store.getState().sync(setSetupText(value, context)), [context, store]);
 
@@ -38,6 +40,7 @@ export function useInvitationSetupTexts({ store, document, context }: Invitation
 
     return {
         texts,
+        noneReady,
         isLoading: query.isLoading,
         isError: query.isError,
         retry: query.refetch,

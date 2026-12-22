@@ -38,23 +38,25 @@ export function TextStep({ wizard }: SetupFormProps) {
                     </button>
                 </p>
             )}
-            <div role="radiogroup" aria-label={t('steps.text')} className="flex flex-col gap-1">
-                {texts.texts.map((text) => (
-                    <TextChoice key={text.id} body={text.body} checked={texts.checked === text.id} onPick={texts.pick} />
-                ))}
+            {!texts.noneReady && (
+                <div role="radiogroup" aria-label={t('steps.text')} className="flex flex-col gap-1">
+                    {texts.texts.map((text) => (
+                        <TextChoice key={text.id} body={text.body} checked={texts.checked === text.id} onPick={texts.pick} />
+                    ))}
 
-                {/* The host's own */}
-                <button
-                    type="button"
-                    role="radio"
-                    aria-checked={texts.writing}
-                    onClick={texts.pickOwn}
-                    className={cn(CHOICE, 'text-base font-semibold', PICKED)}
-                >
-                    {t('ownText')}
-                    <SetupTick checked={texts.writing} />
-                </button>
-            </div>
+                    {/* The host's own */}
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={texts.writing}
+                        onClick={texts.pickOwn}
+                        className={cn(CHOICE, 'text-base font-semibold', PICKED)}
+                    >
+                        {t('ownText')}
+                        <SetupTick checked={texts.writing} />
+                    </button>
+                </div>
+            )}
             {texts.writing && (
                 <textarea
                     rows={3}

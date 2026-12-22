@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { http, HttpResponse } from 'msw';
 import { fn, screen } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
@@ -71,6 +72,15 @@ export const Photo: Story = {
 
 // Step 4: the ready texts and the host's own.
 export const Text: Story = {
+    play: async ({ globals }) => goToSetupStep(globals, 3),
+};
+
+// Step 4 with no ready texts yet: the writing box alone.
+export const TextNoneReady: Story = {
+    beforeEach({ msw }) {
+        mockSetup(msw, EVENT, EVENT.sessions);
+        msw.use(http.get('*/api/invitation-texts', () => HttpResponse.json([])));
+    },
     play: async ({ globals }) => goToSetupStep(globals, 3),
 };
 
