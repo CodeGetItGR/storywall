@@ -15,13 +15,23 @@ function sectionElement(handle: HTMLElement | null, sectionId: string): HTMLElem
     return frame?.querySelector<HTMLElement>(`[data-section-id="${sectionId}"]`) ?? null;
 }
 
+// The section's height once a change has finished. With reduced motion on, every padding and min-height change runs as
+// a 1 ms transition (app/globals.css), so the box can still be the old one when it is measured.
+function settledHeight(section: HTMLElement): number {
+    const transition = section.style.transition;
+    section.style.transition = 'none';
+    const height = section.getBoundingClientRect().height;
+    section.style.transition = transition;
+    return height;
+}
+
 // How tall the content is without the section's saved height: the old editor measured
 // its inner block, so the section never shrinks past what it holds.
 function contentHeight(section: HTMLElement): number {
     const inner = section.querySelector<HTMLElement>('.section-inner');
     if (inner) return Math.ceil(inner.scrollHeight);
     const style = getComputedStyle(section);
-    return Math.max(0, section.getBoundingClientRect().height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
+    return Math.max(0, settledHeight(section) - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
 }
 
 // The bar under a section that drags its height, and resets it with a double tap. extraTop: how much taller the section
@@ -35,14 +45,15 @@ export function useSectionHeightHandle(section: Pick<InvitationSection, 'id' | '
 
     // The section's height on screen, for the keyboard and screen readers. Measured again after every saved change too:
     // the tools room (extraTop) shrinks as the padding grows, and a resize seen with the old room would stay on screen.
+    // The observer watches the whole box: a change can be all padding, which leaves the content box as it was.
     useEffect(() => {
         const element = sectionElement(handleRef.current, id);
         if (!element) return;
-        const measure = () => setHeight(Math.round(element.getBoundingClientRect().height - extraTop));
+        const measure = () => setHeight(Math.round(settledHeight(element) - extraTop));
         measure();
         if (typeof ResizeObserver === 'undefined') return;
         const observer = new ResizeObserver(measure);
-        observer.observe(element);
+        observer.observe(element, { box: 'border-box' });
         return () => observer.disconnect();
     }, [extraTop, id, minHeight, paddingY]);
 
@@ -50,7 +61,7 @@ export function useSectionHeightHandle(section: Pick<InvitationSection, 'id' | '
         const element = sectionElement(handleRef.current, id);
         if (!element) return null;
         return {
-            height: element.getBoundingClientRect().height - extraTop,
+            height: settledHeight(element) - extraTop,
             content: contentHeight(element),
             key: nextGestureKey(`section-height:${id}`),
         };
