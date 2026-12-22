@@ -4,7 +4,6 @@ import { invitationEventDataFromDetail } from '@/lib/invitation/eventData';
 import { type InvitationEventData, localDateTime, resolveEventDates, resolveEventProgram } from '@/lib/invitation/eventLinks';
 import { eventPlaces } from '@/lib/invitation/eventPlaces';
 import type { RenderContext } from '@/lib/invitation/render';
-import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The feed's Date, Countdown and Places read the event, never what the host typed (KAN-293), and its schedules' rows
 // are the event's sessions (KAN-326).
@@ -32,9 +31,4 @@ export function withEventValues(document: InvitationDocument, event: InvitationE
 // The render context of a feed: the countdown counts to the event's date, and Date and Places read the event.
 export function withEventDetails(ctx: RenderContext, details: FeedEventDetails): RenderContext {
     return { ...ctx, eventDetails: details, eventIso: details.iso ?? undefined };
-}
-
-// Whether the invitation shows its own Places section, so the cover leaves out its place buttons (KAN-293).
-export function showsPlaces(middle: readonly InvitationSection[]): boolean {
-    return middle.some((section) => section.type === 'locations');
 }

@@ -35,15 +35,14 @@ const controls = { canHide: true, canDelete: true, movable: true, canMoveUp: tru
 const actions = {
     onToggleVisible: fn(),
     onDelete: fn(),
-    onOpenSettings: fn(),
-    onMenuOpenChange: fn(),
+    onSelect: fn(),
 };
 
 function EditModeBlock({ visible, ...args }: ComponentProps<typeof FeedModuleBlock> & { visible: boolean }) {
     return (
         <DndContext>
             <SortableContext items={['module']}>
-                <FeedEditBlock section={{ ...section, visible }} name="Playlist" controls={controls} hasSettings={false} actions={actions} onCard>
+                <FeedEditBlock section={{ ...section, visible }} name="Playlist" controls={controls} selected actions={actions} onCard>
                     <FeedModuleBlock {...args} underTools />
                 </FeedEditBlock>
             </SortableContext>

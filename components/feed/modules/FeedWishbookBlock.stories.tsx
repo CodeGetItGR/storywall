@@ -98,13 +98,13 @@ export const DarkTheme: Story = {
 
 const section = feedModuleSection('wishbook', () => 'wishbook');
 const controls = { canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: true };
-const actions = { onToggleVisible: fn(), onDelete: fn(), onOpenSettings: fn(), onMenuOpenChange: fn() };
+const actions = { onSelect: fn(), onToggleVisible: fn(), onDelete: fn() };
 
 function EditModeBlock(args: ComponentProps<typeof FeedWishbookBlock>) {
     return (
         <DndContext>
             <SortableContext items={['wishbook']}>
-                <FeedEditBlock section={section} name={args.name} controls={controls} hasSettings={false} actions={actions} onCard>
+                <FeedEditBlock section={section} name={args.name} controls={controls} selected actions={actions} onCard>
                     <FeedWishbookBlock {...args} underTools />
                 </FeedEditBlock>
             </SortableContext>

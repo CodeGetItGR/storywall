@@ -4,14 +4,10 @@ import { useCallback, useRef, useState } from 'react';
 
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { deleteSection, type SectionEdit, sectionToFocusAfterDelete } from '@/lib/invitation/sectionActions';
+import { sectionFrame } from '@/lib/invitation/sectionFrame';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 
 type Target = { id: string; type: SectionType; section: InvitationSection };
-
-function sectionFrame(id: string): HTMLElement | null {
-    const frames = globalThis.document.querySelectorAll<HTMLElement>('[data-editor-section]');
-    return [...frames].find((frame) => frame.dataset.editorSection === id) ?? null;
-}
 
 // Deleting a section waits for a yes in the confirmation modal.
 export function useDeleteSectionConfirm(edit: SectionEdit, document: InvitationDocument) {

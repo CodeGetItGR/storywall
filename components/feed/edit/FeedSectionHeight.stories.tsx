@@ -22,7 +22,7 @@ import type { InvitationSection as Section } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
 const noop = () => {};
-const ACTIONS = { onToggleVisible: noop, onDelete: noop, onOpenSettings: noop, onMenuOpenChange: noop };
+const ACTIONS = { onSelect: noop, onToggleVisible: noop, onDelete: noop };
 // No theme pictures: the blocks sit on the feed's plain colours.
 const PLAIN: ThemeDesign = {
     ...STORY_THEME,
@@ -72,7 +72,7 @@ function HeightStory({ section, guest = false }: HeightStoryProps) {
                     section={current}
                     name={current.name}
                     controls={feedBlockControls(document.sections, current, { rsvpMoves: true })}
-                    hasSettings
+                    selected
                     actions={ACTIONS}
                     heightHandle={<FeedSectionHeightHandle section={current} edit={store.getState().edit} />}
                 >
@@ -141,6 +141,10 @@ export const Keyboard: Story = {
     play: async ({ canvasElement, globals }) => {
         const copy = copyFor(globals).InvitationEditor.handles;
         const bar = within(canvasElement).getByRole('slider', { name: copy.sectionHeight });
+        // The block grows a little when its fonts arrive, so the height it starts from is read after they have and the bar
+        // has measured it again. Read before that, the steps looked short.
+        await waitFor(() => expect(canvasElement.ownerDocument.fonts.status).toBe('loaded'));
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         await waitFor(() => expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0));
         const before = Number(bar.getAttribute('aria-valuenow'));
         bar.focus();

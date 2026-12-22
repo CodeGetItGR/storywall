@@ -21,8 +21,10 @@ import { preloadBannerImage } from '@/lib/feed/bannerImage';
 import { showsFeedEditor } from '@/lib/feedEditorRelease';
 import { feedLayoutKeys } from '@/lib/feedLayout';
 import { feedLayoutDrawsModule, feedLayoutTypographyPresetId } from '@/lib/feedModuleBlocks';
+import { starterSections } from '@/lib/feedStarterSections';
 import { guestOfferKeys } from '@/lib/guestOffer';
 import { HE_OR_SHE_MODULE, heOrSheKeys } from '@/lib/heOrShe';
+import { NO_COPY } from '@/lib/invitation/newSection';
 import { invitationTypographyPresetKeys, type TypographyPresetOption } from '@/lib/invitation/themeEditing';
 import { postKeys, POSTS_PAGE_SIZE } from '@/lib/postQueries';
 import { makeQueryClient } from '@/lib/queryClient';
@@ -92,9 +94,11 @@ async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, a
         const event = await resolveServerEventDetail(eventId);
         if (!context || !event) return;
         const readable = readableModuleKeys(event);
-        const gallery = readable.has('gallery') && feedLayoutDrawsModule(layout, event, 'gallery');
-        const wishbook = readable.has('wishbook') && feedLayoutDrawsModule(layout, event, 'wishbook');
-        const vendors = readable.has('vendors') && feedLayoutDrawsModule(layout, event, 'vendors');
+        // Only which blocks show matters here, so no headings.
+        const start = { sections: starterSections(event, NO_COPY) };
+        const gallery = readable.has('gallery') && feedLayoutDrawsModule(layout, event, 'gallery', start);
+        const wishbook = readable.has('wishbook') && feedLayoutDrawsModule(layout, event, 'wishbook', start);
+        const vendors = readable.has('vendors') && feedLayoutDrawsModule(layout, event, 'vendors', start);
         const wishesPath = `${context.isHost ? endpoints.events.wishbook(eventId) : endpoints.events.wishbookMine(eventId)}?page=0&size=${WISHBOOK_PAGE_SIZE}`;
         await Promise.all([
             gallery &&

@@ -26,7 +26,7 @@ type FeedCoverBlockProps = {
     editing?: boolean;
     // A Save my date theme's top illustration: what an event without a cover photo shows in the invitation.
     topArt?: FeedTopArt | null;
-    // The round place buttons; left out while the invitation shows its own Places section (KAN-293).
+    // The round place buttons; left out of the invitation, whose Places section says where.
     places?: boolean;
     // A Graduation event's graduates, from the layout's cover block: they take the banner's place (KAN-306).
     graduates?: readonly Graduate[];

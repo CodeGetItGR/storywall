@@ -3,7 +3,6 @@ import { Fragment, type ReactNode } from 'react';
 import { FeedTextColor } from '@/components/feed/layout/FeedTextColor';
 import { FeedCoverFrameContext, type FeedCoverFrameTools } from '@/hooks/useFeedCoverFrameContext';
 import type { FeedTopView } from '@/hooks/useFeedTop';
-import { type FeedAddPlace, isHostBlock } from '@/lib/feedEditing';
 import type { GraduatePhotoTool } from '@/lib/feedGraduates';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { coverFrame } from '@/lib/feedThemeFrame';
@@ -27,8 +26,6 @@ export type FeedTopProps = {
     view: FeedTopView;
     // Which mode is on screen; 'single' (no Save my date) is the one page with everything.
     mode?: FeedPageMode;
-    // Edit mode's Theme, Cancel and Save, under the cover.
-    editRow?: ReactNode;
     // The date + place row: Social Feed and the plain feed (KAN-344), and every mode signed out.
     dateRow?: ReactNode;
     // The countdown, centred under the date row on Social Feed and the plain feed (KAN-344).
@@ -46,8 +43,6 @@ export type FeedTopProps = {
     rsvp: ReactNode | null;
     // What a feed module block draws (plan 7c). Without it, module blocks draw nothing.
     moduleBlock?: (section: InvitationSection) => ReactNode;
-    // Edit mode's "+ Add section" rows (plan 7c): one after each host block; with none, one row (null).
-    between?: (place: FeedAddPlace) => ReactNode;
     // Draws one of Feed mode's sections (FeedModeSection). Nothing passes it since KAN-344: Social Feed draws the photo
     // prompt between the posts, and Pinned photos are off (kept for business events).
     feedSection?: (section: InvitationSection) => ReactNode;
@@ -61,7 +56,7 @@ export type FeedTopProps = {
 export type FeedTopParts = {
     // One of the feed's own blocks.
     block: (section: InvitationSection, content: ReactNode) => ReactNode;
-    // Today's markup that is not a block: stories and the edit row.
+    // Today's markup that is not a block: stories.
     native: (content: ReactNode) => ReactNode;
     // A Save my date block.
     invitation: (section: InvitationSection) => ReactNode;
@@ -84,11 +79,10 @@ export const PLAIN_PARTS: FeedTopParts = {
 
 // The top of the feed in its fixed frame. Invitation: cover, the host's blocks (RSVP among them on Save my
 // date), RSVP last otherwise. Social Feed: cover, the date row, stories, feed sections (posts follow on the
-// page). One page: everything, nothing folded, the feed sections last. The edit row sits under the cover.
+// page). One page: everything, nothing folded, the feed sections last.
 export function FeedTopFrame({
     view,
     mode = 'single',
-    editRow,
     dateRow,
     countdown,
     graduatesRow,
@@ -97,7 +91,6 @@ export function FeedTopFrame({
     stories,
     rsvp,
     moduleBlock,
-    between,
     feedSection,
     signedOut = false,
     locked,
@@ -119,18 +112,15 @@ export function FeedTopFrame({
         if (section.type === 'feedModule') return moduleBlock ? parts.block(section, moduleBlock(section)) : null;
         return parts.invitation(section);
     };
-    const options = { rsvpMoves: view.rsvpMoves };
     // A lock is the app's own markup, drawn on the page like the switch.
     const lockAt = (after: string | null) => {
         const content = locked?.(after);
         return content ? parts.native(content) : null;
     };
-    const hasHostBlocks = frame.middle.some((section) => isHostBlock(section, options));
     const middle = frame.middle.map((section) => (
         <Fragment key={section.id}>
             {drawMiddle(section)}
             {lockAt(section.id)}
-            {between && isHostBlock(section, options) && between({ after: section.id })}
         </Fragment>
     ));
 
@@ -145,9 +135,6 @@ export function FeedTopFrame({
                     <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>
                 </FeedCoverFrameContext.Provider>,
             )}
-
-            {/* Theme, Cancel and Save */}
-            {editRow && parts.native(editRow)}
 
             {/* Date and place: in the cover's text colour */}
             {graduatesDateRow
@@ -166,7 +153,6 @@ export function FeedTopFrame({
             {/* Invitation sections, and the locks of members-only ones */}
             {invitation && lockAt(null)}
             {invitation && middle}
-            {invitation && between && !hasHostBlocks && between(null)}
 
             {/* RSVP */}
             {invitation && frame.rsvp && rsvp && parts.block(frame.rsvp, rsvp)}

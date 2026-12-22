@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedEditHistory } from '@/components/feed/edit/FeedEditHistory';
 import en from '@/messages/en.json';
@@ -36,6 +36,9 @@ afterEach(() => {
 });
 
 describe('FeedEditHistory', () => {
+    // The host is typing on a phone.
+    beforeEach(() => void dockBar());
+
     it('floats on the page, outside the feed, and runs undo and redo', () => {
         const { onUndo, onRedo } = renderHistory();
         expect(document.querySelector('[data-feed-edit-history]')?.parentElement).toBe(document.body);
@@ -57,16 +60,11 @@ describe('FeedEditHistory', () => {
         expect(redo()).toBeDisabled();
     });
 
-    it('keeps its place above the tab bar while nothing covers the screen', () => {
+    it('is away while nothing covers the screen: the editing bar has undo and redo', async () => {
+        const bar = document.querySelector('[data-docked]') as HTMLElement;
         renderHistory();
-        expect(history()?.style.bottom).toBe('');
-    });
-
-    it('floats just above the text bar docked over the keyboard while the host types (KAN-330)', async () => {
-        renderHistory();
-        const bar = dockBar();
-        await waitFor(() => expect(history()?.style.bottom).toBe('312px'));
+        expect(history()?.style.bottom).toBe('312px');
         bar.remove();
-        await waitFor(() => expect(history()?.style.bottom).toBe(''));
+        await waitFor(() => expect(history()).toBeNull());
     });
 });

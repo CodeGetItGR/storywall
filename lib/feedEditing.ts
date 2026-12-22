@@ -163,16 +163,16 @@ export function appendFeedSection(section: InvitationSection, options: HostBlock
 // What the Add section sheet lists: invitation sections, or Feed mode's own.
 export type FeedAddKind = 'invitation' | 'feed';
 
-// Where a "+ Add section" row puts its block: after a host block, or null (no host blocks yet), which is where
+// Where + puts its block: after the selected block (the cover: first), or null (nothing selected), which is where
 // appendFeedSection puts it.
 export type FeedAddPlace = { after: string } | null;
 
-// A new block goes at the row it was asked from (spec item 8; none above the first, owner 2026-11-24). A place whose
-// block was deleted meanwhile falls back to appendFeedSection.
+// A new block goes at the place it was asked for. A place whose block was deleted meanwhile falls back to
+// appendFeedSection.
 export function insertFeedSection(section: InvitationSection, place: FeedAddPlace, options: HostBlockOptions) {
     return (draft: DocumentDraft) => {
         if (draft.sections.length >= MAX_SECTIONS) return;
-        const anchor = place ? draft.sections.findIndex((item) => item.id === place.after && isHostBlock(item, options)) : -1;
+        const anchor = place ? draft.sections.findIndex((item) => item.id === place.after && (item.type === 'feedCover' || isHostBlock(item, options))) : -1;
         if (anchor === -1 || isFeedModeBlock(section)) return appendFeedSection(section, options)(draft);
         draft.sections.splice(anchor + 1, 0, section as Draft<InvitationSection>);
     };

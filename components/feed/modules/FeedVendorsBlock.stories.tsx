@@ -35,13 +35,13 @@ export const LongName: Story = {
 
 const section = feedModuleSection('vendors', () => 'vendors');
 const controls = { canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: true };
-const actions = { onToggleVisible: fn(), onDelete: fn(), onOpenSettings: fn(), onMenuOpenChange: fn() };
+const actions = { onSelect: fn(), onToggleVisible: fn(), onDelete: fn() };
 
 function InEditMode(props: ComponentProps<typeof FeedVendorsBlock>) {
     return (
         <DndContext>
             <SortableContext items={['vendors']}>
-                <FeedEditBlock section={section} name={props.name} controls={controls} hasSettings={false} actions={actions} onCard>
+                <FeedEditBlock section={section} name={props.name} controls={controls} selected actions={actions} onCard>
                     <FeedVendorsBlock {...props} underTools />
                 </FeedEditBlock>
             </SortableContext>
