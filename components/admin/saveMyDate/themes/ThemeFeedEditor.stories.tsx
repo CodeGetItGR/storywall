@@ -131,3 +131,26 @@ export const Graduation: Story = {
         await panel(globals);
     },
 };
+
+// Another admin saved the theme first.
+export const SavedElsewhere: Story = {
+    beforeEach({ msw }) {
+        msw.use(
+            paintedHandler(),
+            http.put('*/api/admin/invitation-themes/:id', () =>
+                HttpResponse.json(
+                    { status: 409, errorCode: 5201, title: 'Conflict' },
+                    { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+                ),
+            ),
+        );
+    },
+    play: async ({ globals, canvasElement }) => {
+        const copy = copyFor(globals).InvitationEditor;
+        const side = await panel(globals);
+        await userEvent.selectOptions(within(side).getByRole('combobox', { name: copy.themeStyle.photoShape }), 'oval');
+        await userEvent.click(within(canvasElement).getByRole('button', { name: copy.save }));
+        const dialog = await waitForOpen('dialog');
+        await expect(await within(dialog).findByText(copy.themeConflictTitle)).toBeInTheDocument();
+    },
+};

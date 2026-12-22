@@ -505,7 +505,12 @@ export function FeedEditTop({
                 <EditorLeaveDialog open={session.leaving} onLeave={session.leave} onStay={session.stay} />
 
                 {/* Saved elsewhere */}
-                <EditorConflictDialog open={session.conflict} isReloading={session.reloading} onReload={session.reload} />
+                <EditorConflictDialog
+                    open={session.conflict}
+                    isReloading={session.reloading}
+                    onReload={session.reload}
+                    subject={themeOnly ? 'theme' : 'invitation'}
+                />
             </InlineTextEditing>
         </PhotoUploadsContext.Provider>
     );
