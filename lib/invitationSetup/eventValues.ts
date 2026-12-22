@@ -1,0 +1,209 @@
+import type { EventDetailResponseDto, EventPatchDto, EventSessionPatchDto, EventSessionRequestDto, EventSessionResponseDto } from '@/lib/api/types';
+import { datetimeLocalValueToIso, joinDatetimeLocalValue, splitDatetimeLocalValue, toDatetimeLocalValue } from '@/lib/datetime';
+import { splitNames } from '@/lib/invitation/eventLinks';
+import { mapsUrl } from '@/lib/invitation/mapLinks';
+
+// What the setup wizard's first steps fill in on the event itself. The ceremony is the event's own date and place (the
+// main session mirrors them); the reception is its secondary session. Nothing here is a second copy: values are read
+// from the event and sent back to it. Times are the device's own, as in the event's settings.
+
+export type SetupPlace = { name: string; address: string };
+export type SetupReception = SetupPlace & { time: string };
+
+export type SetupEventValues = {
+    names: readonly [string, string];
+    // YYYY-MM-DD and HH:mm; empty when the event has none.
+    date: string;
+    time: string;
+    ceremony: SetupPlace;
+    // null: no reception.
+    reception: SetupReception | null;
+};
+
+type SetupEvent = Pick<EventDetailResponseDto, 'id' | 'title' | 'schedule' | 'location'>;
+
+// A reception ticked for the first time.
+export const DEFAULT_RECEPTION_TIME = '21:00';
+
+export function receptionSession(sessions: readonly EventSessionResponseDto[]): EventSessionResponseDto | null {
+    return sessions.find((session) => session.isSecondary && !session.isMain && !session.deletedAt) ?? null;
+}
+
+// A title that isn't two names goes whole in the first field, so nothing the host wrote is lost.
+export function readNames(title: string): readonly [string, string] {
+    return splitNames(title) ?? [title.trim(), ''];
+}
+
+export function joinNames(names: readonly [string, string]): string {
+    return names.map((name) => name.trim()).filter(Boolean).join(' & ');
+}
+
+export function readEventValues(event: SetupEvent, sessions: readonly EventSessionResponseDto[]): SetupEventValues {
+    const start = splitDatetimeLocalValue(toDatetimeLocalValue(event.schedule.startAt));
+    const reception = receptionSession(sessions);
+    return {
+        names: readNames(event.title),
+        date: start.date,
+        time: start.time,
+        ceremony: { name: event.location.name ?? '', address: event.location.address ?? '' },
+        reception: reception && {
+            time: splitDatetimeLocalValue(toDatetimeLocalValue(reception.startAt)).time,
+            name: reception.locationName ?? '',
+            address: reception.locationAddress ?? '',
+        },
+    };
+}
+
+// The start of an event that began can't change.
+export function hasStarted(event: Pick<SetupEvent, 'schedule'>, now: number = Date.now()): boolean {
+    const start = event.schedule.startAt ? Date.parse(event.schedule.startAt) : NaN;
+    return start < now;
+}
+
+// --- Names --------------------------------------------------------------------------------------------------------
+
+export function namesPatch(event: SetupEvent, names: SetupEventValues['names']): EventPatchDto {
+    const title = joinNames(names);
+    // Compared as read, so a title the fields can't show exactly isn't rewritten by just passing through.
+    return title && title !== joinNames(readNames(event.title)) ? { title } : {};
+}
+
+// --- When and where -----------------------------------------------------------------------------------------------
+
+// Only one of the two filled in: there is no date to save yet.
+export function missingDatePart({ date, time }: Pick<SetupEventValues, 'date' | 'time'>): 'date' | 'time' | null {
+    if (date && !time) return 'time';
+    return time && !date ? 'date' : null;
+}
+
+function placePatch(before: SetupPlace, after: SetupPlace): { locationName?: string; locationAddress?: string; mapsUrl?: string } {
+    const name = after.name.trim();
+    const address = after.address.trim();
+    if (name === before.name.trim() && address === before.address.trim()) return {};
+    return { locationName: name, locationAddress: address, mapsUrl: name || address ? mapsUrl(name, address) : '' };
+}
+
+const shifted = (iso: string, byMs: number) => new Date(Date.parse(iso) + byMs).toISOString();
+
+function startIso(values: Pick<SetupEventValues, 'date' | 'time'>): string | null {
+    return datetimeLocalValueToIso(joinDatetimeLocalValue(values.date, values.time));
+}
+
+export function placeStepPatch(event: SetupEvent, values: SetupEventValues, now?: number): EventPatchDto {
+    const patch: EventPatchDto = placePatch({ name: event.location.name ?? '', address: event.location.address ?? '' }, values.ceremony);
+    const { startAt, endAt, timezone } = event.schedule;
+    const typed = joinDatetimeLocalValue(values.date, values.time);
+    const start = startIso(values);
+    if (!start || hasStarted(event, now) || typed === toDatetimeLocalValue(startAt)) return patch;
+    patch.startAt = start;
+    if (!timezone) patch.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // The end keeps its distance, so it never lands before the start.
+    if (startAt && endAt) patch.endAt = shifted(endAt, Date.parse(start) - Date.parse(startAt));
+    return patch;
+}
+
+// The reception's start: on the ceremony's day, or the day after when its time is earlier than the ceremony's.
+function receptionStart(values: SetupEventValues): string | null {
+    if (!values.reception?.time || !values.date) return null;
+    const day = new Date(`${values.date}T${values.reception.time}`);
+    if (Number.isNaN(day.getTime())) return null;
+    if (values.time && values.reception.time < values.time) day.setDate(day.getDate() + 1);
+    return day.toISOString();
+}
+
+export type ReceptionChange =
+    | { kind: 'none' }
+    | { kind: 'create'; input: EventSessionRequestDto }
+    | { kind: 'update'; id: string; patch: EventSessionPatchDto }
+    | { kind: 'delete'; id: string };
+
+// What saving the step does to the reception. title: the new session's, in the host's language.
+export function receptionChange(
+    event: SetupEvent,
+    sessions: readonly EventSessionResponseDto[],
+    values: SetupEventValues,
+    title: string,
+): ReceptionChange {
+    const existing = receptionSession(sessions);
+    if (!values.reception) return existing ? { kind: 'delete', id: existing.id } : { kind: 'none' };
+    const startAt = receptionStart(values);
+    if (!existing) {
+        const place = placePatch({ name: '', address: '' }, values.reception);
+        return {
+            kind: 'create',
+            input: {
+                eventId: event.id,
+                title,
+                displayOrder: Math.max(-1, ...sessions.map((session) => session.displayOrder)) + 1,
+                isSecondary: true,
+                ...(startAt ? { startAt } : {}),
+                ...(place.locationName ? { locationName: place.locationName } : {}),
+                ...(place.locationAddress ? { locationAddress: place.locationAddress } : {}),
+                ...(place.mapsUrl ? { mapsUrl: place.mapsUrl } : {}),
+            },
+        };
+    }
+    const patch: EventSessionPatchDto = placePatch({ name: existing.locationName ?? '', address: existing.locationAddress ?? '' }, values.reception);
+    // Left alone unless the host changed the reception's time or the day: a session set elsewhere keeps its own.
+    const before = readEventValues(event, sessions);
+    const moved = values.reception.time !== before.reception?.time || values.date !== before.date;
+    if (moved && startAt) {
+        patch.startAt = startAt;
+        if (existing.startAt && existing.endAt) patch.endAt = shifted(existing.endAt, Date.parse(startAt) - Date.parse(existing.startAt));
+    }
+    return Object.keys(patch).length > 0 ? { kind: 'update', id: existing.id, patch } : { kind: 'none' };
+}
+
+// --- The live picture ---------------------------------------------------------------------------------------------
+
+// The sessions as they will be once the step is saved.
+function draftSessions(
+    event: EventDetailResponseDto,
+    sessions: readonly EventSessionResponseDto[],
+    values: SetupEventValues,
+    title: string,
+    start: string | null,
+): EventSessionResponseDto[] {
+    const place = (at: SetupPlace) => ({ locationName: at.name.trim() || null, locationAddress: at.address.trim() || null, mapsUrl: null });
+    const kept = sessions
+        .filter((session) => session !== receptionSession(sessions))
+        .map((session) => (session.isMain ? { ...session, startAt: start, ...place(values.ceremony) } : session));
+    if (!values.reception) return kept;
+    const change = receptionChange(event, sessions, values, title);
+    const base: EventSessionResponseDto = receptionSession(sessions) ?? {
+        id: 'setup-reception',
+        eventId: event.id,
+        title,
+        description: null,
+        startAt: null,
+        endAt: null,
+        locationName: null,
+        locationAddress: null,
+        mapsUrl: null,
+        displayOrder: change.kind === 'create' ? change.input.displayOrder : sessions.length,
+        isMain: false,
+        isSecondary: true,
+        rsvpEnabled: false,
+        createdAt: event.createdAt,
+        deletedAt: null,
+    };
+    const startAt = (change.kind === 'create' ? change.input.startAt : change.kind === 'update' ? change.patch.startAt : null) ?? base.startAt;
+    return [...kept, { ...base, startAt, ...place(values.reception) }];
+}
+
+// The event with what is typed in the wizard, for the picture only. Never sent.
+export function draftEvent(
+    event: EventDetailResponseDto,
+    sessions: readonly EventSessionResponseDto[],
+    values: SetupEventValues,
+    receptionTitle: string,
+): EventDetailResponseDto {
+    const start = startIso(values) ?? event.schedule.startAt;
+    return {
+        ...event,
+        title: joinNames(values.names) || event.title,
+        schedule: { ...event.schedule, startAt: start, timezone: event.schedule.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone },
+        location: { name: values.ceremony.name.trim() || null, address: values.ceremony.address.trim() || null, mapsUrl: null },
+        sessions: draftSessions(event, sessions, values, receptionTitle, start),
+    };
+}
