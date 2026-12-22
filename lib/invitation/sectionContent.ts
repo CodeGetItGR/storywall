@@ -35,7 +35,7 @@ function hasOwnContent(section: InvitationSection): boolean | undefined {
         case 'coupleContact':
             return contactLinks(section.data.partnerA).length > 0 || contactLinks(section.data.partnerB).length > 0;
         case 'gift':
-            return filled(section.data.bank, section.data.iban);
+            return filled(section.data.accountHolder, section.data.bank, section.data.iban);
         case 'baby':
             return filled(section.data.babyName, section.data.babyMessage) || Boolean(section.data.babyPhoto);
         case 'parentsPhoto': {

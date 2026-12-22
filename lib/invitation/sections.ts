@@ -237,7 +237,8 @@ export const SECTION_DATA_SCHEMAS = {
                 .optional(),
         })
         .strict(),
-    gift: z.object({ title: text, bank: text, iban: text }).strict(),
+    // accountHolder: sections saved before it have none, and draw no line for it.
+    gift: z.object({ title: text, accountHolder: text.optional(), bank: text, iban: text }).strict(),
     accommodation: z
         .object({
             title: text,
