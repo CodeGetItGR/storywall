@@ -54,13 +54,16 @@ export function qrLandingPlan(resolution: QrLinkResolutionDto | null | undefined
     if (visitor.isMember) choices.push('open');
     else if (joinInviteToken) choices.push('join');
     const invitationSlug = resolution.invitationSlug ?? null;
-    if (invitationSlug) choices.push('invitation');
+    // The signed-out feed opens only from a join link. A member who opens it goes on to their own feed.
+    const feedPath = resolution.targetType === 'EVENT_JOIN' ? visitor.invitationFeedPath : null;
+    // With nothing published, the feed is the invitation. A member already gets it from Open the event.
+    const offersInvitation = Boolean(invitationSlug) || Boolean(resolution.offersInvitation && feedPath && !visitor.isMember);
+    if (offersInvitation) choices.push('invitation');
     if (uploadToken) choices.push('upload');
     if (visitor.isMember && visitor.hasWishbook) choices.push('wishbook');
     else if (wishToken) choices.push('wish');
 
-    // The signed-out feed opens only from a join link. A member who opens it goes on to their own feed.
-    const invitationFeedPath = invitationSlug && resolution.targetType === 'EVENT_JOIN' ? visitor.invitationFeedPath : null;
+    const invitationFeedPath = offersInvitation ? feedPath : null;
     return { choices, joinInviteToken, uploadToken, wishToken, invitationSlug, ...(invitationFeedPath ? { invitationFeedPath } : {}) };
 }
 
