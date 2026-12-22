@@ -60,6 +60,7 @@ describe('a section with only its headings (KAN-294)', () => {
     it('shows guests the section once one field is filled in', () => {
         expect(isEmptyForGuests(withData(make('contact'), { phone: '6912345678' }), guest)).toBe(false);
         expect(isEmptyForGuests(withData(make('gift'), { iban: 'GR16 0110 1250 0000 0001 2300 695' }), guest)).toBe(false);
+        expect(isEmptyForGuests(withData(make('gift'), { accountHolder: 'Μαρία Παπαδοπούλου' }), guest)).toBe(false);
         expect(isEmptyForGuests(withData(make('locations'), { receptionMap: 'https://maps.example/villa' }), guest)).toBe(false);
         expect(isEmptyForGuests(withData(make('invitation'), { text: '  ' }), guest)).toBe(true);
     });
