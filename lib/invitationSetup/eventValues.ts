@@ -1,4 +1,11 @@
-import type { EventDetailResponseDto, EventPatchDto, EventSessionPatchDto, EventSessionRequestDto, EventSessionResponseDto } from '@/lib/api/types';
+import type {
+    EventDetailResponseDto,
+    EventPatchDto,
+    EventResponseDto,
+    EventSessionPatchDto,
+    EventSessionRequestDto,
+    EventSessionResponseDto,
+} from '@/lib/api/types';
 import { datetimeLocalValueToIso, joinDatetimeLocalValue, splitDatetimeLocalValue, toDatetimeLocalValue } from '@/lib/datetime';
 import { splitNames } from '@/lib/invitation/eventLinks';
 import { mapsUrl } from '@/lib/invitation/mapLinks';
@@ -206,4 +213,30 @@ export function draftEvent(
         location: { name: values.ceremony.name.trim() || null, address: values.ceremony.address.trim() || null, mapsUrl: null },
         sessions: draftSessions(event, sessions, values, receptionTitle, start),
     };
+}
+
+// The event as the server answered a save, for the wizard to go on from.
+export function savedEventValues<T extends SetupEvent>(event: T, saved: EventResponseDto): T {
+    const { startAt, endAt, timezone, rsvpDeadline } = saved;
+    return {
+        ...event,
+        title: saved.title,
+        schedule: { ...event.schedule, startAt, endAt, timezone, rsvpDeadline },
+        location: { name: saved.locationName, address: saved.locationAddress, mapsUrl: saved.mapsUrl },
+    };
+}
+
+// --- The reply-by date ---------------------------------------------------------------------------------------------
+
+export function readDeadline(event: Pick<SetupEvent, 'schedule'>): string {
+    return splitDatetimeLocalValue(toDatetimeLocalValue(event.schedule.rsvpDeadline)).date;
+}
+
+// The end of the picked day; on the event's own day, a minute before it starts, since replies close before then.
+export function deadlinePatch(event: Pick<SetupEvent, 'schedule'>, date: string): EventPatchDto {
+    if (!date || date === readDeadline(event)) return {};
+    const end = new Date(`${date}T23:59`).getTime();
+    if (Number.isNaN(end)) return {};
+    const start = event.schedule.startAt ? Date.parse(event.schedule.startAt) : Number.POSITIVE_INFINITY;
+    return { rsvpDeadline: new Date(Math.min(end, start - 60_000)).toISOString() };
 }

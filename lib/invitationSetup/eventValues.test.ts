@@ -4,10 +4,12 @@ import { storyEvent, storySession } from '@/.storybook/fixtures';
 import { toDatetimeLocalValue } from '@/lib/datetime';
 import { feedEventData, feedEventDetails } from '@/lib/feedEventDetails';
 import {
+    deadlinePatch,
     draftEvent,
     missingDatePart,
     namesPatch,
     placeStepPatch,
+    readDeadline,
     readEventValues,
     receptionChange,
     type SetupEventValues,
@@ -196,5 +198,24 @@ describe('draftEvent', () => {
         const { draft } = draw(values({ names: ['', ''], date: '' }));
         expect(draft.title).toBe('Μαρία & Γιάννης');
         expect(draft.schedule.startAt).toBe(event.schedule.startAt);
+    });
+});
+
+describe('reply-by date', () => {
+    const on = (rsvpDeadline: string | null) => ({ schedule: { ...event.schedule, rsvpDeadline } });
+
+    it('is the end of the picked day', () => {
+        expect(deadlinePatch(on(null), '2027-06-01')).toEqual({ rsvpDeadline: iso('2027-06-01T23:59') });
+    });
+
+    it("stays before the start on the event's own day", () => {
+        expect(deadlinePatch(on(null), '2027-07-03')).toEqual({ rsvpDeadline: iso('2027-07-03T17:59') });
+    });
+
+    it('sends nothing for the day it already has, whatever its time, or an empty field', () => {
+        const event = on(iso('2027-06-01T12:00'));
+        expect(readDeadline(event)).toBe('2027-06-01');
+        expect(deadlinePatch(event, '2027-06-01')).toEqual({});
+        expect(deadlinePatch(event, '')).toEqual({});
     });
 });

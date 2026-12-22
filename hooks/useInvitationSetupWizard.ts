@@ -1,0 +1,285 @@
+'use client';
+
+import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useStore } from 'zustand';
+
+import { useUpdateEvent } from '@/hooks/useEvent';
+import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
+import type { SetupLayout } from '@/hooks/useInvitationSetupDraft';
+import { useInvitationSetupDraft } from '@/hooks/useInvitationSetupDraft';
+import { useInvitationSetupSaves } from '@/hooks/useInvitationSetupSaves';
+import { useInvitationSetupSchedule } from '@/hooks/useInvitationSetupSchedule';
+import { useOverlayHistory } from '@/hooks/useOverlayHistory';
+import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
+import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionResponseDto } from '@/lib/api/types';
+import { setupConfig, type SetupExtraId, type SetupStepId } from '@/lib/invitationSetup/config';
+import { DEFAULT_RECEPTION_TIME, receptionSession } from '@/lib/invitationSetup/eventValues';
+import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOnly, setPartnerNames, showExtra } from '@/lib/invitationSetup/extras';
+import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
+import { dropEmptyItems } from '@/lib/invitationSetup/sectionEdits';
+
+type SetupWizardInput = {
+    event: EventDetailResponseDto;
+    layout: SetupLayout;
+    sessions: EventSessionResponseDto[];
+    account: EventGiftAccountResponseDto | null;
+    // The gift account is the primary host's only.
+    canEditAccount: boolean;
+    onClose: () => void;
+};
+
+// The rows of a list left empty are dropped once its form closes.
+const LISTS = { faq: 'faq', stay: 'accommodation' } as const;
+
+// Where the host is in the setup wizard, and what each button of its bar does there. The main button saves and moves
+// on; Back and the phone's Back go one level up, keeping what was typed; Skip puts the step back as saved.
+export function useInvitationSetupWizard({ event, layout, sessions, account, canEditAccount, onClose }: SetupWizardInput) {
+    const draft = useInvitationSetupDraft({ event, layout, sessions, account });
+    const saves = useInvitationSetupSaves({ draft, account });
+    const { store, context, ticked, setTicked, values, change, document } = draft;
+    const { saving, isBusy, clearError } = saves;
+    const schedule = useInvitationSetupSchedule(draft.saved.event, values);
+    const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember });
+    const [coverUploading, setCoverUploading] = useState(false);
+    const photosUploading = useStore(photos.uploads, (state) => Object.keys(state.uploads).length > 0);
+    const uploading = coverUploading || photosUploading;
+    const { mutate: patchEvent } = useUpdateEvent(event.id);
+
+    const config = setupConfig(event.eventType);
+    const steps = config?.steps ?? [];
+    const extras = useMemo(() => (config?.extras ?? []).filter((id) => isExtraAvailable(document, id, context)), [config, context, document]);
+    const [index, setIndex] = useState(0);
+    const [form, setForm] = useState<SetupExtraId | null>(null);
+    // The extra last opened or ticked: the picture shows it, and its tile gets the focus back.
+    const [current, setCurrent] = useState<SetupExtraId | null>(null);
+    const [preview, setPreview] = useState(false);
+    const [ready, setReady] = useState(false);
+    const [askReception, setAskReception] = useState(false);
+    // What a yes in the leave dialog does; null while it is closed.
+    const [onLeave, setOnLeave] = useState<(() => void) | null>(null);
+    const step: SetupStepId = steps[index];
+    const isLast = index === steps.length - 1;
+
+    const mark = useCallback(
+        (marker: SetupMarker) => {
+            const next = setupMarker(event) === 'done' ? 'done' : marker;
+            rememberSetupOnDevice(event.id, next);
+            const brandingSettings = markedSettings(event, next);
+            // A failure isn't the host's concern: this device remembers.
+            if (brandingSettings) patchEvent({ brandingSettings });
+        },
+        [event, patchEvent],
+    );
+
+    const go = useCallback(
+        (to: number) => {
+            clearError();
+            setIndex(to);
+        },
+        [clearError],
+    );
+
+    const dropEmptyRows = useCallback(() => {
+        const type = form && form in LISTS ? LISTS[form as keyof typeof LISTS] : null;
+        const section = type && extraFormSection(store.getState().document, type);
+        if (type && section) store.getState().sync(dropEmptyItems(section.id, type));
+    }, [form, store]);
+
+    const closeForm = useCallback(() => {
+        dropEmptyRows();
+        clearError();
+        setForm(null);
+    }, [clearError, dropEmptyRows]);
+
+    // --- Close ---
+
+    const { dirty } = draft;
+    const unsaved = !ready && (dirty || uploading);
+    const close = useCallback(() => {
+        if (isBusy()) return;
+        const leave = () => {
+            if (!ready) mark('closed');
+            onClose();
+        };
+        if (unsaved) setOnLeave(() => leave);
+        else leave();
+    }, [isBusy, mark, onClose, ready, unsaved]);
+    const leave = useCallback(() => {
+        setOnLeave(null);
+        onLeave?.();
+    }, [onLeave]);
+    const stay = useCallback(() => setOnLeave(null), []);
+    useUnsavedChangesWarning(unsaved);
+
+    // --- Back ---
+
+    const back = useCallback(() => {
+        if (isBusy()) return;
+        if (preview) setPreview(false);
+        else if (form) closeForm();
+        else if (index > 0 && !ready) go(index - 1);
+    }, [closeForm, form, go, isBusy, index, preview, ready]);
+
+    // The phone's Back closes the layer it was given, so the layer is put straight back while the wizard stays open.
+    const [reopenBack, setReopenBack] = useState(false);
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the layer stays closed for one commit, so it registers again and pushes a fresh history entry.
+        if (reopenBack) setReopenBack(false);
+    }, [reopenBack]);
+    const phoneBack = useCallback(() => {
+        setReopenBack(true);
+        if (preview || form || (index > 0 && !ready)) back();
+        else close();
+    }, [back, close, form, index, preview, ready]);
+    useOverlayHistory(onLeave === null && !askReception && !reopenBack, phoneBack);
+
+    // --- The main button and Skip ---
+
+    const finish = useCallback(async () => {
+        store.getState().sync(hideExtras(extras.filter((id) => !ticked.includes(id)), context));
+        if (!(await saves.saveExtras())) return;
+        mark('done');
+        setReady(true);
+    }, [context, extras, mark, saves, store, ticked]);
+
+    const next = useCallback(async () => {
+        if (isBusy() || uploading) return;
+        if (preview) {
+            setPreview(false);
+            return;
+        }
+        if (form) {
+            dropEmptyRows();
+            if (await saves.saveExtras()) setForm(null);
+            return;
+        }
+        if (step === 'extras') {
+            await finish();
+            return;
+        }
+        if (step === 'place' && schedule.problem) return;
+        const save = { names: saves.saveNames, place: saves.savePlaces, photo: saves.savePhoto, text: saves.saveText }[step];
+        if (await save()) go(index + 1);
+    }, [dropEmptyRows, finish, form, go, index, isBusy, preview, saves, schedule.problem, step, uploading]);
+
+    const submit = useCallback(
+        (event: SubmitEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            void next();
+        },
+        [next],
+    );
+
+    const { restore } = draft;
+    const skip = useCallback(() => {
+        if (isBusy() || uploading || form) return;
+        restore(step);
+        setPreview(false);
+        if (!isLast) {
+            go(index + 1);
+            return;
+        }
+        // Nothing was chosen here, so the next visit doesn't take what is shown for the host's choice.
+        mark('closed');
+        setReady(true);
+    }, [form, go, isBusy, index, isLast, mark, restore, step, uploading]);
+
+    const togglePreview = useCallback(() => setPreview((shown) => !shown), []);
+
+    // --- Extras ---
+
+    const canOpen = useCallback(
+        (id: SetupExtraId) => !isToggleOnly(store.getState().document, id, context) && (id !== 'gift' || !extraModule(id, context) || canEditAccount),
+        [canEditAccount, context, store],
+    );
+
+    const untick = useCallback(
+        (id: SetupExtraId) => {
+            store.getState().sync(hideExtras([id], context));
+            setTicked((now) => now.filter((item) => item !== id));
+        },
+        [context, setTicked, store],
+    );
+
+    // A tap on a tile adds the extra and opens its form; a second one opens the form again. Without a form it only
+    // comes and goes.
+    const tapExtra = useCallback(
+        (id: SetupExtraId) => {
+            if (isBusy()) return;
+            setCurrent(id);
+            const on = ticked.includes(id);
+            const opens = canOpen(id);
+            if (on && !opens) {
+                untick(id);
+                return;
+            }
+            if (!on) {
+                store.getState().sync(showExtra(id, context));
+                store.getState().sync(setPartnerNames(values.names, values.names, context.copy));
+                setTicked((now) => extras.filter((item) => item === id || now.includes(item)));
+            }
+            if (opens) setForm(id);
+        },
+        [canOpen, context, extras, isBusy, setTicked, store, ticked, untick, values.names],
+    );
+
+    const removeExtra = useCallback(() => {
+        if (!form || isBusy()) return;
+        untick(form);
+        closeForm();
+    }, [closeForm, form, isBusy, untick]);
+
+    // --- Reception ---
+
+    const existingReception = receptionSession(draft.saved.sessions);
+    const toggleReception = useCallback(() => {
+        if (values.reception) {
+            if (existingReception) setAskReception(true);
+            else change({ reception: null });
+            return;
+        }
+        change({ reception: draft.savedValues.reception ?? { time: DEFAULT_RECEPTION_TIME, name: '', address: '' } });
+    }, [change, draft.savedValues.reception, existingReception, values.reception]);
+    const deleteReception = useCallback(() => {
+        setAskReception(false);
+        change({ reception: null });
+    }, [change]);
+    const keepReception = useCallback(() => setAskReception(false), []);
+
+    return {
+        draft,
+        schedule,
+        photos,
+        setCoverUploading,
+        steps,
+        index,
+        step,
+        isLast,
+        extras,
+        form,
+        current,
+        preview,
+        ready,
+        saving,
+        uploading,
+        error: saves.error,
+        back,
+        next,
+        submit,
+        skip,
+        close,
+        togglePreview,
+        tapExtra,
+        removeExtra,
+        leaving: onLeave !== null,
+        leave,
+        stay,
+        askReception,
+        toggleReception,
+        deleteReception,
+        keepReception,
+        canGoBack: preview || form !== null || index > 0,
+    };
+}
+
+export type InvitationSetupWizard = ReturnType<typeof useInvitationSetupWizard>;
