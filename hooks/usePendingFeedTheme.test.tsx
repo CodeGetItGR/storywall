@@ -74,6 +74,16 @@ describe('usePendingFeedTheme', () => {
         expect(readPendingFeedTheme('e-1')).toBeNull();
     });
 
+    it('drops the notice once the host has another theme', async () => {
+        rememberPendingFeedTheme('e-1', 'rose');
+        mocks.switchTo.mockResolvedValue(false);
+        const { result, rerender } = await run();
+        expect(result.current.showNotice).toBe(true);
+        mocks.layout = { ...mocks.layout, themeSlug: 'safari' };
+        rerender();
+        expect(result.current.showNotice).toBe(false);
+    });
+
     it('shows the notice when the switch throws', async () => {
         rememberPendingFeedTheme('e-1', 'rose');
         mocks.switchTo.mockRejectedValue(new Error('boom'));

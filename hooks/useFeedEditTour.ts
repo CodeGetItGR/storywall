@@ -13,6 +13,8 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 type UseFeedEditTourOptions = {
     // Hosts only: off while an admin edits a theme's feed version.
     enabled: boolean;
+    // Something is open over the page already (the Theme sheet): the tour doesn't open by itself until it closes.
+    waiting?: boolean;
     // The blocks edit mode draws.
     sections: readonly InvitationSection[];
     // The theme's frame on the cover.
@@ -30,10 +32,10 @@ const isOnPage = (selector: string) => document.querySelector(selector) !== null
 // The feed editor's tour (KAN-339): it opens by itself the first time this browser opens edit mode, and start is the
 // "?" in edit mode's row. Which steps show is read as it starts, from what edit mode has drawn by then. The newer tools'
 // rows (KAN-343) follow the page as it is.
-export function useFeedEditTour({ enabled, sections, coverFrame, look = false, eventType = null, onDesign = false }: UseFeedEditTourOptions) {
+export function useFeedEditTour({ enabled, waiting = false, sections, coverFrame, look = false, eventType = null, onDesign = false }: UseFeedEditTourOptions) {
     const photoTools = useMemo(() => feedTourPhotoTools({ sections, coverFrame }), [sections, coverFrame]);
     const pick = useCallback(() => feedTourSteps(photoTools, isOnPage), [photoTools]);
-    const tour = useEditorTour<FeedTourStep>({ autoStart: enabled, steps: FEED_TOUR_STEPS, seenKey: FEED_TOUR_SEEN_KEY, pick });
+    const tour = useEditorTour<FeedTourStep>({ autoStart: enabled && !waiting, steps: FEED_TOUR_STEPS, seenKey: FEED_TOUR_SEEN_KEY, pick });
 
     // The same list the invitation text block's settings read, so it is fetched once for both.
     const hasInvitationText = sections.some((section) => section.type === 'invitation');

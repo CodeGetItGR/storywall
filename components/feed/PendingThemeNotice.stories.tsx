@@ -6,7 +6,7 @@ import { PendingThemeNotice } from '@/components/feed/PendingThemeNotice';
 const meta = {
     title: 'Feed/PendingThemeNotice',
     component: PendingThemeNotice,
-    args: { eventId: 'event-1', onDismiss: fn() },
+    args: { onPick: fn(), onDismiss: fn() },
 } satisfies Meta<typeof PendingThemeNotice>;
 
 export default meta;

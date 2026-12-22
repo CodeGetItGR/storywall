@@ -3,13 +3,18 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 
-function renderPanels() {
+function renderPanels(startOnTheme?: boolean) {
     const calls = { openSettingsFor: vi.fn(), closeSettings: vi.fn(), openAddSection: vi.fn() };
-    const hook = renderHook(() => useFeedEditPanels(calls.openSettingsFor, calls.closeSettings, calls.openAddSection));
+    const hook = renderHook(() => useFeedEditPanels(calls.openSettingsFor, calls.closeSettings, calls.openAddSection, startOnTheme));
     return { ...calls, hook };
 }
 
 describe('useFeedEditPanels', () => {
+    it('opens with the theme sheet open when edit mode starts on it, and closed otherwise', () => {
+        expect(renderPanels(true).hook.result.current.themeOpen).toBe(true);
+        expect(renderPanels().hook.result.current.themeOpen).toBe(false);
+    });
+
     it('closes block settings when the theme sheet opens, and the theme sheet when settings open', () => {
         const { hook, closeSettings, openSettingsFor } = renderPanels();
         act(() => hook.result.current.openTheme());
