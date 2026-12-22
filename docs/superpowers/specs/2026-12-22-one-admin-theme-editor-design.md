@@ -57,6 +57,8 @@ Tried end to end on a local stack: create a theme, upload six backgrounds and a 
 
 Name, event type, status, slug and search text stay in the drawer.
 
+**Kept from the old editor.** Hosts' looks use these and only the old editor could set them, so they move here with their existing labels: a section's background effect and transition (in the section's settings), the size of the main illustration and the ceremony icon, and which frame the cover shows with its effect (both in Images).
+
 **Changes.** Each change shows on the feed at once. Uploads are stored at once, as today. Everything else waits for Save, for drafts too: the old editor's autosave goes away. One undo history covers sections, design and card. Leaving with changes asks first.
 
 **Removing an image, frame, element or transition** also takes it out of the sections that used it, in the feed version and the stored one-page version. Its file is deleted after a save that no longer uses it.
@@ -65,7 +67,7 @@ Name, event type, status, slug and search text stay in the drawer.
 
 One request, one revision, all or nothing: `PUT /api/admin/invitation-themes/{id}` takes an optional `feedDocument`.
 
-- Left out or null: the stored feed version is kept, so older clients and the drawer don't change.
+- Left out or null: the stored feed version is kept, so older clients and the drawer don't change. The editor leaves it out when no section changed, so a new colour on a theme with no feed version doesn't touch hosts' section looks.
 - Sent: it is checked with the same rules as `PUT …/feed-document`, against the design in the same request.
 - A stale revision still answers 5201, and the editor shows its existing conflict dialog.
 
