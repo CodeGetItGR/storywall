@@ -17,8 +17,7 @@ function fill() {
 
 const submit = () => fireEvent.click(screen.getByRole('button', { name: labels.rsvpSubmit }));
 
-const optionValues = (label: string) =>
-    Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((option) => Number(option.value));
+const optionValues = (label: string) => Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((option) => Number(option.value));
 
 afterEach(() => {
     cleanup();
@@ -56,7 +55,12 @@ describe('RsvpForm', () => {
 
     it('shows that it is sending and blocks a second submit', async () => {
         let finish = () => {};
-        const send = vi.fn(() => new Promise<RsvpOutcome>((resolve) => { finish = () => resolve(saved); }));
+        const send = vi.fn(
+            () =>
+                new Promise<RsvpOutcome>((resolve) => {
+                    finish = () => resolve(saved);
+                }),
+        );
         render(<RsvpForm labels={labels} send={send} />);
         fill();
         submit();
@@ -126,6 +130,61 @@ describe('RsvpForm', () => {
 
         await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
         expect(screen.queryByText(labels.rsvpThanks)).toBeNull();
+    });
+
+    it('leaves out the contact fields for a guest it knows, and sends without them', async () => {
+        const send = vi.fn().mockResolvedValue(saved);
+        render(<RsvpForm labels={labels} send={send} contact={false} />);
+        expect(screen.queryByLabelText(labels.rsvpName)).toBeNull();
+        expect(screen.queryByLabelText(labels.rsvpPhone)).toBeNull();
+        expect(screen.queryByLabelText(labels.rsvpEmail)).toBeNull();
+        submit();
+        await waitFor(() =>
+            expect(send).toHaveBeenCalledWith(expect.objectContaining({ attendanceStatus: 'ATTENDING', adultCount: 2, childCount: 1 })),
+        );
+    });
+
+    it('starts from the answer it is given', async () => {
+        const send = vi.fn().mockResolvedValue(saved);
+        const sessions = [
+            { id: 'a', title: 'Ceremony', when: '' },
+            { id: 'b', title: 'Reception', when: '' },
+        ];
+        const initial = {
+            attending: true,
+            adultCount: 3,
+            childCount: 0,
+            notes: 'Vegan',
+            sessionAnswers: [
+                { sessionId: 'a', attending: true },
+                { sessionId: 'b', attending: false },
+            ],
+        };
+        render(<RsvpForm labels={labels} send={send} contact={false} sessions={sessions} initial={initial} />);
+        submit();
+        await waitFor(() =>
+            expect(send).toHaveBeenCalledWith(
+                expect.objectContaining({ adultCount: 3, childCount: 0, notes: 'Vegan', sessionAnswers: initial.sessionAnswers }),
+            ),
+        );
+    });
+
+    it("can't be sent while locked, and says why", () => {
+        const send = vi.fn();
+        const { container } = render(<RsvpForm labels={labels} send={send} locked note="Only guests can reply." />);
+        expect(screen.getByText('Only guests can reply.')).toBeTruthy();
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: labels.rsvpSubmit }).disabled).toBe(true);
+        fill();
+        fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+        expect(send).not.toHaveBeenCalled();
+        expect(screen.queryByText(labels.rsvpThanks)).toBeNull();
+    });
+
+    it('offers a way back when there is one', () => {
+        const onCancel = vi.fn();
+        render(<RsvpForm labels={labels} contact={false} cancel={{ label: 'Cancel', onCancel }} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
     it('has a hidden honeypot that people and screen readers skip', () => {

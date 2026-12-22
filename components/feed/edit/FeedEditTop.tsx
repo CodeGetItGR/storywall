@@ -23,6 +23,7 @@ import { FeedLook } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
+import { LazyInvitationRsvpPicture } from '@/components/feed/rsvp/LazyInvitationRsvp';
 import { SettingsPartEditor } from '@/components/manage/settings/SettingsPartEditor';
 import { EditorConflictDialog } from '@/components/saveMyDate/editor/EditorConflictDialog';
 import { EditorLeaveDialog } from '@/components/saveMyDate/editor/EditorLeaveDialog';
@@ -305,6 +306,11 @@ export function FeedEditTop({
         </div>
     );
 
+    // An admin's theme feed has no event to ask for, so it shows the form as guests would see it. The form's own space
+    // plus this makes the room for the tools (FEED_TOOLS_ROOM).
+    const rsvpForm = rsvp ?? (themeOnly && <LazyInvitationRsvpPicture event={event} />);
+    const rsvpBlock = rsvpForm ? <div className="pt-4">{rsvpForm}</div> : placeholder(t('sectionNames.feedRsvp'));
+
     const guestPieces: Partial<FeedTopProps> = { ...guest, coverTools: undefined };
 
     const frame = (
@@ -317,7 +323,7 @@ export function FeedEditTop({
                 cover={cover}
                 stories={null}
                 coverTools={coverTools}
-                rsvp={rsvp ?? placeholder(t('sectionNames.feedRsvp'))}
+                rsvp={rsvpBlock}
                 moduleBlock={moduleBlock}
                 {...(previewing ? guestPieces : undefined)}
             />

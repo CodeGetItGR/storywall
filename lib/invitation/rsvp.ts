@@ -65,7 +65,10 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 function sessionAnswers(value: unknown): RsvpSessionAnswer[] {
     if (!Array.isArray(value)) return [];
     return value
-        .filter((answer): answer is RsvpSessionAnswer => typeof answer?.sessionId === 'string' && SESSION_ID.test(answer.sessionId) && typeof answer.attending === 'boolean')
+        .filter(
+            (answer): answer is RsvpSessionAnswer =>
+                typeof answer?.sessionId === 'string' && SESSION_ID.test(answer.sessionId) && typeof answer.attending === 'boolean',
+        )
         .slice(0, RSVP_MAX_SESSION_ANSWERS)
         .map((answer) => ({ sessionId: answer.sessionId, attending: answer.attending }));
 }
@@ -97,14 +100,25 @@ export const rsvpSessionField = (sessionId: string) => `session-${sessionId}`;
 
 export type RsvpFormResult = { reply: RsvpReply } | { problem: RsvpFormProblem };
 
+// An answer the form can start from.
+export type RsvpFormValues = Pick<RsvpReply, 'adultCount' | 'childCount' | 'notes'> & {
+    attending: boolean;
+    sessionAnswers: readonly RsvpSessionAnswer[];
+};
+
+function contactProblem(guestName: string, phone: string): RsvpFormProblem | null {
+    if (!guestName) return 'name-missing';
+    if (!phone) return 'phone-missing';
+    return isRsvpPhone(phone) ? null : 'phone-invalid';
+}
+
 // Reads the form. Someone not attending sends no headcount and no session answers; someone attending answers every
-// session the form asks about.
-export function readRsvpForm(form: FormData, sessionIds: readonly string[] = []): RsvpFormResult {
+// session the form asks about. contact: the form asks for a name and phone (a signed-in guest's doesn't).
+export function readRsvpForm(form: FormData, sessionIds: readonly string[] = [], { contact = true }: { contact?: boolean } = {}): RsvpFormResult {
     const guestName = field(form, 'guestName');
     const phone = field(form, 'phone');
-    if (!guestName) return { problem: 'name-missing' };
-    if (!phone) return { problem: 'phone-missing' };
-    if (!isRsvpPhone(phone)) return { problem: 'phone-invalid' };
+    const problem = contact ? contactProblem(guestName, phone) : null;
+    if (problem) return { problem };
 
     const attending = field(form, 'attendance') !== 'declined';
     const answers = sessionIds.map((sessionId) => ({ sessionId, value: field(form, rsvpSessionField(sessionId)) }));

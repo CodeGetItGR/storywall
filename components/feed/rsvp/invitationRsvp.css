@@ -1,0 +1,217 @@
+/* The RSVP section of an invitation (components/feed/rsvp): the save my date form in the page, in the theme's fonts and
+   colours. It reads the look around it from the invitation's own variables, so it follows a theme held in edit mode too.
+   On a feed with no invitation look there are none, and it takes the app's.
+   invitation.css is unlayered, so these rules are too, and .feed-rsvp comes twice where .feed-native undoes a rule. */
+
+.smd-invitation.feed-rsvp {
+    --rsvp-ink: var(--site-text, #2f2b2d);
+    --rsvp-label-size: 14px;
+    --rsvp-label-color: var(--rsvp-ink);
+    --rsvp-field-text: var(--rsvp-ink);
+    --rsvp-field-fill-color: transparent;
+    --rsvp-field-border-color: color-mix(in srgb, var(--rsvp-ink) 55%, transparent);
+    --rsvp-option-selected-color: var(--rsvp-ink);
+    --rsvp-btn-bg: var(--btn-bg, var(--primary));
+    --rsvp-btn-color: var(--btn-text, #fff);
+    padding: var(--section-pad) 20px;
+    background: transparent;
+    color: var(--rsvp-ink);
+    font-family: var(--body-font, inherit);
+    text-align: center;
+}
+
+/* A theme paints the section's background and picks a text colour for it (.feed-block). Without one the section is a
+   white block with dark text, whatever colour the page has. */
+.smd-invitation.feed-rsvp:not(.feed-block *) {
+    --site-text: #2f2b2d;
+    --site-muted: #2f2b2d;
+    background: #fff;
+}
+
+.smd-invitation.feed-rsvp > * {
+    max-width: 500px;
+    margin-inline: auto;
+}
+
+/* Heading */
+.smd-invitation.feed-rsvp .feed-rsvp-title {
+    margin: 0 auto;
+    font-family: var(--title-font, inherit);
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-deadline {
+    margin: 8px auto 0;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-body {
+    margin-top: 20px;
+}
+
+/* Form */
+.smd-invitation.feed-rsvp .rsvp-form {
+    gap: 16px;
+}
+/* 16px: a smaller field makes iPhones zoom in. */
+.smd-invitation.feed-rsvp .rsvp-form :is(input:not([type='radio']), select, textarea) {
+    min-height: 46px;
+    padding: 11px 14px;
+    font-size: 16px;
+    text-align: left;
+    color: var(--rsvp-ink);
+}
+.smd-invitation.feed-rsvp .rsvp-form select {
+    font-family: inherit;
+}
+.smd-invitation.feed-rsvp .rsvp-form option {
+    background: #fff;
+    color: #241f1a;
+}
+.smd-invitation.feed-rsvp .rsvp-form ::placeholder {
+    color: color-mix(in srgb, var(--rsvp-ink) 75%, transparent);
+}
+.smd-invitation.feed-rsvp .rsvp-form :is(input:not([type='radio']), select, textarea, button):focus-visible {
+    outline: 2px solid var(--rsvp-ink);
+    outline-offset: 2px;
+}
+.smd-invitation.feed-rsvp .rsvp-option {
+    color: var(--rsvp-ink);
+}
+.smd-invitation.feed-rsvp .rsvp-option:focus-within:has(:focus-visible) {
+    outline: 2px solid var(--rsvp-ink);
+    outline-offset: -3px;
+}
+.smd-invitation.feed-rsvp .rsvp-option input {
+    border-color: var(--rsvp-ink);
+    background: transparent;
+}
+.smd-invitation.feed-rsvp .rsvp-option span {
+    font-family: inherit;
+    font-size: 16px;
+}
+.smd-invitation.feed-rsvp .rsvp-counts {
+    gap: 14px;
+}
+.smd-invitation.feed-rsvp .rsvp-sessions-title {
+    margin: 0;
+    font-size: var(--rsvp-label-size);
+    font-weight: 600;
+    color: var(--rsvp-ink);
+}
+.smd-invitation.feed-rsvp .rsvp-sessions-hint {
+    margin: -4px 0 0;
+    font-size: 13px;
+    color: var(--rsvp-ink);
+}
+.smd-invitation.feed-rsvp .rsvp-session-answer span {
+    min-height: 44px;
+}
+/* A picked answer wears the theme's button, whose text always reads on it. */
+.smd-invitation.feed-rsvp .rsvp-session-answer input:checked + span {
+    border-color: var(--rsvp-btn-bg);
+    background: var(--rsvp-btn-bg);
+    color: var(--rsvp-btn-color);
+}
+.smd-invitation.feed-rsvp .rsvp-btn {
+    min-height: 48px;
+    font-size: 16px;
+}
+.smd-invitation.feed-rsvp .rsvp-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+.smd-invitation.feed-rsvp .rsvp-note {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.smd-invitation.feed-rsvp .rsvp-cancel {
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.smd-invitation.feed-rsvp .rsvp-status {
+    font-size: 14px;
+    line-height: 1.4;
+}
+.smd-invitation.feed-rsvp .rsvp-status:empty {
+    display: none;
+}
+/* Red and green don't read on every theme. */
+.smd-invitation.feed-rsvp .rsvp-status:is(.ok, .error) {
+    color: inherit;
+}
+.smd-invitation.feed-rsvp .rsvp-status.error {
+    font-weight: 600;
+}
+
+/* Closed */
+.smd-invitation.feed-rsvp .rsvp-closed {
+    margin: 0 auto;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+/* Answer */
+.smd-invitation.feed-rsvp .rsvp-thanks {
+    margin-top: 0;
+    padding-bottom: 0;
+}
+.smd-invitation.feed-rsvp .rsvp-thanks-text {
+    margin: 10px 0 0;
+    font-size: 20px;
+    line-height: 1.3;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-answer {
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    margin-top: 18px;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-answer p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-answer .feed-rsvp-answer-line {
+    font-weight: 600;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-answer dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 14px;
+    margin: 6px 0 0;
+    text-align: left;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-answer dt {
+    overflow-wrap: anywhere;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-answer dd {
+    margin: 0;
+    font-weight: 600;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-change {
+    min-height: 44px;
+    margin-top: 18px;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    box-shadow: inset 0 0 0 1.5px var(--rsvp-ink);
+}
+.smd-invitation.feed-rsvp .feed-rsvp-change:focus-visible {
+    outline: 2px solid var(--rsvp-ink);
+    outline-offset: 2px;
+}
+.smd-invitation.feed-rsvp .feed-rsvp-loading {
+    min-height: 180px;
+}
