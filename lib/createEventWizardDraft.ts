@@ -22,6 +22,8 @@ export type CreateEventWizardDraft = {
     locationAddress: string;
     mapsUrl: string;
     themePresetId: string | null;
+    // The Save my date theme picked on the wizard's Theme step (KAN-345); null before a pick.
+    saveMyDateThemeSlug: string | null;
     gift: { isGift: boolean; details: GiftDetailsInput };
     checkoutCode: string;
     // Once shown, the account step stays in the step count for the run (spec 3.1).
@@ -60,6 +62,7 @@ function parse(raw: Record<string, unknown>): CreateEventWizardDraft {
         locationAddress: text(raw.locationAddress),
         mapsUrl: text(raw.mapsUrl),
         themePresetId: textOrNull(raw.themePresetId),
+        saveMyDateThemeSlug: textOrNull(raw.saveMyDateThemeSlug),
         gift: { isGift: gift.isGift === true, details: parseGiftDetails(gift.details) },
         checkoutCode: text(raw.checkoutCode),
         accountStepShown: raw.accountStepShown === true,

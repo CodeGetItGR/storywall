@@ -24,6 +24,7 @@ import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
+import { PendingThemeNotice } from '@/components/feed/PendingThemeNotice';
 import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
 import { PostModal } from '@/components/feed/PostModal';
 import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
@@ -50,6 +51,7 @@ import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
+import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
@@ -66,6 +68,8 @@ export function FeedPageContent() {
     const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
         useFeedPage();
     const top = useFeedTop(event);
+    // The theme the wizard couldn't save: tried again here, and said so once if it still fails (KAN-345).
+    const pendingTheme = usePendingFeedTheme(event, isHost);
     // The host's photo prompt goes between the posts (owner, 2026-12-11). KAN-344: the host edits it in place, so a host
     // who may change it gets its post even without a prompt, and the box starts from the prompt guests see: empty while
     // it is hidden.
@@ -222,6 +226,8 @@ export function FeedPageContent() {
             {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
             {/* What the switch does, once */}
             <FeedModeSwitchTip tip={switchTip} />
+            {/* Theme notice */}
+            {isHost && pendingTheme.showNotice && <PendingThemeNotice eventId={eventId} onDismiss={pendingTheme.dismiss} />}
             {/* Install */}
             <InstallAppBanner />
             {/* Invitation blocks, stories and RSVP */}
