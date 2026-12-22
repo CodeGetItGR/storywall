@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useWizardThemePreview } from '@/hooks/useWizardThemePreview';
 import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
-import { starterSectionTypes, starterSections } from '@/lib/feedStarterSections';
+import { starterSections,starterSectionTypes } from '@/lib/feedStarterSections';
 import { THEME_PUBLIC_DTO } from '@/lib/invitation/__fixtures__/themePublicDto';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import { WIZARD_PREVIEW_EVENT_ID } from '@/lib/wizardThemePreview';
