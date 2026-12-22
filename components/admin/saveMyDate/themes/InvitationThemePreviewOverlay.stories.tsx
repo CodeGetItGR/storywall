@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { withAdminShell } from '@/.storybook/adminShell';
+import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { InvitationThemePreviewOverlay } from '@/components/admin/saveMyDate/themes/InvitationThemePreviewOverlay';
@@ -11,7 +12,7 @@ import { storyTheme } from '@/components/admin/saveMyDate/themes/invitationTheme
 const meta = {
     title: 'Admin/SaveMyDate/Themes/InvitationThemePreviewOverlay',
     component: InvitationThemePreviewOverlay,
-    decorators: [withAdminShell],
+    decorators: [withAdminShell, withAppContext],
     args: { themeId: 'theme-1', onCloseAction: fn() },
     beforeEach({ msw }) {
         msw.use(
