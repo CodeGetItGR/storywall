@@ -105,7 +105,7 @@ describe('FeedCoverBlock while editing', () => {
     });
 });
 
-describe('FeedCoverBlock with the Places section on the page (KAN-293)', () => {
+describe('FeedCoverBlock on the invitation', () => {
     it('leaves out the place buttons, and keeps the rest', () => {
         renderCover({ places: false });
         expect(session('mainSession')).toBeNull();

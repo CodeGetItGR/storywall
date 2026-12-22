@@ -53,7 +53,6 @@ import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
-import { showsPlaces } from '@/lib/feedEventDetails';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
 import { feedPromptText } from '@/lib/feedSections';
@@ -142,8 +141,8 @@ export function FeedPageContent() {
         editing: editMode.editing,
         drawsBlocks: drawsInvitationBlocks(top.frame, shouldShowRSVP),
     });
-    // While the invitation shows its own Places, the cover leaves out its place buttons (KAN-293).
-    const coverPlaces = !(invitation && showsPlaces(top.frame.middle));
+    // The invitation's cover never has the round place buttons, with or without a Places section (owner, 2026-12-22).
+    const coverPlaces = !invitation;
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
     const coverStart = useFeedEditCoverStart(startOnInvitation, editMode.editing);
     const addGraduate = editMode.canEdit && !editMode.editing ? coverStart.startCoverEditing : undefined;
