@@ -35,7 +35,7 @@ export function ThemeFeedEditor({ feed, source, onDone }: ThemeFeedEditorProps) 
     return (
         <ThemeFeedSurface>
             {/* Invitation blocks */}
-            <div className="mx-auto flex w-full flex-col pb-16 lg:max-w-2xl">
+            <div className="mx-auto flex w-full flex-col pb-24 lg:max-w-2xl">
                 <FeedEditTop
                     event={feed.event}
                     scope="theme"

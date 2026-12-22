@@ -94,7 +94,7 @@ export function FeedPageContent() {
     const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
-    // Nothing at the bottom while the host edits either (KAN-320): no bar, no +, no Overview button.
+    // While the host edits, edit mode's own bar takes the bottom (FeedEditBar): no phone bar, no +, no Overview button.
     useHideMobileTabBar(editMode.editing, 'feed-editing');
     useHideComposerFab('feed-editing', editMode.editing);
     // KAN-320: the phase card above the first post and, on phones, the bar in the tab bar's place.
@@ -123,6 +123,7 @@ export function FeedPageContent() {
     const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
     // Edit mode is the Invitation's (KAN-344): the Overview's Start editing (?edit=blocks) and a Graduation event's empty
     // top on Social Feed switch to it first.
+    const showSocialFeed = useCallback(() => feedMode.select('feed'), [feedMode]);
     const startOnInvitation = useCallback(() => {
         if (feedMode.available && feedMode.mode !== 'invitation') feedMode.select('invitation');
         startEditing();
@@ -199,11 +200,8 @@ export function FeedPageContent() {
         rsvp: moduleFlags.rsvp ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
     };
 
-    // While edit mode loads, room for its row.
-    const editRow = editMode.editing ? <div className="h-[61px] sm:h-[65px]" /> : null;
-
     // Social Feed draws none of its sections above the posts: the photo prompt goes between them (KAN-344).
-    const feedTop = <FeedTop view={top} mode={pageMode ?? 'single'} editRow={editRow} {...topParts} />;
+    const feedTop = <FeedTop view={top} mode={pageMode ?? 'single'} {...topParts} />;
 
     function openStoryModal(nextStoryId: string) {
         setStoryId(nextStoryId);
@@ -217,7 +215,8 @@ export function FeedPageContent() {
     if (pageMode === null) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
 
     return (
-        <div className="mx-auto flex w-full flex-col lg:max-w-2xl" data-tab-bar-away={editMode.editing || undefined}>
+        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
+        <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', editMode.editing && 'md:pb-20')}>
             {/* Header: the invitation has a top row instead */}
             {!invitation && <Header modeSwitch={modeSwitch} />}
             {/* Invitation top row */}
@@ -235,7 +234,14 @@ export function FeedPageContent() {
                     onDone={finishEditing}
                     cancelRef={cancelPill}
                     startOnCover={coverStart.startOnCover}
-                    fallback={feedTop}
+                    onSocialFeed={feedMode.mode ? showSocialFeed : undefined}
+                    // While edit mode loads, room for its row.
+                    fallback={
+                        <>
+                            <div className="h-14 sm:h-15" />
+                            {feedTop}
+                        </>
+                    }
                     {...topParts}
                 />
             ) : (

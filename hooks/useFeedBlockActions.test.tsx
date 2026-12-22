@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
 
 import { useFeedBlockActions } from '@/hooks/useFeedBlockActions';
@@ -23,12 +23,15 @@ const event = {
 // Without Save my date: RSVP keeps its fixed place.
 const OFF = { rsvpMoves: false };
 
+const onAdded = vi.fn();
+afterEach(() => onAdded.mockClear());
+
 function setup(extra: InvitationSection[] = [dressCode], on = event) {
     const base = defaultFeedLayout();
     const store = createInvitationEditorStore({ ...base, sections: [...base.sections, ...extra] });
     const hook = renderHook(() => {
         const document = useStore(store, (state) => state.document);
-        return useFeedBlockActions(store, document, on, OFF);
+        return useFeedBlockActions(store, document, on, OFF, onAdded);
     });
     return { store, ...hook };
 }
@@ -74,12 +77,21 @@ describe('useFeedBlockActions', () => {
         expect(store.getState().document.sections.some((section) => section.type === type)).toBe(true);
     });
 
-    it('puts what was picked at the row the list was opened from', () => {
+    it('puts what was picked after the block selected when the list was opened', () => {
         const { store, result } = setup();
         act(() => result.current.openAdd({ after: 'dress' }));
         act(() => result.current.add('faq'));
         const types = store.getState().document.sections.map((section) => section.type);
         expect(types.indexOf('faq')).toBe(types.indexOf('dressCode') + 1);
+        // The editor selects it and brings it into view.
+        expect(onAdded).toHaveBeenCalledExactlyOnceWith(store.getState().document.sections.find((section) => section.type === 'faq')?.id);
+    });
+
+    it('adds right after the cover while it is selected', () => {
+        const { store, result } = setup();
+        act(() => result.current.openAdd({ after: 'feed-feedCover' }));
+        act(() => result.current.add('faq'));
+        expect(store.getState().document.sections.map((section) => section.type).slice(0, 2)).toEqual(['feedCover', 'faq']);
     });
 
     it("adds a module's block from its tile, and RSVP's own block", () => {
@@ -92,7 +104,7 @@ describe('useFeedBlockActions', () => {
         expect(result.current.adding).toBeNull();
     });
 
-    it('leaves out the Add section row at the section limit', () => {
+    it('turns + off at the section limit', () => {
         expect(setup().result.current.showAdd).toBe(true);
         const full = Array.from({ length: MAX_SECTIONS - defaultFeedLayout().sections.length }, (_, index) => ({
             ...dressCode,
@@ -113,7 +125,7 @@ describe('useFeedBlockActions', () => {
         expect(store.getState().document.sections.some((section) => section.id === 'p')).toBe(false);
     });
 
-    it('adds a spacer and a link button to the end of the block above the "+" (KAN-336, KAN-337)', () => {
+    it('adds a spacer and a link button to the end of the selected block (KAN-336, KAN-337)', () => {
         const { store, result } = setup();
         act(() => result.current.openAdd({ after: 'dress' }));
         expect(result.current.elementKinds).toEqual(['spacer', 'link']);
@@ -126,7 +138,7 @@ describe('useFeedBlockActions', () => {
         expect(dress()?.elements.at(-1)).toMatchObject({ kind: 'spacer', height: 40 });
     });
 
-    it('offers no spacer or link without a host block above', () => {
+    it('offers no spacer or link with nothing selected', () => {
         const { store, result } = setup();
         act(() => result.current.openAdd());
         expect(result.current.elementKinds).toEqual([]);

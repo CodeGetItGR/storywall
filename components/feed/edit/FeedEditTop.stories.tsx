@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useQueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { type ReactNode, useState } from 'react';
-import { fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
@@ -92,6 +92,7 @@ function EditStory({ event, sections, sectionsFirst, scope, graduates }: EditArg
                     rsvp: <Box label="RSVP" />,
                 }}
                 onDone={fn()}
+                onSocialFeed={fn()}
                 cover={graduates ? graduatesCover(true) : <FeedCoverBlock event={event} isHost wishlist={false} editing />}
                 // RSVP has tools: none here, so it is drawn by its name.
                 rsvp={null}
@@ -164,13 +165,13 @@ export const InvitationModeShortSection: Story = {
     },
 };
 
-// The same, its dropdown open.
-export const InvitationModeShortSectionMenu: Story = {
+// The same, selected: its tools show, and the bar's ⚙ is on.
+export const InvitationModeSelected: Story = {
     ...InvitationModeShortSection,
     play: async ({ canvasElement, globals }) => {
-        const { options } = copyFor(globals).InvitationEditor.sections;
-        await userEvent.click((await within(canvasElement).findAllByRole('button', { name: options }))[0]);
-        await waitForOpen('menu');
+        const copy = copyFor(globals).InvitationEditor;
+        await userEvent.click(await within(canvasElement).findByRole('group', { name: copy.sectionNames.gallery }));
+        await expect(within(canvasElement.ownerDocument.body).getByRole('button', { name: copy.sectionSettings.open })).toBeEnabled();
     },
 };
 

@@ -51,8 +51,8 @@ describe('FeedEditTour', () => {
     it.each([
         ['welcome', en.InvitationEditor.tour.welcomeTitle, en.FeedEditor.tour.welcomeBody],
         ['text', en.InvitationEditor.tour.textTitle, en.FeedEditor.tour.textBody],
-        ['add', en.InvitationEditor.tour.addTitle, en.InvitationEditor.tour.addBody],
-        ['sectionTools', en.InvitationEditor.tour.sectionToolsTitle, en.InvitationEditor.tour.sectionToolsBody],
+        ['add', en.InvitationEditor.tour.addTitle, en.FeedEditor.tour.addBody],
+        ['sectionTools', en.InvitationEditor.tour.sectionToolsTitle, en.FeedEditor.tour.sectionToolsBody],
         ['photos', en.InvitationEditor.tour.photosTitle, en.InvitationEditor.tour.photosBody],
         ['themes', en.FeedEditor.themes, en.FeedEditor.tour.themesBody],
         ['preview', en.InvitationEditor.preview, en.FeedEditor.tour.previewBody],
@@ -66,7 +66,7 @@ describe('FeedEditTour', () => {
     it("lists a block's tools in the section tools step", () => {
         renderTour(tourAt('sectionTools'));
         const { sections } = en.InvitationEditor;
-        expect(rowNames()).toEqual([sections.hide, sections.drag, sections.options]);
+        expect(rowNames()).toEqual([sections.delete, sections.hide, sections.drag, en.InvitationEditor.sectionSettings.open]);
     });
 
     it('lists only the photo tools the page has', () => {
@@ -106,7 +106,13 @@ describe('FeedEditTour', () => {
 
         it('adds the height bar to the section tools, only when the page has one', () => {
             renderTour(tourAt('sectionTools'), [], all);
-            expect(rowNames()).toEqual([editor.sections.hide, editor.sections.drag, editor.sections.options, editor.handles.sectionHeight]);
+            expect(rowNames()).toEqual([
+                editor.sections.delete,
+                editor.sections.hide,
+                editor.sections.drag,
+                editor.sectionSettings.open,
+                editor.handles.sectionHeight,
+            ]);
 
             cleanup();
             renderTour(tourAt('sectionTools'), [], none);
