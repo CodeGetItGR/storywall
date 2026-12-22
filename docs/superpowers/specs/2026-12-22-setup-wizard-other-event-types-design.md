@@ -2,7 +2,7 @@
 
 Piece F of [the shared design](2026-12-22-ready-invitation-design.md). It extends the wedding wizard (piece B, `docs/superpowers/specs/2026-12-22-invitation-setup-wizard-design.md` on `claude/invitation-setup-wizard-9daf22`). The bar, the screen, saving, Back, Skip and Close, the reception question and the opening rules are that spec's and are not repeated here.
 
-The owner approved the pictures and all the wording below in popups on 2026-12-22. **No code until the wedding wizard is on `staging`.**
+The owner approved the pictures, all the wording below and this spec on 2026-12-22. **No code until the wedding wizard is on `staging`.**
 
 ## Which events get it
 
