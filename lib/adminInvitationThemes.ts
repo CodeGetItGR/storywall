@@ -1,6 +1,7 @@
 import { getErrorCode } from '@/lib/api/errors';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
 import { createSection, newSectionId, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
+import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { sectionsForEventType } from '@/lib/invitation/sectionRules';
 import { isSaveMyDateSectionType } from '@/lib/invitation/sections';
@@ -72,6 +73,8 @@ export type AdminInvitationThemeDto = {
     document: Record<string, unknown>;
     // The theme's feed version (KAN-280): null until saved, absent before guestwall-be KAN-280.
     feedDocument?: Record<string, unknown> | null;
+    // As hosts get it, so text reads the same over the page picture; absent before this guestwall-be release.
+    pageTone?: PhotoTone | null;
     revision: number;
     assets: AdminInvitationThemeAssetDto[];
     updatedAt: string;
@@ -95,6 +98,8 @@ export type AdminInvitationThemeRequestDto = {
     sortOrder?: number;
     design: Record<string, unknown>;
     document: Record<string, unknown>;
+    // The feed version. Left out, a saved theme keeps the one it has.
+    feedDocument?: Record<string, unknown>;
     revision?: number;
 };
 
@@ -336,6 +341,7 @@ export function adminThemePublicDto(theme: AdminInvitationThemeDto): InvitationT
         design: theme.design,
         document: theme.document,
         feedDocument: theme.feedDocument ?? null,
+        pageTone: theme.pageTone ?? null,
         assetUrls: Object.fromEntries(theme.assets.map((asset) => [asset.assetId, asset.url])),
     };
 }
