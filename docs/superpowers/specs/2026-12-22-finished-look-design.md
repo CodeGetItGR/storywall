@@ -27,11 +27,17 @@ An older event draws exactly as today, in edit mode too. A theme switch may stor
 
 ## Readable text
 
-Text with a style of its own keeps the designer's colour. Text without one takes the colour the theme uses most on that background. If that can't be read, on a colour it becomes ink, white or black, and on a picture the existing tint steps in.
+Text with a style of its own keeps the designer's colour. Text without one takes the colour the theme uses most on that background. If that can't be read, on a colour it becomes ink, white or black, and on a picture the existing tint steps in. The tint leaves a picture the theme itself writes on alone: most original themes write at 2.5 to 4 to 1 there, and the tint's 4.5 to 1 would turn their beige and white bands grey.
+
+Cards (FAQ, accommodation) take the theme's fill and a text colour that reads on it. With no fill of their own they go dark under light text, so white never sits on half-transparent white.
+
+Space a theme pulls in with a negative margin is left out: the feed's blocks are sized differently, and the pull made texts overlap.
 
 ## Cover
 
 The theme's title style and the pictures around its frame (the floral divider) come with the theme switch: `feedCover.data.titleStyle` (new, optional) and theme pictures in the cover's elements. The event's title is drawn in that style under the frame. A title with one " & " takes three lines, as in the original. The words don't change.
+
+The cover sits on the slot of the theme's first section. The feed's frame gets it as a part (`FeedTopParts.cover`), so a plain feed doesn't load the invitation's drawing code.
 
 ## Bride and groom
 
@@ -48,7 +54,7 @@ No white card: a full-width band on the theme's background with the theme's font
 
 ## Backend
 
-`accountHolder`, `titleStyle` and `frame` are optional fields in `invitation-document.schema.json`. No migration. The backend goes first: it refuses unknown fields.
+`accountHolder`, `titleStyle` and `frame` are optional fields in `invitation-document.schema.json`. The signed-out feed (`PublicFeedDto`) also sends the event's `createdAt`, so a signed-out guest gets the same look as a member; without it the page is drawn as an older event. No migration. The backend goes first: it refuses unknown fields.
 
 ## Not here
 
