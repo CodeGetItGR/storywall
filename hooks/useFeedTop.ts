@@ -9,6 +9,7 @@ import { useInvitationTypographyPresets } from '@/hooks/useInvitationTypographyP
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useReadyInvitation } from '@/hooks/useReadyInvitation';
 import { useScheduleNote } from '@/hooks/useScheduleNote';
+import { useThemeSlotTones } from '@/hooks/useThemeSlotTones';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
@@ -114,6 +115,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     // my date theme each section draws the theme's own background instead of the page's.
     const invitation = useReadyInvitation(event, asHost && editing === undefined);
     const themed = invitation.ready && backdrop !== null;
+    const tones = useThemeSlotTones(theme, media, themed, pageTone);
 
     const plain = useMemo(() => buildRenderContext(document, theme, media), [document, theme, media]);
     const pageCtx = useMemo(() => {
@@ -158,8 +160,8 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now]);
 
     const ctx = useMemo(
-        () => (themed ? { ...pageCtx, ...feedThemeLook(plain, document, frame) } : pageCtx),
-        [themed, pageCtx, plain, document, frame],
+        () => (themed ? { ...pageCtx, ...feedThemeLook(plain, document, frame, tones) } : pageCtx),
+        [themed, pageCtx, plain, document, frame, tones],
     );
 
     return {

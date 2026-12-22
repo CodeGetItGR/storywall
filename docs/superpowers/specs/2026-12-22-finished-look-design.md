@@ -27,9 +27,13 @@ An older event draws exactly as today, in edit mode too. A theme switch may stor
 
 ## Readable text
 
-Text with a style of its own keeps the designer's colour. Text without one takes the colour the theme uses most on that background. If that can't be read, on a colour it becomes ink, white or black, and on a picture the existing tint steps in. The tint leaves a picture the theme itself writes on alone: most original themes write at 2.5 to 4 to 1 there, and the tint's 4.5 to 1 would turn their beige and white bands grey.
+Every text on a section reads at 4.5 to 1 or better against the background behind it. The browser measures the theme's three pictures once; each text colour, the designer's own included, is then drawn in the closest darker or lighter shade that reads there (`sectionTextCtx` in `lib/invitation/render.ts`, `readableShade` in `lib/pageTone.ts`). A colour under 2 to 1 (001's pale yellow names) takes the theme's main colour on that background instead. The hue and the pictures stay as the theme designed them, with no tint. On a picture too varied for any shade (theme 003's brown watercolour) the text is white on the app's soft dark tint. Most original themes write at 2.5 to 4 to 1, so their golds and browns come out a little darker on light bands and lighter on dark ones. A text with no colour of its own starts from the colour the theme uses most on that background.
 
-Cards (FAQ, accommodation) take the theme's fill and a text colour that reads on it. With no fill of their own they go dark under light text, so white never sits on half-transparent white.
+Buttons keep the theme's text colour and take the closest shade of the button's colour it reads on. Text the original fades (labels, addresses, answers) is at full strength. A host's grey hints are faded to 80%, so they read at about 3 to 1 or better and still look like hints.
+
+The host's own page text colour stays as picked, with the existing tint behind it. The same tint goes behind text on a photo the host chose.
+
+Cards (FAQ, accommodation) take the theme's fill, and their texts a shade that reads on it. With no fill of their own they go dark under light text, so white never sits on half-transparent white.
 
 Space a theme pulls in with a negative margin is left out: the feed's blocks are sized differently, and the pull made texts overlap.
 

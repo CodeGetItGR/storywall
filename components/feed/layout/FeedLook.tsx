@@ -23,6 +23,8 @@ export function FeedLook({ ctx, lang, fontFaces, children }: FeedLookProps) {
             {/* Uploaded fonts: built only from validated names and urls, so safe to inline */}
             {fontFaces && <style>{fontFaces}</style>}
             {children}
+            {/* Marks text that still waits for its shade, so the visual check waits too */}
+            {ctx.themeLook?.measuring && <span hidden data-photo-tone="pending" />}
         </InvitationMotionRoot>
     );
 }

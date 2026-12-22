@@ -8,6 +8,7 @@ import {
     type RenderContext,
     resolveFont,
     resolveTextColor,
+    shadeOn,
     type TextContrast,
     type TextRole,
     textStyleCss,
@@ -89,24 +90,28 @@ export function countdownVars(data: CountdownData, contrast: TextContrast, ctx: 
     });
 }
 
-// As low as the original themes write on their own cards.
-const CARD_TEXT_CONTRAST = 3;
-
 // Text on a fill of its own, where the section's text is white or black for the page behind it (.smd-page-text).
 function textOnFill(fill: string | undefined): string | undefined {
     return fill && /^#[0-9a-f]{6}$/i.test(fill) ? readableTextOn(fill) : undefined;
 }
 
-// On a new event's invitation a card's text is the theme's own colour where it reads on the card, else ink or white.
+// On a new event's invitation a card's text is the theme's own colour, in the shade that reads on the card.
 function cardText(fill: string | undefined, ctx: RenderContext): string | undefined {
     const plain = textOnFill(fill);
-    return ctx.themeLook && fill && plain && contrastRatio(ctx.textColor, fill) >= CARD_TEXT_CONTRAST ? ctx.textColor : plain;
+    return ctx.themeLook && fill && plain ? shadeOn(fill, ctx.textColor) : plain;
+}
+
+// The context of the texts inside a card: on a new event's invitation they read on the card's own fill.
+export function onCard(fill: string | undefined, ctx: RenderContext): RenderContext {
+    if (!ctx.themeLook || !fill || !textOnFill(fill)) return ctx;
+    return { ...ctx, readable: (color) => shadeOn(fill, color) };
 }
 
 type FaqData = Extract<InvitationSection, { type: 'faq' }>['data'];
 
-export function faqVars(data: FaqData, contrast: TextContrast, ctx: RenderContext): CSSProperties | undefined {
+export function faqVars(data: FaqData, contrast: TextContrast, section: RenderContext): CSSProperties | undefined {
     const style = data.faqStyle ?? {};
+    const ctx = onCard(style.fillColor, section);
     return cssVars({
         '--faq-q-font': ownFont(style.questionFont),
         '--faq-a-font': ownFont(style.answerFont),

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import type { InvitationElement } from '@/lib/invitation/elements';
-import { type RenderContext, textStyleCss } from '@/lib/invitation/render';
+import { type RenderContext, sectionTextCtx, textStyleCss } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The cover of a new event's invitation in the theme's design (docs/superpowers/specs/2026-12-22-finished-look-design.md):
@@ -23,7 +23,7 @@ export function feedCoverLook(cover: InvitationSection, ctx: RenderContext): Fee
     if (!ctx.themeLook || cover.type !== 'feedCover') return null;
     const { titleStyle = {} } = cover.data;
     const { size = TITLE_SIZE, ...style } = titleStyle;
-    const title = textStyleCss({ font: ctx.titleFont, ...style }, { role: 'title', contrast: 'normal' }, ctx);
+    const title = textStyleCss({ font: ctx.titleFont, ...style }, { role: 'title', contrast: 'normal' }, sectionTextCtx(cover, 0, ctx));
     const frame = cover.elements.findIndex((element) => element.kind === 'photoFrame');
     const pictures = cover.elements.map((element, index) => ({ element, index })).filter(({ element }) => element.kind === 'image');
     return {

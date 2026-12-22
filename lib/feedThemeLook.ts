@@ -1,6 +1,6 @@
 import type { FeedFrame } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import type { RenderContext, ThemeSlot } from '@/lib/invitation/render';
+import type { RenderContext, ThemeLook, ThemeSlot } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
@@ -78,6 +78,7 @@ export function feedThemeLook(
     plain: RenderContext,
     document: InvitationDocument,
     { cover, middle, rsvp }: Pick<FeedFrame, 'cover' | 'middle' | 'rsvp'>,
+    tones: Pick<ThemeLook, 'slotTone' | 'measuring'> = {},
 ): Partial<RenderContext> {
     const drawn = [cover, ...middle, ...(rsvp ? [rsvp] : [])];
     return {
@@ -86,6 +87,6 @@ export function feedThemeLook(
         hostTextColor: plain.hostTextColor,
         pageBackdrop: undefined,
         ownBackgrounds: undefined,
-        themeLook: { autoSlots: resolveAutoSlots(drawn, plain.theme), slotText: slotTextColors(document) },
+        themeLook: { autoSlots: resolveAutoSlots(drawn, plain.theme), slotText: slotTextColors(document), ...tones },
     };
 }
