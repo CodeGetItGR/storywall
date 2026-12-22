@@ -66,7 +66,7 @@ describe('useCreateEventRun', () => {
     it('in the wizard, resumes the saved run', () => {
         writeCreateEventWizardDraft({
             run: 'saved1', step: 'details', eventType: 'WEDDING', planCode: '', durationPicks: {}, title: 'Our wedding', startAt: '',
-            timezone: '', locationName: '', locationAddress: '', mapsUrl: '', themePresetId: null,
+            timezone: '', locationName: '', locationAddress: '', mapsUrl: '', themePresetId: null, saveMyDateThemeSlug: null,
             gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } }, checkoutCode: '',
         });
         nav.search = 'create=1';
