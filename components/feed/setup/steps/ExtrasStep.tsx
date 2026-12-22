@@ -44,7 +44,7 @@ function ExtraTile({ id, name, icon, checked, onTap }: ExtraTileProps) {
             data-setup-tile={id}
             onClick={tap}
             className={cn(
-                'relative flex min-h-23 min-w-0 flex-col items-center gap-2 rounded-[18px] px-1 pt-3.5 pb-2.5 text-center text-sm leading-tight text-ink focus-ring transition-colors hover:bg-[#f6f4f3] aria-checked:font-semibold',
+                'relative flex min-h-23 min-w-0 flex-col items-center gap-2 rounded-[18px] pt-3.5 pb-2.5 text-center text-[13px] leading-tight text-ink focus-ring transition-colors hover:bg-[#f6f4f3] aria-checked:font-semibold',
                 PICKED,
             )}
         >
