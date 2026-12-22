@@ -166,6 +166,7 @@ export function FeedEditTop({
             eventType: event.eventType,
             startOn: startOn === 'cover' ? view.frame.cover.id : null,
             eventId: event.id,
+            admin: themeOnly,
         },
     );
     // A module block has nothing to set: its tool is set on its own page.
