@@ -21,7 +21,7 @@ import { buildRenderContext } from '@/lib/invitation/render';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
 
 const noop = () => {};
-const ACTIONS = { onToggleVisible: noop, onDelete: noop, onOpenSettings: noop, onMenuOpenChange: noop };
+const ACTIONS = { onSelect: noop, onToggleVisible: noop, onDelete: noop };
 
 type StoryProps = { link: InvitationElement };
 
@@ -59,7 +59,7 @@ function AddedElementsBlock({ link }: StoryProps) {
                     section={current}
                     name={current.name}
                     controls={feedBlockControls(document.sections, current, { rsvpMoves: true })}
-                    hasSettings
+                    selected
                     actions={ACTIONS}
                 >
                     <FeedEditInvitationSection section={current} index={index} ctx={ctx} />

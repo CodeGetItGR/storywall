@@ -89,13 +89,13 @@ export const DarkTheme: Story = {
 
 const section = feedModuleSection('gallery', () => 'gallery');
 const controls = { canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: true };
-const actions = { onToggleVisible: fn(), onDelete: fn(), onOpenSettings: fn(), onMenuOpenChange: fn() };
+const actions = { onSelect: fn(), onToggleVisible: fn(), onDelete: fn() };
 
 function EditModeBlock(args: ComponentProps<typeof FeedGalleryBlock>) {
     return (
         <DndContext>
             <SortableContext items={['gallery']}>
-                <FeedEditBlock section={section} name={args.name} controls={controls} hasSettings={false} actions={actions} onCard>
+                <FeedEditBlock section={section} name={args.name} controls={controls} selected actions={actions} onCard>
                     <FeedGalleryBlock {...args} underTools />
                 </FeedEditBlock>
             </SortableContext>

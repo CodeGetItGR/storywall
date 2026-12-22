@@ -80,7 +80,12 @@ export type TourCardPlacement =
 // Where the card goes: beside the lit part where it fits (right, left, below, above), as the old tour placed it.
 export function tourCardPlacement(spot: TourRect | null, viewport: TourViewport, card: { width: number; height: number }): TourCardPlacement {
     if (!spot) return { kind: 'center' };
-    if (viewport.width <= EDITOR_TOUR_NARROW_MAX) return { kind: 'bottom' };
+    if (viewport.width <= EDITOR_TOUR_NARROW_MAX) {
+        // Along the bottom, unless that covers the lit part (the feed's editing bar): then above it, where it fits.
+        const above = spot.top - card.height - GAP;
+        const covered = spot.top + spot.height > viewport.height - card.height - EDGE;
+        return covered && above >= EDGE ? { kind: 'beside', left: (viewport.width - card.width) / 2, top: above } : { kind: 'bottom' };
+    }
     const right = spot.left + spot.width;
     const bottom = spot.top + spot.height;
     const spots = [

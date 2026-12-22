@@ -148,6 +148,16 @@ window.matchMedia = ((query: string) => ({
     dispatchEvent: () => false,
 })) as unknown as typeof window.matchMedia;
 
+// jsdom has no layout to watch: the editing bar measures the feed column.
+vi.stubGlobal(
+    'ResizeObserver',
+    class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    },
+);
+
 afterEach(cleanup);
 afterEach(() => {
     rsvpVisible.value = false;
@@ -253,12 +263,10 @@ function renderFeed(
     return { invalidate, ...render(wrap(<FeedPageContent />)) };
 }
 
-// A block's settings open from its settings button only (KAN-329): on its own, or behind the block's menu.
-async function openSettings(block: HTMLElement) {
-    const button = within(block).queryByRole('button', { name: 'sectionSettings.open' });
-    if (button) return fireEvent.click(button);
-    fireEvent.click(within(block).getByRole('button', { name: 'sections.options' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'sectionSettings.open' }));
+// A block's settings open from the editing bar's ⚙, once the block is selected.
+function openSettings(block: HTMLElement) {
+    fireEvent.click(block);
+    fireEvent.click(screen.getByRole('button', { name: 'sectionSettings.open' }));
 }
 
 describe('FeedPageContent theme illustration', () => {
@@ -353,7 +361,6 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
         expect(tabBar.away).toBe(false);
-        expect(document.querySelector('[data-tab-bar-away]')).toBeNull();
     });
 
     it('publishes the Social Feed button as the Invitation bar middle for a guest', async () => {
@@ -597,10 +604,10 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        expect(toolsOf(rsvp).queryAllByRole('button')).toHaveLength(0);
+        fireEvent.click(rsvp);
         expect(toolsOf(rsvp).getByRole('button', { name: 'drag' })).toBeTruthy();
-        // Its only tool, so no dropdown.
-        expect(toolsOf(rsvp).getByRole('button', { name: 'sections.delete' })).toBeTruthy();
-        expect(toolsOf(rsvp).queryByRole('button', { name: 'sections.options' })).toBeNull();
+        expect(toolsOf(rsvp).getByRole('button', { name: 'delete' })).toBeTruthy();
     });
 
     it("asks before RSVP's delete, then adds RSVP back from its tile", async () => {
@@ -608,29 +615,30 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
-        fireEvent.click(toolsOf(rsvp).getByRole('button', { name: 'sections.delete' }));
+        fireEvent.click(rsvp);
+        fireEvent.click(toolsOf(rsvp).getByRole('button', { name: 'delete' }));
         const dialog = await screen.findByRole('dialog');
         expect(within(dialog).getByText('deleteBody')).toBeTruthy();
         expect(screen.getByRole('group', { name: 'sectionNames.feedRsvp', hidden: true })).toBeTruthy();
         fireEvent.click(within(dialog).getByRole('button', { name: 'deleteConfirm' }));
         await waitFor(() => expect(screen.queryByRole('group', { name: 'sectionNames.feedRsvp' })).toBeNull());
 
-        const rows = screen.getAllByRole('button', { name: 'add' });
-        fireEvent.click(rows[rows.length - 1]);
+        fireEvent.click(screen.getByRole('button', { name: 'sections.add' }));
         fireEvent.click(await screen.findByRole('button', { name: 'rsvp' }));
         expect(await screen.findByRole('group', { name: 'sectionNames.feedRsvp' })).toBeTruthy();
     });
 
-    it('hides the pill while editing, with the edit row under the cover', async () => {
+    it('swaps the phone bar for the editing bar, with Save and Cancel above the cover', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
         const cancel = await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
-        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
-        expect(screen.queryByRole('button', { name: 'socialFeed' })).toBeNull();
         expect(screen.queryByTestId('header')).toBeNull();
         const cover = screen.getByRole('group', { name: 'sectionNames.feedCover' });
         expect(cover.contains(cancel)).toBe(false);
-        // Nothing at the bottom on phones while editing: no bar, no +.
+        expect(follows(cancel, cover)).toBe(true);
+        expect(follows(screen.getByRole('button', { name: 'invitation' }), cover)).toBe(true);
+        // The editing bar in place of the phone bar and its +.
+        expect(screen.getByRole('navigation', { name: 'bar' })).toBeTruthy();
         expect(tabBar.away).toBe(true);
         expect(composerFab.away).toBe(true);
     });
@@ -709,12 +717,20 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'emptyInvitationAction' })).toBeNull();
     });
 
-    it('takes the Invitation top row away while editing: no pencil, no switch', async () => {
+    it('leaves for Social Feed from the switch while editing, asking first with changes', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
-        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
         expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
-        await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
+        fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
+        fireEvent.click(screen.getByRole('button', { name: 'socialFeed' }));
+        const ask = await screen.findByRole('dialog');
+        expect(within(ask).getByText('leaveTitle')).toBeTruthy();
+        expect(screen.queryByTestId('header')).toBeNull();
+        fireEvent.click(within(ask).getByRole('button', { name: 'leave' }));
+        expect(await screen.findByTestId('header')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull();
     });
 
     it('keeps the Invitation editor when a Social Feed pick lands while editing, and switches once done (KAN-344)', async () => {
@@ -767,14 +783,13 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(await screen.findByRole('button', { name: 'edit' })).toBeTruthy();
     });
 
-    it('names every block but the cover in its tools while editing, and nowhere once done', async () => {
+    it("draws a place for every block's tools while editing, and nowhere once done", async () => {
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
         for (const type of [dressCode.type, 'feedRsvp']) {
             const group = screen.getByRole('group', { name: `sectionNames.${type}` });
-            const tools = group.querySelector('[data-feed-block-tools]') as HTMLElement;
-            expect(within(tools).getByText(`sectionNames.${type}`)).toHaveAttribute('aria-hidden', 'true');
+            expect(group.querySelector('[data-feed-block-tools]')).toBeTruthy();
         }
         // The details block isn't drawn, so there is nothing to edit.
         expect(screen.queryByRole('group', { name: 'sectionNames.feedDetails' })).toBeNull();
@@ -783,10 +798,11 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(document.querySelector('[data-feed-block-tools]')).toBeNull();
     });
 
-    it('gives the cover no eye and no name on screen', async () => {
+    it('gives the selected cover no eye and no name on screen', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const cover = await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
+        fireEvent.click(cover);
         expect(within(cover).queryByRole('button', { name: 'hide' })).toBeNull();
         expect(within(cover).queryByText('sectionNames.feedCover')).toBeNull();
     });
@@ -796,6 +812,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
         fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
         expect(within(rsvp).getByText('hidden')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'save' }));
@@ -811,15 +828,15 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const dress = await screen.findByRole('group', { name: `sectionNames.${dressCode.type}` }, LAZY_LOOK);
         expect(within(dress).getByText('Καλοκαιρινό')).toBeTruthy();
-        await openSettings(dress);
+        openSettings(dress);
         expect(await screen.findByRole('dialog', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
         fireEvent.click(within(dress).getByRole('button', { name: 'hide' }));
 
-        // Everything open closes; hidden sections, tools and Add section rows go.
+        // Everything open closes; hidden sections, tools and the editing bar go.
         fireEvent.click(screen.getByRole('button', { name: 'preview' }));
         expect(screen.queryByRole('group')).toBeNull();
         expect(document.querySelector('[data-feed-block-tools]')).toBeNull();
-        expect(screen.queryByRole('button', { name: 'add' })).toBeNull();
+        expect(screen.queryByRole('navigation', { name: 'bar' })).toBeNull();
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(screen.queryByText('Καλοκαιρινό')).toBeNull();
         expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
@@ -836,6 +853,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
         fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
         fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
         expect(await screen.findByText('leaveTitle')).toBeTruthy();
@@ -849,13 +867,13 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it("opens a block's settings from its settings button, and moves them to the next block's", async () => {
+    it("opens the selected block's settings from the bar, and moves them to the next block tapped", async () => {
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const cover = await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
-        await openSettings(cover);
+        openSettings(cover);
         expect(await screen.findByRole('dialog', { name: 'sectionNames.feedCover' })).toBeTruthy();
-        await openSettings(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` }));
+        fireEvent.click(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` }));
         expect(await screen.findByRole('dialog', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
         expect(screen.queryByRole('dialog', { name: 'sectionNames.feedCover' })).toBeNull();
         expect(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` })).toHaveAttribute('aria-current', 'true');
@@ -866,6 +884,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
         fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
         expect(screen.queryByRole('dialog')).toBeNull();
     });

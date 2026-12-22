@@ -44,7 +44,7 @@ const noop = () => {};
 // A theme whose page colour is dark.
 const DARK: ThemeDesign = { ...STORY_THEME, colors: { ...STORY_THEME.colors, secondary: '#2F2B2D' } };
 const onPage = <T extends Section>(section: T): T => ({ ...section, style: { ...section.style, background: { kind: 'theme', slot: 'auto' } } });
-const ACTIONS = { onToggleVisible: noop, onDelete: noop, onOpenSettings: noop, onMenuOpenChange: noop };
+const ACTIONS = { onSelect: noop, onToggleVisible: noop, onDelete: noop };
 
 type PhotosStoryProps = {
     section: Section;
@@ -99,7 +99,7 @@ function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, i
                             section={current}
                             name={current.name}
                             controls={feedBlockControls(document.sections, current, { rsvpMoves: true })}
-                            hasSettings
+                            selected
                             actions={ACTIONS}
                         >
                             <FeedEditInvitationSection section={current} index={index} ctx={ctx} />

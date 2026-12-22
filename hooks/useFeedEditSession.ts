@@ -9,13 +9,14 @@ import { useFeedEditThemes } from '@/hooks/useFeedEditThemes';
 import { useFeedEventTextEdits } from '@/hooks/useFeedEventTextEdits';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import { useFeedLayoutSave } from '@/hooks/useFeedLayoutSave';
+import { useFeedStart } from '@/hooks/useFeedStart';
 import { useInAppLeaveGuard } from '@/hooks/useInAppLeaveGuard';
 import { useInvitationEditorStore } from '@/hooks/useInvitationEditorStore';
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import type { FeedEditSource } from '@/lib/feedEditSource';
-import { feedLayoutKeys } from '@/lib/feedLayout';
+import { feedLayoutKeys, readFeedLayout } from '@/lib/feedLayout';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 import { type InvitationEventData, resolveEventProgram, syncEventProgram } from '@/lib/invitation/eventLinks';
@@ -35,7 +36,8 @@ export function useFeedEditSession(
 ) {
     const router = useRouter();
     const queryClient = useQueryClient();
-    const eventLayout = useFeedLayout(event, { enabled: !source });
+    const eventLayout = useFeedLayout(event, { enabled: !source, forEditing: true });
+    const guestStart = useFeedStart(event);
     const layout = source?.layout ?? eventLayout;
     // What edit mode opened on. A refetch meanwhile changes neither what Save starts from nor what Cancel goes back to.
     // A saved framed photo section is left out (KAN-329): the next Save drops it.
@@ -43,6 +45,11 @@ export function useFeedEditSession(
         const document = withoutFramedPhotos(layout.document);
         return { ...layout, document: eventData ? resolveEventProgram(document, eventData) : document };
     });
+    // Nothing saved yet, and edit mode opened on more than guests see: Save sends it even with no other change, while
+    // leaving doesn't ask, since the host changed nothing.
+    const [unsent, setUnsent] = useState(
+        () => !source && layout.revision === 0 && !sameDocument(readFeedLayout(null, event.theme, guestStart).document, layout.document),
+    );
     // The layout the server holds as far as this visit knows: what it opened on, then each layout save that went through.
     const [base, setBase] = useState(() => ({ revision: opened.revision, document: opened.document, themeSlug: opened.themeSlug ?? '' }));
     const { store, document, themeSlug, canUndo, canRedo, undo, redo } = useInvitationEditorStore(opened.document, opened.themeSlug ?? '');
@@ -74,17 +81,19 @@ export function useFeedEditSession(
         [dirty],
     );
     const cancel = useCallback(() => leaveOr(onDone), [leaveOr, onDone]);
-    // While a save is on its way a link is held, without asking: it can neither drop the edits nor be lost behind a dialog.
-    const leaveTo = useCallback(
-        (href: string) => {
+    // Leaves edit mode for something else on the page (Social Feed), asking first like Cancel. Nothing while saving.
+    const leaveFor = useCallback(
+        (then: () => void) => {
             if (inFlight.current) return;
             leaveOr(() => {
                 onDone();
-                router.push(href);
+                then();
             });
         },
-        [leaveOr, onDone, router],
+        [leaveOr, onDone],
     );
+    // While a save is on its way a link is held, without asking: it can neither drop the edits nor be lost behind a dialog.
+    const leaveTo = useCallback((href: string) => leaveFor(() => router.push(href)), [leaveFor, router]);
     const leave = useCallback(() => {
         const then = onLeave;
         setOnLeave(null);
@@ -114,7 +123,7 @@ export function useFeedEditSession(
     const { save: saveTitle } = eventText;
     const save = useCallback(async () => {
         if (inFlight.current || isSwitching()) return;
-        if (!dirty) {
+        if (!dirty && !unsent) {
             onDone();
             return;
         }
@@ -122,10 +131,11 @@ export function useFeedEditSession(
         setFailed(false);
         try {
             const state = store.getState();
-            if (layoutDirty) {
+            if (layoutDirty || unsent) {
                 const request = { revision: base.revision, themeSlug: state.themeSlug || null, document: state.document };
                 const saved = await (source ? source.save(request) : saveLayout(request));
                 setBase({ revision: saved.revision, document: state.document, themeSlug: state.themeSlug });
+                setUnsent(false);
             }
             if (typesTitle) await saveTitle();
             if (heldWall) await saveWallTheme(heldWall.presetId);
@@ -136,7 +146,7 @@ export function useFeedEditSession(
         } finally {
             inFlight.current = false;
         }
-    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveTitle, saveWallTheme, source, store, typesTitle]);
+    }, [base.revision, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveTitle, saveWallTheme, source, store, typesTitle, unsent]);
 
     // Someone saved the layout elsewhere: fetch theirs and leave edit mode on it. The held theme goes with it.
     // A source brings in its stored copy itself, and edit mode stays open on that.
@@ -188,6 +198,7 @@ export function useFeedEditSession(
         leaving: onLeave !== null,
         save,
         cancel,
+        leaveFor,
         leaveTo,
         leave,
         stay,

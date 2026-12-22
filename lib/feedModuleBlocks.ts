@@ -1,6 +1,6 @@
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
-import { newFeedBlock, readFeedLayout, WALL_THEME_ID } from '@/lib/feedLayout';
+import { type FeedStart, newFeedBlock, readFeedLayout, WALL_THEME_ID } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { newSectionId } from '@/lib/invitation/newSection';
 import type { FeedModuleKey, InvitationSection } from '@/lib/invitation/sections';
@@ -53,12 +53,14 @@ export function feedLayoutTypographyPresetId(dto: FeedLayoutDto | null, event: P
 }
 
 // Whether the member feed draws the module's block from this saved layout, as useFeedTop decides: module blocks need
-// Save my date and a shown block, after the event too (KAN-323). For the feed page's server prefetch.
+// Save my date and a shown block, after the event too (KAN-323). start: what the feed draws while nothing is saved.
+// For the feed page's server prefetch.
 export function feedLayoutDrawsModule(
     dto: FeedLayoutDto | null,
     event: Pick<EventDetailResponseDto, 'modules' | 'schedule'>,
     module: FeedModuleKey,
+    start?: FeedStart,
 ): boolean {
     if (!isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY)) return false;
-    return readFeedLayout(dto, null).document.sections.some((section) => section.visible && moduleOfBlock(section) === module);
+    return readFeedLayout(dto, null, start).document.sections.some((section) => section.visible && moduleOfBlock(section) === module);
 }

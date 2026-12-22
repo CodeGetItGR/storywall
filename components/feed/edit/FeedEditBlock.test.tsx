@@ -1,6 +1,6 @@
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,8 +21,7 @@ function renderBlock(props: Partial<ComponentProps<typeof FeedEditBlock>> = {}) 
     const actions = {
         onToggleVisible: vi.fn(),
         onDelete: vi.fn(),
-        onOpenSettings: vi.fn(),
-        onMenuOpenChange: vi.fn(),
+        onSelect: vi.fn(),
     };
     render(
         <NextIntlClientProvider locale="en" messages={en}>
@@ -32,7 +31,6 @@ function renderBlock(props: Partial<ComponentProps<typeof FeedEditBlock>> = {}) 
                         section={section}
                         name="Dress code"
                         controls={{ canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: false }}
-                        hasSettings
                         actions={actions}
                         {...props}
                     >
@@ -54,67 +52,71 @@ function renderBlock(props: Partial<ComponentProps<typeof FeedEditBlock>> = {}) 
 
 afterEach(cleanup);
 
-describe('FeedEditBlock taps', () => {
-    // KAN-329: settings open only from the block's tools.
-    it('opens nothing when the block is tapped', () => {
+const { sections } = en.InvitationEditor;
+const toolNames = () => {
+    const tools = document.querySelector('[data-feed-block-tools]') as HTMLElement;
+    return within(tools)
+        .queryAllByRole('button')
+        .map((button) => button.getAttribute('aria-label'));
+};
+
+describe('FeedEditBlock selection', () => {
+    it('is selected by a tap anywhere on it, also on its own buttons and text', () => {
         const actions = renderBlock();
-        fireEvent.click(screen.getByText('Black tie'));
-        fireEvent.click(screen.getByRole('group', { name: 'Dress code' }));
-        expect(actions.onOpenSettings).not.toHaveBeenCalled();
+        for (const element of [screen.getByText('Black tie'), screen.getByRole('button', { name: 'Play' }), screen.getByText('Title')]) {
+            fireEvent.click(element);
+            expect(actions.onSelect).toHaveBeenLastCalledWith('dress');
+        }
+        expect(actions.onSelect).toHaveBeenCalledTimes(3);
     });
 
-    it("leaves the block's own buttons, links and inline text to do their own job", () => {
+    it('is a tab stop, selected by keyboard focus', () => {
         const actions = renderBlock();
-        fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-        fireEvent.click(screen.getByRole('link', { name: 'Map' }));
-        fireEvent.click(screen.getByText('Title'));
-        expect(actions.onOpenSettings).not.toHaveBeenCalled();
+        const group = screen.getByRole('group', { name: 'Dress code' });
+        expect(group).toHaveAttribute('tabindex', '0');
+        act(() => group.focus());
+        expect(actions.onSelect).toHaveBeenCalledWith('dress');
     });
 
-    it('opens its settings once from the dropdown', async () => {
-        const actions = renderBlock({ menuOpen: true });
-        fireEvent.click(await screen.findByRole('menuitem', { name: en.InvitationEditor.sectionSettings.open }));
-        expect(actions.onOpenSettings).toHaveBeenCalledExactlyOnceWith('dress');
-    });
-
-});
-
-describe('FeedEditBlock name', () => {
-    it('shows the block name right after the eye, once for screen readers', () => {
+    it('shows no tools and is not the current block until selected', () => {
         renderBlock();
-        const label = screen.getByText('Dress code');
-        expect(label).toHaveAttribute('aria-hidden', 'true');
-        expect(label.previousElementSibling).toBe(screen.getByRole('button', { name: en.InvitationEditor.sections.hide }));
-        expect(screen.getByRole('group', { name: 'Dress code' })).toBeTruthy();
+        expect(toolNames()).toEqual([]);
+        expect(screen.getByRole('group', { name: 'Dress code' })).not.toHaveAttribute('aria-current');
     });
 
-    it("shows no name on a module block, whose card does, and keeps it for screen readers", () => {
-        renderBlock({ section: feedModuleSection('playlist', () => 'dress'), name: 'Playlist' });
-        expect(screen.getByRole('group', { name: 'Playlist' })).toBeTruthy();
-        expect(screen.queryByText('Playlist')).toBeNull();
+    it('shows remove and the eye, then the drag handle, once selected; settings stay on the bar', () => {
+        const actions = renderBlock({ selected: true });
+        expect(screen.getByRole('group', { name: 'Dress code' })).toHaveAttribute('aria-current', 'true');
+        expect(toolNames()).toEqual([sections.delete, sections.hide, sections.drag]);
+        fireEvent.click(screen.getByRole('button', { name: sections.delete }));
+        expect(actions.onDelete).toHaveBeenCalledExactlyOnceWith('dress');
+        fireEvent.click(screen.getByRole('button', { name: sections.hide }));
+        expect(actions.onToggleVisible).toHaveBeenCalledExactlyOnceWith('dress');
     });
 
-    it('shows no name on the cover, which keeps its name for screen readers and its settings', () => {
+    it('has no tools on the selected cover', () => {
         const cover = defaultFeedLayout().sections.find((item) => item.type === 'feedCover') as InvitationSection;
         renderBlock({
+            selected: true,
             section: cover,
             name: 'Cover',
             controls: { canHide: false, canDelete: false, movable: false, canMoveUp: false, canMoveDown: false },
         });
-        expect(screen.queryByText('Cover')).toBeNull();
-        const group = screen.getByRole('group', { name: 'Cover' });
-        const tools = group.querySelector('[data-feed-block-tools]') as HTMLElement;
-        expect(within(tools).getAllByRole('button')).toEqual([screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.open })]);
+        expect(toolNames()).toEqual([]);
+    });
+
+    it('shows the height bar only while selected', () => {
+        renderBlock({ heightHandle: <span>height</span> });
+        expect(screen.queryByText('height')).toBeNull();
+        cleanup();
+        renderBlock({ heightHandle: <span>height</span>, selected: true });
+        expect(screen.getByText('height')).toBeTruthy();
     });
 
     it('draws every tool 32 px, with a 40 px tap area', () => {
-        renderBlock();
-        const { sections } = en.InvitationEditor;
-        for (const name of [sections.hide, sections.drag, sections.options]) {
-            const tool = screen.getByRole('button', { name });
-            expect(tool).toHaveClass('h-8', 'w-8', 'before:-inset-1', '[&_svg]:h-4');
-            expect(tool).not.toHaveClass('h-10');
-            expect(tool).not.toHaveClass('[&_svg]:h-4.5');
+        renderBlock({ selected: true });
+        for (const name of [sections.delete, sections.hide, sections.drag]) {
+            expect(screen.getByRole('button', { name })).toHaveClass('h-8', 'w-8', 'before:-inset-1', '[&_svg]:h-4');
         }
     });
 
@@ -126,29 +128,9 @@ describe('FeedEditBlock name', () => {
         expect(document.querySelector('[data-feed-block-tools]')).toHaveClass('inset-x-7', 'top-3');
     });
 
-    // The name is no button: a tap on it falls through to the block.
-    it('lets a tap on the name through to the block', () => {
-        renderBlock();
-        expect(screen.getByText('Dress code')).toHaveClass('pointer-events-none');
-        expect(screen.getByText('Dress code').parentElement).not.toHaveClass('pointer-events-auto');
-    });
-});
-
-describe('FeedEditBlock while its settings are open', () => {
-    it('keeps the faint wash, with no outline, and marks the block as the current one', () => {
-        renderBlock({ active: true });
-        const group = screen.getByRole('group', { name: 'Dress code' });
-        expect(group).toHaveAttribute('aria-current', 'true');
-        expect(group).toHaveClass('after:bg-primary/8');
-        expect(group).not.toHaveClass('outline-2');
-    });
-
-    it('has no wash otherwise, not even on hover', () => {
-        renderBlock();
-        const group = screen.getByRole('group', { name: 'Dress code' });
-        expect(group).not.toHaveAttribute('aria-current');
-        expect(group.className).not.toContain('hover:after:bg-primary');
-        expect(group).not.toHaveClass('after:bg-primary/8');
+    it('is busy while one of its photos uploads', () => {
+        renderBlock({ uploading: true });
+        expect(screen.getByRole('group', { name: 'Dress code' })).toHaveAttribute('aria-busy', 'true');
     });
 });
 
@@ -161,7 +143,7 @@ describe('FeedEditBlock layout', () => {
         expect(block.className).not.toContain('pt-14');
     });
 
-    it('shows Hidden in the tools row, next to the name', () => {
+    it('shows Hidden in the tools row, selected or not', () => {
         renderBlock({ section: { ...section, visible: false } });
         const tools = document.querySelector('[data-feed-block-tools]') as HTMLElement;
         expect(within(tools).getByText(en.InvitationEditor.sections.hidden)).toBeTruthy();
@@ -173,32 +155,5 @@ describe('FeedEditBlock members only', () => {
         renderBlock({ section: { ...section, membersOnly: true } });
         const tools = document.querySelector('[data-feed-block-tools]') as HTMLElement;
         expect(within(tools).getByText(en.FeedLayout.membersOnly)).toBeTruthy();
-    });
-});
-
-describe('FeedEditBlock tools (2026-11-24)', () => {
-    it('puts the eye and name left, and the drag handle and the chevron side by side right', () => {
-        renderBlock({ controls: { canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: true }, hasSettings: true });
-        const tools = document.querySelector('[data-feed-block-tools]') as HTMLElement;
-        const right = tools.querySelector('[data-feed-block-tools-right]') as HTMLElement;
-        expect(
-            within(right)
-                .getAllByRole('button')
-                .map((button) => button.getAttribute('aria-label')),
-        ).toEqual([en.InvitationEditor.sections.drag, en.InvitationEditor.sections.options]);
-        expect(right).not.toHaveClass('flex-col');
-        expect(within(tools).getByRole('button', { name: en.InvitationEditor.sections.hide })).toBeTruthy();
-    });
-
-    it('asks before deleting', async () => {
-        const actions = renderBlock({ menuOpen: true });
-        fireEvent.click(await screen.findByRole('menuitem', { name: en.InvitationEditor.sections.delete }));
-        expect(actions.onDelete).toHaveBeenCalledWith(section.id);
-    });
-
-    it('has only its settings, with no chevron, on a block that cannot be deleted', () => {
-        renderBlock({ controls: { canHide: true, canDelete: false, movable: true, canMoveUp: false, canMoveDown: false } });
-        expect(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.open })).toBeTruthy();
-        expect(screen.queryByRole('button', { name: en.InvitationEditor.sections.options })).toBeNull();
     });
 });

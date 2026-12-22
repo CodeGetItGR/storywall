@@ -104,7 +104,7 @@ function Feed({ event, mode, backdrop }: PageArgs) {
 }
 
 const controls = { canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: true };
-const actions = { onToggleVisible: fn(), onDelete: fn(), onOpenSettings: fn(), onMenuOpenChange: fn() };
+const actions = { onSelect: fn(), onToggleVisible: fn(), onDelete: fn() };
 
 // The block alone under its tools; edit mode's whole page is in FeedEditTop's stories.
 function EditBlocks({ event }: PageArgs) {
@@ -115,7 +115,7 @@ function EditBlocks({ event }: PageArgs) {
     return (
         <DndContext>
             <SortableContext items={[section.id]}>
-                <FeedEditBlock section={section} name="Schedule" controls={controls} hasSettings={false} actions={actions} onCard={onCard}>
+                <FeedEditBlock section={section} name="Schedule" controls={controls} selected actions={actions} onCard={onCard}>
                     {content}
                 </FeedEditBlock>
             </SortableContext>
