@@ -17,7 +17,7 @@ export function FeedLook({ ctx, lang, fontFaces, children }: FeedLookProps) {
         <InvitationMotionRoot
             textAnimation={ctx.theme.textAnimation}
             lang={lang}
-            className={cn('smd-invitation feed-look', ctx.themeLook && 'feed-themed', INVITATION_FONT_CLASSES)}
+            className={cn('smd-invitation feed-look', ctx.themeLook && 'feed-themed', ctx.themeLook?.wideBands && 'feed-default-look', INVITATION_FONT_CLASSES)}
             style={themeCssVars(ctx)}
         >
             {/* Uploaded fonts: built only from validated names and urls, so safe to inline */}
