@@ -64,7 +64,6 @@ import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 import { defaultSelectedPlan, liveInitialOptions, planAsksEventDetails, resolveInitialOption } from '@/lib/planTiers';
-import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
 import type { CreateEventFormValue, CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
@@ -181,7 +180,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         setError(null);
     }, []);
     // A Save my date plan in the wizard picks a Save my date theme instead of a wall preset (KAN-345).
-    const usesSmdThemes = usesSaveMyDateThemes({ isWizard, plan: selectedPlan, showsSaveMyDate: showsSaveMyDate() });
+    const usesSmdThemes = usesSaveMyDateThemes({ isWizard, plan: selectedPlan });
     const saveMyDateThemes = useWizardSaveMyDateThemes({
         uses: usesSmdThemes,
         eventType: selectedEventType,

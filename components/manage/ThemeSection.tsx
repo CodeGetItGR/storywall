@@ -3,7 +3,7 @@
 import { FeedThemePicker } from '@/components/manage/FeedThemePicker';
 import { ThemePicker } from '@/components/manage/ThemePicker';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { isCatalogueEventType } from '@/lib/invitation/themeCatalogue';
+import { hasHostThemes } from '@/lib/invitation/themeCatalogue';
 import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 type ThemeSectionProps = { event: EventDetailResponseDto; canWrite: boolean; onOpenBilling: () => void };
@@ -12,7 +12,7 @@ type ThemeSectionProps = { event: EventDetailResponseDto; canWrite: boolean; onO
 // lists them too; otherwise it is today's wall-only picker.
 export function ThemeSection({ event, canWrite, onOpenBilling }: ThemeSectionProps) {
     const feedEditor = useFeedEditorEnabled();
-    if (feedEditor && isCatalogueEventType(event.eventType)) {
+    if (feedEditor && hasHostThemes(event.eventType)) {
         return <FeedThemePicker event={event} canWrite={canWrite} onOpenBilling={onOpenBilling} />;
     }
     return <ThemePicker event={event} canWrite={canWrite} showHeading={false} />;

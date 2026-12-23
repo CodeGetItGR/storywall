@@ -5346,7 +5346,6 @@
         },
         "invitationThemes": {
             "editDesign": "Επεξεργασία σχεδίου {name}",
-            "editOnFeed": "Επεξεργασία του {name} στη ροή",
             "title": "Θέματα",
             "create": "Νέο θέμα",
             "search": "Αναζήτηση με όνομα ή slug",
@@ -5375,7 +5374,6 @@
             },
             "drawer": {
                 "editDesign": "Επεξεργασία σχεδίου",
-                "editOnFeed": "Επεξεργασία στη ροή",
                 "name": "Όνομα",
                 "eventType": "Τύπος εκδήλωσης",
                 "status": "Κατάσταση",
@@ -5402,6 +5400,16 @@
                 "create": "Δημιουργία",
                 "duplicate": "Αντιγραφή",
                 "cancel": "Ακύρωση"
+            },
+            "design": {
+                "open": "Σχέδιο",
+                "tabs": {
+                    "style": "Στιλ",
+                    "images": "Εικόνες",
+                    "card": "Κάρτα"
+                },
+                "cardImage": "Εικόνα κάρτας",
+                "cardColor": "Χρώμα κάρτας"
             },
             "previewOverlay": {
                 "close": "Κλείσιμο προεπισκόπησης",

@@ -51,7 +51,6 @@ export function useInvitationEditor(draft: EditableDraft, uploadedFonts?: Invita
         uploadedFonts,
         status,
         flush,
-        previewSavesFirst: true,
     });
     const themeSwitch = useThemeSwitch({ store: editor.store, eventType: draft.eventType, current: themes.active, addTheme: themes.add });
     const claim = useDraftClaim(draft.id);
