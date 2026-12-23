@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
     catalogueHref,
     DEFAULT_CATALOGUE_FILTERS,
+    hasHostThemes,
+    HOST_THEME_EVENT_TYPES,
+    hostThemeListTypes,
     type InvitationThemeCardDto,
     type InvitationThemePage,
     mergeCatalogue,
@@ -18,6 +21,20 @@ import {
     visibleThemes,
 } from '@/lib/invitation/themeCatalogue';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
+
+describe('hosts’ themes', () => {
+    it('are offered for the six event types with themes, and no others', () => {
+        expect(HOST_THEME_EVENT_TYPES).toEqual(['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION']);
+        expect(hasHostThemes('GRADUATION')).toBe(true);
+        expect(hasHostThemes('SOCIAL_EVENT')).toBe(false);
+        expect(hasHostThemes(null)).toBe(false);
+    });
+
+    it('come from the public catalogue where it has them, or from the event type’s own list', () => {
+        expect(hostThemeListTypes('BAPTISM')).toEqual(['WEDDING', 'BAPTISM']);
+        expect(hostThemeListTypes('GRADUATION')).toEqual(['GRADUATION']);
+    });
+});
 
 function card(slug: string, name: string, eventType = 'WEDDING'): InvitationThemeCardDto {
     return { slug, name, eventType, cardColor: null, cardThumbUrl: null };

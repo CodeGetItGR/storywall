@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { keepCoverFrame } from '@/lib/feedThemeFrame';
 import type { InvitationEditorStore, ThemeShare } from '@/lib/invitation/editorStore';
 import type { ImageUploader, UploadedImage } from '@/lib/invitation/editorUploads';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -116,7 +117,7 @@ export function useThemeAssets({ store, design, share, uploadImage, addUploaded,
             const images = await upload('frames', [art, mask]);
             if (!images) return false;
             const [artImage, maskImage] = images;
-            store.getState().editTheme((theme) =>
+            store.getState().editTheme((theme, document) => {
                 addFrame(theme, {
                     id: newThemeItemId('frame'),
                     name: name.trim() || nameFromFile(art),
@@ -124,8 +125,9 @@ export function useThemeAssets({ store, design, share, uploadImage, addUploaded,
                     mask: maskImage.mediaId,
                     width: artImage.width ?? 1,
                     height: artImage.height ?? 1,
-                }),
-            );
+                });
+                keepCoverFrame(theme, document);
+            });
             return true;
         },
         [store, upload],
@@ -158,7 +160,10 @@ export function useThemeAssets({ store, design, share, uploadImage, addUploaded,
         (kind: ThemeListKind, id: string) => {
             const item = design[kind].find((entry) => entry.id === id);
             if (!item) return;
-            store.getState().editTheme((theme, document) => removeThemeItem(theme, document, kind, id));
+            store.getState().editTheme((theme, document) => {
+                removeThemeItem(theme, document, kind, id);
+                if (kind === 'frames') keepCoverFrame(theme, document);
+            });
             for (const ref of Object.values(item)) {
                 if (ref && typeof ref === 'object' && 'mediaId' in ref) markRemoved(ref.mediaId);
             }
