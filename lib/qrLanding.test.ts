@@ -8,10 +8,10 @@ import {
     qrLandingChoiceHref,
     type QrLandingPlan,
     qrLandingPlan,
+    qrLandingRows,
     qrLandingStart,
     resolveQrLandingToken,
     showsQrIntro,
-    splitQrLandingChoices,
 } from '@/lib/qrLanding';
 import { routes } from '@/lib/routes';
 import { SITE_URL } from '@/lib/seo';
@@ -183,15 +183,14 @@ describe('resolveQrLandingToken', () => {
     });
 });
 
-// KAN-213: the event choice becomes the join card; the rest stay as rows below it.
-describe('splitQrLandingChoices', () => {
-    it('takes join or open out of the rows', () => {
-        expect(splitQrLandingChoices(['join', 'upload', 'wish'])).toEqual({ event: 'join', rest: ['upload', 'wish'] });
-        expect(splitQrLandingChoices(['open', 'upload', 'wishbook'])).toEqual({ event: 'open', rest: ['upload', 'wishbook'] });
+describe('qrLandingRows', () => {
+    it('puts joining or opening the event last', () => {
+        expect(qrLandingRows(['join', 'invitation', 'upload', 'wish'])).toEqual(['invitation', 'upload', 'wish', 'join']);
+        expect(qrLandingRows(['open', 'upload', 'wishbook'])).toEqual(['upload', 'wishbook', 'open']);
     });
 
-    it('leaves every choice as a row when there is no event choice', () => {
-        expect(splitQrLandingChoices(['upload', 'wish'])).toEqual({ event: null, rest: ['upload', 'wish'] });
+    it('keeps the order when there is no event choice', () => {
+        expect(qrLandingRows(['upload', 'wish'])).toEqual(['upload', 'wish']);
     });
 });
 

@@ -662,9 +662,8 @@
             "open": "Open the event",
             "invitation": "See the invitation",
             "eventHint": "See what guests share",
-            "joinLine": "See everyone's photos, share yours and join in on the day.",
+            "joinLine": "Live the day together with everyone",
             "freeAccount": "Free account, in a few seconds",
-            "noAccount": "Without an account",
             "uploadLine": "The hosts get them in their photo album",
             "wishLine": "A message for the wishbook"
         },
@@ -673,24 +672,14 @@
             "line": "Everything is on this page"
         },
         "preview": {
-            "feed": "The event feed",
             "photo": "A guest's photo",
-            "wish": "A wish from a guest",
-            "song": "A song request",
-            "days": "D",
-            "hours": "H",
-            "minutes": "M",
-            "seconds": "S",
-            "story1": "Eleni",
             "story2": "Nikos",
             "story3": "Sofia",
             "story4": "Giorgos",
             "postAuthor": "Maria K.",
-            "postText": "What a night! 🎉",
             "wishAuthor": "Eleni",
             "wishText": "So happy to celebrate with you! ❤️",
-            "songTitle": "September",
-            "songArtist": "Earth, Wind & Fire"
+            "songTitle": "September"
         },
         "guestCode": {
             "uploadButton": "Upload photos",

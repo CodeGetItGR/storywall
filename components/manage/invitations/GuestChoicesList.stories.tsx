@@ -16,7 +16,7 @@ const meta = {
             </div>
         ),
     ],
-    args: { rows: ['join', 'invitation', 'upload', 'wish'], invitationEditHref: EDIT_HREF },
+    args: { rows: ['invitation', 'upload', 'wish', 'join'], invitationEditHref: EDIT_HREF },
 } satisfies Meta<typeof GuestChoicesList>;
 
 export default meta;
