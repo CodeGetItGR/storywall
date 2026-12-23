@@ -1,12 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useFeedTop } from '@/hooks/useFeedTop';
 import type { InvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { useSectionHinter } from '@/hooks/useSectionHinter';
 import { feedPageTheme } from '@/lib/feedPageTheme';
+import { isRsvpClosed } from '@/lib/invitation/rsvpSessions';
 import { draftEvent } from '@/lib/invitationSetup/eventValues';
 import { namedPlaces, stageContent, stageDocument } from '@/lib/invitationSetup/stage';
 
@@ -18,14 +19,15 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
     const receptionTitle = useTranslations('InvitationEditor.sectionSettings.places')('reception');
     const ceremonyTitle = useTranslations('ManagePage.sessionManagement.ceremony')('title');
     const whole = preview || ready;
+    const [openedAt] = useState(() => Date.now());
 
     const event = useMemo(() => {
         const shown = whole ? values : namedPlaces(values, ceremonyTitle, receptionTitle);
-        const drawn = draftEvent(saved.event, saved.sessions, shown, receptionTitle);
+        const drawn = draftEvent(saved.event, saved.sessions, shown, { reception: receptionTitle, deadline });
         // The picked photo from the host's own file; the event's details carry the rest of what a photo needs.
         const coverMedia = cover ? ({ ...saved.event.coverMedia, ...cover.media, mediaUrl: cover.url } as typeof drawn.coverMedia) : drawn.coverMedia;
         return { ...drawn, coverMedia };
-    }, [ceremonyTitle, cover, receptionTitle, saved.event, saved.sessions, values, whole]);
+    }, [ceremonyTitle, cover, deadline, receptionTitle, saved.event, saved.sessions, values, whole]);
 
     const drawn = useMemo(() => (whole ? document : stageDocument(document, step, values.names, context)), [context, document, step, values.names, whole]);
     const view = useFeedTop(event, { document: drawn, theme, media, pageTone, asGuest: true });
@@ -43,7 +45,7 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
         [content.kind, hint, view],
     );
 
-    return { event, coverEvent, view: shownView, page, content, part, deadline: deadline ? `${deadline}T12:00` : null };
+    return { event, coverEvent, view: shownView, page, content, part, rsvpClosed: isRsvpClosed(event.schedule.rsvpDeadline, openedAt) };
 }
 
 export type InvitationSetupPicture = ReturnType<typeof useInvitationSetupPicture>;

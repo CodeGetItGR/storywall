@@ -174,7 +174,7 @@ describe('receptionChange', () => {
 
 describe('draftEvent', () => {
     const draw = (next: SetupEventValues, sessions = both) => {
-        const draft = draftEvent(event, sessions, next, 'Δεξίωση');
+        const draft = draftEvent(event, sessions, next, { reception: 'Δεξίωση', deadline: '' });
         return { draft, details: feedEventDetails(feedEventData(draft)) };
     };
 
@@ -198,6 +198,13 @@ describe('draftEvent', () => {
         const { draft } = draw(values({ names: ['', ''], date: '' }));
         expect(draft.title).toBe('Μαρία & Γιάννης');
         expect(draft.schedule.startAt).toBe(event.schedule.startAt);
+    });
+
+    it('has the reply-by date as it will be saved, and the saved one while the field is empty', () => {
+        const saved = { ...event, schedule: { ...event.schedule, rsvpDeadline: iso('2027-06-01T12:00') } };
+        const drawn = (deadline: string) => draftEvent(saved, both, values({}), { reception: 'Δεξίωση', deadline }).schedule.rsvpDeadline;
+        expect(drawn('2027-06-10')).toBe(iso('2027-06-10T23:59'));
+        expect(drawn('')).toBe(iso('2027-06-01T12:00'));
     });
 });
 

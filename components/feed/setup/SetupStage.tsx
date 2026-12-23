@@ -10,8 +10,8 @@ import { FeedGalleryPlaceholder } from '@/components/feed/edit/FeedGalleryPlaceh
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedLook } from '@/components/feed/layout/FeedLook';
 import { feedLookParts, FeedLookTop } from '@/components/feed/layout/FeedLookTop';
-import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
+import { InvitationRsvpPicture } from '@/components/feed/rsvp/InvitationRsvpPicture';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useInvitationSetupFit } from '@/hooks/useInvitationSetupFit';
 import type { InvitationSetupPicture } from '@/hooks/useInvitationSetupPicture';
@@ -49,7 +49,7 @@ export function SetupStage({ picture }: { picture: InvitationSetupPicture }) {
 
 function StageContent({ picture }: { picture: InvitationSetupPicture }) {
     const t = useTranslations('InvitationEditor');
-    const { coverEvent, event, view, content, part, deadline } = picture;
+    const { coverEvent, event, view, content, part, rsvpClosed } = picture;
     const moduleBlock = useFeedModuleBlockPart(event);
     const cover = useCallback(
         (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
@@ -65,7 +65,8 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
         ),
         [coverEvent],
     );
-    const rsvp = <FeedRsvpBlock eventId={event.id} deadline={deadline} />;
+    // What a guest who hasn't replied sees, as in edit mode's preview (hooks/useFeedRsvpPart).
+    const rsvp = <InvitationRsvpPicture event={event} closed={rsvpClosed} />;
 
     if (content.kind === 'whole') {
         return (

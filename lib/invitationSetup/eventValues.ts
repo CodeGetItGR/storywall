@@ -198,20 +198,26 @@ function draftSessions(
     return [...kept, { ...base, startAt, ...place(values.reception) }];
 }
 
-// The event with what is typed in the wizard, for the picture only. Never sent.
+// The event with what is typed in the wizard, for the picture only. Never sent. reception: the new session's title.
+// deadline: the reply-by day; an empty one keeps the saved date, as saving does.
 export function draftEvent(
     event: EventDetailResponseDto,
     sessions: readonly EventSessionResponseDto[],
     values: SetupEventValues,
-    receptionTitle: string,
+    { reception, deadline }: { reception: string; deadline: string },
 ): EventDetailResponseDto {
     const start = startIso(values) ?? event.schedule.startAt;
     return {
         ...event,
         title: joinNames(values.names) || event.title,
-        schedule: { ...event.schedule, startAt: start, timezone: event.schedule.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone },
+        schedule: {
+            ...event.schedule,
+            ...deadlinePatch(event, deadline),
+            startAt: start,
+            timezone: event.schedule.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
         location: { name: values.ceremony.name.trim() || null, address: values.ceremony.address.trim() || null, mapsUrl: null },
-        sessions: draftSessions(event, sessions, values, receptionTitle, start),
+        sessions: draftSessions(event, sessions, values, reception, start),
     };
 }
 
