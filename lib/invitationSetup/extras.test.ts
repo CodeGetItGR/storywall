@@ -5,7 +5,7 @@ import { storyModules } from '@/.storybook/fixtures';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
-import { type InvitationDocument,invitationDocumentSchema } from '@/lib/invitation/document';
+import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { createSection } from '@/lib/invitation/newSection';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 import { setupConfig } from '@/lib/invitationSetup/config';
@@ -63,10 +63,22 @@ describe('which extras there are', () => {
 });
 
 describe('tickedExtras', () => {
-    const ticked = (document: InvitationDocument, facts: Partial<SetupFacts> = {}, at = context()) => tickedExtras(document, extras, at, { ...NEW, ...facts });
+    const ticked = (document: InvitationDocument, facts: Partial<SetupFacts> = {}, at = context()) =>
+        tickedExtras(document, extras, at, { ...NEW, ...facts });
 
     it('starts a new wedding with RSVP only', () => {
         expect(ticked(starter())).toEqual(['rsvp']);
+    });
+
+    // Γάμος 005 comes with a drawing in its story and contact.
+    it("doesn't tick a section that holds only the theme's drawing", () => {
+        const drawn = (source: 'theme' | 'media') =>
+            only(starter(), 'ourStoryProposal', (section) => {
+                const image = source === 'theme' ? { source, assetId: 'olive' } : { source, mediaId: 'olive' };
+                section.elements.push({ id: 'olive', kind: 'image', image, width: 380 });
+            });
+        expect(ticked(drawn('theme'))).toEqual(['rsvp']);
+        expect(ticked(drawn('media'))).toEqual(['rsvp', 'story']);
     });
 
     it('ticks what guests already see', () => {
@@ -101,7 +113,13 @@ describe('tickedExtras', () => {
 
 describe('showExtra and hideExtras', () => {
     it('hides only the extras left out', () => {
-        const document = produce(starter(), hideExtras(extras.filter((id) => id !== 'rsvp'), context()));
+        const document = produce(
+            starter(),
+            hideExtras(
+                extras.filter((id) => id !== 'rsvp'),
+                context(),
+            ),
+        );
         const shown = document.sections.filter((section) => section.visible).map((section) => section.type);
         expect(shown).toEqual(expect.arrayContaining(['feedCover', 'invitation', 'date', 'countdown', 'locations', 'feedRsvp']));
         expect(tickedExtras(document, extras, context(), { ...NEW, finished: true })).toEqual(['rsvp']);
