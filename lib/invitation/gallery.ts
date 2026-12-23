@@ -2,7 +2,7 @@ import type { InvitationLabels } from '@/lib/invitation/labels';
 import { isHostView } from '@/lib/invitation/listContent';
 import { type PhotoFrameElement, resolveFrameArt, resolvePhotoFrame } from '@/lib/invitation/photoFrame';
 import { type RenderContext, resolveImage } from '@/lib/invitation/render';
-import { holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
+import { dressCodeIsEmpty, holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 export type GalleryData = Extract<InvitationSection, { type: 'gallery' }>['data'];
@@ -64,6 +64,9 @@ export function isEmptyForGuests(section: InvitationSection, ctx: RenderContext)
         const { elements } = section;
         return elements.length > 0 && elements.every((element) => element.kind === 'photoFrame' && !isFrameShown(element, ctx));
     }
+    // A new event's guests read the general invitation text until the host writes one, and see no dress code without colours.
+    if (ctx.readyText !== undefined && section.type === 'invitation') return false;
+    if (ctx.readyText !== undefined && section.type === 'dressCode') return !isHostView(ctx) && dressCodeIsEmpty(section);
     // A section with only its headings filled in (a new one, KAN-294) shows guests nothing. The editor draws it, with
     // its hints, so the host can fill it.
     return !isHostView(ctx) && holdsOnlyHeadings(section);

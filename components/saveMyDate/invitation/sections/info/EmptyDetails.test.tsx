@@ -77,6 +77,23 @@ describe('The gift section', () => {
         expect(copyButton(' ')).toBeNull();
         expect(copyButton('GR00 0000')).not.toBeNull();
     });
+
+    const holder = (accountHolder?: string) =>
+        draw({ ...gift, data: { ...gift.data, ...(accountHolder === undefined ? {} : { accountHolder }) } }).querySelectorAll('.gift-card > .text-block');
+
+    it('names the account holder above the bank', () => {
+        expect(Array.from(holder('Μαρία Παπαδοπούλου'), (text) => text.textContent)).toEqual(['Μαρία Παπαδοπούλου', gift.data.bank]);
+    });
+
+    it('draws no line for the account holder of a gift section saved without one', () => {
+        expect(holder()).toHaveLength(1);
+    });
+
+    it('leaves an empty account holder out for guests, and keeps it for the host', () => {
+        expect(holder(' ')).toHaveLength(1);
+        const inEditor = draw({ ...gift, data: { ...gift.data, accountHolder: '' } }, editable);
+        expect(inEditor.querySelectorAll('.gift-card > span')).toHaveLength(2);
+    });
 });
 
 describe('The locations section', () => {

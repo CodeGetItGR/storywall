@@ -19,7 +19,7 @@ import { type Graduate, type InvitationSection, isSaveMyDateSectionType } from '
 import type { TextRenderer } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { PHOTO_SHAPES } from '@/lib/invitation/theme';
-import { contrastOn, readableTextOn } from '@/lib/pageTone';
+import { contrastOn, readableShade, readableTextOn } from '@/lib/pageTone';
 
 // Pure rules the invitation renderer follows. Each one is ported from the old
 // renderer (save-my-date public/legacy) and keeps its behaviour exactly, so
@@ -83,6 +83,25 @@ export type RenderContext = {
     canvasTools?: CanvasTools;
     // Under a schedule's rows, for the host only: where the event's sessions are set (KAN-326). Guests' pages have none.
     scheduleNote?: ScheduleNoter;
+    // A new event's invitation on the feed draws the theme's own design (lib/feedThemeLook.ts). Absent everywhere else.
+    themeLook?: ThemeLook;
+    // In the theme look, a text colour as it reads on the section being drawn (sectionTextCtx).
+    readable?: (color: string) => string;
+    // The general invitation text a new event's guests read until the host writes one.
+    readyText?: string;
+};
+
+export type ThemeSlot = 'top' | 'content' | 'extra';
+
+export type ThemeLook = {
+    // The background of each section left on "auto", by section id.
+    autoSlots: ReadonlyMap<string, ThemeSlot>;
+    // The colour the theme writes in on each background, for text with none of its own.
+    slotText: Partial<Record<ThemeSlot, string>>;
+    // How light each background's picture is, once the browser has measured it (hooks/useThemeSlotTones.ts).
+    slotTone?: Partial<Record<ThemeSlot, PhotoTone | null>>;
+    // Some picture is still being measured.
+    measuring?: boolean;
 };
 
 // What a schedule section draws under its rows for the host.
@@ -160,6 +179,11 @@ const PHOTO_SHAPE_CSS: Record<(typeof PHOTO_SHAPES)[number], { ratio: string; ra
     blob: { ratio: '1/1', radius: '62% 38% 35% 65% / 58% 42% 58% 42%' },
 };
 
+// In the theme look, the theme's button colour in the closest shade its own text reads on.
+function buttonColor(bg: string, text: string, ctx: RenderContext): string {
+    return ctx.themeLook ? shadeOn(text, bg) : bg;
+}
+
 // The CSS variables the whole invitation reads (old setThemeVars).
 export function themeCssVars(ctx: RenderContext): CSSProperties {
     const { colors, photoShape } = ctx.theme;
@@ -175,8 +199,10 @@ export function themeCssVars(ctx: RenderContext): CSSProperties {
         '--family-photo-radius': shape.radius,
         '--family-photo-clip': shape.clip ?? 'none',
     };
-    if (colors.buttonBg) vars['--btn-bg'] = colors.buttonBg;
-    vars['--btn-text'] = colors.buttonText ?? buttonTextOn(colors.buttonBg ?? colors.primary);
+    const buttonBg = colors.buttonBg ?? (ctx.themeLook ? colors.primary : undefined);
+    const buttonText = colors.buttonText ?? buttonTextOn(colors.buttonBg ?? colors.primary);
+    if (buttonBg) vars['--btn-bg'] = buttonColor(buttonBg, buttonText, ctx);
+    vars['--btn-text'] = buttonText;
     if (ctx.buttonFont) vars['--btn-font'] = ctx.buttonFont;
     return vars as CSSProperties;
 }
@@ -194,8 +220,6 @@ export function themeAssetName(ref: ImageRef, ctx: RenderContext): string | unde
     return ctx.theme.elements.find((element) => element.id === ref.assetId)?.name || undefined;
 }
 
-type ThemeSlot = 'top' | 'content' | 'extra';
-
 // On a feed page that draws the theme's background itself, every section shows the page: the page has
 // one background, whatever background a section has stored.
 function showsPage(ctx: RenderContext): boolean {
@@ -210,6 +234,8 @@ function themeSlot(section: InvitationSection, index: number, ctx: RenderContext
     const { background } = section.style;
     if (background.kind === 'theme' && background.slot !== 'auto') return background.slot;
     if (section.type === 'top') return 'top';
+    const resolved = ctx.themeLook?.autoSlots.get(section.id);
+    if (resolved) return resolved;
     return index % 2 ? 'content' : 'top';
 }
 
@@ -233,8 +259,16 @@ function photoBackground(url: string): SectionBackground {
     };
 }
 
-function alternatingColor(index: number, ctx: RenderContext): string {
-    return index % 2 ? ctx.theme.colors.secondary || DEFAULT_SECONDARY : '#ffffff';
+// The colour of a theme background with no picture.
+function alternatingColor(section: InvitationSection, index: number, ctx: RenderContext): string {
+    const second = ctx.themeLook ? themeSlot(section, index, ctx) === 'content' : index % 2;
+    return second ? ctx.theme.colors.secondary || DEFAULT_SECONDARY : '#ffffff';
+}
+
+// The section stores a colour. In the theme look a feed block saved without a look of its own ("transparent") has none:
+// it takes the theme's background like the others.
+function storesColor({ style: { background } }: InvitationSection, ctx: RenderContext): boolean {
+    return background.kind === 'color' && !(ctx.themeLook && background.color === 'transparent');
 }
 
 export type SectionBackground = { style: CSSProperties; hasThemeImage: boolean };
@@ -245,7 +279,7 @@ export function sectionBackground(section: InvitationSection, index: number, ctx
     if (ctx.backgroundColor) return { style: { background: ctx.backgroundColor }, hasThemeImage: false };
     if (showsPage(ctx)) return { style: { background: 'transparent' }, hasThemeImage: false };
     const { background } = section.style;
-    if (background.kind === 'color') {
+    if (background.kind === 'color' && storesColor(section, ctx)) {
         return { style: { background: background.color || ctx.theme.colors.secondary }, hasThemeImage: false };
     }
     if (background.kind === 'image' && !colorsOnly(ctx)) {
@@ -256,7 +290,7 @@ export function sectionBackground(section: InvitationSection, index: number, ctx
     const desktop = slot.desktop ? ctx.media(slot.desktop.mediaId) : undefined;
     const mobile = slot.mobile ? ctx.media(slot.mobile.mediaId) : undefined;
     const desktopSrc = desktop ?? mobile;
-    if (!desktopSrc || colorsOnly(ctx)) return { style: { background: alternatingColor(index, ctx) }, hasThemeImage: false };
+    if (!desktopSrc || colorsOnly(ctx)) return { style: { background: alternatingColor(section, index, ctx) }, hasThemeImage: false };
 
     const vars = { '--smd-bg-desktop': cssUrl(desktopSrc), '--smd-bg-mobile': cssUrl(mobile ?? desktopSrc) };
     return { style: { ...vars, ...themeBackgroundPresentation(slot) } as CSSProperties, hasThemeImage: true };
@@ -282,7 +316,7 @@ export type SectionPhotos = { desktop: string; mobile: string };
 export function sectionBackgroundPhotos(section: InvitationSection, index: number, ctx: RenderContext): SectionPhotos | undefined {
     if (colorsOnly(ctx) || ctx.backgroundColor) return undefined;
     const { background } = section.style;
-    if (background.kind === 'color') return undefined;
+    if (storesColor(section, ctx)) return undefined;
     if (background.kind === 'image') {
         const url = resolveImage(background.image, ctx);
         if (url) return { desktop: url, mobile: url };
@@ -302,24 +336,72 @@ function sectionTextColor(own: string | undefined, ctx: RenderContext): string {
     return textColorOn(own, ctx.themeTextColor ?? ctx.textColor);
 }
 
+// The colour the theme itself writes in on the section's background, when that is one of the theme's.
+function slotTextColor(section: InvitationSection, index: number, ctx: RenderContext): string | undefined {
+    if (storesColor(section, ctx) || section.style.background.kind === 'image') return undefined;
+    return ctx.themeLook?.slotText[themeSlot(section, index, ctx)];
+}
+
+// What the theme look draws behind the section: a colour, or how light the theme's picture is. None for the host's own
+// photo (the tint takes over, sectionPhotoTint) and for a picture not measured yet.
+function themeLookSurface(section: InvitationSection, index: number, ctx: RenderContext): string | PhotoTone | undefined {
+    const color = solidBackgroundColor(section, index, ctx);
+    if (color) return color;
+    if (section.style.background.kind === 'image') return undefined;
+    return ctx.themeLook?.slotTone?.[themeSlot(section, index, ctx)] ?? undefined;
+}
+
+// A theme's colour on what is behind it: the closest shade that reads.
+export function shadeOn(surface: string | PhotoTone, color: string): string {
+    const unknown = !HEX_COLOR.test(color) || (typeof surface === 'string' && !HEX_COLOR.test(surface));
+    return unknown ? color : readableShade(surface, color);
+}
+
+// Under this a colour is too far from reading to be shaded: a pale yellow would turn olive.
+const SHADEABLE_CONTRAST = 2;
+
+// In the theme look every text on a section, the designer's colours included, is drawn in a shade that reads on the
+// section's own background; one far too weak for it takes the colour the theme writes in there. The host's text colour
+// stays as picked. Everywhere else the context is unchanged.
+export function sectionTextCtx(section: InvitationSection, index: number, ctx: RenderContext): RenderContext {
+    if (!ctx.themeLook || ctx.hostTextColor) return ctx;
+    const surface = themeLookSurface(section, index, ctx);
+    if (surface === undefined) return ctx;
+    const main = slotTextColor(section, index, ctx) ?? ctx.textColor;
+    const isWeak = (color: string) => HEX_COLOR.test(color) && contrastOn(surface, color) < SHADEABLE_CONTRAST;
+    return { ...ctx, readable: (color) => shadeOn(surface, isWeak(color) ? main : color) };
+}
+
+// The colour the theme writes in on the section's background, in the shade that reads there.
+function themeLookTextColor(section: InvitationSection, index: number, ctx: RenderContext): string {
+    if (ctx.hostTextColor) return ctx.textColor;
+    const color = slotTextColor(section, index, ctx) ?? ctx.textColor;
+    return sectionTextCtx(section, index, ctx).readable?.(color) ?? color;
+}
+
 // What the browser needs to keep text on a photo readable: the photos and the
 // colour of text that has none of its own. A host who picked the text
 // contrast by hand gets no tint, and a photo section's photo is its content,
-// not a background.
+// not a background. A new event's invitation tints the theme's own picture only
+// where no shade of its text reads (sectionTextCtx).
 export function sectionPhotoTint(section: InvitationSection, index: number, ctx: RenderContext): SectionPhotoTint | undefined {
     if (section.style.textContrast !== 'auto' || section.type === 'photo') return undefined;
+    if (ctx.themeLook && !ctx.hostTextColor && section.style.background.kind !== 'image') {
+        const surface = themeLookSurface(section, index, ctx);
+        if (!surface || contrastOn(surface, themeLookTextColor(section, index, ctx)) >= MIN_INK_CONTRAST) return undefined;
+    }
     const photos = sectionBackgroundPhotos(section, index, ctx);
-    return photos ? { photos, textColor: ctx.textColor } : undefined;
+    return photos ? { photos, textColor: ctx.themeLook ? themeLookTextColor(section, index, ctx) : ctx.textColor } : undefined;
 }
 
 // A solid colour behind a Save my date invitation's section, or '' when it shows an image.
 function solidBackgroundColor(section: InvitationSection, index: number, ctx: RenderContext): string {
     const { background } = section.style;
-    if (background.kind === 'color') return background.color || ctx.theme.colors.secondary || DEFAULT_SECONDARY;
+    if (background.kind === 'color' && storesColor(section, ctx)) return background.color || ctx.theme.colors.secondary || DEFAULT_SECONDARY;
     if (background.kind === 'image') return '';
     const slot = ctx.theme.backgrounds[themeSlot(section, index, ctx)];
     if (slot.desktop || slot.mobile) return '';
-    return alternatingColor(index, ctx);
+    return alternatingColor(section, index, ctx);
 }
 
 export function isDarkColor(hex: string): boolean {
@@ -347,7 +429,8 @@ export function sectionTextContrast(section: InvitationSection, index: number, c
 export function resolveTextColor(contrast: TextContrast, explicit: string | undefined, ctx: RenderContext): string | undefined {
     if (contrast === 'light') return '#ffffff';
     if (contrast === 'base') return ctx.textColor;
-    return explicit || undefined;
+    if (!explicit) return undefined;
+    return ctx.readable?.(explicit) ?? explicit;
 }
 
 export type SectionTransitionArt = { name: string; edge: 'top' | 'bottom'; desktop: string; mobile?: string };
@@ -388,16 +471,22 @@ export type SectionShell = {
 
 export const KEEPS_SAVED_HEIGHT: ReadonlySet<InvitationSection['type']> = new Set(['photo', 'photoFrame', 'footer']);
 
+// Closer to white than to ink: the cards on such a section's background go dark (feedLayout.css).
+function isLightText(color: string): boolean {
+    return contrastOn(color, '#FFFFFF') < contrastOn(color, INK_COLOR);
+}
+
 // The <section> around every section type (old sectionHtml).
 export function sectionShell(section: InvitationSection, index: number, ctx: RenderContext): SectionShell {
     const contrast = sectionTextContrast(section, index, ctx);
     const background = sectionBackground(section, index, ctx);
     const effect = activeEffect(section.style);
     const surface = effect && revealsBackground(effect.type) ? { style: { background: 'transparent' }, hasThemeImage: false } : background;
-    const textColor = sectionTextColor(ownColor(section, ctx), ctx);
+    const look = ctx.themeLook && themeLookTextColor(section, index, ctx);
+    const textColor = look ?? sectionTextColor(ownColor(section, ctx), ctx);
     const baseText = resolveTextColor(contrast, textColor, ctx) || textColor;
     // The text changed colour to read here (the fills inside the section follow, invitation.css).
-    const changed = contrast === 'normal' && textColor !== (ctx.themeTextColor ?? ctx.textColor);
+    const changed = contrast === 'normal' && !look && textColor !== (ctx.themeTextColor ?? ctx.textColor);
     const { minHeight, paddingY } = section.style;
     const style: Record<string, unknown> = {
         ...surface.style,
@@ -428,6 +517,7 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
         contrast === 'light' && 'wedart-text-contrast-light',
         changed && 'smd-page-text',
         changed && textColor === '#FFFFFF' && 'smd-page-text-light',
+        look && isLightText(baseText) && 'smd-light-text',
         ctx.transitionAdjacent.has(section.id) && 'wedart-transition-adjacent',
         effect && 'wedart-bg-effect-active',
     ]
@@ -480,9 +570,17 @@ type TextCssOptions = {
     defaultMarginTop?: number;
 };
 
+// A theme pulls its own sample words together with negative margins, which would draw a host's text over its neighbour:
+// a new event's invitation leaves them out.
+function themedMargin(margin: number | undefined, ctx: RenderContext): number | undefined {
+    if (margin === undefined || !ctx.themeLook) return margin;
+    return Math.max(margin, 0);
+}
+
 export function textStyleCss(style: TextStyle, options: TextCssOptions, ctx: RenderContext): CSSProperties {
     const align = ctx.centerText ? 'center' : (style.align ?? 'center');
-    const marginTop = style.marginTop ?? options.defaultMarginTop;
+    const marginTop = themedMargin(style.marginTop, ctx) ?? options.defaultMarginTop;
+    const marginBottom = themedMargin(style.marginBottom, ctx);
     const css: CSSProperties = {
         fontFamily: resolveFont(style.font, options.role, ctx),
         color: resolveTextColor(options.contrast, style.color, ctx),
@@ -493,7 +591,7 @@ export function textStyleCss(style: TextStyle, options: TextCssOptions, ctx: Ren
     };
     if (style.size) css.fontSize = `${style.size}px`;
     if (marginTop !== undefined) css.marginTop = `${marginTop}px`;
-    if (style.marginBottom !== undefined) css.marginBottom = `${style.marginBottom}px`;
+    if (marginBottom !== undefined) css.marginBottom = `${marginBottom}px`;
     else if (options.defaultMarginTop !== undefined) css.marginBottom = 0;
     if (style.lineHeight) css.lineHeight = style.lineHeight;
     if (style.bold) css.fontWeight = 700;

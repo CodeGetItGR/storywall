@@ -36,7 +36,7 @@ export function FeedScheduleMore({ item, titleId, rsvp, rsvpName }: FeedSchedule
     return (
         <>
             {/* Place */}
-            {item.place && <span className="mt-0.5 block text-xs wrap-break-word opacity-70">{item.place}</span>}
+            {item.place && <span className="feed-schedule-place mt-0.5 block text-xs wrap-break-word opacity-70">{item.place}</span>}
 
             {/* RSVP */}
             {rsvp && <FeedScheduleRsvp {...rsvp} label={rsvpName} describedBy={titleId} className="mt-2" />}

@@ -54,9 +54,12 @@ export function themeFrameTemplate(source: ThemeFrameSource): InvitationSection[
     return source.document.sections.filter((section) => !isFramedPhoto(section));
 }
 
+// The id of the cover's frame element: the cover's own, and this.
+export const COVER_FRAME_SUFFIX = '-frame';
+
 function coverFrameElement(coverId: string, frame: ThemeFrame): PhotoFrameElement {
     return {
-        id: `${coverId}-frame`,
+        id: `${coverId}${COVER_FRAME_SUFFIX}`,
         kind: 'photoFrame',
         frameId: frame.frameId,
         imageX: 50,

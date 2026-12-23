@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { elementSchema } from '@/lib/invitation/elements';
+import { elementSchema, photoFrameFieldsSchema } from '@/lib/invitation/elements';
 import {
     colorSchema,
     eventLinkSchema,
@@ -87,6 +87,13 @@ const iconStyleSchema = z.object({ font: fontSchema.optional(), color: colorSche
 const partnerProfileSchema = z
     .object({ name: text, role: text, familyLabel: text, familyNames: text })
     .strict();
+
+// The theme's frame a partner's photo sits in, in a new event's invitation: set by a theme switch.
+const partnerFrameSchema = photoFrameFieldsSchema.pick({ boxScale: true, animation: true }).extend({ frameId: idSchema }).strict();
+
+export type PartnerFrame = z.infer<typeof partnerFrameSchema>;
+
+const coupleProfileSchema = partnerProfileSchema.extend({ photo: imageRefSchema.optional(), frame: partnerFrameSchema.optional() }).strict();
 
 const programStyleSchema = z
     .object({
@@ -237,7 +244,8 @@ export const SECTION_DATA_SCHEMAS = {
                 .optional(),
         })
         .strict(),
-    gift: z.object({ title: text, bank: text, iban: text }).strict(),
+    // accountHolder: sections saved before it have none, and draw no line for it.
+    gift: z.object({ title: text, accountHolder: text.optional(), bank: text, iban: text }).strict(),
     accommodation: z
         .object({
             title: text,
@@ -356,8 +364,8 @@ export const SECTION_DATA_SCHEMAS = {
         .strict(),
     coupleProfiles: z
         .object({
-            partnerA: partnerProfileSchema.extend({ photo: imageRefSchema.optional() }).strict(),
-            partnerB: partnerProfileSchema.extend({ photo: imageRefSchema.optional() }).strict(),
+            partnerA: coupleProfileSchema,
+            partnerB: coupleProfileSchema,
             desktopColumns: columns,
             // The theme's ornament, drawn while neither partner has a photo (KAN-326).
             decoration: decorationSchema.optional(),
@@ -389,6 +397,8 @@ export const SECTION_DATA_SCHEMAS = {
             graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional(),
             framePhoto: coverFramePhotoSchema.optional(),
             textColor: colorSchema.optional(),
+            // How the theme writes the names under its photo; a new event's title takes it. Set by a theme switch.
+            titleStyle: textStyleSchema.optional(),
         })
         .strict(),
     feedDetails: z.object({}).strict(),

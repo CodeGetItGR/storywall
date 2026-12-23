@@ -11,6 +11,8 @@ import {
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import { buildRenderContext } from '@/lib/invitation/render';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
+import el from '@/messages/el.json';
+import en from '@/messages/en.json';
 
 const FILES: Record<string, string> = { 'm-1': '/one.png', 'm-2': '/two.png', 'm-photo': '/photo.png' };
 const ctx = buildRenderContext(SAMPLE_DOCUMENT, SAMPLE_THEME, (mediaId) => FILES[mediaId]);
@@ -104,6 +106,28 @@ describe('isEmptyForGuests', () => {
 
         it('is left alone outside the feed', () => {
             expect(isEmptyForGuests(section, ctx)).toBe(false);
+        });
+    });
+
+    describe("a new event's invitation (ctx.readyText)", () => {
+        const ready = { ...ctx, readyText: 'Σας προσκαλούμε.' };
+        const text = { ...SAMPLE_SECTIONS.invitation, data: { ...SAMPLE_SECTIONS.invitation.data, text: '' }, elements: [] };
+        const dress = (colors: string[], note: string) => ({ ...SAMPLE_SECTIONS.dressCode, elements: [], data: { ...SAMPLE_SECTIONS.dressCode.data, colors, note } });
+
+        it('shows guests the invitation text section, which has the general text', () => {
+            expect(isEmptyForGuests(text, ready)).toBe(false);
+            expect(isEmptyForGuests(text, ctx)).toBe(true);
+        });
+
+        it.each([el.SectionStart.text.dressCodeNote, en.SectionStart.text.dressCodeNote, ''])('hides a dress code with no colours and the note "%s"', (note) => {
+            expect(isEmptyForGuests(dress([], note), ready)).toBe(true);
+            expect(isEmptyForGuests(dress(['#112233'], note), ready)).toBe(false);
+            expect(isEmptyForGuests(dress([], note), ctx)).toBe(false);
+        });
+
+        it("keeps a dress code with the host's own note, and for the host any", () => {
+            expect(isEmptyForGuests(dress([], 'Επίσημο ένδυμα'), ready)).toBe(false);
+            expect(isEmptyForGuests(dress([], ''), { ...ready, hint: () => 'x' })).toBe(false);
         });
     });
 

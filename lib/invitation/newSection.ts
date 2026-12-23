@@ -148,7 +148,7 @@ const DEFAULTS: { [T in NewSectionType]: Make<T> } = {
     rsvp: (_newId, _kind, text) => ({ name: 'RSVP', data: { title: text('rsvpTitle'), deadline: '' } }),
     gift: (_newId, kind, text) => ({
         name: 'Λίστα βάπτισης',
-        data: { title: text(kind === 'baptism' ? 'giftTitleBaptism' : 'giftTitle'), bank: '', iban: '' },
+        data: { title: text(kind === 'baptism' ? 'giftTitleBaptism' : 'giftTitle'), accountHolder: '', bank: '', iban: '' },
     }),
     accommodation: (newId, _kind, text) => ({
         name: 'Διαμονή',
