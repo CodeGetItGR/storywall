@@ -17,11 +17,12 @@ const filled = (...values: (string | undefined)[]) => values.some((value) => Boo
 type Partner = { name: string; familyNames: string; photo?: unknown };
 const partnerHasContent = (partner: Partner) => filled(partner.name, partner.familyNames) || Boolean(partner.photo);
 
-// A text, a picture or a link the host added to the section.
+// A text, a picture or a link the host added to the section. The theme's own drawings come with it, and say nothing alone.
 function hasAddedContent(section: InvitationSection): boolean {
     return section.elements.some((element) => {
         if (element.kind === 'text') return filled(element.text);
-        return element.kind === 'image' || element.kind === 'link';
+        if (element.kind === 'image') return element.image.source !== 'theme';
+        return element.kind === 'link';
     });
 }
 
