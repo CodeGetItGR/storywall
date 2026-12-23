@@ -1,8 +1,9 @@
 'use client';
 
+import { Dialog } from '@base-ui/react/dialog';
 import { ChevronLeft, ChevronRight, Download, Flag, Loader2, Trash2, VideoOff, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { CSSProperties, TouchEvent as ReactTouchEvent } from 'react';
+import type { CSSProperties, ReactNode, TouchEvent as ReactTouchEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { PresignedVideo } from '@/components/common/PresignedVideo';
@@ -11,7 +12,6 @@ import { VideoFailureDetail } from '@/components/common/VideoFailureDetail';
 import type { PrintToggle } from '@/components/gallery/print/PrintToggleButton';
 import { PrintToggleButton } from '@/components/gallery/print/PrintToggleButton';
 import { ProCreditLine } from '@/components/vendors/ProCreditLine';
-import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useRecordProMediaView } from '@/hooks/useContentViews';
 import { useImageZoomPan } from '@/hooks/useImageZoomPan';
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
@@ -39,6 +39,8 @@ interface GalleryViewerProps {
     onReport: () => void;
     onPrevious: () => void;
     onNext: () => void;
+    /** Dialogs opened from the viewer (report, delete). Inside it, so Escape and focus belong to the one on top. */
+    children?: ReactNode;
 }
 
 export function GalleryViewer({
@@ -58,17 +60,31 @@ export function GalleryViewer({
     onReport,
     onPrevious,
     onNext,
+    children,
 }: GalleryViewerProps) {
     const t = useTranslations('GalleryPage');
     // A Pro item on screen counts as one view for its vendor (2026-10-29).
     useRecordProMediaView(media);
     const { requestClose } = useOverlayHistory(media !== null, onClose);
-    useBodyScrollLock(media !== null);
+    const handleOpenChange = useCallback(
+        (open: boolean) => {
+            if (!open) requestClose();
+        },
+        [requestClose],
+    );
+
+    // Closing gives focus to the photo last shown, not the one first opened.
+    const lastMediaIdRef = useRef<string | null>(null);
+    useEffect(() => {
+        if (media) lastMediaIdRef.current = media.id;
+    }, [media]);
+    const photoButton = useCallback(() => document.querySelector<HTMLElement>(`[data-media-id="${lastMediaIdRef.current}"]`) ?? true, []);
 
     const [dragX, setDragX] = useState(0);
     const [dragTransitionEnabled, setDragTransitionEnabled] = useState(false);
     const [enterOffset, setEnterOffset] = useState<'0' | '100%' | '-100%'>('0');
 
+    const popupRef = useRef<HTMLDivElement | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
     const isNavigatingRef = useRef(false);
@@ -118,12 +134,16 @@ export function GalleryViewer({
         if (!media) return;
 
         const handleKeyDown = (event: KeyboardEvent) => {
+            // Not from a dialog on top of the viewer.
+            const dialog = event.target instanceof Element ? event.target.closest('[role="dialog"], [role="alertdialog"]') : null;
+            if (dialog && dialog !== popupRef.current) return;
             if (event.key === 'ArrowLeft') triggerPrevious();
             if (event.key === 'ArrowRight') triggerNext();
         };
 
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        // Capture: the dialog stops arrow keys from bubbling up to the window.
+        window.addEventListener('keydown', handleKeyDown, true);
+        return () => window.removeEventListener('keydown', handleKeyDown, true);
     }, [media, triggerNext, triggerPrevious]);
 
     const handleSwipeStart = useCallback((event: ReactTouchEvent<HTMLDivElement>) => {
@@ -236,131 +256,133 @@ export function GalleryViewer({
     if (!media) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('viewerLabel')}
-        >
-            {/* Viewer close button */}
-            <button
-                type="button"
-                onClick={requestClose}
-                className="absolute top-4 right-4 z-10 rounded-full bg-black/50 p-2 text-white"
-                aria-label={t('closeViewer')}
-            >
-                <X className="h-5 w-5" />
-            </button>
-            {/* Previous/next navigation */}
-            {hasPrevious && (
-                <button
-                    type="button"
-                    onClick={triggerPrevious}
-                    className="absolute top-1/2 left-2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white sm:left-4"
-                    aria-label={t('previousMedia')}
+        <Dialog.Root open onOpenChange={handleOpenChange}>
+            <Dialog.Portal>
+                <Dialog.Popup
+                    ref={popupRef}
+                    aria-label={t('viewerLabel')}
+                    finalFocus={photoButton}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 outline-none"
                 >
-                    <ChevronLeft className="h-5 w-5" />
-                </button>
-            )}
-            {hasNext && (
-                <button
-                    type="button"
-                    onClick={triggerNext}
-                    className="absolute top-1/2 right-2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white sm:right-4"
-                    aria-label={t('nextMedia')}
-                >
-                    <ChevronRight className="h-5 w-5" />
-                </button>
-            )}
-            <div className="flex h-full w-full max-w-5xl flex-col items-center justify-center gap-3 py-4">
-                {/* Viewer image */}
-                <div
-                    key={media.id}
-                    ref={containerRef}
-                    className="motion-gallery-media relative h-[70vh] w-full touch-none overflow-hidden"
-                    style={
-                        {
-                            transform: `translateX(${dragX}px)`,
-                            transition: dragTransitionEnabled ? `transform ${SWIPE_TRANSITION_MS}ms var(--motion-ease-standard)` : 'none',
-                            '--gallery-media-enter-offset': enterOffset,
-                        } as CSSProperties
-                    }
-                    onTouchStart={handleTouchStart}
-                    onTouchMove={handleTouchMove}
-                    onTouchEnd={handleTouchEnd}
-                    onTouchCancel={handleTouchCancel}
-                >
-                    {media.mediaType === 'VIDEO' && media.status === 'PROCESSING' ? (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-sm font-semibold text-white/75">
-                            <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
-                            <p>{t('videoProcessing')}</p>
-                        </div>
-                    ) : media.mediaType === 'VIDEO' && media.status === 'FAILED' ? (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-8 text-center text-sm font-semibold text-white/75">
-                            <VideoOff className="h-7 w-7" aria-hidden="true" />
-                            <p>{t('videoFailed')}</p>
-                            <VideoFailureDetail metadata={media.metadata} />
-                        </div>
-                    ) : !media.mediaUrl ? null : media.mediaType === 'VIDEO' ? (
-                        <PresignedVideo src={media.mediaUrl} controls playsInline className="h-full w-full object-contain" />
-                    ) : (
-                        <div
-                            className="h-full w-full"
-                            style={{
-                                transform: `translate(${zoom.translate.x}px, ${zoom.translate.y}px) scale(${zoom.scale})`,
-                                transition: zoom.isTransitionEnabled ? 'transform 200ms var(--motion-ease-standard)' : 'none',
-                            }}
+                    {/* Viewer close button */}
+                    <Dialog.Close className="absolute top-4 right-4 z-10 rounded-full bg-black/50 p-2 text-white" aria-label={t('closeViewer')}>
+                        <X className="h-5 w-5" />
+                    </Dialog.Close>
+                    {/* Previous/next navigation */}
+                    {hasPrevious && (
+                        <button
+                            type="button"
+                            onClick={triggerPrevious}
+                            className="absolute top-1/2 left-2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white sm:left-4"
+                            aria-label={t('previousMedia')}
                         >
-                            <ProtectedImage src={media.mediaUrl} alt={media.originalFilename} fill sizes="100vw" className="object-contain" />
-                        </div>
+                            <ChevronLeft className="h-5 w-5" />
+                        </button>
                     )}
-                </div>
-                {/* Credit */}
-                <ProCreditLine credit={media.proCredit} mediaType={media.mediaType} className="text-white/85" />
-                {/* Viewer actions */}
-                {(printToggle || canDownloadOriginal || canDelete || canReport) && (
-                    <div className="flex flex-wrap items-center justify-center gap-2 px-4">
-                        {printToggle && <PrintToggleButton toggle={printToggle} />}
-                        {canDownloadOriginal && (
-                            <button
-                                type="button"
-                                onClick={onDownloadOriginal}
-                                disabled={isDownloadingOriginal}
-                                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
-                            >
-                                {isDownloadingOriginal ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                                {t('downloadOriginal')}
-                            </button>
+                    {hasNext && (
+                        <button
+                            type="button"
+                            onClick={triggerNext}
+                            className="absolute top-1/2 right-2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white sm:right-4"
+                            aria-label={t('nextMedia')}
+                        >
+                            <ChevronRight className="h-5 w-5" />
+                        </button>
+                    )}
+                    <div className="flex h-full w-full max-w-5xl flex-col items-center justify-center gap-3 py-4">
+                        {/* Viewer image */}
+                        <div
+                            key={media.id}
+                            ref={containerRef}
+                            className="motion-gallery-media relative h-[70vh] w-full touch-none overflow-hidden"
+                            style={
+                                {
+                                    transform: `translateX(${dragX}px)`,
+                                    transition: dragTransitionEnabled ? `transform ${SWIPE_TRANSITION_MS}ms var(--motion-ease-standard)` : 'none',
+                                    '--gallery-media-enter-offset': enterOffset,
+                                } as CSSProperties
+                            }
+                            onTouchStart={handleTouchStart}
+                            onTouchMove={handleTouchMove}
+                            onTouchEnd={handleTouchEnd}
+                            onTouchCancel={handleTouchCancel}
+                        >
+                            {media.mediaType === 'VIDEO' && media.status === 'PROCESSING' ? (
+                                <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-sm font-semibold text-white/75">
+                                    <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                                    <p>{t('videoProcessing')}</p>
+                                </div>
+                            ) : media.mediaType === 'VIDEO' && media.status === 'FAILED' ? (
+                                <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-8 text-center text-sm font-semibold text-white/75">
+                                    <VideoOff className="h-7 w-7" aria-hidden="true" />
+                                    <p>{t('videoFailed')}</p>
+                                    <VideoFailureDetail metadata={media.metadata} />
+                                </div>
+                            ) : !media.mediaUrl ? null : media.mediaType === 'VIDEO' ? (
+                                <PresignedVideo src={media.mediaUrl} controls playsInline className="h-full w-full object-contain" />
+                            ) : (
+                                <div
+                                    className="h-full w-full"
+                                    style={{
+                                        transform: `translate(${zoom.translate.x}px, ${zoom.translate.y}px) scale(${zoom.scale})`,
+                                        transition: zoom.isTransitionEnabled ? 'transform 200ms var(--motion-ease-standard)' : 'none',
+                                    }}
+                                >
+                                    <ProtectedImage src={media.mediaUrl} alt={media.originalFilename} fill sizes="100vw" className="object-contain" />
+                                </div>
+                            )}
+                        </div>
+                        {/* Credit */}
+                        <ProCreditLine credit={media.proCredit} mediaType={media.mediaType} className="text-white/85" />
+                        {/* Viewer actions */}
+                        {(printToggle || canDownloadOriginal || canDelete || canReport) && (
+                            <div className="flex flex-wrap items-center justify-center gap-2 px-4">
+                                {printToggle && <PrintToggleButton toggle={printToggle} />}
+                                {canDownloadOriginal && (
+                                    <button
+                                        type="button"
+                                        onClick={onDownloadOriginal}
+                                        disabled={isDownloadingOriginal}
+                                        className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+                                    >
+                                        {isDownloadingOriginal ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                                        {t('downloadOriginal')}
+                                    </button>
+                                )}
+                                {canReport && (
+                                    <button
+                                        type="button"
+                                        onClick={onReport}
+                                        className="inline-flex items-center gap-2 rounded-full bg-black/50 px-4 py-2 text-sm font-semibold text-white"
+                                    >
+                                        <Flag className="h-4 w-4" aria-hidden="true" />
+                                        {t('reportMedia')}
+                                    </button>
+                                )}
+                                {canDelete && (
+                                    <button
+                                        type="button"
+                                        onClick={onDelete}
+                                        className="inline-flex items-center gap-2 rounded-full bg-black/50 px-4 py-2 text-sm font-semibold text-white"
+                                    >
+                                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                        {t('deleteMedia')}
+                                    </button>
+                                )}
+                            </div>
                         )}
-                        {canReport && (
-                            <button
-                                type="button"
-                                onClick={onReport}
-                                className="inline-flex items-center gap-2 rounded-full bg-black/50 px-4 py-2 text-sm font-semibold text-white"
-                            >
-                                <Flag className="h-4 w-4" aria-hidden="true" />
-                                {t('reportMedia')}
-                            </button>
-                        )}
-                        {canDelete && (
-                            <button
-                                type="button"
-                                onClick={onDelete}
-                                className="inline-flex items-center gap-2 rounded-full bg-black/50 px-4 py-2 text-sm font-semibold text-white"
-                            >
-                                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                {t('deleteMedia')}
-                            </button>
+                        {originalError && <p className="text-xs text-rose-200">{originalError}</p>}
+                        {printToggle?.error && (
+                            <p role="alert" className="text-xs text-rose-200">
+                                {printToggle.error}
+                            </p>
                         )}
                     </div>
-                )}
-                {originalError && <p className="text-xs text-rose-200">{originalError}</p>}
-                {printToggle?.error && (
-                    <p role="alert" className="text-xs text-rose-200">
-                        {printToggle.error}
-                    </p>
-                )}
-            </div>
-        </div>
+
+                    {/* Report and delete dialogs */}
+                    {children}
+                </Dialog.Popup>
+            </Dialog.Portal>
+        </Dialog.Root>
     );
 }
