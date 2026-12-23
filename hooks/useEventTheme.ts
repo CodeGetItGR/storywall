@@ -8,11 +8,10 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { EventDetailResponseDto, EventThemeRequestDto, EventThemeResponseDto, ThemePresetDto } from '@/lib/api/types';
+import { eventThemeKeys } from '@/lib/eventTheme';
 
-export const eventThemeKeys = {
-    presets: (eventId: string) => ['events', eventId, 'theme-presets'] as const,
-    presetsForType: (eventType: string) => ['theme-presets', eventType] as const,
-};
+// Only for manage/(root)/page.tsx, until it imports these from lib/ too: through this file they don't work on the server.
+export { eventThemeKeys } from '@/lib/eventTheme';
 
 // GET /api/theme-presets?eventType= — the creation form's theme step, before the
 // event exists. Empty for a type without themes; callers pass null when the chosen

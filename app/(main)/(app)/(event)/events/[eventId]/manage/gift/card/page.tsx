@@ -1,11 +1,11 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
-import { giftKeys } from '@/hooks/useGift';
 import { endpoints } from '@/lib/api/endpoints';
 import { prefetchQrCardTemplates } from '@/lib/api/prefetchQrCardTemplates';
 import { serverGetOrNull } from '@/lib/api/serverFetch';
 import type { GiftHandoverResponseDto } from '@/lib/api/types';
 import { resolveServerEventContext } from '@/lib/auth/serverEventContext';
+import { giftKeys } from '@/lib/gift';
 import { makeQueryClient } from '@/lib/queryClient';
 
 import GiftCardPage from './PageClient';

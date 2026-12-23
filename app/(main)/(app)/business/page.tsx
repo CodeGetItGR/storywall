@@ -3,7 +3,6 @@ import { dehydrate } from '@tanstack/react-query';
 import { BusinessScreen } from '@/components/business/BusinessScreen';
 import { BUSINESS_EVENTS_PAGE_SIZE } from '@/hooks/useBusinessEvents';
 import { businessKeys } from '@/hooks/useBusinessOverview';
-import { GUEST_INQUIRIES_PAGE_SIZE } from '@/hooks/useGuestInquiries';
 import { partnerPortalKeys } from '@/hooks/usePartnerPortal';
 import { vendorProfileKeys } from '@/hooks/useVendorProfile';
 import { vendorServiceKeys } from '@/hooks/useVendorServices';
@@ -19,6 +18,7 @@ import type {
     VendorServiceItemDto,
 } from '@/lib/api/types';
 import { prefetchAccessToken } from '@/lib/auth/serverEventContext';
+import { GUEST_INQUIRIES_PAGE_SIZE } from '@/lib/inquiries';
 import { makeQueryClient } from '@/lib/queryClient';
 import { PageHydrationBoundary } from '@/providers/PageHydrationBoundary';
 

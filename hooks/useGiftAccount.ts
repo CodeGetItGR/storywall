@@ -7,8 +7,10 @@ import { useModuleReadable } from '@/hooks/useModuleReadable';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventGiftAccountRequestDto, EventGiftAccountResponseDto } from '@/lib/api/types';
+import { giftAccountKeys } from '@/lib/giftAccount';
 
-export const giftAccountKeys = { event: (eventId: string) => ['events', eventId, 'gift-account'] as const };
+// Only for manage/(root)/page.tsx, until it imports these from lib/ too: through this file they don't work on the server.
+export { giftAccountKeys } from '@/lib/giftAccount';
 
 export function useGiftAccount(eventId: string | null) {
     const { isAuthenticated } = useAuth();

@@ -14,16 +14,10 @@ import type {
     GiftHandoverRequestDto,
     GiftHandoverResponseDto,
 } from '@/lib/api/types';
+import { giftKeys } from '@/lib/gift';
 
-export const giftKeys = {
-    event: (eventId: string) => ['events', eventId, 'gift'] as const,
-    // The card just issued, PIN included. Kept only in memory: no endpoint returns
-    // the PIN again. Outside ['events', id] so an event refetch never touches it.
-    issuedCard: (eventId: string) => ['gift-cards', eventId] as const,
-    claimPreview: (token: string) => ['gift-claims', token] as const,
-    // Per viewer: a signed-in caller is also told whether the card is theirs.
-    claimPreviewFor: (token: string, userId: string | null) => [...giftKeys.claimPreview(token), userId ?? 'visitor'] as const,
-};
+// Only for manage/(root)/page.tsx, until it imports these from lib/ too: through this file they don't work on the server.
+export { giftKeys } from '@/lib/gift';
 
 // GET /api/events/{eventId}/gift — any host. Null when the event isn't a gift (404).
 export function useEventGift(eventId: string | null) {

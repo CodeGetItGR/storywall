@@ -1,13 +1,13 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
 import { mediaKeys, mediaListPath } from '@/hooks/useMedia';
-import { printListKeys } from '@/hooks/usePrintLists';
 import { endpoints } from '@/lib/api/endpoints';
 import type { Page } from '@/lib/api/pagination';
 import { serverGet } from '@/lib/api/serverFetch';
 import type { MediaResponseDto, PrintListDto, PrintPicksContextDto } from '@/lib/api/types';
 import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
 import { readableModuleKeys } from '@/lib/eventLifecycle';
+import { printListKeys } from '@/lib/printPicks';
 import { isGalleryOpenToGuests } from '@/lib/qrLinks';
 import { makeQueryClient } from '@/lib/queryClient';
 

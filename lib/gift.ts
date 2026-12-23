@@ -1,7 +1,25 @@
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
-import type { GiftClaimPreviewDto, GiftClaimState, GiftFramingDto, GiftHandoverRequestDto, GiftHandoverResponseDto, PlanTierResponseDto } from '@/lib/api/types';
+import type {
+    GiftClaimPreviewDto,
+    GiftClaimState,
+    GiftFramingDto,
+    GiftHandoverRequestDto,
+    GiftHandoverResponseDto,
+    PlanTierResponseDto,
+} from '@/lib/api/types';
 import { routes } from '@/lib/routes';
+
+// Here, not in the hook, so a server page can seed them.
+export const giftKeys = {
+    event: (eventId: string) => ['events', eventId, 'gift'] as const,
+    // The card just issued, PIN included. Kept only in memory: no endpoint returns
+    // the PIN again. Outside ['events', id] so an event refetch never touches it.
+    issuedCard: (eventId: string) => ['gift-cards', eventId] as const,
+    claimPreview: (token: string) => ['gift-claims', token] as const,
+    // Per viewer: a signed-in caller is also told whether the card is theirs.
+    claimPreviewFor: (token: string, userId: string | null) => [...giftKeys.claimPreview(token), userId ?? 'visitor'] as const,
+};
 
 // Server limits for PUT /api/events/{id}/gift.
 export const GIFT_RECIPIENT_LABEL_MAX_LENGTH = 120;
