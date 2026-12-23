@@ -23,7 +23,8 @@ export type Decoration = { viewBox: { w: number; h: number }; paths: readonly De
 const MAIN: Paint = { main: true };
 const INK: Paint = { role: 'ink' };
 // invitation.css: --grad-accent, --grad-rose, --grad-soft, --grad-deep.
-const ACCENT: Paint = { mix: 0.35, with: '#f4c95d' };
+// The feed mixes gold into this one; in print it is a lighter tint of the chosen colour (spec §6.4).
+const ACCENT: Paint = { mix: 0.6, with: '#ffffff' };
 const ROSE: Paint = { mix: 0.4, with: '#e98a8a' };
 const SOFT: Paint = { mix: 0.4, with: '#ffffff' };
 const DEEP: Paint = { mix: 0.5, with: '#1f3b2c' };
