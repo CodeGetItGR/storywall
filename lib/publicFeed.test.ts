@@ -48,6 +48,14 @@ describe('publicFeedEvent', () => {
     });
 });
 
+describe('publicFeedEvent on a new event (the finished look)', () => {
+    it("carries a new event's date, and none for an older one or from an older backend", () => {
+        expect(publicFeedEvent(feed({ createdAt: '2026-12-22T10:00:00Z' }), null, 'tok').createdAt).toBe('2026-12-22T10:00:00Z');
+        expect(publicFeedEvent(feed({ createdAt: '2026-12-01T10:00:00Z' }), null, 'tok').createdAt).toBe('');
+        expect(publicFeedEvent(feed(), null, 'tok').createdAt).toBe('');
+    });
+});
+
 describe('publicFeedLayout', () => {
     it("adds the cover's URL to the layout's images", () => {
         const layout = publicFeedLayout(feed({ layout: { sections: [], imageUrls: { a: 'https://cdn.example/a.jpg' } } as never }));

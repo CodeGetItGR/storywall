@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 
 import { FeedBlockShell } from '@/components/feed/layout/FeedBlockShell';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
+import { FeedThemedCover } from '@/components/feed/layout/FeedThemedCover';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps } from '@/components/feed/layout/FeedTopFrame';
 import { InvitationSection } from '@/components/saveMyDate/invitation/InvitationSection';
 import type { FeedTopView } from '@/hooks/useFeedTop';
@@ -21,6 +22,11 @@ export function feedLookParts(view: FeedTopView): FeedTopParts {
             ) : (
                 <Fragment key={section.id}>{native(content)}</Fragment>
             ),
+        cover: (section: Section, content: ReactNode) => (
+            <FeedThemedCover section={section} ctx={ctx}>
+                {content}
+            </FeedThemedCover>
+        ),
         native,
         invitation: (section: Section) => <InvitationSection key={section.id} section={section} index={sections.indexOf(section)} ctx={ctx} />,
         feed: (section: Section, content: ReactNode) => (
@@ -34,9 +40,11 @@ export function feedLookParts(view: FeedTopView): FeedTopParts {
 // The top of the feed in the invitation look: theme fonts, colours and effects, with Save my date
 // blocks. FeedTop loads it only for a layout that uses the look, so the plain feed skips its styles.
 export function FeedLookTop(props: FeedTopProps) {
+    // Social Feed's top sits on the page: the theme's own backgrounds belong to the invitation.
+    const view = props.mode === 'feed' ? { ...props.view, ctx: props.view.pageCtx } : props.view;
     return (
-        <FeedLook ctx={props.view.ctx} lang={props.view.lang} fontFaces={props.view.fontFaces}>
-            <FeedTopFrame {...props} parts={feedLookParts(props.view)} />
+        <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
+            <FeedTopFrame {...props} view={view} parts={feedLookParts(view)} />
         </FeedLook>
     );
 }

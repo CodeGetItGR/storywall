@@ -45,11 +45,11 @@ function event(pages: string[]): EventDetailResponseDto {
     } as unknown as EventDetailResponseDto;
 }
 
-function items(pathname: string, isHost = true): MobileTabBarItems {
+function items(pathname: string, homeHref = pathname): MobileTabBarItems {
     return {
         pathname,
-        isHost,
-        home: { href: '/events/e1/tools/wishbook', active: true },
+        isHost: true,
+        home: { href: homeHref, active: pathname === homeHref },
         context: {
             items: [
                 { key: 'manage', href: '/events/e1/manage', icon: () => null, label: 'Dashboard' },
@@ -69,11 +69,13 @@ const slotNames = () =>
     );
 
 describe('LitePageBar', () => {
-    it('shows the account, Home, the QR code in the centre, Share and the StoryWall logo on a one-page plan', () => {
+    it('shows the StoryWall logo, the QR code, Home in the centre, Share and the account on a one-page plan', () => {
         mocks.qrLinks = [guestLink];
         render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook')} hidden={false} />);
-        expect(slotNames()).toEqual(['openAccount', 'items.home', 'actions.qr', 'actions.share', 'actions.upgrade']);
-        expect(within(bar()).getByAltText('items.home').closest('a')).toHaveAttribute('href', '/events/e1/tools/wishbook');
+        expect(slotNames()).toEqual(['actions.upgrade', 'actions.qr', 'items.home', 'actions.share', 'openAccount']);
+        const home = within(bar()).getByRole('link', { name: 'items.home' });
+        expect(home).toHaveAttribute('href', '/events/e1/tools/wishbook');
+        expect(home).toHaveAttribute('aria-current', 'page');
         expect(within(bar()).getByAltText('actions.upgrade').closest('a')).toHaveAttribute('href', '/events/e1/manage?tab=plan');
         expect(within(bar()).queryByRole('button', { name: 'menu' })).toBeNull();
         fireEvent.click(within(bar()).getByRole('button', { name: 'actions.share' }));
@@ -89,13 +91,17 @@ describe('LitePageBar', () => {
         expect(within(bar()).getByRole('button', { name: 'shareCopied' })).toBeInTheDocument();
     });
 
-    it("puts the Bundle's pages either side of the QR code, the current one marked", () => {
+    it("opens the Bundle's gallery from Home and keeps its wishbook beside it, the current one marked", () => {
         mocks.qrLinks = [guestLink];
         render(<LitePageBar event={event(['gallery', 'wishbook'])} items={items('/events/e1/tools/gallery')} hidden={false} />);
-        expect(within(bar()).queryByAltText('items.home')).toBeNull();
-        expect(within(bar()).getByAltText('gallery').closest('a')).toHaveAttribute('aria-current', 'page');
+        expect(slotNames()).toEqual(['actions.upgrade', 'actions.qr', 'items.home', 'wishbook', 'openAccount']);
+        expect(within(bar()).getByRole('link', { name: 'items.home' })).toHaveAttribute('href', '/events/e1/tools/gallery');
+        expect(within(bar()).getByRole('link', { name: 'items.home' })).toHaveAttribute('aria-current', 'page');
         expect(within(bar()).getByAltText('wishbook').closest('a')).toHaveAttribute('href', '/events/e1/tools/wishbook');
-        expect(slotNames()).toEqual(['openAccount', 'gallery', 'actions.qr', 'wishbook', 'actions.upgrade']);
+        cleanup();
+        render(<LitePageBar event={event(['gallery', 'wishbook'])} items={items('/events/e1/tools/wishbook', '/events/e1/tools/gallery')} hidden={false} />);
+        expect(within(bar()).getByRole('link', { name: 'items.home' })).not.toHaveAttribute('aria-current');
+        expect(within(bar()).getByAltText('wishbook').closest('a')).toHaveAttribute('aria-current', 'page');
     });
 
     it('sends the QR button to the QR settings and hides Share while the guest code is off', () => {
@@ -111,7 +117,7 @@ describe('LitePageBar', () => {
         mocks.download = vi.fn();
         render(<LitePageBar event={event(['wishbook'])} items={items('/events/e1/tools/wishbook')} hidden={false} />);
         expect(within(bar()).queryByRole('button', { name: 'menu' })).toBeNull();
-        expect(within(bar()).getByRole('button', { name: 'actions.download' })).toBeInTheDocument();
+        expect(slotNames()).toEqual(['actions.share', 'actions.qr', 'items.home', 'actions.download', 'openAccount']);
         expect(screen.queryByText('Dashboard')).toBeNull();
     });
 
@@ -120,6 +126,7 @@ describe('LitePageBar', () => {
         mocks.download = vi.fn();
         mocks.upgradeHref = null;
         render(<LitePageBar event={event(['gallery', 'wishbook'])} items={items('/events/e1/tools/gallery')} hidden={false} />);
+        expect(slotNames()).toEqual(['wishbook', 'actions.qr', 'items.home', 'menu', 'openAccount']);
         fireEvent.click(within(bar()).getByRole('button', { name: 'menu' }));
         const sheet = screen.getByRole('dialog');
         const labels = within(sheet)

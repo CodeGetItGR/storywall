@@ -100,11 +100,14 @@ export function newFeedBlock(type: FeedSectionType): InvitationSection {
 export type FeedStart = { promptText?: string; sections?: readonly InvitationSection[] };
 
 // What an event with no saved layout draws: today's feed. Each block draws only when it has
-// something to show (an RSVP to ask for). The start's sections go in order before RSVP, which stays last.
+// something to show (an RSVP to ask for). The start's sections go in order before RSVP, which stays last unless the start
+// has it among them (a new event's order).
 export function defaultFeedLayout(start: FeedStart = {}): InvitationDocument {
     const blocks = FEED_SECTION_TYPES.map(newFeedBlock);
     const rsvp = blocks.findIndex((section) => section.type === 'feedRsvp');
-    const sections = [...blocks.slice(0, rsvp), ...(start.sections ?? []), ...blocks.slice(rsvp)];
+    const added = start.sections ?? [];
+    const last = added.some((section) => section.type === 'feedRsvp') ? [] : blocks.slice(rsvp);
+    const sections = [...blocks.slice(0, rsvp), ...added, ...last];
     if (start.promptText) sections.push(starterPrompt(start.promptText));
     return { schemaVersion: INVITATION_SCHEMA_VERSION, themeId: WALL_THEME_ID, overrides: {}, sections };
 }

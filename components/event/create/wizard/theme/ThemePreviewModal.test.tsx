@@ -63,6 +63,8 @@ function renderModal(slug: string | null, handlers: { onPick?: () => void; onClo
     return { onPick, onClose };
 }
 
+vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
