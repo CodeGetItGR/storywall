@@ -11,7 +11,7 @@ export type EventPlace = {
     mapUrl: string;
     // Where the host changes it: the schedule for a session's place, the event's settings for its own.
     source: EventFieldSource;
-    // Which of the theme's place pictures it shows (weddings and baptisms only). None: no picture.
+    // Which of the design's place pictures it shows. None: no picture.
     art?: PlaceArt;
 };
 
@@ -38,9 +38,11 @@ function place(name: string | null, address: string | null, map: string | null):
 // Every session that has a place, in schedule order, each place once with the names of the sessions held there. With
 // no session at a place (or no schedule), the event's own place; nothing when the event has none either. The main
 // session mirrors the event's place, so the event's address stands in for one the session doesn't have.
-export function eventPlaces(event: InvitationEventData): EventPlace[] {
+// pictured: each place has one of the design's pictures. A Save my date theme's are a church and a reception, so only
+// weddings and baptisms get them; the default look (KAN-346) has a set for every kind of event.
+export function eventPlaces(event: InvitationEventData, pictured = hasReceptionPlaces(event.eventType)): EventPlace[] {
     const places = sessionPlaces(event);
-    return hasReceptionPlaces(event.eventType) ? withPlaceArt(places, event) : places;
+    return pictured ? withPlaceArt(places, event) : places;
 }
 
 function sessionPlaces(event: InvitationEventData): EventPlace[] {

@@ -48,6 +48,8 @@ function look(id: DefaultLookId, view: string, [main, second, third]: readonly [
             ...plain,
             art: { ceremonyIcon: art(main), receptionIcon: art(second), welcomeIcon: art(third) },
             colors: { primary: line, secondary: band, text, buttonBg: text, buttonText: '#ffffff' },
+            // The two fonts are a pairing: titles left on the theme's font are in the title one.
+            typographyPresetId: 'default-look',
             // The app's own Alegreya, under the name the text editor's font list knows.
             fonts: { ...plain.fonts, title: 'Alegreya,var(--font-alegreya),serif' },
         },

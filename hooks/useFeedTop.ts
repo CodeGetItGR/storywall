@@ -14,7 +14,7 @@ import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib
 import { type DefaultLook, defaultLookFor } from '@/lib/defaultLook';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
-import { feedEventData, feedEventDetails, withEventDetails, withEventValues } from '@/lib/feedEventDetails';
+import { feedEventData, type FeedEventDetails, feedEventDetails, withEventDetails, withEventValues } from '@/lib/feedEventDetails';
 import { withGraduates } from '@/lib/feedGraduates';
 import { type FeedFrame, feedFrame, usesInvitationLook, WALL_THEME_ID, withoutSaveMyDateSections } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
@@ -137,7 +137,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
 
     const plain = useMemo(() => buildRenderContext(document, theme, media), [document, theme, media]);
     // What the feed adds to a render context, whatever design it draws with.
-    const onFeed = useCallback((base: RenderContext) => {
+    const onFeed = useCallback((base: RenderContext, shown: FeedEventDetails) => {
         // The Graduates cards read the cover's list (KAN-306); in edit mode, the draft's.
         const cover = document.sections.find((section) => section.type === 'feedCover');
         return withGraduates(
@@ -152,14 +152,14 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
                     scheduleNote,
                     ...invitation.ctx,
                 },
-                details,
+                shown,
             ),
             cover,
         );
-    }, [document, locale, details, scheduleNote, invitation]);
+    }, [document, locale, scheduleNote, invitation]);
     const pageCtx = useMemo(
-        () => onFeed(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
-        [onFeed, plain, backdrop],
+        () => onFeed(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain, details),
+        [onFeed, plain, backdrop, details],
     );
 
     const frame = useMemo(() => {
@@ -183,9 +183,10 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now]);
 
     const ctx = useMemo(() => {
-        if (lookPlain) return { ...onFeed(lookPlain), ...defaultThemeLook(lookPlain, document, frame) };
+        // Its place pictures are for every kind of event.
+        if (lookPlain) return { ...onFeed(lookPlain, feedEventDetails(eventData, true)), ...defaultThemeLook(lookPlain, document, frame) };
         return themed ? { ...pageCtx, ...feedThemeLook(plain, document, frame, tones) } : pageCtx;
-    }, [lookPlain, onFeed, themed, pageCtx, plain, document, frame, tones]);
+    }, [lookPlain, onFeed, eventData, themed, pageCtx, plain, document, frame, tones]);
 
     return {
         look,

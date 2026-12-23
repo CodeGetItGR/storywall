@@ -501,7 +501,7 @@ describe("useFeedTop on a new event's invitation", () => {
         it("draws the event's own look on the Invitation: its colours, titles and place pictures", () => {
             const { ctx, defaultLook, backdrop } = topOf(NEW, plainLayout);
             expect(defaultLook?.id).toBe('wedding');
-            expect(ctx).toMatchObject({ textColor: DARK, ownBackgrounds: undefined, centerText: true, savedHeights: true });
+            expect(ctx).toMatchObject({ textColor: DARK, presetMode: true, ownBackgrounds: undefined, centerText: true, savedHeights: true });
             expect(ctx.titleFont).toMatch(/^Alegreya/);
             expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-church.webp');
             expect(backdrop).toBeNull();
@@ -511,6 +511,14 @@ describe("useFeedTop on a new event's invitation", () => {
             const { themeLook } = topOf(NEW, plainLayout).ctx;
             expect(themeLook).toMatchObject({ wideBands: true });
             expect([...themeLook!.autoSlots]).toEqual([['feed-feedRsvp', 'content'], ['invitation', 'top']]);
+        });
+
+        it('gives every kind of event a picture for its places, on the Invitation only', () => {
+            const event = { ...wedding(NEW), eventType: 'BIRTHDAY', location: { name: 'Κτήμα', address: 'Αθήνα', mapsUrl: null } } as EventDetailResponseDto;
+            const { ctx, pageCtx } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(plainLayout) }).result.current;
+            expect(ctx.eventDetails?.places[0]?.art).toBe('ceremony');
+            expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-cake.webp');
+            expect(pageCtx.eventDetails?.places[0]?.art).toBeUndefined();
         });
 
         it('leaves what Social Feed draws as it was', () => {
