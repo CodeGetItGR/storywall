@@ -92,6 +92,8 @@ export function isLiteEventRouteAllowed(pathname: string, event: CapabilitiesInp
             // The host fills in the schedule the invitation shows (KAN-328).
             routes.events.tools.schedule(id),
         );
+        // The only place a live event's gift account is set.
+        if (isModuleAvailable(event.modules, 'wishlist')) exact.push(routes.events.tools.gifts(id));
     }
     if (eventCapabilities(event)?.showsShareLinks) exact.push(routes.events.invitationsQr(id));
     if (exact.includes(pathname)) return true;

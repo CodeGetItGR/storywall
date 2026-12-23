@@ -9,6 +9,7 @@ import { useLocalizedModuleLabel } from '@/hooks/useLocalizedModuleLabel';
 import type { UnlockDraft } from '@/lib/adminPlanEditor';
 import type { PaidServiceResponseDto, PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 import { formatMoney } from '@/lib/billing';
+import { opensOnPlan } from '@/lib/planModules';
 import { cn } from '@/lib/utils';
 
 function billingSuffix(t: ReturnType<typeof useTranslations>, billingPeriod: PaidServiceResponseDto['billingPeriod']) {
@@ -77,7 +78,11 @@ export function PlanEditorAddonsSection({
                     const localizedModule = moduleLabel(module.moduleKey);
                     const unlocks = moduleUnlocks.filter((service) => service.grantsModuleKey === module.moduleKey);
                     const planUnlocks = unlocks.filter(unlockAppliesToPlan);
-                    const otherUnlocks = unlocks.filter((service) => !unlockAppliesToPlan(service));
+                    const sellable = opensOnPlan(module.moduleKey, plan);
+                    const sold = sellable && planUnlocks.length > 0;
+                    // Never sold on this plan: only an add-on put on it by name is listed, to be taken off.
+                    const listedUnlocks = sellable ? planUnlocks : planUnlocks.filter((service) => service.planTierIds.length > 0);
+                    const otherUnlocks = sellable ? unlocks.filter((service) => !unlockAppliesToPlan(service)) : [];
                     const composerOpen = unlockDraft?.moduleKey === module.moduleKey;
 
                     return (
@@ -95,12 +100,12 @@ export function PlanEditorAddonsSection({
                                 <span
                                     className={cn(
                                         'rounded-full px-2 py-1 font-bold',
-                                        planUnlocks.length > 0 ? 'bg-primary-light text-primary-dark' : 'bg-status-neutral-wash text-status-neutral',
+                                        sold ? 'bg-primary-light text-primary-dark' : 'bg-status-neutral-wash text-status-neutral',
                                     )}
                                 >
-                                    {planUnlocks.length > 0 ? t('plans.modules.paidAddon') : t('plans.modules.unavailable')}
+                                    {sold ? t('plans.modules.paidAddon') : t('plans.modules.unavailable')}
                                 </span>
-                                {planUnlocks.map((service) => (
+                                {listedUnlocks.map((service) => (
                                     <span
                                         key={service.id}
                                         className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-muted/70 py-1 pr-1 pl-2.5 font-semibold text-ink"
@@ -138,7 +143,7 @@ export function PlanEditorAddonsSection({
                                         {billingSuffix(t, service.billingPeriod)})
                                     </button>
                                 ))}
-                                {planUnlocks.length === 0 && !composerOpen && (
+                                {sellable && planUnlocks.length === 0 && !composerOpen && (
                                     <button
                                         type="button"
                                         data-module-key={module.moduleKey}

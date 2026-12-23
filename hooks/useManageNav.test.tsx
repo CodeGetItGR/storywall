@@ -55,6 +55,17 @@ describe('useManageNav', () => {
         expect(result.current.groups).toEqual([{ key: 'event', items: ['overview', 'settings', 'billing'] }]);
     });
 
+    // Its Tools menu lists only the gallery and the wishbook, so the schedule is reached from here.
+    it('lists the schedule on an invitation-only event whether or not it has the Schedule module', () => {
+        for (const modules of [['save_my_date'], ['save_my_date', 'schedule']]) {
+            mocks.event = event(modules);
+            const items = renderHook(() => useManageNav()).result.current.groups.flatMap((group) => group.items);
+            expect(items).toContain('schedule');
+        }
+        mocks.event = event(['posts', 'save_my_date', 'schedule']);
+        expect(renderHook(() => useManageNav()).result.current.groups.flatMap((group) => group.items)).not.toContain('schedule');
+    });
+
     it('hides Danger zone from a co-host', () => {
         mocks.event = event(['posts']);
         mocks.memberId = 'm2';

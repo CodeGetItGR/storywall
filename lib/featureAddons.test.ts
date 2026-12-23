@@ -67,6 +67,35 @@ describe('featureAddonMode', () => {
 });
 
 describe('featureAddonOffers', () => {
+    // It's still charged with the activation, so the host must be able to take it off.
+    it('keeps a draft pick removable after its plan stops selling it', () => {
+        const withoutFeed = { ...plan, moduleKeys: ['wishbook'] } as PlanTierResponseDto;
+        const offers = featureAddonOffers({ ...base, plan: withoutFeed, ownedAddons: [owned('SMD')], mode: 'draft' });
+        expect(offers.find((offer) => offer.service.code === 'SMD')).toMatchObject({ added: true, retired: true });
+        expect(featureAddonOffers({ ...base, plan: withoutFeed, ownedAddons: [owned('SMD')], mode: 'checkout' }).map((offer) => offer.service.code)).toEqual(
+            ['RSVP', 'GALLERY'],
+        );
+    });
+
+    it('keeps a draft pick removable after it leaves the catalogue', () => {
+        const offers = featureAddonOffers({ ...base, paidServices: [], ownedAddons: [owned('OLD')], mode: 'draft' });
+        expect(offers).toMatchObject([{ added: true, retired: true, service: { code: 'OLD', name: 'OLD', priceAmountMinor: 900 } }]);
+    });
+
+    it('does not list a draft pick its plan now includes', () => {
+        const including = { ...plan, moduleKeys: ['posts', 'save_my_date'] } as PlanTierResponseDto;
+        expect(featureAddonOffers({ ...base, plan: including, ownedAddons: [owned('SMD')], mode: 'draft' }).map((offer) => offer.service.code)).toEqual([
+            'RSVP',
+            'GALLERY',
+        ]);
+    });
+
+    // The server refuses it: a plan's config has a row for each module its event type supports.
+    it('leaves out a module the event type does not support', () => {
+        const social = { ...plan, moduleConfigs: { posts: {}, rsvp: {}, gallery: {} } } as unknown as PlanTierResponseDto;
+        expect(featureAddonOffers({ ...base, plan: social, mode: 'checkout' }).map((offer) => offer.service.code)).toEqual(['RSVP', 'GALLERY']);
+    });
+
     it('offers every unlock the plan sells for a module it lacks', () => {
         expect(featureAddonOffers({ ...base, mode: 'checkout' }).map((offer) => offer.service.code)).toEqual(['RSVP', 'GALLERY', 'SMD']);
     });

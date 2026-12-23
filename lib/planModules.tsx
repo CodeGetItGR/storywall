@@ -203,8 +203,15 @@ export function publicEnabledModules(modules: PlatformModuleResponseDto[]): Plat
 
 // The invitation opens on the event's feed, so a plan without posts (Wishbook, QR, Bundle) never sells it as an add-on;
 // the server refuses it too.
-function opensOnPlan(moduleKey: string, plan: PlanTierResponseDto): boolean {
+export function opensOnPlan(moduleKey: string, plan: Pick<PlanTierResponseDto, 'moduleKeys'>): boolean {
     return moduleKey !== SAVE_MY_DATE_MODULE_KEY || plan.moduleKeys.includes('posts');
+}
+
+// What the server would sell on this plan. A public plan's moduleConfigs has a row for every module its event type
+// supports, and the server refuses the rest. With no rows at all (the admin endpoints) it says nothing.
+function sellableOnPlan(moduleKey: string, plan: PlanTierResponseDto): boolean {
+    const supported = Object.keys(plan.moduleConfigs ?? {});
+    return !plan.moduleKeys.includes(moduleKey) && opensOnPlan(moduleKey, plan) && (supported.length === 0 || supported.includes(moduleKey));
 }
 
 export function publicAssignableModuleUnlocks(
@@ -224,8 +231,7 @@ export function publicAssignableModuleUnlocks(
                 service.isAssignable &&
                 service.grantsModuleKey &&
                 enabledModules.has(service.grantsModuleKey) &&
-                !plan.moduleKeys.includes(service.grantsModuleKey) &&
-                opensOnPlan(service.grantsModuleKey, plan) &&
+                sellableOnPlan(service.grantsModuleKey, plan) &&
                 (service.planTierIds.length === 0 || service.planTierIds.includes(plan.id)),
         )
         .sort((left, right) => {
@@ -253,8 +259,7 @@ export function publicAssignableEventAddons(
                 return Boolean(
                     service.grantsModuleKey &&
                         enabledModuleKeys.has(service.grantsModuleKey) &&
-                        !plan.moduleKeys.includes(service.grantsModuleKey) &&
-                        opensOnPlan(service.grantsModuleKey, plan),
+                        sellableOnPlan(service.grantsModuleKey, plan),
                 );
             }
 

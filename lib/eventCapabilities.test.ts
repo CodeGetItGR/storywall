@@ -80,6 +80,14 @@ describe('eventHomeHref', () => {
         expect(eventHomeHref(event_(plan, state))).toBe(href);
     });
 
+    it('lets an invitation-only event with a wishlist reach its gift account', () => {
+        const modules = (keys: string[]) => keys.map((moduleKey) => module_(moduleKey as never, true));
+        const invitation = event_('INVITATION');
+        expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', invitation)).toBe(false);
+        const withWishlist = { ...invitation, modules: [...invitation.modules, ...modules(['wishlist'])] };
+        expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', withWishlist)).toBe(true);
+    });
+
     it('opens manage for a lite event with neither module', () => {
         expect(eventHomeHref({ ...event_('QR'), modules: [], capabilities: capabilities('LITE', 'MANAGE') })).toBe('/events/e1/manage');
     });

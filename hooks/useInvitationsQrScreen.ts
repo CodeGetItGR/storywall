@@ -63,7 +63,8 @@ export function useInvitationsQrScreen() {
         currentPlanName: currentPlan?.name ?? eventUsage?.planTier ?? '',
         nextPlanName: isFull ? nextUpgradeOption?.planTierName : undefined,
         upgradeHref: routes.events.manage(eventId, { tab: 'billing' }),
-        qrLinkStats,
+        // Joins, slots and limits: nothing to count where nobody can join.
+        qrLinkStats: takesGuests ? qrLinkStats : [],
         shareQrLinks,
         // The invitation is edited on the event's feed.
         invitationEditHref: canWrite ? feedEditHref(eventId) : null,
