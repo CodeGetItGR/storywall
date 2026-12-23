@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
 import { readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
+import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -78,7 +79,6 @@ vi.mock('@/lib/billing', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/billing')>()),
     navigateToCheckout: checkout.navigateToCheckout,
 }));
-vi.mock('@/lib/saveMyDateRelease', async (importOriginal) => ({ ...(await importOriginal<object>()), showsSaveMyDate: () => true }));
 vi.mock('@/lib/draftFeedTheme', () => ({
     saveDraftFeedTheme: vi.fn(async (args: unknown) => {
         smd.calls.push(args);
@@ -139,7 +139,10 @@ beforeEach(() => {
     pending.remembered = [];
 });
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+});
 
 describe('useCreateEventFormController in wizard mode', () => {
     it('starts from the saved answers', () => {
@@ -291,6 +294,19 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         const { result } = openOverview('SMD', ['save_my_date']);
         expect(result.current.steps).toContain('theme');
         expect(result.current.saveMyDateThemes.uses).toBe(true);
+        expect(result.current.saveMyDateThemes.pickedSlug).toBe('gamos-001');
+    });
+
+    // Production sells the event's invitation while the standalone Save my date stays hidden there.
+    it('shows the theme step on production, where the standalone Save my date is hidden', () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'production');
+        vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production');
+        expect(showsSaveMyDate()).toBe(false);
+
+        const { result } = openOverview('SMD', ['save_my_date']);
+
+        expect(result.current.steps).toContain('theme');
         expect(result.current.saveMyDateThemes.pickedSlug).toBe('gamos-001');
     });
 
