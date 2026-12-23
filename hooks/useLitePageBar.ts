@@ -47,21 +47,14 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
     const closeSheet = useCallback(() => setSheetOpen(false), []);
     const shareLabel = guestCode.copied ? t('shareCopied') : t('actions.share');
 
-    const homeLabel = tBar('items.home');
-    const firstPage = pages[0];
     const pageLink = useCallback(
-        (page: LiteModulePage | 'home') =>
-            page === 'home'
-                ? // A one-page plan's page is its home.
-                  { page, href: routes.events.tools[firstPage](event.id), label: homeLabel, icon: '/icons/home.svg', active: true }
-                : {
-                      page,
-                      href: routes.events.tools[page](event.id),
-                      label: moduleCopy(page).name,
-                      icon: page === 'gallery' ? '/icons/camera.svg' : '/icons/wishbook.svg',
-                      active: page === current,
-                  },
-        [current, event.id, firstPage, homeLabel, moduleCopy],
+        (page: LiteModulePage) => ({
+            href: routes.events.tools[page](event.id),
+            label: moduleCopy(page).name,
+            icon: page === 'gallery' ? '/icons/camera.svg' : '/icons/wishbook.svg',
+            active: page === current,
+        }),
+        [current, event.id, moduleCopy],
     );
 
     const actions = useMemo(() => {
@@ -85,20 +78,21 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
         [context],
     );
 
-    // The StoryWall logo stands in ☰'s place for a host who can upgrade.
-    const menu = useMemo(() => (layout.end === 'upgrade' ? null : liteMenuSlot([...actions, ...tools])), [actions, layout.end, tools]);
+    const menu = useMemo(() => liteMenuSlot([...actions, ...tools]), [actions, tools]);
 
     return {
         layout,
         pageLink,
         menu,
         qrSettingsHref: routes.events.invitationsQr(event.id),
-        upgradeHref: layout.end === 'upgrade' ? upgradeHref : null,
+        upgradeHref,
+        home: items.home,
         guestLink,
         guestCode,
         labels: {
             bar: tBar('eventNavigation'),
             upgrade: t('actions.upgrade'),
+            home: tBar('items.home'),
             menu: tBar('menu'),
             account: tBar('openAccount'),
             qr: t('actions.qr'),

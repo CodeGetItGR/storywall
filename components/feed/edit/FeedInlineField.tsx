@@ -1,6 +1,6 @@
 'use client';
 
-import type { ElementType } from 'react';
+import type { ElementType, ReactNode } from 'react';
 
 import { useFeedInlineField } from '@/hooks/useFeedInlineField';
 import { cn } from '@/lib/utils';
@@ -22,11 +22,13 @@ type FeedInlineFieldProps = {
     singleLine?: boolean;
     // Shown grey while the text is empty.
     hint?: string;
+    // How the text is drawn until it is tapped, when not as one line of words.
+    children?: ReactNode;
 };
 
 // The event's title on the feed in edit mode: drawn as on the feed with a faint dashed outline, a tap
 // opens it for typing in place, in the same look.
-export function FeedInlineField({ text, tag: Tag, className, singleLine = false, hint }: FeedInlineFieldProps) {
+export function FeedInlineField({ text, tag: Tag, className, singleLine = false, hint, children }: FeedInlineFieldProps) {
     const { active, boxRef, open, openWithKey, change, keyDown, close } = useFeedInlineField({
         value: text.value,
         singleLine,
@@ -70,7 +72,7 @@ export function FeedInlineField({ text, tag: Tag, className, singleLine = false,
                 empty && 'min-h-[1lh] min-w-12',
             )}
         >
-            {empty && hint ? <span className="opacity-45">{hint}</span> : text.value}
+            {empty && hint ? <span className="opacity-45">{hint}</span> : (children ?? text.value)}
         </Tag>
     );
 }

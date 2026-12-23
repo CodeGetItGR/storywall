@@ -9,6 +9,13 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 // `dark` is its darkest tenth, `light` its lightest tenth: busy photos have both.
 export type PhotoTone = { mean: number; dark: number; light: number };
 
+// Two pictures as one, for text that has to read on either: the darkest and the lightest of both. One alone stands for
+// both when the other can't be measured.
+export function spanTones(a: PhotoTone | null | undefined, b: PhotoTone | null | undefined): PhotoTone | null | undefined {
+    if (!a || !b) return a ?? b;
+    return { mean: (a.mean + b.mean) / 2, dark: Math.min(a.dark, b.dark), light: Math.max(a.light, b.light) };
+}
+
 // A soft layer between the photo and the text. `text: 'light'` turns the
 // section's text white, except text the host gave a colour of its own.
 export type PhotoTint = { color: 'dark' | 'light'; alpha: number; text: 'keep' | 'light' };

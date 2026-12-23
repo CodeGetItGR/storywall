@@ -43,6 +43,7 @@ export function ThemePresetRadioGroup({
     onDark = false,
     previewTitle,
     afterPickedRow,
+    below,
     onSelectAction,
 }: {
     options: ThemeRadioOption[];
@@ -59,6 +60,8 @@ export function ThemePresetRadioGroup({
     // A full-width row right under the picked card's row (`large` only; after the last card otherwise). The arrow keys
     // pass over it. The feed's Theme sheet puts its font style here (KAN-338).
     afterPickedRow?: ReactNode;
+    // Drawn under each card, outside the radio (the arrow keys pass over it): the wizard's Preview button.
+    below?: (option: ThemeRadioOption) => ReactNode;
     onSelectAction: (presetId: string | null) => void;
 }) {
     // The option last focused; the tab stop follows it.
@@ -108,38 +111,49 @@ export function ThemePresetRadioGroup({
             {fonts.map((font) => (
                 <ThemeFontFace key={font.key} font={font} />
             ))}
-            {options.map((option, index) => (
-                <Fragment key={option.id}>
-                    <ThemePresetOption
-                        optionId={option.id}
-                        presetId={option.presetId}
-                        label={option.label}
-                        backgroundColor={option.backgroundColor}
-                        illustrationUrl={option.illustrationUrl}
-                        titleColor={option.titleColor}
-                        headingFont={option.headingFont}
-                        titleFontFamily={option.titleFontFamily ?? null}
-                        neutralSwatch={option.neutralSwatch ?? false}
-                        locked={option.locked ?? false}
-                        lockedLabel={option.lockedLabel}
-                        selected={option.selected}
-                        saving={option.presetId !== undefined && savingPresetId !== undefined && savingPresetId === option.presetId}
-                        disabled={disabled}
-                        tabbable={option.id === tabbableId}
-                        size={size}
-                        onDark={onDark}
-                        previewTitle={previewTitle}
-                        onSelectAction={onSelectAction}
-                        onFocusAction={setFocusedId}
-                    />
-                    {/* After the picked row */}
-                    {index === rowEnd && (
-                        <div data-picked-row="" className={cn('col-span-full empty:hidden', size === 'large' && 'px-2')}>
-                            {afterPickedRow}
-                        </div>
-                    )}
-                </Fragment>
-            ))}
+            {options.map((option, index) => {
+                const optionProps = {
+                    optionId: option.id,
+                    presetId: option.presetId,
+                    label: option.label,
+                    backgroundColor: option.backgroundColor,
+                    illustrationUrl: option.illustrationUrl,
+                    titleColor: option.titleColor,
+                    headingFont: option.headingFont,
+                    titleFontFamily: option.titleFontFamily ?? null,
+                    neutralSwatch: option.neutralSwatch ?? false,
+                    locked: option.locked ?? false,
+                    lockedLabel: option.lockedLabel,
+                    selected: option.selected,
+                    saving: option.presetId !== undefined && savingPresetId !== undefined && savingPresetId === option.presetId,
+                    disabled,
+                    tabbable: option.id === tabbableId,
+                    size,
+                    onDark,
+                    previewTitle,
+                    onSelectAction,
+                    onFocusAction: setFocusedId,
+                };
+                return (
+                    <Fragment key={option.id}>
+                        {below ? (
+                            <div className="flex flex-col gap-2">
+                                <ThemePresetOption {...optionProps} />
+                                {/* Under the card */}
+                                {below(option)}
+                            </div>
+                        ) : (
+                            <ThemePresetOption {...optionProps} />
+                        )}
+                        {/* After the picked row */}
+                        {index === rowEnd && (
+                            <div data-picked-row="" className={cn('col-span-full empty:hidden', size === 'large' && 'px-2')}>
+                                {afterPickedRow}
+                            </div>
+                        )}
+                    </Fragment>
+                );
+            })}
         </div>
     );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { contrastRatio, INK_COLOR, MIN_INK_CONTRAST } from '@/lib/contrast';
-import { contrastOn, pageToneOf, pageToneProps, pageToneStyle, readableTextOn } from '@/lib/pageTone';
+import { contrastOn, pageToneOf, pageToneProps, pageToneStyle, readableShade, readableTextOn } from '@/lib/pageTone';
 
 const DARK = ['#000000', '#1B2A4A', '#7A1F3D', '#2F2B2D'];
 const MIDDLE = ['#FF7A59', '#AC9FC7'];
@@ -30,6 +30,28 @@ describe('readableTextOn', () => {
 describe('contrastOn', () => {
     it('is the worst of a picture', () => {
         expect(contrastOn({ mean: 0.5, dark: 0, light: 1 }, '#FFFFFF')).toBe(1);
+    });
+});
+
+describe('readableShade', () => {
+    const BEIGE = { mean: 0.71, dark: 0.69, light: 0.73 };
+
+    it('keeps a colour that reads', () => {
+        expect(readableShade(BEIGE, '#241F1A')).toBe('#241F1A');
+        expect(readableShade('#FFFFFF', '#6B6333')).toBe('#6B6333');
+    });
+
+    it("darkens or lightens a theme's colour just enough to read", () => {
+        const darker = readableShade(BEIGE, '#92763a');
+        expect(contrastOn(BEIGE, darker)).toBeGreaterThanOrEqual(MIN_INK_CONTRAST);
+        expect(contrastOn(BEIGE, darker)).toBeLessThan(MIN_INK_CONTRAST + 0.5);
+        const lighter = readableShade('#4A3F30', '#92763a');
+        expect(contrastRatio('#4A3F30', lighter)).toBeGreaterThanOrEqual(MIN_INK_CONTRAST);
+        expect(contrastRatio('#4A3F30', lighter)).toBeLessThan(MIN_INK_CONTRAST + 0.5);
+    });
+
+    it('is white on a picture no shade of it reads on', () => {
+        expect(readableShade({ mean: 0.21, dark: 0.16, light: 0.29 }, '#92763a')).toBe('#FFFFFF');
     });
 });
 

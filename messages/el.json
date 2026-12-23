@@ -146,7 +146,11 @@
         "calendarGoogle": "Google Calendar",
         "calendarApple": "Apple Calendar",
         "calendarOutlook": "Outlook.com",
-        "calendarMicrosoft365": "Microsoft 365"
+        "calendarMicrosoft365": "Microsoft 365",
+        "themeNotApplied": {
+            "text": "Το θέμα δεν εφαρμόστηκε.",
+            "pick": "Επιλογή θέματος"
+        }
     },
     "SessionLocationPage": {
         "back": "Πίσω",
@@ -1255,7 +1259,10 @@
             },
             "theme": {
                 "heading": "Επιλέξτε εμφάνιση",
-                "line": "Μπορείτε να το αλλάξετε αργότερα."
+                "line": "Μπορείτε να το αλλάξετε αργότερα.",
+                "previewLabel": "Προεπισκόπηση {name}",
+                "pick": "Επιλογή θέματος",
+                "previewFailed": "Αυτό το θέμα δεν μπορεί να εμφανιστεί."
             },
             "review": {
                 "heading": "Μια τελευταία ματιά",
@@ -6928,6 +6935,7 @@
             "invitationBaptism": "Με χαρά σας προσκαλούμε στη βάπτιση του μικρού μας.",
             "invitationOther": "Με χαρά σας προσκαλούμε στην εκδήλωσή μας.",
             "phone": "Τηλέφωνο",
+            "accountHolder": "Δικαιούχος λογαριασμού",
             "bank": "Τράπεζα",
             "iban": "IBAN",
             "babyName": "Όνομα μωρού",

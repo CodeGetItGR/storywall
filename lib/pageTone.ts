@@ -51,6 +51,19 @@ export function readableTextOn(surface: PageSurface): string {
     return contrastOn(surface, WHITE) > contrastOn(surface, INK_COLOR) ? WHITE : INK_COLOR;
 }
 
+const SHADE_STEPS = 50;
+
+// The closest darker or lighter shade of a colour that reads on the surface. White on a picture too varied for any: a
+// soft dark tint makes it read (sectionPhotoTint).
+export function readableShade(surface: PageSurface, color: string): string {
+    if (reads(surface, color)) return color;
+    for (let step = 1; step < SHADE_STEPS; step += 1) {
+        const shade = [BLACK, WHITE].map((end) => mixColors(color, end, step / SHADE_STEPS)).find((mixed) => reads(surface, mixed));
+        if (shade) return shade;
+    }
+    return WHITE;
+}
+
 // null: the page keeps the app's own text colours.
 export function pageToneOf(surface: PageSurface | null | undefined): PageTone | null {
     if (!surface) return null;

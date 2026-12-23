@@ -142,6 +142,8 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps
         lang: 'en',
         fontFaces: '',
         ctx,
+
+        pageCtx: ctx,
         themeId: document.themeId,
         sections: document.sections,
         frame: feedFrame(document, { ended: false }),

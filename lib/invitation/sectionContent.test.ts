@@ -4,8 +4,10 @@ import { sectionCopy, sectionHinter } from '@/lib/invitation/__fixtures__/sectio
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import type { RenderContext } from '@/lib/invitation/render';
-import { holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
+import { DRESS_CODE_START_NOTES, holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import el from '@/messages/el.json';
+import en from '@/messages/en.json';
 
 // The sections whose content is something to fill in: a new one shows guests only headings, so it is hidden.
 const FILLED_IN: NewSectionType[] = [
@@ -60,6 +62,7 @@ describe('a section with only its headings (KAN-294)', () => {
     it('shows guests the section once one field is filled in', () => {
         expect(isEmptyForGuests(withData(make('contact'), { phone: '6912345678' }), guest)).toBe(false);
         expect(isEmptyForGuests(withData(make('gift'), { iban: 'GR16 0110 1250 0000 0001 2300 695' }), guest)).toBe(false);
+        expect(isEmptyForGuests(withData(make('gift'), { accountHolder: 'Μαρία Παπαδοπούλου' }), guest)).toBe(false);
         expect(isEmptyForGuests(withData(make('locations'), { receptionMap: 'https://maps.example/villa' }), guest)).toBe(false);
         expect(isEmptyForGuests(withData(make('invitation'), { text: '  ' }), guest)).toBe(true);
     });
@@ -77,4 +80,8 @@ describe('a section with only its headings (KAN-294)', () => {
         const text = { id: 't1', kind: 'text', text: 'Καλώς ήρθατε' } as unknown as InvitationSection['elements'][number];
         expect(isEmptyForGuests({ ...section, elements: [text] } as InvitationSection, guest)).toBe(false);
     });
+});
+
+it("knows the dress code's starting note in every language", () => {
+    expect(DRESS_CODE_START_NOTES).toEqual([el, en].map((messages) => messages.SectionStart.text.dressCodeNote));
 });

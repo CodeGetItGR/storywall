@@ -24,6 +24,7 @@ import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
+import { PendingThemeNotice } from '@/components/feed/PendingThemeNotice';
 import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
 import { PostModal } from '@/components/feed/PostModal';
 import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
@@ -34,9 +35,9 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
 import { useCanEditFeedPrompt } from '@/hooks/useCanEditFeedPrompt';
-import { useFeedEditCoverStart } from '@/hooks/useFeedEditCoverStart';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
+import { useFeedEditStartOn } from '@/hooks/useFeedEditStartOn';
 import { useFeedEditTrigger } from '@/hooks/useFeedEditTrigger';
 import { useFeedGraduatesRowPart } from '@/hooks/useFeedGraduatesRowPart';
 import { useFeedItems } from '@/hooks/useFeedItems';
@@ -50,12 +51,15 @@ import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
+import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
+import { feedColumnClass } from '@/lib/feedColumn';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
 import { feedPromptText } from '@/lib/feedSections';
+import { isReadyInvitation } from '@/lib/feedStarterSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
@@ -66,6 +70,8 @@ export function FeedPageContent() {
     const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
         useFeedPage();
     const top = useFeedTop(event);
+    // The theme the wizard couldn't save: tried again here, and said so once if it still fails (KAN-345).
+    const pendingTheme = usePendingFeedTheme(event, isHost);
     // The host's photo prompt goes between the posts (owner, 2026-12-11). KAN-344: the host edits it in place, so a host
     // who may change it gets its post even without a prompt, and the box starts from the prompt guests see: empty while
     // it is hidden.
@@ -144,8 +150,15 @@ export function FeedPageContent() {
     // The invitation's cover never has the round place buttons, with or without a Places section (owner, 2026-12-22).
     const coverPlaces = !invitation;
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
-    const coverStart = useFeedEditCoverStart(startOnInvitation, editMode.editing);
-    const addGraduate = editMode.canEdit && !editMode.editing ? coverStart.startCoverEditing : undefined;
+    const { startOn, startEditingOn } = useFeedEditStartOn(startOnInvitation, editMode.editing);
+    const startOnCover = useCallback(() => startEditingOn('cover'), [startEditingOn]);
+    const addGraduate = editMode.canEdit && !editMode.editing ? startOnCover : undefined;
+    // The theme notice's Pick theme: edit mode with its themes open.
+    const { dismiss: dismissThemeNotice } = pendingTheme;
+    const pickTheme = useCallback(() => {
+        dismissThemeNotice();
+        startEditingOn('theme');
+    }, [dismissThemeNotice, startEditingOn]);
     // A Graduation event's date and place row, with its buttons, under the graduates (KAN-306).
     const graduatesRow = useFeedGraduatesRowPart(coverEvent, moduleFlags.wishlist, editMode.editing);
     const topParts = {
@@ -215,13 +228,17 @@ export function FeedPageContent() {
 
     return (
         // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
-        <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', editMode.editing && 'md:pb-20')}>
+        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
             {/* Header: the invitation has a top row instead */}
             {!invitation && <Header modeSwitch={modeSwitch} />}
             {/* Invitation top row */}
             {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
             {/* What the switch does, once */}
             <FeedModeSwitchTip tip={switchTip} />
+            {/* Theme notice */}
+            {isHost && pendingTheme.showNotice && !editMode.editing && (
+                <PendingThemeNotice onPick={editMode.canEdit ? pickTheme : undefined} onDismiss={dismissThemeNotice} />
+            )}
             {/* Install */}
             <InstallAppBanner />
             {/* Invitation blocks, stories and RSVP */}
@@ -232,7 +249,7 @@ export function FeedPageContent() {
                     guest={guestParts}
                     onDone={finishEditing}
                     cancelRef={cancelPill}
-                    startOnCover={coverStart.startOnCover}
+                    startOn={startOn}
                     onSocialFeed={feedMode.mode ? showSocialFeed : undefined}
                     // While edit mode loads, room for its row.
                     fallback={

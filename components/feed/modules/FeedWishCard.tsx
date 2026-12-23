@@ -14,7 +14,7 @@ export type FeedWish = Pick<WishbookEntryResponseDto, 'id' | 'guestName' | 'mess
 export function FeedWishCard({ wish, index }: { wish: FeedWish; index: number }) {
     const locale = useLocale();
     return (
-        <figure className={cn('flex h-full flex-col items-center justify-center gap-3 rounded-2xl px-5 py-5', wishCardTone(index))}>
+        <figure className={cn('feed-own-ink flex h-full flex-col items-center justify-center gap-3 rounded-2xl px-5 py-5', wishCardTone(index))}>
             {/* Quote mark */}
             <span aria-hidden="true" className="font-editorial text-[40px] leading-[0.6] text-primary">
                 &ldquo;
@@ -42,7 +42,7 @@ export function FeedWishCard({ wish, index }: { wish: FeedWish; index: number })
 // The blank dashed card (WE1): no wishes to show yet.
 export function FeedWishEmptyCard({ text }: { text: string }) {
     return (
-        <div className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[#e8dccf] bg-[#faf6f1] px-5 py-6">
+        <div className="feed-own-ink flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[#e8dccf] bg-[#faf6f1] px-5 py-6">
             <span aria-hidden="true" className="font-editorial text-[40px] leading-[0.6] text-primary">
                 &ldquo;
             </span>

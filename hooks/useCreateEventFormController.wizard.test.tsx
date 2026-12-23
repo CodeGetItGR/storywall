@@ -1,10 +1,14 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventFormController } from '@/hooks/useCreateEventFormController';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
+import { ApiError } from '@/lib/api/client';
+import { ERROR_CODES } from '@/lib/api/errors';
 import { readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -12,6 +16,17 @@ const auth = vi.hoisted(() => ({
     current: { isAuthenticated: false, isBootstrapping: false, user: null as null | { emailVerified: boolean | null; role: string } },
 }));
 const plansEnabled = vi.hoisted(() => ({ calls: [] as unknown[][], data: [] as unknown[] }));
+const checkout = vi.hoisted(() => ({ consentSatisfied: false, create: vi.fn(), post: vi.fn(), navigateToCheckout: vi.fn() }));
+const smd = vi.hoisted(() => ({ result: { status: 'saved' } as { status: string; error?: unknown }, calls: [] as unknown[] }));
+const pending = vi.hoisted(() => ({ remembered: [] as [string, string][] }));
+const themeCard = vi.hoisted(() => ({
+    slug: 'gamos-001',
+    name: 'Γάμος 001',
+    cardColor: null,
+    illustrationUrl: null,
+    titleFontFamily: null,
+    titleColor: null,
+}));
 
 vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: () => params.current, usePathname: () => '/' }));
 vi.mock('next-intl', () => ({ useTranslations: () => Object.assign((key: string) => key, { has: () => false }), useLocale: () => 'en' }));
@@ -39,16 +54,56 @@ vi.mock('@/hooks/usePlanTiersForEventType', () => ({
 }));
 vi.mock('@/hooks/useEventTheme', () => ({ useThemePresetsForType: () => ({ data: undefined, isLoading: false, error: null, refetch: vi.fn() }) }));
 vi.mock('@/hooks/useEvent', () => ({
-    useCreateEvent: () => ({ mutateAsync: vi.fn(), reset: vi.fn(), isPending: false, error: null }),
+    useCreateEvent: () => ({ mutateAsync: checkout.create, reset: vi.fn(), isPending: false, error: null }),
     useUpdateEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 vi.mock('@/hooks/useBilling', () => ({ usePreviewCreateEventCode: () => ({ mutateAsync: vi.fn(), reset: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useGift', () => ({ useSaveGift: () => ({ mutateAsync: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useWithdrawalConsent', () => ({
-    useWithdrawalConsent: () => ({ consentSatisfied: false, handleCheckoutError: () => false }),
+    useWithdrawalConsent: () => ({
+        consentSatisfied: checkout.consentSatisfied,
+        requestsImmediateStart: true,
+        acknowledgesWithdrawalTerms: true,
+        termsVersion: 'v1',
+        handleCheckoutError: () => false,
+    }),
 }));
 vi.mock('@/hooks/usePartnerBrandingConsent', () => ({ usePartnerBrandingConsent: () => ({ satisfied: true, requestFields: {} }) }));
 vi.mock('@/hooks/useApiErrorMessage', () => ({ useApiErrorMessage: () => () => 'error' }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    api: { get: vi.fn(), put: vi.fn(), post: checkout.post },
+}));
+vi.mock('@/lib/billing', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/billing')>()),
+    navigateToCheckout: checkout.navigateToCheckout,
+}));
+vi.mock('@/lib/saveMyDateRelease', async (importOriginal) => ({ ...(await importOriginal<object>()), showsSaveMyDate: () => true }));
+vi.mock('@/lib/draftFeedTheme', () => ({
+    saveDraftFeedTheme: vi.fn(async (args: unknown) => {
+        smd.calls.push(args);
+        return smd.result;
+    }),
+}));
+vi.mock('@/hooks/useInvitationThemeCards', () => ({
+    useInvitationThemeCards: (_type: string, { enabled }: { enabled: boolean }) => ({
+        cards: enabled ? [themeCard] : [],
+        fontFaces: '',
+        isLoading: false,
+    }),
+    fetchInvitationTheme: vi.fn(),
+}));
+vi.mock('@/lib/pendingFeedTheme', () => ({
+    rememberPendingFeedTheme: (id: string, slug: string) => pending.remembered.push([id, slug]),
+    forgetPendingFeedTheme: (id: string) => {
+        pending.remembered = pending.remembered.filter(([eventId]) => eventId !== id);
+    },
+}));
+
+let queryClient: QueryClient;
+function wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
 
 const savedDraft = {
     run: 'r1',
@@ -63,6 +118,7 @@ const savedDraft = {
     locationAddress: '',
     mapsUrl: '',
     themePresetId: null,
+    saveMyDateThemeSlug: null,
     gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
     checkoutCode: '',
 };
@@ -74,6 +130,13 @@ beforeEach(() => {
     plansEnabled.calls = [];
     plansEnabled.data = [];
     auth.current = { isAuthenticated: false, isBootstrapping: false, user: null };
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    checkout.consentSatisfied = false;
+    checkout.create.mockResolvedValue({ id: 'e1', eventType: 'WEDDING', createdAt: '2026-12-19T10:00:00Z' });
+    checkout.post.mockResolvedValue({});
+    smd.result = { status: 'saved' };
+    smd.calls = [];
+    pending.remembered = [];
 });
 
 afterEach(() => vi.clearAllMocks());
@@ -93,10 +156,11 @@ describe('useCreateEventFormController in wizard mode', () => {
             locationAddress: '',
             mapsUrl: '',
             themePresetId: null,
+            saveMyDateThemeSlug: null,
             gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
             checkoutCode: '',
         });
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(result.current.title).toBe('Eleni');
         expect(result.current.locationName).toBe('Church');
         expect(result.current.selectedEventType).toBe('BAPTISM');
@@ -116,28 +180,29 @@ describe('useCreateEventFormController in wizard mode', () => {
             locationAddress: '',
             mapsUrl: '',
             themePresetId: null,
+            saveMyDateThemeSlug: null,
             gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
             checkoutCode: '',
         });
         params.current = new URLSearchParams('create=1&run=r1&type=wedding');
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(result.current.selectedEventType).toBe('WEDDING');
         expect(result.current.title).toBe('');
     });
 
     it('saves what the host types', () => {
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         act(() => result.current.onTitleChange({ target: { value: 'Our wedding' } } as React.ChangeEvent<HTMLInputElement>));
         expect(readCreateEventWizardDraft()?.title).toBe('Our wedding');
     });
 
     it('asks for plans while signed out', () => {
-        renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(plansEnabled.calls.at(-1)).toEqual(['WEDDING', true, true]);
     });
 
     it('writes the step into the entry it opened on, so Back to that entry shows that step', () => {
-        renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(window.location.search).toBe('?create=1&run=r1&step=type');
     });
 
@@ -145,40 +210,40 @@ describe('useCreateEventFormController in wizard mode', () => {
         window.history.replaceState(null, '', '/?create=1&run=r1&step=plan');
         params.current = new URLSearchParams('create=1&run=r1&step=plan');
         const replace = vi.spyOn(window.history, 'replaceState');
-        renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(replace).not.toHaveBeenCalled();
         replace.mockRestore();
     });
 
     it('moves between steps without the router', () => {
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         act(() => result.current.goToPlan());
         expect(router.push).not.toHaveBeenCalled();
         expect(window.location.search).toContain('step=plan');
     });
 
     it('saves nothing in the old flow', () => {
-        const { result } = renderHook(() => useCreateEventFormController());
+        const { result } = renderHook(() => useCreateEventFormController(), { wrapper });
         act(() => result.current.onTitleChange({ target: { value: 'Our wedding' } } as React.ChangeEvent<HTMLInputElement>));
         expect(readCreateEventWizardDraft()).toBeNull();
         expect(plansEnabled.calls.at(-1)).toEqual(['WEDDING', false, false]);
     });
 
     it('shows the account step to a guest, between details and review', () => {
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(result.current.steps).toEqual(['type', 'plan', 'details', 'account', 'overview']);
     });
 
     it('has no account step for a verified host', () => {
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(result.current.steps).not.toContain('account');
     });
 
     it('keeps the account step in the count once it was shown', () => {
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
         writeCreateEventWizardDraft({ ...savedDraft, accountStepShown: true });
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
         expect(result.current.steps).toContain('account');
     });
 
@@ -192,13 +257,117 @@ describe('useCreateEventFormController in wizard mode', () => {
         params.current = new URLSearchParams('create=1&run=r1&step=overview');
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: false, role: 'USER' } };
 
-        renderHook(() => useCreateEventFormController({ mode: 'wizard' }));
+        renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
 
         expect(window.location.search).toContain('step=account');
     });
 
     it('never shows the account step in the old flow', () => {
-        const { result } = renderHook(() => useCreateEventFormController({ mode: 'legacy' }));
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'legacy' }), { wrapper });
         expect(result.current.steps).not.toContain('account');
+    });
+});
+
+describe('the Save my date theme in the wizard (KAN-345)', () => {
+    function smdPlan(code: string, moduleKeys: string[]) {
+        const id = `${code}-6`;
+        const option = { id, kind: 'INITIAL', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null, sortOrder: 0, active: true };
+        return { code, name: code, moduleKeys, requirements: planRequirementsOf(moduleKeys), coverageOptions: [option], initialOptions: [option] };
+    }
+
+    function openOverview(planCode: string, moduleKeys: string[]) {
+        plansEnabled.data = [smdPlan(planCode, moduleKeys)];
+        auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
+        checkout.consentSatisfied = true;
+        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode, title: 'Our wedding' });
+        window.history.replaceState(null, '', '/?create=1&run=r1&step=overview');
+        params.current = new URLSearchParams('create=1&run=r1&step=overview');
+        return renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
+    }
+
+    const submitEvent = () => ({ preventDefault: () => {} }) as React.SubmitEvent<HTMLFormElement>;
+
+    it('shows the theme step with the first theme picked', () => {
+        const { result } = openOverview('SMD', ['save_my_date']);
+        expect(result.current.steps).toContain('theme');
+        expect(result.current.saveMyDateThemes.uses).toBe(true);
+        expect(result.current.saveMyDateThemes.pickedSlug).toBe('gamos-001');
+    });
+
+    it('saves the theme to the new draft before checkout, with no wall preset', async () => {
+        const { result } = openOverview('SMD', ['save_my_date']);
+
+        await act(async () => result.current.handleSubmit(submitEvent()));
+
+        expect(checkout.create).toHaveBeenCalledTimes(1);
+        expect(checkout.create.mock.calls[0][0].themePresetId).toBeUndefined();
+        expect(smd.calls).toEqual([
+            expect.objectContaining({ slug: 'gamos-001', moduleKeys: ['save_my_date'], event: expect.objectContaining({ id: 'e1' }) }),
+        ]);
+        expect(vi.mocked(saveDraftFeedTheme).mock.invocationCallOrder[0]).toBeLessThan(checkout.post.mock.invocationCallOrder[0]);
+        expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
+        expect(pending.remembered).toEqual([]);
+    });
+
+    it('still checks out when the save fails, remembering the theme for the feed', async () => {
+        smd.result = { status: 'failed', error: new Error('offline') };
+        const { result } = openOverview('SMD', ['save_my_date']);
+
+        await act(async () => result.current.handleSubmit(submitEvent()));
+
+        expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
+        expect(pending.remembered).toEqual([['e1', 'gamos-001']]);
+    });
+
+    it('sends the host back to the theme step when the theme was withdrawn', async () => {
+        smd.result = {
+            status: 'withdrawn',
+            error: new ApiError(409, { errorCode: ERROR_CODES.THEME_PRESET_NOT_SELECTABLE, title: 'x', status: 409 }),
+        };
+        const { result } = openOverview('SMD', ['save_my_date']);
+
+        await act(async () => result.current.handleSubmit(submitEvent()));
+
+        expect(checkout.post).not.toHaveBeenCalled();
+        expect(window.location.search).toContain('step=theme');
+        expect(result.current.error).toBe('error');
+        expect(result.current.isSubmitPending).toBe(false);
+        expect(pending.remembered).toEqual([]);
+    });
+
+    it('reuses the draft on the next try, saving the theme again', async () => {
+        checkout.post.mockRejectedValueOnce(new Error('declined'));
+        const { result } = openOverview('SMD', ['save_my_date']);
+
+        await act(async () => result.current.handleSubmit(submitEvent()));
+        await act(async () => result.current.handleSubmit(submitEvent()));
+
+        expect(checkout.create).toHaveBeenCalledTimes(1);
+        expect(smd.calls).toHaveLength(2);
+        expect(smd.calls[1]).toEqual(expect.objectContaining({ slug: 'gamos-001', event: expect.objectContaining({ id: 'e1' }) }));
+        expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
+    });
+
+    it('forgets a theme an earlier try could not save once a later one saves, so the feed never goes back to it', async () => {
+        smd.result = { status: 'failed', error: new Error('offline') };
+        checkout.post.mockRejectedValueOnce(new Error('declined'));
+        const { result } = openOverview('SMD', ['save_my_date']);
+
+        await act(async () => result.current.handleSubmit(submitEvent()));
+        expect(pending.remembered).toEqual([['e1', 'gamos-001']]);
+
+        smd.result = { status: 'saved' };
+        await act(async () => result.current.handleSubmit(submitEvent()));
+        expect(pending.remembered).toEqual([]);
+    });
+
+    it('leaves a plan without Save my date as it was', async () => {
+        const { result } = openOverview('QR', ['gallery']);
+        expect(result.current.saveMyDateThemes.uses).toBe(false);
+
+        await act(async () => result.current.handleSubmit(submitEvent()));
+
+        expect(saveDraftFeedTheme).not.toHaveBeenCalled();
+        expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
     });
 });

@@ -60,7 +60,7 @@ const INVITATION_HINTS: Record<EventKind, string> = { wedding: 'invitationWeddin
 const FIELD_HINTS: Partial<Record<InvitationSection['type'], Readonly<Record<string, string>>>> = {
     contact: { phone: 'phone', sms: 'phone' },
     coupleContact: { phone: 'phone', sms: 'phone' },
-    gift: { bank: 'bank', iban: 'iban' },
+    gift: { accountHolder: 'accountHolder', bank: 'bank', iban: 'iban' },
     baby: { babyName: 'babyName', babyMessage: 'babyMessage' },
     parentsPhoto: { name: 'fullName' },
     godparents: { name: 'fullName' },

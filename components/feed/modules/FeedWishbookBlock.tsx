@@ -35,7 +35,7 @@ export function FeedWishbookBlock({ name, wishes, loading, isHost, writeHref, li
         <FeedModuleCard underTools={underTools}>
             {/* Icon and title */}
             <div className="flex flex-col items-center gap-1">
-                <Image src="/icons/modules/wishbook.svg" alt={name} width={40} height={40} className="h-10 w-10" unoptimized />
+                <Image src="/icons/modules/wishbook.svg" alt={name} width={40} height={40} className="feed-module-icon h-10 w-10" unoptimized />
                 <FeedModuleTitle>{name}</FeedModuleTitle>
             </div>
 
@@ -59,7 +59,7 @@ export function FeedWishbookBlock({ name, wishes, loading, isHost, writeHref, li
             {available && listHref && (
                 <AppLink
                     href={listHref}
-                    className="text-[14px] font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                    className="feed-module-link text-[14px] font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                 >
                     {isHost ? t('wishAll', { count: total }) : t('wishMine', { count: total })}
                 </AppLink>

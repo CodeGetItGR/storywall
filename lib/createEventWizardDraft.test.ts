@@ -23,6 +23,7 @@ const DRAFT: CreateEventWizardDraft = {
     locationAddress: 'Athens',
     mapsUrl: '',
     themePresetId: null,
+    saveMyDateThemeSlug: null,
     gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
     checkoutCode: '',
     accountStepShown: false,
@@ -35,6 +36,17 @@ afterEach(() => {
 });
 
 describe('createEventWizardDraft', () => {
+    it('keeps the Save my date theme pick', () => {
+        writeCreateEventWizardDraft({ ...DRAFT, saveMyDateThemeSlug: 'gamos-002' });
+        expect(readCreateEventWizardDraft()?.saveMyDateThemeSlug).toBe('gamos-002');
+    });
+
+    it('reads a draft saved before the field as no pick', () => {
+        const { saveMyDateThemeSlug: _omitted, ...older } = DRAFT;
+        window.localStorage.setItem(CREATE_WIZARD_DRAFT_KEY, JSON.stringify({ ...older, version: 1, savedAt: Date.now() }));
+        expect(readCreateEventWizardDraft()?.saveMyDateThemeSlug).toBeNull();
+    });
+
     it('keeps whether the account step was shown', () => {
         writeCreateEventWizardDraft({ ...DRAFT, accountStepShown: true });
         expect(readCreateEventWizardDraft()?.accountStepShown).toBe(true);

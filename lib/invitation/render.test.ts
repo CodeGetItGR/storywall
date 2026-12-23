@@ -15,12 +15,15 @@ import {
     sectionPhotoTint,
     sectionShell,
     sectionTextContrast,
+    sectionTextCtx,
     textStyleCss,
     themeAssetName,
+    themeCssVars,
 } from '@/lib/invitation/render';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
+import { contrastOn } from '@/lib/pageTone';
 
 // The sheet's colour controls are off for now (lib/feedColorControls.ts); these tests keep the feature working for later.
 const colors = vi.hoisted(() => ({ on: true }));
@@ -413,5 +416,85 @@ describe('feed text', () => {
         const css = textStyleCss({ letterSpacing: 2, uppercase: true }, { role: 'title', contrast: 'normal' }, ctx);
         expect(css.letterSpacing).toBe('2px');
         expect(css.textTransform).toBe('uppercase');
+    });
+});
+
+// A new event's invitation on the feed (lib/feedThemeLook.ts).
+describe('the theme look', () => {
+    const base = buildRenderContext(SAMPLE_DOCUMENT, SAMPLE_THEME, media);
+    const section = SAMPLE_DOCUMENT.sections.find((item) => item.type === 'faq')!;
+    const on = (background: InvitationSection['style']['background']) => ({ ...section, textStyles: {}, style: { ...section.style, background, textContrast: 'auto' } }) as InvitationSection;
+    const auto = on({ kind: 'theme', slot: 'auto' });
+    const look = { ...base, themeLook: { autoSlots: new Map([[section.id, 'top' as const]]), slotText: { top: '#D7C5AD' } } };
+
+    it("draws the slot the page's order gives an auto section, with the theme's colour for it", () => {
+        const shell = sectionShell(auto, 1, look);
+        expect(shell.style).toMatchObject({ '--smd-bg-desktop': expect.stringContaining('m-top'), color: '#D7C5AD' });
+        expect(shell.className).not.toContain('smd-page-text');
+    });
+
+    it('marks light text, for the cards on its background', () => {
+        const written = (top: string) => sectionShell(auto, 1, { ...look, themeLook: { ...look.themeLook, slotText: { top } } }).className;
+        expect(written('#D7C5AD')).toContain('smd-light-text');
+        expect(written('#92763a')).not.toContain('smd-light-text');
+        expect(sectionShell(auto, 1, { ...base, textColor: '#ffffff' }).className).not.toContain('smd-light-text');
+    });
+
+    it("never tints the theme's own picture, only for the host's colour or behind the host's photo", () => {
+        expect(sectionPhotoTint(auto, 1, look)).toBeUndefined();
+        expect(sectionPhotoTint(auto, 1, { ...look, themeLook: { ...look.themeLook, slotText: {} } })).toBeUndefined();
+        expect(sectionPhotoTint(auto, 1, { ...look, textColor: '#7A1F3D', hostTextColor: true })).toMatchObject({ textColor: '#7A1F3D' });
+        expect(sectionPhotoTint(on({ kind: 'image', image: { source: 'media', mediaId: 'm-photo' } }), 1, look)).toBeDefined();
+    });
+
+    it("gives a colour far too weak for the background the theme's own colour there, not an olive shade of yellow", () => {
+        const slotTone = { top: { mean: 0.84, dark: 0.82, light: 0.86 } };
+        const measured = { ...look, themeLook: { ...look.themeLook, slotText: { top: '#92763a' }, slotTone } };
+        const { readable } = sectionTextCtx(auto, 1, measured);
+        expect(readable!('#d6c36f')).toBe(readable!('#92763a'));
+    });
+
+    it('writes in white on a soft dark tint where no shade reads across the picture', () => {
+        const varied = { ...look, themeLook: { ...look.themeLook, slotTone: { top: { mean: 0.21, dark: 0.16, light: 0.29 } } } };
+        expect(sectionShell(auto, 1, varied).style.color).toBe('#FFFFFF');
+        expect(sectionPhotoTint(auto, 1, varied)).toMatchObject({ textColor: '#FFFFFF' });
+    });
+
+    it("writes in a shade of the theme's colours that reads on the measured picture", () => {
+        const beige = { mean: 0.71, dark: 0.69, light: 0.73 };
+        const measured = { ...look, themeLook: { ...look.themeLook, slotTone: { top: beige } } };
+        const color = sectionShell(auto, 1, measured).style.color as string;
+        expect(contrastOn(beige, color)).toBeGreaterThanOrEqual(4.5);
+        const own = textStyleCss({ color: '#d6c36f' }, { role: 'title', contrast: 'normal' }, sectionTextCtx(auto, 1, measured)).color as string;
+        expect(contrastOn(beige, own)).toBeGreaterThanOrEqual(4.5);
+        // Not measured yet, on the host's own text colour, or off the theme look: as designed.
+        expect(textStyleCss({ color: '#d6c36f' }, { role: 'title', contrast: 'normal' }, sectionTextCtx(auto, 1, look)).color).toBe('#d6c36f');
+        expect(sectionTextCtx(auto, 1, { ...measured, hostTextColor: true }).readable).toBeUndefined();
+        expect(sectionTextCtx(auto, 1, base)).toBe(base);
+    });
+
+    it("draws the theme's buttons in a shade their text reads on", () => {
+        const theme = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, buttonBg: '#a98f6a', buttonText: '#f8f3e8' } };
+        const vars = themeCssVars({ ...look, theme }) as Record<string, string>;
+        expect(vars['--btn-text']).toBe('#f8f3e8');
+        expect(contrastOn(vars['--btn-bg'], '#f8f3e8')).toBeGreaterThanOrEqual(4.5);
+        expect(themeCssVars({ ...base, theme })).toMatchObject({ '--btn-bg': '#a98f6a' });
+    });
+
+    it('gives a block saved without a look the background too', () => {
+        expect(sectionBackground(on({ kind: 'color', color: 'transparent' }), 1, look).hasThemeImage).toBe(true);
+    });
+
+    it("keeps a theme's negative margins only as far as the space between texts", () => {
+        const css = textStyleCss({ size: 24, marginTop: -4, marginBottom: -35 }, { role: 'body', contrast: 'normal' }, look);
+        expect(css).toMatchObject({ marginTop: '-4px', marginBottom: '-14px' });
+        expect(textStyleCss({ size: 24, marginBottom: -35 }, { role: 'body', contrast: 'normal' }, base).marginBottom).toBe('-35px');
+    });
+
+    it("keeps the designer's colour, and text on it readable", () => {
+        const shell = sectionShell(on({ kind: 'color', color: '#1B1B1B' }), 1, look);
+        expect(shell.style).toMatchObject({ background: '#1B1B1B' });
+        expect(contrastOn('#1B1B1B', shell.style.color as string)).toBeGreaterThanOrEqual(4.5);
+        expect(shell.className).toContain('smd-light-text');
     });
 });

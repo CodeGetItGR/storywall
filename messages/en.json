@@ -146,7 +146,11 @@
         "calendarGoogle": "Google Calendar",
         "calendarApple": "Apple Calendar",
         "calendarOutlook": "Outlook.com",
-        "calendarMicrosoft365": "Microsoft 365"
+        "calendarMicrosoft365": "Microsoft 365",
+        "themeNotApplied": {
+            "text": "The theme wasn't applied.",
+            "pick": "Pick theme"
+        }
     },
     "SessionLocationPage": {
         "back": "Back",
@@ -1128,7 +1132,10 @@
             },
             "theme": {
                 "heading": "Choose a look",
-                "line": "You can change it later."
+                "line": "You can change it later.",
+                "previewLabel": "Preview {name}",
+                "pick": "Pick theme",
+                "previewFailed": "This theme can't be shown."
             },
             "review": {
                 "heading": "One last look",
@@ -6799,6 +6806,7 @@
             "invitationBaptism": "We'd love you to join us at our little one's baptism.",
             "invitationOther": "We'd love you to join us at our event.",
             "phone": "Phone",
+            "accountHolder": "Account holder",
             "bank": "Bank",
             "iban": "IBAN",
             "babyName": "Baby's name",
