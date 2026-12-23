@@ -163,5 +163,5 @@ export function useFeedEditThemes(
         ? (looks[themeSlug] ?? { theme: opened.theme, media: opened.media, pageTone: opened.pageTone, slotTones: opened.slotTones })
         : { theme: wallLook, media: opened.media, pageTone: null, slotTones: null };
 
-    return { ...look, heldWall, wallTheme, switching, pickingSolid, isSwitching, pickInvitation, pickWall, pickSolid };
+    return { ...look, look, heldWall, wallTheme, switching, pickingSolid, isSwitching, pickInvitation, pickWall, pickSolid };
 }

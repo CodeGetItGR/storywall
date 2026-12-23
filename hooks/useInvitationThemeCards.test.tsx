@@ -11,6 +11,7 @@ vi.mock('@/lib/api/client', async (original) => ({ ...(await original<typeof imp
 
 const ROSE = { slug: 'rose', name: 'Rose', eventType: 'WEDDING', cardColor: '#FBE6E4', cardThumbUrl: 'https://media.example/rose.webp' };
 const DINO = { slug: 'dino', name: 'Dino', eventType: 'BAPTISM', cardColor: null, cardThumbUrl: null };
+const CAPS = { slug: 'caps', name: 'Caps', eventType: 'GRADUATION', cardColor: null, cardThumbUrl: null };
 const ROSE_DESIGN = { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, primary: '#9C4A5A' }, fonts: { ...SAMPLE_THEME.fonts, title: 'Lumiere' } };
 const LUMIERE = { key: 'lumiere', familyName: 'Lumiere', fallback: 'serif', url: '/api/theme-fonts/lumiere/1.woff2' };
 
@@ -24,6 +25,8 @@ beforeEach(() => {
     apiGet.mockImplementation(async (path: string) => {
         if (path === '/api/invitation-themes?eventType=WEDDING') return [ROSE];
         if (path === '/api/invitation-themes?eventType=BAPTISM') return [DINO];
+        if (path === '/api/invitation-themes?eventType=GRADUATION') return [CAPS];
+        if (path === '/api/invitation-themes/caps') return { ...CAPS, design: SAMPLE_THEME, document: {}, assetUrls: {} };
         if (path === '/api/invitation-themes/rose') return { ...ROSE, design: ROSE_DESIGN, document: {}, assetUrls: {} };
         if (path === '/api/invitation-fonts/files') return [LUMIERE];
         throw new Error(`unexpected ${path}`);
@@ -42,6 +45,18 @@ describe('useInvitationThemeCards', () => {
     it('declares the uploaded fonts the designs use', async () => {
         const { result } = renderHook(() => useInvitationThemeCards('WEDDING', { enabled: true }), { wrapper });
         await waitFor(() => expect(result.current.fontFaces).toContain('font-family:"Lumiere"'));
+    });
+
+    it('lists the themes of an event type the public catalogue leaves out, and asks for no others', async () => {
+        const { result } = renderHook(() => useInvitationThemeCards('GRADUATION', { enabled: true }), { wrapper });
+        await waitFor(() => expect(result.current.cards.map((card) => card.slug)).toEqual(['caps']));
+        expect(apiGet).not.toHaveBeenCalledWith('/api/invitation-themes?eventType=WEDDING');
+    });
+
+    it('asks for nothing, and never loads, for an event type without themes', () => {
+        const { result } = renderHook(() => useInvitationThemeCards('SOCIAL_EVENT', { enabled: true }), { wrapper });
+        expect(result.current).toMatchObject({ cards: [], isLoading: false });
+        expect(apiGet).not.toHaveBeenCalled();
     });
 
     it('asks for nothing while off', () => {

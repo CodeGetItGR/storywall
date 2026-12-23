@@ -6,6 +6,7 @@ import { Popover } from '@base-ui/react/popover';
 
 import { ColorCircles } from '@/components/ui/color/ColorCircles';
 import { type ColorSurface, useColorSurface } from '@/components/ui/color/ColorSurface';
+import { usePortalScopeClass } from '@/components/ui/PortalScope';
 import { useColorSwatch } from '@/hooks/useColorSwatch';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ type ColorSwatchProps = {
 export function ColorSwatch({ value, label, onChange, themeColors, surface: ownSurface, id, describedBy, className }: ColorSwatchProps) {
     const swatch = useColorSwatch();
     const surface = useColorSurface(ownSurface);
+    const scopeClass = usePortalScopeClass();
 
     return (
         <Popover.Root open={swatch.isOpen} onOpenChange={swatch.onOpenChange}>
@@ -50,7 +52,7 @@ export function ColorSwatch({ value, label, onChange, themeColors, surface: ownS
                         aria-label={label}
                         className={cn(
                             'smd-editor w-max max-w-[min(300px,calc(100vw-24px))] rounded-[14px] border border-(--smd-editor-panel-line) bg-(--smd-editor-panel) p-3 text-(--smd-editor-text) shadow-[0_18px_40px_rgba(0,0,0,0.35)] outline-none',
-                            surface === 'light' && 'smd-editor-sheet',
+                            surface === 'light' && [scopeClass, 'smd-editor-sheet'],
                         )}
                     >
                         <ColorCircles value={value} label={label} themeColors={themeColors} surface={surface} onChange={onChange} onPicked={swatch.close} />
