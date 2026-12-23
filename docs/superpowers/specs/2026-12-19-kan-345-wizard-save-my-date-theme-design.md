@@ -65,7 +65,7 @@ The plan-and-save steps are shared with `useFeedThemeSwitch` rather than copied:
 - **After payment** the host lands on the event's feed (checkout success → feed). On the host's first feed visit with a remembered entry, once the layout has loaded:
   - Layout already on that theme: forget the entry.
   - Otherwise try the switch once, quietly (the same shared function). On success, forget the entry. Nothing is shown.
-  - If it fails again: a one-time notice on the feed, with a button to the Theme page (Settings → Theme). The notice goes away, and the entry is forgotten, when the host taps the button or dismisses it.
+  - If it fails again: a one-time notice on the feed, with a button that opens the feed's own Theme panel in edit mode. (Changed 2026-12-22 from Settings → Theme: weddings have no theme module, so that page sends their host to the Overview.) The notice goes away, and the entry is forgotten, when the host taps the button or dismisses it.
 
 ### Notice copy (approved 2026-12-19)
 
