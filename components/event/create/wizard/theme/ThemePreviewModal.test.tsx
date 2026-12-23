@@ -130,7 +130,7 @@ describe('ThemePreviewModal', () => {
         server.get.mockImplementation(() => Promise.resolve([]));
         preview.state = { status: 'ready', event: sampleEvent(), layout: sampleLayout() };
         renderModal('gamos-002');
-        expect(await screen.findAllByText('Μαρία & Γιάννης')).not.toHaveLength(0);
+        expect(await screen.findAllByRole('heading', { name: /Μαρία\s*&\s*Γιάννης/ })).not.toHaveLength(0);
         // The starting sections below the cover (the cover shows neither the date nor the places): Date, then Places.
         expect(screen.getAllByText(/2027/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/Άγιος Δημήτριος/).length).toBeGreaterThan(0);
