@@ -10,6 +10,7 @@ import { type FeedEditAside, FeedEditTop } from '@/components/feed/edit/FeedEdit
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import type { AdminInvitationThemeDto } from '@/lib/adminInvitationThemes';
+import { feedColumnClass } from '@/lib/feedColumn';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { coverGraduates } from '@/lib/feedGraduates';
 import type { FeedTopArt } from '@/lib/feedTopArt';
@@ -70,7 +71,7 @@ export function ThemeFeedEditor({ theme, feed, source, onDone }: ThemeFeedEditor
         <ThemeFeedSurface>
             {/* Invitation blocks, beside the design panel while it's there */}
             <div className="lg:has-data-theme-design:pr-85">
-                <div className="mx-auto flex w-full flex-col pb-24 lg:max-w-2xl">
+                <div className={cn(feedColumnClass(true), 'pb-24')}>
                     <FeedEditTop
                         event={feed.event}
                         scope="theme"
