@@ -6,7 +6,7 @@ import { NO_COPY } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { DESIGN_DATA_KEYS } from '@/lib/invitation/themeSwitch';
-import { themeFeedEvent } from '@/lib/themeFeed';
+import { THEME_FEED_SAMPLE_TIME, themeFeedEvent } from '@/lib/themeFeed';
 
 // The feed an admin's theme without a feed version opens on: every section a host of its event type can have, filled
 // with the samples so each has something to draw. Pictures stay out: a sample's photo isn't one of the theme's.
@@ -33,7 +33,9 @@ function withSample(section: InvitationSection): InvitationSection {
 }
 
 export function themeFeedStart(eventType: string): InvitationDocument {
-    const start = defaultFeedLayout({ sections: everySection(themeFeedEvent(eventType, ''), NO_COPY) });
+    // An older event's list: a new event starts without the few sections a host can still add, and an admin designs them all.
+    const event = { ...themeFeedEvent(eventType, ''), createdAt: THEME_FEED_SAMPLE_TIME };
+    const start = defaultFeedLayout({ sections: everySection(event, NO_COPY) });
     const hasGraduates = (eventType as EventTypeConvention) === 'GRADUATION';
     return { ...start, sections: start.sections.map((section) => (section.type === 'feedCover' && !hasGraduates ? section : withSample(section))) };
 }
