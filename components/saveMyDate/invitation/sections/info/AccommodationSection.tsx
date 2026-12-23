@@ -7,7 +7,7 @@ import { emailTextHref, phoneTextHref } from '@/lib/invitation/contactLinks';
 import { showsText, stayHasContent, stayMapUrl, visibleItems } from '@/lib/invitation/listContent';
 import { websiteUrl } from '@/lib/invitation/mapLinks';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
-import { stayVars } from '@/lib/invitation/sectionCss';
+import { onCard, stayVars } from '@/lib/invitation/sectionCss';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 type AccommodationSection = Extract<InvitationSection, { type: 'accommodation' }>;
@@ -35,9 +35,9 @@ export function AccommodationSection({ section, contrast, ctx }: AccommodationSe
             <SectionText section={section} path="title" value={data.title} tag="h2" contrast={contrast} ctx={ctx} />
             <SectionText section={section} path="subtitle" value={data.subtitle} tag="p" contrast={contrast} ctx={ctx} />
             {/* Stays */}
-            <div className={listClass(count)} style={stayVars(data)}>
+            <div className={listClass(count)} style={stayVars(data, ctx)}>
                 {stays.map((item) => (
-                    <StayCard key={item.id} section={section} item={item} contrast={contrast} ctx={ctx} />
+                    <StayCard key={item.id} section={section} item={item} contrast={contrast} ctx={onCard(data.cardStyle?.fillColor, ctx)} />
                 ))}
             </div>
             {/* Elements */}

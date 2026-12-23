@@ -29,7 +29,7 @@ export const CREATE_WIZARD_NAMESPACES = [
     'QrCodePage',
     'RegisterPage',
     'SchedulePage.host',
-    'SectionStart.hints.program',
+    'SectionStart.hints',
     'SectionStart.text',
     'SessionUnavailable',
     'WishbookPage',

@@ -1,6 +1,7 @@
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
-import { FamilyPhoto } from '@/components/saveMyDate/invitation/sections/family/FamilyPhoto';
+import { PartnerPhoto } from '@/components/saveMyDate/invitation/sections/couple/PartnerPhoto';
 import { SectionText } from '@/components/saveMyDate/invitation/sections/SectionText';
+import { framesPeople } from '@/lib/invitation/partnerFrame';
 import type { RenderContext, TextContrast } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -18,7 +19,7 @@ export function ParentsPhotoSection({ section, contrast, ctx }: ParentsPhotoSect
 
     return (
         <div className="section-inner">
-            <div className="family-block family-parents">
+            <div className={framesPeople(section, ctx) ? 'family-block family-parents family-parents-framed' : 'family-block family-parents'}>
                 {/* Title */}
                 <SectionText section={section} path="parentsTitle" value={data.parentsTitle} tag="h3" className="family-title" contrast={contrast} ctx={ctx} />
                 {/* Parents */}
@@ -42,7 +43,7 @@ type ParentPersonProps = {
 function ParentPerson({ section, path, parent, contrast, ctx }: ParentPersonProps) {
     return (
         <div className="family-person">
-            <FamilyPhoto photo={parent.photo} name={parent.name} sectionId={section.id} path={`${path}.photo`} ctx={ctx} />
+            <PartnerPhoto section={section} path={path} ctx={ctx} />
             <SectionText section={section} path={`${path}.label`} value={parent.label} tag="small" className="family-person-label" contrast={contrast} ctx={ctx} />
             <SectionText section={section} path={`${path}.name`} value={parent.name} tag="h2" className="family-person-name" contrast={contrast} ctx={ctx} />
         </div>

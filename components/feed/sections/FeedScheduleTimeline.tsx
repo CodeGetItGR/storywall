@@ -6,12 +6,15 @@ import { useId } from 'react';
 
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { FeedScheduleMore, FeedScheduleName, FeedScheduleTime } from '@/components/feed/sections/FeedScheduleEntry';
+import { FeedScheduleIcons } from '@/components/feed/sections/FeedScheduleIcons';
 import { ProgramTimeline } from '@/components/saveMyDate/invitation/sections/info/ProgramTimeline';
 import { useAddToCalendar } from '@/hooks/useAddToCalendar';
-import type { FeedScheduleDayItems } from '@/hooks/useFeedSchedule';
+import type { FeedScheduleDayItems, FeedScheduleItem } from '@/hooks/useFeedSchedule';
+import { useFeedScheduleLookContext } from '@/hooks/useFeedScheduleLookContext';
 import { useFeedScheduleRsvp } from '@/hooks/useFeedScheduleRsvp';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { scheduleSubtitle } from '@/lib/feedScheduleLook';
 import { cn } from '@/lib/utils';
 
 // The dot of the session under way: the app's gradient, over the line's colour.
@@ -28,12 +31,25 @@ export function FeedScheduleTimeline({ event, heading, days, className }: FeedSc
     const rsvp = useFeedScheduleRsvp(event);
     const rsvpName = useModuleCopy(event.eventType)('rsvp').name;
     const idPrefix = useId();
+    const look = useFeedScheduleLookContext();
+    const subtitle = look && scheduleSubtitle(event.eventType);
     const nowLabel = t('ManagePage.journey.now');
+
+    const entryOf = (item: FeedScheduleItem) => ({
+        item,
+        titleId: `${idPrefix}-${item.id}`,
+        rsvp: item.rsvpEnabled && rsvp ? rsvp(item.id) : null,
+    });
 
     return (
         <section className={cn('program-timeline on-page px-4 py-6 text-center text-ink', className)}>
             {/* Heading */}
-            <h2 className="text-2xl [font-family:var(--title-font,inherit)]">{heading}</h2>
+            <h2 className="text-2xl [font-family:var(--title-font,inherit)]" style={look?.heading}>
+                {heading}
+            </h2>
+
+            {/* Subtitle */}
+            {subtitle && <p className="mt-3 [font-family:var(--body-font,inherit)]">{t(`SectionStart.text.${subtitle}`)}</p>}
 
             {/* Add to calendar */}
             {calendar.available && (
@@ -64,20 +80,23 @@ export function FeedScheduleTimeline({ event, heading, days, className }: FeedSc
                     {label && <h3 className="text-base first-letter:uppercase [font-family:var(--title-font,inherit)]">{label}</h3>}
 
                     {/* Sessions */}
-                    <ProgramTimeline
-                        entries={items.map((item) => {
-                            const titleId = `${idPrefix}-${item.id}`;
-                            const link = item.rsvpEnabled && rsvp ? rsvp(item.id) : null;
-                            return {
-                                id: item.id,
-                                time: <FeedScheduleTime item={item} nowLabel={nowLabel} />,
-                                label: <FeedScheduleName item={item} titleId={titleId} />,
-                                extra: <FeedScheduleMore item={item} titleId={titleId} rsvp={link} rsvpName={rsvpName} />,
-                                className: item.state === 'done' ? 'opacity-50' : undefined,
-                                dotStyle: item.state === 'now' ? NOW_DOT : undefined,
-                            };
-                        })}
-                    />
+                    {look ? (
+                        <FeedScheduleIcons entries={items.map(entryOf)} look={look} nowLabel={nowLabel} rsvpName={rsvpName} />
+                    ) : (
+                        <ProgramTimeline
+                            entries={items.map((item) => {
+                                const { titleId, rsvp: link } = entryOf(item);
+                                return {
+                                    id: item.id,
+                                    time: <FeedScheduleTime item={item} nowLabel={nowLabel} />,
+                                    label: <FeedScheduleName item={item} titleId={titleId} />,
+                                    extra: <FeedScheduleMore item={item} titleId={titleId} rsvp={link} rsvpName={rsvpName} />,
+                                    className: item.state === 'done' ? 'opacity-50' : undefined,
+                                    dotStyle: item.state === 'now' ? NOW_DOT : undefined,
+                                };
+                            })}
+                        />
+                    )}
                 </div>
             ))}
         </section>

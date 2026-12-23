@@ -32,6 +32,8 @@ function TopStory({ extra, ended = false, styledDetails = false, mode = 'single'
         lang: 'en',
         fontFaces: '',
         ctx,
+
+        pageCtx: ctx,
         themeId: document.themeId,
         sections: document.sections,
         frame,

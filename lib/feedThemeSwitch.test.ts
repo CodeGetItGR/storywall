@@ -16,6 +16,7 @@ function deps(save = vi.fn().mockResolvedValue({ revision: 1 })) {
         freshLayout: vi.fn().mockResolvedValue({ ...plain, revision: 4 }),
         wall: wallThemeDesign(null),
         eventType: 'WEDDING',
+        newEvent: true,
     };
 }
 

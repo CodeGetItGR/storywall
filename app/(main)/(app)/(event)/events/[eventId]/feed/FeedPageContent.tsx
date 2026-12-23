@@ -55,9 +55,11 @@ import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
+import { feedColumnClass } from '@/lib/feedColumn';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
 import { feedPromptText } from '@/lib/feedSections';
+import { isReadyInvitation } from '@/lib/feedStarterSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
@@ -255,7 +257,7 @@ export function FeedPageContent() {
 
     return (
         // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
-        <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', editMode.editing && 'md:pb-20')}>
+        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
             {/* Header: the invitation has a top row instead */}
             {!invitation && <Header modeSwitch={modeSwitch} />}
             {/* Invitation top row */}
