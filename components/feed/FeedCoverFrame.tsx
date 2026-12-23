@@ -24,7 +24,7 @@ export function FeedCoverFrame({ frame, coverMedia, title, actions, addPhotoHref
     const view = useFeedCoverFrameView(frame, coverMedia, addPhotoHref);
 
     return (
-        <div className="relative w-full pt-3">
+        <div className="feed-cover-frame relative w-full pt-3">
             {/* Frame */}
             <PhotoFrame element={view.element} ctx={view.ctx} drawEmpty />
 

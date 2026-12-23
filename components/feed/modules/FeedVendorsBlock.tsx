@@ -28,7 +28,7 @@ export function FeedVendorsBlock({ name, vendors, loading, onOpen, underTools = 
         <FeedModuleCard underTools={underTools}>
             {/* Icon and title */}
             <div className="flex flex-col items-center gap-1">
-                <Image src="/icons/modules/vendors.svg" alt={name} width={40} height={40} className="h-10 w-10" unoptimized />
+                <Image src="/icons/modules/vendors.svg" alt={name} width={40} height={40} className="feed-module-icon h-10 w-10" unoptimized />
                 <FeedModuleTitle>{name}</FeedModuleTitle>
             </div>
 

@@ -25,6 +25,18 @@ function hasAddedContent(section: InvitationSection): boolean {
     });
 }
 
+// The note a new dress code starts with (SectionStart.dressCodeNote): it speaks of colours, so without any it says nothing.
+export const DRESS_CODE_START_NOTES: readonly string[] = [
+    'Σας προτρέπουμε να φορέσετε αυτά τα χρώματα για τη μεγάλη μας μέρα',
+    "We'd love you to wear these colours on our big day.",
+];
+
+// A new event's dress code starts with no colours: it shows guests nothing until the host picks one or writes a note.
+export function dressCodeIsEmpty(section: Extract<InvitationSection, { type: 'dressCode' }>): boolean {
+    const { colors, note } = section.data;
+    return colors.length === 0 && (!filled(note) || DRESS_CODE_START_NOTES.includes(note.trim())) && !hasAddedContent(section);
+}
+
 // The section's own content, by type; undefined for a type that is never empty this way.
 function hasOwnContent(section: InvitationSection): boolean | undefined {
     switch (section.type) {

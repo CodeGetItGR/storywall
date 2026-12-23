@@ -56,6 +56,8 @@ export type FeedTopProps = {
 export type FeedTopParts = {
     // One of the feed's own blocks.
     block: (section: InvitationSection, content: ReactNode) => ReactNode;
+    // What the cover block holds.
+    cover: (section: InvitationSection, content: ReactNode) => ReactNode;
     // Today's markup that is not a block: stories.
     native: (content: ReactNode) => ReactNode;
     // A Save my date block.
@@ -67,6 +69,7 @@ export type FeedTopParts = {
 // The plain feed: today's markup with nothing around it. Its layout holds only the feed's own blocks.
 export const PLAIN_PARTS: FeedTopParts = {
     block: (section, content) => <Fragment key={section.id}>{content}</Fragment>,
+    cover: (_, content) => content,
     native: (content) => content,
     invitation: () => null,
     // A box ☰ can scroll to (KAN-320).
@@ -132,7 +135,7 @@ export function FeedTopFrame({
             {parts.block(
                 frame.cover,
                 <FeedCoverFrameContext.Provider value={framed}>
-                    <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>
+                    {parts.cover(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
                 </FeedCoverFrameContext.Provider>,
             )}
 
