@@ -33,7 +33,7 @@ import { GallerySection } from '@/components/saveMyDate/invitation/sections/medi
 import { PhotoSection } from '@/components/saveMyDate/invitation/sections/media/PhotoSection';
 import { TopSection } from '@/components/saveMyDate/invitation/sections/TopSection';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
-import { type RenderContext, sectionPhotoTint, sectionShell, type TextContrast } from '@/lib/invitation/render';
+import { type RenderContext, sectionPhotoTint, sectionShell, sectionTextCtx, type TextContrast } from '@/lib/invitation/render';
 import type { InvitationSection as Section, SectionType } from '@/lib/invitation/sections';
 
 type InvitationSectionProps = {
@@ -92,7 +92,7 @@ export function InvitationSection({ section, index, ctx }: InvitationSectionProp
             {photoTint && <PhotoTextTint photos={photoTint.photos} textColor={photoTint.textColor} />}
 
             {/* Content */}
-            <SectionContent section={section} contrast={shell.contrast} ctx={ctx} />
+            <SectionContent section={section} contrast={shell.contrast} ctx={sectionTextCtx(section, index, ctx)} />
 
             {/* Transition art */}
             {shell.transition && <SectionTransition art={shell.transition} />}

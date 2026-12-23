@@ -116,6 +116,12 @@ describe("the theme's place pictures", () => {
         ]);
     });
 
+    it("marks the ceremony's place when the reception is held there too", () => {
+        const at = (reception: object) => eventPlaces(event([session('Ceremony', null, { ...church, isMain: true }), session('Reception', null, { ...reception, isSecondary: true })]));
+        expect(at(church).map((place) => place.withReception)).toEqual([true]);
+        expect(at(villa).map((place) => place.withReception)).toEqual([undefined, undefined]);
+    });
+
     it('gives a single place the ceremony', () => {
         expect(art(eventPlaces(event([session('Ceremony', null, { ...church, isSecondary: true })])))).toEqual([['St. Nicholas', 'ceremony']]);
     });

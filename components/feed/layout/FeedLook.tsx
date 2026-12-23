@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { InvitationMotionRoot } from '@/components/saveMyDate/invitation/effects/InvitationMotionRoot';
 import { INVITATION_FONT_CLASSES } from '@/components/saveMyDate/invitation/invitationFonts';
+import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
 import { type RenderContext, themeCssVars } from '@/lib/invitation/render';
 import { cn } from '@/lib/utils';
 
@@ -17,12 +18,14 @@ export function FeedLook({ ctx, lang, fontFaces, children }: FeedLookProps) {
         <InvitationMotionRoot
             textAnimation={ctx.theme.textAnimation}
             lang={lang}
-            className={`smd-invitation feed-look ${INVITATION_FONT_CLASSES}`}
+            className={cn('smd-invitation feed-look', ctx.themeLook && ['feed-themed', FEED_BANDS_CLASS], INVITATION_FONT_CLASSES)}
             style={themeCssVars(ctx)}
         >
             {/* Uploaded fonts: built only from validated names and urls, so safe to inline */}
             {fontFaces && <style>{fontFaces}</style>}
             {children}
+            {/* Marks text that still waits for its shade, so the visual check waits too */}
+            {ctx.themeLook?.measuring && <span hidden data-photo-tone="pending" />}
         </InvitationMotionRoot>
     );
 }

@@ -62,6 +62,7 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import { useUndoShortcuts } from '@/hooks/useUndoShortcuts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
 import { feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedEventData } from '@/lib/feedEventDetails';
@@ -76,6 +77,7 @@ import { feedImageUploader } from '@/lib/invitation/editorUploads';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { themeColors } from '@/lib/invitation/textEditing';
 import type { SettingsPart } from '@/lib/settingsPreview';
+import { cn } from '@/lib/utils';
 
 const MODIFIERS = [restrictToVerticalAxis];
 
@@ -285,6 +287,7 @@ export function FeedEditTop({
             const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
             return wrap(section, block);
         },
+        cover: base.cover,
         native: base.native,
         // Feed mode's sections: never drawn on the Invitation.
         feed: base.feed,
@@ -367,7 +370,7 @@ export function FeedEditTop({
                 >
                     <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
                         {/* Its own stacking context: the tools stay under the feed's sticky header. */}
-                        <div className="isolate">
+                        <div className={cn('isolate', view.ctx.themeLook && FEED_BANDS_CLASS)}>
                             {view.look ? (
                                 <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
                                     {frame}

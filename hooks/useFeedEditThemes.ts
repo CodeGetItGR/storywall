@@ -8,6 +8,7 @@ import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedHeld, holdWallPick, replaceFeedDocument, setFeedBackground, type WallPick } from '@/lib/feedEditTheme';
 import { type FeedLayoutView, wallThemeDesign } from '@/lib/feedLayout';
+import { isReadyInvitation } from '@/lib/feedStarterSections';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
@@ -25,13 +26,14 @@ type ThemeLook = { theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone
 // the plain look ("No theme").
 // saveInFlight: set while Save is on its way; a pick then is ignored, so Save writes what was on screen when tapped.
 export function useFeedEditThemes(
-    event: Pick<EventDetailResponseDto, 'eventType' | 'theme'>,
+    event: Pick<EventDetailResponseDto, 'eventType' | 'theme' | 'modules' | 'createdAt'>,
     store: InvitationEditorStore,
     opened: FeedLayoutView,
     themeSlug: string,
     saveInFlight: RefObject<boolean>,
 ) {
     const queryClient = useQueryClient();
+    const newEvent = isReadyInvitation(event);
     const [looks, setLooks] = useState<Record<string, ThemeLook>>(() =>
         opened.themeSlug ? { [opened.themeSlug]: { theme: opened.theme, media: opened.media, pageTone: opened.pageTone } } : {},
     );
@@ -93,7 +95,7 @@ export function useFeedEditThemes(
                 const preview = readThemePreview(target);
                 const document = planFeedThemeSwitch(
                     store.getState().document,
-                    { ...preview, imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) },
+                    { ...preview, imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target), newEvent },
                     oldIds,
                 );
                 // The host's own photos keep resolving through the saved layout's images.
@@ -101,7 +103,7 @@ export function useFeedEditThemes(
                 setLooks((current) => ({ ...current, [slug]: { theme: preview.theme, media, pageTone: preview.pageTone } }));
                 store.getState().switchTheme(slug, replaceFeedDocument(document), holdWallPick(undefined));
             }),
-        [clearSolid, leavingImageIds, loadTheme, opened, run, store],
+        [clearSolid, leavingImageIds, loadTheme, newEvent, opened, run, store],
     );
 
     // The plan back to a wall look, from the Save my date theme on screen.

@@ -11,6 +11,7 @@ import {
     photoToneFromPixels,
     READABLE_CONTRAST,
     shownPhoto,
+    spanTones,
     tintBackground,
     WHITE_TEXT_WORST_TINT,
 } from '@/lib/invitation/photoContrast';
@@ -153,5 +154,17 @@ describe('tintBackground', () => {
     it('is black or white at the tint strength', () => {
         expect(tintBackground({ color: 'dark', alpha: 0.4, text: 'light' })).toBe('rgba(0, 0, 0, 0.4)');
         expect(tintBackground({ color: 'light', alpha: 0.25, text: 'keep' })).toBe('rgba(255, 255, 255, 0.25)');
+    });
+});
+
+describe('spanTones', () => {
+    it('is the darkest and the lightest of both pictures', () => {
+        expect(spanTones(LIGHT_PHOTO, DARK_PHOTO)).toEqual({ mean: (0.629 + 0.023) / 2, dark: 0.006, light: 0.905 });
+    });
+
+    it('is the one that could be measured', () => {
+        expect(spanTones(LIGHT_PHOTO, null)).toBe(LIGHT_PHOTO);
+        expect(spanTones(undefined, DARK_PHOTO)).toBe(DARK_PHOTO);
+        expect(spanTones(undefined, null)).toBeNull();
     });
 });

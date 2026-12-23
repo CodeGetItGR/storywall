@@ -12,6 +12,7 @@ import { GraduatesEmptyTop } from '@/components/feed/graduates/GraduatesEmptyTop
 import { GraduatesTop } from '@/components/feed/graduates/GraduatesTop';
 import { useFeedCoverBlock } from '@/hooks/useFeedCoverBlock';
 import { useFeedCoverFrameContext } from '@/hooks/useFeedCoverFrameContext';
+import { useFeedCoverLookContext } from '@/hooks/useFeedCoverLookContext';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { coverTopKind, type GraduatePhotoContext, type GraduatePhotoTool } from '@/lib/feedGraduates';
 import type { FeedTopArt } from '@/lib/feedTopArt';
@@ -61,6 +62,7 @@ export function FeedCoverBlock({
     // The theme's frame, empty until the event has a cover photo, in the plain banner's place: the host's camera in it
     // adds one. A theme's top illustration still shows before there is a photo (owner, 2026-12-18).
     const frame = useFeedCoverFrameContext();
+    const look = useFeedCoverLookContext();
     const coverMedia = event.coverMedia?.mediaUrl ? event.coverMedia : null;
 
     const actions = !editing && (
@@ -118,6 +120,7 @@ export function FeedCoverBlock({
                 fallbackActionHref={addPhotoHref}
                 fallbackActionLabel={t('addCoverPhoto')}
                 actions={actions}
+                titleBelow={look !== null}
             />
         </section>
     );

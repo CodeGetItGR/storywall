@@ -36,6 +36,14 @@ describe('invitation document format', () => {
         expect(publishedInvitationSchema.safeParse(published).error).toBeUndefined();
     });
 
+    it('accepts a gift section with an account holder, and one saved before it', () => {
+        const { gift } = SAMPLE_SECTIONS;
+        expect(gift.data).not.toHaveProperty('accountHolder');
+        const named = { ...gift, data: { ...gift.data, accountHolder: 'Μαρία Παπαδοπούλου' }, textStyles: { accountHolder: { bold: true } } };
+        expect(sectionSchema.safeParse(gift).error).toBeUndefined();
+        expect(sectionSchema.safeParse(named).error).toBeUndefined();
+    });
+
     it('rejects unknown fields', () => {
         const section = clone(SAMPLE_SECTIONS.gift) as unknown as { data: Record<string, unknown> };
         section.data.swift = 'X';

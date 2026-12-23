@@ -73,7 +73,7 @@ describe('wizardPreviewLayout', () => {
     });
 
     it('shows the layout the new event will be saved with', async () => {
-        const event = { id: 'e1', eventType: 'WEDDING' as const, createdAt: '2026-12-19T10:00:00Z' };
+        const event = { id: 'e1', eventType: 'WEDDING' as const, createdAt: '2026-12-22T10:00:00Z' };
         const moduleKeys = ['save_my_date'];
         const sectionCopy = (key: string) => key;
         const save = vi.fn().mockResolvedValue({ revision: 1 });

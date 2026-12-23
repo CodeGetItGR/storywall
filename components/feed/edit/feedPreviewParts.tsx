@@ -9,6 +9,7 @@ export function feedPreviewParts(base: FeedTopParts): FeedTopParts {
                 {base.block(section, content)}
             </div>
         ),
+        cover: base.cover,
         native: base.native,
         invitation: (section) => (
             <div key={section.id} inert>

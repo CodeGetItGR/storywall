@@ -9,6 +9,7 @@ import { useFeedStart } from '@/hooks/useFeedStart';
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedLayoutKeys, readFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import { isReadyInvitation } from '@/lib/feedStarterSections';
 import { type FeedLayoutState, type FeedThemeSwitchDeps, saveFeedLayoutSwitch } from '@/lib/feedThemeSwitch';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 
@@ -22,6 +23,7 @@ export function useFeedThemeSwitch(
     const queryClient = useQueryClient();
     const save = useFeedLayoutSave(event.id);
     const start = useFeedStart(event);
+    const newEvent = isReadyInvitation(event);
     // Set synchronously: two clicks in one tick both see isSaving false.
     const inFlight = useRef(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -43,8 +45,8 @@ export function useFeedThemeSwitch(
     }, [event.id, event.theme, start, queryClient]);
 
     const deps = useMemo<FeedThemeSwitchDeps>(
-        () => ({ loadTheme, save: save.mutateAsync, freshLayout, wall: wallThemeDesign(event.theme), eventType: event.eventType }),
-        [loadTheme, save.mutateAsync, freshLayout, event.theme, event.eventType],
+        () => ({ loadTheme, save: save.mutateAsync, freshLayout, wall: wallThemeDesign(event.theme), eventType: event.eventType, newEvent }),
+        [loadTheme, save.mutateAsync, freshLayout, event.theme, event.eventType, newEvent],
     );
 
     const switchTo = useCallback(
