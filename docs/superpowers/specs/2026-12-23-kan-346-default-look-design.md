@@ -95,17 +95,19 @@ Asked of that session, not edited here:
 
 ## New wording
 
-Only the views' alt texts, read aloud by screen readers and not shown. **Waiting for the owner's yes.**
+Only the views' alt texts, read aloud by screen readers and not shown. Approved by the owner on 2026-12-23. Invitations are private pages that search engines don't index, so these say what the picture shows.
 
 | Look | EL | EN |
 |---|---|---|
-| Wedding | Εκκλησάκι πάνω από τη θάλασσα στο ηλιοβασίλεμα | Chapel above the sea at sunset |
-| Baptism | Κολυμπήθρα, λαμπάδα και βαφτιστικό φόρεμα έξω από εκκλησάκι | Baptismal font, candle and christening gown outside a chapel |
-| Birthday | Τούρτα με κεράκια και μπαλόνια δίπλα στη θάλασσα | Birthday cake with candles and balloons by the sea |
-| Graduation | Καπέλο αποφοίτησης και δίπλωμα στα σκαλιά πανεπιστημίου | Graduation cap and diploma on university steps |
-| Baby shower | Καρότσι μωρού, αρκουδάκι και μπαλόνια σε κήπο | Baby pram, teddy bear and balloons in a garden |
-| Gender reveal | Ροζ και γαλάζια μπαλόνια βγαίνουν από ένα κουτί | Pink and blue balloons rising from a box |
-| Evening | Στρωμένο τραπέζι με κεριά πάνω από τη θάλασσα | Candlelit table above the sea |
+| Wedding | Λευκό εκκλησάκι με γαλάζιο τρούλο πάνω από τη θάλασσα στο ηλιοβασίλεμα | White chapel with a blue dome above the sea at sunset |
+| Baptism | Κολυμπήθρα, λαμπάδα και βαφτιστικό φόρεμα έξω από νησιώτικο εκκλησάκι | Baptismal font, candle and christening gown outside an island chapel |
+| Birthday | Τούρτα γενεθλίων με κεράκια και μπαλόνια δίπλα στη θάλασσα | Birthday cake with candles and balloons by the sea |
+| Graduation | Καπέλο αποφοίτησης, πτυχίο και στεφάνι ελιάς στα σκαλιά πανεπιστημίου | Graduation cap, diploma and olive wreath on university steps |
+| Baby shower | Καρότσι μωρού, αρκουδάκι, δώρα και μπαλόνια σε ανθισμένο κήπο | Baby pram, teddy bear, gifts and balloons in a garden in bloom |
+| Gender reveal | Ροζ και γαλάζια μπαλόνια βγαίνουν από ένα κουτί δίπλα στη θάλασσα | Pink and blue balloons rising from a box by the sea |
+| Evening | Στρωμένο τραπέζι με κεριά και φωτάκια πάνω από τη θάλασσα το βράδυ | Candlelit table under string lights above the sea in the evening |
+
+**On a public page the same picture gets a different alt text**, written for that page and the words people search for. The owner wants more keywords there than a first draft had (2026-12-23), so those texts need keyword research and their own approval when a picture is placed on such a page. Nothing here changes a landing page.
 
 ## Tests
 
