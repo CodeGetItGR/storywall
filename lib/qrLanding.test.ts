@@ -141,7 +141,28 @@ describe('qrLandingChoiceHref', () => {
             }
         });
 
-        it('leaves an event without a published invitation as it is', () => {
+        it('offers a guest the invitation when the event has one, with nothing published', () => {
+            const plan = qrLandingPlan(resolution({ inviteToken: 'inv', uploadToken: 'up', offersInvitation: true }), withFeed(guest));
+            expect(plan.choices).toEqual(['join', 'invitation', 'upload']);
+            expect(qrLandingChoiceHref('invitation', plan, 'e1')).toBe(feedPath);
+        });
+
+        it('lets a guest choose on a link that would otherwise only join', () => {
+            expect(qrLandingStart(qrLandingPlan(resolution({ inviteToken: 'inv', offersInvitation: true }), withFeed(guest)))).toBe('chooser');
+        });
+
+        it('still takes a member straight to the event, where the invitation is', () => {
+            expect(qrLandingStart(qrLandingPlan(resolution({ inviteToken: 'inv', offersInvitation: true }), withFeed(member)))).toBe('open');
+        });
+
+        it('offers no unpublished invitation where the signed-out feed does not open', () => {
+            const onUploadCode = qrLandingPlan(resolution({ targetType: 'MEDIA_UPLOAD', joinInviteToken: 'inv', offersInvitation: true }), withFeed(guest));
+            expect(onUploadCode.choices).toEqual(['join', 'upload']);
+            const feedNotOut = qrLandingPlan(resolution({ inviteToken: 'inv', offersInvitation: true }), { ...guest, invitationFeedPath: null });
+            expect(feedNotOut.choices).toEqual(['join']);
+        });
+
+        it('leaves an event without an invitation as it is', () => {
             const plan = qrLandingPlan(resolution({ inviteToken: 'inv' }), withFeed(guest));
             expect(plan).toEqual({ choices: ['join'], joinInviteToken: 'inv', uploadToken: null, wishToken: null, invitationSlug: null });
             expect(qrLandingChoiceHref('invitation', plan, 'e1')).toBeNull();

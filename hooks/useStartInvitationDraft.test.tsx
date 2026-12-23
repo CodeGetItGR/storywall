@@ -9,7 +9,6 @@ import { testAuth, WithAuth } from '@/hooks/testAuthContext';
 import { useStartInvitationDraft } from '@/hooks/useStartInvitationDraft';
 import { invitationDraftKeys } from '@/lib/invitation/drafts';
 import { readDraftToken } from '@/lib/invitation/draftTokens';
-import { rememberStartIntent } from '@/lib/invitation/startIntent';
 import { routes } from '@/lib/routes';
 
 // Hoisted above the imports, so the API client reads it when it loads. Same as TEST_API.
@@ -50,7 +49,6 @@ describe('useStartInvitationDraft', () => {
         backend.server.resetHandlers();
         backend.reset();
         window.localStorage.clear();
-        window.sessionStorage.clear();
     });
     afterAll(() => backend.server.close());
 
@@ -75,23 +73,6 @@ describe('useStartInvitationDraft', () => {
 
         await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith(routes.saveMyDateEditor('draft-new')));
         expect(readDraftToken('draft-new')).toBe('tok-visitor');
-        expect(backend.attaches).toEqual([]);
-    });
-
-    it('puts the draft on the event the theme was chosen for', async () => {
-        rememberStartIntent({ eventId: 'evt-1', eventType: 'WEDDING' });
-        const { queryClient } = renderStart();
-
-        await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith(routes.saveMyDateEditor('draft-new')));
-        expect(backend.attaches).toEqual(['evt-1']);
-        expect(queryClient.getQueryData(invitationDraftKeys.detail('draft-new'))).toMatchObject({ eventId: 'evt-1' });
-    });
-
-    it('leaves the draft off an event of another type', async () => {
-        rememberStartIntent({ eventId: 'evt-1', eventType: 'BAPTISM' });
-        renderStart();
-
-        await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith(routes.saveMyDateEditor('draft-new')));
         expect(backend.attaches).toEqual([]);
     });
 

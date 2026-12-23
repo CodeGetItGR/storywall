@@ -3455,6 +3455,9 @@ export interface QrLinkResolutionDto {
     // The event's online invitation while guests can open it (KAN-239): same rule as the event's own
     // invitationSlug. Missing when there is none, and from a backend older than this field.
     invitationSlug?: string | null;
+    // Whether the event has an invitation guests can open, published or not: on a join link, its signed-out
+    // feed is the invitation. Missing from a backend older than this field.
+    offersInvitation?: boolean;
 }
 
 // POST /api/qr/{token}/wishes: a wish left through a GUEST code, with no account. See

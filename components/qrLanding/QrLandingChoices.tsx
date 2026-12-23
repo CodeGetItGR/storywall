@@ -37,7 +37,7 @@ interface QrLandingChoicesProps {
 const ICONS: Record<QrLandingChoice, string> = {
     join: '/icons/balloon.svg',
     open: '/icons/home.svg',
-    invitation: '/landing/wedding/icons/invitation.webp',
+    invitation: '/icons/sections/invitation.svg',
     upload: '/icons/camera.svg',
     wish: '/icons/wishbook.svg',
     wishbook: '/icons/wishbook.svg',

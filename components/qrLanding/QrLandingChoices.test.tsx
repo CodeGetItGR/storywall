@@ -36,6 +36,13 @@ describe('QrLandingChoices', () => {
         expect(screen.getByText('guestCode.wishButton').parentElement).toHaveTextContent('choices.wishLine');
     });
 
+    // The landing icons are white, made for a colored page, so one of them would not show here.
+    it('draws the invitation with a colored icon like the other choices', () => {
+        renderChoices({ ...GUEST_PLAN, choices: ['join', 'invitation', 'wish'], invitationSlug: 'maria-nikos' });
+
+        expect(screen.getByRole('img', { name: 'choices.invitation' })).toHaveAttribute('src', '/icons/sections/invitation.svg');
+    });
+
     // The no-account choices come first, so they are on the first screen of any phone.
     it('puts the other choices above the join card', () => {
         renderChoices(GUEST_PLAN);

@@ -1406,19 +1406,7 @@
             "guestsSee": "What guests see"
         },
         "invitation": {
-            "notPublished": "Not published",
-            "live": "Live",
-            "offline": "Offline",
-            "liveUntil": "Live until {date}",
-            "edit": "Edit",
-            "extend": "Extend",
-            "empty": "No invitation yet.",
-            "chooseTheme": "Choose a theme",
-            "artAlt": "Drawing of an online invitation",
-            "upgradeBody": "Upgrade your plan to make an online invitation for this event.",
-            "upgradePlan": "Upgrade plan",
-            "addOn": "Add the invitation · {price}",
-            "addOnBody": "Add it to your plan or upgrade to make an online invitation for this event."
+            "edit": "Edit"
         },
         "rsvpBreakdown": {
             "attending": "Attending",

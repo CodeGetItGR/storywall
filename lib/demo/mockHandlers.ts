@@ -464,9 +464,8 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
         http.get(`${API_BASE_URL}/api/me`, () => HttpResponse.json(me())),
         // A language change saves nothing in the demo.
         http.patch(`${API_BASE_URL}/api/me`, () => HttpResponse.json(me())),
-        // The demo host has no business profile and no invitation drafts.
+        // The demo host has no business profile.
         http.get(`${API_BASE_URL}/api/me/business-profile`, () => new HttpResponse(null, { status: 404 })),
-        http.get(`${API_BASE_URL}/api/invitation-drafts`, () => HttpResponse.json([])),
         http.get(`${API_BASE_URL}/api/me/events`, () => HttpResponse.json(db.list('members').filter((m) => m.id === viewerMemberId))),
 
         // --- Live feed stream: useEventFeedStream skips the demo. If anything still asks, 404 stops its retries. ---
