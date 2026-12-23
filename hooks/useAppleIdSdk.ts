@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import type { AppleSignInResponse } from '@/lib/auth/appleSignIn';
+
 const SCRIPT_SRC = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
 
 declare global {
@@ -7,7 +9,7 @@ declare global {
         AppleID?: {
             auth: {
                 init: (config: { clientId: string; scope: string; redirectURI: string; usePopup: boolean }) => void;
-                signIn: () => Promise<{ authorization: { id_token: string } }>;
+                signIn: () => Promise<AppleSignInResponse>;
             };
         };
     }
