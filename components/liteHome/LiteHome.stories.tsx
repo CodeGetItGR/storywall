@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { http, HttpResponse } from 'msw';
 
 import { withAppContext } from '@/.storybook/appContext';
-import { STORY_EVENT_ID, storyEvent, storyHostMember, storyModules, storyQrLink } from '@/.storybook/fixtures';
+import { STORY_EVENT_ID, storyEvent, storyHostMember, storyMember, storyModules, storyQrLink } from '@/.storybook/fixtures';
 import { stagingBackground } from '@/.storybook/stagingThemes';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { LiteHomeHeader } from '@/components/liteHome/LiteHomeHeader';
@@ -11,7 +11,7 @@ import type { EventCapabilitiesDto } from '@/lib/api/types';
 import type { LiteModulePage } from '@/lib/eventCapabilities';
 
 // A lite event's home as its host sees it: the banner (Add cover photo until there is one, then a pencil), the
-// actions the bar has no slot for, the phone bar with the StoryWall logo in ☰'s place, and the green Overview button.
+// actions the bar has no slot for, the phone bar with the StoryWall logo, and the green Overview button.
 
 const LITE: EventCapabilitiesDto = {
     kind: 'LITE',
@@ -64,7 +64,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // No cover yet: the placeholder asks for one. Download all sits under the banner; the bar is
-// account · Home · QR code · Share link · StoryWall logo.
+// StoryWall logo · QR code · Home (always the centre) · Share link · account.
 export const NoCover: Story = { tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
 // With a cover: a pencil on the banner opens Settings at the cover photo.
@@ -74,7 +74,7 @@ export const WithCover: Story = {
     globals: { viewport: { value: 'mobile' } },
 };
 
-// The Bundle on its gallery: Download all and Share link under the banner, the two pages either side of the QR code.
+// The Bundle on its gallery: Download all and Share link under the banner, the wishbook beside Home, which is the gallery.
 export const Bundle: Story = {
     args: { page: 'gallery' },
     parameters: {
@@ -83,6 +83,16 @@ export const Bundle: Story = {
     },
     tags: ['visual-mobile-only'],
     globals: { viewport: { value: 'mobile' } },
+};
+
+// A co-host can't buy the upgrade: ☰ stands beside the account, and the wishbook moves to the far left.
+export const BundleCoHost: Story = {
+    ...Bundle,
+    parameters: {
+        ...Bundle.parameters,
+        app: { event: bundle, member: storyMember({ id: 'mem-cohost', role: 'HOST', displayName: 'Nikos Alexiou', userId: 'usr-cohost' }) },
+    },
+    tags: ['visual-mobile-only'],
 };
 
 // Desktop: every action as a tile, the upgrade among them; no phone bar.

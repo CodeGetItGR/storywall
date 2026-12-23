@@ -42,6 +42,20 @@ describe('useFeedEditTour', () => {
         expect(localStorage.getItem(EDITOR_TOUR_SEEN_KEY)).toBeNull();
     });
 
+    it('waits while edit mode opened on its themes, then opens', () => {
+        const { result, rerender } = renderHook(
+            ({ waiting }) => useFeedEditTour({ enabled: true, waiting, sections: frameSections, coverFrame: false }),
+            { wrapper, initialProps: { waiting: true } },
+        );
+        act(() => vi.advanceTimersByTime(EDITOR_TOUR_DELAY_MS * 2));
+        expect(result.current.tour.isOpen).toBe(false);
+        expect(localStorage.getItem(FEED_TOUR_SEEN_KEY)).toBeNull();
+
+        rerender({ waiting: false });
+        act(() => vi.advanceTimersByTime(EDITOR_TOUR_DELAY_MS));
+        expect(result.current.tour.step?.id).toBe('welcome');
+    });
+
     it('shows the photos step with the page photo tools, and leaves out parts not on the page', () => {
         document.body.innerHTML = '<button data-editor-tour="save"></button><button data-editor-tour="preview"></button>';
         const { result } = renderHook(() => useFeedEditTour({ enabled: true, sections: frameSections, coverFrame: false }), { wrapper });

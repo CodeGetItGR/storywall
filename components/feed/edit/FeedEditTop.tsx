@@ -40,6 +40,7 @@ import { useFeedEditBlockTools } from '@/hooks/useFeedEditBlockTools';
 import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
 import { useFeedEditSession } from '@/hooks/useFeedEditSession';
+import type { FeedEditStart } from '@/hooks/useFeedEditStartOn';
 import { useFeedEditTour } from '@/hooks/useFeedEditTour';
 import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
 import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
@@ -83,7 +84,7 @@ const MODIFIERS = [restrictToVerticalAxis];
 export type FeedGuestParts = Pick<FeedTopProps, 'cover' | 'rsvp'>;
 
 // scope: what may change (useFeedEditMode). guest: for the preview. cancelRef: the Cancel pill, which takes focus as
-// edit mode opens. startOnCover: edit mode opens on the cover's settings (a Graduation event's empty top started it).
+// edit mode opens. startOn: what edit mode opens on, the cover's settings or the Theme sheet (useFeedEditStartOn).
 // Edit mode is the Invitation's (KAN-344): no date row, countdown, stories or Feed mode sections, which it doesn't draw.
 type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'countdown' | 'stories' | 'feedSection'> & {
     event: EventDetailResponseDto;
@@ -91,7 +92,7 @@ type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'countd
     guest: FeedGuestParts;
     onDone: () => void;
     cancelRef?: Ref<HTMLButtonElement>;
-    startOnCover?: boolean;
+    startOn?: FeedEditStart | null;
     // Takes the page to Social Feed, once edit mode is left; absent where the event has no switch.
     onSocialFeed?: () => void;
     // A Save my date theme's feed version instead of the event's layout (KAN-280), with scope 'theme'.
@@ -109,7 +110,7 @@ export function FeedEditTop({
     guest,
     onDone,
     cancelRef,
-    startOnCover = false,
+    startOn = null,
     onSocialFeed,
     source,
     graduatesRow,
@@ -164,7 +165,7 @@ export function FeedEditTop({
         sheetUploads,
         {
             eventType: event.eventType,
-            startOn: startOnCover ? view.frame.cover.id : null,
+            startOn: startOn === 'cover' ? view.frame.cover.id : null,
             eventId: event.id,
         },
     );
@@ -173,7 +174,7 @@ export function FeedEditTop({
     const canSet = useCallback((section: InvitationSection) => !moduleOfBlock(section) && hasSettings(section), [hasSettings]);
     // The block being worked on: it alone has tools, ⚙ opens its settings and + adds after it.
     const selection = useFeedBlockSelection(session.document.sections, {
-        startOn: startOnCover ? view.frame.cover.id : null,
+        startOn: startOn === 'cover' ? view.frame.cover.id : null,
         settingsOf: sheet.section?.id ?? null,
         canSet,
         openSettings: sheet.openFor,
@@ -196,7 +197,7 @@ export function FeedEditTop({
     });
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
-    const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd);
+    const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && !themeOnly);
     const readyTexts = useFeedReadyTexts(session.store, sheet.section, session.theme, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = view.frame.middle.map((section) => section.id);
@@ -224,6 +225,7 @@ export function FeedEditTop({
     // The feed editor's tour (KAN-339), for hosts: its photos step names the photo tools on the page.
     const feedTour = useFeedEditTour({
         enabled: !themeOnly,
+        waiting: panels.themeOpen,
         sections: view.frame.middle,
         coverFrame: coverFrame(view.frame.cover, view.ctx) !== null,
         look: Boolean(view.look),

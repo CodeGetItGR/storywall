@@ -41,7 +41,7 @@ export function useLiteHome(page: LiteModulePage, { onDownload }: { onDownload?:
         if (isHost && guestLink?.status === 'ACTIVE') actions.push('qr', 'share');
         if (isHost && onDownload) actions.push('download');
         if (isHost && upgradeHref) actions.push('upgrade');
-        // On phones the bar's StoryWall logo takes ☰'s place for a host who can upgrade, so what ☰ held shows here.
+        // On phones the bar has the StoryWall logo and no ☰ for a host who can upgrade, so what ☰ held shows here.
         const phoneActions: LiteQuickActionKey[] =
             isHost && upgradeHref ? liteExtraActions({ bundle, hasCode: guestLink?.status === 'ACTIVE', canDownload: Boolean(onDownload) }) : [];
         // The host's way to the cover photo: the placeholder's "Add cover photo" until there is a picture, then a pencil.
