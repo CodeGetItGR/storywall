@@ -34,6 +34,9 @@ export const LightWritten: Story = { args: { written: true }, parameters: asGues
 
 export const DarkHost: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME } };
 
+// The same guest on a theme with drawings of its own: a section with nothing but one stays hidden.
+export const DarkGuest: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME }, parameters: asGuest };
+
 export const DarkWritten: Story = { args: { theme: DARK_THEME, written: true }, parameters: asGuest };
 
 // The theme's frame before the event has a cover photo.
