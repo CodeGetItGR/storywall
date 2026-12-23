@@ -74,7 +74,6 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
     api: { post: mocks.post, put: vi.fn() },
 }));
 vi.mock('@/lib/billing', () => ({ navigateToCheckout: mocks.navigateToCheckout }));
-vi.mock('@/lib/saveMyDateRelease', async (importOriginal) => ({ ...(await importOriginal<object>()), showsSaveMyDate: () => true }));
 vi.mock('@/lib/draftFeedTheme', () => ({ saveDraftFeedTheme: vi.fn(async () => ({ status: 'saved' })) }));
 
 let queryClient: QueryClient;

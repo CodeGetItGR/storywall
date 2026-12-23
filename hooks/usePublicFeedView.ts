@@ -39,7 +39,7 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken }: Publ
     const mode: FeedPageMode = isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY) ? 'invitation' : 'single';
     const wash = mode === 'invitation' && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
-    const rsvp = usePublicFeedRsvp(token, feed, useMinuteClock());
+    const rsvp = usePublicFeedRsvp({ token, eventId: event.id, feed, now: useMinuteClock(), invitation: mode === 'invitation' });
     const { sectionName } = useFeedSectionName(event.eventType);
 
     // The join link's invite page signs a guest up or in and joins them; without one, the link's own page.
@@ -55,7 +55,12 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken }: Publ
         return Array.isArray(sections) ? sections.map((section) => String((section as { id?: unknown })?.id ?? '')) : [];
     }, [feed.layout]);
     const locks = useMemo(
-        () => placeLocks(rawOrder, top.frame.middle.map((section) => section.id), split.locked),
+        () =>
+            placeLocks(
+                rawOrder,
+                top.frame.middle.map((section) => section.id),
+                split.locked,
+            ),
         [rawOrder, top.frame.middle, split.locked],
     );
     const lockName = useCallback((type: SectionType) => (type === 'feedModule' ? '' : sectionName(type)), [sectionName]);

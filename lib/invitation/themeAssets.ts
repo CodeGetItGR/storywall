@@ -98,7 +98,7 @@ export function removeThemeItem(theme: ThemeDraft, document: DocumentDraft, kind
     for (const section of document.sections) removeThemeItemUses(section, id);
 }
 
-function removeThemeItemUses(section: Draft<InvitationSection>, id: string) {
+export function removeThemeItemUses(section: Draft<InvitationSection>, id: string) {
     if (section.style.transition?.assetId === id) delete section.style.transition;
     const data = section.data as { decoration?: { image: { source: string; assetId?: string } } };
     if (data.decoration?.image.source === 'theme' && data.decoration.image.assetId === id) delete data.decoration;
@@ -136,6 +136,13 @@ export function setSectionDecoration(document: DocumentDraft, sectionId: string,
 
 // Every asset id the saved theme still points at: in its design, its default invitation and its share image.
 export function referencedAssetIds(design: ThemeDesign, document: InvitationDocument, shareImageId: string | null): Set<string> {
+    const ids = mediaIdsIn([design, document]);
+    if (shareImageId) ids.add(shareImageId);
+    return ids;
+}
+
+// Every image id named anywhere in a value.
+export function mediaIdsIn(source: unknown): Set<string> {
     const ids = new Set<string>();
     const walk = (value: unknown) => {
         if (Array.isArray(value)) value.forEach(walk);
@@ -145,8 +152,6 @@ export function referencedAssetIds(design: ThemeDesign, document: InvitationDocu
             Object.values(record).forEach(walk);
         }
     };
-    walk(design);
-    walk(document);
-    if (shareImageId) ids.add(shareImageId);
+    walk(source);
     return ids;
 }
