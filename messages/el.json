@@ -555,7 +555,10 @@
         "willYouAttend": "Θα παραστείτε;",
         "until": "Έως {date}",
         "yes": "Ναι",
-        "no": "Όχι"
+        "no": "Όχι",
+        "changeAnswer": "Αλλαγή απάντησης",
+        "hostNote": "Μόνο οι καλεσμένοι μπορούν να απαντήσουν.",
+        "cancel": "Ακύρωση"
     },
     "OAuthButtons": {
         "continueWithApple": "Συνέχεια με Apple"

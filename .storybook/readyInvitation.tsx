@@ -1,11 +1,12 @@
 import '@/components/event/feedBackdrop.css';
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
-import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
+import { InvitationRsvpPicture } from '@/components/feed/rsvp/InvitationRsvpPicture';
+import { MemberInvitationRsvp } from '@/components/feed/rsvp/MemberInvitationRsvp';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
@@ -29,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { useIsHost } from '@/providers/EventProvider';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
-import { storyEvent, storyModules, storyPhotos, storySession } from './fixtures';
+import { STORY_GUEST_MEMBER_ID, storyEvent, storyModules, storyPhotos, storySession } from './fixtures';
 import baptismSwan from './readyThemes/baptism-swan.json';
 import wedding001 from './readyThemes/wedding-001.json';
 import wedding005 from './readyThemes/wedding-005.json';
@@ -93,10 +94,30 @@ export const ONE_VENUE = [CEREMONY, storySession({ ...RECEPTION, ...CHURCH })];
 const OLDER = '2026-12-01T10:00:00Z';
 
 // The host's own photos in the samples.
-const HOST_PHOTOS = { 'm-a': '/images/couple-hero.png', 'm-b': '/images/couple-hero.png', 'm-1': '/images/venue.png', 'm-2': '/images/post-cake.png' };
+const HOST_PHOTOS = {
+    'm-a': '/images/couple-hero.png',
+    'm-b': '/images/couple-hero.png',
+    'm-1': '/images/venue.png',
+    'm-2': '/images/post-cake.png',
+};
 
 // What the host has written: the samples' texts and photos, on the sections the event started with.
-const WRITTEN: readonly SectionType[] = ['invitation', 'coupleProfiles', 'parentsPhoto', 'baby', 'godparents', 'contact', 'weddingSponsors', 'ourStoryProposal', 'accommodation', 'faq', 'gift', 'coupleContact', 'dressCode', 'gallery'];
+const WRITTEN: readonly SectionType[] = [
+    'invitation',
+    'coupleProfiles',
+    'parentsPhoto',
+    'baby',
+    'godparents',
+    'contact',
+    'weddingSponsors',
+    'ourStoryProposal',
+    'accommodation',
+    'faq',
+    'gift',
+    'coupleContact',
+    'dressCode',
+    'gallery',
+];
 
 function filledIn(section: InvitationSection): InvitationSection {
     if (!WRITTEN.includes(section.type)) return section;
@@ -125,14 +146,19 @@ export type ReadyPageProps = {
     // The same page on an event from before the finished look.
     older?: boolean;
     mode?: FeedPageMode;
+    // Draws only this section, on the background it has on the whole page.
+    only?: SectionType;
+    // What the RSVP section holds, in place of what the viewer gets before replying.
+    rsvp?: ReactNode;
 };
 
-export function ReadyPage({ theme, event, written = false, older = false, mode = 'invitation' }: ReadyPageProps) {
+export function ReadyPage({ theme, event, written = false, older = false, mode = 'invitation', only, rsvp }: ReadyPageProps) {
     const text = useSectionCopy();
     const start = defaultFeedLayout({ sections: everySection({ ...event, createdAt: EVERY_SECTION_SINCE }, text) });
     const { imageUrls, pageTone, slotTones, ...target } = theme;
     const picked = planFeedThemeSwitch(start, { ...target, imageIds: new Set(), newEvent: !older }, new Set());
-    const document = written ? { ...picked, sections: picked.sections.map(filledIn) } : picked;
+    const filled = written ? { ...picked, sections: picked.sections.map(filledIn) } : picked;
+    const document = only ? { ...filled, sections: filled.sections.filter((section) => section.type === only) } : filled;
     const layout: FeedLayoutDto = {
         themeSlug: 'story',
         revision: 1,
@@ -148,7 +174,7 @@ export function ReadyPage({ theme, event, written = false, older = false, mode =
             {/* The theme's fonts */}
             <style>{THEME_FONTS}</style>
             {/* Page */}
-            <ReadyFeed event={older ? { ...event, createdAt: OLDER } : event} layout={layout} mode={mode} />
+            <ReadyFeed event={older ? { ...event, createdAt: OLDER } : event} layout={layout} mode={mode} bare={only !== undefined} rsvp={rsvp} />
         </FeedEditorFlagProvider>
     );
 }
@@ -158,7 +184,22 @@ const coverOf = (event: EventDetailResponseDto, isHost: boolean) =>
         return <FeedCoverBlock event={event} isHost={isHost} wishlist={false} topArt={topArt} places={false} />;
     };
 
-function ReadyFeed({ event, layout, mode }: { event: EventDetailResponseDto; layout: FeedLayoutDto; mode: FeedPageMode }) {
+// The RSVP section on Save my date (hooks/useFeedRsvpPart), without its lazy loading.
+function ReadyRsvp({ event, isHost }: { event: EventDetailResponseDto; isHost: boolean }) {
+    if (isHost) return <InvitationRsvpPicture event={event} note />;
+    return <MemberInvitationRsvp event={event} memberId={STORY_GUEST_MEMBER_ID} rsvpId={null} closed={false} />;
+}
+
+type ReadyFeedProps = {
+    event: EventDetailResponseDto;
+    layout: FeedLayoutDto;
+    mode: FeedPageMode;
+    // Without the cover.
+    bare: boolean;
+    rsvp?: ReactNode;
+};
+
+function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
     const isHost = useIsHost();
     const view = useFeedTop(event, undefined, layout);
     const moduleBlock = useFeedModuleBlockPart(event);
@@ -177,9 +218,9 @@ function ReadyFeed({ event, layout, mode }: { event: EventDetailResponseDto; lay
                 <FeedLookTop
                     view={view}
                     mode={mode}
-                    cover={coverOf(event, isHost)}
+                    cover={bare ? null : coverOf(event, isHost)}
                     stories={null}
-                    rsvp={isHost ? null : <FeedRsvpBlock eventId={event.id} deadline={null} />}
+                    rsvp={rsvp ?? <ReadyRsvp event={event} isHost={isHost} />}
                     moduleBlock={moduleBlock}
                 />
             </div>

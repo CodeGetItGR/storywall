@@ -22,13 +22,17 @@ type InvitationRsvpOptions = {
     sessionIds?: readonly string[];
     // The answer picked when the form opens.
     initialAttending?: boolean;
+    // The form asks for a name and phone.
+    contact?: boolean;
+    // The form shows what guests see, and can't be sent.
+    locked?: boolean;
     // Told once the reply is saved.
     onSent?: () => void;
 };
 
 // The invitation's RSVP form: who is attending, and sending the reply.
 export function useInvitationRsvp(send: RsvpSender | undefined, labels: InvitationLabels, options: InvitationRsvpOptions = {}) {
-    const { sessionIds = [], initialAttending = true, onSent } = options;
+    const { sessionIds = [], initialAttending = true, contact = true, locked = false, onSent } = options;
     const [attending, setAttending] = useState(initialAttending);
     const [sending, setSending] = useState(false);
     const [sent, setSent] = useState(false);
@@ -36,7 +40,8 @@ export function useInvitationRsvp(send: RsvpSender | undefined, labels: Invitati
 
     async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        const result = readRsvpForm(new FormData(event.currentTarget), sessionIds);
+        if (locked) return;
+        const result = readRsvpForm(new FormData(event.currentTarget), sessionIds, { contact });
         if ('problem' in result) {
             setStatus({ message: labels[problemLabel[result.problem]], ok: false });
             return;

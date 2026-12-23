@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
+
 import { act, renderHook } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PhotoTextTint } from '@/components/saveMyDate/invitation/PhotoTextTint';
 import { useThemeSlotTones } from '@/hooks/useThemeSlotTones';
+import { newFeedBlock } from '@/lib/feedLayout';
 import { MEASURED_THEMES } from '@/lib/invitation/__fixtures__/themeSlotTones';
 import { colorLuminance, contrastRatio, photoTextTint, type PhotoTone, srgbToLinear } from '@/lib/invitation/photoContrast';
 import { readPhotoTone, requestPhotoTone, resetPhotoTones } from '@/lib/invitation/photoToneStore';
@@ -105,6 +108,27 @@ describe("text on the staging themes' backgrounds, on the server's tones alone",
             for (const color of [plain, ...own]) expect(leastContrast(tone, color, tint)).toBeGreaterThanOrEqual(4.5);
         }
         expect(fetch).not.toHaveBeenCalledWith(expect.stringMatching(new RegExp(`/${slot}(-mobile)?$`)), expect.anything());
+    });
+
+    // The RSVP form (invitationRsvp.css) takes the section's text and goes a little further from the background.
+    const rsvpCss = readFileSync('components/feed/rsvp/invitationRsvp.css', 'utf8');
+    const kept = (selector: string) => Number(rsvpCss.split(`${selector} .smd-invitation.feed-rsvp {`)[1]?.match(/--rsvp-ink: color-mix\(in srgb, var\(--site-text\) (\d+)%/)?.[1]) / 100;
+    const mixed = (color: string, share: number, end: 0 | 255) =>
+        `#${[1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * share + end * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+
+    it.each(cases)('$name, $slot: the RSVP form reads', ({ slot, colors, slotTones, written }) => {
+        const { result } = tonesOf(null, slotTones);
+        const base = buildRenderContext(SAMPLE_DOCUMENT, { ...theme, colors: { ...theme.colors, ...colors } }, media);
+        const section = newFeedBlock('feedRsvp');
+        for (const slotText of [{}, ...written.map((color) => ({ [slot]: color }))]) {
+            const ctx: RenderContext = { ...base, themeLook: { autoSlots: new Map([[section.id, slot]]), slotText, ...result.current } };
+            const shell = sectionShell(section, 1, ctx);
+            const needed = sectionPhotoTint(section, 1, ctx);
+            const tint = needed ? photoTextTint(needed.tone!, needed.textColor) : null;
+            const text = tint?.text === 'light' ? '#FFFFFF' : (shell.style.color as string);
+            const ink = shell.className.includes('smd-light-text') ? mixed(text, kept('.feed-themed .smd-light-text'), 255) : mixed(text, kept('\n.feed-themed'), 0);
+            for (const color of [text, ink]) expect(leastContrast(slotTones[slot]!, color, tint)).toBeGreaterThanOrEqual(4.5);
+        }
     });
 
     it('draws the soft dark layer in the server markup where no shade reads', () => {

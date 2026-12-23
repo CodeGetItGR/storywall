@@ -16,6 +16,7 @@ import {
     RSVP_MAX_NOTES,
     RSVP_MAX_PHONE,
     rsvpCountOptions,
+    type RsvpFormValues,
     type RsvpSender,
 } from '@/lib/invitation/rsvp';
 import type { RsvpSessionChoice } from '@/lib/invitation/rsvpSessions';
@@ -27,6 +28,15 @@ type RsvpFormProps = {
     sessions?: RsvpSessionChoice[];
     // The answer picked when the form opens.
     initialAttending?: boolean;
+    // The answer a guest changes: the form starts from it.
+    initial?: RsvpFormValues;
+    // Name, phone and email. A signed-in guest isn't asked for them.
+    contact?: boolean;
+    // Shown as guests see it, but it can't be sent; note says why, under the button.
+    locked?: boolean;
+    note?: string;
+    // The way out of changing an answer.
+    cancel?: { label: string; onCancel: () => void };
     onSent?: () => void;
 };
 
@@ -34,11 +44,24 @@ const NO_SESSIONS: RsvpSessionChoice[] = [];
 
 const HONEYPOT_STYLE: CSSProperties = { position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' };
 
-export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttending, onSent }: RsvpFormProps) {
+export function RsvpForm({
+    labels,
+    send,
+    sessions = NO_SESSIONS,
+    initialAttending,
+    initial,
+    contact = true,
+    locked = false,
+    note,
+    cancel,
+    onSent,
+}: RsvpFormProps) {
     const id = useId();
     const { attending, attend, decline, sending, sent, status, submit } = useInvitationRsvp(send, labels, {
         sessionIds: sessions.map((session) => session.id),
-        initialAttending,
+        initialAttending: initial?.attending ?? initialAttending,
+        contact,
+        locked,
         onSent,
     });
 
@@ -46,21 +69,8 @@ export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttendin
 
     return (
         <form className="rsvp-form" onSubmit={submit}>
-            {/* Name */}
-            <div>
-                <label htmlFor={`${id}-name`}>{labels.rsvpName}</label>
-                <input id={`${id}-name`} name="guestName" required maxLength={RSVP_MAX_NAME} placeholder={labels.rsvpPlaceholder} />
-            </div>
-            {/* Phone */}
-            <div>
-                <label htmlFor={`${id}-phone`}>{labels.rsvpPhone}</label>
-                <input id={`${id}-phone`} name="phone" type="tel" required maxLength={RSVP_MAX_PHONE} placeholder={labels.rsvpPlaceholder} />
-            </div>
-            {/* Email */}
-            <div>
-                <label htmlFor={`${id}-email`}>{labels.rsvpEmail}</label>
-                <input id={`${id}-email`} name="email" type="email" maxLength={RSVP_MAX_EMAIL} placeholder={labels.rsvpPlaceholder} />
-            </div>
+            {/* Contact */}
+            {contact && <RsvpContactFields id={id} labels={labels} />}
             {/* Attendance */}
             <div>
                 <label id={`${id}-attend`}>{labels.rsvpAttend}</label>
@@ -78,14 +88,14 @@ export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttendin
             {/* Sessions */}
             {sessions.length > 0 && (
                 <div style={attending ? undefined : { display: 'none' }}>
-                    <RsvpSessionRows id={id} labels={labels} sessions={sessions} />
+                    <RsvpSessionRows id={id} labels={labels} sessions={sessions} answers={initial?.sessionAnswers} />
                 </div>
             )}
             {/* Guests */}
             <div className="rsvp-counts" style={attending ? undefined : { display: 'none' }}>
                 <div>
                     <label htmlFor={`${id}-adults`}>{labels.rsvpAdults}</label>
-                    <select id={`${id}-adults`} name="adultCount" defaultValue={RSVP_DEFAULT_ADULTS}>
+                    <select id={`${id}-adults`} name="adultCount" defaultValue={initial?.adultCount ?? RSVP_DEFAULT_ADULTS}>
                         {rsvpCountOptions(1, RSVP_MAX_ADULTS).map((count) => (
                             <option key={count} value={count}>
                                 {count}
@@ -95,7 +105,7 @@ export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttendin
                 </div>
                 <div>
                     <label htmlFor={`${id}-children`}>{labels.rsvpChildren}</label>
-                    <select id={`${id}-children`} name="childCount" defaultValue={RSVP_DEFAULT_CHILDREN}>
+                    <select id={`${id}-children`} name="childCount" defaultValue={initial?.childCount ?? RSVP_DEFAULT_CHILDREN}>
                         {rsvpCountOptions(0, RSVP_MAX_CHILDREN).map((count) => (
                             <option key={count} value={count}>
                                 {count}
@@ -107,20 +117,57 @@ export function RsvpForm({ labels, send, sessions = NO_SESSIONS, initialAttendin
             {/* Notes */}
             <div>
                 <label htmlFor={`${id}-note`}>{labels.rsvpNotes}</label>
-                <textarea id={`${id}-note`} name="notes" maxLength={RSVP_MAX_NOTES} placeholder={labels.rsvpPlaceholder} />
+                <textarea
+                    id={`${id}-note`}
+                    name="notes"
+                    maxLength={RSVP_MAX_NOTES}
+                    placeholder={labels.rsvpPlaceholder}
+                    defaultValue={initial?.notes}
+                />
             </div>
             {/* Honeypot: off-screen and hidden from screen readers, so only a bot fills it */}
-            <div aria-hidden="true" style={HONEYPOT_STYLE}>
-                <input name={RSVP_HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
-            </div>
+            {contact && (
+                <div aria-hidden="true" style={HONEYPOT_STYLE}>
+                    <input name={RSVP_HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+                </div>
+            )}
             {/* Submit */}
-            <button className="theme-btn rsvp-btn" type="submit" disabled={sending}>
+            <button className="theme-btn rsvp-btn" type="submit" disabled={sending || locked}>
                 {labels.rsvpSubmit}
             </button>
+            {note && <p className="rsvp-note">{note}</p>}
+            {cancel && (
+                <button className="rsvp-cancel" type="button" onClick={cancel.onCancel} disabled={sending}>
+                    {cancel.label}
+                </button>
+            )}
             <div className={['rsvp-status', status && (status.ok ? 'ok' : 'error')].filter(Boolean).join(' ')} role="status">
                 {status?.message}
             </div>
         </form>
+    );
+}
+
+// Who is replying, for a guest without an account.
+function RsvpContactFields({ id, labels }: { id: string; labels: InvitationLabels }) {
+    return (
+        <>
+            {/* Name */}
+            <div>
+                <label htmlFor={`${id}-name`}>{labels.rsvpName}</label>
+                <input id={`${id}-name`} name="guestName" required maxLength={RSVP_MAX_NAME} placeholder={labels.rsvpPlaceholder} />
+            </div>
+            {/* Phone */}
+            <div>
+                <label htmlFor={`${id}-phone`}>{labels.rsvpPhone}</label>
+                <input id={`${id}-phone`} name="phone" type="tel" required maxLength={RSVP_MAX_PHONE} placeholder={labels.rsvpPlaceholder} />
+            </div>
+            {/* Email */}
+            <div>
+                <label htmlFor={`${id}-email`}>{labels.rsvpEmail}</label>
+                <input id={`${id}-email`} name="email" type="email" maxLength={RSVP_MAX_EMAIL} placeholder={labels.rsvpPlaceholder} />
+            </div>
+        </>
     );
 }
 

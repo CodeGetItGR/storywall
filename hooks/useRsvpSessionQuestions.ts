@@ -3,10 +3,10 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useEventSessions } from '@/hooks/useEventSessions';
 import { useCreateRsvpSessionResponse, useRsvpSessionResponses } from '@/hooks/useRsvps';
-import { isNotFoundError, isRsvpNotAttendingError, isSessionRsvpNotEnabledError } from '@/lib/api/errors';
 import type { EventModuleResponseDto } from '@/lib/api/types';
 import { formatShortDateTime } from '@/lib/datetime';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
+import { settleSessionAnswers } from '@/lib/rsvpSessionAnswers';
 
 export interface RsvpSessionQuestion {
     id: string;
@@ -57,29 +57,15 @@ export function useRsvpSessionQuestions(eventId: string | null, modules: EventMo
         setAnswers((current) => ({ ...current, [sessionId]: isAttending }));
     }, []);
 
-    // POST upserts, so this also covers a guest answering again. A session the
-    // host closed in the meantime fails with 5086 (session closed), a deleted
-    // session fails with 404, and 5087 means the RSVP itself was declined
-    // elsewhere — all three are expected races, not real failures, so they're
-    // swallowed; the mutation's own onError already refetches the stale
-    // sessions/RSVP. Anything else is rethrown so the caller can surface it
-    // and keep the guest on the form instead of quietly dropping their answers.
+    // POST upserts, so this also covers a guest answering again.
     const submitAnswers = useCallback(
         async (rsvpId: string) => {
             const answered = questions.filter((question) => question.answer !== null);
-            const results = await Promise.allSettled(
+            await settleSessionAnswers(
                 answered.map((question) =>
                     createResponse.mutateAsync({ rsvpId, eventSessionId: question.id, isAttending: question.answer as boolean }),
                 ),
             );
-            const unexpected = results.find(
-                (result): result is PromiseRejectedResult =>
-                    result.status === 'rejected' &&
-                    !isSessionRsvpNotEnabledError(result.reason) &&
-                    !isRsvpNotAttendingError(result.reason) &&
-                    !isNotFoundError(result.reason),
-            );
-            if (unexpected) throw unexpected.reason;
         },
         [createResponse, questions],
     );

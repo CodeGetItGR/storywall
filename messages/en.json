@@ -496,7 +496,10 @@
         "willYouAttend": "Will you attend?",
         "until": "Until {date}",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "changeAnswer": "Change my answer",
+        "hostNote": "Only guests can reply.",
+        "cancel": "Cancel"
     },
     "OAuthButtons": {
         "continueWithApple": "Continue with Apple"
