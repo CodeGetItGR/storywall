@@ -1,6 +1,7 @@
 import { type AdminInvitationThemeDto,adminThemePreview } from '@/lib/adminInvitationThemes';
 import type { EventDetailResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -64,7 +65,8 @@ export function themeFeedEvent(eventType: string, title: string): EventDetailRes
         ],
         sessions: null,
         rsvpSummary: null,
-        createdAt: THEME_FEED_SAMPLE_TIME,
+        // A new event: the theme is drawn as the hosts of events made from now on get it.
+        createdAt: EVERY_SECTION_SINCE,
         updatedAt: THEME_FEED_SAMPLE_TIME,
         deletedAt: null,
         deletionScheduledFor: null,
