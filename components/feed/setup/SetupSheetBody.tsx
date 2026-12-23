@@ -17,7 +17,7 @@ export function SetupSheetBody({ children }: { children: ReactNode }) {
             <div
                 ref={ref}
                 data-setup-body=""
-                className="-mx-1 mt-4 min-h-0 flex-1 scroll-pb-28 [scrollbar-width:none] overflow-y-auto overscroll-contain px-1 lg:flex-none lg:shrink"
+                className="-mx-1 mt-3 min-h-0 flex-1 scroll-pb-28 [scrollbar-width:none] overflow-y-auto overscroll-contain px-1 pt-1 lg:flex-none lg:shrink"
             >
                 <div className="pb-[calc(env(safe-area-inset-bottom,0px)+5.75rem)]">{children}</div>
             </div>

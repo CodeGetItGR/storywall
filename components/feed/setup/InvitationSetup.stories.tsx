@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { http, HttpResponse } from 'msw';
-import { fn, screen } from 'storybook/test';
+import { expect, fn, screen, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
@@ -38,8 +38,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Step 1: the names, already on the cover.
-export const Names: Story = {};
+// Step 1: the names, already on the cover, which draws on the theme's fixed page picture.
+export const Names: Story = {
+    play: async ({ globals }) => {
+        const picture = await within(await waitForOpen('dialog')).findByRole('region', { name: copyFor(globals).InvitationEditor.preview });
+        await waitFor(() => expect(picture.clientHeight).toBeGreaterThan(0));
+    },
+};
 
 // Step 2 with nothing but the date: the picture says where the places go.
 export const Place: Story = {

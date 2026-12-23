@@ -32,7 +32,9 @@ export function SetupStage({ picture }: { picture: InvitationSetupPicture }) {
     return (
         <SignedOutEventProvider>
             <FeedEditorFlagProvider enabled>
-                <div className="absolute inset-0 overflow-hidden [&>[data-event-scope]]:h-full">
+                {/* The page surface and its content box fill the picture: the pieces are placed against them. The examples are
+                    darker than in the editor (45%), to be read on a painted page. */}
+                <div className="absolute inset-0 overflow-hidden [&_.feed-backdrop-content]:h-full [&_.smd-text-hint]:opacity-70! [&>[data-event-scope]]:h-full">
                     <ThemeFeedSurface page={picture.page}>
                         <StageContent picture={picture} />
                     </ThemeFeedSurface>
