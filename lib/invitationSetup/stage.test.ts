@@ -8,7 +8,7 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 import type { SetupExtraId, SetupStepId } from '@/lib/invitationSetup/config';
 import type { SetupEventValues } from '@/lib/invitationSetup/eventValues';
 import type { SectionOf } from '@/lib/invitationSetup/sectionEdits';
-import { fitStage, namedPlaces, stageContent, stageDocument } from '@/lib/invitationSetup/stage';
+import { fitStage, namedPlaces, stageContent, stageDocument, stageEdges } from '@/lib/invitationSetup/stage';
 
 const context = { eventType: 'WEDDING', modules: storyModules(['save_my_date', 'rsvp']), copy: sectionCopy('en') };
 const faq = { ...SAMPLE_SECTIONS.faq, id: 'faq', visible: true } as InvitationSection;
@@ -114,5 +114,17 @@ describe('fitStage', () => {
 
     it('does nothing before anything is measured', () => {
         expect(fitStage(0, 0)).toEqual({ scale: 1, top: 0, scroll: 0 });
+    });
+});
+
+describe('stageEdges', () => {
+    it('fills the picture around a piece that fits', () => {
+        const sizes = { content: 375, width: 400, room: 364, roomWidth: 400 };
+        expect(stageEdges(sizes, fitStage(375, 300))).toEqual({ height: 364, above: 40, below: 40, side: 50 });
+    });
+
+    it('leaves the margins around one that scrolls', () => {
+        const sizes = { content: 1000, width: 390, room: 364, roomWidth: 390 };
+        expect(stageEdges(sizes, { scale: 1, top: 0 })).toEqual({ height: 1064, above: 32, below: 32, side: 0 });
     });
 });

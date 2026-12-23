@@ -83,6 +83,9 @@ describe('tickedExtras', () => {
             if (section.type === 'dressCode') section.data.colors = ['#ffffff'];
         });
         expect(ticked(document)).toContain('dressCode');
+        // An older event's starts with sample colours.
+        const sample = only(starter(), 'dressCode', (section) => void (section.data = createSection('dressCode', 'WEDDING', undefined, copy).data));
+        expect(ticked(sample)).not.toContain('dressCode');
     });
 
     it('ticks everything shown once the wizard was finished', () => {
@@ -131,6 +134,7 @@ describe('showExtra and hideExtras', () => {
     it('only toggles an older kind of the section', () => {
         const document = produce(starter(), (draft) => {
             draft.sections = draft.sections.filter((section) => section.type !== 'coupleContact');
+            draft.sections.push(createSection('contact', 'WEDDING', undefined, copy) as never);
         });
         expect(isToggleOnly(document, 'contact', context())).toBe(true);
         expect(isToggleOnly(starter(), 'contact', context())).toBe(false);

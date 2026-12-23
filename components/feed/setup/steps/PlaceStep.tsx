@@ -33,7 +33,7 @@ export function PlaceStep({ wizard }: SetupFormProps) {
     return (
         <div>
             {/* Date and time */}
-            <div onFocus={onDate} className="grid grid-cols-[1.35fr_1fr] gap-2.5">
+            <div onFocus={onDate} className="grid grid-cols-[minmax(0,1fr)_9.25rem] gap-2.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
                 <SetupField
                     type="date"
                     label={t('sectionNames.date')}
@@ -124,10 +124,10 @@ function ReceptionFields({ reception, onChange }: { reception: SetupReception; o
     }, []);
 
     return (
-        <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_9.25rem] gap-2.5 ps-11.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
+        <div className="mt-2.5 grid gap-2.5 ps-11.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
             <PlaceName id={RECEPTION_NAME} label={t('reception')} place={reception} onChange={onChange} />
             <SetupField type="time" label={tCommon('time')} value={reception.time} onChange={setTime} required />
-            <PlaceAddress place={reception} onChange={onChange} className="col-span-2" />
+            <PlaceAddress place={reception} onChange={onChange} className="lg:col-span-2" />
         </div>
     );
 }

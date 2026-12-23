@@ -4,18 +4,22 @@ import { expect, fn, screen, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
-import { storyHostMember } from '@/.storybook/fixtures';
+import { storyHostMember, storyPhotos } from '@/.storybook/fixtures';
 import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupCeremony, setupEvent, setupReception } from '@/.storybook/invitationSetup';
+import { DARK_THEME, LIGHT_THEME, type ReadyTheme } from '@/.storybook/readyInvitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { InvitationSetup } from '@/components/feed/setup/InvitationSetup';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 
 const EVENT = setupEvent();
 const WITH_RECEPTION = setupEvent({ sessions: [setupCeremony, setupReception] });
+const WITH_PHOTO = setupEvent({ sessions: [setupCeremony, setupReception], coverMedia: storyPhotos[0] });
 
-function InvitationSetupStory({ event, onClose }: { event: EventDetailResponseDto; onClose: () => void }) {
+type InvitationSetupStoryProps = { event: EventDetailResponseDto; theme: ReadyTheme; onClose: () => void };
+
+function InvitationSetupStory({ event, theme, onClose }: InvitationSetupStoryProps) {
     return (
-        <SavedInvitation event={event}>
+        <SavedInvitation event={event} theme={theme}>
             <InvitationSetup event={event} onClose={onClose} />
         </SavedInvitation>
     );
@@ -26,9 +30,9 @@ const meta = {
     component: InvitationSetupStory,
     decorators: [withAppContext],
     parameters: { layout: 'fullscreen', app: { event: EVENT, member: storyHostMember } },
-    args: { event: EVENT, onClose: fn() },
+    args: { event: EVENT, theme: LIGHT_THEME, onClose: fn() },
     beforeEach({ msw, args }) {
-        mockSetup(msw, args.event, args.event.sessions);
+        mockSetup(msw, args.event, args.event.sessions, args.theme);
     },
     play: async () => {
         await waitForOpen('dialog');
@@ -46,6 +50,12 @@ export const Names: Story = {
     },
 };
 
+// Step 1 on a wedding that has its cover photo: in the theme's frame.
+export const NamesWithPhoto: Story = {
+    args: { event: WITH_PHOTO },
+    parameters: { app: { event: WITH_PHOTO, member: storyHostMember } },
+};
+
 // Step 2 with nothing but the date: the picture says where the places go.
 export const Place: Story = {
     play: async ({ globals }) => goToSetupStep(globals, 1),
@@ -54,6 +64,13 @@ export const Place: Story = {
 // Step 2 with a reception already in the schedule.
 export const PlaceWithReception: Story = {
     args: { event: WITH_RECEPTION },
+    parameters: { app: { event: WITH_RECEPTION, member: storyHostMember } },
+    play: async ({ globals }) => goToSetupStep(globals, 1),
+};
+
+// The same step on a dark theme.
+export const PlaceOnDark: Story = {
+    args: { event: WITH_RECEPTION, theme: DARK_THEME },
     parameters: { app: { event: WITH_RECEPTION, member: storyHostMember } },
     play: async ({ globals }) => goToSetupStep(globals, 1),
 };
@@ -96,6 +113,13 @@ export const Extras: Story = {
 
 // The whole invitation, with only the bar left.
 export const Preview: Story = {
+    play: async ({ globals }) => pressSetup(copyFor(globals).InvitationEditor.preview),
+};
+
+// The whole invitation on a dark theme, with a cover photo.
+export const PreviewOnDark: Story = {
+    args: { event: WITH_PHOTO, theme: DARK_THEME },
+    parameters: { app: { event: WITH_PHOTO, member: storyHostMember } },
     play: async ({ globals }) => pressSetup(copyFor(globals).InvitationEditor.preview),
 };
 

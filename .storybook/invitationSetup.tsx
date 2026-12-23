@@ -1,4 +1,3 @@
-
 import { useQueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import type { SetupWorkerApi } from 'msw/browser';
@@ -7,12 +6,13 @@ import { userEvent, within } from 'storybook/test';
 
 import { copyFor } from '@/.storybook/copy';
 import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
-import { WIZARD_THEME_001 } from '@/.storybook/wizardTheme';
+import { LIGHT_THEME, type ReadyTheme, THEME_FONTS } from '@/.storybook/readyInvitation';
 import { useFeedStart } from '@/hooks/useFeedStart';
 import type { EventDetailResponseDto, EventSessionResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
+import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { InvitationSection } from '@/lib/invitation/sections';
-import { wizardPreviewLayout } from '@/lib/wizardThemePreview';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 export const setupCeremony: EventSessionResponseDto = storySession({ title: 'Τελετή', startAt: '2026-09-12T15:00:00Z', locationName: null });
@@ -23,10 +23,17 @@ export function setupEvent(overrides: Partial<EventDetailResponseDto> = {}): Eve
         title: 'Μαρία & Γιάννης',
         eventType: 'WEDDING',
         modules: storyModules(['save_my_date', 'rsvp', 'posts']),
-        createdAt: '2026-06-15T10:00:00Z',
+        createdAt: EVERY_SECTION_SINCE,
         coverMedia: null,
         theme: null,
-        schedule: { startAt: '2026-09-12T15:00:00Z', endAt: null, coverageEndsAt: null, projectedCoverage: null, timezone: 'Europe/Athens', rsvpDeadline: null },
+        schedule: {
+            startAt: '2026-09-12T15:00:00Z',
+            endAt: null,
+            coverageEndsAt: null,
+            projectedCoverage: null,
+            timezone: 'Europe/Athens',
+            rsvpDeadline: null,
+        },
         location: { name: '', address: null, mapsUrl: null },
         sessions: [setupCeremony],
         ...overrides,
@@ -44,26 +51,43 @@ export const setupReception: EventSessionResponseDto = storySession({
     locationAddress: 'Λεωφόρος Μαραθώνος 40',
 });
 
-type SavedProps = { event: EventDetailResponseDto; sections?: InvitationSection[]; children: ReactNode };
+type SavedProps = { event: EventDetailResponseDto; sections?: InvitationSection[]; theme?: ReadyTheme; children: ReactNode };
 
 // A new wedding's saved invitation, already in the cache when the wizard opens. sections: ones the host has filled in.
-export function SavedInvitation({ event, sections = [], children }: SavedProps) {
+// theme: a real one from staging.
+export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, children }: SavedProps) {
     const queryClient = useQueryClient();
     const start = useFeedStart(event, { forEditing: true });
     useState(() => {
-        const { document } = wizardPreviewLayout(WIZARD_THEME_001, defaultFeedLayout(start));
+        const { imageUrls, pageTone, ...target } = theme;
+        const document = planFeedThemeSwitch(defaultFeedLayout(start), { ...target, imageIds: new Set(), newEvent: true }, new Set());
         const layout: FeedLayoutDto = {
-            themeSlug: WIZARD_THEME_001.slug,
+            themeSlug: 'story',
             revision: 1,
-            document: { ...document, sections: [...document.sections.filter((section) => !sections.some(({ type }) => type === section.type)), ...sections] },
-            design: WIZARD_THEME_001.design,
-            imageUrls: WIZARD_THEME_001.assetUrls,
-            updatedAt: '2026-06-15T10:00:00Z',
+            document: { ...document, sections: document.sections.map((section) => withContent(section, sections)) },
+            design: theme.theme,
+            imageUrls,
+            pageTone,
+            updatedAt: '2026-12-22T10:00:00Z',
         };
         queryClient.setQueryData(feedLayoutKeys.detail(event.id), layout);
         return true;
     });
-    return <FeedEditorFlagProvider enabled>{children}</FeedEditorFlagProvider>;
+    return (
+        <FeedEditorFlagProvider enabled>
+            {/* The theme's fonts */}
+            <style>{THEME_FONTS}</style>
+            {children}
+        </FeedEditorFlagProvider>
+    );
+}
+
+// The host's words in the section the event started with, in the theme's look.
+function withContent(section: InvitationSection, filled: InvitationSection[]): InvitationSection {
+    const own = filled.find(({ type }) => type === section.type);
+    if (!own) return section;
+    const looks = Object.entries(section.data).filter(([key]) => /Style$|Color$/.test(key));
+    return { ...section, data: { ...section.data, ...own.data, ...Object.fromEntries(looks) } } as InvitationSection;
 }
 
 const READY_TEXTS = [
@@ -73,7 +97,12 @@ const READY_TEXTS = [
 ];
 
 // What the wizard asks the server for. Saves answer with what they were sent.
-export function mockSetup(msw: SetupWorkerApi, event: EventDetailResponseDto, sessions: EventSessionResponseDto[] | null = null) {
+export function mockSetup(
+    msw: SetupWorkerApi,
+    event: EventDetailResponseDto,
+    sessions: EventSessionResponseDto[] | null = null,
+    theme: ReadyTheme = LIGHT_THEME,
+) {
     msw.use(
         http.get('*/api/invitation-fonts/files', () => HttpResponse.json([])),
         http.get('*/api/invitation-texts', () => HttpResponse.json(READY_TEXTS)),
@@ -81,7 +110,14 @@ export function mockSetup(msw: SetupWorkerApi, event: EventDetailResponseDto, se
         http.get('*/api/events/:id/gift-account', () => HttpResponse.json({ status: 404 }, { status: 404 })),
         http.patch('*/api/events/:id', async ({ request }) => HttpResponse.json({ ...event, ...((await request.json()) as object) })),
         http.put('*/api/events/:id/feed-layout', async ({ request }) =>
-            HttpResponse.json({ ...((await request.json()) as object), revision: 1, design: WIZARD_THEME_001.design, imageUrls: WIZARD_THEME_001.assetUrls, updatedAt: '2026-06-15T12:00:00Z' }),
+            HttpResponse.json({
+                ...((await request.json()) as object),
+                revision: 2,
+                design: theme.theme,
+                imageUrls: theme.imageUrls,
+                pageTone: theme.pageTone,
+                updatedAt: '2026-12-22T12:00:00Z',
+            }),
         ),
     );
 }
@@ -100,4 +136,3 @@ export async function goToSetupStep(globals: Globals, steps: number) {
     const skip = copyFor(globals).InvitationEditor.tour.skip;
     for (let step = 0; step < steps; step++) await pressSetup(skip);
 }
-

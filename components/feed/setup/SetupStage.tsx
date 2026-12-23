@@ -1,5 +1,7 @@
 'use client';
 
+import './setupStage.css';
+
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
 
@@ -18,6 +20,7 @@ import { coverGraduates } from '@/lib/feedGraduates';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { StageFocus } from '@/lib/invitationSetup/stage';
+import { cn } from '@/lib/utils';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 
@@ -32,9 +35,9 @@ export function SetupStage({ picture }: { picture: InvitationSetupPicture }) {
     return (
         <SignedOutEventProvider>
             <FeedEditorFlagProvider enabled>
-                {/* The page surface and its content box fill the picture: the pieces are placed against them. The examples are
-                    darker than in the editor (45%), to be read on a painted page. */}
-                <div className="absolute inset-0 overflow-hidden [&_.feed-backdrop-content]:h-full [&_.smd-text-hint]:opacity-70! [&>[data-event-scope]]:h-full">
+                {/* The page surface and its content box fill the picture: the pieces are placed against them. Without a
+                    theme's own bands (an older event), the examples are as dark as on them (feedLayout.css), to be read. */}
+                <div className="absolute inset-0 overflow-hidden [&_.feed-backdrop-content]:h-full [&_.smd-invitation:not(.feed-themed)_.smd-text-hint]:opacity-80! [&>[data-event-scope]]:h-full">
                     <ThemeFeedSurface page={picture.page}>
                         <StageContent picture={picture} />
                     </ThemeFeedSurface>
@@ -66,9 +69,9 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
 
     if (content.kind === 'whole') {
         return (
-            // The whole invitation, scrolling
+            // The whole invitation, scrolling: on a theme's own bands it is as wide as the page, as on the feed
             <div tabIndex={0} role="region" aria-label={t('preview')} className="h-full overflow-y-auto overscroll-contain focus-ring">
-                <div inert className={`mx-auto w-full max-w-lg pb-28 ${RISE}`}>
+                <div inert className={cn('mx-auto w-full pb-28', !view.ctx.themeLook && 'max-w-lg', RISE)}>
                     <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={rsvp} moduleBlock={moduleBlock} />
                 </div>
             </div>
@@ -77,7 +80,7 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
 
     if (content.kind === 'cover') {
         return (
-            <FittedPiece key="cover" smallest={0.5}>
+            <FittedPiece key="cover" smallest={0.5} fades={!view.ctx.themeLook}>
                 <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={null} />
             </FittedPiece>
         );
@@ -97,7 +100,7 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
         return parts.invitation(section);
     };
     return (
-        <FittedPiece key={content.key} focus={content.key === 'place' ? PART_FOCUS[part] : 'start'}>
+        <FittedPiece key={content.key} fades={!view.ctx.themeLook} focus={content.key === 'place' ? PART_FOCUS[part] : 'start'}>
             <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
                 {content.sections.map((section) => (
                     <div key={drawKey(section)} data-setup-section="">
@@ -113,8 +116,11 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
 const drawKey = (section: InvitationSection) => (section.type === 'gift' ? `${section.id} ${section.data.iban}` : section.id);
 
 // A piece of the invitation in the middle of the picture, clear of the progress above and the sheet's edge below. A
-// taller one scrolls by itself, fading out at the edges; nothing in it can be pressed.
-function FittedPiece({ children, focus = 'start', smallest }: { children: ReactNode; focus?: StageFocus; smallest?: number }) {
+// taller one scrolls by itself; nothing in it can be pressed. fades: it fades out into the page at the edges, which a
+// theme's own bands reach.
+type FittedPieceProps = { children: ReactNode; focus?: StageFocus; smallest?: number; fades: boolean };
+
+function FittedPiece({ children, focus = 'start', smallest, fades }: FittedPieceProps) {
     const t = useTranslations('InvitationEditor');
     const { roomRef, pieceRef, style, box, scrolls } = useInvitationSetupFit(focus, smallest);
 
@@ -124,13 +130,16 @@ function FittedPiece({ children, focus = 'start', smallest }: { children: ReactN
             role="region"
             aria-label={t('preview')}
             tabIndex={scrolls ? 0 : undefined}
-            className="absolute inset-x-0 top-8 bottom-8 no-scrollbar scroll-fade overflow-x-hidden overflow-y-auto overscroll-contain focus-ring motion-safe:scroll-smooth lg:bottom-10"
+            className={cn(
+                'absolute inset-0 no-scrollbar overflow-x-hidden overflow-y-auto overscroll-contain focus-ring motion-safe:scroll-smooth',
+                fades && 'scroll-fade',
+            )}
         >
             <div inert style={box} className={`overflow-hidden ${RISE}`}>
                 <div
                     ref={pieceRef}
                     style={style}
-                    className="relative mx-auto w-full max-w-md motion-safe:transition-transform motion-safe:duration-300"
+                    className="setup-piece relative mx-auto w-full max-w-md motion-safe:transition-transform motion-safe:duration-300"
                 >
                     {children}
                 </div>

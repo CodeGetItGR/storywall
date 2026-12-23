@@ -67,6 +67,9 @@ export function namedPlaces(values: SetupEventValues, ceremony: string, receptio
 // Which part of a piece must show when it can't all fit: its start, its end, or what is this far down it.
 export type StageFocus = 'start' | 'end' | number;
 
+// The room kept clear above and below a piece: the progress is above it, the sheet's edge below.
+export const STAGE_MARGIN = 32;
+
 // How a piece of the invitation sits in the picture: made smaller until it fits, but never too small to read, then in
 // the middle. One that still doesn't fit scrolls (owner, 2026-12-22), from the part the host is on.
 export function fitStage(
@@ -81,4 +84,22 @@ export function fitStage(
     if (spare >= 0) return { scale, top: spare / 2, scroll: 0 };
     const start = focus === 'start' ? 0 : focus === 'end' ? -spare : focus * scale;
     return { scale, top: 0, scroll: Math.min(-spare, start) };
+}
+
+type StageSizes = { content: number; width: number; room: number; roomWidth: number };
+
+// How far the picture goes past a piece on each side, in the piece's own pixels: what its bands fill (setupStage.css).
+// height: how tall the scrolling box around it is.
+export function stageEdges(
+    { content, width, room, roomWidth }: StageSizes,
+    { scale, top }: Pick<ReturnType<typeof fitStage>, 'scale' | 'top'>,
+): { height: number; above: number; below: number; side: number } {
+    const above = STAGE_MARGIN + top;
+    const height = Math.max(room, content * scale + 2 * STAGE_MARGIN);
+    return {
+        height,
+        above: above / scale,
+        below: (height - above - content * scale) / scale,
+        side: Math.max(0, (roomWidth / scale - width) / 2),
+    };
 }

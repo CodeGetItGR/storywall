@@ -57,7 +57,7 @@ export const DARK_THEME = readyTheme(wedding005);
 export const BAPTISM_THEME = readyTheme(baptismSwan);
 
 // The themes' title fonts, which the app gets from the backend.
-const THEME_FONTS = [
+export const THEME_FONTS = [
     ['GFSTheokritos', 'gfs-theokritos'],
     ['Mynerve', 'mynerve'],
 ]

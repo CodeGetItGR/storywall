@@ -8,7 +8,7 @@ import { feedModuleSection, moduleOfBlock } from '@/lib/feedModuleBlocks';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { sameDocument } from '@/lib/invitation/drafts';
 import { createSection, type NewSectionType, type SectionCopy } from '@/lib/invitation/newSection';
-import { holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
+import { dressCodeIsEmpty, holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
 import type { FeedModuleKey, InvitationSection, SectionType } from '@/lib/invitation/sections';
 import type { SetupExtraId } from '@/lib/invitationSetup/config';
 
@@ -101,7 +101,7 @@ function hasContent(section: InvitationSection, context: SetupContext, facts: Se
     if (tool === 'schedule') return facts.hasOwnStops;
     if (tool === 'wishlist') return facts.hasGiftAccount;
     if (section.type === 'gallery') return section.data.images.length > 0;
-    if (section.type === 'dressCode') return !isUntouched(section, context);
+    if (section.type === 'dressCode') return !dressCodeIsEmpty(section) && !isUntouched(section, context);
     return !holdsOnlyHeadings(section);
 }
 
