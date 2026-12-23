@@ -70,6 +70,11 @@
 /* A new event's invitation (.feed-themed): each block is a band of the theme, with its own text colour, set by the
    section's shell (--site-text). */
 .smd-invitation.feed-themed .section.feed-block { display: flow-root; padding-block: 44px; }
+/* A phone background can end in a pale edge (Γάμος 005's last 24 of 1600 rows), a line under a tall band: the picture is
+   drawn a little taller than its band, and the overhang is cut off. Under the last band it lies in the page's padding. */
+@container smd-invitation (max-width: 760px) {
+    .smd-invitation.feed-themed .section.has-theme-bg::before { content: ''; position: absolute; inset: 0 0 -2%; z-index: 0; clip-path: inset(0 0 calc(100% - 100% / 1.02)); background: inherit; pointer-events: none; }
+}
 /* As tall as the original's bands: 56px around the content, some of it in the block's own padding. */
 .smd-invitation.feed-themed .feed-block .program-timeline { padding-block: 12px; }
 .smd-invitation.feed-themed .feed-block .feed-cover-frame { padding-top: 0; }

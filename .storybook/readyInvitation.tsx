@@ -19,92 +19,50 @@ import { feedPageTheme } from '@/lib/feedPageTheme';
 import { EVERY_SECTION_SINCE, everySection, isReadyInvitation } from '@/lib/feedStarterSections';
 import { type FeedThemeSwitchTarget, planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { FeedTopArt } from '@/lib/feedTopArt';
+import { invitationDocumentSchema } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
-import type { ThemeDesign } from '@/lib/invitation/theme';
+import { themeDesignSchema } from '@/lib/invitation/theme';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
 import { cn } from '@/lib/utils';
 import { useIsHost } from '@/providers/EventProvider';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 import { storyEvent, storyModules, storyPhotos, storySession } from './fixtures';
-import { STORY_DECORATION, storyInvitationMedia } from './invitation';
-import { type StagingBackground, stagingSlot, stagingThemeMedia, WEDDING_001_THEME } from './stagingThemes';
+import baptismSwan from './readyThemes/baptism-swan.json';
+import wedding001 from './readyThemes/wedding-001.json';
+import wedding005 from './readyThemes/wedding-005.json';
 
 // A new event's invitation (the finished look), on a theme right after the host picked it: the page as the feed draws it.
 
 export type ReadyTheme = Omit<FeedThemeSwitchTarget, 'imageIds'> & { imageUrls: Record<string, string>; pageTone?: FeedLayoutDto['pageTone'] };
 
-type ThemeSlots = Record<'top' | 'content' | 'extra', StagingBackground>;
-type ThemeColors = { slots: ThemeSlots; text: Record<keyof ThemeSlots, string>; colors: ThemeDesign['colors'] };
-
-const FRAME = { frameId: 'fr-oval', boxScale: 1, animation: 'none' } as const;
-
-// A theme built as the originals are: its cover's title style, a frame for each photo, and sections on its three
-// backgrounds, each with the colour it writes in there.
-function readyTheme({ slots, text, colors }: ThemeColors): ReadyTheme {
-    const styled = (type: 'invitation' | 'date' | 'countdown', slot: keyof ThemeSlots) => {
-        const sample = SAMPLE_SECTIONS[type] as InvitationSection;
-        const title = { id: `${type}-title`, kind: 'text', role: 'title', text: 'Τίτλος', style: { size: 32, color: text[slot] } };
-        // The theme's numbers in the colour of their band, not in the sample's.
-        const data = type === 'countdown' ? { ...sample.data, numberStyle: { size: 44 } } : sample.data;
-        return { ...sample, data, elements: [title], style: { ...sample.style, background: { kind: 'theme', slot } } } as InvitationSection;
-    };
-    const frame = (id: string) => ({ ...FRAME, id, kind: 'photoFrame', imageX: 50, imageY: 50, zoom: 1, imageWidth: 0, imageHeight: 0 });
-    const top = {
-        ...SAMPLE_SECTIONS.top,
-        elements: [frame('top-frame'), { id: 'top-title', kind: 'text', role: 'title', text: 'Τίτλος', style: { size: 54, color: text.top } }],
-        style: { ...SAMPLE_SECTIONS.top.style, background: { kind: 'theme', slot: 'top' } },
-    } as InvitationSection;
-    const couple = {
-        ...SAMPLE_SECTIONS.blank,
-        elements: [frame('groom'), frame('bride')],
-        style: { ...SAMPLE_SECTIONS.blank.style, background: { kind: 'theme', slot: 'content' } },
-    } as InvitationSection;
-    // A baptism's godparents: a drawing over their names, right after the parents' two frames.
-    const godparents = {
-        ...SAMPLE_SECTIONS.blank,
-        elements: [{ id: 'godparents-drawing', kind: 'image', ...STORY_DECORATION }],
-        style: { ...SAMPLE_SECTIONS.blank.style, background: { kind: 'theme', slot: 'extra' } },
-    } as InvitationSection;
-    // The original's schedule: a round icon at each stop, in the band's own colours.
-    const schedule = {
-        ...SAMPLE_SECTIONS.programIcons,
-        textStyles: { title: { size: 30, color: text.top } },
-        data: { ...SAMPLE_SECTIONS.programIcons.data, programStyle: { iconColor: colors.text, timeColor: text.top, labelColor: text.top } },
-        style: { ...SAMPLE_SECTIONS.programIcons.style, background: { kind: 'theme', slot: 'top' } },
-    } as InvitationSection;
-    const names = Object.values(slots).flatMap((name) => [`${name}-mobile`, `${name}-desktop`]);
+// A real theme from staging (copied 2026-12-23), without its example names and texts: its colours, fonts, backgrounds,
+// frames and drawings, and how its sections use them. Its pictures are in assets/themes, named after the theme.
+function readyTheme(data: { document: unknown; theme: unknown; pageTone: unknown }): ReadyTheme {
+    const ids = JSON.stringify(data.theme).matchAll(/"mediaId":"([^"]+)"/g);
     return {
-        document: {
-            ...defaultFeedLayout(),
-            themeId: 'story-theme',
-            sections: [top, styled('invitation', 'content'), styled('date', 'extra'), styled('countdown', 'top'), couple, godparents, schedule],
-        },
-        theme: {
-            ...WEDDING_001_THEME,
-            colors,
-            backgrounds: { top: stagingSlot(slots.top), content: stagingSlot(slots.content), extra: stagingSlot(slots.extra) },
-        },
-        imageUrls: Object.fromEntries([
-            ...names.map((name) => [name, stagingThemeMedia(name) ?? '']),
-            ...['m-frame-art', 'm-frame-mask', 'm-leaf', 'wedding-001-ceremony-icon', 'wedding-001-reception-icon'].map((name) => [name, stagingThemeMedia(name) ?? storyInvitationMedia(name) ?? '']),
-        ]),
+        document: invitationDocumentSchema.parse(data.document),
+        theme: themeDesignSchema.parse(data.theme),
+        imageUrls: Object.fromEntries([...ids].map(([, id]) => [id, `/storybook-assets/themes/${id}.webp`])),
+        pageTone: data.pageTone as ReadyTheme['pageTone'],
     };
 }
 
-export const LIGHT_THEME = readyTheme({
-    slots: { top: 'wedding-001-top', content: 'wedding-002-content', extra: 'wedding-001-content' },
-    text: { top: '#6f5626', content: '#5d4a72', extra: '#6f5626' },
-    colors: { ...WEDDING_001_THEME.colors, text: '#6f5626' },
-});
+// Γάμος 001: cream florals and a dark brown band.
+export const LIGHT_THEME = readyTheme(wedding001);
+// Γάμος 005: dark olive leaves, with a cream band.
+export const DARK_THEME = readyTheme(wedding005);
+// Κύκνος: a baptism's pink swan on white.
+export const BAPTISM_THEME = readyTheme(baptismSwan);
 
-// Dark leaves, with light bands between them.
-export const DARK_THEME = readyTheme({
-    slots: { top: 'wedding-005-content', content: 'wedding-005-top', extra: 'wedding-001-content' },
-    text: { top: '#f8f1e2', content: '#4b4a26', extra: '#4b4a26' },
-    colors: { text: '#4b4a26', primary: '#ab8f69', buttonBg: '#ab8f69', secondary: '#efe7ec', buttonText: '#ffffff' },
-});
+// The themes' title fonts, which the app gets from the backend.
+const THEME_FONTS = [
+    ['GFSTheokritos', 'gfs-theokritos'],
+    ['Mynerve', 'mynerve'],
+]
+    .map(([family, file]) => `@font-face{font-family:"${family}";src:url("/storybook-assets/fonts/${file}.woff2") format("woff2");}`)
+    .join('');
 
 // A wedding made since the finished look, with every tool the invitation draws.
 export function readyWedding(overrides: Partial<EventDetailResponseDto> = {}): EventDetailResponseDto {
@@ -173,6 +131,9 @@ export function ReadyPage({ theme, event, written = false, older = false, mode =
     const layout: FeedLayoutDto = { themeSlug: 'story', revision: 1, document, design: theme.theme, imageUrls: { ...imageUrls, ...HOST_PHOTOS }, pageTone, updatedAt: '2026-12-22T10:00:00Z' };
     return (
         <FeedEditorFlagProvider enabled>
+            {/* The theme's fonts */}
+            <style>{THEME_FONTS}</style>
+            {/* Page */}
             <ReadyFeed event={older ? { ...event, createdAt: OLDER } : event} layout={layout} mode={mode} />
         </FeedEditorFlagProvider>
     );
@@ -198,7 +159,7 @@ function ReadyFeed({ event, layout, mode }: { event: EventDetailResponseDto; lay
             {/* Fixed picture */}
             {backdrop?.fixed && <FeedBackdropLayer />}
             {/* Invitation */}
-            <div className={cn('feed-backdrop-content', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)))}>
+            <div className={cn('feed-backdrop-content pb-24 md:pb-10', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)))}>
                 <FeedLookTop
                     view={view}
                     mode={mode}
