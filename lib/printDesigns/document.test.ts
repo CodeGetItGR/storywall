@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { type PrintDesignDocument,printDesignDocumentSchema } from '@/lib/printDesigns/document';
+import { type PrintDesignDocument, printDesignDocumentSchema } from '@/lib/printDesigns/document';
 
 const BASE: PrintDesignDocument = {
     version: 1,
