@@ -41,6 +41,15 @@ export async function metricsFromBytes(bytes: Uint8Array): Promise<FontMetrics> 
     };
 }
 
+// The kerning after each glyph of a text, in thousandths of an em, for the PDF's text operator.
+export async function glyphGaps(bytes: Uint8Array): Promise<(text: string) => number[]> {
+    const font = await openFont(bytes);
+    return (text) => {
+        const { glyphs, positions } = font.layout(text);
+        return glyphs.map((glyph, i) => Math.round(((positions[i].xAdvance - glyph.advanceWidth) * 1000) / font.unitsPerEm));
+    };
+}
+
 // A font joins the list only when it draws Greek (spec §6.5).
 const GREEK_SAMPLE = 'ΑΩαωάέήίόύώϊΐ';
 
