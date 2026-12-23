@@ -60,9 +60,11 @@ vi.mock('@/hooks/useSectionCopy', async () => {
 });
 vi.mock('@/hooks/useSectionHinter', async () => {
     const { sectionHinter } = await import('@/lib/invitation/__fixtures__/sectionStart');
-    const hinter = sectionHinter('el', 'wedding');
+    const hinter = sectionHinter('el', 'WEDDING');
     return { useSectionHinter: () => hinter };
 });
+
+vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
 
 describe('useFeedTop while editing', () => {
     const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
@@ -436,5 +438,78 @@ describe('useFeedTop and a saved framed photo section', () => {
         expect(draws(framed(undefined), {})).toBe(false);
         expect(draws(framed(PHOTO), {})).toBe(false);
         expect(draws(framed(PHOTO), { asGuest: true })).toBe(false);
+    });
+});
+
+describe("useFeedTop on a new event's invitation", () => {
+    const NEW = '2026-12-22T10:00:00Z';
+    const wedding = (createdAt: string) =>
+        ({ ...smdEvent, eventType: 'WEDDING', createdAt, schedule: { endAt: null } }) as unknown as EventDetailResponseDto;
+    const section = (type: 'invitation' | 'dressCode' | 'faq' | 'contact') => createSection(type, 'WEDDING', () => type, () => '');
+    const base = defaultFeedLayout();
+    const document = { ...base, themeId: 'olive', sections: [...base.sections, section('invitation'), section('contact')] };
+    const saved: FeedLayoutDto = {
+        themeSlug: 'olive',
+        revision: 2,
+        document,
+        design: SAMPLE_THEME,
+        imageUrls: { 'm-content': 'https://media.test/content.jpg', 'm-top': 'https://media.test/top.jpg' },
+        updatedAt: '2026-12-22T10:00:00Z',
+    };
+    const topOf = (createdAt: string, layout: FeedLayoutDto = saved, editing?: Parameters<typeof useFeedTop>[1]) =>
+        renderHook(() => useFeedTop(wedding(createdAt), editing), { wrapper: wrapperWith(layout) }).result.current;
+    const asHost = <T,>(read: () => T): T => {
+        viewer.isHost = true;
+        const value = read();
+        viewer.isHost = false;
+        return value;
+    };
+
+    it("draws the theme's own backgrounds, and keeps the page's look for Social Feed", () => {
+        const { ctx, pageCtx } = topOf(NEW);
+        expect(ctx.pageBackdrop).toBeUndefined();
+        expect(ctx.ownBackgrounds).toBeUndefined();
+        expect([...ctx.themeLook!.autoSlots.keys()]).toEqual(['feed-feedCover', 'feed-feedRsvp', 'invitation']);
+        expect(ctx.labels).toBe(pageCtx.labels);
+        expect(pageCtx).toMatchObject({ pageBackdrop: true, ownBackgrounds: true });
+        expect(pageCtx.themeLook).toBeUndefined();
+    });
+
+    it('leaves an older event as it was', () => {
+        const { ctx, pageCtx, frame } = topOf('2026-12-20T10:00:00Z');
+        expect(ctx).toBe(pageCtx);
+        expect(ctx).toMatchObject({ pageBackdrop: true, ownBackgrounds: true });
+        expect(ctx).not.toHaveProperty('themeLook');
+        expect(ctx).not.toHaveProperty('readyText');
+        expect(ctx).not.toHaveProperty('hint');
+        expect(frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp']);
+        expect(asHost(() => topOf('2026-12-20T10:00:00Z')).ctx).not.toHaveProperty('hint');
+    });
+
+    it("keeps the host's own page colour, and the plain page without a theme", () => {
+        const coloured = { ...document, overrides: { backgroundColor: '#F5E6D3' } };
+        expect(topOf(NEW, { ...saved, document: coloured }).ctx.themeLook).toBeUndefined();
+        expect(topOf(NEW, { ...saved, document: { ...document, themeId: base.themeId }, design: null }).ctx.themeLook).toBeUndefined();
+    });
+
+    it('gives guests the general invitation text, and only the host the examples', () => {
+        const guest = topOf(NEW);
+        expect(guest.ctx.readyText).toBe('Με χαρά σας προσκαλούμε στον γάμο μας.');
+        expect(guest.ctx.hint).toBeUndefined();
+        expect(guest.frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp', 'invitation']);
+
+        const host = asHost(() => topOf(NEW));
+        expect(host.ctx.hint).toBeDefined();
+        expect(host.frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp', 'invitation', 'contact']);
+    });
+
+    it('previews as a guest without the examples; edit mode brings its own', () => {
+        const media = () => undefined;
+        const preview = asHost(() => topOf(NEW, saved, { document, theme: SAMPLE_THEME, media, asGuest: true }));
+        expect(preview.ctx.hint).toBeUndefined();
+        expect(preview.frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp', 'invitation']);
+        const editing = asHost(() => topOf(NEW, saved, { document, theme: SAMPLE_THEME, media }));
+        expect(editing.ctx.hint).toBeUndefined();
+        expect(editing.ctx.themeLook).toBeDefined();
     });
 });

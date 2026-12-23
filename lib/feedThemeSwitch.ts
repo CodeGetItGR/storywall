@@ -17,6 +17,8 @@ export type FeedThemeSwitchDeps = {
     freshLayout: () => Promise<FeedLayoutState>;
     wall: ThemeDesign;
     eventType: string;
+    // The event opens with the finished look (isReadyInvitation).
+    newEvent: boolean;
 };
 
 // The layout moved onto a Save my date theme (a slug) or back to the wall theme (null).
@@ -30,7 +32,7 @@ export async function planFeedLayoutSwitch(layout: FeedLayoutState, slug: string
         : new Set<string>();
     if (slug === null) return planFeedWallSwitch(layout.document, deps.wall, deps.eventType, oldIds);
     const target = await deps.loadTheme(slug);
-    return planFeedThemeSwitch(layout.document, { ...readThemePreview(target), imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) }, oldIds);
+    return planFeedThemeSwitch(layout.document, { ...readThemePreview(target), imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target), newEvent: deps.newEvent }, oldIds);
 }
 
 // Plans and saves the switch. A save another tab made first is read and the switch made again on top of it, once;

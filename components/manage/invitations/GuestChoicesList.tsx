@@ -8,7 +8,7 @@ import type { GuestChoiceRow } from '@/lib/invitationsQr';
 
 // Each row's icon, and its title and line on the scan page (QrCodePage keys).
 const ROWS: Record<GuestChoiceRow, { icon: LucideIcon; title: string; line: string | null }> = {
-    join: { icon: Users, title: 'choices.join', line: 'choices.eventHint' },
+    join: { icon: Users, title: 'choices.join', line: 'choices.joinLine' },
     invitation: { icon: Mail, title: 'choices.invitation', line: null },
     upload: { icon: Camera, title: 'guestCode.uploadButton', line: 'choices.uploadLine' },
     wish: { icon: PenLine, title: 'guestCode.wishButton', line: 'choices.wishLine' },

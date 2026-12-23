@@ -4,12 +4,12 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { guestChoiceRows, guestsSeeInvitation } from '@/lib/invitationsQr';
 
 describe('guestChoiceRows', () => {
-    it('lists join, invitation, upload and wish in scan-page order', () => {
-        expect(guestChoiceRows({ takesGuests: true, showInvitation: true, uploads: true, wishes: true })).toEqual(['join', 'invitation', 'upload', 'wish']);
+    it('lists invitation, upload, wish and join in scan-page order', () => {
+        expect(guestChoiceRows({ takesGuests: true, showInvitation: true, uploads: true, wishes: true })).toEqual(['invitation', 'upload', 'wish', 'join']);
     });
 
     it('lists only what the event offers', () => {
-        expect(guestChoiceRows({ takesGuests: true, showInvitation: false, uploads: false, wishes: true })).toEqual(['join', 'wish']);
+        expect(guestChoiceRows({ takesGuests: true, showInvitation: false, uploads: false, wishes: true })).toEqual(['wish', 'join']);
     });
 
     it('leaves join out where nobody can join', () => {

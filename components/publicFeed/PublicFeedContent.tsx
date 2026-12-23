@@ -8,6 +8,9 @@ import { MembersOnlyLock } from '@/components/feed/membersOnly/MembersOnlyLock';
 import { PublicFeedRsvpBlock } from '@/components/publicFeed/PublicFeedRsvpBlock';
 import { usePublicFeedParts } from '@/hooks/usePublicFeedParts';
 import type { usePublicFeedView } from '@/hooks/usePublicFeedView';
+import { feedColumnClass } from '@/lib/feedColumn';
+import { isReadyInvitation } from '@/lib/feedStarterSections';
+import { cn } from '@/lib/utils';
 
 type PublicFeedContentProps = { view: ReturnType<typeof usePublicFeedView> };
 
@@ -19,7 +22,7 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
     const { cover, moduleBlock, locked } = usePublicFeedParts(view);
 
     return (
-        <div className="mx-auto flex w-full flex-col pb-10 lg:max-w-2xl">
+        <div className={cn(feedColumnClass(mode === 'invitation' && isReadyInvitation(event)), 'pb-10')}>
             {/* Invitation */}
             <FeedTop
                 view={top}

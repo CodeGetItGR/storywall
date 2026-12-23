@@ -29,11 +29,11 @@ afterEach(cleanup);
 
 describe('GuestChoicesList', () => {
     it('lists every choice, with Edit on the invitation only', () => {
-        renderList(['join', 'invitation', 'upload', 'wish'], EDIT_HREF);
+        renderList(['invitation', 'upload', 'wish', 'join'], EDIT_HREF);
 
         expect(screen.getByRole('heading', { name: messages.ManagePage.invitationsQr.guestsSee })).toBeInTheDocument();
         expect(screen.getByText(messages.QrCodePage.choices.join)).toBeInTheDocument();
-        expect(screen.getByText(messages.QrCodePage.choices.eventHint)).toBeInTheDocument();
+        expect(screen.getByText(messages.QrCodePage.choices.joinLine)).toBeInTheDocument();
         expect(screen.getByText(messages.QrCodePage.choices.invitation)).toBeInTheDocument();
         expect(screen.getByText(messages.QrCodePage.guestCode.uploadButton)).toBeInTheDocument();
         expect(screen.getByText(messages.QrCodePage.guestCode.wishButton)).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('GuestChoicesList', () => {
     });
 
     it("keeps the invitation row without Edit for someone who can't edit it", () => {
-        renderList(['join', 'invitation'], null);
+        renderList(['invitation', 'join'], null);
 
         expect(screen.getByText(messages.QrCodePage.choices.invitation)).toBeInTheDocument();
         expect(screen.queryByRole('link')).toBeNull();

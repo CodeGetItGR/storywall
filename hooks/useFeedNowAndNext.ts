@@ -7,7 +7,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 
 // Today's part of the schedule for the phase card (KAN-320): the session under way, or the next one, and the one after
 // it. Past sessions have already left the schedule (useFeedScheduleDays), so today is its first day.
-export function useFeedNowAndNext(event: Pick<EventDetailResponseDto, 'schedule' | 'sessions'>): FeedScheduleDayItems[] {
+export function useFeedNowAndNext(event: Pick<EventDetailResponseDto, 'eventType' | 'schedule' | 'sessions'>): FeedScheduleDayItems[] {
     const days = useFeedScheduleDays(event);
     return useMemo(() => {
         const today = days[0];

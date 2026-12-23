@@ -15,25 +15,28 @@ vi.mock('@/lib/flowTracking', () => ({ trackFlow }));
 const GUEST_PLAN: QrLandingPlan = { choices: ['join', 'upload', 'wish'], joinInviteToken: 'inv', uploadToken: 'up', wishToken: 'wish', invitationSlug: null };
 
 function renderChoices(plan: QrLandingPlan, isSignedIn = false, eventId: string | null = 'e1', details: QrEventDetails | null = null) {
-    return render(
-        <QrLandingChoices eventId={eventId} onChoose={vi.fn()} plan={plan} coverSrc={null} eventTitle="Maria & Nikos" isSignedIn={isSignedIn} details={details} />,
-    );
+    return render(<QrLandingChoices eventId={eventId} onChoose={vi.fn()} plan={plan} isSignedIn={isSignedIn} details={details} />);
 }
 
-// KAN-213: joining is a card with a preview of the event; the other choices sit above it.
+// Joining is the last row of the list, with the account buttons inside it for a guest without an account.
 describe('QrLandingChoices', () => {
     afterEach(cleanup);
 
-    it('shows a guest the join card, the account note and the no-account choices with their lines', () => {
+    it('shows a guest every choice as a row with its line, and the account note under joining', () => {
         renderChoices(GUEST_PLAN);
 
-        expect(screen.getByRole('img', { name: 'preview.feed' })).toBeInTheDocument();
-        expect(screen.getByText('choices.joinLine')).toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: 'choices.join' })).toBeNull();
-        expect(screen.getByText('choices.freeAccount')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'choices.noAccount' })).toBeInTheDocument();
+        expect(screen.getAllByRole('img').map((icon) => icon.getAttribute('alt'))).toEqual(['guestCode.uploadButton', 'guestCode.wishButton', 'choices.join']);
         expect(screen.getByText('guestCode.uploadButton').parentElement).toHaveTextContent('choices.uploadLine');
         expect(screen.getByText('guestCode.wishButton').parentElement).toHaveTextContent('choices.wishLine');
+        expect(screen.getByText('choices.join').parentElement).toHaveTextContent('choices.joinLine');
+        expect(screen.getByText('choices.freeAccount')).toBeInTheDocument();
+    });
+
+    // The row's own buttons are the way in, so the row itself is not a link around them.
+    it('does not link the join row itself for a guest without an account', () => {
+        renderChoices(GUEST_PLAN);
+
+        expect(screen.queryByRole('link', { name: /choices\.join/ })).toBeNull();
     });
 
     // The landing icons are white, made for a colored page, so one of them would not show here.
@@ -43,16 +46,14 @@ describe('QrLandingChoices', () => {
         expect(screen.getByRole('img', { name: 'choices.invitation' })).toHaveAttribute('src', '/icons/sections/invitation.svg');
     });
 
-    // The no-account choices come first, so they are on the first screen of any phone.
-    it('puts the other choices above the join card', () => {
-        renderChoices(GUEST_PLAN);
+    it('keeps joining last when the event has an invitation', () => {
+        renderChoices({ ...GUEST_PLAN, choices: ['join', 'invitation', 'upload', 'wish'], invitationSlug: 'maria-nikos' });
 
-        const upload = screen.getByText('guestCode.uploadButton');
-        const card = screen.getByRole('link', { name: 'createAccount' });
-        expect(upload.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        const names = screen.getAllByRole('img').map((icon) => icon.getAttribute('alt'));
+        expect(names).toEqual(['choices.invitation', 'guestCode.uploadButton', 'guestCode.wishButton', 'choices.join']);
     });
 
-    // The invite page between the card and the forms is skipped: both carry the invite and lead to the feed.
+    // The invite page between this page and the forms is skipped: both carry the invite and lead to the feed.
     it('sends a guest straight to sign-up and log-in with the event invite', () => {
         renderChoices(GUEST_PLAN);
 
@@ -76,37 +77,58 @@ describe('QrLandingChoices', () => {
         expect(trackFlow).toHaveBeenNthCalledWith(2, { name: 'Invite Choice', choice: 'login' });
     });
 
-    it('shows when and where above the card', () => {
+    it('shows when and where above the choices', () => {
         renderChoices(GUEST_PLAN, false, 'e1', { when: 'Sat, Nov 28, 2026, 6:30 PM', where: 'Kifisia' });
 
         expect(screen.getByText('Sat, Nov 28, 2026, 6:30 PM')).toBeInTheDocument();
         expect(screen.getByText('Kifisia')).toBeInTheDocument();
     });
 
-    it('leaves out the account note and the no-account label for someone signed in', () => {
+    it('gives someone signed in a plain last row that joins', () => {
         renderChoices(GUEST_PLAN, true);
 
-        expect(screen.getByRole('link', { name: 'choices.join' })).toHaveAttribute('href', expect.stringContaining('inv'));
-        expect(screen.queryByRole('link', { name: 'createAccount' })).toBeNull();
+        const links = screen.getAllByRole('link');
+        expect(links).toHaveLength(1);
+        expect(links[0]).toHaveAttribute('href', expect.stringContaining('inv'));
+        expect(links[0]).toHaveTextContent('choices.joinLine');
         expect(screen.queryByText('choices.freeAccount')).toBeNull();
-        expect(screen.queryByText('choices.noAccount')).toBeNull();
     });
 
-    it('shows a member the card with Open the event', () => {
+    it('gives a member Open the event as the last row', () => {
         renderChoices({ choices: ['open', 'upload', 'wishbook'], joinInviteToken: 'inv', uploadToken: 'up', wishToken: null, invitationSlug: null }, true);
 
-        expect(screen.getByRole('link', { name: 'choices.open' })).toBeInTheDocument();
-        expect(screen.getByText('choices.eventHint')).toBeInTheDocument();
-        expect(screen.queryByText('choices.joinLine')).toBeNull();
+        const link = screen.getByRole('link', { name: /choices\.open/ });
+        expect(link).toHaveAttribute('href', routes.events.feed('e1'));
+        expect(link).toHaveTextContent('choices.eventHint');
+        expect(screen.getAllByRole('img').at(-1)).toHaveAttribute('alt', 'choices.open');
         expect(screen.queryByText('choices.freeAccount')).toBeNull();
     });
 
-    it('shows a lite guest code as plain rows, without a card or a label', () => {
+    it('shows a lite guest code its two rows only', () => {
         renderChoices({ choices: ['upload', 'wish'], joinInviteToken: null, uploadToken: 'self', wishToken: 'self', invitationSlug: null }, false, null);
 
-        expect(screen.queryByRole('img', { name: 'preview.feed' })).toBeNull();
-        expect(screen.queryByText('choices.noAccount')).toBeNull();
+        expect(screen.getAllByRole('img')).toHaveLength(2);
+        expect(screen.queryByRole('link')).toBeNull();
         expect(screen.getByText('choices.uploadLine')).toBeInTheDocument();
+    });
+
+    // Nobody can join a demo event: its own buttons take the place of the account ones.
+    it('puts the given buttons in the join row', () => {
+        render(
+            <QrLandingChoices
+                eventId="e1"
+                onChoose={vi.fn()}
+                plan={GUEST_PLAN}
+                isSignedIn={false}
+                details={null}
+                joinActions={<button type="button">plans</button>}
+            />,
+        );
+
+        expect(screen.getByText('choices.join')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'plans' })).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /createAccount|haveAccount/ })).toBeNull();
+        expect(screen.queryByText('choices.freeAccount')).toBeNull();
     });
 
     // KAN-225: the live invitation opens on the invite host.
