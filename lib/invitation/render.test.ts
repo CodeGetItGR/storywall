@@ -485,9 +485,9 @@ describe('the theme look', () => {
         expect(sectionBackground(on({ kind: 'color', color: 'transparent' }), 1, look).hasThemeImage).toBe(true);
     });
 
-    it("keeps a theme's negative margins from pulling a text onto its neighbour", () => {
+    it("keeps a theme's negative margins only as far as the space between texts", () => {
         const css = textStyleCss({ size: 24, marginTop: -4, marginBottom: -35 }, { role: 'body', contrast: 'normal' }, look);
-        expect(css).toMatchObject({ marginTop: '0px', marginBottom: '0px' });
+        expect(css).toMatchObject({ marginTop: '-4px', marginBottom: '-14px' });
         expect(textStyleCss({ size: 24, marginBottom: -35 }, { role: 'body', contrast: 'normal' }, base).marginBottom).toBe('-35px');
     });
 

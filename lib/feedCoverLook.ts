@@ -11,24 +11,31 @@ export type FeedCoverLook = {
     title: CSSProperties;
     // The size the theme writes the title in, in pixels.
     titleSize: number;
+    // The "&" between two names, against the title's size.
+    joiner: CSSProperties;
     above: InvitationElement[];
     below: InvitationElement[];
 };
 
 // The title's size on a theme that names none.
 const TITLE_SIZE = 40;
+// The "&" on a theme without a couple's names.
+const JOINER_SCALE = 2 / 3;
 
 // Null outside the theme's look: the cover draws as it always did.
 export function feedCoverLook(cover: InvitationSection, ctx: RenderContext): FeedCoverLook | null {
     if (!ctx.themeLook || cover.type !== 'feedCover') return null;
-    const { titleStyle = {} } = cover.data;
+    const { titleStyle = {}, joinerStyle = {} } = cover.data;
     const { size = TITLE_SIZE, ...style } = titleStyle;
-    const title = textStyleCss({ font: ctx.titleFont, ...style }, { role: 'title', contrast: 'normal' }, sectionTextCtx(cover, 0, ctx));
+    const textCtx = sectionTextCtx(cover, 0, ctx);
+    const title = textStyleCss({ font: ctx.titleFont, ...style }, { role: 'title', contrast: 'normal' }, textCtx);
+    const { size: joinerSize = size * JOINER_SCALE, ...joiner } = joinerStyle;
     const frame = cover.elements.findIndex((element) => element.kind === 'photoFrame');
     const pictures = cover.elements.map((element, index) => ({ element, index })).filter(({ element }) => element.kind === 'image');
     return {
         title: { ...title, color: title.color ?? 'var(--site-text)' },
         titleSize: size,
+        joiner: { ...textStyleCss(joiner, { role: 'title', contrast: 'normal' }, textCtx), fontSize: `${(joinerSize / size).toFixed(3)}em` },
         above: pictures.filter(({ index }) => index < frame).map(({ element }) => element),
         below: pictures.filter(({ index }) => index > frame).map(({ element }) => element),
     };

@@ -13,8 +13,8 @@ export function BannerTitle({ title, subdued = false }: BannerTitleProps) {
     const look = useFeedCoverLookContext();
     if (look && !subdued) {
         return (
-            <h1 className="feed-cover-title px-5 pt-5 pb-8 leading-tight" style={{ ...look.title, fontSize: titleFontSize(title, look.titleSize) }}>
-                <FeedCoverTitleText title={title} stacked />
+            <h1 className="feed-cover-title px-5 pt-4.5" style={{ ...look.title, fontSize: titleFontSize(title, look.titleSize) }}>
+                <FeedCoverTitleText title={title} joiner={look.joiner} />
             </h1>
         );
     }

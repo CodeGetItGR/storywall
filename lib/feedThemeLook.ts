@@ -94,7 +94,7 @@ export function feedThemeLook(
 const ON_WHITE = { kind: 'theme', slot: 'top' } as const;
 
 // The same for the default look (KAN-346), whose design has colours only: the cover on the page, so the first section
-// after it is on the light colour, and bands as wide as the page.
+// after it is on the light colour.
 export function defaultThemeLook(
     plain: RenderContext,
     document: InvitationDocument,
@@ -102,5 +102,5 @@ export function defaultThemeLook(
 ): Partial<RenderContext> {
     const onPage = { ...cover, style: { ...cover.style, background: ON_WHITE } };
     const look = feedThemeLook(plain, document, { cover: onPage, middle, rsvp });
-    return { ...look, themeLook: look.themeLook && { ...look.themeLook, wideBands: true } };
+    return { ...look, themeLook: look.themeLook && { ...look.themeLook, isDefault: true } };
 }

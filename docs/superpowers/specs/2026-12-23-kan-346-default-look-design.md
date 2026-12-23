@@ -63,6 +63,8 @@ The date starts in the existing "editorial" layout (weekday, large number, month
 
 Drawn about 200 px wide. The third place appears only where the section has one. A place's picture shows only with the place, as a theme's does. Alt text is the place's name, as today.
 
+Weddings and baptisms follow the finished look: no line with the sessions' names, and the existing sentence when the reception is at the same place. On other events the picture doesn't say what is held there, so the sessions stay named.
+
 ### Colours
 
 Text on the light colour reads at 6.5 to 1 or better; the usual minimum is 4.5.

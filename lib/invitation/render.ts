@@ -102,8 +102,8 @@ export type ThemeLook = {
     slotTone?: Partial<Record<ThemeSlot, PhotoTone | null>>;
     // Some picture is still being measured.
     measuring?: boolean;
-    // Coloured bands run the full width of the page, not only of its column (the default look, KAN-346).
-    wideBands?: boolean;
+    // The look of an event without a theme (KAN-346).
+    isDefault?: boolean;
 };
 
 // What a schedule section draws under its rows for the host.
@@ -510,10 +510,8 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
             style.paddingBottom = `${paddingY}px`;
         }
     }
-    const wideBand = ctx.themeLook?.wideBands && surface.style.background === ctx.theme.colors.secondary;
     const className = [
         'section',
-        wideBand && 'feed-wide-band',
         section.type === 'footer' && 'footer',
         section.type === 'photo' && 'photo-section',
         section.type === 'photoFrame' && 'photo-frame',
@@ -574,11 +572,13 @@ type TextCssOptions = {
     defaultMarginTop?: number;
 };
 
-// A theme pulls its own sample words together with negative margins, which would draw a host's text over its neighbour:
-// a new event's invitation leaves them out.
+// A theme pulls its own sample words together with negative margins. A new event's invitation keeps them only as far as
+// the space texts have between them: more would draw a host's text over its neighbour.
+const TIGHTEST_MARGIN = -14;
+
 function themedMargin(margin: number | undefined, ctx: RenderContext): number | undefined {
     if (margin === undefined || !ctx.themeLook) return margin;
-    return Math.max(margin, 0);
+    return Math.max(margin, TIGHTEST_MARGIN);
 }
 
 export function textStyleCss(style: TextStyle, options: TextCssOptions, ctx: RenderContext): CSSProperties {

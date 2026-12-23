@@ -13,6 +13,10 @@ export type EventPlace = {
     source: EventFieldSource;
     // Which of the design's place pictures it shows. None: no picture.
     art?: PlaceArt;
+    // The picture doesn't say what is held there (it does on weddings and baptisms), so the sessions are always named.
+    namesSessions?: true;
+    // The ceremony's place, when the reception is held there too (weddings and baptisms only).
+    withReception?: true;
 };
 
 export type PlaceArt = 'ceremony' | 'welcome' | 'reception';
@@ -86,8 +90,11 @@ function withPlaceArt(places: EventPlace[], event: InvitationEventData): EventPl
     const secondary = sessionPlaceKey(sessions.find((item) => item.isSecondary), event, places);
     const last = places.at(-1)?.key ?? null;
     const reception = secondary && secondary !== ceremony ? secondary : last !== ceremony ? last : null;
+    const original = hasReceptionPlaces(event.eventType);
     return places.map((item) => ({
         ...item,
+        ...(!original && { namesSessions: true as const }),
+        ...(original && secondary !== null && secondary === ceremony && item.key === ceremony && { withReception: true as const }),
         art: item.key === ceremony ? 'ceremony' : item.key === reception ? 'reception' : 'welcome',
     }));
 }

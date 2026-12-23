@@ -24,7 +24,7 @@ describe('FeedLook', () => {
     // feedLayout.css turns the browser's faked bold off there: Alegreya's drew hollow digits (KAN-346).
     it('marks the default look, and no theme', () => {
         const look = { slots: new Map() } as unknown as NonNullable<RenderContext['themeLook']>;
-        expect(rootClasses({ ...look, wideBands: true }).contains('feed-default-look')).toBe(true);
+        expect(rootClasses({ ...look, isDefault: true }).contains('feed-default-look')).toBe(true);
         expect(rootClasses(look).contains('feed-default-look')).toBe(false);
         expect(rootClasses().contains('feed-default-look')).toBe(false);
     });

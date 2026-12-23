@@ -64,6 +64,8 @@ vi.mock('@/hooks/useSectionHinter', async () => {
     return { useSectionHinter: () => hinter };
 });
 
+vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+
 describe('useFeedTop while editing', () => {
     const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
     const base = defaultFeedLayout();
@@ -509,7 +511,7 @@ describe("useFeedTop on a new event's invitation", () => {
 
         it('puts the first section after the cover on the light colour, and then takes turns', () => {
             const { themeLook } = topOf(NEW, plainLayout).ctx;
-            expect(themeLook).toMatchObject({ wideBands: true });
+            expect(themeLook).toMatchObject({ isDefault: true });
             expect([...themeLook!.autoSlots]).toEqual([['feed-feedRsvp', 'content'], ['invitation', 'top']]);
         });
 

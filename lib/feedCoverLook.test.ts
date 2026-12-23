@@ -32,6 +32,12 @@ describe('feedCoverLook', () => {
         expect(look?.title.color).toBeTruthy();
     });
 
+    it('writes the "&" against the title\'s size, so both shrink together', () => {
+        const joiner = (data: object) => feedCoverLook(cover(data), themed)?.joiner;
+        expect(joiner({ titleStyle: { size: 60 }, joinerStyle: { size: 30, marginTop: 4 } })).toMatchObject({ fontSize: '0.500em', marginTop: '4px' });
+        expect(joiner({ titleStyle: { size: 60 } })?.fontSize).toBe('0.667em');
+    });
+
     it("draws the theme's pictures on their side of the frame", () => {
         const look = feedCoverLook(cover({}, [picture('a'), frame, picture('b')]), themed);
         expect(look?.above.map(({ id }) => id)).toEqual(['a']);

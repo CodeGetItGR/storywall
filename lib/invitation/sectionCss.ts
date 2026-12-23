@@ -173,7 +173,7 @@ export function stayVars(data: AccommodationData, ctx: RenderContext): CSSProper
     });
 }
 
-type ProgramStyle = NonNullable<Extract<InvitationSection, { type: 'program' }>['data']['programStyle']>;
+export type ProgramStyle = NonNullable<Extract<InvitationSection, { type: 'program' }>['data']['programStyle']>;
 
 export function programVars(style: ProgramStyle | undefined, contrast: TextContrast, ctx: RenderContext): CSSProperties | undefined {
     return cssVars({

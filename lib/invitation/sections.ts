@@ -67,10 +67,6 @@ export type Graduate = z.infer<typeof graduateSchema>;
 // The most graduates one event lists.
 const GRADUATES_MAX = 10;
 
-const parentSchema = z
-    .object({ label: text, name: text, photo: imageRefSchema.optional() })
-    .strict();
-
 const contactLinksSchema = {
     phone: shortTextSchema,
     sms: shortTextSchema,
@@ -92,6 +88,10 @@ const partnerProfileSchema = z
 const partnerFrameSchema = photoFrameFieldsSchema.pick({ boxScale: true, animation: true }).extend({ frameId: idSchema }).strict();
 
 export type PartnerFrame = z.infer<typeof partnerFrameSchema>;
+
+const parentSchema = z
+    .object({ label: text, name: text, photo: imageRefSchema.optional(), frame: partnerFrameSchema.optional() })
+    .strict();
 
 const coupleProfileSchema = partnerProfileSchema.extend({ photo: imageRefSchema.optional(), frame: partnerFrameSchema.optional() }).strict();
 
@@ -399,13 +399,22 @@ export const SECTION_DATA_SCHEMAS = {
             textColor: colorSchema.optional(),
             // How the theme writes the names under its photo; a new event's title takes it. Set by a theme switch.
             titleStyle: textStyleSchema.optional(),
+            // The same for the "&" between two names, with the space above and below it.
+            joinerStyle: textStyleSchema.optional(),
         })
         .strict(),
     feedDetails: z.object({}).strict(),
     feedRsvp: z.object({}).strict(),
     // A module's compact block on the feed (plan 7c): its icon, name and a button that opens the tool. Added from the
-    // Add section sheet's Premium tiles, Save my date events only. Stores which module, nothing else.
-    feedModule: z.object({ module: z.enum(FEED_MODULE_KEYS) }).strict(),
+    // Add section sheet's Premium tiles, Save my date events only. Stores which module.
+    feedModule: z
+        .object({
+            module: z.enum(FEED_MODULE_KEYS),
+            // How the theme draws its schedule's heading and stops; a new event's Schedule block takes it. Set by a theme switch.
+            titleStyle: textStyleSchema.optional(),
+            programStyle: programStyleSchema.optional(),
+        })
+        .strict(),
     // Feed mode's own sections (the Invitation | Feed switch): short, in the app's own look, free on every feed plan.
     // The schedule draws the event's own sessions and Boy or Girl the event's own vote, so they store nothing.
     feedSchedule: z.object({ textColor: colorSchema.optional() }).strict(),

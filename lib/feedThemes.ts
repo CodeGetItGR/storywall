@@ -6,11 +6,12 @@ import { FEED_SECTION_COLORS } from '@/lib/feedColorControls';
 import { defaultFeedLayout, PLAIN_FEED_STYLE, WALL_THEME_ID } from '@/lib/feedLayout';
 import { ownSectionBackground } from '@/lib/feedSectionBackground';
 import { themeFrameTemplate, withCoverFrame } from '@/lib/feedThemeFrame';
-import { themeBackgrounds, withThemeBackground, withThemeDesign } from '@/lib/feedThemeLookPlan';
+import { hasCouple, themeBackgrounds, withThemeBackground, withThemeDesign } from '@/lib/feedThemeLookPlan';
 import { FEED_BLOCK_FALLBACK_STYLE, PAGE_BACKGROUND } from '@/lib/feedThemeStyles';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
+import { KEEPS_SAVED_HEIGHT } from '@/lib/invitation/render';
 import {
     type FeedSectionType,
     type InvitationSection,
@@ -79,16 +80,17 @@ function takesNoTheme(section: InvitationSection): boolean {
 // A theme with a feed version (KAN-280) is restyled from that instead: see planFeedVersionSwitch.
 export function planFeedThemeSwitch(
     current: InvitationDocument,
-    target: FeedThemeSwitchTarget,
+    picked: FeedThemeSwitchTarget,
     oldThemeImageIds: ReadonlySet<string>,
 ): InvitationDocument {
+    const target = picked.newEvent ? withoutDesignerHeights(picked) : picked;
     if (target.feedDocument) return planFeedVersionSwitch(current, target, target.feedDocument, oldThemeImageIds);
     const plain = current.sections.filter(takesNoTheme).map((section) => withStyle(section, PLAIN_FEED_STYLE));
     const template = [...themeTemplate(target), ...plain];
     const document = { ...target.document, sections: [...template, ...standIns(current, template)] };
     const switched = planThemeSwitch(current, { ...target, document }, oldThemeImageIds).document;
     const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
-    const backgroundOf = themeBackgrounds(target.document);
+    const backgroundOf = themeBackgrounds(target.document, hasCouple(current));
     const onTheme = (section: InvitationSection) =>
         takesNoTheme(section) ? withThemeBackground(section, backgroundOf) : keepOwn(section, backgroundOf(section) ?? PAGE_BACKGROUND);
     const framed = withCoverFrame({ ...switched, sections: switched.sections.map(onTheme) }, target);
@@ -123,7 +125,21 @@ function plainStandIn(section: InvitationSection): InvitationSection {
 }
 
 // The theme's feed version (KAN-280), when an admin saved one: the layout built on the feed with the hosts' tools.
-export type FeedThemeSwitchTarget = ThemeSwitchTarget & { feedDocument?: InvitationDocument | null };
+// newEvent: the event opens with the finished look (isReadyInvitation).
+export type FeedThemeSwitchTarget = ThemeSwitchTarget & { feedDocument?: InvitationDocument | null; newEvent?: boolean };
+
+// The theme without the section heights its designer worked with: the original designs never show them to guests, so a
+// new event starts without them. An older event's switch keeps them, and so does a feed version, whose heights are meant.
+function withoutDesignerHeights<T extends ThemeSwitchTarget>(target: T): T {
+    const sections = target.document.sections.map((section) => {
+        if (KEEPS_SAVED_HEIGHT.has(section.type)) return section;
+        const style = { ...section.style };
+        delete style.minHeight;
+        delete style.paddingY;
+        return withStyle(section, style);
+    });
+    return { ...target, document: { ...target.document, sections } };
+}
 
 // The layout on a theme with a feed version. Every block the host has takes the look of its counterpart there,
 // background included, except a picture (KAN-327): then, and where it has none, the theme's own; a colour or photo the host gave a section of their own stays with it. Nothing is added: the admin's other blocks only give the look of one the host adds later.
@@ -146,7 +162,7 @@ function planFeedVersionSwitch(
     const document = { ...target.document, sections: [...template, ...standIns(current, template)] };
     const switched = planThemeSwitch(current, { ...target, document }, oldThemeImageIds).document;
     const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
-    const backgroundOf = themeBackgrounds(target.document);
+    const backgroundOf = themeBackgrounds(target.document, hasCouple(current));
     const sections = switched.sections.map((section) =>
         withThemeBackground(takesNoTheme(section) ? section : keepOwn(section, section.style.background), backgroundOf),
     );

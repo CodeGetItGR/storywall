@@ -93,3 +93,32 @@ describe('Places on the feed (KAN-293)', () => {
         expect(container.querySelector('.location-item-church')).not.toBeNull();
     });
 });
+
+describe("Places on a new event's invitation", () => {
+    const themed = { ...base, themeLook: { autoSlots: new Map(), slotText: {} } } as RenderContext;
+    const venue: EventPlace = { ...places[0], sessions: ['Ceremony', 'Reception'], art: 'ceremony' };
+    const note = en.SectionStart.hints.receptionNote;
+
+    it("names each place without its sessions, as the original", () => {
+        draw({ ...themed, eventDetails: { iso: null, places: [{ ...places[0], art: 'ceremony' }, { ...places[1], art: 'reception' }] } });
+        expect(screen.queryByText('Ceremony')).toBeNull();
+        expect(screen.getByRole('heading', { name: 'Villa Rosa' })).toBeTruthy();
+        expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it("keeps the sessions where the picture doesn't say what is held there (KAN-346)", () => {
+        draw({ ...themed, eventDetails: { iso: null, places: [{ ...places[0], art: 'ceremony', namesSessions: true }] } });
+        expect(screen.getByText('Ceremony')).toBeTruthy();
+    });
+
+    it('says the reception follows at a shared venue', () => {
+        draw({ ...themed, eventDetails: { iso: null, places: [{ ...venue, withReception: true }] } });
+        expect(screen.getByText(note)).toBeTruthy();
+    });
+
+    it('stays as it was on an older event', () => {
+        draw({ ...base, eventDetails: { iso: null, places: [{ ...venue, withReception: true }] } });
+        expect(screen.getByText('Ceremony · Reception')).toBeTruthy();
+        expect(screen.queryByText(note)).toBeNull();
+    });
+});
