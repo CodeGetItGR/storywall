@@ -21,7 +21,7 @@ function rootClasses(themeLook?: RenderContext['themeLook']) {
 afterEach(cleanup);
 
 describe('FeedLook', () => {
-    // feedLayout.css turns the browser's faked bold off there: Alegreya's drew hollow digits (KAN-346).
+    // feedLayout.css turns the browser's faked bold off for its titles: Alegreya's drew hollow digits (KAN-346).
     it('marks the default look, and no theme', () => {
         const look = { slots: new Map() } as unknown as NonNullable<RenderContext['themeLook']>;
         expect(rootClasses({ ...look, isDefault: true }).contains('feed-default-look')).toBe(true);
