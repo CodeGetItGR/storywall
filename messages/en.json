@@ -10683,6 +10683,15 @@
     },
     "InvitationRenderer": {
         "mainArtAlt": "Invitation artwork",
+        "defaultLookAlt": {
+            "wedding": "White chapel with a blue dome above the sea at sunset",
+            "baptism": "Baptismal font, candle and christening gown outside an island chapel",
+            "birthday": "Birthday cake with candles and balloons by the sea",
+            "graduation": "Graduation cap, diploma and olive wreath on university steps",
+            "babyShower": "Baby pram, teddy bear, gifts and balloons in a garden in bloom",
+            "genderReveal": "Pink and blue balloons rising from a box by the sea",
+            "evening": "Candlelit table under string lights above the sea in the evening"
+        },
         "imageAlt": "Invitation decoration",
         "linkFallback": "See more"
     },
