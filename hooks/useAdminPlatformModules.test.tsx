@@ -23,27 +23,21 @@ afterEach(() => {
     vi.unstubAllEnvs();
 });
 
-describe('admin module lists', () => {
-    it('list Save my date where it shows', async () => {
-        vi.stubEnv('VERCEL_ENV', 'preview');
+describe('admin module lists on the production site', () => {
+    it('list Save my date with the platform modules', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        vi.stubEnv('NEXT_PUBLIC_APP_ENV', '');
+        vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', '');
         const { result } = renderHook(() => useAdminPlatformModules(), { wrapper });
         await waitFor(() => expect(result.current.data).toEqual(ROWS));
     });
 
-    it('leave Save my date out of the platform modules on the production site', async () => {
-        vi.stubEnv('VERCEL_ENV', 'production');
-        vi.stubEnv('NEXT_PUBLIC_APP_ENV', '');
-        vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', '');
-        const { result } = renderHook(() => useAdminPlatformModules(), { wrapper });
-        await waitFor(() => expect(result.current.data).toEqual([{ moduleKey: 'rsvp' }]));
-    });
-
-    it('leave Save my date out of an event type matrix on the production site', async () => {
+    it('list Save my date in an event type matrix', async () => {
         vi.stubEnv('VERCEL_ENV', 'production');
         vi.stubEnv('NEXT_PUBLIC_APP_ENV', '');
         vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', '');
         const { result } = renderHook(() => useEventTypeModuleMatrix('WEDDING'), { wrapper });
-        await waitFor(() => expect(result.current.data).toEqual([{ moduleKey: 'rsvp' }]));
+        await waitFor(() => expect(result.current.data).toEqual(ROWS));
         expect(api.get).toHaveBeenCalledWith('/api/admin/event-types/WEDDING/modules');
     });
 });

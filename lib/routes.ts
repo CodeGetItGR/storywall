@@ -129,7 +129,7 @@ export const routes = {
         checkoutCancelled: (eventId: string) => `${eventBasePath(eventId)}/checkout/cancelled`,
     },
     admin: '/admin',
-    // Admin only, and only where Save my date shows (lib/saveMyDateRelease.ts).
+    // Admin only.
     saveMyDateAdmin: {
         root: '/admin/save-my-date',
         themes: '/admin/save-my-date/themes',
