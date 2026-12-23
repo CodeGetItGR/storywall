@@ -56,6 +56,11 @@ export function wrapLines(text: string, m: FontMetrics, em: number, maxWidth: nu
     return lines;
 }
 
+function hasWideWord(text: string, m: FontMetrics, em: number, maxWidth: number): boolean {
+    return text.split(/[ \n]+/).some((word) => widthOf(word, m, em) > maxWidth);
+}
+
+// Text shrinks, down to half size, until it fits the box's height and no word is wider than the box.
 export function layoutText(
     text: string,
     m: FontMetrics,
@@ -66,7 +71,7 @@ export function layoutText(
     let em = emForCapHeight(m, sizeMm);
     const minEm = em * MIN_SHRINK;
     let lines = wrapLines(text, m, em, box.w);
-    while (lines.length * em * LINE_HEIGHT > box.h + 1e-6 && em > minEm) {
+    while ((lines.length * em * LINE_HEIGHT > box.h + 1e-6 || hasWideWord(text, m, em, box.w)) && em > minEm) {
         em = Math.max(minEm, em * SHRINK_STEP);
         lines = wrapLines(text, m, em, box.w);
     }

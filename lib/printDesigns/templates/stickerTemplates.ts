@@ -3,7 +3,7 @@ import type { PrintItem } from '@/lib/printDesigns/document';
 import type { StickerVariant } from '@/lib/printDesigns/keys';
 import { bleedRect, type PrintSizeSpec } from '@/lib/printDesigns/printSpecs';
 import type { LookRecipe } from '@/lib/printDesigns/templates';
-import { bind, decoration, text } from '@/lib/printDesigns/templates/parts';
+import { bind, decoration, PORTRAIT_CROP, text } from '@/lib/printDesigns/templates/parts';
 
 // One sticker, bound with slot 'each' so every copy on the sheet takes the next ticked graduate.
 // Text boxes stay inside the round sticker's safe circle (checked in index.test.ts).
@@ -19,7 +19,7 @@ export function stickerItems(recipe: LookRecipe, spec: PrintSizeSpec, variant: S
                 rotation: 0,
                 frame: 'rect',
                 source: bind('each', 'photo'),
-                crop: { zoom: 1, cx: 0.5, cy: 0.4 },
+                crop: { ...PORTRAIT_CROP },
             },
             {
                 id: 'name-band',
@@ -43,14 +43,12 @@ export function stickerItems(recipe: LookRecipe, spec: PrintSizeSpec, variant: S
             }),
         ];
         if (recipe.stickerDecoration) {
-            const w = s * 0.34;
-            items.push(
-                decoration(
-                    'decoration',
-                    { x: (s - w) / 2, y: s * 0.12, w, h: w * decorationRatio(recipe.stickerDecoration) },
-                    recipe.stickerDecoration,
-                ),
-            );
+            // Small, up on the right, so it never sits on the face.
+            const ratio = decorationRatio(recipe.stickerDecoration);
+            const w = Math.min(s * 0.16, (s * 0.16) / ratio);
+            const h = w * ratio;
+            const centre = spec.shape === 'round' ? { x: s * 0.72, y: s * 0.29 } : { x: s * 0.83, y: s * 0.17 };
+            items.push(decoration('decoration', { x: centre.x - w / 2, y: centre.y - h / 2, w, h }, recipe.stickerDecoration));
         }
         return items;
     }

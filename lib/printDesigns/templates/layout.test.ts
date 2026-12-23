@@ -6,7 +6,9 @@ import { cellRects, fitGroup, headerAndGrid, rowsForShape } from '@/lib/printDes
 
 describe('template layout', () => {
     it('splits graduates into rows by shape', () => {
-        expect(rowsForShape('wide2', 5)).toEqual([2, 3]);
+        expect(rowsForShape('wide2', 5)).toEqual([5]);
+        expect(rowsForShape('wide2', 7)).toEqual([4, 3]);
+        expect(rowsForShape('poster', 5)).toEqual([2, 3]);
         expect(rowsForShape('poster', 4)).toEqual([2, 2]);
         expect(rowsForShape('wide3', 5)).toEqual([5]);
         expect(rowsForShape('wide3', 7)).toEqual([4, 3]);

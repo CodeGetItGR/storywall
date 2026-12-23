@@ -1,6 +1,6 @@
 import type { PrintItem } from '@/lib/printDesigns/document';
 import type { LookRecipe } from '@/lib/printDesigns/templates';
-import { bind, headline, text } from '@/lib/printDesigns/templates/parts';
+import { bind, headline, PORTRAIT_CROP, text } from '@/lib/printDesigns/templates/parts';
 
 // A minimal magazine cover per graduate: the photo fills a 4:5 card, a thin white frame inside its
 // edge, the university small at the top, name and degree at the bottom, soft dark bands for reading.
@@ -18,7 +18,7 @@ export const coverLook: LookRecipe = {
         const id = typeof slot === 'number' ? `g${slot}` : 'ge';
         const f = w * 0.04;
         const items: PrintItem[] = [
-            { id: `${id}-photo`, type: 'photo', ...c, rotation: 0, frame: 'rect', source: bind(slot, 'photo'), crop: { zoom: 1, cx: 0.5, cy: 0.5 } },
+            { id: `${id}-photo`, type: 'photo', ...c, rotation: 0, frame: 'rect', source: bind(slot, 'photo'), crop: { ...PORTRAIT_CROP } },
             {
                 id: `${id}-fade-top`,
                 type: 'shape',

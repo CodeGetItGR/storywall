@@ -11,7 +11,7 @@ export const capLook: LookRecipe = {
     cell: (cell, slot, index) => {
         const { items, photo } = graduateGroup(cell, slot, {
             frame: 'rounded',
-            aspect: 370 / 300,
+            aspect: 1,
             nameFont: 'noto-serif',
             bodyFont: 'noto-sans',
             photoWidth: 0.82,

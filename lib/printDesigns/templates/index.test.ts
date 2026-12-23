@@ -70,6 +70,34 @@ describe('buildTemplate', () => {
         }
     }
 
+    // Decorations sit beside the words and faces, never on them.
+    for (const key of PRINT_SIZE_KEYS.filter((k) => printSize(k).product !== 'stickers')) {
+        for (const count of [1, 2, 5, 10]) {
+            it(`${key} keeps stickers off every text with ${count}`, () => {
+                const items = buildTemplate({ look: 'stickers', spec: printSize(key), ticked: count });
+                const texts = items.filter((i) => i.type === 'text').map((i) => boundsOf(boxCorners(i)));
+                for (const d of items.filter((i) => i.type === 'decoration'))
+                    for (const t of texts) expect(rectsOverlap(boundsOf(boxCorners(d)), t)).toBe(false);
+            });
+        }
+    }
+
+    for (const key of PRINT_SIZE_KEYS.filter((k) => printSize(k).product === 'stickers')) {
+        for (const look of PRINT_LOOKS) {
+            it(`${key} ${look} keeps the decoration off the face and inside the cut line`, () => {
+                const spec = printSize(key);
+                const face = { x: spec.width * 0.33, y: spec.width * 0.16, w: spec.width * 0.3, h: spec.width * 0.46 };
+                const found = buildTemplate({ look, spec, variant: 'photo', ticked: 1 }).filter((i) => i.type === 'decoration');
+                for (const d of found) {
+                    expect(rectsOverlap(boundsOf(boxCorners(d)), face)).toBe(false);
+                    for (const p of boxCorners(d))
+                        if (spec.shape === 'round')
+                            expect(Math.hypot(p.x - spec.width / 2, p.y - spec.height / 2)).toBeLessThanOrEqual(spec.width / 2 - spec.safe + 0.01);
+                }
+            });
+        }
+    }
+
     it('gives Blank only the locked background', () => {
         const items = buildTemplate({ look: 'blank', spec: printSize('poster-a3'), ticked: 3 });
         expect(items).toHaveLength(1);

@@ -6,5 +6,5 @@ export const plainLook: LookRecipe = {
     stickerFrame: 'rounded',
     headerFont: 'noto-serif',
     header: (header) => headline(header, 'noto-serif'),
-    cell: (cell, slot) => graduateGroup(cell, slot, { frame: 'rounded', aspect: 370 / 300, nameFont: 'noto-serif', bodyFont: 'noto-sans' }).items,
+    cell: (cell, slot) => graduateGroup(cell, slot, { frame: 'rounded', aspect: 1, nameFont: 'noto-serif', bodyFont: 'noto-sans' }).items,
 };

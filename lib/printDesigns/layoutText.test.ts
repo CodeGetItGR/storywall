@@ -23,9 +23,15 @@ describe('layoutText', () => {
         expect(out.lines.map((l) => l.text)).toEqual(['Καλή', 'αποφοίτηση', 'Maria']);
     });
 
-    it('breaks a word longer than the box', () => {
-        const out = layoutText('Πανεπιστήμιο', MONO, { w: 30, h: 100 }, 7, 'left');
-        expect(out.lines.map((l) => l.text)).toEqual(['Πανεπι', 'στήμιο']);
+    it('shrinks a word wider than the box before breaking it', () => {
+        const out = layoutText('Πανεπιστήμιο', MONO, { w: 40, h: 100 }, 7, 'left');
+        expect(out.lines.map((l) => l.text)).toEqual(['Πανεπιστήμιο']);
+        expect(out.lines[0].width).toBeLessThanOrEqual(40);
+    });
+
+    it('breaks a word still too wide at half size', () => {
+        const out = layoutText('Πανεπιστήμιο', MONO, { w: 20, h: 100 }, 7, 'left');
+        expect(out.lines.map((l) => l.text)).toEqual(['Πανεπιστ', 'ήμιο']);
     });
 
     it('shrinks to fit the box height, never below half size', () => {

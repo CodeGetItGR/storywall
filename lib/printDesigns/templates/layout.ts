@@ -2,11 +2,12 @@ import { graduateRows } from '@/lib/feedGraduates';
 import { boundsOf, type Box, boxCorners } from '@/lib/printDesigns/geometry';
 import { type PrintShape, type PrintSizeSpec, type Rect, safeRect } from '@/lib/printDesigns/printSpecs';
 
-// How many graduates sit in each row (spec §6.2).
+// How many graduates sit in each row (spec §6.2). Banners keep up to 5 in one row: two rows would
+// halve the photos and leave the sides empty.
 export function rowsForShape(shape: PrintShape, count: number): number[] {
     const n = Math.max(0, Math.floor(count));
     if (n === 0) return [];
-    if (shape === 'wide3') return n <= 5 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
+    if (shape === 'wide2' || shape === 'wide3') return n <= 5 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
     if (shape === 'rollup') {
         if (n <= 4) return Array.from({ length: n }, () => 1);
         return [...Array.from({ length: Math.floor(n / 2) }, () => 2), ...(n % 2 ? [1] : [])];

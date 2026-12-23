@@ -1,6 +1,6 @@
 import type { PrintItem } from '@/lib/printDesigns/document';
 import type { LookRecipe } from '@/lib/printDesigns/templates';
-import { bind, headline, text, turnAbout } from '@/lib/printDesigns/templates/parts';
+import { bind, headline, PORTRAIT_CROP, text, turnAbout } from '@/lib/printDesigns/templates/parts';
 
 // A white polaroid tilted a little, alternating; the name written in its bottom margin; degree and
 // university under it.
@@ -14,10 +14,10 @@ export const polaroidsLook: LookRecipe = {
     cell: (cell, slot, index) => {
         const pad = Math.min(cell.w, cell.h) * 0.08;
         const inner = { x: cell.x + pad, y: cell.y + pad, w: cell.w - 2 * pad, h: cell.h - 2 * pad };
-        const below = inner.h * 0.2;
+        const below = Math.min(inner.h * 0.2, inner.w * 0.24);
         const w = Math.min(inner.w * 0.86, (inner.h - below) * POLAROID_ASPECT);
         const h = w / POLAROID_ASPECT;
-        const photo = { x: inner.x + (inner.w - w) / 2, y: inner.y, w, h };
+        const photo = { x: inner.x + (inner.w - w) / 2, y: inner.y + (inner.h - below - h) / 2, w, h };
         const tilt = index % 2 === 0 ? -3 : 3;
         const pivot = { x: photo.x + w / 2, y: photo.y + h / 2 };
         const id = typeof slot === 'number' ? `g${slot}` : 'ge';
@@ -30,7 +30,7 @@ export const polaroidsLook: LookRecipe = {
                 rotation: tilt,
                 frame: 'polaroid',
                 source: bind(slot, 'photo'),
-                crop: { zoom: 1, cx: 0.5, cy: 0.5 },
+                crop: { ...PORTRAIT_CROP },
             },
             turnAbout(text(`${id}-name`, name, bind(slot, 'name'), { font: 'comfortaa', size: name.h * 0.4, weight: 'bold' }), pivot, tilt),
             text(`${id}-degree`, { x: inner.x, y: photo.y + h + below * 0.12, w: inner.w, h: below * 0.4 }, bind(slot, 'degree'), {
