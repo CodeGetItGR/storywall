@@ -31,9 +31,14 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe.each(STAGING_THEMES)('%s', (_name, theme) => {
-    it.each(['new', 'filled'])('gives a %s feed the same look as before', (host) => {
+    it.each([
+        ['new', false],
+        ['filled', false],
+        ['new', true],
+        ['filled', true],
+    ])('gives a %s feed the same look as before (finished look: %s)', (host, newEvent) => {
         const dto = { ...theme, assetUrls: Object.fromEntries(theme.imageIds.map((id) => [id, `https://cdn.test/${id}.webp`])) };
-        const target = { ...readThemePreview(dto), imageIds: new Set(theme.imageIds), feedDocument: readFeedVersion(dto) };
+        const target = { ...readThemePreview(dto), imageIds: new Set(theme.imageIds), feedDocument: readFeedVersion(dto), newEvent };
         expect(fingerprint(planFeedThemeSwitch(hosts[theme.eventType][host], target, new Set()))).toMatchSnapshot();
     });
 });
