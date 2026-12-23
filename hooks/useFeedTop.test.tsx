@@ -64,6 +64,8 @@ vi.mock('@/hooks/useSectionHinter', async () => {
     return { useSectionHinter: () => hinter };
 });
 
+vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+
 describe('useFeedTop while editing', () => {
     const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
     const base = defaultFeedLayout();

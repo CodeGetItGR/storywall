@@ -26,7 +26,7 @@ const event = {
         },
     ],
 } as unknown as EventDetailResponseDto;
-const church = { id: 'church', time: '16:00', title: 'Church', place: 'St. Nicholas', rsvpEnabled: true };
+const church = { id: 'church', icon: 'church', time: '16:00', title: 'Church', place: 'St. Nicholas', rsvpEnabled: true };
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
