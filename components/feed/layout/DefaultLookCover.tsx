@@ -29,7 +29,7 @@ export function DefaultLookCover({ look, coverMedia, title, actions, addPhotoHre
     const photo = coverMedia?.mediaUrl;
 
     return (
-        <div className="relative w-full pt-4">
+        <div className="relative w-full pt-2">
             {/* Arch */}
             <div className="relative mx-auto aspect-[1/1.06] w-[min(80%,400px)]">
                 {/* Line */}
