@@ -1,19 +1,14 @@
 import { showsUnreleasedPages } from '@/lib/unreleasedPages';
 
-// Save my date pages, editor and plans. While this is false they show
-// everywhere but the production site; there they 404 and stay out of the
-// sitemap, every link and every plan.
+// The standalone Save my date: its editor, public theme pages and published invitation pages. While
+// this is false they show everywhere but the production site; there they 404 and stay out of the
+// sitemap and every link. The invitation sold on the event's own page, and the admin tools that set it
+// up, don't depend on this.
 export const SAVE_MY_DATE_LAUNCHED = false;
 
-// The module whose plan lets a host publish the event's invitation.
+// The module that gives an event its invitation.
 export const SAVE_MY_DATE_MODULE_KEY = 'save_my_date';
 
 export function showsSaveMyDate(env?: Parameters<typeof showsUnreleasedPages>[0]): boolean {
     return showsUnreleasedPages(env, SAVE_MY_DATE_LAUNCHED);
-}
-
-// The module rows an admin may see. Where Save my date is hidden, its module is too, so no plan,
-// unlock or event type can be given it there.
-export function withoutUnreleasedModules<T extends { moduleKey: string }>(modules: T[], env?: Parameters<typeof showsUnreleasedPages>[0]): T[] {
-    return showsSaveMyDate(env) ? modules : modules.filter((module_) => module_.moduleKey !== SAVE_MY_DATE_MODULE_KEY);
 }
