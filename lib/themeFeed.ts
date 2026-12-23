@@ -86,6 +86,6 @@ export function readThemeFeed(dto: AdminInvitationThemeDto): ThemeFeed {
     return {
         revision: dto.revision,
         event: themeFeedEvent(dto.eventType, themeFeedTitle(dto.eventType, preview.document)),
-        layout: { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, revision: dto.revision, themeSlug: dto.slug },
+        layout: { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, slotTones: preview.slotTones, revision: dto.revision, themeSlug: dto.slug },
     };
 }

@@ -1,6 +1,7 @@
 import { getErrorCode } from '@/lib/api/errors';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
 import { createSection, newSectionId, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
+import type { SlotTones } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { sectionsForEventType } from '@/lib/invitation/sectionRules';
 import { isSaveMyDateSectionType } from '@/lib/invitation/sections';
@@ -72,6 +73,8 @@ export type AdminInvitationThemeDto = {
     document: Record<string, unknown>;
     // The theme's feed version (KAN-280): null until saved, absent before guestwall-be KAN-280.
     feedDocument?: Record<string, unknown> | null;
+    // How light each of the design's backgrounds is; absent before the backend measured all three.
+    slotTones?: SlotTones | null;
     revision: number;
     assets: AdminInvitationThemeAssetDto[];
     updatedAt: string;
@@ -336,6 +339,7 @@ export function adminThemePublicDto(theme: AdminInvitationThemeDto): InvitationT
         design: theme.design,
         document: theme.document,
         feedDocument: theme.feedDocument ?? null,
+        slotTones: theme.slotTones ?? null,
         assetUrls: Object.fromEntries(theme.assets.map((asset) => [asset.assetId, asset.url])),
     };
 }

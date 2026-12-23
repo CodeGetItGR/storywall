@@ -177,6 +177,7 @@ export function useFeedEditSession(
         theme: themes.theme,
         media: themes.media,
         pageTone: themes.pageTone,
+        slotTones: themes.slotTones,
         heldWall,
         wallTheme: themes.wallTheme,
         switching: themes.switching,

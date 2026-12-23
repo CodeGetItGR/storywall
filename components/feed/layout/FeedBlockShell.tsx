@@ -24,7 +24,7 @@ export function FeedBlockShell({ section, index, ctx, children }: FeedBlockShell
             {shell.effect && <SectionEffectLayer effect={shell.effect} backgroundStyle={shell.effectBackground.style} hasThemeImage={shell.effectBackground.hasThemeImage} />}
 
             {/* Photo tint */}
-            {photoTint && <PhotoTextTint photos={photoTint.photos} textColor={photoTint.textColor} />}
+            {photoTint && <PhotoTextTint {...photoTint} />}
 
             {/* Content */}
             <div className={cn('relative', photoTint && 'z-2', ctx.themeLook && 'mx-auto w-full max-w-[760px]')}>

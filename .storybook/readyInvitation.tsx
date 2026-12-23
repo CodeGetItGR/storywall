@@ -20,6 +20,7 @@ import { EVERY_SECTION_SINCE, everySection, isReadyInvitation } from '@/lib/feed
 import { type FeedThemeSwitchTarget, planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import { invitationDocumentSchema } from '@/lib/invitation/document';
+import { requestPhotoTone } from '@/lib/invitation/photoToneStore';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 import { themeDesignSchema } from '@/lib/invitation/theme';
@@ -35,17 +36,21 @@ import wedding005 from './readyThemes/wedding-005.json';
 
 // A new event's invitation (the finished look), on a theme right after the host picked it: the page as the feed draws it.
 
-export type ReadyTheme = Omit<FeedThemeSwitchTarget, 'imageIds'> & { imageUrls: Record<string, string>; pageTone?: FeedLayoutDto['pageTone'] };
+export type ReadyTheme = Omit<FeedThemeSwitchTarget, 'imageIds'> & { imageUrls: Record<string, string>; pageTone?: FeedLayoutDto['pageTone']; slotTones?: FeedLayoutDto['slotTones'] };
 
 // A real theme from staging (copied 2026-12-23), without its example names and texts: its colours, fonts, backgrounds,
-// frames and drawings, and how its sections use them. Its pictures are in assets/themes, named after the theme.
-function readyTheme(data: { document: unknown; theme: unknown; pageTone: unknown }): ReadyTheme {
-    const ids = JSON.stringify(data.theme).matchAll(/"mediaId":"([^"]+)"/g);
+// frames and drawings, and how its sections use them. Its pictures are in assets/themes, named after the theme. The
+// browser can't measure them here, as it can't on the site: only the server's tones keep the text readable.
+function readyTheme(data: { document: unknown; theme: unknown; pageTone: unknown; slotTones: unknown }): ReadyTheme {
+    const ids = [...JSON.stringify(data.theme).matchAll(/"mediaId":"([^"]+)"/g)].map(([, id]) => id);
+    const imageUrls = Object.fromEntries(ids.map((id) => [id, `/storybook-assets/themes/${id}.webp`]));
+    Object.values(imageUrls).forEach((url) => requestPhotoTone(url, async () => undefined));
     return {
         document: invitationDocumentSchema.parse(data.document),
         theme: themeDesignSchema.parse(data.theme),
-        imageUrls: Object.fromEntries([...ids].map(([, id]) => [id, `/storybook-assets/themes/${id}.webp`])),
+        imageUrls,
         pageTone: data.pageTone as ReadyTheme['pageTone'],
+        slotTones: data.slotTones as ReadyTheme['slotTones'],
     };
 }
 
@@ -125,10 +130,19 @@ export type ReadyPageProps = {
 export function ReadyPage({ theme, event, written = false, older = false, mode = 'invitation' }: ReadyPageProps) {
     const text = useSectionCopy();
     const start = defaultFeedLayout({ sections: everySection({ ...event, createdAt: EVERY_SECTION_SINCE }, text) });
-    const { imageUrls, pageTone, ...target } = theme;
+    const { imageUrls, pageTone, slotTones, ...target } = theme;
     const picked = planFeedThemeSwitch(start, { ...target, imageIds: new Set(), newEvent: !older }, new Set());
     const document = written ? { ...picked, sections: picked.sections.map(filledIn) } : picked;
-    const layout: FeedLayoutDto = { themeSlug: 'story', revision: 1, document, design: theme.theme, imageUrls: { ...imageUrls, ...HOST_PHOTOS }, pageTone, updatedAt: '2026-12-22T10:00:00Z' };
+    const layout: FeedLayoutDto = {
+        themeSlug: 'story',
+        revision: 1,
+        document,
+        design: theme.theme,
+        imageUrls: { ...imageUrls, ...HOST_PHOTOS },
+        pageTone,
+        slotTones,
+        updatedAt: '2026-12-22T10:00:00Z',
+    };
     return (
         <FeedEditorFlagProvider enabled>
             {/* The theme's fonts */}
