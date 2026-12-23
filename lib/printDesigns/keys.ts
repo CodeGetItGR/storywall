@@ -16,8 +16,7 @@ export type ColorRole = (typeof COLOR_ROLES)[number];
 export const PALETTE_KEYS = ['event', 'navy', 'burgundy', 'forest', 'mono', 'rose', 'sky'] as const;
 export type PaletteKey = (typeof PALETTE_KEYS)[number];
 
-// The laurel joins once the photo frame (#445) is on staging.
-export const DECORATION_KINDS = ['cap', 'diploma', 'books', 'champagne', 'star', 'confetti'] as const;
+export const DECORATION_KINDS = ['cap', 'diploma', 'books', 'champagne', 'star', 'confetti', 'laurel'] as const;
 export type DecorationKind = (typeof DECORATION_KINDS)[number];
 
 // The first OFL set with Greek. The final set is approved with the template renders (KAN-310).
