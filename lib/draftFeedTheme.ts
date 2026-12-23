@@ -3,7 +3,7 @@ import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { EventResponseDto, FeedLayoutDto, FeedLayoutSaveRequestDto } from '@/lib/api/types';
 import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
 import { type FeedStart, readFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
-import { isReadyInvitation, starterSections } from '@/lib/feedStarterSections';
+import { starterSections } from '@/lib/feedStarterSections';
 import { saveFeedLayoutSwitch } from '@/lib/feedThemeSwitch';
 import type { SectionCopy } from '@/lib/invitation/newSection';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
@@ -40,7 +40,7 @@ export async function saveDraftFeedTheme({
         const start: FeedStart = { promptText: io.promptText, sections: starterSections(planned, io.sectionCopy) };
         const freshLayout = async () => readFeedLayout(await io.fetchLayout(event.id), null, start);
         const current = readFeedLayout(dto, null, start);
-        await saveFeedLayoutSwitch(current, slug, { loadTheme: io.loadTheme, save: io.save, freshLayout, wall: wallThemeDesign(null), eventType: event.eventType, newEvent: isReadyInvitation(planned) });
+        await saveFeedLayoutSwitch(current, slug, { loadTheme: io.loadTheme, save: io.save, freshLayout, wall: wallThemeDesign(null), eventType: event.eventType });
         return { status: 'saved' };
     } catch (error) {
         const gone = error instanceof ApiError && error.status === 404;

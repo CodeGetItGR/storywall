@@ -19,7 +19,7 @@ import { feedPageTheme } from '@/lib/feedPageTheme';
 import { EVERY_SECTION_SINCE, everySection, isReadyInvitation } from '@/lib/feedStarterSections';
 import { type FeedThemeSwitchTarget, planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { FeedTopArt } from '@/lib/feedTopArt';
-import { invitationDocumentSchema } from '@/lib/invitation/document';
+import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 import { themeDesignSchema } from '@/lib/invitation/theme';
@@ -117,24 +117,34 @@ export type ReadyPageProps = {
     event: EventDetailResponseDto;
     // The host has written their texts and added their photos.
     written?: boolean;
-    // The same page on an event from before the finished look.
-    older?: boolean;
+    // An event from before the finished look, with every section in its own order: its theme saved back then, or picked since.
+    older?: 'saved' | 'picked';
     mode?: FeedPageMode;
 };
 
-export function ReadyPage({ theme, event, written = false, older = false, mode = 'invitation' }: ReadyPageProps) {
+// The theme as a switch from before the finished look left it: the title's style was not stored yet.
+function savedBefore(document: InvitationDocument): InvitationDocument {
+    const sections = document.sections.map((section) =>
+        section.type === 'feedCover' ? { ...section, data: { ...section.data, titleStyle: undefined, joinerStyle: undefined } } : section,
+    );
+    return { ...document, sections };
+}
+
+export function ReadyPage({ theme, event, written = false, older, mode = 'invitation' }: ReadyPageProps) {
     const text = useSectionCopy();
-    const start = defaultFeedLayout({ sections: everySection({ ...event, createdAt: EVERY_SECTION_SINCE }, text) });
+    const shown = older ? { ...event, createdAt: OLDER } : event;
+    const start = defaultFeedLayout({ sections: everySection(shown, text) });
     const { imageUrls, pageTone, ...target } = theme;
-    const picked = planFeedThemeSwitch(start, { ...target, imageIds: new Set(), newEvent: !older }, new Set());
-    const document = written ? { ...picked, sections: picked.sections.map(filledIn) } : picked;
+    const picked = planFeedThemeSwitch(start, { ...target, imageIds: new Set() }, new Set());
+    const design = older === 'saved' ? savedBefore(picked) : picked;
+    const document = written ? { ...design, sections: design.sections.map(filledIn) } : design;
     const layout: FeedLayoutDto = { themeSlug: 'story', revision: 1, document, design: theme.theme, imageUrls: { ...imageUrls, ...HOST_PHOTOS }, pageTone, updatedAt: '2026-12-22T10:00:00Z' };
     return (
         <FeedEditorFlagProvider enabled>
             {/* The theme's fonts */}
             <style>{THEME_FONTS}</style>
             {/* Page */}
-            <ReadyFeed event={older ? { ...event, createdAt: OLDER } : event} layout={layout} mode={mode} />
+            <ReadyFeed event={shown} layout={layout} mode={mode} />
         </FeedEditorFlagProvider>
     );
 }

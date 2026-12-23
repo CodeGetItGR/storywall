@@ -20,7 +20,7 @@ import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
-import { feedThemeLook } from '@/lib/feedThemeLook';
+import { feedThemeLook, hasThemeDesign } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
@@ -45,7 +45,7 @@ export type FeedTopView = {
     lang: string;
     fontFaces: string;
     ctx: RenderContext;
-    // Social Feed's: the page's own background, never the theme's bands (the same as ctx on an older event).
+    // Social Feed's: the page's own background, never the theme's bands (the same as ctx where they aren't drawn).
     pageCtx: RenderContext;
     themeId: string;
     // Every section, for each one's position (the shell's background alternates by it).
@@ -111,10 +111,11 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
 
     const backdrop = useMemo(() => feedPageBackdrop(document, theme, media, pageTone), [document, theme, media, pageTone]);
 
-    // A new event's invitation (docs/superpowers/specs/2026-12-22-finished-look-design.md): it reads as ready, and on a Save
-    // my date theme each section draws the theme's own background instead of the page's.
+    // The finished look (docs/superpowers/specs/2026-12-22-finished-look-design.md): a new event's invitation reads as ready,
+    // and on a Save my date theme each section draws the theme's own background instead of the page's. An older event's
+    // does the second too, once its host picks a theme.
     const invitation = useReadyInvitation(event, asHost && editing === undefined);
-    const themed = invitation.ready && backdrop !== null;
+    const themed = (invitation.ready || (saveMyDate && hasThemeDesign(document))) && backdrop !== null;
     const tones = useThemeSlotTones(theme, media, themed, pageTone);
 
     const plain = useMemo(() => buildRenderContext(document, theme, media), [document, theme, media]);

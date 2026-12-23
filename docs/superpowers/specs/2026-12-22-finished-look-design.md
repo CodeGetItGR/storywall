@@ -24,7 +24,11 @@ A **new event** was created at or after `EVERY_SECTION_SINCE` and has Save my da
 
 The **theme look** also needs a Save my date theme on the page and no background colour picked by the host. Without them a new event keeps today's page, with the new order, hints and guest text.
 
-An older event draws exactly as today, in edit mode too. A theme switch may store new values in its layout, but nothing draws them.
+An older event draws as before until its host picks a Save my date theme. From that pick on, its invitation gets the theme's design like a new event: the section backgrounds, frames, readable text, icons, schedule and width (owner, 2026-12-23: every event on production counts as older on release day). The host's texts, photos, order and hidden sections stay, and no section is added. The general guest text, the grey examples and the starting sections stay for new events only.
+
+The pick is known by the layout itself, with no new field: the switch always stores `titleStyle` on the cover, an empty one when the theme has none (`hasThemeDesign`, `lib/feedThemeLook.ts`). No layout saved before the finished look has it, so such a page stays as it was. Everyone reads the same layout, so guests, signed-out visitors and the host see the same page. Undo and Cancel bring back the layout from before; "No theme" and a page colour take the design off.
+
+A theme saved before the finished look can be picked again: tapping its card, already ticked, puts its design on.
 
 ## Backgrounds
 
@@ -36,7 +40,7 @@ An older event draws exactly as today, in edit mode too. A theme switch may stor
 
 ## Width
 
-On a wide screen each section's background reaches both edges of the window (`lib/feedColumn.ts`). The contents keep the original's widths: 760px, 980px for the couple, the parents and other columns, 920px for accommodation. The rest of the page (top row, prompts, posts) stays in its column. Social Feed and older events keep the one column.
+On a wide screen each section's background reaches both edges of the window (`lib/feedColumn.ts`). The contents keep the original's widths: 760px, 980px for the couple, the parents and other columns, 920px for accommodation. The rest of the page (top row, prompts, posts) stays in its column. Social Feed keeps the one column, and so does an older event until its host picks a theme.
 
 The heights the theme's designer worked with are left out of a new event: the original never shows them to guests. A feed version's own heights are kept.
 

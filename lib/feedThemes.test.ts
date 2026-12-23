@@ -34,6 +34,12 @@ function styled(type: NewSectionType, color: string, paddingY = 24): InvitationS
     return { ...createSection(type, 'WEDDING'), style: { ...FEED_BLOCK_FALLBACK_STYLE, background: { kind: 'color', color }, paddingY } } as InvitationSection;
 }
 
+// The same with its own text contrast, which the look keeps too: the theme's own heights are left out.
+function written(type: NewSectionType, color: string, textContrast: SectionStyle['textContrast']): InvitationSection {
+    const section = styled(type, color);
+    return { ...section, style: { ...section.style, textContrast } } as InvitationSection;
+}
+
 function withBackground(type: NewSectionType, background: SectionStyle['background']): InvitationSection {
     return { ...createSection(type, 'WEDDING'), style: { ...FEED_BLOCK_FALLBACK_STYLE, background } } as InvitationSection;
 }
@@ -82,18 +88,19 @@ describe('planFeedThemeSwitch', () => {
     it("gives each feed block the look of the theme's matching section", () => {
         const next = planFeedThemeSwitch(
             defaultFeedLayout(),
-            target([styled('top', '#111111', 10), styled('date', '#222222', 20), styled('rsvp', '#444444', 40)]),
+            target([written('top', '#111111', 'light'), written('date', '#222222', 'base'), written('rsvp', '#444444', 'light')]),
             new Set(),
         );
         expect(next.themeId).toBe('rose-garden');
-        expect(byType(next, 'feedCover').style.paddingY).toBe(10);
-        expect(byType(next, 'feedDetails').style.paddingY).toBe(20);
-        expect(byType(next, 'feedRsvp').style.paddingY).toBe(40);
+        expect(byType(next, 'feedCover').style.textContrast).toBe('light');
+        expect(byType(next, 'feedDetails').style.textContrast).toBe('base');
+        expect(byType(next, 'feedRsvp').style.textContrast).toBe('light');
+        expect(next.sections.every(({ style }) => style.paddingY === undefined)).toBe(true);
     });
 
     it('takes the countdown for details when the theme has no date', () => {
-        const next = planFeedThemeSwitch(defaultFeedLayout(), target([styled('countdown', '#555555', 50)]), new Set());
-        expect(byType(next, 'feedDetails').style.paddingY).toBe(50);
+        const next = planFeedThemeSwitch(defaultFeedLayout(), target([written('countdown', '#555555', 'light')]), new Set());
+        expect(byType(next, 'feedDetails').style.textContrast).toBe('light');
     });
 
     it('gives every block the background its theme gives that section', () => {
@@ -257,11 +264,11 @@ describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
     it("keeps a block of a kind the feed version lacks shown, in the theme's own look (KAN-334)", () => {
         const contact = withBackground('contact', PAGE);
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, contact] };
-        const next = planFeedThemeSwitch(current, withFeed([styled('contact', '#222222', 44)]), new Set());
+        const next = planFeedThemeSwitch(current, withFeed([written('contact', '#222222', 'light')]), new Set());
         const kept = byType(next, 'contact');
         expect(kept.visible).toBe(true);
         expect(kept.hiddenByTheme).toBeUndefined();
-        expect(kept.style).toMatchObject({ background: { kind: 'color', color: '#222222' }, paddingY: 44 });
+        expect(kept.style).toMatchObject({ background: { kind: 'color', color: '#222222' }, textContrast: 'light' });
     });
 
     it('brings back a block an earlier switch hid, when the theme has its kind', () => {

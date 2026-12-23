@@ -50,5 +50,12 @@ export const BaptismWritten: Story = { args: { theme: BAPTISM_THEME, event: bapt
 // Social Feed keeps the page's own background.
 export const SocialFeed: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, mode: 'feed' } };
 
-// The same layout on an event from before the finished look.
-export const OlderEvent: Story = { tags: ['visual-mobile-only'], args: { written: true, older: true }, parameters: asGuest };
+// An event from before the finished look, its theme saved back then: the page its guests know.
+export const OlderEvent: Story = { tags: ['visual-mobile-only'], args: { written: true, older: 'saved' }, parameters: asGuest };
+
+export const OlderEventDark: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, written: true, older: 'saved' }, parameters: asGuest };
+
+// The same events once the host picks the theme: its design, on the host's own sections and order.
+export const OlderEventPicked: Story = { args: { written: true, older: 'picked' }, parameters: asGuest };
+
+export const OlderEventPickedDark: Story = { args: { theme: DARK_THEME, written: true, older: 'picked' }, parameters: asGuest };

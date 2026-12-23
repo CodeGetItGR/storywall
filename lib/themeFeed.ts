@@ -82,7 +82,7 @@ export function readThemeFeed(dto: AdminInvitationThemeDto): ThemeFeed {
     const preview = adminThemePreview(dto);
     const imageIds = new Set(dto.assets.map((asset) => asset.assetId));
     const feedVersion = readFeedVersion(dto);
-    const document = feedVersion ?? planFeedThemeSwitch(defaultFeedLayout(), { ...preview, imageIds, newEvent: true }, new Set());
+    const document = feedVersion ?? planFeedThemeSwitch(defaultFeedLayout(), { ...preview, imageIds }, new Set());
     return {
         revision: dto.revision,
         event: themeFeedEvent(dto.eventType, themeFeedTitle(dto.eventType, preview.document)),

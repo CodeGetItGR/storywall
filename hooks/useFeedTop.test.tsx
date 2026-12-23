@@ -475,7 +475,7 @@ describe("useFeedTop on a new event's invitation", () => {
         expect(pageCtx.themeLook).toBeUndefined();
     });
 
-    it('leaves an older event as it was', () => {
+    it('leaves an older event as it was, on a theme saved before the finished look too', () => {
         const { ctx, pageCtx, frame } = topOf('2026-12-20T10:00:00Z');
         expect(ctx).toBe(pageCtx);
         expect(ctx).toMatchObject({ pageBackdrop: true, ownBackgrounds: true });
@@ -484,6 +484,51 @@ describe("useFeedTop on a new event's invitation", () => {
         expect(ctx).not.toHaveProperty('hint');
         expect(frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp']);
         expect(asHost(() => topOf('2026-12-20T10:00:00Z')).ctx).not.toHaveProperty('hint');
+    });
+
+    describe('on an older event whose host picked the theme since the finished look', () => {
+        const OLDER = '2026-12-20T10:00:00Z';
+        // Written by the host: an older event's guests see no general text in an empty one.
+        const pickedDocument = produce(document, (draft) => {
+            for (const item of draft.sections) {
+                if (item.type === 'feedCover') item.data.titleStyle = {};
+                if (item.type === 'invitation') item.data.text = 'Σας περιμένουμε.';
+            }
+        });
+        const picked: FeedLayoutDto = { ...saved, document: pickedDocument };
+        const media = () => undefined;
+
+        it("draws the theme's design as a new event does, the same for the host, guests and signed-out visitors", () => {
+            const guest = topOf(OLDER, picked);
+            const look = topOf(NEW, picked).ctx.themeLook;
+            expect(guest.ctx.themeLook).toEqual(look);
+            expect(guest.ctx.pageBackdrop).toBeUndefined();
+            expect(asHost(() => topOf(OLDER, picked)).ctx.themeLook).toEqual(look);
+            // The public read leaves an older event's date out (lib/publicFeed.ts).
+            const signedOut = renderHook(() => useFeedTop(wedding(''), undefined, picked), { wrapper: wrapperWith(null) }).result.current;
+            expect(signedOut.ctx.themeLook).toEqual(look);
+        });
+
+        it('draws it in edit mode as soon as it is picked, and as a guest there', () => {
+            const editing = { document: pickedDocument, theme: SAMPLE_THEME, media };
+            expect(topOf(OLDER, saved, editing).ctx.themeLook).toBeDefined();
+            expect(topOf(OLDER, saved, { ...editing, asGuest: true }).ctx.themeLook).toBeDefined();
+            expect(topOf(OLDER, picked, { document, theme: SAMPLE_THEME, media }).ctx.themeLook).toBeUndefined();
+        });
+
+        it('adds no general text or examples to it', () => {
+            const { ctx } = asHost(() => topOf(OLDER, picked));
+            expect(ctx).not.toHaveProperty('readyText');
+            expect(ctx).not.toHaveProperty('hint');
+        });
+
+        it("keeps the host's own page colour, and nothing without Save my date", () => {
+            const coloured = { ...pickedDocument, overrides: { backgroundColor: '#F5E6D3' } };
+            expect(topOf(OLDER, { ...picked, document: coloured }).ctx.themeLook).toBeUndefined();
+            const without = { ...wedding(OLDER), modules: [] } as unknown as EventDetailResponseDto;
+            const { ctx } = renderHook(() => useFeedTop(without), { wrapper: wrapperWith(picked) }).result.current;
+            expect(ctx.themeLook).toBeUndefined();
+        });
     });
 
     it("keeps the host's own page colour, and the plain page without a theme", () => {

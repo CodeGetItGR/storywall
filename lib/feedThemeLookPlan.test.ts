@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, PLAIN_FEED_STYLE, wallThemeDesign } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import { hasThemeDesign } from '@/lib/feedThemeLook';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
 import { PAGE_BACKGROUND } from '@/lib/feedThemeStyles';
 import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
@@ -11,7 +12,7 @@ import { SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { FeedModuleKey, InvitationSection } from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 
-// What a theme switch stores for a new event's invitation: the backgrounds, title and frames its theme was designed with.
+// What a theme switch stores for the invitation to draw: the backgrounds, title and frames its theme was designed with.
 
 type Background = SectionStyle['background'];
 const slot = (name: 'auto' | 'top' | 'content' | 'extra'): Background => ({ kind: 'theme', slot: name });
@@ -36,9 +37,9 @@ function layout(...sections: InvitationSection[]): InvitationDocument {
     return { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, ...sections] };
 }
 
-function switched(current: InvitationDocument, sections: InvitationSection[], feedDocument?: InvitationDocument, newEvent = false) {
+function switched(current: InvitationDocument, sections: InvitationSection[], feedDocument?: InvitationDocument) {
     const document = { ...defaultFeedLayout(), themeId: 'rose', sections };
-    return planFeedThemeSwitch(current, { document, theme: THEME, imageIds: NO_IMAGES, feedDocument, newEvent }, NO_IMAGES);
+    return planFeedThemeSwitch(current, { document, theme: THEME, imageIds: NO_IMAGES, feedDocument }, NO_IMAGES);
 }
 
 const find = <T extends InvitationSection['type']>(document: InvitationDocument, type: T) =>
@@ -122,7 +123,7 @@ describe("the theme's title on the cover", () => {
         const again = find(switched(once, [top]), 'feedCover');
         expect(again.elements).toEqual(find(once, 'feedCover').elements);
         const plain = find(switched(once, [section('top')]), 'feedCover');
-        expect(plain.data.titleStyle).toBeUndefined();
+        expect(plain.data.titleStyle).toEqual({});
         expect(plain.elements.map((element) => element.kind)).toEqual(['photoFrame']);
         const wall = find(planFeedWallSwitch(once, wallThemeDesign(null), 'WEDDING', NO_IMAGES), 'feedCover');
         expect(wall.data.titleStyle).toBeUndefined();
@@ -226,8 +227,47 @@ describe("the heights of the designer's own sections", () => {
     const tall = section('faq');
     const theme = [section('top'), { ...tall, style: { ...tall.style, minHeight: 700 } } as InvitationSection];
 
-    it('are left out of a new event, and kept for an older one', () => {
-        expect(find(switched(layout(section('faq')), theme, undefined, true), 'faq').style.minHeight).toBeUndefined();
-        expect(find(switched(layout(section('faq')), theme), 'faq').style.minHeight).toBe(700);
+    it('are left out', () => {
+        expect(find(switched(layout(section('faq')), theme), 'faq').style.minHeight).toBeUndefined();
+    });
+});
+
+describe('a theme picked since the finished look', () => {
+    const styled = section('top', slot('auto'), { elements: [text('title', 'Νίκος', { size: 48 })] });
+    const onWall = (document: InvitationDocument) => planFeedWallSwitch(document, wallThemeDesign(null), 'WEDDING', NO_IMAGES);
+
+    it('is known by the title the switch stores, one without a style too, in a valid layout', () => {
+        expect(hasThemeDesign(layout())).toBe(false);
+        for (const top of [styled, section('top')]) {
+            const next = switched(layout(), [top]);
+            expect(hasThemeDesign(next)).toBe(true);
+            expect(invitationDocumentSchema.safeParse(next).success).toBe(true);
+        }
+        expect(hasThemeDesign(switched(layout(), [section('faq')]))).toBe(true);
+    });
+
+    it('is gone with the theme, which leaves the plain page as it was', () => {
+        const plain = onWall(layout(section('faq'), section('gift')));
+        const back = onWall(switched(plain, [styled, section('faq', slot('extra'))]));
+        expect(hasThemeDesign(back)).toBe(false);
+        expect(back).toEqual(plain);
+    });
+
+    it("takes the theme's own title where its feed version has none", () => {
+        const [cover, ...rest] = layout().sections;
+        const version = { ...layout(), themeId: 'rose', sections: [{ ...cover, data: { ...cover.data, titleStyle: {} } } as InvitationSection, ...rest] };
+        expect(find(switched(layout(), [styled], version), 'feedCover').data.titleStyle).toEqual({ size: 48 });
+    });
+
+    it("keeps the host's texts, photos, order and hidden sections, and adds none", () => {
+        const gift = section('gift');
+        const written = { ...gift, data: { ...gift.data, bank: 'Τράπεζα Αύρα' } } as InvitationSection;
+        const photo: InvitationElement = { id: 'own', kind: 'image', image: { source: 'media', mediaId: 'm-own' }, width: 200 };
+        const faq = { ...section('faq'), visible: false, elements: [photo] } as InvitationSection;
+        const own = layout(written, faq);
+        const next = switched(own, [styled, section('date'), section('faq', slot('top')), section('gift', slot('extra')), section('contact')]);
+        expect(next.sections.map(({ id, visible }) => [id, visible])).toEqual(own.sections.map(({ id, visible }) => [id, visible]));
+        expect(find(next, 'gift').data).toMatchObject({ bank: 'Τράπεζα Αύρα' });
+        expect(find(next, 'faq').elements).toEqual([photo]);
     });
 });
