@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
@@ -320,6 +320,9 @@ describe('FeedPageContent theme illustration', () => {
 const LAZY_LOOK = { timeout: 10_000 };
 
 describe('FeedPageContent layout', { timeout: 15_000 }, () => {
+    // Edit mode's code is the largest part here. Loaded once first, so the first test to open it doesn't wait for it.
+    beforeAll(() => import('@/components/feed/edit/FeedEditTop'), 60_000);
+
     it("never draws the event's description, on the default layout either (KAN-324)", () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: null });
         expect(screen.getByTestId('banner')).toBeTruthy();
