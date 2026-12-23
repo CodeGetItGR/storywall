@@ -335,3 +335,49 @@ describe('ThemePresetRadioGroup row after the picked card', () => {
         expect(inner).toHaveFocus();
     });
 });
+
+describe('ThemePresetRadioGroup under each card', () => {
+    function renderBelow(options: ThemeRadioOption[]) {
+        function below(option: ThemeRadioOption) {
+            return <button type="button">{`Under ${option.label}`}</button>;
+        }
+        return render(<ThemePresetRadioGroup options={options} labelledBy="heading" disabled={false} below={below} onSelectAction={vi.fn()} />);
+    }
+
+    it('draws the slot under each card, outside the radio', () => {
+        renderBelow([preset('a'), preset('b', { selected: true })]);
+        for (const name of ['Preset a', 'Preset b']) {
+            const radio = screen.getByRole('radio', { name });
+            const under = screen.getByRole('button', { name: `Under ${name}` });
+            expect(radio.contains(under)).toBe(false);
+            expect(under.parentElement).toBe(radio.parentElement);
+            expect(radio.parentElement?.getAttribute('role')).not.toBe('radiogroup');
+        }
+    });
+
+    it('leaves the cards as direct children of the group without it', () => {
+        renderGroup([preset('a'), preset('b')]);
+        const group = screen.getByRole('radiogroup');
+        for (const radio of screen.getAllByRole('radio')) expect(radio.parentElement).toBe(group);
+    });
+
+    it('moves between the cards with the arrow keys, passing over the slot', () => {
+        renderBelow([preset('a', { selected: true }), preset('b'), preset('c')]);
+        const [a, b, c] = screen.getAllByRole('radio');
+        a.focus();
+        fireEvent.keyDown(a, { key: 'ArrowRight' });
+        expect(b).toHaveFocus();
+        fireEvent.keyDown(b, { key: 'ArrowDown' });
+        expect(c).toHaveFocus();
+        fireEvent.keyDown(c, { key: 'ArrowRight' });
+        expect(a).toHaveFocus();
+    });
+
+    it('leaves the arrow keys alone on the slot', () => {
+        renderBelow([preset('a', { selected: true }), preset('b')]);
+        const under = screen.getByRole('button', { name: 'Under Preset a' });
+        under.focus();
+        fireEvent.keyDown(under, { key: 'ArrowRight' });
+        expect(under).toHaveFocus();
+    });
+});

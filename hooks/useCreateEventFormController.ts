@@ -11,6 +11,7 @@ import { usePreviewCreateEventCode } from '@/hooks/useBilling';
 import { useCreateEventGift } from '@/hooks/useCreateEventGift';
 import { type CreateEventFlowMode, useCreateEventStepNavigation } from '@/hooks/useCreateEventStepNavigation';
 import { useCreateEventWizardDraft } from '@/hooks/useCreateEventWizardDraft';
+import { type DraftFeedThemeEvent, useDraftFeedThemeSave } from '@/hooks/useDraftFeedThemeSave';
 import { useDurationPicks } from '@/hooks/useDurationPicks';
 import { useCreateEvent, useUpdateEvent } from '@/hooks/useEvent';
 import { useThemePresetsForType } from '@/hooks/useEventTheme';
@@ -21,6 +22,7 @@ import { usePlanTiersForEventType } from '@/hooks/usePlanTiersForEventType';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
 import { useTikTokCheckoutPixel } from '@/hooks/useTikTokPixel';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
+import { useWizardSaveMyDateThemes } from '@/hooks/useWizardSaveMyDateThemes';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { ERROR_CODES, getErrorCode, getFieldErrors } from '@/lib/api/errors';
@@ -34,6 +36,7 @@ import type {
 import { navigateToCheckout } from '@/lib/billing';
 import { checkoutAttribution } from '@/lib/campaignAttribution';
 import { getInitialSessionTitleKey } from '@/lib/createEventCatalog';
+import { usesSaveMyDateThemes } from '@/lib/createEventSaveMyDateTheme';
 import {
     adjacentCreateEventStep,
     CREATE_EVENT_CODE_PARAM,
@@ -59,7 +62,9 @@ import { eventWindowFromLocalStart, formatDate, getScheduleDatetimeLocalBounds, 
 import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
+import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 import { defaultSelectedPlan, liveInitialOptions, planAsksEventDetails, resolveInitialOption } from '@/lib/planTiers';
+import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
 import type { CreateEventFormValue, CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
@@ -110,7 +115,11 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const [error, setError] = useState<string | null>(null);
     const [selectedPlanCode, setSelectedPlanCode] = useState(linkedPlanCode);
     const [themePresetId, setThemePresetId] = useState<string | null>(() => saved?.themePresetId ?? null);
+    // The Save my date theme picked on the wizard's Theme step (KAN-345); null until the host picks one.
+    const [saveMyDateThemeSlug, setSaveMyDateThemeSlug] = useState<string | null>(() => saved?.saveMyDateThemeSlug ?? null);
     const [createdDraftEventId, setCreatedDraftEventId] = useState<string | null>(null);
+    // The draft as created, for saving its feed's Save my date theme on a later try too.
+    const [createdDraftEvent, setCreatedDraftEvent] = useState<DraftFeedThemeEvent | null>(null);
     // What the draft was created with, so a duration changed afterwards is
     // saved to it before checkout.
     const [createdDraftSelection, setCreatedDraftSelection] = useState<{
@@ -166,10 +175,26 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const selectedCode = selectedPlan?.code ?? selectedPlanCode;
     const selectedOption = selectedPlan ? resolveInitialOption(selectedPlan, durationPicks.picks[selectedPlan.code]) : null;
     const gift = useCreateEventGift(selectedPlan, saved?.gift ?? null);
-    const planHasTheme = selectedPlan?.moduleKeys.includes('theme') ?? false;
+    // As a wall preset's pick does, a new pick clears the error a withdrawn theme left.
+    const onPickSaveMyDateTheme = useCallback((slug: string) => {
+        setSaveMyDateThemeSlug(slug);
+        setError(null);
+    }, []);
+    // A Save my date plan in the wizard picks a Save my date theme instead of a wall preset (KAN-345).
+    const usesSmdThemes = usesSaveMyDateThemes({ isWizard, plan: selectedPlan, showsSaveMyDate: showsSaveMyDate() });
+    const saveMyDateThemes = useWizardSaveMyDateThemes({
+        uses: usesSmdThemes,
+        eventType: selectedEventType,
+        picked: saveMyDateThemeSlug,
+        onPick: onPickSaveMyDateTheme,
+    });
+    const { save: saveDraftFeedTheme, refreshThemes: refreshSaveMyDateThemes } = useDraftFeedThemeSave(selectedEventType);
+    const planHasTheme = !usesSmdThemes && (selectedPlan?.moduleKeys.includes('theme') ?? false);
     const themePresetsQuery = useThemePresetsForType(planHasTheme ? selectedEventType : null, isWizard);
     const themePresets = planHasTheme ? themePresetsQuery.data : undefined;
-    const themeStepAvailable = isThemeStepAvailable({ planHasTheme, isLoading: themePresetsQuery.isLoading, presets: themePresets });
+    const themeStepAvailable = usesSmdThemes
+        ? saveMyDateThemes.available
+        : isThemeStepAvailable({ planHasTheme, isLoading: themePresetsQuery.isLoading, presets: themePresets });
     const selectedThemePresetId = effectiveThemePresetId(themePresetId, themePresets);
     const asksDetails = planAsksEventDetails(selectedPlan);
     // The old page leaves the details step out when the plan asks for no date or place, and asks for the title on
@@ -287,6 +312,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             setEventType(type);
             setSelectedPlanCode('');
             setThemePresetId(null);
+            setSaveMyDateThemeSlug(null);
             setTitle('');
             setStartAt('');
             setTimezone(getCurrentTimezone());
@@ -295,6 +321,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             setMapsUrl('');
             setError(null);
             setCreatedDraftEventId(null);
+            setCreatedDraftEvent(null);
             setCreatedDraftSelection(null);
             resetGift();
             durationPicks.resetPicks();
@@ -331,6 +358,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             locationAddress,
             mapsUrl,
             themePresetId,
+            saveMyDateThemeSlug,
             gift: { isGift: gift.isGift, details: gift.details.value },
             checkoutCode,
             accountStepShown,
@@ -349,6 +377,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         requestedTypeSlug,
         run,
         saveDraft,
+        saveMyDateThemeSlug,
         selectedEventType,
         selectedPlanCode,
         startAt,
@@ -439,6 +468,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             // draft (as a changed event type does). The old one stays among the host's events, unpaid.
             const existingDraft = createdDraftSelection?.planCode === selectedCode ? createdDraftSelection : null;
             let eventId = existingDraft ? createdDraftEventId : null;
+            let draftEvent = existingDraft ? createdDraftEvent : null;
             // A plan that doesn't ask for a date has none, whatever was typed before switching to it.
             const draftStartAt = asksDetails ? startAt : '';
 
@@ -465,7 +495,9 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                     setIsCheckoutPending(true);
                     const event = await createEvent.mutateAsync(input);
                     eventId = event.id;
+                    draftEvent = event;
                     setCreatedDraftEventId(event.id);
+                    setCreatedDraftEvent(event);
                     setCreatedDraftSelection({
                         planCode: selectedCode,
                         optionId: selectedOption.id,
@@ -537,6 +569,26 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                 }
             }
 
+            // The Save my date theme goes on the draft's feed (KAN-345). A withdrawn theme sends the host back to pick
+            // again; any other failure never blocks payment: the feed tries again after checkout.
+            const smdSlug = saveMyDateThemes.pickedSlug;
+            if (usesSmdThemes && smdSlug && draftEvent) {
+                setIsCheckoutPending(true);
+                const result = await saveDraftFeedTheme(draftEvent, selectedPlan?.moduleKeys ?? [], smdSlug);
+                if (result.status === 'withdrawn') {
+                    setIsCheckoutPending(false);
+                    setSaveMyDateThemeSlug(null);
+                    refreshSaveMyDateThemes();
+                    // The same message a withdrawn wall preset shows.
+                    setError(toErrorMessage(result.error));
+                    goToStep('theme');
+                    return;
+                }
+                if (result.status === 'failed') rememberPendingFeedTheme(eventId, smdSlug);
+                // An earlier try's theme must not replace this one on the feed.
+                else forgetPendingFeedTheme(eventId);
+            }
+
             // A gift is declared on the draft before paying for it.
             try {
                 setIsCheckoutPending(true);
@@ -582,6 +634,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             clearDraft,
             consent,
             createEvent,
+            createdDraftEvent,
             createdDraftEventId,
             createdDraftSelection,
             goToNextStep,
@@ -592,9 +645,13 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             mapsUrl,
             partnerBranding,
             planTiersQuery,
+            refreshSaveMyDateThemes,
             run,
+            saveDraftFeedTheme,
             saveGiftToDraft,
+            saveMyDateThemes.pickedSlug,
             selectedCode,
+            selectedPlan?.moduleKeys,
             selectedThemePresetId,
             themePresetsQuery,
             selectedEventType,
@@ -603,6 +660,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             timezone,
             toErrorMessage,
             updateDraft,
+            usesSmdThemes,
             trimmedLocationAddress,
             trimmedLocationName,
             trimmedTitle,
@@ -696,6 +754,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         themePresetsError: themePresetsQuery.error,
         selectedThemePresetId,
         onSelectThemePreset,
+        saveMyDateThemes: { ...saveMyDateThemes, uses: usesSmdThemes },
 
         gift,
 
