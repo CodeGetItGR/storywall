@@ -113,6 +113,12 @@ export const DECORATIONS: Record<DecorationKind, Decoration> = {
     },
 };
 
+// Height over width.
+export function decorationRatio(kind: DecorationKind): number {
+    const { w, h } = DECORATIONS[kind].viewBox;
+    return h / w;
+}
+
 export function resolvePaint(paint: Paint | undefined, palette: Palette, main: string): string | null {
     if (!paint) return null;
     if ('role' in paint) return palette[paint.role];

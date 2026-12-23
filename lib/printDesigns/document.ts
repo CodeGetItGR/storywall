@@ -18,6 +18,7 @@ import { PRINT_SIZE_KEYS, printSize } from '@/lib/printDesigns/printSpecs';
 
 export const MAX_PRINT_GRADUATES = 10;
 export const MAX_PRINT_ITEMS = 200;
+export const MAX_GRADUATE_TEXT = { name: 120, degree: 160, university: 160 } as const;
 
 const colorRoleSchema = z.enum(COLOR_ROLES);
 
@@ -93,9 +94,9 @@ export const printItemSchema = z.discriminatedUnion('type', [photoItemSchema, te
 export const printGraduateSchema = z.object({
     id: idSchema,
     ticked: z.boolean(),
-    name: z.string().max(120),
-    degree: z.string().max(160),
-    university: z.string().max(160),
+    name: z.string().max(MAX_GRADUATE_TEXT.name),
+    degree: z.string().max(MAX_GRADUATE_TEXT.degree),
+    university: z.string().max(MAX_GRADUATE_TEXT.university),
     photo: photoSourceSchema.optional(),
 });
 
