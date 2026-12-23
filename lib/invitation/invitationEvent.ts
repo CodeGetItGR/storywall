@@ -92,7 +92,7 @@ export function invitationEventDetails(document: InvitationDocument, now: Date =
     return { title: invitationTitle(document), startAt: invitationStart(document, now), ...invitationPlace(document) };
 }
 
-// Online invitations exist for the event's type, and are released here.
+// The standalone online invitation exists for the event's type, and is released here.
 export function offersOnlineInvitation(eventType: string): boolean {
     return showsSaveMyDate() && isCatalogueEventType(eventType);
 }

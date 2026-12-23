@@ -27,6 +27,7 @@ const ANSWERS = {
     locationAddress: 'Kifisias 123, Athens',
     mapsUrl: '',
     themePresetId: null,
+    saveMyDateThemeSlug: null,
     gift: { isGift: false, details: EMPTY_GIFT_DETAILS },
     checkoutCode: '',
 };
