@@ -114,6 +114,14 @@ describe('journeyPrintHref', () => {
     it('opens the gallery on a lite event', () => {
         expect(journeyPrintHref(withModules([{ moduleKey: 'gallery', isEnabled: true, isAvailable: true }]))).toBe(routes.events.tools.gallery('e1'));
     });
+    it('opens the wishbook on a wishbook event, which has no gallery', () => {
+        expect(journeyPrintHref(withModules([{ moduleKey: 'wishbook', isEnabled: true, isAvailable: true }]))).toBe(routes.events.tools.wishbook('e1'));
+    });
+    it("opens the QR links on an invitation-only event, for the invitation's code", () => {
+        expect(journeyPrintHref(withModules([{ moduleKey: 'save_my_date', isEnabled: true, isAvailable: true }]))).toBe(
+            routes.events.invitationsQr('e1'),
+        );
+    });
     it('opens the QR links on a full event', () => {
         expect(journeyPrintHref(withModules([{ moduleKey: 'posts', isEnabled: true, isAvailable: true }]))).toBe(routes.events.invitationsQr('e1'));
     });
@@ -150,6 +158,13 @@ describe('setupStepKeys', () => {
     });
     it('drops the schedule and invitations for a lite event', () => {
         expect(setupStepKeys(fullEvent({ modules: [] }))).toEqual(['details']);
+    });
+    it('asks an invitation-only event to send its link', () => {
+        const modules = [
+            { moduleKey: 'save_my_date', isEnabled: true, isAvailable: true },
+            { moduleKey: 'rsvp', isEnabled: true, isAvailable: true },
+        ];
+        expect(setupStepKeys(fullEvent({ modules }))).toEqual(['details', 'rsvp', 'invitations']);
     });
 });
 

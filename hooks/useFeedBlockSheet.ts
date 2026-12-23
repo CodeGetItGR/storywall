@@ -29,8 +29,13 @@ export type FeedSheetUploads = { uploadImage: ImageUploader; remember: (image: P
 
 // eventType: a Graduation event's cover holds the graduates (KAN-306). startOn: the block open as edit mode starts
 // (the empty top's add, outside edit mode, starts it on the cover). eventId: where a schedule's lock note sends the host
-// (KAN-326).
-export type FeedSheetOptions = { eventType?: EventTypeConvention | null; startOn?: string | null; eventId?: string | null };
+// (KAN-326). takesGuests: false where nobody can join, so no block is offered as members only.
+export type FeedSheetOptions = {
+    eventType?: EventTypeConvention | null;
+    startOn?: string | null;
+    eventId?: string | null;
+    takesGuests?: boolean;
+};
 
 // The block whose pencil is open: its event parts (saved on the event at once) and its style
 // groups (saved with the layout). It closes by itself when the block goes away or has nothing to set.
@@ -42,7 +47,7 @@ export function useFeedBlockSheet(
     uploadedFonts: InvitationFontDto[] | undefined,
     eventParts: SettingsPart[],
     { uploadImage, remember }: FeedSheetUploads,
-    { eventType = null, startOn = null, eventId = null }: FeedSheetOptions = {},
+    { eventType = null, startOn = null, eventId = null, takesGuests = true }: FeedSheetOptions = {},
 ) {
     const [openId, setOpenId] = useState<string | null>(startOn);
     // One item of the block's list to open with it: the graduate the top just added.
@@ -52,6 +57,11 @@ export function useFeedBlockSheet(
         [eventType, theme],
     );
     const partsOf = useCallback((section: InvitationSection) => feedBlockParts(section.type, eventParts), [eventParts]);
+    // A block already members only keeps the setting, so the host can turn it off.
+    const offersMembersOnly = useCallback(
+        (section: InvitationSection) => canBeMembersOnly(section) && (takesGuests || Boolean(section.membersOnly)),
+        [takesGuests],
+    );
     // A block with no style or event field still opens for its members-only setting, the photo prompt for its line and
     // Pinned photos for its photos; a Save my date section for its photo, text colour and background; a feed block with text for
     // its text colour (KAN-279).
@@ -59,12 +69,12 @@ export function useFeedBlockSheet(
         (section: InvitationSection) =>
             groupsOf(section).length > 0 ||
             partsOf(section).length > 0 ||
-            canBeMembersOnly(section) ||
+            offersMembersOnly(section) ||
             canHaveBackground(section) ||
             section.type === 'feedPrompt' ||
             section.type === 'feedPinned' ||
             takesFeedTextColor(section.type),
-        [groupsOf, partsOf],
+        [groupsOf, offersMembersOnly, partsOf],
     );
 
     const found = useMemo(() => document.sections.find((section) => section.id === openId) ?? null, [document.sections, openId]);
@@ -114,7 +124,7 @@ export function useFeedBlockSheet(
     );
 
     // null: this block can't be members only.
-    const membersOnly = section && canBeMembersOnly(section) ? Boolean(section.membersOnly) : null;
+    const membersOnly = section && offersMembersOnly(section) ? Boolean(section.membersOnly) : null;
     const setMembersOnly = useCallback(
         (value: boolean) => {
             if (openId) store.getState().edit(setFeedBlockMembersOnly(openId, value));

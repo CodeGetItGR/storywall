@@ -49,12 +49,14 @@ export function featureAddonOffers({
     if (!mode) return [];
 
     const ownedCodes = new Set(ownedAddons.map((addon) => addon.code));
-    const enabledModules = new Set(eventModules.filter((module_) => module_.isEnabled).map((module_) => module_.moduleKey as string));
+    const coveredModules = new Set(
+        eventModules.filter((module_) => module_.isIncluded ?? module_.isEnabled).map((module_) => module_.moduleKey as string),
+    );
 
     return publicAssignableModuleUnlocks(paidServices, platformModules, plan).flatMap((service): FeatureAddonOffer[] => {
         const owned = ownedCodes.has(service.code);
         if (owned) return mode === 'draft' ? [{ service, added: true }] : [];
-        if (service.grantsModuleKey && enabledModules.has(service.grantsModuleKey)) return [];
+        if (service.grantsModuleKey && coveredModules.has(service.grantsModuleKey)) return [];
         return [{ service, added: false }];
     });
 }

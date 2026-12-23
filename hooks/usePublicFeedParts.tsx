@@ -16,7 +16,7 @@ import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The pieces the signed-out page hands the feed's top (KAN-246): the cover without a host's tools, module blocks
-// whose Open joins first, and the locks of members-only sections.
+// whose Open joins first, and the locks of members-only sections. Where nobody can join, neither is drawn.
 export function usePublicFeedParts(view: ReturnType<typeof usePublicFeedView>) {
     const { event, coverEvent, moduleHref, locks, lockName, joinHref } = view;
 
@@ -41,13 +41,15 @@ export function usePublicFeedParts(view: ReturnType<typeof usePublicFeedView>) {
             const key = moduleOfBlock(section);
             if (!key || !isModuleAvailable(event.modules, key)) return null;
             if (drawsScheduleTimeline(section, event)) return <FeedScheduleBlock event={event} />;
-            return <FeedModuleBlock module={key} eventType={event.eventType} href={moduleHref(key)} available />;
+            const href = moduleHref(key);
+            return href ? <FeedModuleBlock module={key} eventType={event.eventType} href={href} available /> : null;
         },
         [event, moduleHref],
     );
 
     const locked = useCallback(
-        (after: string | null) => locks.get(after)?.map((lock) => <MembersOnlyLock key={lock.id} title={lockName(lock.type)} joinHref={joinHref} />),
+        (after: string | null) =>
+            joinHref ? locks.get(after)?.map((lock) => <MembersOnlyLock key={lock.id} title={lockName(lock.type)} joinHref={joinHref} />) : null,
         [joinHref, lockName, locks],
     );
 

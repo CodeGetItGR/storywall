@@ -6001,7 +6001,6 @@
                 "billingPeriodHint": "Once any event holds this service, this can no longer be changed. Archive it and create a new one instead.",
                 "billingPeriodMonthly": "One-time",
                 "billingPeriodOnce": "One-time: charged once, on activation only",
-                "billingPeriodMonthlyShort": "Monthly",
                 "billingPeriodOnceShort": "One-time",
                 "availablePlans": "Available event plans",
                 "availablePlansHint": "Choose the event plans that can buy this service. Use every event plan for a global catalog item.",
@@ -7250,6 +7249,7 @@
         },
         "lines": {
             "join": "Scan to join",
+            "invitation": "Scan to see the invitation",
             "gallery": "Scan to add your photos",
             "guestWish": "Scan to leave a wish",
             "guestBoth": "Scan to add your photos or leave a wish"

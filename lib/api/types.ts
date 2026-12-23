@@ -3888,6 +3888,9 @@ export interface EventModuleResponseDto {
     configuration: Record<string, unknown> | null;
     createdAt: string;
     isAvailable: boolean;
+    // Whether the event's plan, an add-on or a grant covers the module, whatever the event's state. isEnabled can be on
+    // without it. Missing from an older backend and the demo.
+    isIncluded?: boolean;
 }
 
 // `EventModuleResponseDto.configuration` is untyped on the wire (it's a free-form

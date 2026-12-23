@@ -5,11 +5,15 @@ import { guestChoiceRows, guestsSeeInvitation } from '@/lib/invitationsQr';
 
 describe('guestChoiceRows', () => {
     it('lists join, invitation, upload and wish in scan-page order', () => {
-        expect(guestChoiceRows({ showInvitation: true, uploads: true, wishes: true })).toEqual(['join', 'invitation', 'upload', 'wish']);
+        expect(guestChoiceRows({ takesGuests: true, showInvitation: true, uploads: true, wishes: true })).toEqual(['join', 'invitation', 'upload', 'wish']);
     });
 
-    it('always lists join, and only what the event offers', () => {
-        expect(guestChoiceRows({ showInvitation: false, uploads: false, wishes: true })).toEqual(['join', 'wish']);
+    it('lists only what the event offers', () => {
+        expect(guestChoiceRows({ takesGuests: true, showInvitation: false, uploads: false, wishes: true })).toEqual(['join', 'wish']);
+    });
+
+    it('leaves join out where nobody can join', () => {
+        expect(guestChoiceRows({ takesGuests: false, showInvitation: true, uploads: false, wishes: false })).toEqual(['invitation']);
     });
 });
 

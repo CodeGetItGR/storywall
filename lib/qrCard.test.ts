@@ -182,14 +182,15 @@ describe('QR_CARD_SIZES', () => {
 
 describe('qrCardLineKey', () => {
     it('keeps the line of every other code', () => {
-        expect(qrCardLineKey('EVENT_JOIN', ['UPLOAD', 'WISH'])).toBe('join');
-        expect(qrCardLineKey('MEDIA_UPLOAD', ['UPLOAD', 'WISH'])).toBe('gallery');
+        expect(qrCardLineKey('EVENT_JOIN', ['UPLOAD', 'WISH'], true)).toBe('join');
+        expect(qrCardLineKey('EVENT_JOIN', [], false)).toBe('invitation');
+        expect(qrCardLineKey('MEDIA_UPLOAD', ['UPLOAD', 'WISH'], true)).toBe('gallery');
     });
 
     it('words the guest code by what it offers', () => {
-        expect(qrCardLineKey('GUEST', ['UPLOAD'])).toBe('gallery');
-        expect(qrCardLineKey('GUEST', ['WISH'])).toBe('guestWish');
-        expect(qrCardLineKey('GUEST', ['UPLOAD', 'WISH'])).toBe('guestBoth');
+        expect(qrCardLineKey('GUEST', ['UPLOAD'], false)).toBe('gallery');
+        expect(qrCardLineKey('GUEST', ['WISH'], false)).toBe('guestWish');
+        expect(qrCardLineKey('GUEST', ['UPLOAD', 'WISH'], false)).toBe('guestBoth');
     });
 });
 

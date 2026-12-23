@@ -11,7 +11,7 @@ import { useHideMobileTabBarWhileTyping } from '@/hooks/useHideMobileTabBarWhile
 import { useMobileTabBarItems } from '@/hooks/useMobileTabBarItems';
 import { useHasOpenOverlay } from '@/hooks/useOverlayPresence';
 import { usePinchZoomBox } from '@/hooks/usePinchZoomBox';
-import { isLiveLiteEvent } from '@/lib/eventCapabilities';
+import { isLiveLiteEvent, liteModulePages } from '@/lib/eventCapabilities';
 import { cn } from '@/lib/utils';
 import { useComposer } from '@/providers/ComposerProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -19,7 +19,8 @@ import { useMobileChrome } from '@/providers/MobileChromeProvider';
 
 // KAN-320: the app's one phone bar. The feed draws the bar it publishes (none on the Invitation or while the host
 // edits); the event's other pages draw the same bar, worked out here; the business page draws its own, Your events ·
-// Your services · Home · Contact · account. Every other page has no bar.
+// Your services · Home · Contact · account. Every other page has no bar. The lite bar is built around a gallery or
+// wishbook page, so an event with only the invitation has the full event's bar.
 export function MobileTabBar() {
     const { canComposePost, canComposeStory, canComposeSong } = useComposer();
     const { isComposerFabHidden, isMobileTabBarHidden } = useMobileChrome();
@@ -39,7 +40,7 @@ export function MobileTabBar() {
 
     const bar = barOnFeed ? (
         <FeedPhaseBar bar={barOnFeed} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />
-    ) : items.isEventPage && !items.isFeedPage && isLiveLiteEvent(activeEvent) ? (
+    ) : items.isEventPage && !items.isFeedPage && isLiveLiteEvent(activeEvent) && liteModulePages(activeEvent.modules).length > 0 ? (
         <LitePageBar event={activeEvent} items={items} hidden={isMobileTabBarHidden} />
     ) : items.isEventPage && !items.isFeedPage ? (
         <EventPageBar event={activeEvent} items={items} hidden={isMobileTabBarHidden} canCompose={canCompose} />

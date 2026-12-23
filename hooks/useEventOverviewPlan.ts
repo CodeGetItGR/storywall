@@ -13,6 +13,7 @@ import type {
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
 import { promotedOptionAmountMinor } from '@/lib/billing';
+import { featureAddonOffers } from '@/lib/featureAddons';
 import { findPlanByCode, liveInitialOptions } from '@/lib/planTiers';
 
 /**
@@ -42,8 +43,15 @@ export function useEventOverviewPlan({
 
     return useMemo(() => {
         const currentPlan = eventUsage ? findPlanByCode(planTiers, 'EVENT', eventUsage.planTier) : undefined;
-        const selectedAddons = billing.data?.addons ?? [];
-        const activeAddonCodes = new Set(selectedAddons.map((addon) => addon.code));
+        const pickedAddons = billing.data?.addons ?? [];
+        const activeAddonCodes = new Set(pickedAddons.map((addon) => addon.code));
+        // An add-on picked before its feature joined the plan is no longer charged, so it is not listed either.
+        const includedCodes = new Set(
+            paidServices
+                .filter((service) => service.grantsModuleKey && currentPlan?.moduleKeys.includes(service.grantsModuleKey))
+                .map((service) => service.code),
+        );
+        const selectedAddons = pickedAddons.filter((addon) => !includedCodes.has(addon.code));
         // The draft's duration comes from the billing view; the event response
         // doesn't carry it. Public plans list live durations only, so a
         // duration retired since it was picked is simply not found.
@@ -76,11 +84,16 @@ export function useEventOverviewPlan({
             durationOptions,
             durationUnavailable,
             selectedAddons,
+            // Whether the Add-ons page has something for this draft: its picks, or what it can still add.
+            sellsAddons:
+                eventStatus === 'DRAFT' &&
+                featureAddonOffers({ paidServices, platformModules: modules, plan: currentPlan, eventModules, ownedAddons: selectedAddons, mode: 'draft' })
+                    .length > 0,
             activationTotal,
             isBillingLoading: billing.isLoading,
-            wishlistAvailable: availableModuleKeys.has('wishlist') || moduleUnlocks.some((service) => activeAddonCodes.has(service.code)),
+            wishlistAvailable: availableModuleKeys.has('wishlist') || moduleUnlocks.some((service) => service.grantsModuleKey === 'wishlist' && activeAddonCodes.has(service.code)),
             includedModuleKeys:
                 currentPlan?.moduleKeys.filter((moduleKey) => enabledModuleKeys.has(moduleKey) && availableModuleKeys.has(moduleKey)) ?? [],
         };
-    }, [billing.data, billing.isLoading, eventModules, eventUsage, modules, paidServices, planTiers]);
+    }, [billing.data, billing.isLoading, eventModules, eventStatus, eventUsage, modules, paidServices, planTiers]);
 }

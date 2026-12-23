@@ -123,7 +123,28 @@ describe('pickedFeatureAddons and featureAddonsTotalMinor', () => {
     });
 });
 
+describe('what the event already has', () => {
+    // V215 left every older event a switched-on row for the invitation, bought or not.
+    it('offers a module whose row is on but which the event never paid for, live or draft', () => {
+        const eventModules = [{ ...eventModule('save_my_date'), isAvailable: false, isIncluded: false }];
+        for (const mode of ['checkout', 'draft'] as const) {
+            expect(featureAddonOffers({ ...base, eventModules, mode }).map((offer) => offer.service.code)).toContain('SMD');
+        }
+    });
+
+    it('never offers a module the event paid for, even while it is switched off', () => {
+        const eventModules = [{ ...eventModule('save_my_date', false), isIncluded: true }];
+        expect(featureAddonOffers({ ...base, eventModules, mode: 'checkout' }).map((offer) => offer.service.code)).not.toContain('SMD');
+    });
+});
+
 describe('saveMyDateAddon', () => {
+    it('is not sold on a plan without the feed, where the invitation could not open', () => {
+        const wishbook = { ...plan, moduleKeys: ['wishbook'] };
+        expect(saveMyDateAddon(paidServices, platformModules, wishbook)).toBeNull();
+        expect(featureAddonOffers({ ...base, plan: wishbook, eventModules: [], mode: 'draft' }).map((offer) => offer.service.code)).not.toContain('SMD');
+    });
+
     it('finds the Save my date add-on sold on the plan', () => {
         expect(saveMyDateAddon(paidServices, platformModules, plan)).toBe(saveMyDate);
     });

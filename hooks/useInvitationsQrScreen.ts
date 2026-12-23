@@ -6,6 +6,7 @@ import { useUpgradeOptions } from '@/hooks/useBilling';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
 import { useEventQrLinks, useEventQrLinkStats } from '@/hooks/useQrLinks';
 import { useEventUsage } from '@/hooks/useUsage';
+import { eventCapabilities } from '@/lib/eventCapabilities';
 import { isEventWritable, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditHref } from '@/lib/feedEditLink';
 import { guestChoiceRows, guestsSeeInvitation } from '@/lib/invitationsQr';
@@ -38,7 +39,9 @@ export function useInvitationsQrScreen() {
     // The gallery upload code isn't listed: scanning the join code offers uploading too (KAN-208).
     // The guest code lives on a lite event's home. Both are left out of this list and its count.
     const shareQrLinks = qrLinks.filter(isInvitationQrLink);
+    const takesGuests = eventCapabilities(activeEvent)?.takesGuests ?? true;
     const rows = guestChoiceRows({
+        takesGuests,
         // Guests open it as the signed-out feed, so only where that is out (not in the demo).
         showInvitation: feedEditorEnabled && guestsSeeInvitation(activeEvent),
         // The join code also uploads when the plan has photo uploads (KAN-208).
@@ -52,7 +55,8 @@ export function useInvitationsQrScreen() {
         isWritable,
         canWrite,
         isLoading,
-        eventUsage,
+        // Members are only counted where guests can join.
+        eventUsage: takesGuests ? eventUsage : null,
         memberCount,
         memberLimit,
         // Only read with eventUsage: the capacity panel shows when usage exists.

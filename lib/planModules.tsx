@@ -26,6 +26,7 @@ import type {
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
 import { PLAN_COMPARISON_EMPTY } from '@/lib/planComparison';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
 const moduleIcons: Record<string, ComponentType<{ className?: string }>> = {
     posts: MessageSquareText,
@@ -200,6 +201,12 @@ export function publicEnabledModules(modules: PlatformModuleResponseDto[]): Plat
     return modules.filter((module_) => module_.isEnabled).sort((left, right) => left.sortOrder - right.sortOrder);
 }
 
+// The invitation opens on the event's feed, so a plan without posts (Wishbook, QR, Bundle) never sells it as an add-on;
+// the server refuses it too.
+function opensOnPlan(moduleKey: string, plan: PlanTierResponseDto): boolean {
+    return moduleKey !== SAVE_MY_DATE_MODULE_KEY || plan.moduleKeys.includes('posts');
+}
+
 export function publicAssignableModuleUnlocks(
     paidServices: PaidServiceResponseDto[],
     modules: PlatformModuleResponseDto[],
@@ -218,6 +225,7 @@ export function publicAssignableModuleUnlocks(
                 service.grantsModuleKey &&
                 enabledModules.has(service.grantsModuleKey) &&
                 !plan.moduleKeys.includes(service.grantsModuleKey) &&
+                opensOnPlan(service.grantsModuleKey, plan) &&
                 (service.planTierIds.length === 0 || service.planTierIds.includes(plan.id)),
         )
         .sort((left, right) => {
@@ -243,7 +251,10 @@ export function publicAssignableEventAddons(
 
             if (service.kind === 'MODULE_UNLOCK') {
                 return Boolean(
-                    service.grantsModuleKey && enabledModuleKeys.has(service.grantsModuleKey) && !plan.moduleKeys.includes(service.grantsModuleKey),
+                    service.grantsModuleKey &&
+                        enabledModuleKeys.has(service.grantsModuleKey) &&
+                        !plan.moduleKeys.includes(service.grantsModuleKey) &&
+                        opensOnPlan(service.grantsModuleKey, plan),
                 );
             }
 

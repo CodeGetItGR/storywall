@@ -62,6 +62,7 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import { useUndoShortcuts } from '@/hooks/useUndoShortcuts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { eventCapabilities } from '@/lib/eventCapabilities';
 import { feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedEventData } from '@/lib/feedEventDetails';
@@ -166,6 +167,7 @@ export function FeedEditTop({
             eventType: event.eventType,
             startOn: startOn === 'cover' ? view.frame.cover.id : null,
             eventId: event.id,
+            takesGuests: eventCapabilities(event)?.takesGuests ?? true,
         },
     );
     // A module block has nothing to set: its tool is set on its own page.

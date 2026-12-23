@@ -14,15 +14,18 @@ export function guestsSeeInvitation(event: Pick<EventDetailResponseDto, 'modules
 }
 
 export function guestChoiceRows({
+    takesGuests,
     showInvitation,
     uploads,
     wishes,
 }: {
+    // Whether the code lets a guest join: not on a plan without the feed.
+    takesGuests: boolean;
     showInvitation: boolean;
     uploads: boolean;
     wishes: boolean;
 }): GuestChoiceRow[] {
-    const rows: GuestChoiceRow[] = ['join'];
+    const rows: GuestChoiceRow[] = takesGuests ? ['join'] : [];
     if (showInvitation) rows.push('invitation');
     if (uploads) rows.push('upload');
     if (wishes) rows.push('wish');

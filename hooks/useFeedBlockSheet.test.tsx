@@ -42,6 +42,15 @@ describe('useFeedBlockSheet', () => {
         expect(result.current.parts).toEqual(['cover', 'title']);
     });
 
+    it('offers no members-only setting where nobody can join', () => {
+        const { result } = setup({ takesGuests: false });
+        act(() => result.current.openFor('dress'));
+        expect(result.current.membersOnly).toBeNull();
+        const full = setup();
+        act(() => full.result.current.openFor('dress'));
+        expect(full.result.current.membersOnly).toBe(false);
+    });
+
     it("opens a Save my date block's own groups", () => {
         const { result } = setup();
         act(() => result.current.openFor('dress'));

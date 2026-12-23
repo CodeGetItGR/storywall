@@ -18,7 +18,9 @@ export function DraftEventRouteGuard({ children }: { children: ReactNode }) {
     const isDraftHost = Boolean(routeEventId) && isHost && activeEvent?.status === 'DRAFT';
     const manageRoot = activeEvent ? routes.events.manage(activeEvent.id) : null;
     const checkoutRoot = activeEvent ? `/events/${activeEvent.id}/checkout/` : null;
-    const isAllowedDraftRoute = pathname === manageRoot || (checkoutRoot !== null && pathname.startsWith(checkoutRoot));
+    // A draft picks its paid add-ons before it is paid for.
+    const addonsPage = activeEvent ? routes.events.settingsAddons(activeEvent.id) : null;
+    const isAllowedDraftRoute = pathname === manageRoot || pathname === addonsPage || (checkoutRoot !== null && pathname.startsWith(checkoutRoot));
 
     useEffect(() => {
         if (!isLoading && isDraftHost && !isAllowedDraftRoute && manageRoot) router.replace(manageRoot);

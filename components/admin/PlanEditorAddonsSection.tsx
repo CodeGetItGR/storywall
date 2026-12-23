@@ -37,7 +37,7 @@ export function PlanEditorAddonsSection({
     unlockDraft: UnlockDraft | null;
     onOpenUnlockEditorAction: MouseEventHandler<HTMLButtonElement>;
     onCloseUnlockEditorAction: () => void;
-    onUpdateUnlockDraftAction: ChangeEventHandler<HTMLInputElement | HTMLSelectElement>;
+    onUpdateUnlockDraftAction: ChangeEventHandler<HTMLInputElement>;
     onCreateUnlockAction: () => void;
     canCreateUnlock: boolean;
     isCreatingUnlock: boolean;
@@ -185,17 +185,6 @@ export function PlanEditorAddonsSection({
                                                 onChange={onUpdateUnlockDraftAction}
                                                 className={adminInputClass()}
                                             />
-                                        </AdminField>
-                                        <AdminField label={t('paidServices.fields.billingPeriod')} className="col-span-2" required>
-                                            <select
-                                                data-field="billingPeriod"
-                                                value={unlockDraft.billingPeriod}
-                                                onChange={onUpdateUnlockDraftAction}
-                                                className={adminInputClass()}
-                                            >
-                                                <option value="MONTHLY">{t('paidServices.fields.billingPeriodMonthlyShort')}</option>
-                                                <option value="ONE_TIME">{t('paidServices.fields.billingPeriodOnceShort')}</option>
-                                            </select>
                                         </AdminField>
                                         <AdminField label={t('paidServices.fields.description')} optional className="col-span-2">
                                             <input
