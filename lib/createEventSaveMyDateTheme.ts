@@ -2,18 +2,16 @@ import type { EventModuleResponseDto, EventResponseDto } from '@/lib/api/types';
 import type { StarterEvent } from '@/lib/feedStarterSections';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
-// The wizard's Theme step offers the event type's Save my date themes (KAN-345) to a plan with Save my date, while
-// Save my date shows here. The old one-page form keeps the wall presets.
+// The wizard's Theme step offers the event type's Save my date themes (KAN-345) to a plan with Save my date, on production
+// too: SAVE_MY_DATE_LAUNCHED hides only the standalone product. The old one-page form keeps the wall presets.
 export function usesSaveMyDateThemes({
     isWizard,
     plan,
-    showsSaveMyDate,
 }: {
     isWizard: boolean;
     plan: { moduleKeys: readonly string[] } | null | undefined;
-    showsSaveMyDate: boolean;
 }): boolean {
-    return isWizard && showsSaveMyDate && (plan?.moduleKeys.includes(SAVE_MY_DATE_MODULE_KEY) ?? false);
+    return isWizard && (plan?.moduleKeys.includes(SAVE_MY_DATE_MODULE_KEY) ?? false);
 }
 
 // Shown while the catalogue loads, then only with a theme to pick.
