@@ -81,6 +81,7 @@ async function openTab(globals: Parameters<typeof copyFor>[0], tab: 'images' | '
 
 // The design panel at the side: colours, backgrounds, fonts.
 export const DesignStyle: Story = {
+    tags: ['visual-desktop-only'],
     beforeEach({ msw }) {
         msw.use(paintedHandler());
     },
@@ -90,6 +91,7 @@ export const DesignStyle: Story = {
 };
 
 export const DesignImages: Story = {
+    tags: ['visual-desktop-only'],
     beforeEach({ msw }) {
         msw.use(paintedHandler());
     },
@@ -99,6 +101,7 @@ export const DesignImages: Story = {
 };
 
 export const DesignCard: Story = {
+    tags: ['visual-desktop-only'],
     beforeEach({ msw }) {
         msw.use(paintedHandler());
     },
@@ -124,6 +127,7 @@ export const DesignOnPhone: Story = {
 
 // A Graduation theme opens with that event type's sections.
 export const Graduation: Story = {
+    tags: ['visual-desktop-only'],
     beforeEach({ msw }) {
         msw.use(paintedHandler({ eventType: 'GRADUATION', name: 'Αποφοίτηση 001', slug: 'apofoitisi-001' }));
     },
@@ -134,6 +138,7 @@ export const Graduation: Story = {
 
 // Another admin saved the theme first.
 export const SavedElsewhere: Story = {
+    tags: ['visual-desktop-only'],
     beforeEach({ msw }) {
         msw.use(
             paintedHandler(),
