@@ -65,7 +65,7 @@ Drawn about 200 px wide. The third place appears only where the section has one.
 
 ### Colours
 
-Text on the light colour reads at 7.4 to 1 or better; the usual minimum is 4.5.
+Text on the light colour reads at 6.5 to 1 or better; the usual minimum is 4.5.
 
 | Look | Text and buttons | Lines | Light band |
 |---|---|---|---|
@@ -84,7 +84,7 @@ Text on the light colour reads at 7.4 to 1 or better; the usual minimum is 4.5.
 - `components/feed/layout/DefaultLookCover.tsx`: the arch. `FeedCoverBlock` draws it in the banner's place when the context carries a look.
 - An unknown event type gets the evening look.
 
-**Pictures:** 7 views (1024 px) and 10 place pictures (600 px), WebP, white background cut away so they sit on either band. A visitor downloads one view and the places on their page: about 200 KB for the view, 60 KB for each place, places loaded when scrolled to. The view is loaded first, as the banner photo is today. The originals are in the Figma file "Invitation art samples".
+**Pictures:** 7 views (1024 px) and 10 place pictures (600 px), WebP, white background cut away so they sit on either band. A visitor downloads one view and the places on their page. Target: at most 200 KB for the view and 60 KB for each place, places loaded when scrolled to. The view is loaded first, as the banner photo is today. The originals are in the Figma file "Invitation art samples".
 
 ### Changes needed in piece A's files
 
