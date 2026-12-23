@@ -11,14 +11,13 @@ import { starterSectionTypes } from '@/lib/feedStarterSections';
 const smdPlan = { moduleKeys: ['save_my_date', 'gallery'] };
 
 describe('usesSaveMyDateThemes', () => {
-    it('is on for the wizard, a plan with Save my date, and Save my date showing', () => {
-        expect(usesSaveMyDateThemes({ isWizard: true, plan: smdPlan, showsSaveMyDate: true })).toBe(true);
+    it('is on for the wizard and a plan with Save my date', () => {
+        expect(usesSaveMyDateThemes({ isWizard: true, plan: smdPlan })).toBe(true);
     });
-    it('is off for the old form, a plan without it, or Save my date hidden', () => {
-        expect(usesSaveMyDateThemes({ isWizard: false, plan: smdPlan, showsSaveMyDate: true })).toBe(false);
-        expect(usesSaveMyDateThemes({ isWizard: true, plan: { moduleKeys: ['theme'] }, showsSaveMyDate: true })).toBe(false);
-        expect(usesSaveMyDateThemes({ isWizard: true, plan: smdPlan, showsSaveMyDate: false })).toBe(false);
-        expect(usesSaveMyDateThemes({ isWizard: true, plan: null, showsSaveMyDate: true })).toBe(false);
+    it('is off for the old form, or a plan without it', () => {
+        expect(usesSaveMyDateThemes({ isWizard: false, plan: smdPlan })).toBe(false);
+        expect(usesSaveMyDateThemes({ isWizard: true, plan: { moduleKeys: ['theme'] } })).toBe(false);
+        expect(usesSaveMyDateThemes({ isWizard: true, plan: null })).toBe(false);
     });
 });
 
