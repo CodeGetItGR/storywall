@@ -37,6 +37,12 @@ export function ThemeStep() {
             {smd.uses && !smd.isLoading && (
                 <section>
                     <InvitationFontFaces css={smd.fontFaces} />
+                    {/* Error: above the themes, which are longer than the screen */}
+                    {error && (
+                        <p role="alert" className="mt-2 mb-3 text-sm text-status-danger">
+                            {error}
+                        </p>
+                    )}
                     <ThemePresetRadioGroup
                         options={smd.options}
                         labelledBy={CREATE_EVENT_WIZARD_HEADING_ID}
@@ -46,13 +52,6 @@ export function ThemeStep() {
                         onSelectAction={smd.select}
                         below={renderPreviewButton}
                     />
-
-                    {/* Error */}
-                    {error && (
-                        <p role="alert" className="mt-3 text-xs text-rose-500">
-                            {error}
-                        </p>
-                    )}
                 </section>
             )}
 

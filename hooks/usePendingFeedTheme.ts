@@ -16,7 +16,10 @@ export function usePendingFeedTheme(event: EventDetailResponseDto, isHost: boole
     const layout = useFeedLayout(event, { enabled: isHost && editorEnabled });
     const { switchTo } = useFeedThemeSwitch(event, layout);
     const tried = useRef(false);
-    const [showNotice, setShowNotice] = useState(false);
+    // The theme the feed was on when the retry failed; null: it hasn't.
+    const [failedOn, setFailedOn] = useState<{ themeSlug: string | null } | null>(null);
+    // Another theme since then: there is nothing left to say.
+    const showNotice = failedOn !== null && failedOn.themeSlug === layout.themeSlug;
 
     useEffect(() => {
         if (!isHost || !layout.isLoaded || tried.current) return;
@@ -27,18 +30,19 @@ export function usePendingFeedTheme(event: EventDetailResponseDto, isHost: boole
             forgetPendingFeedTheme(event.id);
             return;
         }
+        const failed = () => setFailedOn({ themeSlug: layout.themeSlug });
         void switchTo(slug).then(
             (saved) => {
                 if (saved) forgetPendingFeedTheme(event.id);
-                else setShowNotice(true);
+                else failed();
             },
-            () => setShowNotice(true),
+            failed,
         );
     }, [isHost, layout.isLoaded, layout.themeSlug, event.id, switchTo]);
 
     const dismiss = useCallback(() => {
         forgetPendingFeedTheme(event.id);
-        setShowNotice(false);
+        setFailedOn(null);
     }, [event.id]);
 
     return { showNotice, dismiss };
