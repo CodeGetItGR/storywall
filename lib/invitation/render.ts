@@ -570,11 +570,13 @@ type TextCssOptions = {
     defaultMarginTop?: number;
 };
 
-// A theme pulls its own sample words together with negative margins, which would draw a host's text over its neighbour:
-// a new event's invitation leaves them out.
+// A theme pulls its own sample words together with negative margins. A new event's invitation keeps them only as far as
+// the space texts have between them: more would draw a host's text over its neighbour.
+const TIGHTEST_MARGIN = -14;
+
 function themedMargin(margin: number | undefined, ctx: RenderContext): number | undefined {
     if (margin === undefined || !ctx.themeLook) return margin;
-    return Math.max(margin, 0);
+    return Math.max(margin, TIGHTEST_MARGIN);
 }
 
 export function textStyleCss(style: TextStyle, options: TextCssOptions, ctx: RenderContext): CSSProperties {

@@ -36,9 +36,9 @@ function layout(...sections: InvitationSection[]): InvitationDocument {
     return { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, ...sections] };
 }
 
-function switched(current: InvitationDocument, sections: InvitationSection[], feedDocument?: InvitationDocument) {
+function switched(current: InvitationDocument, sections: InvitationSection[], feedDocument?: InvitationDocument, newEvent = false) {
     const document = { ...defaultFeedLayout(), themeId: 'rose', sections };
-    return planFeedThemeSwitch(current, { document, theme: THEME, imageIds: NO_IMAGES, feedDocument }, NO_IMAGES);
+    return planFeedThemeSwitch(current, { document, theme: THEME, imageIds: NO_IMAGES, feedDocument, newEvent }, NO_IMAGES);
 }
 
 const find = <T extends InvitationSection['type']>(document: InvitationDocument, type: T) =>
@@ -147,5 +147,87 @@ describe("the frames of the couple's photos", () => {
         expect(find(switched(framed, [section('top')]), 'coupleProfiles').data.partnerA.frame).toBeUndefined();
         expect(find(switched(framed, [couple('gone', '')]), 'coupleProfiles').data.partnerA.frame).toBeUndefined();
         expect(find(planFeedWallSwitch(framed, wallThemeDesign(null), 'WEDDING', NO_IMAGES), 'coupleProfiles').data.partnerB.frame).toBeUndefined();
+    });
+});
+
+describe("a baptism's parents and godparents", () => {
+    const parents = section('blank', slot('content'), { elements: [frame('fr-oval', 1.03), text('title', 'Νίκος'), frame('fr-round')] });
+    const godparents = section('blank', slot('extra'), { elements: [picture('el-sun'), text('title', 'Οι νονοί μου')] });
+    const theme = [section('top'), parents, godparents];
+
+    it("take the theme's frames, drawing and backgrounds, in a valid layout", () => {
+        const next = switched(layout(section('parentsPhoto'), section('godparents')), theme);
+        expect(find(next, 'parentsPhoto').data).toMatchObject({
+            parentA: { frame: { frameId: 'fr-oval', boxScale: 1.03, animation: 'float' } },
+            parentB: { frame: { frameId: 'fr-round' } },
+        });
+        expect(find(next, 'godparents').data.decoration).toEqual({ image: { source: 'theme', assetId: 'el-sun' }, width: 340 });
+        expect(backgroundOf(next, 'parentsPhoto')).toEqual(slot('content'));
+        expect(backgroundOf(next, 'godparents')).toEqual(slot('extra'));
+        expect(invitationDocumentSchema.safeParse(next).success).toBe(true);
+    });
+
+    it("go with the theme: the next one's, or none", () => {
+        const once = switched(layout(section('parentsPhoto'), section('godparents')), theme);
+        const moon = section('blank', slot('extra'), { elements: [picture('el-moon')] });
+        expect(find(switched(once, [section('top'), parents, moon]), 'godparents').data.decoration?.image).toEqual({ source: 'theme', assetId: 'el-moon' });
+        const plain = switched(once, [section('top')]);
+        expect(find(plain, 'parentsPhoto').data.parentA.frame).toBeUndefined();
+        expect(find(plain, 'godparents').data.decoration).toBeUndefined();
+    });
+
+    it("leave the frames to the couple's photos on a wedding", () => {
+        const next = switched(layout(section('coupleProfiles'), section('parentsPhoto')), theme);
+        expect(find(next, 'coupleProfiles').data.partnerA.frame?.frameId).toBe('fr-oval');
+        expect(find(next, 'parentsPhoto').data.parentA.frame).toBeUndefined();
+        expect(backgroundOf(next, 'parentsPhoto')).not.toEqual(slot('content'));
+    });
+});
+
+describe("the sponsors' look", () => {
+    const simple = section('weddingSponsorsSimple', slot('top'));
+    const withDrawing = (assetId?: string) =>
+        ({
+            ...simple,
+            textStyles: { sponsorsTitle: { size: 26, color: '#6B6333' } },
+            data: { ...simple.data, ...(assetId && { decoration: { image: { source: 'theme', assetId }, width: 260 } }) },
+        }) as InvitationSection;
+
+    it("is the title's style and the drawing of the theme's own names", () => {
+        const next = switched(layout(section('weddingSponsors')), [section('top'), withDrawing('el-leaf')]);
+        expect(find(next, 'weddingSponsors').textStyles.sponsorsTitle).toEqual({ size: 26, color: '#6B6333' });
+        expect(find(next, 'weddingSponsors').data.decoration).toMatchObject({ image: { assetId: 'el-leaf' }, width: 260 });
+        expect(invitationDocumentSchema.safeParse(next).success).toBe(true);
+        expect(find(switched(next, [section('top'), withDrawing()]), 'weddingSponsors').data.decoration).toBeUndefined();
+    });
+});
+
+describe("the theme's schedule and its \"&\"", () => {
+    const program = section('programIcons', slot('extra'), { textStyles: { title: { size: 30 } } } as Partial<InvitationSection>);
+    const styled = { ...program, data: { ...program.data, programStyle: { iconColor: '#7A8450' } } } as InvitationSection;
+    const block = feedModuleSection('schedule', () => 'Schedule');
+
+    it('go on the Schedule block, and leave with the theme', () => {
+        const next = switched(layout(block), [section('top'), styled]);
+        expect(next.sections.at(-1)?.data).toEqual({ module: 'schedule', titleStyle: { size: 30 }, programStyle: { iconColor: '#7A8450' } });
+        expect(invitationDocumentSchema.safeParse(next).success).toBe(true);
+        expect(switched(next, [section('top')]).sections.at(-1)?.data).toEqual({ module: 'schedule' });
+    });
+
+    it("keep the space the theme leaves around the \"&\", in the body font", () => {
+        const names = [text('title', 'Νίκος', { size: 48, marginBottom: 6 }), text('paragraph', '&', { size: 32, marginTop: 10 }), text('title', 'Άννα', { marginTop: -8 })];
+        const cover = find(switched(layout(), [section('top', slot('auto'), { elements: names })]), 'feedCover');
+        expect(cover.data.joinerStyle).toEqual({ size: 32, font: 'var(--body-font)', marginTop: 10, marginBottom: -8 });
+        expect(find(switched(layout(), [section('top', slot('auto'), { elements: names.slice(0, 1) })]), 'feedCover').data.joinerStyle).toBeUndefined();
+    });
+});
+
+describe("the heights of the designer's own sections", () => {
+    const tall = section('faq');
+    const theme = [section('top'), { ...tall, style: { ...tall.style, minHeight: 700 } } as InvitationSection];
+
+    it('are left out of a new event, and kept for an older one', () => {
+        expect(find(switched(layout(section('faq')), theme, undefined, true), 'faq').style.minHeight).toBeUndefined();
+        expect(find(switched(layout(section('faq')), theme), 'faq').style.minHeight).toBe(700);
     });
 });

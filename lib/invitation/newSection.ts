@@ -199,7 +199,7 @@ const DEFAULTS: { [T in NewSectionType]: Make<T> } = {
     }),
     dressCode: (_newId, _kind, text) => ({
         name: 'Dress Code',
-        data: { title: 'DRESS CODE', note: text('dressCodeNote'), colors: ['#4c5c3a', '#8fa17a', '#c97b83', '#a08974', '#e3c5ad'] },
+        data: { title: 'Dress Code', note: text('dressCodeNote'), colors: ['#4c5c3a', '#8fa17a', '#c97b83', '#a08974', '#e3c5ad'] },
     }),
     coupleContact: (_newId, _kind, text) => ({
         name: 'Επικοινωνία Ζευγαριού',

@@ -13,6 +13,8 @@ export type EventPlace = {
     source: EventFieldSource;
     // Which of the theme's place pictures it shows (weddings and baptisms only). None: no picture.
     art?: PlaceArt;
+    // The ceremony's place, when the reception is held there too (weddings and baptisms only).
+    withReception?: true;
 };
 
 export type PlaceArt = 'ceremony' | 'welcome' | 'reception';
@@ -86,6 +88,7 @@ function withPlaceArt(places: EventPlace[], event: InvitationEventData): EventPl
     const reception = secondary && secondary !== ceremony ? secondary : last !== ceremony ? last : null;
     return places.map((item) => ({
         ...item,
+        ...(secondary !== null && secondary === ceremony && item.key === ceremony && { withReception: true as const }),
         art: item.key === ceremony ? 'ceremony' : item.key === reception ? 'reception' : 'welcome',
     }));
 }
