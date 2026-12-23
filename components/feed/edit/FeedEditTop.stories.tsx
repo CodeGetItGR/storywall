@@ -17,6 +17,7 @@ import type { FeedEditScope } from '@/lib/feedEditing';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
@@ -240,4 +241,12 @@ export const InvitationModeGraduatesAdded: Story = {
         await userEvent.type(sheet.getByLabelText('1.'), 'Παίζει κιθάρα');
         await userEvent.tab();
     },
+};
+
+// A new event with no theme (KAN-346): edit mode shows the default look the invitation has.
+const newEvent = storyEvent({ createdAt: EVERY_SECTION_SINCE, coverMedia: null, modules: storyModules(['posts', 'stories', 'save_my_date']) });
+
+export const InvitationModeDefaultLook: Story = {
+    args: { event: newEvent, sections: [SAMPLE_SECTIONS.invitation as InvitationSection, SAMPLE_SECTIONS.locations as InvitationSection], sectionsFirst: true },
+    parameters: { app: { event: newEvent, member: storyHostMember } },
 };

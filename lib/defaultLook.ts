@@ -12,8 +12,7 @@ import type { ThemeDesign } from '@/lib/invitation/theme';
 const PLACES = ['church', 'toast', 'cocktails', 'font', 'table', 'cake', 'university', 'pram', 'giftbox', 'villa'] as const;
 type Place = (typeof PLACES)[number];
 
-const LOOK_IDS = ['wedding', 'baptism', 'birthday', 'graduation', 'babyShower', 'genderReveal', 'evening'] as const;
-export type DefaultLookId = (typeof LOOK_IDS)[number];
+export type DefaultLookId = 'wedding' | 'baptism' | 'birthday' | 'graduation' | 'babyShower' | 'genderReveal' | 'evening';
 
 export type DefaultLook = {
     // Also the key of the view's alt text (InvitationRenderer.defaultLookAlt).
@@ -78,6 +77,11 @@ const LOOK_OF_TYPE = new Map<string, DefaultLookId>([
 // Private party, social event and reunion share the evening look, as does any type added later.
 export function defaultLookOf(eventType: string | null | undefined): DefaultLook {
     return DEFAULT_LOOKS[LOOK_OF_TYPE.get(eventType ?? '') ?? 'evening'];
+}
+
+// The page behind the top: the look's tint, through its light colour, to white.
+export function defaultLookWash({ tint, theme }: DefaultLook): string {
+    return `linear-gradient(${tint}, color-mix(in srgb, ${theme.colors.secondary} 42%, #ffffff) 300px, #ffffff 640px)`;
 }
 
 export type DefaultLookEvent = Pick<EventDetailResponseDto, 'eventType' | 'createdAt' | 'modules' | 'theme'>;

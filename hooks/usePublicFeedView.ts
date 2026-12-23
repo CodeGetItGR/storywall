@@ -8,6 +8,7 @@ import { useFeedTop } from '@/hooks/useFeedTop';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { usePublicFeedRsvp } from '@/hooks/usePublicFeedRsvp';
 import type { PublicFeedDto, QrLinkResolutionDto } from '@/lib/api/types';
+import { defaultLookWash } from '@/lib/defaultLook';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { splitMembersOnly } from '@/lib/feedMembersOnly';
 import type { FeedPageMode } from '@/lib/feedMode';
@@ -34,9 +35,10 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken }: Publ
         return layout ? { ...layout, document: split.document } : null;
     }, [feed, split.document]);
     const top = useFeedTop(event, undefined, given);
-    const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
     // One page, no switch (spec "Signed out"): the invitation with Save my date, else today's one page.
     const mode: FeedPageMode = isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY) ? 'invitation' : 'single';
+    const wash = mode === 'invitation' && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
+    const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
     const rsvp = usePublicFeedRsvp(token, feed, useMinuteClock());
     const { sectionName } = useFeedSectionName(event.eventType);
 

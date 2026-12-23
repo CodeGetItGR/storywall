@@ -102,6 +102,8 @@ export type ThemeLook = {
     slotTone?: Partial<Record<ThemeSlot, PhotoTone | null>>;
     // Some picture is still being measured.
     measuring?: boolean;
+    // Coloured bands run the full width of the page, not only of its column (the default look, KAN-346).
+    wideBands?: boolean;
 };
 
 // What a schedule section draws under its rows for the host.
@@ -508,8 +510,10 @@ export function sectionShell(section: InvitationSection, index: number, ctx: Ren
             style.paddingBottom = `${paddingY}px`;
         }
     }
+    const wideBand = ctx.themeLook?.wideBands && surface.style.background === ctx.theme.colors.secondary;
     const className = [
         'section',
+        wideBand && 'feed-wide-band',
         section.type === 'footer' && 'footer',
         section.type === 'photo' && 'photo-section',
         section.type === 'photoFrame' && 'photo-frame',

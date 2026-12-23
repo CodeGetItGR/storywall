@@ -4,12 +4,13 @@ import type { CSSProperties } from 'react';
 
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
-import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
 import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
+import { FeedTop } from '@/components/feed/layout/FeedTop';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import { defaultLookWash } from '@/lib/defaultLook';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
@@ -18,6 +19,7 @@ import { feedPageTheme } from '@/lib/feedPageTheme';
 import { EVERY_SECTION_SINCE, everySection } from '@/lib/feedStarterSections';
 import { type FeedThemeSwitchTarget, planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { FeedTopArt } from '@/lib/feedTopArt';
+import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -128,7 +130,8 @@ function filledIn(section: InvitationSection): InvitationSection {
 }
 
 export type ReadyPageProps = {
-    theme: ReadyTheme;
+    // Null: the host has picked none, so a new event has its default look (KAN-346).
+    theme: ReadyTheme | null;
     event: EventDetailResponseDto;
     // The host has written their texts and added their photos.
     written?: boolean;
@@ -137,13 +140,24 @@ export type ReadyPageProps = {
     mode?: FeedPageMode;
 };
 
+function switched(start: InvitationDocument, { document, theme }: ReadyTheme): InvitationDocument {
+    return planFeedThemeSwitch(start, { document, theme, imageIds: new Set() }, new Set());
+}
+
 export function ReadyPage({ theme, event, written = false, older = false, mode = 'invitation' }: ReadyPageProps) {
     const text = useSectionCopy();
     const start = defaultFeedLayout({ sections: everySection({ ...event, createdAt: EVERY_SECTION_SINCE }, text) });
-    const { imageUrls, pageTone, ...target } = theme;
-    const picked = planFeedThemeSwitch(start, { ...target, imageIds: new Set() }, new Set());
+    const picked = theme ? switched(start, theme) : start;
     const document = written ? { ...picked, sections: picked.sections.map(filledIn) } : picked;
-    const layout: FeedLayoutDto = { themeSlug: 'story', revision: 1, document, design: theme.theme, imageUrls: { ...imageUrls, ...HOST_PHOTOS }, pageTone, updatedAt: '2026-12-22T10:00:00Z' };
+    const layout: FeedLayoutDto = {
+        themeSlug: theme ? 'story' : null,
+        revision: 1,
+        document,
+        design: theme?.theme ?? null,
+        imageUrls: { ...theme?.imageUrls, ...HOST_PHOTOS },
+        pageTone: theme?.pageTone,
+        updatedAt: '2026-12-22T10:00:00Z',
+    };
     return (
         <FeedEditorFlagProvider enabled>
             <ReadyFeed event={older ? { ...event, createdAt: OLDER } : event} layout={layout} mode={mode} />
@@ -160,9 +174,11 @@ function ReadyFeed({ event, layout, mode }: { event: EventDetailResponseDto; lay
     const isHost = useIsHost();
     const view = useFeedTop(event, undefined, layout);
     const moduleBlock = useFeedModuleBlockPart(event);
-    const { theme, backdrop = null, cardColor, tone } = feedPageTheme(null, view.pageBackground, view.backdrop);
+    const look = mode === 'invitation' ? view.defaultLook : null;
+    const { theme, backdrop = null, cardColor, tone, wash } = feedPageTheme(null, view.pageBackground, view.backdrop, look && defaultLookWash(look));
     const style = {
         ...eventThemeStyle(theme?.backgroundColor, { cardColor, toned: Boolean(tone) }),
+        ...(wash && { backgroundImage: wash }),
         ...feedBackdropStyle(backdrop),
         ...pageToneStyle(tone),
     } as CSSProperties;
@@ -172,7 +188,7 @@ function ReadyFeed({ event, layout, mode }: { event: EventDetailResponseDto; lay
             {backdrop?.fixed && <FeedBackdropLayer />}
             {/* Invitation */}
             <div className="feed-backdrop-content mx-auto w-full lg:max-w-2xl">
-                <FeedLookTop
+                <FeedTop
                     view={view}
                     mode={mode}
                     cover={coverOf(event, isHost)}

@@ -80,11 +80,11 @@ Text on the light colour reads at 6.5 to 1 or better; the usual minimum is 4.5.
 ## How it works
 
 - `lib/defaultLook.ts`: event type to look. A look is an ordinary `ThemeDesign` (colours, fonts, `art.ceremonyIcon`, `receptionIcon`, `welcomeIcon`) plus its view and top colour. Its pictures have fixed ids that resolve to files in `public/default-look/`, so the existing sections draw them with no change of their own.
-- `hooks/useFeedTop.ts`: when the look applies, the invitation's context (`ctx`) is built from it, with `themeLook` set, so piece A's backgrounds, readable text and tool blocks apply. `pageCtx`, which the Social Feed draws from, isn't touched. `backdrop` stays null, so the page behind doesn't change either.
+- `hooks/useFeedTop.ts`: when the look applies, the invitation's context (`ctx`) is built from it, with `themeLook` set, so piece A's backgrounds, readable text and tool blocks apply. `pageCtx`, which the Social Feed draws from, isn't touched. `backdrop` stays null. Behind the top of the Invitation the page has the look's own tint, fading to white; the Social Feed's page doesn't.
 - `components/feed/layout/DefaultLookCover.tsx`: the arch. `FeedCoverBlock` draws it in the banner's place when the context carries a look.
 - An unknown event type gets the evening look.
 
-**Pictures:** 7 views (1024 px) and 10 place pictures (600 px), WebP, white background cut away so they sit on either band. A visitor downloads one view and the places on their page. Target: at most 200 KB for the view and 60 KB for each place, places loaded when scrolled to. The view is loaded first, as the banner photo is today. The originals are in the Figma file "Invitation art samples".
+**Pictures:** 7 views (1024 px) and 10 place pictures (400 px, drawn at 200), WebP, white background cut away so they sit on either band. A visitor downloads one view and the places on their page. Target: at most 200 KB for the view and 60 KB for each place, places loaded when scrolled to. The view is loaded first, as the banner photo is today. The originals are in the Figma file "Invitation art samples".
 
 ### Changes needed in piece A's files
 

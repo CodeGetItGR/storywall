@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
@@ -10,7 +10,8 @@ import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useReadyInvitation } from '@/hooks/useReadyInvitation';
 import { useScheduleNote } from '@/hooks/useScheduleNote';
 import { useThemeSlotTones } from '@/hooks/useThemeSlotTones';
-import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
+import { type DefaultLook, defaultLookFor } from '@/lib/defaultLook';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
 import { feedEventData, feedEventDetails, withEventDetails, withEventValues } from '@/lib/feedEventDetails';
@@ -20,7 +21,7 @@ import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
-import { feedThemeLook } from '@/lib/feedThemeLook';
+import { defaultThemeLook, feedThemeLook } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
@@ -61,11 +62,21 @@ export type FeedTopView = {
     // A Save my date theme's background, drawn behind the whole page (null on the wall theme, or under the
     // host's own background colour).
     backdrop: FeedPageBackdrop | null;
+    // What a new event's invitation draws while the host has picked no theme (KAN-346): ctx is built from it. Only the
+    // Invitation has it, never Social Feed (see drawsLook in lib/feedLayout.ts).
+    defaultLook: DefaultLook | null;
 };
 
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
-// blocks guests will see.
-export type FeedTopEditing = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; pageTone?: PhotoTone | null; asGuest?: boolean };
+// blocks guests will see. wallTheme: the app's own theme edit mode shows, when it isn't the event's (a held pick).
+export type FeedTopEditing = {
+    document: InvitationDocument;
+    theme: ThemeDesign;
+    media: MediaResolver;
+    pageTone?: PhotoTone | null;
+    asGuest?: boolean;
+    wallTheme?: EventThemeDto | null;
+};
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
 // it draws the edit session: every block, hidden ones too (unless it previews as a guest), in the held theme. Without Save my date its sections
@@ -117,14 +128,22 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const themed = invitation.ready && backdrop !== null;
     const tones = useThemeSlotTones(theme, media, themed, pageTone);
 
+    // Without a theme, a look of its own for the kind of event (KAN-346).
+    const defaultLook = defaultLookFor(event, document, editing?.wallTheme);
+    const lookPlain = useMemo(
+        () => defaultLook && buildRenderContext(document, defaultLook.theme, (mediaId) => defaultLook.media(mediaId) ?? media(mediaId)),
+        [document, defaultLook, media],
+    );
+
     const plain = useMemo(() => buildRenderContext(document, theme, media), [document, theme, media]);
-    const pageCtx = useMemo(() => {
+    // What the feed adds to a render context, whatever design it draws with.
+    const onFeed = useCallback((base: RenderContext) => {
         // The Graduates cards read the cover's list (KAN-306); in edit mode, the draft's.
         const cover = document.sections.find((section) => section.type === 'feedCover');
         return withGraduates(
             withEventDetails(
                 {
-                    ...(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
+                    ...base,
                     labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
                     ownBackgrounds: true,
                     centerText: true,
@@ -137,7 +156,11 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
             ),
             cover,
         );
-    }, [plain, document, locale, backdrop, details, scheduleNote, invitation]);
+    }, [document, locale, details, scheduleNote, invitation]);
+    const pageCtx = useMemo(
+        () => onFeed(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain),
+        [onFeed, plain, backdrop],
+    );
 
     const frame = useMemo(() => {
         const edited = isEditing ? feedEditFrame(document, { rsvpMoves }) : null;
@@ -159,10 +182,10 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsSchedule) };
     }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now]);
 
-    const ctx = useMemo(
-        () => (themed ? { ...pageCtx, ...feedThemeLook(plain, document, frame, tones) } : pageCtx),
-        [themed, pageCtx, plain, document, frame, tones],
-    );
+    const ctx = useMemo(() => {
+        if (lookPlain) return { ...onFeed(lookPlain), ...defaultThemeLook(lookPlain, document, frame) };
+        return themed ? { ...pageCtx, ...feedThemeLook(plain, document, frame, tones) } : pageCtx;
+    }, [lookPlain, onFeed, themed, pageCtx, plain, document, frame, tones]);
 
     return {
         look,
@@ -177,5 +200,6 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         rsvpMoves,
         pageBackground: document.overrides.backgroundColor ?? null,
         backdrop,
+        defaultLook,
     };
 }

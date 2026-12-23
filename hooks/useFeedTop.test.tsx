@@ -484,10 +484,53 @@ describe("useFeedTop on a new event's invitation", () => {
         expect(asHost(() => topOf('2026-12-20T10:00:00Z')).ctx).not.toHaveProperty('hint');
     });
 
-    it("keeps the host's own page colour, and the plain page without a theme", () => {
+    const plainLayout = { ...saved, document: { ...document, themeId: base.themeId }, design: null };
+
+    it("keeps the host's own page colour, and an older event's plain page", () => {
         const coloured = { ...document, overrides: { backgroundColor: '#F5E6D3' } };
         expect(topOf(NEW, { ...saved, document: coloured }).ctx.themeLook).toBeUndefined();
-        expect(topOf(NEW, { ...saved, document: { ...document, themeId: base.themeId }, design: null }).ctx.themeLook).toBeUndefined();
+        expect(topOf('2026-12-20T10:00:00Z', plainLayout).ctx.themeLook).toBeUndefined();
+    });
+
+    describe('without a theme (KAN-346)', () => {
+        const DARK = '#6b3f24';
+        const dino = { presetKey: 'dino' } as EventDetailResponseDto['theme'];
+        const media = () => undefined;
+        const edit = (wallTheme: EventDetailResponseDto['theme']) => ({ document: plainLayout.document, theme: wallThemeDesign(null), media, wallTheme });
+
+        it("draws the event's own look on the Invitation: its colours, titles and place pictures", () => {
+            const { ctx, defaultLook, backdrop } = topOf(NEW, plainLayout);
+            expect(defaultLook?.id).toBe('wedding');
+            expect(ctx).toMatchObject({ textColor: DARK, ownBackgrounds: undefined, centerText: true, savedHeights: true });
+            expect(ctx.titleFont).toMatch(/^Alegreya/);
+            expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-church.webp');
+            expect(backdrop).toBeNull();
+        });
+
+        it('puts the first section after the cover on the light colour, and then takes turns', () => {
+            const { themeLook } = topOf(NEW, plainLayout).ctx;
+            expect(themeLook).toMatchObject({ wideBands: true });
+            expect([...themeLook!.autoSlots]).toEqual([['feed-feedRsvp', 'content'], ['invitation', 'top']]);
+        });
+
+        it('leaves what Social Feed draws as it was', () => {
+            const { pageCtx } = topOf(NEW, plainLayout);
+            const { pageCtx: before } = topOf(NEW, { ...plainLayout, document: { ...plainLayout.document, overrides: { backgroundColor: '#ffffff' } } });
+            expect(pageCtx.theme).toEqual(wallThemeDesign(null));
+            expect(pageCtx.themeLook).toBeUndefined();
+            expect(pageCtx).toMatchObject({ titleFont: before.titleFont, ownBackgrounds: true });
+        });
+
+        it('keeps the photos the host uploaded', () => {
+            const photo = { ...plainLayout, imageUrls: { 'm-own': 'https://media.test/own.jpg' } };
+            expect(topOf(NEW, photo).ctx.media('m-own')).toBe('https://media.test/own.jpg');
+        });
+
+        it('follows the theme the host tries on in edit mode', () => {
+            expect(topOf(NEW, plainLayout, edit(dino)).defaultLook).toBeNull();
+            expect(topOf(NEW, plainLayout, edit(dino)).ctx.themeLook).toBeUndefined();
+            expect(topOf(NEW, plainLayout, edit(null)).ctx.textColor).toBe(DARK);
+        });
     });
 
     it('gives guests the general invitation text, and only the host the examples', () => {
