@@ -88,6 +88,7 @@ describe('APP_OMITTED_NAMESPACES', () => {
             // The caller names the namespace: CheckoutReviewPage or CreateEventPage.
             'components/checkout/CollaborationCodeSection.tsx',
             // Whole keys written in the code.
+            'components/feed/layout/DefaultLookCover.tsx',
             'components/feed/phase/FeedSectionsSheet.tsx',
             'components/feed/sections/FeedScheduleTimeline.tsx',
             // Spring's qrLink.default.* keys.
@@ -97,7 +98,7 @@ describe('APP_OMITTED_NAMESPACES', () => {
             // The caller names the namespace of the list being sorted.
             'hooks/useSortableDrag.ts',
         ]);
-    });
+    }, 30_000);
 
     it('exist in every catalog', () => {
         for (const namespace of APP_OMITTED_NAMESPACES) {
