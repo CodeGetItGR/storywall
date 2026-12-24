@@ -13,6 +13,10 @@
     padding: 0;
     text-align: start;
 }
+/* A block that draws nothing, such as Vendors before any is listed, leaves no empty band. */
+.smd-invitation .section.feed-block:has(> div > .feed-native:empty) {
+    display: none;
+}
 
 /* The people's photos: two to a row on phones too, and smaller than on the standalone invitation. The graduates
    cards keep their own photo size. */
