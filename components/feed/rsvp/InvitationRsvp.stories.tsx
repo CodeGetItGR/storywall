@@ -51,6 +51,11 @@ const guest = (rsvpId: string | null, closed = false, of = asked) => (
     <MemberInvitationRsvp event={of} memberId={STORY_GUEST_MEMBER_ID} rsvpId={rsvpId} closed={closed} />
 );
 
+// The saved answer comes from a mocked request, which can take over a second on a busy machine.
+const SLOW = { timeout: 10_000 };
+const changeButton = (canvasElement: HTMLElement, globals: Parameters<typeof copyFor>[0]) =>
+    within(canvasElement).findByRole('button', { name: copyFor(globals).RsvpPrompt.changeAnswer }, SLOW);
+
 type PublicRsvp = ReturnType<typeof usePublicFeedRsvp>;
 
 const publicRsvp = (over: Partial<PublicRsvp>): Omit<PublicRsvp, 'labels'> => ({
@@ -107,11 +112,16 @@ export const GuestBaptism: Story = { args: { theme: BAPTISM_THEME } };
 export const GuestNoTheme: Story = { args: { theme: null, children: guest(null, false, noSessions) } };
 
 // A guest who replied: their answer, and the way to change it.
-export const Answered: Story = { args: { children: guest('rsvp-story') } };
-export const AnsweredDarkTheme: Story = { args: { theme: DARK_THEME, children: guest('rsvp-story') } };
+export const Answered: Story = {
+    args: { children: guest('rsvp-story') },
+    play: async ({ canvasElement, globals }) => {
+        await changeButton(canvasElement, globals);
+    },
+};
+export const AnsweredDarkTheme: Story = { ...Answered, args: { theme: DARK_THEME, children: guest('rsvp-story') } };
 
 export const AnsweredNo: Story = {
-    args: { children: guest('rsvp-story') },
+    ...Answered,
     beforeEach({ msw }) {
         msw.use(
             http.get('*/api/rsvps/rsvp-story', () => HttpResponse.json({ ...attending, attendanceStatus: 'DECLINED', adultCount: 0, childCount: 0 })),
@@ -123,13 +133,18 @@ export const AnsweredNo: Story = {
 export const Changing: Story = {
     args: { children: guest('rsvp-story') },
     play: async ({ canvasElement, globals }) => {
-        await userEvent.click(await within(canvasElement).findByRole('button', { name: copyFor(globals).RsvpPrompt.changeAnswer }));
-        await within(canvasElement).findByRole('button', { name: copyFor(globals).RsvpPrompt.cancel });
+        await userEvent.click(await changeButton(canvasElement, globals));
+        await within(canvasElement).findByRole('button', { name: copyFor(globals).RsvpPrompt.cancel }, SLOW);
     },
 };
 
 // Replies closed: the answer stays with no way to change it, and a guest without one is told.
-export const AnsweredClosed: Story = { args: { children: guest('rsvp-story', true) } };
+export const AnsweredClosed: Story = {
+    args: { children: guest('rsvp-story', true) },
+    play: async ({ canvasElement, globals }) => {
+        await within(canvasElement).findByText(INVITATION_LABELS[globals.locale === 'en' ? 'en' : 'el'].rsvpYes, {}, SLOW);
+    },
+};
 export const Closed: Story = { args: { children: <InvitationRsvpPicture event={asked} closed /> } };
 
 // The saved answer on its way: its place is kept.

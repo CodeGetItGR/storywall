@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { storyEvent, storyPhotos } from '@/.storybook/fixtures';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { DefaultLookContext } from '@/hooks/useDefaultLookContext';
 import { type FeedCoverFrame, FeedCoverFrameContext } from '@/hooks/useFeedCoverFrameContext';
+import { DEFAULT_LOOKS } from '@/lib/defaultLook';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { coverFrame, withCoverFrame } from '@/lib/feedThemeFrame';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -19,7 +21,10 @@ import en from '@/messages/en.json';
 vi.mock('@/hooks/useFeedCoverBlock', () => ({
     useFeedCoverBlock: () => ({ pageLoaded: false, onIllustrationError: vi.fn(), giftHref: '/gifts', giftName: 'Gifts' }),
 }));
-vi.mock('@/components/common/ProtectedImage', () => ({ ProtectedImage: () => null }));
+vi.mock('@/components/common/ProtectedImage', () => ({
+    // eslint-disable-next-line @next/next/no-img-element -- a stand-in for the photo
+    ProtectedImage: ({ alt }: { alt: string }) => <img alt={alt} />,
+}));
 
 function renderCover(props: Partial<ComponentProps<typeof FeedCoverBlock>> = {}) {
     render(
@@ -163,6 +168,52 @@ describe('FeedCoverBlock on a Graduation event (KAN-306)', () => {
         expect(banner()).toBe(true);
         expect(addGraduate()).toBeNull();
         expect(addPhoto()).toBeTruthy();
+    });
+});
+
+describe('FeedCoverBlock with the default look (KAN-346)', () => {
+    const view = () => screen.queryByRole('img', { name: en.InvitationRenderer.defaultLookAlt.graduation });
+    const graduation = storyEvent({ eventType: 'GRADUATION' });
+    const graduatesCtx = buildRenderContext(defaultFeedLayout(), wallThemeDesign(null), () => undefined);
+
+    function renderLook(props: Partial<ComponentProps<typeof FeedCoverBlock>> = {}) {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <NextIntlClientProvider locale="en" messages={en}>
+                    <DefaultLookContext.Provider value={DEFAULT_LOOKS.graduation}>
+                        <FeedCoverBlock event={graduation} isHost wishlist={false} places={false} {...props} />
+                    </DefaultLookContext.Provider>
+                </NextIntlClientProvider>
+            </QueryClientProvider>,
+        );
+    }
+
+    it("draws the arch in the banner's place, with the host's camera and the gift button", () => {
+        renderLook();
+        expect(view()).toBeTruthy();
+        expect(addPhoto()).toHaveAttribute('href', coverPhotoSettingsHref(graduation.id));
+        expect(screen.getByRole('link', { name: 'Gifts' })).toBeTruthy();
+    });
+
+    it('gives a guest, and the host in edit mode, the view alone', () => {
+        renderLook({ isHost: false });
+        expect(addPhoto()).toBeNull();
+        cleanup();
+        renderLook({ editing: true });
+        expect(view()).toBeTruthy();
+        expect(screen.queryAllByRole('link')).toEqual([]);
+    });
+
+    it('keeps the graduates on top, and offers the first one in the arch', () => {
+        const onAddGraduate = vi.fn();
+        renderLook({ onAddGraduate, graduatesCtx });
+        fireEvent.click(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.addGraduate }));
+        expect(onAddGraduate).toHaveBeenCalledOnce();
+        expect(view()).toBeTruthy();
+        cleanup();
+        renderLook({ graduates: [{ id: 'g1', name: 'Μαρία', degree: '', university: '' }], graduatesCtx });
+        expect(view()).toBeNull();
+        expect(document.querySelector('.graduates-top')).not.toBeNull();
     });
 });
 

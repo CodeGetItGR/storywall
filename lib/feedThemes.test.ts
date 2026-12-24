@@ -85,6 +85,15 @@ describe('theme choices', () => {
 });
 
 describe('planFeedThemeSwitch', () => {
+    it("gives the date the theme's own layout, in place of the default look's (KAN-346)", () => {
+        const date = (displayStyle: 'editorial' | 'calendar') => {
+            const section = styled('date', '#222222');
+            return { ...section, data: { ...section.data, displayStyle } } as InvitationSection;
+        };
+        const next = planFeedThemeSwitch({ ...defaultFeedLayout(), sections: [date('editorial')] }, target([date('calendar')]), new Set());
+        expect(byType(next, 'date').data).toMatchObject({ displayStyle: 'calendar' });
+    });
+
     it("gives each feed block the look of the theme's matching section", () => {
         const next = planFeedThemeSwitch(
             defaultFeedLayout(),
