@@ -1,9 +1,11 @@
+import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import {
     coverFrame,
     coverFrameView,
+    keepCoverFrame,
     setCoverFramePosition,
     setCoverFrameZoom,
     themeFrame,
@@ -16,7 +18,7 @@ import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
 import { buildRenderContext } from '@/lib/invitation/render';
-import { SAMPLE_THEME } from '@/lib/invitation/samples';
+import { SAMPLE_DOCUMENT, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
@@ -219,5 +221,23 @@ describe('coverFrameView', () => {
         expect(coverFrameView(element, section, ctx(SAMPLE_THEME), other).element).toMatchObject({ imageX: 50, imageY: 50, zoom: 1 });
         store.getState().undo();
         expect(coverOf(store.getState().document).data).toMatchObject({ framePhoto: { zoom: 1, imageX: 20 } });
+    });
+});
+
+describe('keepCoverFrame', () => {
+    const frame = (id: string) => ({ ...SAMPLE_THEME.frames[0], id });
+    const cover = (document: InvitationDocument) => document.sections.find((section) => section.type === 'feedCover')?.elements;
+    const keep = (frames: string[], document: InvitationDocument) => produce(document, (draft) => keepCoverFrame({ frames: frames.map(frame) }, draft));
+
+    it("puts the theme's first frame on the cover, keeps a known one and drops a removed one", () => {
+        const first = keep(['a'], defaultFeedLayout());
+        expect(cover(first)).toMatchObject([{ kind: 'photoFrame', frameId: 'a' }]);
+        expect(keep(['b', 'a'], first)).toBe(first);
+        expect(cover(keep(['b'], first))).toMatchObject([{ frameId: 'b' }]);
+        expect(cover(keep([], first))).toEqual([]);
+    });
+
+    it('leaves an invitation without a feed cover alone', () => {
+        expect(keep(['a'], SAMPLE_DOCUMENT)).toBe(SAMPLE_DOCUMENT);
     });
 });

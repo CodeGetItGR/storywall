@@ -1,0 +1,23 @@
+/* A piece of a new event's invitation in the setup wizard's picture (SetupStage): each band of the theme goes on to the
+   picture's edges, as it does to the page's on the feed. How far, from hooks/useInvitationSetupFit; a pixel more, cut
+   off there, so rounding leaves no line. */
+.setup-piece .smd-invitation.feed-look.feed-themed > :is(section, div):first-of-type { --band-above: calc(var(--setup-above) + 1px); }
+.setup-piece .smd-invitation.feed-look.feed-themed > :is(section, div):last-of-type { --band-below: calc(var(--setup-below) + 1px); }
+.setup-piece .smd-invitation.feed-look.feed-themed .section::before,
+.setup-piece .smd-invitation.feed-look.feed-themed .wedart-section-bg-clip {
+    inset: calc(-1 * var(--band-above, 0px)) calc(-1 * var(--setup-side) - 1px) calc(-1 * var(--band-below, 0px));
+}
+/* The picture is drawn a little taller than its band and cut off there: a phone background can end in a pale edge
+   (feedLayout.css). */
+.setup-piece .smd-invitation.feed-look.feed-themed .section::before {
+    content: '';
+    position: absolute;
+    bottom: calc(-1 * var(--band-below, 0px) - 20px);
+    z-index: 0;
+    border-bottom: 20px solid transparent;
+    background: inherit;
+    background-origin: border-box;
+    background-clip: padding-box;
+    clip-path: none;
+    pointer-events: none;
+}

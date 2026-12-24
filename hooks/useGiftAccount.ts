@@ -7,8 +7,7 @@ import { useModuleReadable } from '@/hooks/useModuleReadable';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventGiftAccountRequestDto, EventGiftAccountResponseDto } from '@/lib/api/types';
-
-export const giftAccountKeys = { event: (eventId: string) => ['events', eventId, 'gift-account'] as const };
+import { giftAccountKeys } from '@/lib/giftAccount';
 
 export function useGiftAccount(eventId: string | null) {
     const { isAuthenticated } = useAuth();

@@ -48,6 +48,21 @@ describe('useFeedPageTheme', () => {
     });
 });
 
+describe('useFeedPageTheme with the default look', () => {
+    it('publishes the wash, and drops it with the look: on Social Feed, or on a theme tried on in edit mode', () => {
+        const plain = { ...event, theme: null } as EventDetailResponseDto;
+        const wash = () => feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.wash;
+        const feed = renderHook(({ gradient }) => useFeedPageTheme(plain, null, null, gradient), { initialProps: { gradient: 'g' as string | null } });
+        expect(wash()).toBe('g');
+        const edit = renderHook(() => useEditPageTheme('e-1', dino, undefined, null, null));
+        expect(wash()).toBeUndefined();
+        edit.unmount();
+        expect(wash()).toBe('g');
+        feed.rerender({ gradient: null });
+        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')).toBeNull();
+    });
+});
+
 describe('useFeedPageTheme with a Save my date theme', () => {
     it('publishes the backdrop of a Save my date theme, and the edit slot wins', () => {
         const saved = { color: '#EFE7EC', image: null, size: '100% auto', repeat: 'repeat-y', position: 'center top', tiled: false, fixed: false, cardColor: '#F9F5F7' };

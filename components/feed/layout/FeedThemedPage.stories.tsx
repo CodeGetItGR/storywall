@@ -151,6 +151,7 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps
         rsvpMoves: false,
         pageBackground: null,
         backdrop,
+        defaultLook: null,
     };
     return (
         <>

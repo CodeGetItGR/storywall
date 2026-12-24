@@ -89,7 +89,7 @@ export function InvitationSection({ section, index, ctx }: InvitationSectionProp
             {shell.effect && <SectionEffectLayer effect={shell.effect} backgroundStyle={shell.effectBackground.style} hasThemeImage={shell.effectBackground.hasThemeImage} />}
 
             {/* Photo tint */}
-            {photoTint && <PhotoTextTint photos={photoTint.photos} textColor={photoTint.textColor} />}
+            {photoTint && <PhotoTextTint {...photoTint} />}
 
             {/* Content */}
             <SectionContent section={section} contrast={shell.contrast} ctx={sectionTextCtx(section, index, ctx)} />
