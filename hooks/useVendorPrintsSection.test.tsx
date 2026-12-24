@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useVendorPrintsSection } from '@/hooks/useVendorPrintsSection';
 import type { VendorMeDto } from '@/lib/api/types';
+import { printListKeys } from '@/lib/printPicks';
 
 const invalidate = vi.fn();
 const mocks = vi.hoisted(() => ({
@@ -16,7 +17,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: invalidate }) }));
 vi.mock('@/hooks/useApiErrorMessage', () => ({ useApiErrorMessage: () => (error: unknown) => `msg:${String(error)}` }));
 vi.mock('@/hooks/usePrintLists', () => ({
-    printListKeys: { archive: (e: string, l: string) => ['archive', e, l] },
     usePrintPicksContext: () => mocks.context.value,
     useHostPrintList: () => mocks.hostList.value,
     usePrintListManifest: (...args: unknown[]) => {
@@ -57,7 +57,7 @@ describe('useVendorPrintsSection', () => {
         mocks.hostList.value = list(3, [{ ...item, copies: 3 }]);
         rerender();
         expect(invalidate).toHaveBeenCalledTimes(1);
-        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['archive', 'e1', 'l1'], exact: true });
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: printListKeys.archive('e1', 'l1'), exact: true });
     });
 
     it('does not ask for the parts of a list with no picks', () => {

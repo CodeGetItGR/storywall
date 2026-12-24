@@ -14,7 +14,7 @@ import { useOAuthSignIn } from '@/hooks/useOAuthSignIn';
 import { termsVersionQueryKey, useTermsVersion } from '@/hooks/useTermsVersion';
 import { useTikTokCheckoutPixel } from '@/hooks/useTikTokPixel';
 import { isGuidelinesVersionMismatchError, isTermsVersionMismatchError } from '@/lib/api/errors';
-import type { AuthSessionDto, OAuthProviderName } from '@/lib/api/types';
+import type { AuthSessionDto, OAuthProfileName, OAuthProviderName } from '@/lib/api/types';
 import { getPostRegisterRedirectPath } from '@/lib/auth/returnPath';
 import { type AuthEntry, authEntry, flowErrorCode, trackFlow } from '@/lib/flowTracking';
 
@@ -159,9 +159,9 @@ export function useRegisterForm({
     const { handleSignIn } = oauthSignIn;
 
     const handleOAuthSignIn = useCallback(
-        async (provider: OAuthProviderName, idToken: string) => {
+        async (provider: OAuthProviderName, idToken: string, name?: OAuthProfileName) => {
             setError(null);
-            await handleSignIn(provider, idToken);
+            await handleSignIn(provider, idToken, name);
         },
         [handleSignIn],
     );

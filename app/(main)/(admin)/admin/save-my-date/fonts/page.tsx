@@ -2,7 +2,7 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
 import { SaveMyDateFontsPanel } from '@/components/admin/saveMyDate/fonts/SaveMyDateFontsPanel';
 import { adminKeys } from '@/hooks/useAdmin';
-import { adminThemeFontKeys } from '@/hooks/useAdminThemeFonts';
+import { adminThemeFontKeys } from '@/lib/adminThemeFonts';
 import { endpoints } from '@/lib/api/endpoints';
 import { serverGet } from '@/lib/api/serverFetch';
 import type { AdminThemeFontDto, PlatformEventTypeResponseDto } from '@/lib/api/types';

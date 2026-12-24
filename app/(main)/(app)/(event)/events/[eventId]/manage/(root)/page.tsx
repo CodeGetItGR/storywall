@@ -1,12 +1,8 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { redirect } from 'next/navigation';
 
-import { billingKeys, extensionOptionsKeys, upgradeOptionsKeys } from '@/hooks/useBilling';
 import { eventInvitationKeys } from '@/hooks/useEventInvitations';
 import { eventMemberKeys } from '@/hooks/useEventMembers';
-import { eventThemeKeys } from '@/hooks/useEventTheme';
-import { galleryArchiveKeys } from '@/hooks/useGalleryArchive';
-import { giftKeys } from '@/hooks/useGift';
 import { rsvpKeys } from '@/hooks/useRsvps';
 import { usageKeys } from '@/hooks/useUsage';
 import { getServerLocale } from '@/i18n/serverLocale';
@@ -29,9 +25,12 @@ import type {
 } from '@/lib/api/types';
 import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
 import { canExtendCoverage } from '@/lib/billing';
+import { billingKeys, extensionOptionsKeys, upgradeOptionsKeys } from '@/lib/billingKeys';
 import { isEventDeleted, isModuleAvailable, isPrimaryHost, readableModuleKeys } from '@/lib/eventLifecycle';
-import { canPickTheme } from '@/lib/eventTheme';
+import { canPickTheme, eventThemeKeys } from '@/lib/eventTheme';
 import { showsFeedEditor } from '@/lib/feedEditorRelease';
+import { galleryArchiveKeys } from '@/lib/galleryArchive';
+import { giftKeys } from '@/lib/gift';
 import { fetchHostThemes } from '@/lib/invitation/serverThemeCatalogue';
 import { hasHostThemes, type HostThemeEventType, invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import { parseManageSection } from '@/lib/manageSections';
