@@ -55,6 +55,7 @@ import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll
 import { useInvitationSetup } from '@/hooks/useInvitationSetup';
 import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
+import { defaultLookWash } from '@/lib/defaultLook';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
 import { feedColumnClass } from '@/lib/feedColumn';
@@ -115,7 +116,6 @@ export function FeedPageContent() {
         prompts: shouldShowRSVP,
     });
     const moduleBlock = useFeedModuleBlockPart(event);
-    const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
     const editMode = useFeedEditMode(event, isHost, isRoleLoading);
     const { start: startEditing, finish: finishEditing, editPencil, cancelPill } = useFeedEditFocus(editMode.start, editMode.finish);
     const feedMode = useFeedMode(event);
@@ -124,6 +124,8 @@ export function FeedPageContent() {
     const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
+    const wash = invitation && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
+    const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
     // While the host edits, edit mode's own bar takes the bottom (FeedEditBar): no phone bar, no +, no Overview button.
     useHideMobileTabBar(editMode.editing, 'feed-editing');
     useHideComposerFab('feed-editing', editMode.editing);

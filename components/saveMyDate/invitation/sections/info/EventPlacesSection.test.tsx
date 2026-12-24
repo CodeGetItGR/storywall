@@ -106,6 +106,11 @@ describe("Places on a new event's invitation", () => {
         expect(screen.queryByText(note)).toBeNull();
     });
 
+    it("keeps the sessions where the picture doesn't say what is held there (KAN-346)", () => {
+        draw({ ...themed, eventDetails: { iso: null, places: [{ ...places[0], art: 'ceremony', namesSessions: true }] } });
+        expect(screen.getByText('Ceremony')).toBeTruthy();
+    });
+
     it('says the reception follows at a shared venue', () => {
         draw({ ...themed, eventDetails: { iso: null, places: [{ ...venue, withReception: true }] } });
         expect(screen.getByText(note)).toBeTruthy();
