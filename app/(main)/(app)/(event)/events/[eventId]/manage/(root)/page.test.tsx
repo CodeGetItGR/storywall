@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
     resolveServerEventDetail: vi.fn(),
     serverGet: vi.fn(),
     serverGetOrNull: vi.fn(),
-    fetchThemeCatalogue: vi.fn(),
+    fetchHostThemes: vi.fn(),
     showsFeedEditor: vi.fn(),
     redirect: vi.fn(() => {
         throw new Error('NEXT_REDIRECT');
@@ -22,7 +22,7 @@ vi.mock('@/lib/api/serverFetch', () => ({
     serverGet: mocks.serverGet,
     serverGetOrNull: mocks.serverGetOrNull,
 }));
-vi.mock('@/lib/invitation/serverThemeCatalogue', () => ({ fetchThemeCatalogue: mocks.fetchThemeCatalogue }));
+vi.mock('@/lib/invitation/serverThemeCatalogue', () => ({ fetchHostThemes: mocks.fetchHostThemes }));
 vi.mock('@/lib/feedEditorRelease', () => ({ showsFeedEditor: mocks.showsFeedEditor }));
 vi.mock('@/i18n/serverLocale', () => ({ getServerLocale: async () => 'en' }));
 vi.mock('../PageClient', () => ({ default: () => null }));
@@ -273,6 +273,6 @@ describe('ManagePage (server)', () => {
         await visit();
 
         expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/feed-layout', 'token-1');
-        expect(mocks.fetchThemeCatalogue).not.toHaveBeenCalled();
+        expect(mocks.fetchHostThemes).not.toHaveBeenCalled();
     });
 });
