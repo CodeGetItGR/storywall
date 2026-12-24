@@ -5,6 +5,9 @@ export const FIELD_LABEL = 'block min-w-0 text-[13.5px] font-semibold text-ink-m
 export const FIELD_INPUT =
     'mt-1 block w-full min-w-0 rounded-[14px] border-[1.5px] border-[#e4dfda] bg-white px-3.5 py-3 text-base font-normal text-ink outline-none placeholder:text-ink-muted/80 focus:border-[#ff8f86] focus:ring-3 focus:ring-[#ff8f86]/20 disabled:bg-surface-muted disabled:opacity-70 aria-invalid:border-destructive';
 
+// The name of a group of fields.
+export const GROUP_TITLE = 'text-base leading-tight font-semibold text-ink';
+
 // A picked tile, text or row.
 export const PICKED = 'aria-checked:bg-[#fff0ec]';
 

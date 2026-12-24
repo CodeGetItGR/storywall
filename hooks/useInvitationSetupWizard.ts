@@ -17,7 +17,7 @@ import { setupConfig, type SetupExtraId, type SetupStepId } from '@/lib/invitati
 import { DEFAULT_RECEPTION_TIME, receptionSession } from '@/lib/invitationSetup/eventValues';
 import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOnly, setPartnerNames, showExtra } from '@/lib/invitationSetup/extras';
 import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
-import { dropEmptyItems } from '@/lib/invitationSetup/sectionEdits';
+import { dropEmptyItems, dropEmptySponsors } from '@/lib/invitationSetup/sectionEdits';
 
 export type SetupWizardInput = {
     event: EventDetailResponseDto;
@@ -85,9 +85,15 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
     );
 
     const dropEmptyRows = useCallback(() => {
+        const { document: now, sync } = store.getState();
+        if (form === 'sponsors') {
+            const sponsors = extraFormSection(now, 'weddingSponsors');
+            if (sponsors) sync(dropEmptySponsors(sponsors.id));
+            return;
+        }
         const type = form && form in LISTS ? LISTS[form as keyof typeof LISTS] : null;
-        const section = type && extraFormSection(store.getState().document, type);
-        if (type && section) store.getState().sync(dropEmptyItems(section.id, type));
+        const section = type && extraFormSection(now, type);
+        if (type && section) sync(dropEmptyItems(section.id, type));
     }, [form, store]);
 
     const closeForm = useCallback(() => {

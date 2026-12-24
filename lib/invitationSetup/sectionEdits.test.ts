@@ -6,20 +6,22 @@ import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createSection } from '@/lib/invitation/newSection';
 import {
+    addSponsor,
     dropEmptyItems,
+    dropEmptySponsors,
     instagramLink,
-    joinSponsors,
+    nameSponsor,
     openNewItem,
     removeItem,
+    type SectionOf,
     setItemField,
     setSetupText,
     shownInstagram,
-    splitSponsors,
     toggleColor,
 } from '@/lib/invitationSetup/sectionEdits';
 
 const copy = sectionCopy('el');
-const withSection = (type: 'faq' | 'accommodation' | 'invitation', visible = true): InvitationDocument => {
+const withSection = (type: 'faq' | 'accommodation' | 'invitation' | 'weddingSponsors', visible = true): InvitationDocument => {
     const section = { ...createSection(type, 'WEDDING', undefined, copy), id: 'sec', visible };
     const base = defaultFeedLayout();
     return { ...base, sections: [...base.sections, section] } as InvitationDocument;
@@ -38,26 +40,38 @@ describe('invitation text', () => {
     });
 });
 
-describe('sponsors in one field', () => {
+describe('sponsors', () => {
     const photo = { source: 'media', mediaId: 'm-1' } as const;
-    const before = [{ id: 'a', name: 'Anna' }, { id: 'b', name: 'Bill', photo }, { id: 'c', name: 'Chris' }];
+    const withSponsors = (sponsors: SectionOf<'weddingSponsors'>['data']['sponsors']) => {
+        const document = withSection('weddingSponsors');
+        return produce(document, (draft) => {
+            (section(draft as InvitationDocument, 'weddingSponsors').data as unknown as { sponsors: unknown }).sponsors = sponsors;
+        });
+    };
+    const people = (document: InvitationDocument) => section(document, 'weddingSponsors').data.sponsors;
+    const [anna, bill] = [{ id: 'a', name: 'Anna' }, { id: 'b', name: 'Bill', photo }];
 
-    it('reads as names with commas between them', () => {
-        expect(joinSponsors([...before, { name: ' ' }])).toBe('Anna, Bill, Chris');
+    it('keeps the id and photo of someone being renamed, and a comma in the name', () => {
+        expect(people(produce(withSponsors([anna, bill]), nameSponsor('sec', 'b', 'Bill, MD')))).toEqual([anna, { id: 'b', name: 'Bill, MD', photo }]);
+        expect(people(produce(withSponsors([anna, bill]), nameSponsor('sec', 'b', '')))).toEqual([anna, { id: 'b', name: '', photo }]);
     });
 
-    it('keeps the photo of a name that stays, when another goes', () => {
-        expect(splitSponsors('Bill, Chris', before)).toEqual([before[1], before[2]]);
+    it('adds the first person as their name is typed', () => {
+        expect(people(produce(withSponsors([]), nameSponsor('sec', 'new', 'A')))).toEqual([{ id: 'new', name: 'A' }]);
     });
 
-    it('keeps the photo while a name is being changed', () => {
-        expect(splitSponsors('Anna, Billy, Chris', before)[1]).toEqual({ id: 'b', name: 'Billy', photo });
+    it('adds up to the most a section holds', () => {
+        const full = Array.from({ length: 20 }, (_, index) => ({ id: `p${index}`, name: 'A' }));
+        expect(people(produce(withSponsors(full.slice(1)), addSponsor('sec', 'new')))).toHaveLength(20);
+        expect(people(produce(withSponsors(full), addSponsor('sec', 'new')))).toEqual(full);
     });
 
-    it('gives a new name its own row and drops empty ones', () => {
-        const next = splitSponsors('Anna, Bill, Chris, Dora, ', before);
-        expect(next.map((sponsor) => sponsor.name)).toEqual(['Anna', 'Bill', 'Chris', 'Dora']);
-        expect(new Set(next.map((sponsor) => sponsor.id)).size).toBe(4);
+    it('drops people without a name or a photo, but not the only one', () => {
+        const unnamed = { id: 'c', name: ' ', photo };
+        expect(people(produce(withSponsors([anna, { id: 'x', name: ' ' }, unnamed]), dropEmptySponsors('sec')))).toEqual([anna, unnamed]);
+        expect(people(produce(withSponsors([{ id: 'x', name: '' }, { id: 'y', name: '' }]), dropEmptySponsors('sec')))).toEqual([{ id: 'x', name: '' }]);
+        const untouched = withSponsors([{ id: 'x', name: '' }]);
+        expect(produce(untouched, dropEmptySponsors('sec'))).toBe(untouched);
     });
 });
 

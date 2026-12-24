@@ -2,8 +2,9 @@ import type { Draft } from 'immer';
 
 import { appendFeedSection } from '@/lib/feedEditing';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { faqItemHasContent, stayHasContent } from '@/lib/invitation/listContent';
-import { createSection, newSectionId } from '@/lib/invitation/newSection';
+import { faqItemHasContent, personHasContent, stayHasContent } from '@/lib/invitation/listContent';
+import { addListItem, updateListItem } from '@/lib/invitation/listEdits';
+import { createSection } from '@/lib/invitation/newSection';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 import type { LayoutRecipe, SetupContext } from '@/lib/invitationSetup/extras';
 import { instagramHandle, instagramHref } from '@/lib/vendors';
@@ -43,30 +44,28 @@ export function setSetupText(text: string, { eventType, copy }: Pick<SetupContex
     };
 }
 
-// --- Names in one field -------------------------------------------------------------------------------------------
+// --- Sponsors -----------------------------------------------------------------------------------------------------
 
-type NamedPhoto = SectionOf<'weddingSponsors'>['data']['sponsors'][number];
-
-export function joinSponsors(sponsors: readonly Pick<NamedPhoto, 'name'>[]): string {
-    return sponsors
-        .map((sponsor) => sponsor.name.trim())
-        .filter(Boolean)
-        .join(', ');
+export function addSponsor(sectionId: string, id: string): LayoutRecipe {
+    return addListItem(sectionId, 'sponsors', id);
 }
 
-const MAX_SPONSORS = 20;
+// Names a person, adding them when the section holds nobody by that id yet. Their photo stays.
+export function nameSponsor(sectionId: string, id: string, name: string): LayoutRecipe {
+    return (draft) => {
+        const section = draft.sections.find((item) => item.id === sectionId);
+        if (section?.type === 'weddingSponsors' && !section.data.sponsors.some((sponsor) => sponsor.id === id)) addSponsor(sectionId, id)(draft);
+        updateListItem(sectionId, 'sponsors', id, { name })(draft);
+    };
+}
 
-// The names typed with commas between them. Someone whose name stays keeps their photo, and so does one being renamed.
-export function splitSponsors(text: string, before: readonly NamedPhoto[]): NamedPhoto[] {
-    const names = text
-        .split(',')
-        .map((name) => name.trim())
-        .filter(Boolean)
-        .slice(0, MAX_SPONSORS);
-    const left = [...before];
-    const take = (at: number) => (at === -1 ? undefined : left.splice(at, 1)[0]);
-    const same = names.map((name) => take(left.findIndex((sponsor) => sponsor.name.trim() === name)));
-    return names.map((name, index) => ({ ...(same[index] ?? left.shift() ?? { id: newSectionId() }), name }));
+// Drops the people without a name or a photo. One stays when nobody has either, as a new section starts with one.
+export function dropEmptySponsors(sectionId: string): LayoutRecipe {
+    return editSection(sectionId, 'weddingSponsors', ({ data }) => {
+        const filled = data.sponsors.filter((sponsor) => personHasContent(sponsor));
+        const left = filled.length > 0 ? filled : data.sponsors.slice(0, 1);
+        if (left.length < data.sponsors.length) data.sponsors = left;
+    });
 }
 
 // --- Lists --------------------------------------------------------------------------------------------------------

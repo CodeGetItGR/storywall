@@ -109,7 +109,9 @@ describe('the setup wizard', () => {
         const toggle = screen.getByRole('checkbox', { name: 'There is a reception afterwards' });
         toggle.focus();
         fireEvent.click(toggle);
-        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Reception' })));
+        const reception = within(screen.getByRole('group', { name: 'Reception' }));
+        await waitFor(() => expect(document.activeElement).toBe(reception.getByRole('textbox', { name: 'Venue name' })));
+        expect(within(screen.getByRole('group', { name: 'Ceremony' })).getByRole('textbox', { name: 'Venue name' })).toHaveValue('Church');
         expect((screen.getAllByLabelText('Time')[1] as HTMLInputElement).value).toBe('21:00');
     });
 
@@ -144,22 +146,46 @@ describe('the setup wizard', () => {
 
     it("opens an extra's form on its first field, saves it, and goes back to its tile", async () => {
         setup();
-        openExtra('Wedding sponsors');
-        const names = screen.getByRole('textbox', { name: 'Names' });
-        await waitFor(() => expect(document.activeElement).toBe(names));
-        type(names, 'Anna, Petros');
+        openExtra('Best man & maid of honour');
+        const field = screen.getByRole('textbox', { name: 'Full name' });
+        await waitFor(() => expect(document.activeElement).toBe(field));
+        type(field, 'Anna');
         press('Done');
-        const tile = await screen.findByRole('checkbox', { name: 'Wedding sponsors' });
+        const tile = await screen.findByRole('checkbox', { name: 'Best man & maid of honour' });
         expect(tile.getAttribute('aria-checked')).toBe('true');
         await waitFor(() => expect(document.activeElement).toBe(tile));
-        expect(section('weddingSponsors').data.sponsors.map((sponsor) => sponsor.name)).toEqual(['Anna', 'Petros']);
+        expect(section('weddingSponsors').data.sponsors.map((sponsor) => sponsor.name)).toEqual(['Anna']);
+    });
+
+    it('takes the sponsors one field at a time, with a bin beside each once there are several', async () => {
+        setup();
+        openExtra('Best man & maid of honour');
+        const fields = () => screen.getAllByRole('textbox', { name: 'Full name' });
+        const bins = () => within(screen.getByRole('list')).queryAllByRole('button', { name: 'Remove' });
+        // Nobody is typed yet: that is the new one.
+        press('Add person');
+        expect(fields()).toHaveLength(1);
+        expect(bins()).toHaveLength(0);
+        type(fields()[0], 'Papadopoulou, Anna');
+        press('Add person');
+        await waitFor(() => expect(document.activeElement).toBe(fields()[1]));
+        type(fields()[1], 'Petros');
+        press('Add person');
+        type(fields()[2], 'Kostas');
+        fireEvent.click(bins()[1]);
+        expect(fields().map((field) => (field as HTMLInputElement).value)).toEqual(['Papadopoulou, Anna', 'Kostas']);
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add person' }));
+        press('Add person');
+        press('Done');
+        await screen.findByRole('checkbox', { name: 'Best man & maid of honour' });
+        expect(section('weddingSponsors').data.sponsors.map((sponsor) => sponsor.name)).toEqual(['Papadopoulou, Anna', 'Kostas']);
     });
 
     it('takes an extra off from its form', () => {
         setup();
-        openExtra('Wedding sponsors');
+        openExtra('Best man & maid of honour');
         press('Remove');
-        expect(screen.getByRole('checkbox', { name: 'Wedding sponsors' }).getAttribute('aria-checked')).toBe('false');
+        expect(screen.getByRole('checkbox', { name: 'Best man & maid of honour' }).getAttribute('aria-checked')).toBe('false');
     });
 
     it('keeps one question open at a time, and saves only the filled ones', async () => {

@@ -73,7 +73,29 @@ export const Couple: Story = { play: open((copy) => sectionNames(copy).couplePro
 
 export const Parents: Story = { play: open((copy) => sectionNames(copy).parentsPhoto) };
 
+// Types each sponsor's name, with a new field for every one after the first.
+const typeSponsors =
+    (...names: string[]): Story['play'] =>
+    async ({ globals }) => {
+        await openExtra(globals, (copy) => sectionNames(copy).weddingSponsors);
+        const copy = copyFor(globals);
+        const body = within(document.body);
+        for (const [index, name] of names.entries()) {
+            if (index > 0) await pressSetup(copy.InvitationEditor.sectionSettings.addSponsor);
+            const fields = await body.findAllByLabelText(copy.SectionStart.hints.fullName, {}, SLOW);
+            expect(fields).toHaveLength(index + 1);
+            await userEvent.type(fields[index], name);
+        }
+    };
+
+// Nobody yet: one empty field.
 export const Sponsors: Story = { play: open((copy) => sectionNames(copy).weddingSponsors) };
+
+// One person: no bin.
+export const SponsorsOne: Story = { play: typeSponsors('Άννα Παπαδοπούλου') };
+
+// Several, each with a bin.
+export const SponsorsSeveral: Story = { play: typeSponsors('Άννα Παπαδοπούλου', 'Πέτρος Νικολάου', 'Κώστας Δημητρίου') };
 
 export const PlacesToStay: Story = { play: open((copy) => sectionNames(copy).accommodation) };
 

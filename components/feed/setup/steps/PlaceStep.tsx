@@ -1,11 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 
 import { SetupField } from '@/components/feed/setup/SetupFields';
 import { SetupIcon } from '@/components/feed/setup/SetupIcon';
-import { ERROR_TEXT, PICKED } from '@/components/feed/setup/setupStyles';
+import { ERROR_TEXT, GROUP_TITLE, PICKED } from '@/components/feed/setup/setupStyles';
 import { SetupTick } from '@/components/feed/setup/SetupTick';
 import type { SetupPlace, SetupReception } from '@/lib/invitationSetup/eventValues';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
@@ -16,6 +16,7 @@ export function PlaceStep({ wizard }: SetupFormProps) {
     const t = useTranslations('InvitationEditor');
     const tCommon = useTranslations('Common');
     const tCeremony = useTranslations('ManagePage.sessionManagement.ceremony');
+    const ceremonyId = useId();
     const { schedule, draft, setPart } = wizard;
     const onDate = useCallback(() => setPart('date'), [setPart]);
     const onCeremony = useCallback(() => setPart('ceremony'), [setPart]);
@@ -61,9 +62,17 @@ export function PlaceStep({ wizard }: SetupFormProps) {
             )}
 
             {/* Ceremony */}
-            <div onFocus={onCeremony} className="mt-3 grid grid-cols-[34px_minmax(0,1fr)] gap-x-3 gap-y-2.5">
-                <SetupIcon src="/icons/church.svg" alt={tCeremony('title')} className="mb-2.5 self-end" />
-                <PlaceName label={tCeremony('title')} place={ceremony} onChange={setCeremony} />
+            <div
+                role="group"
+                aria-labelledby={ceremonyId}
+                onFocus={onCeremony}
+                className="mt-4 grid grid-cols-[34px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5"
+            >
+                <SetupIcon src="/icons/church.svg" alt={tCeremony('title')} />
+                <h3 id={ceremonyId} className={GROUP_TITLE}>
+                    {tCeremony('title')}
+                </h3>
+                <PlaceName place={ceremony} onChange={setCeremony} className="col-start-2" />
                 <PlaceAddress place={ceremony} onChange={setCeremony} className="col-start-2" />
             </div>
 
@@ -78,10 +87,10 @@ export function PlaceStep({ wizard }: SetupFormProps) {
 
 type PlaceProps<T> = { place: SetupPlace; onChange: (patch: T) => void };
 
-function PlaceName({ label, place, onChange, id }: PlaceProps<{ name: string }> & { label: string; id?: string }) {
+function PlaceName({ place, onChange, ...field }: PlaceProps<{ name: string }> & { id?: string; className?: string }) {
     const t = useTranslations('SectionStart.hints');
     const change = useCallback((name: string) => onChange({ name }), [onChange]);
-    return <SetupField id={id} label={label} placeholder={t('venueName')} value={place.name} onChange={change} maxLength={255} />;
+    return <SetupField {...field} label={t('venueName')} value={place.name} onChange={change} maxLength={255} />;
 }
 
 function PlaceAddress({ place, onChange, className }: PlaceProps<{ address: string }> & { className: string }) {
@@ -115,6 +124,7 @@ const RECEPTION_NAME = 'setup-reception-name';
 function ReceptionFields({ reception, onChange }: { reception: SetupReception; onChange: (patch: Partial<SetupReception>) => void }) {
     const t = useTranslations('InvitationEditor.sectionSettings.places');
     const tCommon = useTranslations('Common');
+    const titleId = useId();
     const setTime = useCallback((time: string) => onChange({ time }), [onChange]);
     // Ticked just now, not already there when the step opened: the cursor goes to its name.
     const ticked = useRef(false);
@@ -124,8 +134,11 @@ function ReceptionFields({ reception, onChange }: { reception: SetupReception; o
     }, []);
 
     return (
-        <div className="mt-2.5 grid gap-2.5 ps-11.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
-            <PlaceName id={RECEPTION_NAME} label={t('reception')} place={reception} onChange={onChange} />
+        <div role="group" aria-labelledby={titleId} className="mt-2.5 grid gap-2.5 ps-11.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
+            <h3 id={titleId} className={cn(GROUP_TITLE, 'lg:col-span-2')}>
+                {t('reception')}
+            </h3>
+            <PlaceName id={RECEPTION_NAME} place={reception} onChange={onChange} />
             <SetupField type="time" label={tCommon('time')} value={reception.time} onChange={setTime} required />
             <PlaceAddress place={reception} onChange={onChange} className="lg:col-span-2" />
         </div>
