@@ -140,6 +140,11 @@ function filledIn(section: InvitationSection): InvitationSection {
     return { ...section, data } as InvitationSection;
 }
 
+function withSponsors(section: InvitationSection, names: readonly string[]): InvitationSection {
+    if (section.type !== 'weddingSponsors') return section;
+    return { ...section, data: { ...section.data, sponsors: names.map((name, index) => ({ id: `sponsor-${index}`, name })) } };
+}
+
 export type ReadyPageProps = {
     // Null: the host has picked none, so a new event has its default look (KAN-346).
     theme: ReadyTheme | null;
@@ -151,6 +156,8 @@ export type ReadyPageProps = {
     mode?: FeedPageMode;
     // Draws only this section, on the background it has on the whole page.
     only?: SectionType;
+    // The wedding sponsors' names, without photos.
+    sponsors?: readonly string[];
     // What the RSVP section holds, in place of what the viewer gets before replying.
     rsvp?: ReactNode;
 };
@@ -167,13 +174,14 @@ function switched(start: InvitationDocument, { document, theme }: ReadyTheme): I
     return planFeedThemeSwitch(start, { document, theme, imageIds: new Set() }, new Set());
 }
 
-export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, rsvp }: ReadyPageProps) {
+export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, sponsors, rsvp }: ReadyPageProps) {
     const text = useSectionCopy();
     const shown = older ? { ...event, createdAt: OLDER } : event;
     const start = defaultFeedLayout({ sections: everySection(shown, text) });
     const picked = theme ? switched(start, theme) : start;
     const design = older === 'saved' ? savedBefore(picked) : picked;
-    const filled = written ? { ...design, sections: design.sections.map(filledIn) } : design;
+    const own = written ? { ...design, sections: design.sections.map(filledIn) } : design;
+    const filled = sponsors ? { ...own, sections: own.sections.map((section) => withSponsors(section, sponsors)) } : own;
     const document = only ? { ...filled, sections: filled.sections.filter((section) => section.type === only) } : filled;
     const layout: FeedLayoutDto = {
         themeSlug: theme ? 'story' : null,

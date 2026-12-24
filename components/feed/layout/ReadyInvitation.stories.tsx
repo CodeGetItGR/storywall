@@ -50,6 +50,14 @@ export const NoVendorsListed: Story = {
     parameters: { app: { event: withVendors, member: storyHostMember } },
 };
 
+// Sponsors without photos: each name has the whole row, a lone one and the last of three too.
+export const OneSponsorName: Story = { args: { only: 'weddingSponsors', sponsors: ['Αλεξάνδρα Παπαδοπούλου'] }, parameters: asGuest };
+
+export const ThreeSponsorNames: Story = {
+    args: { only: 'weddingSponsors', sponsors: ['Κωνσταντίνος Οικονόμου', 'Δήμητρα Αναγνωστοπούλου', 'Αλεξάνδρα Παπαδοπούλου'] },
+    parameters: asGuest,
+};
+
 // The theme's frame before the event has a cover photo.
 export const WithoutCoverPhoto: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, event: readyWedding({ coverMedia: null, sessions: TWO_VENUES }) } };
 
