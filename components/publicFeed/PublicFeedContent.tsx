@@ -31,7 +31,7 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
                 cover={cover}
                 dateRow={<EventInfoSection event={event} placeHref={null} className="mt-3 w-full px-4" />}
                 stories={null}
-                rsvp={rsvp.shown ? <PublicFeedRsvpBlock eventId={event.id} rsvp={rsvp} /> : null}
+                rsvp={rsvp.view === 'none' ? null : <PublicFeedRsvpBlock event={event} rsvp={rsvp} />}
                 moduleBlock={moduleBlock}
                 locked={locked}
             />

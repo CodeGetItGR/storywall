@@ -10,7 +10,7 @@ The plain look itself gets its own design work in KAN-346. It stays what every e
 
 ## Who gets it
 
-A wedding or baptism (any event type whose catalogue has Save my date themes) on a plan whose modules include `save_my_date`, while Save my date shows on this environment (`showsSaveMyDate()`; production hides it until launch).
+A wedding or baptism (any event type whose catalogue has Save my date themes) on a plan whose modules include `save_my_date`, on production too. (Changed 2026-12-23: the step first followed `showsSaveMyDate()`, which since #534 hides only the standalone product.)
 
 Every other event keeps today's Theme step unchanged: the wall presets, shown only when the plan has the `theme` module.
 
@@ -85,7 +85,7 @@ Dismissing uses the app's existing close label. No other copy changes.
 ## Testing
 
 - Unit tests:
-  - which step the host gets (plan module, event type, environment flag, catalogue state);
+  - which step the host gets (plan module, event type, the production environment, catalogue state);
   - the default pick;
   - the shared plan-and-save function: first save, an already-themed layout, a stale revision retried once, failure;
   - the remembered entry: set, read, forget.

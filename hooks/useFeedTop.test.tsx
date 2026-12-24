@@ -9,6 +9,7 @@ import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedLayoutKeys, wallThemeDesign } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -222,6 +223,17 @@ describe('useFeedTop on a Save my date theme', () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, pageTone }) });
         expect(result.current.backdrop?.pictureTone).toEqual(pageTone);
         expect(result.current.ctx.textColor).toBe('#FFFFFF');
+    });
+
+    it("keeps text readable on each of the theme's backgrounds from the backend's tones", () => {
+        const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+        const ready = { ...smdEvent, createdAt: EVERY_SECTION_SINCE };
+        const { result } = renderHook(() => useFeedTop(ready), { wrapper: wrapperWith({ ...saved, slotTones }) });
+        expect(result.current.ctx.themeLook?.slotTone).toEqual(slotTones);
+        // In edit mode, from the theme the host holds.
+        const held = { document: themed, theme: SAMPLE_THEME, media: (id: string) => `https://held.test/${id}`, slotTones: { ...slotTones, top: slotTones.extra } };
+        const editing = renderHook(() => useFeedTop(ready, held), { wrapper: wrapperWith(saved) });
+        expect(editing.result.current.ctx.themeLook?.slotTone?.top).toEqual(slotTones.extra);
     });
 
     it("puts white text on a theme's dark colour without a picture", () => {
@@ -514,6 +526,16 @@ describe("useFeedTop on a new event's invitation", () => {
             expect(topOf(OLDER, saved, editing).ctx.themeLook).toBeDefined();
             expect(topOf(OLDER, saved, { ...editing, asGuest: true }).ctx.themeLook).toBeDefined();
             expect(topOf(OLDER, picked, { document, theme: SAMPLE_THEME, media }).ctx.themeLook).toBeUndefined();
+        });
+
+        it("reads on each of the theme's backgrounds from the backend's tones: saved, signed out and in edit mode", () => {
+            const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+            const toned = { ...picked, slotTones };
+            expect(topOf(OLDER, toned).ctx.themeLook).toMatchObject({ slotTone: slotTones, measuring: false });
+            const signedOut = renderHook(() => useFeedTop(wedding(''), undefined, toned), { wrapper: wrapperWith(null) }).result.current;
+            expect(signedOut.ctx.themeLook).toMatchObject({ slotTone: slotTones, measuring: false });
+            const editing = { document: pickedDocument, theme: SAMPLE_THEME, media, slotTones };
+            expect(topOf(OLDER, saved, editing).ctx.themeLook).toMatchObject({ slotTone: slotTones, measuring: false });
         });
 
         it('adds no general text or examples to it', () => {

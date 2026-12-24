@@ -1,6 +1,8 @@
 import { getErrorCode } from '@/lib/api/errors';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
 import { createSection, newSectionId, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
+import type { PhotoTone } from '@/lib/invitation/photoContrast';
+import type { SlotTones } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { sectionsForEventType } from '@/lib/invitation/sectionRules';
 import { isSaveMyDateSectionType } from '@/lib/invitation/sections';
@@ -13,8 +15,8 @@ import { type InvitationThemePublicDto, readThemePreview, type ThemePreview } fr
 export const INVITATION_THEME_STATUSES = ['DRAFT', 'ACTIVE', 'HIDDEN'] as const;
 export type InvitationThemeStatus = (typeof INVITATION_THEME_STATUSES)[number];
 
-// The event types the old app made themes for; the editor has section lists for each.
-export const INVITATION_THEME_EVENT_TYPES = ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL'] as const;
+// The event types a theme can be made for; the editor has section lists for each.
+export const INVITATION_THEME_EVENT_TYPES = ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION'] as const;
 
 // The backend's limits (InvitationThemeRequestDto, InvitationThemeAdminService).
 export const THEME_NAME_MAX = 120;
@@ -72,6 +74,10 @@ export type AdminInvitationThemeDto = {
     document: Record<string, unknown>;
     // The theme's feed version (KAN-280): null until saved, absent before guestwall-be KAN-280.
     feedDocument?: Record<string, unknown> | null;
+    // As hosts get it, so text reads the same over the page picture; absent before this guestwall-be release.
+    pageTone?: PhotoTone | null;
+    // How light each of the design's backgrounds is; absent before the backend measured all three.
+    slotTones?: SlotTones | null;
     revision: number;
     assets: AdminInvitationThemeAssetDto[];
     updatedAt: string;
@@ -95,6 +101,8 @@ export type AdminInvitationThemeRequestDto = {
     sortOrder?: number;
     design: Record<string, unknown>;
     document: Record<string, unknown>;
+    // The feed version. Left out, a saved theme keeps the one it has.
+    feedDocument?: Record<string, unknown>;
     revision?: number;
 };
 
@@ -336,6 +344,8 @@ export function adminThemePublicDto(theme: AdminInvitationThemeDto): InvitationT
         design: theme.design,
         document: theme.document,
         feedDocument: theme.feedDocument ?? null,
+        pageTone: theme.pageTone ?? null,
+        slotTones: theme.slotTones ?? null,
         assetUrls: Object.fromEntries(theme.assets.map((asset) => [asset.assetId, asset.url])),
     };
 }
