@@ -1,6 +1,7 @@
 import { dehydrate, HydrationBoundary, type QueryClient } from '@tanstack/react-query';
 
 import { mediaKeys, mediaListPath } from '@/hooks/useMedia';
+import { rsvpKeys } from '@/hooks/useRsvps';
 import { storyKeys } from '@/hooks/useStories';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList, type Page } from '@/lib/api/pagination';
@@ -11,12 +12,14 @@ import type {
     HeOrSheViewDto,
     MediaResponseDto,
     PostResponseDto,
+    RsvpResponseDto,
+    RsvpSessionResponsResponseDto,
     StoryResponseDto,
     VendorRowDto,
     WishbookEntryResponseDto,
 } from '@/lib/api/types';
 import { prefetchAccessToken, resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
-import { readableModuleKeys } from '@/lib/eventLifecycle';
+import { isModuleAvailable, readableModuleKeys } from '@/lib/eventLifecycle';
 import { preloadBannerImage } from '@/lib/feed/bannerImage';
 import { showsFeedEditor } from '@/lib/feedEditorRelease';
 import { feedLayoutKeys } from '@/lib/feedLayout';
@@ -28,6 +31,7 @@ import { NO_COPY } from '@/lib/invitation/newSection';
 import { invitationTypographyPresetKeys, type TypographyPresetOption } from '@/lib/invitation/themeEditing';
 import { postKeys, POSTS_PAGE_SIZE } from '@/lib/postQueries';
 import { makeQueryClient } from '@/lib/queryClient';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 import { vendorKeys } from '@/lib/vendors';
 import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/lib/wishbook/queries';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
@@ -138,6 +142,24 @@ async function prefetchFeedTypography(queryClient: QueryClient, eventId: string,
     }
 }
 
+// The guest's own reply and its session answers: the invitation's RSVP section shows them (useMemberInvitationRsvp).
+async function prefetchOwnRsvp(queryClient: QueryClient, eventId: string, accessToken: string): Promise<void> {
+    try {
+        const [context, event] = await Promise.all([resolveServerEventContext(eventId), resolveServerEventDetail(eventId)]);
+        const rsvpId = context?.memberships.find((membership) => membership.eventId === eventId)?.rsvpId;
+        if (!context || !event || !rsvpId || context.isHost) return;
+        if (!isModuleAvailable(event.modules, 'rsvp') || !isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY)) return;
+        const [rsvp, answers] = await Promise.all([
+            serverGet<RsvpResponseDto>(endpoints.rsvps.byId(rsvpId), accessToken),
+            serverGet<RsvpSessionResponsResponseDto[]>(endpoints.rsvps.sessionResponses(rsvpId), accessToken),
+        ]);
+        queryClient.setQueryData(rsvpKeys.detail(rsvpId), rsvp);
+        queryClient.setQueryData(rsvpKeys.sessionResponses(rsvpId), normalizeList(answers).items);
+    } catch {
+        // Best-effort — useRsvp and useRsvpSessionResponses fetch normally on the client if this fails.
+    }
+}
+
 // Starts the banner image, the feed's largest paint, with the page. The event detail is deduped with
 // events/[eventId]/layout.tsx.
 async function preloadBanner(eventId: string): Promise<void> {
@@ -157,7 +179,7 @@ async function prefetchStories(queryClient: QueryClient, eventId: string, access
 
 // Prefetches what the top of the feed shows: the first page of posts, the Boy or Girl? view for its
 // prompt card, the guest offer card, the stories row and the saved feed layout, all at once. FeedPageBoundary then finds them cached and skips
-// its skeletons. The saved layout's font pairing comes with it. The event itself is already prefetched one level up by the (event) layout.
+// its skeletons. The saved layout's font pairing and the guest's own reply come with it. The event itself is already prefetched one level up by the (event) layout.
 export default async function Page({ params }: PageProps) {
     const { eventId } = await params;
     const accessToken = await prefetchAccessToken();
@@ -173,6 +195,7 @@ export default async function Page({ params }: PageProps) {
             prefetchGuestOffer(queryClient, eventId, accessToken),
             feedEditor ? prefetchFeedLayout(queryClient, eventId, accessToken) : Promise.resolve(),
             feedEditor ? prefetchModuleBlocks(queryClient, eventId, accessToken) : Promise.resolve(),
+            feedEditor ? prefetchOwnRsvp(queryClient, eventId, accessToken) : Promise.resolve(),
             feedEditor ? prefetchFeedTypography(queryClient, eventId, accessToken) : Promise.resolve(),
         ]);
     }

@@ -23,8 +23,6 @@ export type DraftAutosaveOptions<D> = {
     onStatus: (status: SaveStatus) => void;
     onSaved?: (revision: number, document: D) => void;
     retryDelayMs?: number;
-    // Saves only when flush() is called: changes wait, marked unsaved, for an explicit Save.
-    manual?: boolean;
     // A refusal because the stored copy is newer. Drafts by default.
     isStale?: (error: unknown) => boolean;
     // A refusal that trying again won't fix (gone, or no longer theirs). Drafts by default.
@@ -45,7 +43,6 @@ export type DraftAutosave = {
 
 export function createDraftAutosave<D>(options: DraftAutosaveOptions<D>): DraftAutosave {
     const retryDelayMs = options.retryDelayMs ?? RETRY_DELAY_MS;
-    const manual = options.manual === true;
     const isStale = options.isStale ?? isStaleRevision;
     const isLost = options.isLost ?? isLostDraftError;
     const initial = options.saved ?? options.read();
@@ -82,7 +79,6 @@ export function createDraftAutosave<D>(options: DraftAutosaveOptions<D>): DraftA
 
     const schedule = () => {
         clearDebounce();
-        if (manual) return;
         debounceTimer = setTimeout(() => {
             debounceTimer = null;
             void run();
@@ -151,7 +147,7 @@ export function createDraftAutosave<D>(options: DraftAutosaveOptions<D>): DraftA
         }
         // A failed save is tried again by the safety timer, not straight away.
         if (status === 'error') {
-            if (gaveUp || manual) {
+            if (gaveUp) {
                 if (safetyTimer) clearInterval(safetyTimer);
                 safetyTimer = null;
             } else if (!safetyTimer) {

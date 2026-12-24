@@ -11,7 +11,7 @@ export type InvitationThemeCardDto = {
     cardThumbUrl: string | null;
 };
 
-// The event types the catalogue lists, in its order. Only these have themes today.
+// The event types the public catalogue lists, in its order.
 export const CATALOGUE_EVENT_TYPES = ['WEDDING', 'BAPTISM'] as const;
 export type CatalogueEventType = (typeof CATALOGUE_EVENT_TYPES)[number];
 
@@ -19,13 +19,30 @@ export function isCatalogueEventType(value: unknown): value is CatalogueEventTyp
     return typeof value === 'string' && (CATALOGUE_EVENT_TYPES as readonly string[]).includes(value);
 }
 
-export function invitationThemesEndpoint(eventType: CatalogueEventType): string {
+// The event types whose hosts can dress their feed in a Save my date theme: the catalogue's, and those whose themes show
+// only where a host picks one.
+export const HOST_THEME_EVENT_TYPES = [...CATALOGUE_EVENT_TYPES, 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION'] as const;
+export type HostThemeEventType = (typeof HOST_THEME_EVENT_TYPES)[number];
+
+export function hasHostThemes(value: unknown): value is HostThemeEventType {
+    return typeof value === 'string' && (HOST_THEME_EVENT_TYPES as readonly string[]).includes(value);
+}
+
+// The lists a host's theme cards are found in: the catalogue's together (it is one cached answer), or the event type's own.
+export function hostThemeListTypes(eventType: HostThemeEventType): readonly HostThemeEventType[] {
+    return isCatalogueEventType(eventType) ? CATALOGUE_EVENT_TYPES : [eventType];
+}
+
+export function invitationThemesEndpoint(eventType: HostThemeEventType): string {
     return `/api/invitation-themes?eventType=${eventType}`;
 }
 
 export const invitationThemeKeys = {
     all: ['invitationThemes'] as const,
     catalogue: () => [...invitationThemeKeys.all, 'catalogue'] as const,
+    // Where a host's theme cards are cached. Under catalogue(), so refreshing that refreshes these too.
+    hostThemes: (eventType: HostThemeEventType) =>
+        isCatalogueEventType(eventType) ? invitationThemeKeys.catalogue() : ([...invitationThemeKeys.catalogue(), eventType] as const),
     page: (slug: string) => [...invitationThemeKeys.all, 'page', slug] as const,
     // The theme's public answer as it comes: for the editor's theme switch, and for its sample content (KAN-84).
     publicTheme: (slug: string) => [...invitationThemeKeys.all, 'public', slug] as const,
@@ -158,7 +175,7 @@ export function themeEventTypeKey(eventType: string): CatalogueEventType | null 
 }
 
 const HEX_COLOR = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i;
-const DEFAULT_CARD_COLOR = '#ece4ef';
+export const DEFAULT_CARD_COLOR = '#ece4ef';
 
 // What shows behind a card or photo while it loads, or in place of a missing one: the theme's own colour.
 export function themeCardBackground(cardColor: string | null): string {

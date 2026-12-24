@@ -12,6 +12,7 @@ import { waitForOpen } from '@/.storybook/waitForOpen';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
+import { LazyInvitationRsvpPicture } from '@/components/feed/rsvp/LazyInvitationRsvp';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import type { FeedEditScope } from '@/lib/feedEditing';
 import { coverGraduates } from '@/lib/feedGraduates';
@@ -33,15 +34,18 @@ const PHOTOS: Record<string, string> = {
 };
 
 // The saved layout, already in the cache when edit mode opens.
-function Saved({ event, sections, sectionsFirst, graduates, children }: Pick<EditArgs, 'event' | 'sections' | 'sectionsFirst' | 'graduates'> & { children: ReactNode }) {
+function Saved({
+    event,
+    sections,
+    sectionsFirst,
+    graduates,
+    children,
+}: Pick<EditArgs, 'event' | 'sections' | 'sectionsFirst' | 'graduates'> & { children: ReactNode }) {
     const queryClient = useQueryClient();
     useState(() => {
         const base = defaultFeedLayout();
         const [cover, ...rest] = base.sections;
-        const ownSections = [
-            graduates && cover.type === 'feedCover' ? { ...cover, data: { ...cover.data, graduates } } : cover,
-            ...rest,
-        ];
+        const ownSections = [graduates && cover.type === 'feedCover' ? { ...cover, data: { ...cover.data, graduates } } : cover, ...rest];
         const layout: FeedLayoutDto = {
             themeSlug: null,
             revision: 1,
@@ -64,9 +68,11 @@ type EditArgs = {
     scope: FeedEditScope;
     // A Graduation event's graduates on the cover: the cover draws them, with edit mode's tools (KAN-306).
     graduates?: Graduate[];
+    // RSVP as the page passes it; none leaves the block's name in its place.
+    rsvp?: ReactNode;
 };
 
-function EditStory({ event, sections, sectionsFirst, scope, graduates }: EditArgs) {
+function EditStory({ event, sections, sectionsFirst, scope, graduates, rsvp = null }: EditArgs) {
     const graduatesCover = (editing: boolean) =>
         function GraduatesCover(_topArt: unknown, coverSection: InvitationSection, top: FeedCoverTop) {
             return (
@@ -94,8 +100,7 @@ function EditStory({ event, sections, sectionsFirst, scope, graduates }: EditArg
                 onDone={fn()}
                 onSocialFeed={fn()}
                 cover={graduates ? graduatesCover(true) : <FeedCoverBlock event={event} isHost wishlist={false} editing />}
-                // RSVP has tools: none here, so it is drawn by its name.
-                rsvp={null}
+                rsvp={rsvp}
             />
         </Saved>
     );
@@ -139,8 +144,20 @@ export const InvitationMode: Story = {
     parameters: { app: { event: withModules, member: storyHostMember } },
 };
 
+// RSVP: the form as guests see it, with room for its tools. It can't be filled in while editing.
+const withRsvp = storyEvent({ sessions: [], modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp']) });
+
+export const InvitationModeRsvp: Story = {
+    args: { event: withRsvp, rsvp: <LazyInvitationRsvpPicture event={withRsvp} note /> },
+    parameters: { app: { event: withRsvp, member: storyHostMember } },
+    play: async ({ canvasElement, globals }) => {
+        await within(canvasElement).findByText(copyFor(globals).RsvpPrompt.hostNote);
+    },
+};
+
 // The Schedule block: the timeline under its tools, the card with no sessions, and neither in the preview as guests see it.
-const withSchedule = (sessions: EventDetailResponseDto['sessions']) => storyEvent({ sessions, modules: storyModules(['posts', 'stories', 'save_my_date', 'schedule']) });
+const withSchedule = (sessions: EventDetailResponseDto['sessions']) =>
+    storyEvent({ sessions, modules: storyModules(['posts', 'stories', 'save_my_date', 'schedule']) });
 
 export const InvitationModeSchedule: Story = {
     args: { event: withSchedule([storySession()]), sections: [feedModuleSection('schedule', () => 'schedule')] },
@@ -160,7 +177,12 @@ export const InvitationModeNoSessionsPreview: Story = {
 // A section with nothing in it yet is barely taller than its tools: they keep off Add section.
 export const InvitationModeShortSection: Story = {
     args: {
-        sections: [{ ...createSection('gallery', 'WEDDING', () => 'gallery'), data: { title: '', images: [], layout: 'grid', shape: 'roundedSquare' } } as InvitationSection],
+        sections: [
+            {
+                ...createSection('gallery', 'WEDDING', () => 'gallery'),
+                data: { title: '', images: [], layout: 'grid', shape: 'roundedSquare' },
+            } as InvitationSection,
+        ],
         sectionsFirst: true,
     },
 };
@@ -188,7 +210,10 @@ export const InvitationModeSections: Story = {
 
 // A cover photo, at 360 px.
 export const Narrow: Story = {
-    args: { event: storyEvent({ modules: withSaveMyDate.modules, coverMedia: storyPhotos[0] }), sections: [{ ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' }] },
+    args: {
+        event: storyEvent({ modules: withSaveMyDate.modules, coverMedia: storyPhotos[0] }),
+        sections: [{ ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' }],
+    },
     tags: ['visual-mobile-only'],
     decorators: [
         (Story) => (
