@@ -4,6 +4,7 @@ import { useLocale } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
+import { useFeedBlockIsEmpty } from '@/hooks/useFeedBlockIsEmpty';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import { useInvitationTypographyPresets } from '@/hooks/useInvitationTypographyPresets';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
@@ -82,8 +83,9 @@ export type FeedTopEditing = {
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
 // it draws the edit session: every block, hidden ones too (unless it previews as a guest), in the held theme. Without Save my date its sections
 // stay saved but don't draw, in edit mode too, and edit mode changes only the feed sections: the rest draws as on the feed.
-// given: the signed-out page's layout from the public read (KAN-246), drawn in place of the member read.
-export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditing, given?: FeedLayoutDto | null): FeedTopView {
+// given: the signed-out page's layout from the public read (KAN-246), drawn in place of the member read. signedOut: false for
+// a layout given to a member's page (stories).
+export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditing, given?: FeedLayoutDto | null, signedOut = given !== undefined): FeedTopView {
     const enabled = useFeedEditorEnabled();
     const locale = useLocale();
     // Edit mode draws its own copy, so the saved layout isn't read (an admin's theme feed has no event to read it for, KAN-280).
@@ -121,6 +123,9 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const rsvpMoves = enabled && saveMyDate;
     // A schedule whose last session is over leaves the page (edit mode keeps it). Null until the browser has the time.
     const now = useMinuteClock();
+
+    // Edit mode draws every block; everyone else, only those with something in them.
+    const isEmptyBlock = useFeedBlockIsEmpty(event, { sections: document.sections, enabled: saveMyDate && !isEditing, signedOut, preview: editing !== undefined });
 
     const backdrop = useMemo(() => feedPageBackdrop(document, theme, media, pageTone), [document, theme, media, pageTone]);
 
@@ -174,6 +179,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         // A schedule with no sessions draws only the hosts' card, and only until the event; one that is over, nothing.
         const drawsSchedule = (section: InvitationSection) => ((asHost && !ended) || !drawsScheduleCard(section, event)) && !over(section);
         const draws = (section: InvitationSection) => {
+            if (isEmptyBlock(section)) return false;
             if (section.type === 'feedRsvp') return true;
             // A schedule shows guests nothing until the event has a session (KAN-326); the host sees its saved rows.
             if (!asHost && isSessionlessProgram(section, eventData)) return false;
@@ -183,7 +189,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
             return !isEmptyForGuests(section, pageCtx);
         };
         return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsSchedule) };
-    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now]);
+    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now, isEmptyBlock]);
 
     const ctx = useMemo(() => {
         // Its place pictures are for every kind of event.

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 import { withAppContext } from '@/.storybook/appContext';
-import { storyHostMember, storyMember } from '@/.storybook/fixtures';
+import { storyHostMember, storyMember, storyModules } from '@/.storybook/fixtures';
 import { BAPTISM_THEME, DARK_THEME, LIGHT_THEME, ONE_VENUE, ReadyPage, readyWedding, TWO_VENUES } from '@/.storybook/readyInvitation';
 
 // A new event's invitation right after the host picks a theme: the real Γάμος 001, Γάμος 005 or Κύκνος
@@ -38,6 +38,17 @@ export const DarkHost: Story = { tags: ['visual-mobile-only'], args: { theme: DA
 export const DarkGuest: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME }, parameters: asGuest };
 
 export const DarkWritten: Story = { args: { theme: DARK_THEME, written: true }, parameters: asGuest };
+
+// A host whose Vendors block has none listed yet: no band between Playlist and Contact, whose backgrounds take turns without it.
+const withVendors = readyWedding({
+    sessions: TWO_VENUES,
+    modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp', 'schedule', 'wishbook', 'vendors', 'playlist']),
+});
+export const NoVendorsListed: Story = {
+    tags: ['visual-mobile-only'],
+    args: { theme: DARK_THEME, event: withVendors },
+    parameters: { app: { event: withVendors, member: storyHostMember } },
+};
 
 // The theme's frame before the event has a cover photo.
 export const WithoutCoverPhoto: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, event: readyWedding({ coverMedia: null, sessions: TWO_VENUES }) } };

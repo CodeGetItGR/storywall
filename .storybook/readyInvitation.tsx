@@ -223,7 +223,7 @@ type ReadyFeedProps = {
 
 function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
     const isHost = useIsHost();
-    const view = useFeedTop(event, undefined, layout);
+    const view = useFeedTop(event, undefined, layout, false);
     const moduleBlock = useFeedModuleBlockPart(event);
     const look = mode === 'invitation' ? view.defaultLook : null;
     const { theme, backdrop = null, cardColor, tone, wash } = feedPageTheme(null, view.pageBackground, view.backdrop, look && defaultLookWash(look));
