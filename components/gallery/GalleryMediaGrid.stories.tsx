@@ -4,7 +4,6 @@ import { fn } from 'storybook/test';
 import { storyPhotos } from '@/.storybook/fixtures';
 import { GalleryMediaGrid } from '@/components/gallery/GalleryMediaGrid';
 
-
 const meta = {
     title: 'Gallery/GalleryMediaGrid',
     component: GalleryMediaGrid,

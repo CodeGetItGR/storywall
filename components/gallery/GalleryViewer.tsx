@@ -14,6 +14,7 @@ import { PrintToggleButton } from '@/components/gallery/print/PrintToggleButton'
 import { ProCreditLine } from '@/components/vendors/ProCreditLine';
 import { useRecordProMediaView } from '@/hooks/useContentViews';
 import { useImageZoomPan } from '@/hooks/useImageZoomPan';
+import { useMediaAlt } from '@/hooks/useMediaAlt';
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import type { MediaResponseDto } from '@/lib/api/types';
 
@@ -63,6 +64,7 @@ export function GalleryViewer({
     children,
 }: GalleryViewerProps) {
     const t = useTranslations('GalleryPage');
+    const mediaAlt = useMediaAlt();
     // A Pro item on screen counts as one view for its vendor (2026-10-29).
     useRecordProMediaView(media);
     const { requestClose } = useOverlayHistory(media !== null, onClose);
@@ -328,7 +330,7 @@ export function GalleryViewer({
                                         transition: zoom.isTransitionEnabled ? 'transform 200ms var(--motion-ease-standard)' : 'none',
                                     }}
                                 >
-                                    <ProtectedImage src={media.mediaUrl} alt={media.originalFilename} fill sizes="100vw" className="object-contain" />
+                                    <ProtectedImage src={media.mediaUrl} alt={mediaAlt(media)} fill sizes="100vw" className="object-contain" />
                                 </div>
                             )}
                         </div>

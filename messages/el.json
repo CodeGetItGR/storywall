@@ -7684,8 +7684,8 @@
         "downloadSelected": "Λήψη {count}",
         "selectionTooLarge": "Η λήψη επιλεγμένων αρχείων περιορίζεται στα {size}. Επιλέξτε λιγότερα ή κατεβάστε τα όλα.",
         "download": "Λήψη",
-        "selectMedia": "Επιλογή {filename}",
-        "unselectMedia": "Αφαίρεση επιλογής {filename}",
+        "selectMedia": "Επιλογή: {description}",
+        "unselectMedia": "Αφαίρεση επιλογής: {description}",
         "selectionDownloadFailed": "Δεν μπορέσαμε να κατεβάσουμε αυτά τα αρχεία. Δοκιμάστε ξανά.",
         "moduleUnavailable": "Αυτό δεν είναι διαθέσιμο στο τρέχον πλάνο αυτής της εκδήλωσης.",
         "deletedReadOnly": "Μόνο για προβολή. Αυτή η εκδήλωση θα διαγραφεί στις {date}.",
@@ -10174,6 +10174,7 @@
         "guestPhoto": "Φωτογραφία καλεσμένου",
         "guestVideo": "Βίντεο καλεσμένου",
         "photoBy": "Φωτογραφία από {name}",
+        "videoBy": "Βίντεο από {name}",
         "qrUploadSent": "Οι φωτογραφίες στάλθηκαν",
         "qrWishSent": "Η ευχή στάλθηκε",
         "inquirySent": "Η ερώτηση στάλθηκε"
