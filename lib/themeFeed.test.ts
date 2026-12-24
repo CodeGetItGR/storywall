@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type AdminInvitationThemeDto, BLANK_THEME_DESIGN, blankThemeDocument } from '@/lib/adminInvitationThemes';
 import { defaultFeedLayout } from '@/lib/feedLayout';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -52,6 +53,10 @@ describe('themeFeedTitle', () => {
 });
 
 describe('themeFeedEvent', () => {
+    it('counts as a new event, so the theme is drawn as new events draw it', () => {
+        expect(Date.parse(themeFeedEvent('WEDDING', 'x').createdAt)).toBeGreaterThanOrEqual(Date.parse(EVERY_SECTION_SINCE));
+    });
+
     it("is the sample's date and place, Save my date on and nothing else", () => {
         const event = themeFeedEvent('WEDDING', 'Μαρία & Γιάννης');
         expect(event.id).toBe(THEME_FEED_EVENT_ID);

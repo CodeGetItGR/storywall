@@ -40,5 +40,6 @@
         "autoTextContrast": false,
         "typographyPresetId": "12"
     },
-    "pageTone": {"mean":0.12668962147876162,"dark":0.11006063826366028,"light":0.151257863943118}
+    "pageTone": {"mean":0.12668962147876162,"dark":0.11006063826366028,"light":0.151257863943118},
+    "slotTones": {"top":{"mean":0.775,"dark":0.709,"light":0.867},"content":{"mean":0.126,"dark":0.11,"light":0.15},"extra":{"mean":0.434,"dark":0.405,"light":0.466}}
 }

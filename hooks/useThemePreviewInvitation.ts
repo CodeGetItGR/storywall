@@ -24,7 +24,7 @@ function useSampleEventDetail(event: EventDetailResponseDto) {
 // opened over keeps its own.
 export function useThemePreviewInvitation(event: EventDetailResponseDto, layout: FeedLayoutView) {
     useSampleEventDetail(event);
-    const view = useFeedTop(event, { document: layout.document, theme: layout.theme, media: layout.media, pageTone: layout.pageTone, asGuest: true });
+    const view = useFeedTop(event, { document: layout.document, theme: layout.theme, media: layout.media, pageTone: layout.pageTone, slotTones: layout.slotTones, asGuest: true });
     const page = useMemo(() => feedPageTheme(event.theme, view.pageBackground, view.backdrop), [event.theme, view.pageBackground, view.backdrop]);
     // The cover reads the page's theme, as the feed's does.
     const coverEvent = useMemo(() => ({ ...event, theme: page.theme }), [event, page.theme]);

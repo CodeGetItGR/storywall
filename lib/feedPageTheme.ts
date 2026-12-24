@@ -7,18 +7,24 @@ import { contrastOn, type PageTone, pageToneOf } from '@/lib/pageTone';
 // What the event pages draw while the feed overrides the event's wall theme: the feed's background colour
 // (overrides.backgroundColor), a Save my date theme's backdrop, and in edit mode a held wall preset.
 // theme null: no theme, today's look. tone: the colours of the text on a page ink can't be read on; cardColor: the
-// light tone the post cards sit on there.
-export type FeedPageTheme = { theme: EventThemeDto | null; backdrop?: FeedPageBackdrop; tone?: PageTone; cardColor?: string };
+// light tone the post cards sit on there. wash: the default look's colour behind the invitation's top (KAN-346), a CSS
+// gradient; never with a theme.
+export type FeedPageTheme = { theme: EventThemeDto | null; backdrop?: FeedPageBackdrop; tone?: PageTone; cardColor?: string; wash?: string };
 
 // The theme a background colour sits on when the event has none: the colour alone.
 const NO_THEME: EventThemeDto = { presetKey: '', backgroundColor: '#FFFFFF', illustrationUrl: '', titleColor: null, headingFont: null };
 
-export function feedPageTheme(wall: EventThemeDto | null, background: string | null | undefined, backdrop?: FeedPageBackdrop | null): FeedPageTheme {
+export function feedPageTheme(
+    wall: EventThemeDto | null,
+    background: string | null | undefined,
+    backdrop?: FeedPageBackdrop | null,
+    wash?: string | null,
+): FeedPageTheme {
     // The host's own colour wins over the theme's background.
     if (!background && backdrop) {
         return { ...onSurface(wall, backdrop.color, feedBackdropSurface(backdrop)), backdrop, cardColor: backdrop.cardColor };
     }
-    if (!background) return { theme: wall };
+    if (!background) return wash && !wall ? { theme: wall, wash } : { theme: wall };
     const page = onSurface(wall, background, background);
     return page.tone ? { ...page, cardColor: lightTone(background, FEED_CARD_LIGHTEN) } : page;
 }
