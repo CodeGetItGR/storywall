@@ -108,3 +108,11 @@ it('says replies are closed once the date has passed', () => {
     expect(document.querySelector('.rsvp-closed')).toBeTruthy();
     expect(document.querySelector('form')).toBeNull();
 });
+
+// The rise's duration-700 alone would also slow the box's height. The browser then drops the scroll to the part the host is
+// on, since the box is still too short for it. jsdom lays nothing out, so this reads the class.
+it('grows to its full height at once, so it can scroll to the part the host is on', () => {
+    setup();
+    const box = screen.getByRole('region', { name: en.InvitationEditor.preview }).firstElementChild;
+    expect(box?.classList).toContain('transition-none');
+});
