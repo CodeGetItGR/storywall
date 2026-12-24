@@ -71,6 +71,7 @@ function Page({ event, photo, mode }: PageProps) {
                     rsvpMoves: true,
                     pageBackground: null,
                     backdrop: null,
+                    defaultLook: null,
                 }}
                 mode={mode}
                 cover={coverOf(event)}

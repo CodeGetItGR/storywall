@@ -18,6 +18,7 @@ import type { FeedEditScope } from '@/lib/feedEditing';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
@@ -144,15 +145,18 @@ export const InvitationMode: Story = {
     parameters: { app: { event: withModules, member: storyHostMember } },
 };
 
+// The RSVP form loads in its own file, which can take over a second on a busy machine.
+const waitForRsvpForm: Story['play'] = async ({ canvasElement, globals }) => {
+    await within(canvasElement).findByText(copyFor(globals).RsvpPrompt.hostNote, {}, { timeout: 10_000 });
+};
+
 // RSVP: the form as guests see it, with room for its tools. It can't be filled in while editing.
 const withRsvp = storyEvent({ sessions: [], modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp']) });
 
 export const InvitationModeRsvp: Story = {
     args: { event: withRsvp, rsvp: <LazyInvitationRsvpPicture event={withRsvp} note /> },
     parameters: { app: { event: withRsvp, member: storyHostMember } },
-    play: async ({ canvasElement, globals }) => {
-        await within(canvasElement).findByText(copyFor(globals).RsvpPrompt.hostNote);
-    },
+    play: waitForRsvpForm,
 };
 
 // The Schedule block: the timeline under its tools, the card with no sessions, and neither in the preview as guests see it.
@@ -265,4 +269,18 @@ export const InvitationModeGraduatesAdded: Story = {
         await userEvent.type(sheet.getByLabelText('1.'), 'Παίζει κιθάρα');
         await userEvent.tab();
     },
+};
+
+// A new event with no theme (KAN-346): edit mode shows the default look the invitation has.
+const newEvent = storyEvent({ createdAt: EVERY_SECTION_SINCE, coverMedia: null, modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp']) });
+
+export const InvitationModeDefaultLook: Story = {
+    args: {
+        event: newEvent,
+        sections: [SAMPLE_SECTIONS.invitation as InvitationSection, SAMPLE_SECTIONS.locations as InvitationSection],
+        sectionsFirst: true,
+        rsvp: <LazyInvitationRsvpPicture event={newEvent} note />,
+    },
+    parameters: { app: { event: newEvent, member: storyHostMember } },
+    play: waitForRsvpForm,
 };

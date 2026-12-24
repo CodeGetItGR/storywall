@@ -43,11 +43,15 @@ beforeEach(() => {
 
 describe('useFeedEditBanner', () => {
     it('links the lock to the add-on', () => {
-        expect(render(false)).toEqual({ state: 'locked', href: '/events/e-1/settings/addons?add=SMD' });
+        expect(render(false)).toEqual({ state: 'locked', href: '/events/e-1/settings/addons?add=SMD', setupHref: null });
     });
 
-    it('links Start editing to edit mode', () => {
-        expect(render(true)).toEqual({ state: 'included', href: '/events/e-1/feed?edit=blocks' });
+    it('links Start editing to edit mode, and the guide to the setup wizard', () => {
+        expect(render(true)).toEqual({ state: 'included', href: '/events/e-1/feed?edit=blocks', setupHref: '/events/e-1/feed?setup=1' });
+    });
+
+    it('has no guide on an event type without the setup wizard', () => {
+        expect(render(true, 'BIRTHDAY').setupHref).toBeNull();
     });
 
     it('shows both banners on an event type without Save my date themes', () => {

@@ -5,22 +5,24 @@ import type { CSSProperties, ReactNode } from 'react';
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
+import { FeedTopFrame, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import { InvitationRsvpPicture } from '@/components/feed/rsvp/InvitationRsvpPicture';
 import { MemberInvitationRsvp } from '@/components/feed/rsvp/MemberInvitationRsvp';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import { defaultLookWash } from '@/lib/defaultLook';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { feedColumnClass } from '@/lib/feedColumn';
-import { defaultFeedLayout } from '@/lib/feedLayout';
+import { defaultFeedLayout, drawsLook } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { feedBackdropClassName, feedBackdropStyle } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
 import { EVERY_SECTION_SINCE, everySection, isReadyInvitation } from '@/lib/feedStarterSections';
 import { type FeedThemeSwitchTarget, planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { FeedTopArt } from '@/lib/feedTopArt';
-import { invitationDocumentSchema } from '@/lib/invitation/document';
+import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { requestPhotoTone } from '@/lib/invitation/photoToneStore';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
@@ -63,7 +65,7 @@ export const DARK_THEME = readyTheme(wedding005);
 export const BAPTISM_THEME = readyTheme(baptismSwan);
 
 // The themes' title fonts, which the app gets from the backend.
-const THEME_FONTS = [
+export const THEME_FONTS = [
     ['GFSTheokritos', 'gfs-theokritos'],
     ['Mynerve', 'mynerve'],
 ]
@@ -139,7 +141,8 @@ function filledIn(section: InvitationSection): InvitationSection {
 }
 
 export type ReadyPageProps = {
-    theme: ReadyTheme;
+    // Null: the host has picked none, so a new event has its default look (KAN-346).
+    theme: ReadyTheme | null;
     event: EventDetailResponseDto;
     // The host has written their texts and added their photos.
     written?: boolean;
@@ -152,21 +155,24 @@ export type ReadyPageProps = {
     rsvp?: ReactNode;
 };
 
+function switched(start: InvitationDocument, { document, theme }: ReadyTheme, newEvent: boolean): InvitationDocument {
+    return planFeedThemeSwitch(start, { document, theme, imageIds: new Set(), newEvent }, new Set());
+}
+
 export function ReadyPage({ theme, event, written = false, older = false, mode = 'invitation', only, rsvp }: ReadyPageProps) {
     const text = useSectionCopy();
     const start = defaultFeedLayout({ sections: everySection({ ...event, createdAt: EVERY_SECTION_SINCE }, text) });
-    const { imageUrls, pageTone, slotTones, ...target } = theme;
-    const picked = planFeedThemeSwitch(start, { ...target, imageIds: new Set(), newEvent: !older }, new Set());
+    const picked = theme ? switched(start, theme, !older) : start;
     const filled = written ? { ...picked, sections: picked.sections.map(filledIn) } : picked;
     const document = only ? { ...filled, sections: filled.sections.filter((section) => section.type === only) } : filled;
     const layout: FeedLayoutDto = {
-        themeSlug: 'story',
+        themeSlug: theme ? 'story' : null,
         revision: 1,
         document,
-        design: theme.theme,
-        imageUrls: { ...imageUrls, ...HOST_PHOTOS },
-        pageTone,
-        slotTones,
+        design: theme?.theme ?? null,
+        imageUrls: { ...theme?.imageUrls, ...HOST_PHOTOS },
+        pageTone: theme?.pageTone,
+        slotTones: theme?.slotTones,
         updatedAt: '2026-12-22T10:00:00Z',
     };
     return (
@@ -190,6 +196,12 @@ function ReadyRsvp({ event, isHost }: { event: EventDetailResponseDto; isHost: b
     return <MemberInvitationRsvp event={event} memberId={STORY_GUEST_MEMBER_ID} rsvpId={null} closed={false} />;
 }
 
+// FeedTop without its lazy loading: a story's page is drawn before its play function starts, so no wait has to cover
+// loading it.
+function ReadyTop(props: FeedTopProps & { mode: FeedPageMode }) {
+    return drawsLook(props.view, props.mode) ? <FeedLookTop {...props} /> : <FeedTopFrame {...props} parts={PLAIN_PARTS} />;
+}
+
 type ReadyFeedProps = {
     event: EventDetailResponseDto;
     layout: FeedLayoutDto;
@@ -203,9 +215,11 @@ function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
     const isHost = useIsHost();
     const view = useFeedTop(event, undefined, layout);
     const moduleBlock = useFeedModuleBlockPart(event);
-    const { theme, backdrop = null, cardColor, tone } = feedPageTheme(null, view.pageBackground, view.backdrop);
+    const look = mode === 'invitation' ? view.defaultLook : null;
+    const { theme, backdrop = null, cardColor, tone, wash } = feedPageTheme(null, view.pageBackground, view.backdrop, look && defaultLookWash(look));
     const style = {
         ...eventThemeStyle(theme?.backgroundColor, { cardColor, toned: Boolean(tone) }),
+        ...(wash && { backgroundImage: wash }),
         ...feedBackdropStyle(backdrop),
         ...pageToneStyle(tone),
     } as CSSProperties;
@@ -215,7 +229,7 @@ function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
             {backdrop?.fixed && <FeedBackdropLayer />}
             {/* Invitation */}
             <div className={cn('feed-backdrop-content pb-24 md:pb-10', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)))}>
-                <FeedLookTop
+                <ReadyTop
                     view={view}
                     mode={mode}
                     cover={bare ? null : coverOf(event, isHost)}
