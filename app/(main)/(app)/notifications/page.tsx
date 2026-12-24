@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { dehydrate } from '@tanstack/react-query';
 
 import { endpoints } from '@/lib/api/endpoints';
 import type { Page as ApiPage } from '@/lib/api/pagination';
@@ -7,10 +7,12 @@ import type { NotificationResponseDto, NotificationUnreadCountDto } from '@/lib/
 import { prefetchAccessToken } from '@/lib/auth/serverEventContext';
 import { notificationKeys, NOTIFICATIONS_PAGE_SIZE } from '@/lib/notifications';
 import { makeQueryClient } from '@/lib/queryClient';
+import { PageHydrationBoundary } from '@/providers/PageHydrationBoundary';
 
 import NotificationsPage from './PageClient';
 
-// Prefetches the newest page of the inbox and the unread count.
+// Prefetches the newest page of the inbox and the unread count. PageHydrationBoundary, because the menu's bell
+// already asks for the count above this page.
 export default async function Page() {
     const accessToken = await prefetchAccessToken();
     const queryClient = makeQueryClient();
@@ -27,8 +29,8 @@ export default async function Page() {
     }
 
     return (
-        <HydrationBoundary state={dehydrate(queryClient)}>
+        <PageHydrationBoundary state={dehydrate(queryClient)}>
             <NotificationsPage />
-        </HydrationBoundary>
+        </PageHydrationBoundary>
     );
 }
