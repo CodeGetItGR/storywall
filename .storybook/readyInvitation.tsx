@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
-import { FeedTop } from '@/components/feed/layout/FeedTop';
+import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
+import { FeedTopFrame, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import { InvitationRsvpPicture } from '@/components/feed/rsvp/InvitationRsvpPicture';
 import { MemberInvitationRsvp } from '@/components/feed/rsvp/MemberInvitationRsvp';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
@@ -14,7 +15,7 @@ import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { feedColumnClass } from '@/lib/feedColumn';
-import { defaultFeedLayout } from '@/lib/feedLayout';
+import { defaultFeedLayout, drawsLook } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { feedBackdropClassName, feedBackdropStyle } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
@@ -195,6 +196,12 @@ function ReadyRsvp({ event, isHost }: { event: EventDetailResponseDto; isHost: b
     return <MemberInvitationRsvp event={event} memberId={STORY_GUEST_MEMBER_ID} rsvpId={null} closed={false} />;
 }
 
+// FeedTop without its lazy loading: a story's page is drawn before its play function starts, so no wait has to cover
+// loading it.
+function ReadyTop(props: FeedTopProps & { mode: FeedPageMode }) {
+    return drawsLook(props.view, props.mode) ? <FeedLookTop {...props} /> : <FeedTopFrame {...props} parts={PLAIN_PARTS} />;
+}
+
 type ReadyFeedProps = {
     event: EventDetailResponseDto;
     layout: FeedLayoutDto;
@@ -222,7 +229,7 @@ function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
             {backdrop?.fixed && <FeedBackdropLayer />}
             {/* Invitation */}
             <div className={cn('feed-backdrop-content pb-24 md:pb-10', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)))}>
-                <FeedTop
+                <ReadyTop
                     view={view}
                     mode={mode}
                     cover={bare ? null : coverOf(event, isHost)}
