@@ -1,4 +1,4 @@
-import type { Breadcrumb, ErrorEvent, Event, EventHint } from '@sentry/nextjs';
+import type { Breadcrumb, ErrorEvent, Event, EventHint, getClient, NodeOptions } from '@sentry/nextjs';
 
 import { scrubUrl } from '@/lib/sentry/scrubUrl';
 
@@ -22,9 +22,28 @@ function scrubData(data: Record<string, unknown> | undefined): void {
         const value = data[key];
         if (typeof value === 'string') data[key] = scrubText(value);
     }
+    deleteQueryKeys(data);
+}
+
+function deleteQueryKeys(data: Record<string, unknown>): void {
     delete data['http.query'];
     delete data['url.query'];
     delete data['http.fragment'];
+    delete data['url.fragment'];
+}
+
+type StreamedSpan = Parameters<NonNullable<NodeOptions['beforeSendSpan']>>[0];
+
+// A span carries its URL under many names (url.full, url.path, http.target, next.span_name, the
+// segment's name...), so every text attribute is scrubbed instead of a list that can miss one.
+function scrubSpan(span: StreamedSpan): StreamedSpan {
+    span.name = scrubText(span.name);
+    const attributes: Record<string, unknown> = span.attributes;
+    deleteQueryKeys(attributes);
+    for (const [key, value] of Object.entries(attributes)) {
+        if (typeof value === 'string') attributes[key] = scrubText(value);
+    }
+    return span;
 }
 
 function scrubEvent<T extends Event>(event: T): T {
@@ -36,6 +55,9 @@ function scrubEvent<T extends Event>(event: T): T {
         delete event.request.data;
     }
     if (event.transaction) event.transaction = scrubText(event.transaction);
+    // Set by captureRequestError: the raw path of the request that failed.
+    const nextContext = event.contexts?.nextjs;
+    if (typeof nextContext?.request_path === 'string') nextContext.request_path = scrubUrl(nextContext.request_path);
     for (const breadcrumb of event.breadcrumbs ?? []) scrubBreadcrumb(breadcrumb);
     return event;
 }
@@ -45,6 +67,17 @@ function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
     if (breadcrumb.message) breadcrumb.message = scrubText(breadcrumb.message);
     return breadcrumb;
 }
+
+// The root span's name also travels in the trace header of each envelope and of outgoing requests,
+// where beforeSendSpan never sees it.
+const scrubTraceHeaders = {
+    name: 'ScrubTraceHeaders',
+    setup(client: NonNullable<ReturnType<typeof getClient>>) {
+        client.on('createDsc', (header) => {
+            if (header.transaction) header.transaction = scrubText(header.transaction);
+        });
+    },
+};
 
 type RecordingEvent = { type: number; data: unknown };
 
@@ -85,13 +118,10 @@ export const sentrySharedOptions = {
         if (isExpectedApiError(hint)) return null;
         return scrubEvent(event);
     },
-    beforeSendTransaction<T extends Event>(event: T): T {
-        for (const span of event.spans ?? []) {
-            if (span.description) span.description = scrubText(span.description);
-            scrubData(span.data);
-        }
-        scrubData(event.contexts?.trace?.data);
-        return scrubEvent(event);
-    },
+    // Spans are sent on their own, not inside a transaction event, so beforeSendTransaction never
+    // runs. Set here, not left to the default: beforeSendSpan gets another shape under 'static'.
+    traceLifecycle: 'stream' as const,
+    beforeSendSpan: scrubSpan,
+    integrations: [scrubTraceHeaders],
     beforeBreadcrumb: scrubBreadcrumb,
 };

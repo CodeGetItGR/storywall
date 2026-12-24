@@ -72,7 +72,7 @@ Only the progress line is at the top. When there is more below, the last row fad
 
 ### Extras, in this order
 
-RSVP (ticked from the start; reply-by date), Schedule (no form, uses the sessions), Contact (phone, Instagram, email for each partner), The couple (a photo each, `coupleProfiles`), Parents (each side's names, `parentsPhoto`), Wedding sponsors (names), Accommodation (several), Gift (account holder, bank, IBAN), Dress code (tap colours, none at first), Our story, Gallery, FAQ (several).
+RSVP (ticked from the start; reply-by date), Schedule (no form, uses the sessions), Contact (phone, Instagram, email for each partner), The couple (a photo each, `coupleProfiles`), Parents (each side's names, `parentsPhoto`), Wedding sponsors (a name each), Accommodation (several), Gift (account holder, bank, IBAN), Dress code (tap colours, none at first), Our story, Gallery, FAQ (several).
 
 Tapping an extra adds it and opens its small form. "Remove" sits beside the form's title.
 
@@ -99,7 +99,8 @@ FAQ and accommodation: one item open at a time, in a soft grey box with two sepa
 | Δείτε την πρόσκληση | See the invitation |
 | Απάντηση έως | Reply by |
 | Γονείς: {name} | Parents: {name} |
-| Ονόματα, Τηλέφωνο, Email, Instagram | Names, Phone, Email, Instagram |
+| Τηλέφωνο, Email, Instagram | Phone, Email, Instagram |
+| Κουμπάροι, Ονοματεπώνυμο, Προσθήκη κουμπάρου/κουμπάρας | Best man & maid of honour, Full name, Add person |
 | Δικαιούχος λογαριασμού (existing), Τράπεζα, IBAN | Account holder (existing), Bank, IBAN |
 | Όνομα καταλύματος, Ερώτηση, Απάντηση, Η ιστορία σας | Hotel name, Question, Answer, Your story |
 | Προσθήκη ερώτησης, Προσθήκη καταλύματος (existing) | Add question, Add place to stay (existing) |
