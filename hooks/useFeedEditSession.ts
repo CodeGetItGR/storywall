@@ -203,6 +203,8 @@ export function useFeedEditSession(
         content,
         media: themes.media,
         pageTone: samePicture ? themes.pageTone : null,
+        // The theme as stored, and how light its backgrounds are: a held design may show others (useHeldSlotTones).
+        storedLook: themes.look,
         heldWall,
         wallTheme: themes.wallTheme,
         switching: themes.switching,

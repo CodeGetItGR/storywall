@@ -28,6 +28,12 @@ describe('Reading a theme for the renderer', () => {
         expect(preview.media('unknown')).toBeUndefined();
     });
 
+    it("takes how light the theme's backgrounds are, and copes with a backend that doesn't say", () => {
+        const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: null, extra: null };
+        expect(readThemePreview({ ...THEME_PUBLIC_DTO, slotTones }).slotTones).toEqual(slotTones);
+        expect(readThemePreview(THEME_PUBLIC_DTO).slotTones).toBeNull();
+    });
+
     it('throws for a design the renderer cannot draw', () => {
         expect(() => readThemePreview({ ...THEME_PUBLIC_DTO, design: { colors: {} } })).toThrow();
     });
