@@ -5,10 +5,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useCallback, useMemo, useState } from 'react';
 
 import { usePatchQrCardTemplate, useUploadQrCardArtwork } from '@/hooks/useAdminQrCardTemplates';
-import { adminThemeFontKeys } from '@/hooks/useAdminThemeFonts';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import type { QrCardLookState } from '@/hooks/useQrCardLook';
 import { isQrCardDetailError } from '@/lib/adminQrCards';
+import { adminThemeFontKeys } from '@/lib/adminThemeFonts';
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type {

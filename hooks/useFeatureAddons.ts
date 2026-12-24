@@ -6,7 +6,7 @@ import { type ChangeEvent, type MouseEvent, useCallback, useMemo, useState } fro
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
-import { billingKeys, useAddEventAddon, useAddonCheckout, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
+import { useAddEventAddon, useAddonCheckout, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
 import { useStoragePurchasePaused } from '@/hooks/useBillingWithdrawals';
 import { eventModuleKeys, useEventModules } from '@/hooks/useEventModules';
 import { usePurchaseBlock } from '@/hooks/usePurchaseBlock';
@@ -15,6 +15,7 @@ import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { EventAddonDto, EventStatus, PlanTierResponseDto } from '@/lib/api/types';
 import { navigateToCheckout } from '@/lib/billing';
+import { billingKeys } from '@/lib/billingKeys';
 import { featureAddonMode, featureAddonOffers, featureAddonsTotalMinor, isStaleOfferRefusal, pickedFeatureAddons } from '@/lib/featureAddons';
 import { INCIDENT_MODE } from '@/lib/incident';
 import { ADDONS_PRESELECT_PARAM } from '@/lib/routes';

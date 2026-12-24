@@ -52,7 +52,7 @@ describe.each(STAGING_THEMES)('%s saved exactly as it opened', (_name, theme) =>
         const dto = adminTheme(theme);
         const opened = readThemeFeed(dto, themeFeedStart(theme.eventType)).layout.document;
         const host = defaultFeedLayout({ sections: everySection(themeFeedEvent(theme.eventType, ''), NO_COPY) });
-        const target = { ...readThemePreview(adminThemePublicDto(dto)), imageIds: new Set(theme.imageIds), newEvent: true };
+        const target = { ...readThemePreview(adminThemePublicDto(dto)), imageIds: new Set(theme.imageIds) };
         expect(planFeedThemeSwitch(host, { ...target, feedDocument: opened }, new Set())).toEqual(planFeedThemeSwitch(host, target, new Set()));
     });
 });

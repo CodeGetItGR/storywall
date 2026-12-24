@@ -840,7 +840,14 @@ export interface LoginRequestDto {
 
 export type OAuthProviderName = 'GOOGLE' | 'APPLE';
 
-export interface OAuthLoginRequestDto {
+// A name the provider gave the client outside its ID token. Apple's token never has
+// one: Apple hands it over once, on the first sign-in, and never again.
+export interface OAuthProfileName {
+    firstName?: string;
+    lastName?: string;
+}
+
+export interface OAuthLoginRequestDto extends OAuthProfileName {
     idToken: string;
     inviteToken?: string;
     // Read only when the token would create a new account. Missing any of them
@@ -851,6 +858,8 @@ export interface OAuthLoginRequestDto {
     adultConfirmed?: boolean;
     // Saved on the account only when this request creates it.
     visitSource?: VisitSourceDto;
+    // firstName/lastName (from OAuthProfileName): used only when this request creates
+    // the account and the token has no name of its own.
 }
 
 // `details` of a 3044 response.

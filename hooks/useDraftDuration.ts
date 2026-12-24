@@ -5,9 +5,9 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
-import { billingKeys } from '@/hooks/useBilling';
 import { useUpdateEvent } from '@/hooks/useEvent';
 import type { CoverageOptionResponseDto, EventBillingResponseDto } from '@/lib/api/types';
+import { billingKeys } from '@/lib/billingKeys';
 import { coverageFitsStart } from '@/lib/eventCoverage';
 
 /**

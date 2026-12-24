@@ -16,7 +16,6 @@ const download = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock('@/lib/download', () => download);
 
 import {
-    printListKeys,
     useAddHostPrintItems,
     useDownloadPrintListPart,
     useHostPrintList,
@@ -26,6 +25,7 @@ import {
     useRemovePrintItem,
     useSetPrintsIncluded,
 } from '@/hooks/usePrintLists';
+import { printListKeys } from '@/lib/printPicks';
 import { vendorKeys } from '@/lib/vendors';
 
 const list: PrintListDto = {
