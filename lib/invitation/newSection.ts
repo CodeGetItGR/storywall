@@ -84,7 +84,8 @@ export function inDateLanguage<T extends InvitationSection>(section: T, language
     if (section.type !== 'date' || !language || section.data.displayLanguage === language) return section;
     const data = { ...section.data };
     applyDateLanguage(data, language);
-    return { ...section, data };
+    // Only the words it already had: the date draws the rest by itself, and a theme styles the same ones in both languages.
+    return { ...section, data: Object.fromEntries(Object.entries(data).filter(([key]) => key in section.data)) as typeof data };
 }
 
 type Make<T extends NewSectionType> = (newId: () => string, kind: EventKind, text: SectionCopy) => NewSection<T>;

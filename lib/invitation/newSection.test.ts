@@ -4,6 +4,7 @@ import { STAGING_THEMES } from '@/lib/__fixtures__/stagingThemes';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
+import { dateDisplayModel } from '@/lib/invitation/dateDisplay';
 import { resolveEventDates } from '@/lib/invitation/eventLinks';
 import { createSection, FAQ_ROWS, type NewSectionType, NO_COPY, PROGRAM_ICON_ROWS, PROGRAM_ROWS, type SectionCopy } from '@/lib/invitation/newSection';
 import { isSaveMyDateSectionType, SECTION_TYPES, sectionSchema } from '@/lib/invitation/sections';
@@ -81,7 +82,8 @@ describe('createSection (KAN-294)', () => {
             if (section.type !== 'date') throw new Error('expected a date');
             return section;
         };
-        expect(date(sectionCopy('en')).data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', month: 'July 2026', monthName: 'July', monthGenitive: 'July', periodLabel: 'IN THE AFTERNOON' });
+        expect(date(sectionCopy('en')).data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', month: 'July 2026', monthName: 'July' });
+        expect(dateDisplayModel(date(sectionCopy('en')).data)).toMatchObject({ weekday: 'Sunday', monthGenitive: 'July', periodLabel: 'IN THE AFTERNOON' });
         // A Greek host's is as it always was, and so is one made without the host's language.
         expect(date(sectionCopy('el'))).toEqual(date(NO_COPY));
         expect(date(NO_COPY).data).toMatchObject({ displayLanguage: 'el', day: 'Κυριακή', month: 'Ιουλίου 2026', monthName: 'Ιούλιος' });
@@ -102,9 +104,14 @@ describe('createSection (KAN-294)', () => {
     it.each(STAGING_THEMES)("keeps an English host's date in English on the theme %s", (_name, theme) => {
         const dto = { ...theme, assetUrls: {} };
         const target = { ...readThemePreview(dto), imageIds: new Set(theme.imageIds), feedDocument: readFeedVersion(dto), newEvent: true };
-        const layout = defaultFeedLayout({ sections: [createSection('date', theme.eventType, undefined, sectionCopy('en'))] });
-        const date = planFeedThemeSwitch(layout, target, new Set()).sections.find(({ type }) => type === 'date');
-        expect(date?.data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', monthName: 'July', periodLabel: 'IN THE AFTERNOON' });
+        const onTheme = (locale: 'el' | 'en') => {
+            const layout = defaultFeedLayout({ sections: [createSection('date', theme.eventType, () => 'date', sectionCopy(locale))] });
+            return planFeedThemeSwitch(layout, target, new Set()).sections.find(({ type }) => type === 'date');
+        };
+        const date = onTheme('en');
+        expect(date?.data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', monthName: 'July' });
+        // The same look as a Greek host's, down to the texts' own styles.
+        expect({ ...date, data: null }).toEqual({ ...onTheme('el'), data: null });
     });
 
     it('writes its headings in the host language', () => {
