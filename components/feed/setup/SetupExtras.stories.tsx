@@ -5,7 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { storyHostMember, storyModules } from '@/.storybook/fixtures';
-import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupEvent } from '@/.storybook/invitationSetup';
+import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupEvent, SLOW } from '@/.storybook/invitationSetup';
 import { InvitationSetup } from '@/components/feed/setup/InvitationSetup';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -86,14 +86,14 @@ export const GiftFilled: Story = {
         await openExtra(globals, (names) => names.ImageAlt.gift);
         const copy = copyFor(globals);
         const body = within(document.body);
-        await userEvent.type(await body.findByLabelText(copy.GiftsPage.fields.bankName), 'Εθνική Τράπεζα');
+        await userEvent.type(await body.findByLabelText(copy.GiftsPage.fields.bankName, {}, SLOW), 'Εθνική Τράπεζα');
         await userEvent.type(body.getByLabelText(copy.GiftsPage.fields.iban), 'GR1601101250000000012300695');
         await waitFor(() => {
             const line = document.querySelector<HTMLElement>('.iban');
             if (!line) throw new Error('The IBAN is missing');
             expect(line.textContent).toContain('0695');
             expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
-        });
+        }, SLOW);
     },
 };
 

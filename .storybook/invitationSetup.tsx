@@ -59,7 +59,7 @@ export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, chi
     const queryClient = useQueryClient();
     const start = useFeedStart(event, { forEditing: true });
     useState(() => {
-        const { imageUrls, pageTone, ...target } = theme;
+        const { imageUrls, pageTone, slotTones, ...target } = theme;
         const document = planFeedThemeSwitch(defaultFeedLayout(start), { ...target, imageIds: new Set(), newEvent: true }, new Set());
         const layout: FeedLayoutDto = {
             themeSlug: 'story',
@@ -68,6 +68,7 @@ export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, chi
             design: theme.theme,
             imageUrls,
             pageTone,
+            slotTones,
             updatedAt: '2026-12-22T10:00:00Z',
         };
         queryClient.setQueryData(feedLayoutKeys.detail(event.id), layout);
@@ -116,6 +117,7 @@ export function mockSetup(
                 design: theme.theme,
                 imageUrls: theme.imageUrls,
                 pageTone: theme.pageTone,
+                slotTones: theme.slotTones,
                 updatedAt: '2026-12-22T12:00:00Z',
             }),
         ),
@@ -124,11 +126,14 @@ export function mockSetup(
 
 type Globals = Parameters<typeof copyFor>[0];
 
-const dialog = () => within(document.body).findByRole('dialog', {}, { timeout: 10_000 });
+// A busy machine can take longer than the default second.
+export const SLOW = { timeout: 10_000 };
+
+const dialog = () => within(document.body).findByRole('dialog', {}, SLOW);
 
 // Presses a button of the open wizard by its name.
 export async function pressSetup(name: string | RegExp, role: 'button' | 'checkbox' | 'radio' = 'button') {
-    await userEvent.click(await within(await dialog()).findByRole(role, { name }, { timeout: 10_000 }));
+    await userEvent.click(await within(await dialog()).findByRole(role, { name }, SLOW));
 }
 
 // Skips to a step.

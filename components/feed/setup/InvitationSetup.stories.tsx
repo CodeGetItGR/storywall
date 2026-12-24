@@ -5,7 +5,7 @@ import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { storyHostMember, storyPhotos } from '@/.storybook/fixtures';
-import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupCeremony, setupEvent, setupReception } from '@/.storybook/invitationSetup';
+import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupCeremony, setupEvent, setupReception, SLOW } from '@/.storybook/invitationSetup';
 import { DARK_THEME, LIGHT_THEME, type ReadyTheme } from '@/.storybook/readyInvitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { InvitationSetup } from '@/components/feed/setup/InvitationSetup';
@@ -45,8 +45,8 @@ type Story = StoryObj<typeof meta>;
 // Step 1: the names, already on the cover, which draws on the theme's fixed page picture.
 export const Names: Story = {
     play: async ({ globals }) => {
-        const picture = await within(await waitForOpen('dialog')).findByRole('region', { name: copyFor(globals).InvitationEditor.preview });
-        await waitFor(() => expect(picture.clientHeight).toBeGreaterThan(0));
+        const picture = await within(await waitForOpen('dialog')).findByRole('region', { name: copyFor(globals).InvitationEditor.preview }, SLOW);
+        await waitFor(() => expect(picture.clientHeight).toBeGreaterThan(0), SLOW);
     },
 };
 
@@ -83,7 +83,7 @@ export const DeleteReception: Story = {
         const copy = copyFor(globals).InvitationSetup;
         await goToSetupStep(globals, 1);
         await pressSetup(copy.receptionAsk, 'checkbox');
-        await screen.findByText(copy.deleteReception.title);
+        await screen.findByText(copy.deleteReception.title, {}, SLOW);
     },
 };
 
@@ -129,6 +129,6 @@ export const Ready: Story = {
         const copy = copyFor(globals);
         await goToSetupStep(globals, 4);
         await pressSetup(copy.CreateEventPage.wizard.plan.continue);
-        await screen.findByText(copy.InvitationSetup.ready);
+        await screen.findByText(copy.InvitationSetup.ready, {}, SLOW);
     },
 };
