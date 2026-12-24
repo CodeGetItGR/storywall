@@ -56,4 +56,4 @@ export const Guest: Story = { tags: ['visual-mobile-only'], parameters: guest(we
 export const SocialFeed: Story = { tags: ['visual-mobile-only'], args: { mode: 'feed' } };
 
 // So does the invitation of an event from before the finished look.
-export const OlderEvent: Story = { tags: ['visual-mobile-only'], args: { older: true } };
+export const OlderEvent: Story = { tags: ['visual-mobile-only'], args: { older: 'saved' } };
