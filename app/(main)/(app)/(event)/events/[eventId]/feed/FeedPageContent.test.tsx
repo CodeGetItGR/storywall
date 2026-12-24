@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
@@ -32,6 +32,7 @@ vi.mock('@/providers/AuthProvider', async (importOriginal) => ({
 }));
 vi.mock('@/providers/EventProvider', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/providers/EventProvider')>()),
+    useActiveMember: () => ({ id: 'm-1' }),
     useIsHost: () => true,
 }));
 // The page's query string; empty unless a test opens the page from a link (followUrl).
@@ -128,6 +129,15 @@ vi.mock('@/components/feed/InvitationFooter', () => ({ InvitationFooter: () => <
 vi.mock('@/components/feed/PostModal', () => ({ PostModal: () => null }));
 vi.mock('@/components/feed/PublishQueueCards', () => ({ PublishQueueCards: () => null }));
 vi.mock('@/components/feed/RsvpPrompt', () => ({ RsvpPrompt: () => <div data-testid="rsvp" /> }));
+// The invitation's form for a guest, and the same form as a picture for a host.
+vi.mock('@/components/feed/rsvp/LazyInvitationRsvp', () => ({
+    LazyMemberInvitationRsvp: () => <div data-testid="rsvp-form" />,
+    LazyInvitationRsvpPicture: ({ note }: { note?: boolean }) => <div data-testid={note ? 'rsvp-host' : 'rsvp-picture'} />,
+}));
+vi.mock('@/hooks/useVendors', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/hooks/useVendors')>()),
+    useMyVendorRole: () => ({ data: null, isLoading: false }),
+}));
 // One list for every render, as a query gives: a new one each time would rebuild the Add section previews forever.
 const fonts = vi.hoisted(() => ({ data: [] }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => fonts }));
@@ -159,6 +169,9 @@ window.matchMedia = ((query: string) => ({
     removeListener: () => undefined,
     dispatchEvent: () => false,
 })) as unknown as typeof window.matchMedia;
+
+// Nor scrolling: the mode switch's one-time tip scrolls to what it points at.
+Element.prototype.scrollIntoView = () => undefined;
 
 // jsdom has no layout to watch: the editing bar measures the feed column.
 vi.stubGlobal(
@@ -196,6 +209,7 @@ function follows(first: HTMLElement, second: HTMLElement): boolean {
     return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 const SMD = [{ moduleKey: 'save_my_date', isAvailable: true, isEnabled: true }];
+const SMD_RSVP = [...SMD, { moduleKey: 'rsvp', isAvailable: true, isEnabled: true }];
 
 const toolsOf = (group: HTMLElement) => within(group.querySelector('[data-feed-block-tools]') as HTMLElement);
 
@@ -262,7 +276,7 @@ function renderFeed(
         isHost,
         loadMoreRef: { current: null },
         loadingMoreLabel: '',
-        moduleFlags: { rsvp: false, stories, posts, wishlist: false },
+        moduleFlags: { rsvp: modules.some((module) => module.moduleKey === 'rsvp'), stories, posts, wishlist: false },
         posts: feedPosts,
     } as unknown as Parameters<typeof FeedPageProvider>[0]['value'];
     const wrap = (children: ReactNode) => (
@@ -306,6 +320,9 @@ describe('FeedPageContent theme illustration', () => {
 const LAZY_LOOK = { timeout: 10_000 };
 
 describe('FeedPageContent layout', { timeout: 15_000 }, () => {
+    // Edit mode's code is the largest part here. Loaded once first, so the first test to open it doesn't wait for it.
+    beforeAll(() => import('@/components/feed/edit/FeedEditTop'), 60_000);
+
     it("never draws the event's description, on the default layout either (KAN-324)", () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: null });
         expect(screen.getByTestId('banner')).toBeTruthy();
@@ -314,16 +331,15 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
     });
 
     it('opens a Save my date event on Invitation before its day: every block', async () => {
-        rsvpVisible.value = true;
         renderFeed(null, {
             description: 'Hello',
             flag: true,
             layout: savedLayout(dressCode),
-            modules: SMD,
+            modules: SMD_RSVP,
             startAt: '2099-06-01T15:00:00Z',
             stories: true,
         });
-        expect(await screen.findByTestId('rsvp', {}, LAZY_LOOK)).toBeTruthy();
+        expect(await screen.findByTestId('rsvp-form', {}, LAZY_LOOK)).toBeTruthy();
         expect(screen.queryByText('Hello')).toBeNull();
         expect(screen.getByRole('button', { name: 'invitation' }).getAttribute('aria-pressed')).toBe('true');
         expect(document.querySelector('#stories')).toBeNull();
@@ -397,11 +413,10 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
     });
 
     it('has no header on Invitation, which ends with the footer, and the header alone on Social Feed', async () => {
-        rsvpVisible.value = true;
-        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
         const socialFeed = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
         expect(screen.queryByTestId('header')).toBeNull();
-        expect(follows(screen.getByTestId('rsvp'), screen.getByTestId('footer'))).toBe(true);
+        expect(follows(screen.getByTestId('rsvp-form'), screen.getByTestId('footer'))).toBe(true);
         fireEvent.click(socialFeed);
         expect(screen.getByTestId('header')).toBeTruthy();
         expect(screen.queryByTestId('footer')).toBeNull();
@@ -473,9 +488,8 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
 // The edit code loads lazily, so the first lookup after tapping Edit waits for it.
 describe('FeedPageContent RSVP place', { timeout: 15_000 }, () => {
     it('draws RSVP where the host put it on a Save my date event', async () => {
-        rsvpVisible.value = true;
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
-        const rsvp = await screen.findByTestId('rsvp', {}, LAZY_LOOK);
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        const rsvp = await screen.findByTestId('rsvp-form', {}, LAZY_LOOK);
         await waitFor(() => expect(dressCodeBlock()).toBeTruthy(), LAZY_LOOK);
         expect(follows(rsvp, dressCodeBlock()!)).toBe(true);
     });
@@ -638,7 +652,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     });
 
     it("asks before RSVP's delete, then adds RSVP back from its tile", async () => {
-        const modules = [...SMD, { moduleKey: 'rsvp', isAvailable: true, isEnabled: true }];
+        const modules = SMD_RSVP;
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
@@ -653,6 +667,16 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         fireEvent.click(screen.getByRole('button', { name: 'sections.add' }));
         fireEvent.click(await screen.findByRole('button', { name: 'rsvp' }));
         expect(await screen.findByRole('group', { name: 'sectionNames.feedRsvp' })).toBeTruthy();
+    });
+
+    it('shows a host the form too, and it as guests see it in the preview', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        expect(await screen.findByTestId('rsvp-host', {}, LAZY_LOOK)).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const block = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        expect(within(block).getByTestId('rsvp-host')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'preview' }));
+        expect(await screen.findByTestId('rsvp-picture')).toBeTruthy();
     });
 
     it('swaps the phone bar for the editing bar, with Save and Cancel above the cover', async () => {
@@ -850,7 +874,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     });
 
     it('previews the unsaved feed as guests will see it, then brings the tools back', async () => {
-        const modules = [...SMD, { moduleKey: 'rsvp', isAvailable: true, isEnabled: true }];
+        const modules = SMD_RSVP;
         renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const dress = await screen.findByRole('group', { name: `sectionNames.${dressCode.type}` }, LAZY_LOOK);

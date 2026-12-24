@@ -30,11 +30,9 @@ type EditorFrameProps = {
     workspace: EditorWorkspace;
     leave: ReturnType<typeof useEditorLeave>;
     isBusy: boolean;
-    // Publish for a host, Save for an admin's live theme.
+    // Publish.
     primary?: ComponentProps<typeof EditorTopBar>['primary'];
     onTour?: () => void;
-    // What was saved elsewhere when a save is refused as stale.
-    subject: 'invitation' | 'theme';
     // Theme assets on the left, typography and settings on the right.
     assets: ReactNode;
     settings: ReactNode;
@@ -56,7 +54,7 @@ type EditorFrameProps = {
     children?: ReactNode;
 };
 
-// The editor's frame for a host's draft or an admin's theme: top bar, canvas in the middle,
+// The editor's frame for a host's draft: top bar, canvas in the middle,
 // theme assets on the left and typography and settings on the right. The panels dock on wide
 // screens and open as sheets on smaller ones.
 export function EditorFrame({
@@ -65,7 +63,6 @@ export function EditorFrame({
     isBusy,
     primary,
     onTour,
-    subject,
     assets,
     settings,
     uploadedFonts,
@@ -164,7 +161,7 @@ export function EditorFrame({
             {children}
 
             {/* Dialogs */}
-            <EditorConflictDialog open={editor.status === 'conflict'} isReloading={isReloading} onReload={onReload} subject={subject} />
+            <EditorConflictDialog open={editor.status === 'conflict'} isReloading={isReloading} onReload={onReload} />
             <EditorLeaveDialog open={leave.isConfirming} onLeave={leave.leave} onStay={leave.stay} />
         </div>
         </PhotoUploadsContext.Provider>

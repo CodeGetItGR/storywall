@@ -17,13 +17,13 @@ type EditorTopBarProps = {
     onUndo: () => void;
     onRedo: () => void;
     onPreview: () => void;
-    // The button at the end: Publish for a host, Save for an admin's live theme. None when absent.
-    primary?: { action: 'publish' | 'save'; onClick: () => void; disabled?: boolean };
+    // The Publish button at the end. None when absent.
+    primary?: { onClick: () => void; disabled?: boolean };
     // Starts the editor tour again. No tour button when absent.
     onTour?: () => void;
 };
 
-// Back and the save status on the left; undo, redo, the tour, preview and publish (or save) on the right.
+// Back and the save status on the left; undo, redo, the tour, preview and publish on the right.
 export function EditorTopBar({ status, canUndo, canRedo, isBusy = false, onBack, onUndo, onRedo, onPreview, primary, onTour }: EditorTopBarProps) {
     const t = useTranslations('InvitationEditor');
 
@@ -61,7 +61,7 @@ export function EditorTopBar({ status, canUndo, canRedo, isBusy = false, onBack,
                         data-editor-tour="publish"
                         className="ml-1 h-10 rounded-[10px] bg-primary px-3.5 text-[13px] font-extrabold tracking-[0.02em] text-primary-foreground transition-colors hover:bg-primary-dark focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none disabled:opacity-60"
                     >
-                        {t(primary.action)}
+                        {t('publish')}
                     </button>
                 )}
             </div>

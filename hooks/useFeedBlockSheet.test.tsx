@@ -9,7 +9,7 @@ import { type FeedSheetOptions, useFeedBlockSheet } from '@/hooks/useFeedBlockSh
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { createFeedModeSection } from '@/lib/feedSections';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
-import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
+import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { SettingsPart } from '@/lib/settingsPreview';
 
@@ -23,13 +23,13 @@ const pinned = createFeedModeSection('feedPinned', () => 'pinned');
 const image = { mediaId: 'm1', url: 'https://cdn.example/m1.jpg', width: 10, height: 10 };
 const photo = (name: string, type = 'image/jpeg') => new File(['x'], name, { type });
 
-function setup(options: FeedSheetOptions = {}) {
+function setup(options: FeedSheetOptions = {}, look = theme) {
     const base = defaultFeedLayout();
     const store = createInvitationEditorStore({ ...base, sections: [...base.sections, dressCode, gallery, prompt, pinned] });
     const uploads = { uploadImage: vi.fn().mockResolvedValue(image), remember: vi.fn() };
     const hook = renderHook(() => {
         const document = useStore(store, (state) => state.document);
-        return useFeedBlockSheet(store, document, theme, media, [], allParts, uploads, options);
+        return useFeedBlockSheet(store, document, look, media, [], allParts, uploads, options);
     });
     return { ...hook, store, uploads };
 }
@@ -48,6 +48,28 @@ describe('useFeedBlockSheet', () => {
         expect(result.current.groups).toContain('dressCode');
         expect(result.current.scope?.mode).toBe('host');
         expect(result.current.parts).toEqual([]);
+    });
+
+    it('gives an admin the effect and, when the theme has any, the transition of a Save my date section', () => {
+        const { result } = setup({ admin: true }, SAMPLE_THEME);
+        act(() => result.current.openFor('dress'));
+        expect(result.current.groups).toEqual(expect.arrayContaining(['dressCode', 'effect', 'transition']));
+        expect(result.current.groups).not.toContain('background');
+        expect(result.current.scope).toMatchObject({ isAdmin: true, mode: 'admin' });
+        act(() => result.current.openFor('feed-feedCover'));
+        expect(result.current.groups).not.toContain('effect');
+
+        const plain = setup({ admin: true }, { ...SAMPLE_THEME, transitions: [] });
+        act(() => plain.result.current.openFor('dress'));
+        expect(plain.result.current.groups).not.toContain('transition');
+    });
+
+    it('never gives a host the effect or the transition', () => {
+        const { result } = setup({}, SAMPLE_THEME);
+        act(() => result.current.openFor('dress'));
+        expect(result.current.groups).not.toContain('effect');
+        expect(result.current.groups).not.toContain('transition');
+        expect(result.current.scope?.isAdmin).toBe(false);
     });
 
     it("tells a block where the event's schedule is changed (KAN-326)", () => {

@@ -80,6 +80,36 @@ describe('a section with only its headings (KAN-294)', () => {
         const text = { id: 't1', kind: 'text', text: 'Καλώς ήρθατε' } as unknown as InvitationSection['elements'][number];
         expect(isEmptyForGuests({ ...section, elements: [text] } as InvitationSection, guest)).toBe(false);
     });
+
+    describe('with pictures', () => {
+        const picture = (image: { source: 'theme'; assetId: string } | { source: 'media'; mediaId: string }) => ({ id: 'p1', kind: 'image' as const, image, width: 220 });
+        const drawing = picture({ source: 'theme', assetId: 'el-olive' });
+        const photo = picture({ source: 'media', mediaId: 'm-1' });
+        const withElements = (section: InvitationSection, elements: InvitationSection['elements']) => ({ ...section, elements }) as InvitationSection;
+
+        it.each(FILLED_IN)("still hides a new %s that has only the theme's own drawing", (type) => {
+            const section = withElements(make(type), [drawing]);
+            expect(isEmptyForGuests(section, guest)).toBe(true);
+            expect(isEmptyForGuests(section, editor)).toBe(false);
+            expect(isEmptyForGuests(section, hostPreview)).toBe(false);
+        });
+
+        it("still hides a new event's dress code without colours that has only the theme's own drawing", () => {
+            const dressCode = withData(make('dressCode'), { colors: [] });
+            const ready = { readyText: 'x' } as RenderContext;
+            expect(isEmptyForGuests(withElements(dressCode, [drawing]), ready)).toBe(true);
+            expect(isEmptyForGuests(withElements(dressCode, [photo]), ready)).toBe(false);
+        });
+
+        it('shows guests a picture the host added, next to the drawing too', () => {
+            expect(isEmptyForGuests(withElements(make('coupleContact'), [photo]), guest)).toBe(false);
+            expect(isEmptyForGuests(withElements(make('coupleContact'), [drawing, photo]), guest)).toBe(false);
+        });
+
+        it('shows guests the drawing with the section once a field is filled in', () => {
+            expect(isEmptyForGuests(withElements(withData(make('contact'), { phone: '6912345678' }), [drawing]), guest)).toBe(false);
+        });
+    });
 });
 
 it("knows the dress code's starting note in every language", () => {

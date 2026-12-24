@@ -3,6 +3,8 @@ import { cache } from 'react';
 import { serverPublicCachedGet, serverPublicCachedGetOrNull } from '@/lib/api/serverFetch';
 import {
     CATALOGUE_EVENT_TYPES,
+    type HostThemeEventType,
+    hostThemeListTypes,
     type InvitationThemeCardDto,
     type InvitationThemePage,
     invitationThemesEndpoint,
@@ -16,9 +18,18 @@ import { invitationThemeEndpoint, type InvitationThemePublicDto, previewThemeSlu
 export const THEME_CATALOGUE_REVALIDATE_SECONDS = 300;
 
 // Server-only: every active theme the catalogue lists. Throws when the backend fails.
-export async function fetchThemeCatalogue(): Promise<InvitationThemeCardDto[]> {
+export function fetchThemeCatalogue(): Promise<InvitationThemeCardDto[]> {
+    return fetchThemeLists(CATALOGUE_EVENT_TYPES);
+}
+
+// Server-only: the active themes a host of this event type picks from. Throws when the backend fails.
+export function fetchHostThemes(eventType: HostThemeEventType): Promise<InvitationThemeCardDto[]> {
+    return fetchThemeLists(hostThemeListTypes(eventType));
+}
+
+async function fetchThemeLists(eventTypes: readonly HostThemeEventType[]): Promise<InvitationThemeCardDto[]> {
     const lists = await Promise.all(
-        CATALOGUE_EVENT_TYPES.map((eventType) =>
+        eventTypes.map((eventType) =>
             serverPublicCachedGet<InvitationThemeCardDto[]>(invitationThemesEndpoint(eventType), THEME_CATALOGUE_REVALIDATE_SECONDS),
         ),
     );

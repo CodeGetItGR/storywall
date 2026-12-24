@@ -44,7 +44,7 @@ export function EventPlacesSection({ section, places, contrast, ctx }: EventPlac
             {/* Places */}
             <div className="location-grid" style={places.length === 1 ? ONE_COLUMN : undefined}>
                 {places.map((place) => {
-                    const asOriginal = Boolean(ctx.themeLook && place.art);
+                    const asOriginal = Boolean(ctx.themeLook && place.art && !place.namesSessions);
                     const paths = asOriginal && place.art === 'reception' ? RECEPTION_PATHS : CEREMONY_PATHS;
                     return (
                         <div key={place.key} className="location-item">

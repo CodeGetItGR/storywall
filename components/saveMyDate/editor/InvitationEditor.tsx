@@ -70,9 +70,8 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
             workspace={editor}
             leave={editor.leave}
             isBusy={editor.isBusy}
-            primary={{ action: 'publish', onClick: editor.publishing.start }}
+            primary={{ onClick: editor.publishing.start }}
             onTour={editor.tour.start}
-            subject="invitation"
             assets={assets}
             settings={
                 <HostTypographySettings

@@ -58,6 +58,14 @@ afterEach(() => {
 });
 
 describe('EventThemeScope', () => {
+    it("draws the default look's colour behind the invitation's top, and nothing else of a theme", () => {
+        state.event = { id: 'e-1', theme: null };
+        publishFeedPageTheme('feed', { eventId: 'e-1', value: { theme: null, wash: 'linear-gradient(rgb(253, 238, 221), rgb(255, 255, 255))' } });
+        const scope = renderScope();
+        expect(scope.style.backgroundImage).toContain('linear-gradient');
+        expect(scope.style.getPropertyValue('--event-bg')).toBe('');
+    });
+
     it("draws the feed's theme backdrop behind the page and puts the post cards on its light tone", () => {
         state.event = themedEvent;
         publishFeedPageTheme('feed', {

@@ -1,6 +1,6 @@
 import { type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
-import type { MediaResolver } from '@/lib/invitation/render';
+import type { MediaResolver, SlotTones } from '@/lib/invitation/render';
 import { type ThemeDesign, themeDesignSchema } from '@/lib/invitation/theme';
 
 // What GET /api/invitation-themes/{slug} sends (guestwall-be InvitationThemePublicDto): an active
@@ -25,9 +25,17 @@ export type InvitationThemePublicDto = {
     feedDocument?: unknown;
     // How light the design's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
     pageTone?: PhotoTone | null;
+    // How light each of the design's backgrounds is; absent before the backend measured all three.
+    slotTones?: SlotTones | null;
 };
 
-export type ThemePreview = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone | null };
+export type ThemePreview = {
+    document: InvitationDocument;
+    theme: ThemeDesign;
+    media: MediaResolver;
+    pageTone: PhotoTone | null;
+    slotTones: SlotTones | null;
+};
 
 // The backend's slug rule (InvitationThemeRequestDto).
 const THEME_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -53,6 +61,7 @@ export function readThemePreview(dto: InvitationThemePublicDto): ThemePreview {
         theme: themeDesignSchema.parse(dto.design),
         media: (mediaId) => assetUrls[mediaId],
         pageTone: dto.pageTone ?? null,
+        slotTones: dto.slotTones ?? null,
     };
 }
 

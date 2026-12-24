@@ -24,6 +24,12 @@ describe('feedPageTheme', () => {
         expect(feedPageTheme(null, undefined)).toEqual({ theme: null });
     });
 
+    it('has the default look\'s wash only while there is no theme, colour or backdrop', () => {
+        expect(feedPageTheme(null, null, null, 'linear-gradient(red, white)')).toEqual({ theme: null, wash: 'linear-gradient(red, white)' });
+        expect(feedPageTheme(dino, null, null, 'linear-gradient(red, white)')).not.toHaveProperty('wash');
+        expect(feedPageTheme(null, '#F5E6D3', null, 'linear-gradient(red, white)')).not.toHaveProperty('wash');
+    });
+
     it('puts the background colour on the wall theme, or on no theme', () => {
         expect(feedPageTheme(dino, '#F5E6D3').theme).toEqual({ ...dino, backgroundColor: '#F5E6D3' });
         expect(feedPageTheme(null, '#F5E6D3').theme?.backgroundColor).toBe('#F5E6D3');

@@ -18,6 +18,8 @@ type FeedEditRowProps = {
     onTour?: () => void;
     // The Invitation | Social Feed switch; null where the event has none.
     modeSwitch?: ReactNode;
+    // One more button in its place (an admin's theme, which has no switch): FEED_EDIT_ROW_BUTTON.
+    action?: ReactNode;
     cancelRef?: Ref<HTMLButtonElement>;
 };
 
@@ -27,13 +29,13 @@ type FeedEditRowProps = {
 const SHAPE =
     'relative inline-flex h-8 items-center rounded-full text-[12.5px] whitespace-nowrap before:absolute before:-inset-y-1 before:inset-x-0 disabled:opacity-60 sm:h-9 sm:text-sm';
 const SHADOW = 'shadow-[0_2px_8px_rgba(36,31,26,0.14)]';
-const PLAIN = cn(SHAPE, SHADOW, 'gap-1 border border-[#ffcfa6] bg-white px-2 font-medium text-ink sm:gap-1.5 sm:px-3.5');
+export const FEED_EDIT_ROW_BUTTON = cn(SHAPE, SHADOW, 'gap-1 border border-[#ffcfa6] bg-white px-2 font-medium text-ink sm:gap-1.5 sm:px-3.5');
 const ICON = 'h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4';
 
 // Edit mode's top row (owner's mockup, 2026-12-21): Save, Cancel, the tour's "?" and the preview eye, then the switch at
 // the right. It stays at the top of the screen while the page scrolls; taps between its buttons reach the page. The save
 // error sits under it.
-export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, onSave, onTour, modeSwitch, cancelRef }: FeedEditRowProps) {
+export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, onSave, onTour, modeSwitch, action, cancelRef }: FeedEditRowProps) {
     const t = useTranslations('InvitationEditor');
     const tFeed = useTranslations('FeedEditor');
     const previewLabel = previewing ? tFeed('edit') : t('preview');
@@ -45,7 +47,7 @@ export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, o
             <div className="pointer-events-none! flex items-center justify-between gap-2 *:pointer-events-auto">
                 <div className="flex gap-1 sm:gap-2">
                     {/* Save */}
-                    <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className={PLAIN} data-editor-tour="save">
+                    <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className={FEED_EDIT_ROW_BUTTON} data-editor-tour="save">
                         {saving ? (
                             <Loader2 className={cn(ICON, 'animate-spin text-[#17917f]')} aria-hidden="true" />
                         ) : (
@@ -60,7 +62,7 @@ export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, o
                         onClick={onCancel}
                         disabled={saving}
                         title={t('cancel')}
-                        className={cn(PLAIN, 'max-[399px]:w-8 max-[399px]:justify-center max-[399px]:px-0')}
+                        className={cn(FEED_EDIT_ROW_BUTTON, 'max-[399px]:w-8 max-[399px]:justify-center max-[399px]:px-0')}
                     >
                         <X className={ICON} aria-hidden="true" />
                         <span className="max-[399px]:sr-only">{t('cancel')}</span>
@@ -95,6 +97,9 @@ export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, o
 
                 {/* Invitation | Social Feed */}
                 {modeSwitch}
+
+                {/* Another button */}
+                {action}
             </div>
 
             {/* Save error */}

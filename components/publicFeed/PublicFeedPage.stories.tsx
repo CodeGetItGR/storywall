@@ -79,7 +79,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// With Save my date: the invitation, a members-only section locked in its place, RSVP and a module block.
+// With Save my date: the invitation, a members-only section locked in its place, the RSVP form and a module block.
 export const Invitation: Story = {};
 
 // Without Save my date: today's one page. Its Save my date sections and module blocks stay saved but don't draw, as on
@@ -93,8 +93,9 @@ export const Plain: Story = {
     args: { feed: feedOf({ layout: null, rsvpOpen: false, modules: [] }) },
 };
 
-// The RSVP form, opened from Yes.
+// Without Save my date, the RSVP form opens from Yes.
 export const RsvpForm: Story = {
+    ...OnePage,
     play: async ({ canvasElement }) => {
         const [yes] = await within(canvasElement).findAllByRole('button', { name: /yes|ναι/i });
         await userEvent.click(yes);

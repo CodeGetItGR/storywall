@@ -90,6 +90,9 @@
     --border: color-mix(in srgb, var(--site-text) 30%, transparent);
     color: var(--site-text);
 }
+/* The default look's (KAN-346) title font comes in one weight: a bold the browser fakes from it draws hollow glyphs (1, p).
+   Only there: the app's own font has no Greek, whose bold is always faked. */
+.smd-invitation.feed-default-look :is(.program-icons-time, .program-time, .faq-q, [style*='--title-font']) { font-synthesis-weight: none; }
 /* A light card keeps the app's own ink. */
 .smd-invitation.feed-themed .feed-native .feed-own-ink { --ink: #241f1a; --ink-muted: #6b5f54; --ink-faint: #c4b5a6; color: var(--ink); }
 .smd-invitation.feed-themed .feed-native .feed-module-card { margin: 0 auto; padding-block: 12px; max-width: 760px; border-radius: 0; background: transparent; box-shadow: none; }

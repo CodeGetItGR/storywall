@@ -122,6 +122,14 @@ describe("the theme's place pictures", () => {
         expect(at(villa).map((place) => place.withReception)).toEqual([undefined, undefined]);
     });
 
+    it("names the sessions of the default look's places on other events, and never a reception to follow (KAN-346)", () => {
+        const sessions = [session('Party', null, { ...church, isMain: true }), session('Dinner', null, { ...church, isSecondary: true })];
+        const [birthday] = eventPlaces(event(sessions, undefined, 'BIRTHDAY'), true);
+        expect(birthday).toMatchObject({ art: 'ceremony', namesSessions: true, sessions: ['Party', 'Dinner'] });
+        expect(birthday.withReception).toBeUndefined();
+        expect(eventPlaces(event(sessions))[0].namesSessions).toBeUndefined();
+    });
+
     it('gives a single place the ceremony', () => {
         expect(art(eventPlaces(event([session('Ceremony', null, { ...church, isSecondary: true })])))).toEqual([['St. Nicholas', 'ceremony']]);
     });
