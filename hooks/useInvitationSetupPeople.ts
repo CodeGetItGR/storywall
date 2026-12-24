@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { InvitationSetupDraft } from '@/hooks/useInvitationSetupDraft';
+import { useInvitationSetupSection } from '@/hooks/useInvitationSetupSection';
 import { personHasContent } from '@/lib/invitation/listContent';
 import { canAddListItem, deleteListItem } from '@/lib/invitation/listEdits';
 import { newSectionId } from '@/lib/invitation/newSection';
 import type { SectionType } from '@/lib/invitation/sections';
-import { extraFormSection } from '@/lib/invitationSetup/extras';
 import { addPerson, namePerson, setupPeople, type SetupPeopleList } from '@/lib/invitationSetup/sectionEdits';
 
 // The id of a person's field, so a new one can get the cursor.
@@ -21,8 +21,7 @@ const SECTIONS = { sponsors: 'weddingSponsors', godparents: 'godparents' } as co
 // which only the editor shows. People left empty are dropped when the form is saved.
 export function useInvitationSetupPeople(draft: InvitationSetupDraft, list: SetupPeopleList) {
     const { store } = draft;
-    const section = extraFormSection(draft.document, SECTIONS[list]);
-    const sectionId = section?.id ?? '';
+    const { section, sectionId } = useInvitationSetupSection(draft, SECTIONS[list]);
     const saved = setupPeople(section);
     // Stands in for a section with nobody in it, and reaches the invitation once something is typed.
     const [blank] = useState(() => ({ id: newSectionId(), name: '' }));
@@ -59,7 +58,7 @@ export function useInvitationSetupPeople(draft: InvitationSetupDraft, list: Setu
 
     return {
         people,
-        canAdd: emptyId !== undefined || (section !== null && canAddListItem(section, list)),
+        canAdd: emptyId !== undefined || (section !== undefined && canAddListItem(section, list)),
         canRemove: people.length > 1,
         addButton,
         setName,

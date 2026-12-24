@@ -72,7 +72,7 @@ These match what each type can add in the feed (`lib/feedAddList.ts`), which is 
 
 - **Contact** is one person: phone, Instagram, email, in the `contact` section.
 - **Parents** is `parentsPhoto`: dad's name and mom's name. The labels already in the section stay.
-- **Godparents** is `godparents`: one "Names" field, saved to the first entry. If the section already holds several, the form shows one field for each and adds none.
+- **Godparents** is `godparents`: one "Full name" field a person, with "Add godparent" and a bin, as the sponsors have.
 - Older kinds that hold parents and godparents together (`parentsSimple`, `parents`) count as Parents, and are only shown or hidden.
 - **RSVP, Schedule, Accommodation, Gift, Gallery, FAQ** are the wedding forms, unchanged.
 

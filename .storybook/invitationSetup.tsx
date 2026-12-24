@@ -6,6 +6,7 @@ import { userEvent, within } from 'storybook/test';
 
 import { copyFor } from '@/.storybook/copy';
 import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
+import { storyInvitationMedia } from '@/.storybook/invitation';
 import { LIGHT_THEME, type ReadyTheme, THEME_FONTS } from '@/.storybook/readyInvitation';
 import { useFeedStart } from '@/hooks/useFeedStart';
 import type { EventDetailResponseDto, EventSessionResponseDto, FeedLayoutDto } from '@/lib/api/types';
@@ -51,24 +52,24 @@ export const setupReception: EventSessionResponseDto = storySession({
     locationAddress: 'Λεωφόρος Μαραθώνος 40',
 });
 
-type SavedProps = { event: EventDetailResponseDto; sections?: InvitationSection[]; theme?: ReadyTheme; children: ReactNode };
+type SavedProps = { event: EventDetailResponseDto; sections?: InvitationSection[]; theme?: ReadyTheme | null; children: ReactNode };
 
-// A new wedding's saved invitation, already in the cache when the wizard opens. sections: ones the host has filled in.
-// theme: a real one from staging.
+// A new event's saved invitation, already in the cache when the wizard opens. sections: ones the host has filled in.
+// theme: a real one from staging; null: none picked, so the event has its default look (KAN-346).
 export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, children }: SavedProps) {
     const queryClient = useQueryClient();
     const start = useFeedStart(event, { forEditing: true });
     useState(() => {
-        const { imageUrls, pageTone, slotTones, ...target } = theme;
-        const document = planFeedThemeSwitch(defaultFeedLayout(start), { ...target, imageIds: new Set(), newEvent: true }, new Set());
+        const begun = defaultFeedLayout(start);
+        const document = theme ? planFeedThemeSwitch(begun, { ...theme, imageIds: new Set(), newEvent: true }, new Set()) : begun;
         const layout: FeedLayoutDto = {
-            themeSlug: 'story',
+            themeSlug: theme && 'story',
             revision: 1,
             document: { ...document, sections: document.sections.map((section) => withContent(section, sections)) },
-            design: theme.theme,
-            imageUrls,
-            pageTone,
-            slotTones,
+            design: theme?.theme ?? null,
+            imageUrls: { ...theme?.imageUrls, ...photosOf(sections) },
+            pageTone: theme?.pageTone,
+            slotTones: theme?.slotTones,
             updatedAt: '2026-12-22T10:00:00Z',
         };
         queryClient.setQueryData(feedLayoutKeys.detail(event.id), layout);
@@ -81,6 +82,12 @@ export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, chi
             {children}
         </FeedEditorFlagProvider>
     );
+}
+
+// The addresses of the photos in the host's own sections.
+function photosOf(sections: InvitationSection[]): Record<string, string> {
+    const ids = [...JSON.stringify(sections).matchAll(/"mediaId":"([^"]+)"/g)].map(([, id]) => id);
+    return Object.fromEntries(ids.map((id) => [id, storyInvitationMedia(id) ?? '']));
 }
 
 // The host's words in the section the event started with, in the theme's look.
@@ -102,11 +109,12 @@ export function mockSetup(
     msw: SetupWorkerApi,
     event: EventDetailResponseDto,
     sessions: EventSessionResponseDto[] | null = null,
-    theme: ReadyTheme = LIGHT_THEME,
+    theme: ReadyTheme | null = LIGHT_THEME,
+    texts: readonly { id: string; body: string }[] = READY_TEXTS,
 ) {
     msw.use(
         http.get('*/api/invitation-fonts/files', () => HttpResponse.json([])),
-        http.get('*/api/invitation-texts', () => HttpResponse.json(READY_TEXTS)),
+        http.get('*/api/invitation-texts', () => HttpResponse.json(texts)),
         http.get('*/api/events/:id/sessions', () => HttpResponse.json(sessions ?? [])),
         http.get('*/api/events/:id/gift-account', () => HttpResponse.json({ status: 404 }, { status: 404 })),
         http.patch('*/api/events/:id', async ({ request }) => HttpResponse.json({ ...event, ...((await request.json()) as object) })),
@@ -114,10 +122,10 @@ export function mockSetup(
             HttpResponse.json({
                 ...((await request.json()) as object),
                 revision: 2,
-                design: theme.theme,
-                imageUrls: theme.imageUrls,
-                pageTone: theme.pageTone,
-                slotTones: theme.slotTones,
+                design: theme?.theme ?? null,
+                imageUrls: theme?.imageUrls ?? {},
+                pageTone: theme?.pageTone,
+                slotTones: theme?.slotTones,
                 updatedAt: '2026-12-22T12:00:00Z',
             }),
         ),
