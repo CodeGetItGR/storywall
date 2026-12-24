@@ -35,12 +35,12 @@ export function stageDocument(
     document: InvitationDocument,
     step: SetupStepId,
     names: SetupEventValues['names'],
-    { eventType, copy }: SetupContext,
+    context: SetupContext,
 ): InvitationDocument {
-    if (step === 'extras') return produce(document, setPartnerNames(names, names, copy, { withoutPhotos: true }));
+    if (step === 'extras') return produce(document, setPartnerNames(names, names, context, { withoutPhotos: true }));
     const missing = (STEP_SECTIONS[step] ?? []).filter((type) => !document.sections.some((section) => section.type === type));
     if (missing.length === 0) return document;
-    return { ...document, sections: [...document.sections, ...missing.map((type) => createSection(type, eventType, () => `setup-${type}`, copy))] };
+    return { ...document, sections: [...document.sections, ...missing.map((type) => createSection(type, context.eventType, () => `setup-${type}`, context.copy))] };
 }
 
 export function stageContent({ sections, document, step, current, ticked, whole, context }: StageInput): StageContent {

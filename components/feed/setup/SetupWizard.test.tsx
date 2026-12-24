@@ -181,6 +181,52 @@ describe('the setup wizard', () => {
         expect(section('weddingSponsors').data.sponsors.map((sponsor) => sponsor.name)).toEqual(['Papadopoulou, Anna', 'Kostas']);
     });
 
+    it("asks for a baby's parents, godparents and one contact", async () => {
+        setup({ event: { ...wedding(), eventType: 'BAPTISM', title: 'Alexandros' } });
+        expect(screen.getByRole('heading', { name: "Your baby's name" })).toBeTruthy();
+        expect(screen.getByRole('textbox', { name: 'Name' })).toHaveProperty('value', 'Alexandros');
+        skip(1);
+        expect(screen.getByRole('heading', { name: 'Church' })).toBeTruthy();
+        expect(screen.getByRole('checkbox', { name: 'There is a reception afterwards' })).toBeTruthy();
+        skip(1);
+        expect(screen.getByRole('heading', { name: "Your baby's photo" })).toBeTruthy();
+        skip(2);
+        press('Parents', 'checkbox');
+        type(screen.getByRole('textbox', { name: 'Dad' }), 'Nikos');
+        type(screen.getByRole('textbox', { name: 'Mom' }), 'Eleni');
+        press('Done');
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Godparents' }));
+        type(screen.getByRole('textbox', { name: 'Full name' }), 'Petros');
+        press('Add godparent');
+        expect(screen.getAllByRole('textbox', { name: 'Full name' })).toHaveLength(2);
+        press('Done');
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Contact' }));
+        type(screen.getByRole('textbox', { name: 'Phone' }), '6900000000');
+        press('Done');
+        await screen.findByRole('checkbox', { name: 'Contact' });
+        expect(section('parentsPhoto').data).toMatchObject({ parentA: { name: 'Nikos' }, parentB: { name: 'Eleni' } });
+        expect(section('godparents').data.godparents.map((person) => person.name)).toEqual(['Petros']);
+        expect(section('contact').data.phone).toBe('6900000000');
+    });
+
+    it('asks a graduation for one place and its graduates', async () => {
+        setup({ event: { ...wedding(), eventType: 'GRADUATION', title: 'Our graduation' } });
+        expect(screen.getByRole('heading', { name: 'Event name' })).toBeTruthy();
+        skip(1);
+        expect(screen.getByRole('heading', { name: 'Ceremony location' })).toBeTruthy();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        skip(1);
+        expect(screen.getByRole('heading', { name: 'Graduates' })).toBeTruthy();
+        type(screen.getByRole('textbox', { name: 'Name' }), 'Maria');
+        type(screen.getByRole('textbox', { name: 'Degree' }), 'Law');
+        press('Add graduate');
+        // The first folds, and the new one is open.
+        expect(screen.getByRole('button', { name: /Maria/ })).toBeTruthy();
+        expect(screen.getAllByRole('textbox', { name: 'Name' })).toHaveLength(1);
+        press('Continue');
+        await waitFor(() => expect(section('feedCover').data.graduates).toMatchObject([{ name: 'Maria', degree: 'Law' }]));
+    });
+
     it('takes an extra off from its form', () => {
         setup();
         openExtra('Best man & maid of honour');

@@ -51,7 +51,7 @@ describe('useFeedEditBanner', () => {
     });
 
     it('has no guide on an event type without the setup wizard', () => {
-        expect(render(true, 'BIRTHDAY').setupHref).toBeNull();
+        expect(render(true, 'PRIVATE_PARTY').setupHref).toBeNull();
     });
 
     it('shows both banners on an event type without Save my date themes', () => {

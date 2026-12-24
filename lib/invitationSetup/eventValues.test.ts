@@ -8,6 +8,7 @@ import {
     draftEvent,
     missingDatePart,
     namesPatch,
+    newReceptionTime,
     placeStepPatch,
     readDeadline,
     readEventValues,
@@ -224,5 +225,40 @@ describe('reply-by date', () => {
         expect(readDeadline(event)).toBe('2027-06-01');
         expect(deadlinePatch(event, '2027-06-01')).toEqual({});
         expect(deadlinePatch(event, '')).toEqual({});
+    });
+});
+
+describe('an event that is not a wedding', () => {
+    const baptism = { ...event, eventType: 'BAPTISM' as const, title: 'Άννα & Μαρία' };
+    const graduation = { ...event, eventType: 'GRADUATION' as const, title: 'Αποφοίτηση' };
+
+    it('has one name, whole even with an "&"', () => {
+        const { names } = readEventValues(baptism, both);
+        expect(names).toEqual(['Άννα & Μαρία', '']);
+        expect(namesPatch(baptism, names)).toEqual({});
+        expect(namesPatch(baptism, ['Αλέξανδρος', ''])).toEqual({ title: 'Αλέξανδρος' });
+        expect(namesPatch(baptism, [' ', ''])).toEqual({});
+    });
+
+    it("shows a baptism's reception, and leaves a graduation's dinner alone", () => {
+        expect(readEventValues(baptism, both).reception).toMatchObject({ name: 'Villa' });
+        const typed = readEventValues(graduation, both);
+        expect(typed.reception).toBeNull();
+        expect(receptionChange(graduation, both, typed, 'Reception')).toEqual({ kind: 'none' });
+        const drawn = draftEvent(graduation, both, typed, { reception: 'Reception', deadline: '' });
+        expect(drawn.sessions?.map((session) => session.locationName)).toEqual(['Church', 'Villa']);
+    });
+});
+
+describe('newReceptionTime', () => {
+    it.each([
+        ['WEDDING', '18:00', '21:00'],
+        ['BAPTISM', '11:30', '14:00'],
+        ['BAPTISM', '14:00', '21:00'],
+        ['BAPTISM', '18:00', '21:00'],
+        ['BAPTISM', '', '14:00'],
+        ['GRADUATION', '18:00', ''],
+    ])('%s at %s', (type, ceremony, expected) => {
+        expect(newReceptionTime(type, ceremony)).toBe(expected);
     });
 });

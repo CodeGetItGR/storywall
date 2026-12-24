@@ -24,7 +24,7 @@ export type InvitationEventDetails = {
 };
 
 // The backend's default limits (AppLimitsConfigDto): longer text is cut, not refused.
-const TITLE_MAX = 255;
+export const EVENT_TITLE_MAX = 255;
 const LOCATION_NAME_MAX = 255;
 const LOCATION_ADDRESS_MAX = 500;
 
@@ -44,11 +44,11 @@ function visibleSection<T extends InvitationDocument['sections'][number]['type']
 export function invitationTitle(document: InvitationDocument): string | null {
     const top = visibleSection(document, 'top');
     const heading = top?.elements.flatMap((element) => (element.kind === 'text' ? [element.text] : [])).join(' ');
-    const fromTop = oneLine(heading, TITLE_MAX);
+    const fromTop = oneLine(heading, EVENT_TITLE_MAX);
     if (fromTop) return fromTop;
     const couple = visibleSection(document, 'coupleNames');
-    const names = [couple?.data.partnerAName, couple?.data.partnerBName].map((name) => oneLine(name, TITLE_MAX)).filter(Boolean);
-    return names.length > 0 ? oneLine(names.join(' & '), TITLE_MAX) : null;
+    const names = [couple?.data.partnerAName, couple?.data.partnerBName].map((name) => oneLine(name, EVENT_TITLE_MAX)).filter(Boolean);
+    return names.length > 0 ? oneLine(names.join(' & '), EVENT_TITLE_MAX) : null;
 }
 
 // The invitation's date when it is still ahead: an event can't start in the past.

@@ -15,7 +15,7 @@ import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
 import type { SetupExtraId } from '@/lib/invitationSetup/config';
-import { setSetupText } from '@/lib/invitationSetup/sectionEdits';
+import { openNewItem, setItemField, setSetupText } from '@/lib/invitationSetup/sectionEdits';
 import en from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), del: vi.fn(), overlay: vi.fn() }));
@@ -213,6 +213,42 @@ describe('when and where', () => {
         await next();
         expect(wizard().index).toBe(2);
         expect(wizard().draft.dirty).toBe(false);
+    });
+});
+
+describe('an event that is not a wedding', () => {
+    it("starts a baptism's new reception at two, or in the evening after an afternoon one", () => {
+        const { wizard } = setup({ event: wedding({ eventType: 'BAPTISM', title: 'Anna & Maria' }) });
+        expect(wizard().draft.values.names).toEqual(['Anna & Maria', '']);
+        act(() => wizard().draft.change({ time: '12:00' }));
+        act(() => wizard().toggleReception());
+        expect(wizard().draft.values.reception).toMatchObject({ time: '14:00' });
+        act(() => wizard().toggleReception());
+        act(() => wizard().draft.change({ time: '18:00' }));
+        act(() => wizard().toggleReception());
+        expect(wizard().draft.values.reception).toMatchObject({ time: '21:00' });
+    });
+
+    it("saves the graduates without the empty row, and leaves the dinner in the schedule", async () => {
+        const { wizard, next, skipTo } = setup({ event: wedding({ eventType: 'GRADUATION', title: 'Graduation' }), sessions: [main, party] });
+        skipTo(1);
+        expect(wizard().asksReception).toBe(false);
+        act(() => wizard().draft.change({ ceremony: { name: 'Hall', address: '' } }));
+        await next();
+        expect(patches()).toMatchObject([{ locationName: 'Hall' }]);
+        expect(mocks.del).not.toHaveBeenCalled();
+        expect(wizard().step).toBe('graduates');
+        const cover = wizard().draft.document.sections.find((section) => section.type === 'feedCover')!.id;
+        act(() => {
+            const { sync } = wizard().draft.store.getState();
+            sync(openNewItem(cover, 'feedCover', 'g1'));
+            sync(setItemField(cover, 'feedCover', 'g1', 'name', 'Maria'));
+            sync(openNewItem(cover, 'feedCover', 'g2'));
+        });
+        await next();
+        const saved = sentLayouts()[0].document.sections.find((section) => section.id === cover);
+        expect(saved).toMatchObject({ data: { graduates: [{ id: 'g1', name: 'Maria' }] } });
+        expect(wizard().step).toBe('text');
     });
 });
 

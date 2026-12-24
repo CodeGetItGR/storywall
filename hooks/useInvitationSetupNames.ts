@@ -5,12 +5,15 @@ import { useTranslations } from 'next-intl';
 import type { SetupExtraId, SetupStepId } from '@/lib/invitationSetup/config';
 
 // The setup wizard's names for its steps and extras, in the app's own words where it has them.
-export function useInvitationSetupNames() {
+export function useInvitationSetupNames(eventType: string) {
     const t = useTranslations('InvitationSetup');
     const tSections = useTranslations('InvitationEditor.sectionNames');
     const tFeed = useTranslations('FeedPage');
     const tAlt = useTranslations('ImageAlt');
     const tWizard = useTranslations('CreateEventPage.wizard.theme');
+    const tEvent = useTranslations('CreateEventPage');
+    const tCeremony = useTranslations('ManagePage.sessionManagement.ceremony');
+    const tIcons = useTranslations('InvitationEditor.sectionSettings.programIcons');
     const extras: Record<SetupExtraId, string> = {
         rsvp: tSections('feedRsvp'),
         program: tFeed('scheduleBadge'),
@@ -18,6 +21,7 @@ export function useInvitationSetupNames() {
         couple: tSections('coupleProfiles'),
         parents: tSections('parentsPhoto'),
         sponsors: tSections('weddingSponsors'),
+        godparents: tSections('godparents'),
         stay: tSections('accommodation'),
         gift: tAlt('gift'),
         dressCode: tSections('dressCode'),
@@ -25,12 +29,33 @@ export function useInvitationSetupNames() {
         gallery: tSections('gallery'),
         faq: tSections('faq'),
     };
-    const lines: Partial<Record<SetupStepId, string>> = { photo: t('photoLine'), extras: tWizard('line') };
+    const titles: Record<string, string> = {
+        WEDDING: t('steps.names'),
+        BAPTISM: t('baptism.names'),
+        BIRTHDAY: tEvent('fieldLabels.BIRTHDAY.title'),
+        GRADUATION: tEvent('fieldLabels.GRADUATION.title'),
+    };
+    const steps: Record<SetupStepId, string> = {
+        names: titles[eventType] ?? tEvent('fields.title'),
+        place: t('steps.place'),
+        photo: eventType === 'BAPTISM' ? t('baptism.photo') : t('steps.photo'),
+        graduates: tSections('graduates'),
+        text: t('steps.text'),
+        extras: t('steps.extras'),
+    };
+    const places: Record<string, string> = {
+        WEDDING: tCeremony('title'),
+        BAPTISM: tIcons('church'),
+        GRADUATION: tEvent('fieldLabels.GRADUATION.locationName'),
+    };
+    const lines: Partial<Record<SetupStepId, string>> = { photo: t('photoLine'), graduates: t('graduatesLine'), extras: tWizard('line') };
 
     return {
-        step: (id: SetupStepId) => t(`steps.${id}`),
+        step: (id: SetupStepId) => steps[id],
         extra: (id: SetupExtraId) => extras[id],
         // The short line under a step's title, if it has one.
         line: (id: SetupStepId) => lines[id] ?? null,
+        // Where the event itself is.
+        place: places[eventType] ?? tEvent('fields.locationName'),
     };
 }

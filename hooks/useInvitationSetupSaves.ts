@@ -46,7 +46,7 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     const tPlaces = useTranslations('InvitationEditor.sectionSettings.places');
     const toErrorMessage = useApiErrorMessage();
     const start = useFeedStart(saved.event, { forEditing: true });
-    const reception = receptionSession(saved.sessions);
+    const reception = receptionSession(saved.event.eventType, saved.sessions);
 
     const { mutateAsync: patchEvent } = useUpdateEvent(eventId);
     const { mutateAsync: createSession } = useCreateEventSession();
@@ -118,13 +118,13 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     const saveNames = useCallback(
         () =>
             run(async () => {
-                const before = readNames(saved.event.title);
+                const before = readNames(saved.event);
                 await saveEvent(namesPatch(saved.event, values.names));
                 // The sections that name the partners follow, once the event has the names.
-                store.getState().sync(setPartnerNames(before, values.names, context.copy));
+                store.getState().sync(setPartnerNames(before, values.names, context));
                 await saveLayout();
             }),
-        [context.copy, run, saveEvent, saveLayout, saved.event, store, values.names],
+        [context, run, saveEvent, saveLayout, saved.event, store, values.names],
     );
 
     const saveReception = useCallback(
@@ -168,7 +168,7 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
         [cover, run, saveEvent, saved.cover, setSaved],
     );
 
-    const saveText = useCallback(() => run(saveLayout), [run, saveLayout]);
+    const saveInvitation = useCallback(() => run(saveLayout), [run, saveLayout]);
 
     const saveTools = useCallback(async () => {
         await saveEvent(deadlinePatch(saved.event, deadline));
@@ -189,5 +189,5 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
         [run, saveLayout, saveTools, setSaved, ticked],
     );
 
-    return { saving, error, clearError, isBusy, saveNames, savePlaces, savePhoto, saveText, saveExtras };
+    return { saving, error, clearError, isBusy, saveNames, savePlaces, savePhoto, saveInvitation, saveExtras };
 }

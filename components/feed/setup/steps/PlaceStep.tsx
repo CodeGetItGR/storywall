@@ -7,17 +7,19 @@ import { SetupField } from '@/components/feed/setup/SetupFields';
 import { SetupIcon } from '@/components/feed/setup/SetupIcon';
 import { ERROR_TEXT, GROUP_TITLE, PICKED } from '@/components/feed/setup/setupStyles';
 import { SetupTick } from '@/components/feed/setup/SetupTick';
+import { useInvitationSetupNames } from '@/hooks/useInvitationSetupNames';
 import type { SetupPlace, SetupReception } from '@/lib/invitationSetup/eventValues';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
 import { cn } from '@/lib/utils';
 
-// The date, the ceremony and the reception: the event's own date, place and second session.
+// The date, the place and the reception: the event's own date, place and second session. Only weddings and baptisms are
+// asked for a reception.
 export function PlaceStep({ wizard }: SetupFormProps) {
     const t = useTranslations('InvitationEditor');
     const tCommon = useTranslations('Common');
-    const tCeremony = useTranslations('ManagePage.sessionManagement.ceremony');
+    const names = useInvitationSetupNames(wizard.draft.context.eventType);
     const ceremonyId = useId();
-    const { schedule, draft, setPart } = wizard;
+    const { schedule, draft, setPart, asksReception } = wizard;
     const onDate = useCallback(() => setPart('date'), [setPart]);
     const onCeremony = useCallback(() => setPart('ceremony'), [setPart]);
     const onReception = useCallback(() => setPart('reception'), [setPart]);
@@ -61,26 +63,28 @@ export function PlaceStep({ wizard }: SetupFormProps) {
                 </p>
             )}
 
-            {/* Ceremony */}
+            {/* Place */}
             <div
                 role="group"
                 aria-labelledby={ceremonyId}
                 onFocus={onCeremony}
                 className="mt-4 grid grid-cols-[34px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5"
             >
-                <SetupIcon src="/icons/church.svg" alt={tCeremony('title')} />
+                <SetupIcon src={asksReception ? '/icons/church.svg' : '/icons/sections/locations.svg'} alt={names.place} />
                 <h3 id={ceremonyId} className={GROUP_TITLE}>
-                    {tCeremony('title')}
+                    {names.place}
                 </h3>
                 <PlaceName place={ceremony} onChange={setCeremony} className="col-start-2" />
                 <PlaceAddress place={ceremony} onChange={setCeremony} className="col-start-2" />
             </div>
 
             {/* Reception */}
-            <div onFocus={onReception}>
-                <ReceptionToggle on={reception !== null} onToggle={wizard.toggleReception} />
-                {reception && <ReceptionFields reception={reception} onChange={setReception} />}
-            </div>
+            {asksReception && (
+                <div onFocus={onReception}>
+                    <ReceptionToggle on={reception !== null} onToggle={wizard.toggleReception} />
+                    {reception && <ReceptionFields reception={reception} onChange={setReception} />}
+                </div>
+            )}
         </div>
     );
 }
