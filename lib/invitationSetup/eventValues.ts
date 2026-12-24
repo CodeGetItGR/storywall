@@ -29,12 +29,21 @@ export type SetupEventValues = {
     reception: SetupReception | null;
 };
 
+const EVENING = '21:00';
+
 type SetupEvent = Pick<EventDetailResponseDto, 'id' | 'eventType' | 'title' | 'schedule' | 'location'>;
 
 // null too on an event type whose second session is something else, such as a graduation's dinner.
 export function receptionSession(eventType: string, sessions: readonly EventSessionResponseDto[]): EventSessionResponseDto | null {
     if (!setupConfig(eventType)?.receptionTime) return null;
     return sessions.find((session) => session.isSecondary && !session.isMain && !session.deletedAt) ?? null;
+}
+
+// When a reception ticked for the first time starts. A baptism in the afternoon has it the same evening: a time earlier
+// than the ceremony's is the next day (receptionStart).
+export function newReceptionTime(eventType: string, ceremonyTime: string): string {
+    const time = setupConfig(eventType)?.receptionTime ?? '';
+    return time && ceremonyTime >= time ? EVENING : time;
 }
 
 // Only a couple's title is two names: "Anna & Maria" can be a baptism of twins. A couple's title that isn't goes whole in

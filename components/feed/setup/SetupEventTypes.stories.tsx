@@ -85,7 +85,7 @@ const graduation = { parameters: { app: { event: GRADUATION, member: storyHostMe
 
 export const BaptismName: Story = { ...baptism };
 
-// A reception ticked just now starts at two.
+// The baptism is at six, so a reception ticked just now starts at nine.
 export const BaptismPlace: Story = {
     ...baptism,
     play: async ({ globals }) => {

@@ -8,6 +8,7 @@ import {
     draftEvent,
     missingDatePart,
     namesPatch,
+    newReceptionTime,
     placeStepPatch,
     readDeadline,
     readEventValues,
@@ -246,5 +247,18 @@ describe('an event that is not a wedding', () => {
         expect(receptionChange(graduation, both, typed, 'Reception')).toEqual({ kind: 'none' });
         const drawn = draftEvent(graduation, both, typed, { reception: 'Reception', deadline: '' });
         expect(drawn.sessions?.map((session) => session.locationName)).toEqual(['Church', 'Villa']);
+    });
+});
+
+describe('newReceptionTime', () => {
+    it.each([
+        ['WEDDING', '18:00', '21:00'],
+        ['BAPTISM', '11:30', '14:00'],
+        ['BAPTISM', '14:00', '21:00'],
+        ['BAPTISM', '18:00', '21:00'],
+        ['BAPTISM', '', '14:00'],
+        ['GRADUATION', '18:00', ''],
+    ])('%s at %s', (type, ceremony, expected) => {
+        expect(newReceptionTime(type, ceremony)).toBe(expected);
     });
 });

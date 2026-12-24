@@ -217,11 +217,16 @@ describe('when and where', () => {
 });
 
 describe('an event that is not a wedding', () => {
-    it("starts a baptism's new reception at two", () => {
+    it("starts a baptism's new reception at two, or in the evening after an afternoon one", () => {
         const { wizard } = setup({ event: wedding({ eventType: 'BAPTISM', title: 'Anna & Maria' }) });
         expect(wizard().draft.values.names).toEqual(['Anna & Maria', '']);
+        act(() => wizard().draft.change({ time: '12:00' }));
         act(() => wizard().toggleReception());
         expect(wizard().draft.values.reception).toMatchObject({ time: '14:00' });
+        act(() => wizard().toggleReception());
+        act(() => wizard().draft.change({ time: '18:00' }));
+        act(() => wizard().toggleReception());
+        expect(wizard().draft.values.reception).toMatchObject({ time: '21:00' });
     });
 
     it("saves the graduates without the empty row, and leaves the dinner in the schedule", async () => {

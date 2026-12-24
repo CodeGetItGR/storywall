@@ -14,7 +14,7 @@ import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import { setupConfig, type SetupExtraId, type SetupStepId } from '@/lib/invitationSetup/config';
-import { receptionSession } from '@/lib/invitationSetup/eventValues';
+import { newReceptionTime, receptionSession } from '@/lib/invitationSetup/eventValues';
 import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOnly, setPartnerNames, showExtra } from '@/lib/invitationSetup/extras';
 import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
 import { dropEmptyItems, dropEmptyPeople, type SetupListType } from '@/lib/invitationSetup/sectionEdits';
@@ -260,8 +260,8 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
             else change({ reception: null });
             return;
         }
-        change({ reception: draft.savedValues.reception ?? { time: config?.receptionTime ?? '', name: '', address: '' } });
-    }, [change, config, draft.savedValues.reception, existingReception, values.reception]);
+        change({ reception: draft.savedValues.reception ?? { time: newReceptionTime(event.eventType, values.time), name: '', address: '' } });
+    }, [change, draft.savedValues.reception, event.eventType, existingReception, values.reception, values.time]);
     const deleteReception = useCallback(() => {
         setAskReception(false);
         change({ reception: null });

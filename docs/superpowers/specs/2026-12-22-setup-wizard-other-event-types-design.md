@@ -41,7 +41,7 @@ One field, holding the event's own title. It opens filled in (owner: the event's
 
 As for weddings, prefilled from the event. The place is the main session.
 
-- **Baptism:** the reception checkbox works as for weddings. A newly ticked reception starts at 14:00, not 21:00.
+- **Baptism:** the reception checkbox works as for weddings. A newly ticked reception starts at 14:00, or at 21:00 when the baptism itself is at 14:00 or later (owner, 2026-12-24).
 - **All others:** no reception checkbox. A graduation's dinner is also a secondary session, so the wizard must neither show nor delete it. It stays in the schedule.
 
 ### 3. Photo or graduates
