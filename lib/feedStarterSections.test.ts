@@ -136,6 +136,13 @@ describe('everySection', () => {
         expect(colors(everySection(event('WEDDING'), sectionCopy('el')))).toHaveLength(5);
     });
 
+    it("starts the date in the default look's layout on a new event only (KAN-346)", () => {
+        const style = (sections: ReturnType<typeof everySection>) => sections.flatMap((section) => (section.type === 'date' ? [section.data.displayStyle] : []));
+        expect(style(everySection(fresh('WEDDING'), sectionCopy('el')))).toEqual(['editorial']);
+        expect(style(everySection(event('WEDDING'), sectionCopy('el')))).not.toContain('editorial');
+        expect(style(starterSections(event('WEDDING'), sectionCopy('el')))).not.toContain('editorial');
+    });
+
     it('is what a new event starts with, valid and with one RSVP; an older one keeps its short list and RSVP last', () => {
         expect(starterSections(fresh('WEDDING'), sectionCopy('el'))).toEqual(everySection(fresh('WEDDING'), sectionCopy('el')));
         expect(starterSections(event('WEDDING'), sectionCopy('el'))).toHaveLength(6);
