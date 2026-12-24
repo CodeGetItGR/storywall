@@ -12,21 +12,32 @@ afterEach(() => {
 });
 
 describe('setupConfig', () => {
-    it('is there for weddings only', () => {
-        expect(setupConfig('WEDDING')?.steps.at(-1)).toBe('extras');
-        expect(setupConfig('BAPTISM')).toBeNull();
-        expect(setupConfig('BIRTHDAY')).toBeNull();
+    it.each(['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION'])('ends with the extras on %s', (type) => {
+        expect(setupConfig(type)?.steps.at(-1)).toBe('extras');
+    });
+
+    it('is not there for events that cannot have an invitation', () => {
+        expect(['PRIVATE_PARTY', 'SOCIAL_EVENT', 'REUNION'].map(setupConfig)).toEqual([null, null, null]);
+    });
+
+    it('asks each type for its own things', () => {
+        expect(setupConfig('BAPTISM')).toMatchObject({ couple: false, receptionTime: '14:00' });
+        expect(setupConfig('BAPTISM')?.extras).toEqual(['rsvp', 'program', 'contact', 'parents', 'godparents', 'stay', 'gift', 'gallery', 'faq']);
+        expect(setupConfig('BIRTHDAY')?.extras).not.toContain('gift');
+        expect(setupConfig('BABY_SHOWER')?.extras).toContain('gift');
+        expect(setupConfig('GRADUATION')).toMatchObject({ steps: ['names', 'place', 'graduates', 'text', 'extras'], receptionTime: null });
     });
 });
 
 describe('opensByItself', () => {
-    it('opens on a new wedding nobody closed it on', () => {
+    it('opens on a new event nobody closed it on', () => {
         expect(opensByItself(event())).toBe(true);
+        expect(opensByItself(event({ eventType: 'BAPTISM' }))).toBe(true);
     });
 
     it('stays away from older events and other types', () => {
         expect(opensByItself(event({ createdAt: '2026-12-20T23:59:59Z' }))).toBe(false);
-        expect(opensByItself(event({ eventType: 'BAPTISM' }))).toBe(false);
+        expect(opensByItself(event({ eventType: 'PRIVATE_PARTY' }))).toBe(false);
         expect(opensByItself(event({ createdAt: 'nonsense' }))).toBe(false);
     });
 

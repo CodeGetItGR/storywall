@@ -49,7 +49,7 @@ export function useInvitationSetupDraft({ event, layout, sessions, account }: Se
     const [saved, setSaved] = useState(() => {
         const document = withoutFramedPhotos(layout.document);
         const extras = setupConfig(event.eventType)?.extras ?? [];
-        const reception = receptionSession(sessions);
+        const reception = receptionSession(event.eventType, sessions);
         const facts = {
             finished: setupMarker(event) === 'done',
             hasOwnStops: sessions.some((session) => !session.isMain && !session.deletedAt && session !== reception),

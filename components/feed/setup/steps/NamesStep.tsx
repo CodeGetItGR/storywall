@@ -4,15 +4,19 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
 import { SetupField } from '@/components/feed/setup/SetupFields';
+import { EVENT_TITLE_MAX } from '@/lib/invitation/invitationEvent';
+import { isCouple } from '@/lib/invitationSetup/config';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
 
-// The couple's names, in the order they go on the invitation.
+// The couple's names, in the order they go on the invitation; on any other event, its own name.
 export function NamesStep({ wizard }: SetupFormProps) {
     const t = useTranslations('InvitationEditor.sectionSettings');
-    const { values, change } = wizard.draft;
+    const { values, change, context } = wizard.draft;
     const [first, second] = values.names;
     const setFirst = useCallback((name: string) => change({ names: [name, second] }), [change, second]);
     const setSecond = useCallback((name: string) => change({ names: [first, name] }), [change, first]);
+
+    if (!isCouple(context.eventType)) return <SetupField label={t('name')} value={first} onChange={setFirst} maxLength={EVENT_TITLE_MAX} />;
 
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2.5">

@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 // Everything else the invitation can show: a tap adds one and opens its form.
 export function ExtrasStep({ wizard }: SetupFormProps) {
     const { extras, draft, tapExtra } = wizard;
-    const names = useInvitationSetupNames();
+    const names = useInvitationSetupNames(draft.context.eventType);
 
     return (
         <div className="grid grid-cols-3 gap-1.5">

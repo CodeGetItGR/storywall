@@ -2,10 +2,10 @@ import type { Draft } from 'immer';
 
 import { appendFeedSection } from '@/lib/feedEditing';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { faqItemHasContent, personHasContent, stayHasContent } from '@/lib/invitation/listContent';
-import { addListItem, updateListItem } from '@/lib/invitation/listEdits';
+import { faqItemHasContent, graduateHasContent, personHasContent, stayHasContent } from '@/lib/invitation/listContent';
+import { addListItem, deleteListItem, EDITABLE_LISTS, updateListItem } from '@/lib/invitation/listEdits';
 import { createSection } from '@/lib/invitation/newSection';
-import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
+import type { Graduate, InvitationSection, SectionType } from '@/lib/invitation/sections';
 import type { LayoutRecipe, SetupContext } from '@/lib/invitationSetup/extras';
 import { instagramHandle, instagramHref } from '@/lib/vendors';
 
@@ -44,62 +44,86 @@ export function setSetupText(text: string, { eventType, copy }: Pick<SetupContex
     };
 }
 
-// --- Sponsors -----------------------------------------------------------------------------------------------------
+// --- Sponsors and godparents --------------------------------------------------------------------------------------
 
-export function addSponsor(sectionId: string, id: string): LayoutRecipe {
-    return addListItem(sectionId, 'sponsors', id);
+export type SetupPeopleList = 'sponsors' | 'godparents';
+export type SetupPerson = { id: string; name: string; photo?: unknown };
+
+// The people a section lists.
+export function setupPeople(section: InvitationSection | null | undefined): readonly SetupPerson[] {
+    if (section?.type === 'godparents') return section.data.godparents;
+    return section?.type === 'weddingSponsors' ? section.data.sponsors : [];
+}
+
+export function addPerson(sectionId: string, list: SetupPeopleList, id: string): LayoutRecipe {
+    return addListItem(sectionId, list, id);
 }
 
 // Names a person, adding them when the section holds nobody by that id yet. Their photo stays.
-export function nameSponsor(sectionId: string, id: string, name: string): LayoutRecipe {
+export function namePerson(sectionId: string, list: SetupPeopleList, id: string, name: string): LayoutRecipe {
     return (draft) => {
-        const section = draft.sections.find((item) => item.id === sectionId);
-        if (section?.type === 'weddingSponsors' && !section.data.sponsors.some((sponsor) => sponsor.id === id)) addSponsor(sectionId, id)(draft);
-        updateListItem(sectionId, 'sponsors', id, { name })(draft);
+        const section = draft.sections.find((item) => item.id === sectionId) as InvitationSection | undefined;
+        if (!setupPeople(section).some((person) => person.id === id)) addPerson(sectionId, list, id)(draft);
+        updateListItem(sectionId, list, id, { name })(draft);
     };
 }
 
 // Drops the people without a name or a photo. One stays when nobody has either, as a new section starts with one.
-export function dropEmptySponsors(sectionId: string): LayoutRecipe {
-    return editSection(sectionId, 'weddingSponsors', ({ data }) => {
-        const filled = data.sponsors.filter((sponsor) => personHasContent(sponsor));
-        const left = filled.length > 0 ? filled : data.sponsors.slice(0, 1);
-        if (left.length < data.sponsors.length) data.sponsors = left;
-    });
+export function dropEmptyPeople(sectionId: string, list: SetupPeopleList): LayoutRecipe {
+    return (draft) => {
+        const people = setupPeople(draft.sections.find((item) => item.id === sectionId) as InvitationSection | undefined);
+        const empty = people.filter((person) => !personHasContent(person as never));
+        const dropped = empty.length < people.length ? empty : empty.slice(1);
+        for (const { id } of dropped) deleteListItem(sectionId, list, id)(draft);
+    };
 }
 
 // --- Lists --------------------------------------------------------------------------------------------------------
 
-export type SetupListType = 'faq' | 'accommodation';
-export type SetupListItem = SectionOf<SetupListType>['data']['items'][number];
+// feedCover: the graduates at the top.
+export type SetupListType = 'faq' | 'accommodation' | 'feedCover';
+export type SetupListItem = SectionOf<'faq' | 'accommodation'>['data']['items'][number] | Graduate;
 
-const EMPTY_ITEMS: { [T in SetupListType]: (id: string) => SectionOf<T>['data']['items'][number] } = {
-    faq: (id) => ({ id, question: '', answer: '' }),
-    accommodation: (id) => ({ id, name: '', address: '', phone: '', email: '', website: '', mapUrl: '' }),
-};
+// The section format's own limits and empty rows.
+const SETUP_LISTS = { faq: EDITABLE_LISTS.faq, accommodation: EDITABLE_LISTS.stays, feedCover: EDITABLE_LISTS.coverGraduates } as const;
 
-// The section format's own limits.
-export const LIST_MAX: Record<SetupListType, number> = { faq: 50, accommodation: 30 };
+export const listMax = (type: SetupListType): number => SETUP_LISTS[type].max;
 
 // The two fields each row of a list has in the wizard.
-export const LIST_FIELDS = { faq: ['question', 'answer'], accommodation: ['name', 'address'] } as const satisfies Record<SetupListType, readonly [string, string]>;
+export const LIST_FIELDS = {
+    faq: ['question', 'answer'],
+    accommodation: ['name', 'address'],
+    feedCover: ['name', 'degree'],
+} as const satisfies Record<SetupListType, readonly [string, string]>;
+
+// The rows a section holds.
+export function setupItems(section: InvitationSection | null | undefined): readonly SetupListItem[] {
+    if (section?.type === 'feedCover') return section.data.graduates ?? [];
+    return section?.type === 'faq' || section?.type === 'accommodation' ? section.data.items : [];
+}
 
 // An answer alone counts here, so a half-typed row isn't dropped while the host is on it.
 export function listItemFilled(type: SetupListType, item: SetupListItem): boolean {
     if (type === 'faq') return faqItemHasContent(item as never) || Boolean((item as { answer: string }).answer.trim());
+    // Fun facts have no field here, so a graduate with only those stays too.
+    if (type === 'feedCover') return graduateHasContent(item as Graduate) || Boolean((item as Graduate).facts?.some((fact) => fact.trim()));
     return stayHasContent(item as never);
 }
 
 function editItems(sectionId: string, type: SetupListType, change: (items: SetupListItem[]) => SetupListItem[]): LayoutRecipe {
     return editSection(sectionId, type, (section) => {
-        const data = section.data as { items: SetupListItem[] };
-        data.items = change(data.items);
+        const own = section as unknown as InvitationSection;
+        const items = change([...setupItems(own)]);
+        if (own.type !== 'feedCover') (own.data as { items: SetupListItem[] }).items = items;
+        // A cover without graduates has no list at all.
+        else if (items.length > 0) own.data.graduates = items as Graduate[];
+        else delete own.data.graduates;
     });
 }
 
 // Leaves one empty row, being filled in, and drops the others.
 export function openNewItem(sectionId: string, type: SetupListType, id: string): LayoutRecipe {
-    return editItems(sectionId, type, (items) => [...items.filter((item) => listItemFilled(type, item)), EMPTY_ITEMS[type](id)]);
+    return editItems(sectionId, type, (items) => [...items.filter((item) => listItemFilled(type, item)), SETUP_LISTS[type].blank(id)]);
 }
 
 export function setItemField(sectionId: string, type: SetupListType, itemId: string, field: string, value: string): LayoutRecipe {
@@ -115,7 +139,7 @@ export function dropEmptyItems(sectionId: string, type: SetupListType, keep: str
     return (draft) => {
         const section = draft.sections.find((item) => item.id === sectionId);
         if (section?.type !== type) return;
-        const items = section.data.items as SetupListItem[];
+        const items = setupItems(section as InvitationSection);
         // Only when there is something to drop, so just opening the form changes nothing.
         if (items.every((item) => item.id === keep || listItemFilled(type, item))) return;
         editItems(sectionId, type, (all) => all.filter((item) => item.id === keep || listItemFilled(type, item)))(draft);

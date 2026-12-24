@@ -18,9 +18,9 @@ export function useInvitationSetupPersonPhoto({ draft, photos }: InvitationSetup
     const pick = useCallback(
         async (file: File) => {
             await photos.upload(photoFieldSlot(sectionId, `${partner}.photo`), file);
-            store.getState().sync(setPartnerNames(values.names, values.names, context.copy));
+            store.getState().sync(setPartnerNames(values.names, values.names, context));
         },
-        [context.copy, partner, photos, sectionId, store, values.names],
+        [context, partner, photos, sectionId, store, values.names],
     );
 
     return {
