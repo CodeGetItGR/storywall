@@ -4,10 +4,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { APP_CONFIG_STALE_TIME, appConfigKeys, fetchAppConfig } from '@/hooks/useAppConfig';
-import { billingKeys, fetchEventBilling, fetchEventWithdrawals, withdrawalKeys } from '@/hooks/useBilling';
+import { fetchEventBilling, fetchEventWithdrawals } from '@/hooks/useBilling';
 import { eventKeys, fetchEventDetail } from '@/hooks/useEvent';
 import { eventModuleKeys, fetchEventModules } from '@/hooks/useEventModules';
 import { fetchMyEvents, myEventsKeys } from '@/hooks/useMyEvents';
+import { billingKeys, withdrawalKeys } from '@/lib/billingKeys';
 import { INCIDENT_MODE } from '@/lib/incident';
 import { isPrimaryHostOf, opensInvitationAddonStep } from '@/lib/invitation/addonStep';
 import { useContentAccessMode } from '@/providers/EventProvider';
