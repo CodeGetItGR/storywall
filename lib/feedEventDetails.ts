@@ -13,9 +13,9 @@ export function feedEventData(event: EventDetailResponseDto): InvitationEventDat
     return invitationEventDataFromDetail(event);
 }
 
-// The event's date as the venue's clock shows it ("2027-07-12T18:30"), and its places.
-export function feedEventDetails(event: InvitationEventData): FeedEventDetails {
-    return { iso: event.startAt ? localDateTime(event.startAt, event.timezone) : null, places: eventPlaces(event) };
+// The event's date as the venue's clock shows it ("2027-07-12T18:30"), and its places. pictured: see eventPlaces.
+export function feedEventDetails(event: InvitationEventData, pictured?: boolean): FeedEventDetails {
+    return { iso: event.startAt ? localDateTime(event.startAt, event.timezone) : null, places: eventPlaces(event, pictured) };
 }
 
 // The layout with the event's date in its Date sections.

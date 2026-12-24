@@ -5,7 +5,7 @@ import { type ChangeEvent, type SubmitEvent, useCallback, useEffect, useMemo, us
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
-import { billingKeys, useAddEventAddon, useAddonCheckout, useEventBilling, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
+import { useAddEventAddon, useAddonCheckout, useEventBilling, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
 import { useDraftActivationCheckout } from '@/hooks/useDraftActivationCheckout';
 import { eventModuleKeys, useEventModules } from '@/hooks/useEventModules';
 import type { AddonStepFallback } from '@/hooks/usePublishInvitation';
@@ -13,6 +13,7 @@ import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import { navigateToCheckout } from '@/lib/billing';
+import { billingKeys } from '@/lib/billingKeys';
 import { featureAddonsTotalMinor, isStaleOfferRefusal } from '@/lib/featureAddons';
 import {
     addonStepCodes,
@@ -160,8 +161,7 @@ export function useInvitationAddonCheckout({
     const isPending = isSaving || isRedirecting || addonCheckout.isPending || draftCheckout.isPending;
     useEffect(() => onPendingChange?.(isPending), [isPending, onPendingChange]);
     // A draft pays only a priced activation: a passed start or a failed quote can't be paid.
-    const draftPayable =
-        totalMinor !== null && !draftCheckout.startPassed && !draftCheckout.quoteError && draftCheckout.partnerBranding.satisfied;
+    const draftPayable = totalMinor !== null && !draftCheckout.startPassed && !draftCheckout.quoteError && draftCheckout.partnerBranding.satisfied;
     const canSubmit = consent.consentSatisfied && Boolean(consent.termsVersion) && (!isDraft || draftPayable) && !isPending;
 
     const refreshOffers = useCallback(() => {

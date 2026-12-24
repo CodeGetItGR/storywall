@@ -21,6 +21,13 @@ describe('FeedEditBanner', () => {
         expect(container.querySelector('[data-banner-lock]')).toBeNull();
     });
 
+    it('opens the setup wizard again where the event has one', () => {
+        const { rerender } = render(<FeedEditBanner state="included" href="/x" setupHref="/events/e-1/feed?setup=1" />);
+        expect(screen.getByRole('link', { name: 'guide' }).getAttribute('href')).toBe('/events/e-1/feed?setup=1');
+        rerender(<FeedEditBanner state="included" href="/x" setupHref={null} />);
+        expect(screen.queryByRole('link', { name: 'guide' })).toBeNull();
+    });
+
     it('lists what hosts can change', () => {
         render(<FeedEditBanner state="included" href="/x" />);
         const items = screen.getAllByRole('listitem').map((item) => item.textContent);

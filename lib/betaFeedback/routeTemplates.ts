@@ -6,6 +6,8 @@ const API_TOKEN_ROUTES: Array<[RegExp, string]> = [
     [/^\/api\/qr\/[^/]+/, '/api/qr/:token'],
     [/^\/api\/event-invitations\/[^/]+\/(preview|accept)$/, '/api/event-invitations/:inviteToken/$1'],
     [/^\/api\/partners\/[^/]+/, '/api/partners/:token'],
+    [/^\/api\/gift-claims\/[^/]+/, '/api/gift-claims/:token'],
+    [/^\/api\/public\/feed\/[^/]+/, '/api/public/feed/:token'],
 ];
 
 // Drops the query and fragment, and swaps a token segment for its placeholder.

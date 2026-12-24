@@ -1,5 +1,13 @@
 import type { QuizAnswerType, QuizPollsQuestion, QuizQuestionKind } from '@/lib/api/types';
 
+// Here, not in the hook, so a server page can seed them.
+export const QUIZ_POLLS_MODULE = 'quiz_polls';
+
+export const quizPollsKeys = {
+    view: (eventId: string) => ['events', eventId, 'quiz-polls'] as const,
+    results: (eventId: string) => ['events', eventId, 'quiz-polls', 'results'] as const,
+};
+
 // Limits the backend enforces (quiz-polls-fe-integration.md). Checked here for UX only.
 export const QUIZ_POLLS_MAX_QUESTIONS = 30;
 export const QUIZ_POLLS_SIDE_LABEL_MAX = 40;

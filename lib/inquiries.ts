@@ -1,5 +1,8 @@
 import type { EventDetailResponseDto, VendorRowDto } from '@/lib/api/types';
 
+// Here, not in the hook, so a server page can ask for the same first page.
+export const GUEST_INQUIRIES_PAGE_SIZE = 20;
+
 export const INQUIRY_NOTE_MAX = 500;
 const YEARS_AHEAD = 3;
 

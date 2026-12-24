@@ -108,9 +108,11 @@ function toolBlock(module: FeedModuleKey): InvitationSection {
     return feedModuleSection(module, () => `feed-start-module-${module}`);
 }
 
-// The dress code starts with no colours: the host picks them, and guests see none until then.
+// The dress code starts with no colours: the host picks them, and guests see none until then. The date starts in the
+// layout of the default look (KAN-346); a Save my date theme brings its own.
 function startSection(type: NewSectionType, eventType: string, text: SectionCopy): InvitationSection {
     const section = createSection(type, eventType, starterIds(type), text);
+    if (section.type === 'date') return { ...section, data: { ...section.data, displayStyle: 'editorial' } };
     return section.type === 'dressCode' ? { ...section, data: { ...section.data, colors: [] } } : section;
 }
 

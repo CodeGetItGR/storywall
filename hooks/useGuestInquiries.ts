@@ -9,8 +9,7 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { Page } from '@/lib/api/pagination';
 import type { GuestInquiryDto } from '@/lib/api/types';
-
-export const GUEST_INQUIRIES_PAGE_SIZE = 20;
+import { GUEST_INQUIRIES_PAGE_SIZE } from '@/lib/inquiries';
 
 // The partner's guest inquiries on My business, newest first, and the one open in the sheet. Read only for partners.
 export function useGuestInquiries(enabled: boolean) {
