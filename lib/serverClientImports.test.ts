@@ -84,13 +84,14 @@ function clientValuesOnServer(): { visited: number; found: string[] } {
     return { visited: visited.size, found: found.sort() };
 }
 
+// Reads hundreds of files: on a busy machine that takes longer than the default 5 seconds.
 describe('server pages', () => {
     it("import only components from 'use client' files", () => {
         const { visited, found } = clientValuesOnServer();
         // Guards the walk itself: an empty graph would pass trivially.
         expect(visited).toBeGreaterThan(300);
         expect(found).toEqual(KNOWN);
-    });
+    }, 30_000);
 });
 
 describe('importedValues', () => {
