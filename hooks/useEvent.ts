@@ -2,12 +2,12 @@ import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult 
 
 import { usePresignedUrlRefreshMs } from '@/hooks/useAppConfig';
 import { useAuth } from '@/hooks/useAuth';
-import { billingKeys, extensionOptionsKeys, quoteKeys, upgradeOptionsKeys } from '@/hooks/useBilling';
 import { myEventsKeys } from '@/hooks/useMyEvents';
 import { usageKeys } from '@/hooks/useUsage';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventPatchDto, EventRequestDto, EventResponseDto } from '@/lib/api/types';
+import { billingKeys, extensionOptionsKeys, quoteKeys, upgradeOptionsKeys } from '@/lib/billingKeys';
 
 export const eventKeys = {
     all: ['events'] as const,

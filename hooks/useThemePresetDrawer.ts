@@ -4,8 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { adminThemeFontKeys, useAdminThemeFonts } from '@/hooks/useAdminThemeFonts';
+import { useAdminThemeFonts } from '@/hooks/useAdminThemeFonts';
 import { adminThemePresetKeys, useCreateThemePreset, usePatchThemePreset, useUploadThemePresetIllustration } from '@/hooks/useAdminThemePresets';
+import { adminThemeFontKeys } from '@/lib/adminThemeFonts';
 import {
     buildThemePresetCreatePayload,
     buildThemePresetPatchPayload,

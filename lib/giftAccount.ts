@@ -1,5 +1,8 @@
 import type { EventGiftAccountRequestDto } from '@/lib/api/types';
 
+// Here, not in the hook, so a server page can seed them.
+export const giftAccountKeys = { event: (eventId: string) => ['events', eventId, 'gift-account'] as const };
+
 export function formatIban(value: string) {
     return value
         .replace(/\s/g, '')

@@ -6,19 +6,12 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { Page } from '@/lib/api/pagination';
 import type { NotificationResponseDto, NotificationUnreadCountDto } from '@/lib/api/types';
+import { notificationKeys, NOTIFICATIONS_PAGE_SIZE } from '@/lib/notifications';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
 
 // Nothing pushes new notifications and the bell stays mounted, so these keep
 // refreshing when the tab regains focus, unlike the app's other reads.
 const NOTIFICATION_FRESHNESS = { staleTime: LIVE_CONTENT_STALE_TIME, refetchOnWindowFocus: true } as const;
-
-export const notificationKeys = {
-    all: ['notifications'] as const,
-    detail: (id: string) => ['notifications', id] as const,
-    unreadCount: ['notifications', 'unread-count'] as const,
-};
-
-const NOTIFICATIONS_PAGE_SIZE = 30;
 
 // GET /api/notifications — always scoped to the caller's own inbox. Paginated, newest first.
 export function useNotifications() {

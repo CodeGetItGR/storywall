@@ -3,6 +3,12 @@ import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { AdminThemeFontDto, AdminThemeFontPatchDto, AdminThemeFontRequestDto, ThemeFontLibrary } from '@/lib/api/types';
 import { sameEventTypes } from '@/lib/saveMyDateEventTypes';
 
+// Here, not in the hook, so a server page can seed them.
+export const adminThemeFontKeys = {
+    all: ['admin', 'theme-fonts'] as const,
+    list: (library: ThemeFontLibrary) => [...adminThemeFontKeys.all, library] as const,
+};
+
 // Mirrors the backend for inline feedback only; the server sniffs the bytes and checks the glyphs.
 export const THEME_FONT_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 export const THEME_FONT_FAMILY_MAX = 100;
