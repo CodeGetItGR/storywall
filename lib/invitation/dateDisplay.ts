@@ -133,9 +133,9 @@ export function upperWithoutAccents(value: string): string {
 
 export type CalendarCell = { value: number; adjacent: boolean; event: boolean };
 
-// A six-week month grid. Greek calendars start on Monday, English ones on Sunday.
+// A six-week month grid, its weeks from Monday in both languages (owner, 2026-12-24).
 export function calendarMonth(model: DateDisplayModel): { headings: string[]; cells: CalendarCell[] } {
-    const startDow = model.lang === 'el' ? 1 : 0;
+    const startDow = 1;
     const firstDow = new Date(model.year, model.monthIndex, 1).getDay();
     const offset = (firstDow - startDow + 7) % 7;
     const daysThis = new Date(model.year, model.monthIndex + 1, 0).getDate();
