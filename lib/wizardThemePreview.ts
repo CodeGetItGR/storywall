@@ -74,5 +74,5 @@ export function wizardPreviewLayout(dto: InvitationThemePublicDto, start: Invita
     const preview = readThemePreview(dto);
     // The same switch a new event's feed goes through, so the preview shows what the event will start with.
     const document = planFeedThemeSwitch(start, { ...preview, imageIds: themeImageIds(dto.assetUrls), feedDocument: readFeedVersion(dto), newEvent: true }, new Set());
-    return { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, revision: 0, themeSlug: dto.slug };
+    return { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, slotTones: preview.slotTones, revision: 0, themeSlug: dto.slug };
 }

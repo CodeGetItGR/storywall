@@ -35,6 +35,8 @@ type FeedBlockSheetProps = {
     parts: SettingsPart[];
     partLabels: Record<SettingsPart, string>;
     isDesktop: boolean;
+    // An admin's theme: opens beside the design panel.
+    besidePanel?: boolean;
     // null: the block can't be members only (the cover, details and RSVP).
     membersOnly: boolean | null;
     onMembersOnly: (membersOnly: boolean) => void;
@@ -70,6 +72,7 @@ export function FeedBlockSheet({
     parts,
     partLabels,
     isDesktop,
+    besidePanel = false,
     membersOnly,
     onMembersOnly,
     promptText,
@@ -151,7 +154,7 @@ export function FeedBlockSheet({
     );
 
     return (
-        <FeedEditSheetFrame open={open} title={title} isDesktop={isDesktop} onClose={onClose}>
+        <FeedEditSheetFrame open={open} title={title} isDesktop={isDesktop} besidePanel={besidePanel} onClose={onClose}>
             {body}
         </FeedEditSheetFrame>
     );

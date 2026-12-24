@@ -20,7 +20,6 @@ import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedModeSwitchTip } from '@/components/feed/layout/FeedModeSwitchTip';
-import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
@@ -47,6 +46,7 @@ import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
 import { useFeedPromptEdit } from '@/hooks/useFeedPromptEdit';
+import { useFeedRsvpPart } from '@/hooks/useFeedRsvpPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
@@ -63,12 +63,24 @@ import { isReadyInvitation } from '@/lib/feedStarterSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
+import { useActiveMember } from '@/providers/EventProvider';
 
 import { useFeedPage } from './FeedPageContext';
 
 export function FeedPageContent() {
-    const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
-        useFeedPage();
+    const {
+        currentMemberRsvpId,
+        event,
+        eventId,
+        hasNextPage,
+        isFetchingNextPage,
+        isHost,
+        isRoleLoading,
+        loadMoreRef,
+        loadingMoreLabel,
+        moduleFlags,
+        posts,
+    } = useFeedPage();
     const top = useFeedTop(event);
     // The theme the wizard couldn't save: tried again here, and said so once if it still fails (KAN-345).
     const pendingTheme = usePendingFeedTheme(event, isHost);
@@ -88,6 +100,17 @@ export function FeedPageContent() {
         rsvpAvailable: moduleFlags.rsvp,
         rsvpId: currentMemberRsvpId,
         deadline: event.schedule.rsvpDeadline ?? null,
+    });
+    // The invitation's whole form, or the strip on an event without Save my date.
+    const { rsvp, guestRsvp } = useFeedRsvpPart({
+        event,
+        isHost,
+        isRoleLoading,
+        available: moduleFlags.rsvp,
+        memberId: useActiveMember()?.id ?? null,
+        rsvpId: currentMemberRsvpId,
+        invitation: top.rsvpMoves,
+        prompts: shouldShowRSVP,
     });
     const moduleBlock = useFeedModuleBlockPart(event);
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
@@ -121,7 +144,13 @@ export function FeedPageContent() {
     function promptPost(slot: string) {
         return (
             hasPromptPost && (
-                <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} pencilRef={promptPencil} slot={slot} />
+                <FeedPromptPost
+                    author={event.title}
+                    text={promptText}
+                    edit={canEditPrompt ? promptEdit : null}
+                    pencilRef={promptPencil}
+                    slot={slot}
+                />
             )
         );
     }
@@ -192,7 +221,7 @@ export function FeedPageContent() {
             </section>
         ),
         // The phase card asks for RSVP where it shows.
-        rsvp: shouldShowRSVP && phase.card !== 'rsvp' ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
+        rsvp: phase.card !== 'rsvp' ? rsvp : null,
         moduleBlock,
     };
 
@@ -209,7 +238,7 @@ export function FeedPageContent() {
                 graduatesCtx={coverTop.ctx}
             />
         ),
-        rsvp: moduleFlags.rsvp ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
+        rsvp: guestRsvp,
     };
 
     // Social Feed draws none of its sections above the posts: the photo prompt goes between them (KAN-344).
