@@ -10,8 +10,10 @@ export function useFeedEditPanels(
     openSettingsFor: (id: string, itemId?: string | null) => void,
     closeSettings: () => void,
     openAddSection: (at?: FeedAddPlace) => void,
+    // Edit mode opens with the theme sheet open.
+    startOnTheme = false,
 ) {
-    const [themeOpen, setThemeOpen] = useState(false);
+    const [themeOpen, setThemeOpen] = useState(startOnTheme);
     const openTheme = useCallback(() => {
         closeSettings();
         setThemeOpen(true);

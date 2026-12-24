@@ -28,6 +28,14 @@ export const LongContent: Story = {
     },
 };
 
+// With the account's holder, above the bank.
+export const WithAccountHolder: Story = {
+    args: { section: storySection('gift', { accountHolder: 'Μαρία Παπαδοπούλου' }) },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByText('Μαρία Παπαδοπούλου')).toBeVisible();
+    },
+};
+
 // What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const Empty: Story = {
     args: { hostEventType: 'WEDDING', section: storySection('gift', { title: '', bank: '', iban: '' }) },

@@ -6,6 +6,7 @@ import { type PhotoFrameElement, resolveFrameArt } from '@/lib/invitation/photoF
 import { clampFrameZoom, type PhotoPosition } from '@/lib/invitation/photoFrameEdits';
 import type { RenderContext } from '@/lib/invitation/render';
 import type { CoverFramePhoto, InvitationSection } from '@/lib/invitation/sections';
+import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { ThemeSwitchTarget } from '@/lib/invitation/themeSwitch';
 
 // The theme's frame on the feed's cover (KAN-326 design 7, KAN-329): in Invitation mode a theme with photo frames draws
@@ -54,9 +55,12 @@ export function themeFrameTemplate(source: ThemeFrameSource): InvitationSection[
     return source.document.sections.filter((section) => !isFramedPhoto(section));
 }
 
+// The id of the cover's frame element: the cover's own, and this.
+export const COVER_FRAME_SUFFIX = '-frame';
+
 function coverFrameElement(coverId: string, frame: ThemeFrame): PhotoFrameElement {
     return {
-        id: `${coverId}-frame`,
+        id: `${coverId}${COVER_FRAME_SUFFIX}`,
         kind: 'photoFrame',
         frameId: frame.frameId,
         imageX: 50,
@@ -89,6 +93,20 @@ export function withMissingCoverFrame(layout: InvitationDocument, theme: ThemeFr
     const cover = layout.sections.find((section) => section.type === 'feedCover');
     if (!cover || theme.frames.length === 0 || cover.elements.some((element) => element.kind === 'photoFrame')) return layout;
     return withCoverFrame(layout, { document: layout, theme });
+}
+
+// An admin added or removed one of the theme's frames (one theme editor): the cover shows a frame the theme has, its
+// first when the cover's own is gone, or none. A recipe for the editor store.
+export function keepCoverFrame(theme: Pick<ThemeDesign, 'frames'>, document: Draft<InvitationDocument>) {
+    const known = new Set(theme.frames.map((frame) => frame.id));
+    for (const cover of document.sections) {
+        if (cover.type !== 'feedCover') continue;
+        const held = cover.elements.find((element) => element.kind === 'photoFrame');
+        if (held && known.has(held.frameId)) continue;
+        cover.elements = cover.elements.filter((element) => element.kind !== 'photoFrame');
+        const first = theme.frames[0];
+        if (first) cover.elements.push(coverFrameElement(cover.id, { frameId: first.id, boxScale: 1, animation: 'none' }));
+    }
 }
 
 // The frame the cover holds, when the theme on screen has its art.

@@ -31,11 +31,16 @@ export function useFeedPageThemeOverride(eventId: string | null): FeedPageTheme 
 }
 
 // The feed: its saved background colour, or its Save my date theme's backdrop, reaches the page. Returns the event
-// the cover draws, which shows edit mode's held preset while one is held.
-export function useFeedPageTheme(event: EventDetailResponseDto, pageBackground: string | null, backdrop: FeedPageBackdrop | null = null): EventDetailResponseDto {
+// the cover draws, which shows edit mode's held preset while one is held. wash: the default look's, on the Invitation.
+export function useFeedPageTheme(
+    event: EventDetailResponseDto,
+    pageBackground: string | null,
+    backdrop: FeedPageBackdrop | null = null,
+    wash: string | null = null,
+): EventDetailResponseDto {
     const value = useMemo(
-        () => (pageBackground || backdrop ? feedPageTheme(event.theme, pageBackground, backdrop) : null),
-        [event.theme, pageBackground, backdrop],
+        () => (pageBackground || backdrop || wash ? feedPageTheme(event.theme, pageBackground, backdrop, wash) : null),
+        [event.theme, pageBackground, backdrop, wash],
     );
     usePublishFeedPageTheme('feed', event.id, value);
     const override = useFeedPageThemeOverride(event.id);
@@ -43,7 +48,13 @@ export function useFeedPageTheme(event: EventDetailResponseDto, pageBackground: 
 }
 
 // Edit mode: the held wall preset, background colour and theme backdrop reach the page and the cover.
-export function useEditPageTheme(eventId: string, wallTheme: EventThemeDto | null, background: string | undefined, backdrop: FeedPageBackdrop | null = null) {
-    const value = useMemo(() => feedPageTheme(wallTheme, background, backdrop), [wallTheme, background, backdrop]);
+export function useEditPageTheme(
+    eventId: string,
+    wallTheme: EventThemeDto | null,
+    background: string | undefined,
+    backdrop: FeedPageBackdrop | null = null,
+    wash: string | null = null,
+) {
+    const value = useMemo(() => feedPageTheme(wallTheme, background, backdrop, wash), [wallTheme, background, backdrop, wash]);
     usePublishFeedPageTheme('edit', eventId, value);
 }

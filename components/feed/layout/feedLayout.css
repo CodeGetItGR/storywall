@@ -66,3 +66,85 @@
 [data-theme-font] .smd-invitation .feed-native .event-heading {
     font-family: var(--event-heading-font);
 }
+
+/* A new event's invitation (.feed-themed): each block is a band of the theme, with its own text colour, set by the
+   section's shell (--site-text). */
+.smd-invitation.feed-themed .section.feed-block { display: flow-root; padding-block: 44px; }
+/* A phone background can end in a pale edge (Γάμος 005's last 24 of 1600 rows), a line under a tall band: the picture is
+   drawn a little taller than its band, and the overhang is cut off. Under the last band it lies in the page's padding. */
+@container smd-invitation (max-width: 760px) {
+    .smd-invitation.feed-themed .section.has-theme-bg::before { content: ''; position: absolute; inset: 0 0 -2%; z-index: 0; clip-path: inset(0 0 calc(100% - 100% / 1.02)); background: inherit; pointer-events: none; }
+}
+/* As tall as the original's bands: 56px around the content, some of it in the block's own padding. */
+.smd-invitation.feed-themed .feed-block .program-timeline { padding-block: 12px; }
+.smd-invitation.feed-themed .feed-block .feed-cover-frame { padding-top: 0; }
+.smd-invitation.feed-themed .feed-block .feed-cover-title { padding-bottom: 12px; line-height: normal; }
+/* What sits between the bands (a members-only lock) keeps the page's column. */
+.smd-invitation.feed-themed > .feed-native { max-width: 42rem; margin-inline: auto; }
+.smd-invitation.feed-themed .feed-native .on-page,
+.smd-invitation.feed-themed .feed-native .feed-module-card {
+    --ink: var(--site-text);
+    --ink-muted: var(--site-text);
+    --ink-faint: var(--site-text);
+    --foreground: var(--site-text);
+    --border: color-mix(in srgb, var(--site-text) 30%, transparent);
+    color: var(--site-text);
+}
+/* The default look's (KAN-346) title font comes in one weight: a bold the browser fakes from it draws hollow glyphs (1, p).
+   Only there: the app's own font has no Greek, whose bold is always faked. */
+.smd-invitation.feed-default-look :is(.program-icons-time, .program-time, .faq-q, [style*='--title-font']) { font-synthesis-weight: none; }
+/* A light card keeps the app's own ink. */
+.smd-invitation.feed-themed .feed-native .feed-own-ink { --ink: #241f1a; --ink-muted: #6b5f54; --ink-faint: #c4b5a6; color: var(--ink); }
+.smd-invitation.feed-themed .feed-native .feed-module-card { margin: 0 auto; padding-block: 12px; max-width: 760px; border-radius: 0; background: transparent; box-shadow: none; }
+.smd-invitation.feed-themed .feed-native .feed-module-icon { display: none; }
+.smd-invitation.feed-themed .feed-native .feed-module-title { font-family: var(--title-font); font-size: 22px; font-weight: 400; }
+.smd-invitation.feed-themed .feed-native .feed-module-button { background: var(--btn-bg, var(--primary)); color: var(--btn-text, #24332f); font-family: var(--btn-font, var(--body-font)); font-weight: 500; }
+.smd-invitation.feed-themed .feed-native .feed-module-link { color: var(--site-text); text-decoration: underline; }
+/* The theme's shades just read on its bands, so nothing on them is faded; a host's hint only a little, to stay a hint. */
+.smd-invitation.feed-themed :is(.couple-names-amp, .date-cal-label, .date-calendar-heading span, .dress-code-note, .faq-a, .faq-chevron, .parents-grid small, .couple-profile-role, .couple-profile-family-label, .story-block-subtitle, .stay-address, .stay-contact-row, .stay-icon, .program-label, .program-icons-subtitle, .program-icons-description, .feed-schedule-place) { opacity: 1; }
+.smd-invitation.feed-themed .smd-text-hint,
+.smd-text-editing .smd-invitation.feed-themed .smd-text-active.smd-text-hinted::before { opacity: 0.8; }
+/* A card with a fill of its own has text to go with it, not the section's. */
+.smd-invitation.feed-themed .stay-item { color: var(--stay-fill-text, inherit); --site-text: var(--stay-fill-text, inherit); --site-muted: var(--stay-fill-text, inherit); }
+.smd-invitation.feed-themed .faq-item { color: var(--faq-fill-text, inherit); --site-text: var(--faq-fill-text, inherit); --site-muted: var(--faq-fill-text, inherit); }
+/* A wide theme font still fits the parents' grey hints side by side. */
+.smd-invitation.feed-look.feed-themed .family-person h2 { font-size: clamp(18px, 5.2cqw, 26px); }
+/* Light text needs a dark card, where the theme gives the card no fill. */
+.smd-invitation.feed-themed .smd-light-text .faq-item { background: var(--faq-fill-color, rgba(0, 0, 0, 0.2)); border-color: var(--faq-border-color, rgba(255, 255, 255, 0.25)); }
+.smd-invitation.feed-themed .smd-light-text .stay-item { background: var(--stay-fill-color, rgba(0, 0, 0, 0.2)); border-color: var(--stay-border-color, rgba(255, 255, 255, 0.25)); }
+/* A dark button keeps its shape on a dark band. */
+.smd-invitation.feed-themed .smd-light-text :is(.theme-btn, .feed-native .feed-module-button) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--site-text) 45%, transparent); }
+/* The theme's own accent may not show on a dark band. */
+.smd-invitation.feed-themed .gift-copy-btn { color: var(--site-text); }
+/* The couple in the theme's frames: one to a row on a phone, two side by side on a wider page. */
+.smd-invitation.feed-themed .couple-profiles-grid.couple-profiles-framed { grid-template-columns: minmax(0, 1fr); gap: 80px clamp(28px, 5cqw, 64px); max-width: 980px; }
+.smd-invitation.feed-themed .section-inner:has(> .couple-profiles-framed) { max-width: 980px; }
+/* As in the original designs: the role above the name, and the family's names as light as the rest. */
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block { display: flex; flex-direction: column; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > * { order: 2; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > :first-child:not(h2) { order: 0; width: 100%; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-role { order: 1; margin: 18px 0 0; font-size: 16px; font-style: normal; letter-spacing: normal; line-height: normal; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block h2 { margin: 18px 0 0; font-size: 32px; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-family-label { margin: 18px 0 0; font-size: 16px; letter-spacing: normal; text-transform: none; line-height: normal; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-family-names { margin: 18px 0 0; font-size: 24px; font-weight: 400; line-height: normal; }
+/* A baptism's parents, framed the same way. */
+.smd-invitation.feed-look.feed-themed .family-parents-framed { grid-template-columns: minmax(0, 1fr); gap: 80px clamp(28px, 5cqw, 64px); max-width: 980px; }
+.smd-invitation.feed-themed .section-inner:has(> .family-parents-framed) { max-width: 980px; }
+.smd-invitation.feed-look.feed-themed .family-parents-framed > .family-title { margin: 0 0 -44px; font-size: 28px; }
+.smd-invitation.feed-themed .family-parents-framed .family-person-label { margin: 18px 0 0; color: inherit; font-size: 20px; }
+.smd-invitation.feed-look.feed-themed .family-parents-framed .family-person .family-person-name { margin: 18px 0 0; font-size: 32px; }
+.smd-invitation.feed-themed .story-proposal-divider { max-width: 400px; margin-block: 26px; border-top-width: 1px; opacity: 0.55; }
+.smd-invitation.feed-themed .dress-code-title { letter-spacing: normal; }
+/* The sponsors and the couple's contacts in the original's sizes. */
+.smd-invitation.feed-look.feed-themed .family-godparents .family-title { font-size: 28px; }
+.smd-invitation.feed-look.feed-themed .family-godparents h2 { margin-block: 0; font-size: clamp(20px, 6cqw, 28px); line-height: 1.5; }
+.smd-invitation.feed-look.feed-themed .family-godparents-list.family-names-only { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 100%; }
+.smd-invitation.feed-look.feed-themed .family-names-only > .family-godparent { grid-column: auto; width: 100%; }
+/* The drawing over the godparents, whose names are larger there. */
+.smd-invitation.feed-look.feed-themed .family-godparents:has(> .family-element-slot) h2 { font-size: clamp(20px, 8cqw, 32px); line-height: 1.3; }
+.smd-invitation.feed-themed .family-godparents > .family-element-slot { margin: 0 auto 35px; }
+.smd-invitation.feed-themed .couple-contact-name { font-size: 16px; }
+@container smd-invitation (min-width: 600px) {
+    .smd-invitation.feed-themed .couple-profiles-grid.couple-profiles-framed,
+    .smd-invitation.feed-look.feed-themed .family-parents-framed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { EventModuleResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedFrame, readFeedLayout } from '@/lib/feedLayout';
-import { EVERY_SECTION_SINCE, everySection, STARTER_SECTIONS_SINCE, type StarterEvent, starterSections, starterSectionTypes } from '@/lib/feedStarterSections';
+import { EVERY_SECTION_SINCE, everySection, isReadyInvitation, STARTER_SECTIONS_SINCE, type StarterEvent, starterSections, starterSectionTypes } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import { invitationDocumentSchema } from '@/lib/invitation/document';
 
@@ -48,6 +48,15 @@ describe('starterSectionTypes (KAN-295)', () => {
     });
 });
 
+describe('isReadyInvitation', () => {
+    it('is a Save my date event made since the finished look', () => {
+        expect(isReadyInvitation(event('WEDDING', { createdAt: EVERY_SECTION_SINCE }))).toBe(true);
+        expect(isReadyInvitation(event('WEDDING'))).toBe(false);
+        expect(isReadyInvitation(event('WEDDING', { createdAt: EVERY_SECTION_SINCE, modules: [] }))).toBe(false);
+        expect(isReadyInvitation(event('WEDDING', { createdAt: '' }))).toBe(false);
+    });
+});
+
 describe('everySection', () => {
     const typesOf = (sections: ReturnType<typeof everySection>) =>
         sections.map((section) => (section.type === 'feedModule' ? section.data.module : section.type));
@@ -84,14 +93,67 @@ describe('everySection', () => {
         expect(everySection(event('WEDDING', { modules: [] }), sectionCopy('el'))).toEqual([]);
     });
 
-    it('is what a new event starts with, valid and with RSVP last; an older one keeps its short list', () => {
-        const fresh = event('WEDDING', { createdAt: EVERY_SECTION_SINCE });
-        expect(starterSections(fresh, sectionCopy('el'))).toEqual(everySection(fresh, sectionCopy('el')));
+    const fresh = (eventType: string, ...modules: string[]) =>
+        event(eventType, { createdAt: EVERY_SECTION_SINCE, modules: ['save_my_date', ...modules].map(on) });
+
+    it("gives a new wedding the original invitation's order, with RSVP and the tools inside it (owner, 2026-12-22)", () => {
+        const wedding = fresh('WEDDING', 'rsvp', 'schedule', 'gallery', 'wishbook', 'playlist', 'vendors');
+        expect(typesOf(everySection(wedding, sectionCopy('el')))).toEqual([
+            'invitation',
+            'date',
+            'countdown',
+            'locations',
+            'coupleProfiles',
+            'parentsPhoto',
+            'gallery',
+            'weddingSponsors',
+            'ourStoryProposal',
+            'dressCode',
+            'schedule',
+            'feedRsvp',
+            'accommodation',
+            'faq',
+            'gift',
+            'wishbook',
+            'playlist',
+            'vendors',
+            'coupleContact',
+        ]);
+    });
+
+    it('keeps the order for the other types, each with its own sections', () => {
+        expect(typesOf(everySection(fresh('BAPTISM', 'wishlist'), sectionCopy('el')))).toEqual([
+            'invitation', 'baby', 'date', 'countdown', 'locations', 'parentsPhoto', 'godparents', 'gallery', 'feedRsvp', 'accommodation', 'faq', 'wishlist', 'contact',
+        ]);
+        expect(typesOf(everySection(fresh('GRADUATION'), sectionCopy('el')))).toEqual([
+            'invitation', 'graduates', 'date', 'countdown', 'locations', 'gallery', 'feedRsvp', 'accommodation', 'faq', 'contact',
+        ]);
+    });
+
+    it('starts the dress code with no colours on a new event only', () => {
+        const colors = (sections: ReturnType<typeof everySection>) => sections.flatMap((section) => (section.type === 'dressCode' ? section.data.colors : []));
+        expect(colors(everySection(fresh('WEDDING'), sectionCopy('el')))).toEqual([]);
+        expect(colors(everySection(event('WEDDING'), sectionCopy('el')))).toHaveLength(5);
+    });
+
+    it("starts the date in the default look's layout on a new event only (KAN-346)", () => {
+        const style = (sections: ReturnType<typeof everySection>) => sections.flatMap((section) => (section.type === 'date' ? [section.data.displayStyle] : []));
+        expect(style(everySection(fresh('WEDDING'), sectionCopy('el')))).toEqual(['editorial']);
+        expect(style(everySection(event('WEDDING'), sectionCopy('el')))).not.toContain('editorial');
+        expect(style(starterSections(event('WEDDING'), sectionCopy('el')))).not.toContain('editorial');
+    });
+
+    it('is what a new event starts with, valid and with one RSVP; an older one keeps its short list and RSVP last', () => {
+        expect(starterSections(fresh('WEDDING'), sectionCopy('el'))).toEqual(everySection(fresh('WEDDING'), sectionCopy('el')));
         expect(starterSections(event('WEDDING'), sectionCopy('el'))).toHaveLength(6);
         for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GRADUATION']) {
             const layout = defaultFeedLayout({ sections: everySection(event(type), sectionCopy('el')) });
             expect(invitationDocumentSchema.safeParse(layout).success).toBe(true);
             expect(layout.sections.at(-1)?.type).toBe('feedRsvp');
+            const ready = defaultFeedLayout({ sections: everySection(fresh(type), sectionCopy('el')) });
+            expect(invitationDocumentSchema.safeParse(ready).success).toBe(true);
+            expect(ready.sections.filter((section) => section.type === 'feedRsvp')).toHaveLength(1);
+            expect(new Set(ready.sections.map((section) => section.id)).size).toBe(ready.sections.length);
         }
     });
 });

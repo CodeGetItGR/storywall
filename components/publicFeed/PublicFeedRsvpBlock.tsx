@@ -5,21 +5,29 @@ import '@/components/saveMyDate/invitation/invitation.css';
 import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
 
+import { LazyPublicInvitationRsvp } from '@/components/feed/rsvp/LazyInvitationRsvp';
 import { RsvpPrompt } from '@/components/feed/RsvpPrompt';
 import { RsvpForm } from '@/components/saveMyDate/invitation/sections/info/RsvpForm';
 import { Modal } from '@/components/ui/modal';
 import type { usePublicFeedRsvp } from '@/hooks/usePublicFeedRsvp';
+import type { EventDetailResponseDto } from '@/lib/api/types';
 
 type PublicFeedRsvpBlockProps = {
-    eventId: string;
+    event: EventDetailResponseDto;
     rsvp: ReturnType<typeof usePublicFeedRsvp>;
 };
 
 // The form's own stylesheet reads the invitation's colours; on the feed it takes the app's.
 const FORM_STYLE = { '--primary': 'var(--color-primary)', '--btn-text': '#fff', background: 'transparent' } as CSSProperties;
 
-// The signed-out page's RSVP block (feedRsvp, KAN-246): the member's card, then the invitation's form in a sheet.
-export function PublicFeedRsvpBlock({ eventId, rsvp }: PublicFeedRsvpBlockProps) {
+// The signed-out page's RSVP block (feedRsvp, KAN-246): the form in the page on an invitation; without Save my date, the
+// member's strip, then the invitation's form in a sheet.
+export function PublicFeedRsvpBlock({ event, rsvp }: PublicFeedRsvpBlockProps) {
+    if (rsvp.view === 'strip') return <PublicRsvpStrip eventId={event.id} rsvp={rsvp} />;
+    return <LazyPublicInvitationRsvp rsvp={rsvp} timezone={event.schedule.timezone ?? 'UTC'} />;
+}
+
+function PublicRsvpStrip({ eventId, rsvp }: { eventId: string; rsvp: PublicFeedRsvpBlockProps['rsvp'] }) {
     const t = useTranslations('RsvpPrompt');
 
     return (

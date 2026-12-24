@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedModeSection } from '@/components/feed/sections/FeedModeSection';
 import type { FeedScheduleItem } from '@/hooks/useFeedSchedule';
+import { FeedScheduleLookContext } from '@/hooks/useFeedScheduleLookContext';
 import type { FeedScheduleRsvpLink } from '@/hooks/useFeedScheduleRsvp';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { FeedScheduleLook } from '@/lib/feedScheduleLook';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import en from '@/messages/en.json';
 import { ComposerContext, type ComposerContextValue } from '@/providers/composer/ComposerContext';
@@ -46,8 +48,8 @@ function renderSection(node: ReactNode, composer: Partial<ComposerContextValue> 
 describe('feed sections', () => {
     it('draws the schedule with Now on the current session and the past ones greyed', () => {
         schedule.items = [
-            { id: 'a', time: '16:00', title: 'Church', place: 'St. Nicholas', state: 'done', rsvpEnabled: false },
-            { id: 'b', time: '19:00', title: 'Party', place: null, state: 'now', rsvpEnabled: false },
+            { id: 'a', time: '16:00', title: 'Church', place: 'St. Nicholas', state: 'done', rsvpEnabled: false, icon: 'stars' },
+            { id: 'b', time: '19:00', title: 'Party', place: null, state: 'now', rsvpEnabled: false, icon: 'stars' },
         ];
         renderSection(<FeedModeSection media={media} event={event} section={section('feedSchedule', {})} />);
         // Named after the Schedule module (KAN-293).
@@ -63,7 +65,7 @@ describe('feed sections', () => {
     });
 
     it('opens Add to calendar from the schedule, only while there is something to add', () => {
-        schedule.items = [{ id: 'b', time: '19:00', title: 'Party', place: null, state: 'upcoming', rsvpEnabled: false }];
+        schedule.items = [{ id: 'b', time: '19:00', title: 'Party', place: null, state: 'upcoming', rsvpEnabled: false, icon: 'stars' }];
         const timed = {
             ...event,
             title: 'Wedding',
@@ -81,10 +83,10 @@ describe('feed sections', () => {
 
     it("puts the RSVP button on a session that takes answers, and the guest's answer once given", () => {
         schedule.items = [
-            { id: 'church', time: '16:00', title: 'Church', place: null, state: 'done', rsvpEnabled: true },
-            { id: 'party', time: '19:00', title: 'Party', place: null, state: 'upcoming', rsvpEnabled: true },
-            { id: 'cake', time: '22:00', title: 'Cake', place: null, state: 'upcoming', rsvpEnabled: false },
-            { id: 'brunch', time: '23:00', title: 'Brunch', place: null, state: 'upcoming', rsvpEnabled: true },
+            { id: 'church', time: '16:00', title: 'Church', place: null, state: 'done', rsvpEnabled: true, icon: 'stars' },
+            { id: 'party', time: '19:00', title: 'Party', place: null, state: 'upcoming', rsvpEnabled: true, icon: 'stars' },
+            { id: 'cake', time: '22:00', title: 'Cake', place: null, state: 'upcoming', rsvpEnabled: false, icon: 'stars' },
+            { id: 'brunch', time: '23:00', title: 'Brunch', place: null, state: 'upcoming', rsvpEnabled: true, icon: 'stars' },
         ];
         const answers: Record<string, FeedScheduleRsvpLink['answer']> = { party: 'attending', brunch: 'declined' };
         rsvp.link = (sessionId) => ({ answer: answers[sessionId] ?? null, href: `/rsvp?session=${sessionId}` });
@@ -100,7 +102,7 @@ describe('feed sections', () => {
     });
 
     it("has no RSVP button for whom the form isn't", () => {
-        schedule.items = [{ id: 'church', time: '16:00', title: 'Church', place: null, state: 'upcoming', rsvpEnabled: true }];
+        schedule.items = [{ id: 'church', time: '16:00', title: 'Church', place: null, state: 'upcoming', rsvpEnabled: true, icon: 'stars' }];
         renderSection(<FeedModeSection media={media} event={event} section={section('feedSchedule', {})} />);
         expect(screen.queryByRole('link')).toBeNull();
     });
@@ -140,5 +142,37 @@ describe('feed sections', () => {
     it("keeps the prompt in the host's editor while the host can't post", () => {
         renderSection(<FeedModeSection media={media} event={event} section={prompt} inEditor />, { canComposePost: false });
         expect(promptButton()).toBeTruthy();
+    });
+});
+
+describe("the schedule on a new event's invitation", () => {
+    const wedding = { ...event, eventType: 'WEDDING' } as EventDetailResponseDto;
+    const draw = (look: FeedScheduleLook | null) =>
+        renderSection(
+            <FeedScheduleLookContext.Provider value={look}>
+                <FeedModeSection media={media} event={wedding} section={section('feedSchedule', {})} />
+            </FeedScheduleLookContext.Provider>,
+        );
+
+    it('is a straight list of icons with Now, the place and the RSVP button', () => {
+        schedule.items = [
+            { id: 'a', time: '16:00', title: 'Church', place: 'St. Nicholas', state: 'done', rsvpEnabled: false, icon: 'church' },
+            { id: 'b', time: '19:00', title: 'Party', place: null, state: 'now', rsvpEnabled: true, icon: 'disco' },
+        ];
+        rsvp.link = (sessionId) => ({ answer: null, href: `/rsvp?session=${sessionId}` });
+        draw({ heading: {}, list: {} });
+        const rows = within(screen.getByRole('list')).getAllByRole('listitem');
+        expect(rows.map((row) => row.querySelectorAll('.program-icons-icon svg').length)).toEqual([1, 1]);
+        expect(within(rows[0]).getByText('St. Nicholas')).toBeTruthy();
+        expect(within(rows[1]).getByText(en.ManagePage.journey.now)).toBeTruthy();
+        expect(within(rows[1]).getByRole('link').getAttribute('href')).toBe('/rsvp?session=b');
+        expect(screen.getByText(en.SectionStart.text.programSubtitle)).toBeTruthy();
+    });
+
+    it('keeps the usual timeline anywhere else', () => {
+        schedule.items = [{ id: 'a', time: '16:00', title: 'Church', place: null, state: 'upcoming', rsvpEnabled: false, icon: 'church' }];
+        draw(null);
+        expect(document.querySelector('.program-icons-list')).toBeNull();
+        expect(screen.queryByText(en.SectionStart.text.programSubtitle)).toBeNull();
     });
 });

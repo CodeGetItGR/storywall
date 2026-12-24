@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultFeedLayout, PLAIN_FEED_STYLE, WALL_THEME_ID, wallThemeDesign } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
@@ -16,6 +16,18 @@ import { createSection, type NewSectionType } from '@/lib/invitation/newSection'
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 import { FEED_SECTION_TYPES, type InvitationSection } from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
+
+// The sheet's colour controls are off for now (lib/feedColorControls.ts); the tests of a host's own colour turn them on.
+const colors = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/feedColorControls', () => ({
+    get FEED_SECTION_COLORS() {
+        return colors.on;
+    },
+}));
+
+afterEach(() => {
+    colors.on = false;
+});
 
 // A theme section with its own colour and padding, so a test can tell whose look a block took.
 function styled(type: NewSectionType, color: string, paddingY = 24): InvitationSection {
@@ -67,6 +79,15 @@ describe('theme choices', () => {
 });
 
 describe('planFeedThemeSwitch', () => {
+    it("gives the date the theme's own layout, in place of the default look's (KAN-346)", () => {
+        const date = (displayStyle: 'editorial' | 'calendar') => {
+            const section = styled('date', '#222222');
+            return { ...section, data: { ...section.data, displayStyle } } as InvitationSection;
+        };
+        const next = planFeedThemeSwitch({ ...defaultFeedLayout(), sections: [date('editorial')] }, target([date('calendar')]), new Set());
+        expect(byType(next, 'date').data).toMatchObject({ displayStyle: 'calendar' });
+    });
+
     it("gives each feed block the look of the theme's matching section", () => {
         const next = planFeedThemeSwitch(
             defaultFeedLayout(),
@@ -84,7 +105,7 @@ describe('planFeedThemeSwitch', () => {
         expect(byType(next, 'feedDetails').style.paddingY).toBe(50);
     });
 
-    it("puts every block on the page's own background, whatever the theme's section had", () => {
+    it('gives every block the background its theme gives that section', () => {
         const faq = createSection('faq', 'WEDDING');
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, faq] };
         const next = planFeedThemeSwitch(
@@ -97,10 +118,21 @@ describe('planFeedThemeSwitch', () => {
             ]),
             new Set(),
         );
-        for (const section of next.sections) expect(section.style.background).toEqual(PAGE);
+        expect(byType(next, 'feedCover').style.background).toEqual({ kind: 'theme', slot: 'top' });
+        expect(byType(next, 'feedDetails').style.background).toEqual(PAGE);
+        expect(byType(next, 'feedRsvp').style.background).toEqual({ kind: 'color', color: '#444444' });
+        expect(byType(next, 'faq').style.background).toEqual({ kind: 'image', image: { source: 'theme', assetId: 'a-faq' } });
+    });
+
+    it("leaves no colour of the last theme's behind while hosts have no colour controls", () => {
+        const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, styled('faq', '#B5BFA6')] };
+        expect(byType(planFeedThemeSwitch(current, target([]), new Set()), 'faq').style.background).toEqual(PAGE);
+        const wall = planFeedWallSwitch(current, wallThemeDesign(null), 'WEDDING', new Set());
+        expect(byType(wall, 'faq').style.background).toEqual(createSection('faq', 'WEDDING').style.background);
     });
 
     it("keeps the host's own colour or photo with its section, never a theme image", () => {
+        colors.on = true;
         const own = styled('faq', '#B5BFA6');
         const photo = withBackground('dressCode', { kind: 'image', image: { source: 'media', mediaId: 'mine' } });
         const themePhoto = withBackground('contact', { kind: 'image', image: { source: 'media', mediaId: 'theme-1' } });
@@ -108,7 +140,7 @@ describe('planFeedThemeSwitch', () => {
         const next = planFeedThemeSwitch(current, target([styled('faq', '#111111'), styled('dressCode', '#222222'), styled('contact', '#333333')]), new Set(['theme-1']));
         expect(byType(next, 'faq').style.background).toEqual({ kind: 'color', color: '#B5BFA6' });
         expect(byType(next, 'dressCode').style.background).toEqual({ kind: 'image', image: { source: 'media', mediaId: 'mine' } });
-        expect(byType(next, 'contact').style.background).toEqual(PAGE);
+        expect(byType(next, 'contact').style.background).toEqual({ kind: 'color', color: '#333333' });
         const wall = planFeedWallSwitch(current, wallThemeDesign(null), 'WEDDING', new Set(['theme-1']));
         expect(byType(wall, 'faq').style.background).toEqual({ kind: 'color', color: '#B5BFA6' });
         expect(byType(wall, 'dressCode').style.background).toEqual({ kind: 'image', image: { source: 'media', mediaId: 'mine' } });
@@ -130,7 +162,7 @@ describe('planFeedThemeSwitch', () => {
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, contact] };
         const next = planFeedThemeSwitch(current, target([styled('coupleContact', '#222222')]), new Set());
         const kept = byType(next, 'contact');
-        expect(kept).toMatchObject({ id: contact.id, visible: true, style: FEED_BLOCK_FALLBACK_STYLE });
+        expect(kept).toMatchObject({ id: contact.id, visible: true, style: { ...FEED_BLOCK_FALLBACK_STYLE, background: { kind: 'color', color: '#222222' } } });
         expect(kept.data).toEqual(createSectionData(contact));
     });
 
@@ -231,14 +263,14 @@ describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
         expect(ids(next.sections)).toEqual(ids(defaultFeedLayout().sections));
     });
 
-    it("keeps a block of a kind the feed version lacks shown, in the theme's own look on the page (KAN-334)", () => {
+    it("keeps a block of a kind the feed version lacks shown, in the theme's own look (KAN-334)", () => {
         const contact = withBackground('contact', PAGE);
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, contact] };
         const next = planFeedThemeSwitch(current, withFeed([styled('contact', '#222222', 44)]), new Set());
         const kept = byType(next, 'contact');
         expect(kept.visible).toBe(true);
         expect(kept.hiddenByTheme).toBeUndefined();
-        expect(kept.style).toMatchObject({ background: PAGE, paddingY: 44 });
+        expect(kept.style).toMatchObject({ background: { kind: 'color', color: '#222222' }, paddingY: 44 });
     });
 
     it('brings back a block an earlier switch hid, when the theme has its kind', () => {
@@ -260,6 +292,7 @@ describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
     });
 
     it("keeps the host's own colour, Feed mode's sections and module blocks as they are", () => {
+        colors.on = true;
         const own = styled('faq', '#B5BFA6');
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, own, ...FEED_MODE_SECTIONS, MODULE_BLOCKS[0]] };
         const next = planFeedThemeSwitch(current, withFeed(), new Set());

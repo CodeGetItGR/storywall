@@ -6,7 +6,8 @@ import { STORY_EVENT_ID, storyEvent, storyHostMember, storyModules, storyQrLink 
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import type { EventCapabilitiesDto, QrLinkResponseDto } from '@/lib/api/types';
 
-// A lite event's phone bar: account · a page · the guest QR code (always the centre) · the other page or Share · ☰.
+// A lite event's phone bar: the StoryWall logo · the guest QR code · Home (always the centre) · Share or the Bundle's
+// other page · account. Without the logo, ☰ stands beside the account.
 // The story draws the real tab bar on the lite home's path.
 
 const LITE: EventCapabilitiesDto = {
@@ -53,10 +54,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Wishbook or QR plan: account · Wishbook · QR code · Share link · ☰.
+// Wishbook or QR plan: StoryWall logo · QR code · Home · Share link · account.
 export const OnePagePlan: Story = { tags: ['visual-mobile-only'], globals: { viewport: { value: 'mobile' } } };
 
-// The Bundle on its gallery: account · Gallery (current) · QR code · Wishbook · ☰.
+// The Bundle on its gallery: StoryWall logo · QR code · Home (the gallery) · Wishbook · account.
 export const BundleOnGallery: Story = {
     parameters: {
         app: { event: bundle, member: storyHostMember },
@@ -66,7 +67,7 @@ export const BundleOnGallery: Story = {
     globals: { viewport: { value: 'mobile' } },
 };
 
-// The Bundle on its wishbook.
+// The Bundle on its wishbook, which is marked.
 export const BundleOnWishbook: Story = {
     parameters: { app: { event: bundle, member: storyHostMember } },
     tags: ['visual-mobile-only'],

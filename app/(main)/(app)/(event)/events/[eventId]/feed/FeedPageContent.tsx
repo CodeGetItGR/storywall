@@ -20,23 +20,24 @@ import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedModeSwitchTip } from '@/components/feed/layout/FeedModeSwitchTip';
-import { FeedRsvpBlock } from '@/components/feed/layout/FeedRsvpBlock';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
+import { PendingThemeNotice } from '@/components/feed/PendingThemeNotice';
 import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
 import { PostModal } from '@/components/feed/PostModal';
 import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
 import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
 import { FeedQuickActions } from '@/components/feed/quickActions/FeedQuickActions';
+import { LazyInvitationSetup } from '@/components/feed/setup/LazyInvitationSetup';
 import { StoriesRow } from '@/components/feed/StoriesRow';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
 import { useCanEditFeedPrompt } from '@/hooks/useCanEditFeedPrompt';
-import { useFeedEditCoverStart } from '@/hooks/useFeedEditCoverStart';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
+import { useFeedEditStartOn } from '@/hooks/useFeedEditStartOn';
 import { useFeedEditTrigger } from '@/hooks/useFeedEditTrigger';
 import { useFeedGraduatesRowPart } from '@/hooks/useFeedGraduatesRowPart';
 import { useFeedItems } from '@/hooks/useFeedItems';
@@ -46,26 +47,46 @@ import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhaseParts } from '@/hooks/useFeedPhaseParts';
 import { useFeedPromptEdit } from '@/hooks/useFeedPromptEdit';
+import { useFeedRsvpPart } from '@/hooks/useFeedRsvpPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
+import { useInvitationSetup } from '@/hooks/useInvitationSetup';
+import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
+import { defaultLookWash } from '@/lib/defaultLook';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
 import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
+import { feedColumnClass } from '@/lib/feedColumn';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
 import { feedPromptText } from '@/lib/feedSections';
+import { isReadyInvitation } from '@/lib/feedStarterSections';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
+import { useActiveMember } from '@/providers/EventProvider';
 
 import { useFeedPage } from './FeedPageContext';
 
 export function FeedPageContent() {
-    const { currentMemberRsvpId, event, eventId, hasNextPage, isFetchingNextPage, isHost, isRoleLoading, loadMoreRef, loadingMoreLabel, moduleFlags, posts } =
-        useFeedPage();
+    const {
+        currentMemberRsvpId,
+        event,
+        eventId,
+        hasNextPage,
+        isFetchingNextPage,
+        isHost,
+        isRoleLoading,
+        loadMoreRef,
+        loadingMoreLabel,
+        moduleFlags,
+        posts,
+    } = useFeedPage();
     const top = useFeedTop(event);
+    // The theme the wizard couldn't save: tried again here, and said so once if it still fails (KAN-345).
+    const pendingTheme = usePendingFeedTheme(event, isHost);
     // The host's photo prompt goes between the posts (owner, 2026-12-11). KAN-344: the host edits it in place, so a host
     // who may change it gets its post even without a prompt, and the box starts from the prompt guests see: empty while
     // it is hidden.
@@ -83,8 +104,18 @@ export function FeedPageContent() {
         rsvpId: currentMemberRsvpId,
         deadline: event.schedule.rsvpDeadline ?? null,
     });
+    // The invitation's whole form, or the strip on an event without Save my date.
+    const { rsvp, guestRsvp } = useFeedRsvpPart({
+        event,
+        isHost,
+        isRoleLoading,
+        available: moduleFlags.rsvp,
+        memberId: useActiveMember()?.id ?? null,
+        rsvpId: currentMemberRsvpId,
+        invitation: top.rsvpMoves,
+        prompts: shouldShowRSVP,
+    });
     const moduleBlock = useFeedModuleBlockPart(event);
-    const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop);
     const editMode = useFeedEditMode(event, isHost, isRoleLoading);
     const { start: startEditing, finish: finishEditing, editPencil, cancelPill } = useFeedEditFocus(editMode.start, editMode.finish);
     const feedMode = useFeedMode(event);
@@ -93,6 +124,8 @@ export function FeedPageContent() {
     const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
+    const wash = invitation && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
+    const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
     // While the host edits, edit mode's own bar takes the bottom (FeedEditBar): no phone bar, no +, no Overview button.
     useHideMobileTabBar(editMode.editing, 'feed-editing');
     useHideComposerFab('feed-editing', editMode.editing);
@@ -115,7 +148,13 @@ export function FeedPageContent() {
     function promptPost(slot: string) {
         return (
             hasPromptPost && (
-                <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} pencilRef={promptPencil} slot={slot} />
+                <FeedPromptPost
+                    author={event.title}
+                    text={promptText}
+                    edit={canEditPrompt ? promptEdit : null}
+                    pencilRef={promptPencil}
+                    slot={slot}
+                />
             )
         );
     }
@@ -128,10 +167,12 @@ export function FeedPageContent() {
         startEditing();
     }, [feedMode, startEditing]);
     useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
+    // A new event's setup wizard, over the Invitation.
+    const setup = useInvitationSetup({ event, editMode, feedMode, themeFailed: pendingTheme.showNotice });
     // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
     // The first time this browser shows the switch, a tip lights it up and says what it does.
-    const switchTip = useFeedModeSwitchTip(modeSwitch !== null);
+    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.open);
     // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
     const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
@@ -144,8 +185,15 @@ export function FeedPageContent() {
     // The invitation's cover never has the round place buttons, with or without a Places section (owner, 2026-12-22).
     const coverPlaces = !invitation;
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
-    const coverStart = useFeedEditCoverStart(startOnInvitation, editMode.editing);
-    const addGraduate = editMode.canEdit && !editMode.editing ? coverStart.startCoverEditing : undefined;
+    const { startOn, startEditingOn } = useFeedEditStartOn(startOnInvitation, editMode.editing);
+    const startOnCover = useCallback(() => startEditingOn('cover'), [startEditingOn]);
+    const addGraduate = editMode.canEdit && !editMode.editing ? startOnCover : undefined;
+    // The theme notice's Pick theme: edit mode with its themes open.
+    const { dismiss: dismissThemeNotice } = pendingTheme;
+    const pickTheme = useCallback(() => {
+        dismissThemeNotice();
+        startEditingOn('theme');
+    }, [dismissThemeNotice, startEditingOn]);
     // A Graduation event's date and place row, with its buttons, under the graduates (KAN-306).
     const graduatesRow = useFeedGraduatesRowPart(coverEvent, moduleFlags.wishlist, editMode.editing);
     const topParts = {
@@ -179,7 +227,7 @@ export function FeedPageContent() {
             </section>
         ),
         // The phase card asks for RSVP where it shows.
-        rsvp: shouldShowRSVP && phase.card !== 'rsvp' ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
+        rsvp: phase.card !== 'rsvp' ? rsvp : null,
         moduleBlock,
     };
 
@@ -196,7 +244,7 @@ export function FeedPageContent() {
                 graduatesCtx={coverTop.ctx}
             />
         ),
-        rsvp: moduleFlags.rsvp ? <FeedRsvpBlock eventId={eventId} deadline={event.schedule.rsvpDeadline ?? null} /> : null,
+        rsvp: guestRsvp,
     };
 
     // Social Feed draws none of its sections above the posts: the photo prompt goes between them (KAN-344).
@@ -215,13 +263,17 @@ export function FeedPageContent() {
 
     return (
         // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
-        <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', editMode.editing && 'md:pb-20')}>
+        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
             {/* Header: the invitation has a top row instead */}
             {!invitation && <Header modeSwitch={modeSwitch} />}
             {/* Invitation top row */}
             {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
             {/* What the switch does, once */}
             <FeedModeSwitchTip tip={switchTip} />
+            {/* Theme notice */}
+            {isHost && pendingTheme.showNotice && !editMode.editing && (
+                <PendingThemeNotice onPick={editMode.canEdit ? pickTheme : undefined} onDismiss={dismissThemeNotice} />
+            )}
             {/* Install */}
             <InstallAppBanner />
             {/* Invitation blocks, stories and RSVP */}
@@ -232,7 +284,7 @@ export function FeedPageContent() {
                     guest={guestParts}
                     onDone={finishEditing}
                     cancelRef={cancelPill}
-                    startOnCover={coverStart.startOnCover}
+                    startOn={startOn}
                     onSocialFeed={feedMode.mode ? showSocialFeed : undefined}
                     // While edit mode loads, room for its row.
                     fallback={
@@ -325,8 +377,11 @@ export function FeedPageContent() {
             {/* Story Popup */}
             <StoryModal open={storyId !== null} storyId={storyId} onCloseAction={closeStoryModal} />
 
+            {/* Setup wizard */}
+            {setup.open && <LazyInvitationSetup event={event} onClose={setup.close} />}
+
             {/* Partner card prompt */}
-            {isHost && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
+            {isHost && !setup.open && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
             {/* Vendor profile prompt */}
             {!isHost && <VendorProfilePrompt eventId={eventId} />}

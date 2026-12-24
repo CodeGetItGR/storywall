@@ -17,12 +17,25 @@ const filled = (...values: (string | undefined)[]) => values.some((value) => Boo
 type Partner = { name: string; familyNames: string; photo?: unknown };
 const partnerHasContent = (partner: Partner) => filled(partner.name, partner.familyNames) || Boolean(partner.photo);
 
-// A text, a picture or a link the host added to the section.
+// A text, a picture or a link the host added to the section. The theme's own drawings come with it, and say nothing alone.
 function hasAddedContent(section: InvitationSection): boolean {
     return section.elements.some((element) => {
         if (element.kind === 'text') return filled(element.text);
-        return element.kind === 'image' || element.kind === 'link';
+        if (element.kind === 'image') return element.image.source !== 'theme';
+        return element.kind === 'link';
     });
+}
+
+// The note a new dress code starts with (SectionStart.dressCodeNote): it speaks of colours, so without any it says nothing.
+export const DRESS_CODE_START_NOTES: readonly string[] = [
+    'Σας προτρέπουμε να φορέσετε αυτά τα χρώματα για τη μεγάλη μας μέρα',
+    "We'd love you to wear these colours on our big day.",
+];
+
+// A new event's dress code starts with no colours: it shows guests nothing until the host picks one or writes a note.
+export function dressCodeIsEmpty(section: Extract<InvitationSection, { type: 'dressCode' }>): boolean {
+    const { colors, note } = section.data;
+    return colors.length === 0 && (!filled(note) || DRESS_CODE_START_NOTES.includes(note.trim())) && !hasAddedContent(section);
 }
 
 // The section's own content, by type; undefined for a type that is never empty this way.
@@ -35,7 +48,7 @@ function hasOwnContent(section: InvitationSection): boolean | undefined {
         case 'coupleContact':
             return contactLinks(section.data.partnerA).length > 0 || contactLinks(section.data.partnerB).length > 0;
         case 'gift':
-            return filled(section.data.bank, section.data.iban);
+            return filled(section.data.accountHolder, section.data.bank, section.data.iban);
         case 'baby':
             return filled(section.data.babyName, section.data.babyMessage) || Boolean(section.data.babyPhoto);
         case 'parentsPhoto': {

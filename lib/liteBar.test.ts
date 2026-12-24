@@ -5,46 +5,43 @@ import { liteBarLayout, liteExtraActions, liteMenuSlot, liteModulePageOf } from 
 const host = { isHost: true, guestCodeActive: true, canDownload: true, canUpgrade: true };
 
 describe('liteBarLayout', () => {
-    it('gives a one-page plan Home, the QR code in the centre, Share and the StoryWall logo', () => {
+    it('gives a one-page plan the StoryWall logo, the QR code, Home in the centre, Share and the account', () => {
         expect(liteBarLayout({ ...host, pages: ['wishbook'] })).toEqual({
-            left: 'home',
-            middle: 'qr',
-            right: 'share',
-            end: 'upgrade',
+            slots: ['upgrade', 'qr', 'home', 'other', 'account'],
+            qr: 'qr',
+            other: 'share',
             sheetActions: [],
         });
     });
 
-    it("puts the Bundle's pages either side of the QR code", () => {
+    it("gives the Bundle the same order, with its second page in Share's place", () => {
         expect(liteBarLayout({ ...host, pages: ['gallery', 'wishbook'] })).toEqual({
-            left: 'gallery',
-            middle: 'qr',
-            right: 'wishbook',
-            end: 'upgrade',
+            slots: ['upgrade', 'qr', 'home', 'other', 'account'],
+            qr: 'qr',
+            other: 'wishbook',
             sheetActions: [],
         });
     });
 
-    it('keeps ☰ with Download and the Bundle\'s Share for a host who cannot upgrade', () => {
-        expect(liteBarLayout({ ...host, canUpgrade: false, pages: ['gallery', 'wishbook'] })).toMatchObject({
-            end: 'menu',
+    it('puts ☰ beside the account, and Share or the page far left, for a host who cannot upgrade', () => {
+        expect(liteBarLayout({ ...host, canUpgrade: false, pages: ['gallery', 'wishbook'] })).toEqual({
+            slots: ['other', 'qr', 'home', 'menu', 'account'],
+            qr: 'qr',
+            other: 'wishbook',
             sheetActions: ['download', 'share'],
         });
-        expect(liteBarLayout({ ...host, canUpgrade: false, pages: ['wishbook'] }).sheetActions).toEqual(['download']);
+        expect(liteBarLayout({ ...host, canUpgrade: false, pages: ['wishbook'] })).toMatchObject({ other: 'share', sheetActions: ['download'] });
     });
 
-    it('keeps the centre button on the QR settings and leaves out Share while the guest code is off', () => {
-        const onePage = liteBarLayout({ ...host, guestCodeActive: false, pages: ['gallery'] });
-        expect(onePage.middle).toBe('qrSettings');
-        expect(onePage.right).toBeNull();
+    it('sends the QR button to the QR settings and leaves out Share while the guest code is off', () => {
+        expect(liteBarLayout({ ...host, guestCodeActive: false, pages: ['gallery'] })).toMatchObject({ qr: 'qrSettings', other: null });
     });
 
     it('gives a non-host no QR code, no logo and no actions', () => {
         expect(liteBarLayout({ ...host, isHost: false, pages: ['gallery', 'wishbook'] })).toEqual({
-            left: 'gallery',
-            middle: null,
-            right: 'wishbook',
-            end: 'menu',
+            slots: ['other', 'qr', 'home', 'menu', 'account'],
+            qr: null,
+            other: 'wishbook',
             sheetActions: [],
         });
     });

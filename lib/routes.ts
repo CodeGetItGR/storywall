@@ -129,12 +129,11 @@ export const routes = {
         checkoutCancelled: (eventId: string) => `${eventBasePath(eventId)}/checkout/cancelled`,
     },
     admin: '/admin',
-    // Admin only, and only where Save my date shows (lib/saveMyDateRelease.ts).
+    // Admin only.
     saveMyDateAdmin: {
         root: '/admin/save-my-date',
         themes: '/admin/save-my-date/themes',
-        themeEditor: (themeId: string) => `/admin/save-my-date/themes/${themeId}/editor`,
-        // The theme on a sample feed, in the hosts' edit mode (KAN-280).
+        // The one theme editor: the theme on a sample feed, with its design at the side.
         themeFeed: (themeId: string) => `/admin/save-my-date/themes/${themeId}/feed`,
         fonts: '/admin/save-my-date/fonts',
         fontPairings: '/admin/save-my-date/font-pairings',

@@ -9,6 +9,7 @@ import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedLayoutKeys, wallThemeDesign } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -60,9 +61,11 @@ vi.mock('@/hooks/useSectionCopy', async () => {
 });
 vi.mock('@/hooks/useSectionHinter', async () => {
     const { sectionHinter } = await import('@/lib/invitation/__fixtures__/sectionStart');
-    const hinter = sectionHinter('el', 'wedding');
+    const hinter = sectionHinter('el', 'WEDDING');
     return { useSectionHinter: () => hinter };
 });
+
+vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
 
 describe('useFeedTop while editing', () => {
     const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
@@ -220,6 +223,17 @@ describe('useFeedTop on a Save my date theme', () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, pageTone }) });
         expect(result.current.backdrop?.pictureTone).toEqual(pageTone);
         expect(result.current.ctx.textColor).toBe('#FFFFFF');
+    });
+
+    it("keeps text readable on each of the theme's backgrounds from the backend's tones", () => {
+        const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+        const ready = { ...smdEvent, createdAt: EVERY_SECTION_SINCE };
+        const { result } = renderHook(() => useFeedTop(ready), { wrapper: wrapperWith({ ...saved, slotTones }) });
+        expect(result.current.ctx.themeLook?.slotTone).toEqual(slotTones);
+        // In edit mode, from the theme the host holds.
+        const held = { document: themed, theme: SAMPLE_THEME, media: (id: string) => `https://held.test/${id}`, slotTones: { ...slotTones, top: slotTones.extra } };
+        const editing = renderHook(() => useFeedTop(ready, held), { wrapper: wrapperWith(saved) });
+        expect(editing.result.current.ctx.themeLook?.slotTone?.top).toEqual(slotTones.extra);
     });
 
     it("puts white text on a theme's dark colour without a picture", () => {
@@ -436,5 +450,129 @@ describe('useFeedTop and a saved framed photo section', () => {
         expect(draws(framed(undefined), {})).toBe(false);
         expect(draws(framed(PHOTO), {})).toBe(false);
         expect(draws(framed(PHOTO), { asGuest: true })).toBe(false);
+    });
+});
+
+describe("useFeedTop on a new event's invitation", () => {
+    const NEW = '2026-12-22T10:00:00Z';
+    const wedding = (createdAt: string) =>
+        ({ ...smdEvent, eventType: 'WEDDING', createdAt, schedule: { endAt: null } }) as unknown as EventDetailResponseDto;
+    const section = (type: 'invitation' | 'dressCode' | 'faq' | 'contact') => createSection(type, 'WEDDING', () => type, () => '');
+    const base = defaultFeedLayout();
+    const document = { ...base, themeId: 'olive', sections: [...base.sections, section('invitation'), section('contact')] };
+    const saved: FeedLayoutDto = {
+        themeSlug: 'olive',
+        revision: 2,
+        document,
+        design: SAMPLE_THEME,
+        imageUrls: { 'm-content': 'https://media.test/content.jpg', 'm-top': 'https://media.test/top.jpg' },
+        updatedAt: '2026-12-22T10:00:00Z',
+    };
+    const topOf = (createdAt: string, layout: FeedLayoutDto = saved, editing?: Parameters<typeof useFeedTop>[1]) =>
+        renderHook(() => useFeedTop(wedding(createdAt), editing), { wrapper: wrapperWith(layout) }).result.current;
+    const asHost = <T,>(read: () => T): T => {
+        viewer.isHost = true;
+        const value = read();
+        viewer.isHost = false;
+        return value;
+    };
+
+    it("draws the theme's own backgrounds, and keeps the page's look for Social Feed", () => {
+        const { ctx, pageCtx } = topOf(NEW);
+        expect(ctx.pageBackdrop).toBeUndefined();
+        expect(ctx.ownBackgrounds).toBeUndefined();
+        expect([...ctx.themeLook!.autoSlots.keys()]).toEqual(['feed-feedCover', 'feed-feedRsvp', 'invitation']);
+        expect(ctx.labels).toBe(pageCtx.labels);
+        expect(pageCtx).toMatchObject({ pageBackdrop: true, ownBackgrounds: true });
+        expect(pageCtx.themeLook).toBeUndefined();
+    });
+
+    it('leaves an older event as it was', () => {
+        const { ctx, pageCtx, frame } = topOf('2026-12-20T10:00:00Z');
+        expect(ctx).toBe(pageCtx);
+        expect(ctx).toMatchObject({ pageBackdrop: true, ownBackgrounds: true });
+        expect(ctx).not.toHaveProperty('themeLook');
+        expect(ctx).not.toHaveProperty('readyText');
+        expect(ctx).not.toHaveProperty('hint');
+        expect(frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp']);
+        expect(asHost(() => topOf('2026-12-20T10:00:00Z')).ctx).not.toHaveProperty('hint');
+    });
+
+    const plainLayout = { ...saved, document: { ...document, themeId: base.themeId }, design: null };
+
+    it("keeps the host's own page colour, and an older event's plain page", () => {
+        const coloured = { ...document, overrides: { backgroundColor: '#F5E6D3' } };
+        expect(topOf(NEW, { ...saved, document: coloured }).ctx.themeLook).toBeUndefined();
+        expect(topOf('2026-12-20T10:00:00Z', plainLayout).ctx.themeLook).toBeUndefined();
+    });
+
+    describe('without a theme (KAN-346)', () => {
+        const DARK = '#6b3f24';
+        const dino = { presetKey: 'dino' } as EventDetailResponseDto['theme'];
+        const media = () => undefined;
+        const edit = (wallTheme: EventDetailResponseDto['theme']) => ({ document: plainLayout.document, theme: wallThemeDesign(null), media, wallTheme });
+
+        it("draws the event's own look on the Invitation: its colours, titles and place pictures", () => {
+            const { ctx, defaultLook, backdrop } = topOf(NEW, plainLayout);
+            expect(defaultLook?.id).toBe('wedding');
+            expect(ctx).toMatchObject({ textColor: DARK, presetMode: true, ownBackgrounds: undefined, centerText: true, savedHeights: true });
+            expect(ctx.titleFont).toMatch(/^Alegreya/);
+            expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-church.webp');
+            expect(backdrop).toBeNull();
+        });
+
+        it('puts the first section after the cover on the light colour, and then takes turns', () => {
+            const { themeLook } = topOf(NEW, plainLayout).ctx;
+            expect(themeLook).toMatchObject({ isDefault: true });
+            expect([...themeLook!.autoSlots]).toEqual([['feed-feedRsvp', 'content'], ['invitation', 'top']]);
+        });
+
+        it('gives every kind of event a picture for its places, on the Invitation only', () => {
+            const event = { ...wedding(NEW), eventType: 'BIRTHDAY', location: { name: 'Κτήμα', address: 'Αθήνα', mapsUrl: null } } as EventDetailResponseDto;
+            const { ctx, pageCtx } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(plainLayout) }).result.current;
+            expect(ctx.eventDetails?.places[0]?.art).toBe('ceremony');
+            expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-cake.webp');
+            expect(pageCtx.eventDetails?.places[0]?.art).toBeUndefined();
+        });
+
+        it('leaves what Social Feed draws as it was', () => {
+            const { pageCtx } = topOf(NEW, plainLayout);
+            const { pageCtx: before } = topOf(NEW, { ...plainLayout, document: { ...plainLayout.document, overrides: { backgroundColor: '#ffffff' } } });
+            expect(pageCtx.theme).toEqual(wallThemeDesign(null));
+            expect(pageCtx.themeLook).toBeUndefined();
+            expect(pageCtx).toMatchObject({ titleFont: before.titleFont, ownBackgrounds: true });
+        });
+
+        it('keeps the photos the host uploaded', () => {
+            const photo = { ...plainLayout, imageUrls: { 'm-own': 'https://media.test/own.jpg' } };
+            expect(topOf(NEW, photo).ctx.media('m-own')).toBe('https://media.test/own.jpg');
+        });
+
+        it('follows the theme the host tries on in edit mode', () => {
+            expect(topOf(NEW, plainLayout, edit(dino)).defaultLook).toBeNull();
+            expect(topOf(NEW, plainLayout, edit(dino)).ctx.themeLook).toBeUndefined();
+            expect(topOf(NEW, plainLayout, edit(null)).ctx.textColor).toBe(DARK);
+        });
+    });
+
+    it('gives guests the general invitation text, and only the host the examples', () => {
+        const guest = topOf(NEW);
+        expect(guest.ctx.readyText).toBe('Με χαρά σας προσκαλούμε στον γάμο μας.');
+        expect(guest.ctx.hint).toBeUndefined();
+        expect(guest.frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp', 'invitation']);
+
+        const host = asHost(() => topOf(NEW));
+        expect(host.ctx.hint).toBeDefined();
+        expect(host.frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp', 'invitation', 'contact']);
+    });
+
+    it('previews as a guest without the examples; edit mode brings its own', () => {
+        const media = () => undefined;
+        const preview = asHost(() => topOf(NEW, saved, { document, theme: SAMPLE_THEME, media, asGuest: true }));
+        expect(preview.ctx.hint).toBeUndefined();
+        expect(preview.frame.middle.map(({ id }) => id)).toEqual(['feed-feedRsvp', 'invitation']);
+        const editing = asHost(() => topOf(NEW, saved, { document, theme: SAMPLE_THEME, media }));
+        expect(editing.ctx.hint).toBeUndefined();
+        expect(editing.ctx.themeLook).toBeDefined();
     });
 });

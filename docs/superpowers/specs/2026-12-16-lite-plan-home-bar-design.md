@@ -124,3 +124,12 @@ The QR button is always the centre, the account moves to the far left and ☰ to
 - A host who can upgrade gets the StoryWall logo in ☰'s place; it opens the plan upgrade. Download all, and Share link on the Bundle, move under the banner on phones. Guests, co-hosts and hosts who can't upgrade keep ☰.
 - ☰ never lists the dashboard: the green Overview button now shows on lite events for the host, without the steps badge.
 - The banner gets the feed's "Add cover photo" button while there is no cover or theme art, and a pencil once there is; both open Settings at the cover photo.
+
+## Revision 2026-12-23 (owner)
+
+Home takes the centre, so the bar reads like the others. This replaces every earlier slot order above.
+
+- One-page plan: StoryWall logo · QR code · **Home** (the big round button) · Share link · account.
+- Bundle: StoryWall logo · QR code · **Home** (opens the gallery) · Wishbook · account. The separate Gallery button goes.
+- No logo (co-hosts, or nothing to upgrade to): ☰, or its single row, stands beside the account, as on the full event's bar. Share link or Wishbook moves to the far left.
+- An empty slot keeps its width, so Home stays centred.

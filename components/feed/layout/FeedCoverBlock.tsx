@@ -10,8 +10,11 @@ import { FeedCoverFrame } from '@/components/feed/FeedCoverFrame';
 import { FeedGiftButton } from '@/components/feed/FeedGiftButton';
 import { GraduatesEmptyTop } from '@/components/feed/graduates/GraduatesEmptyTop';
 import { GraduatesTop } from '@/components/feed/graduates/GraduatesTop';
+import { DefaultLookCover } from '@/components/feed/layout/DefaultLookCover';
+import { useDefaultLookContext } from '@/hooks/useDefaultLookContext';
 import { useFeedCoverBlock } from '@/hooks/useFeedCoverBlock';
 import { useFeedCoverFrameContext } from '@/hooks/useFeedCoverFrameContext';
+import { useFeedCoverLookContext } from '@/hooks/useFeedCoverLookContext';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { coverTopKind, type GraduatePhotoContext, type GraduatePhotoTool } from '@/lib/feedGraduates';
 import type { FeedTopArt } from '@/lib/feedTopArt';
@@ -41,7 +44,8 @@ type FeedCoverBlockProps = {
 const NO_GRADUATES: readonly Graduate[] = [];
 
 // The feed's cover + title block (feedCover): the banner with the session and gift buttons. In its place: a Graduation
-// event's graduates, then the theme's frame with the cover photo (KAN-329), then the theme's top illustration.
+// event's graduates, then the default look's arch (KAN-346), the theme's frame with the cover photo (KAN-329) or the
+// theme's top illustration.
 export function FeedCoverBlock({
     event,
     isHost,
@@ -61,6 +65,8 @@ export function FeedCoverBlock({
     // The theme's frame, empty until the event has a cover photo, in the plain banner's place: the host's camera in it
     // adds one. A theme's top illustration still shows before there is a photo (owner, 2026-12-18).
     const frame = useFeedCoverFrameContext();
+    const look = useFeedCoverLookContext();
+    const defaultLook = useDefaultLookContext();
     const coverMedia = event.coverMedia?.mediaUrl ? event.coverMedia : null;
 
     const actions = !editing && (
@@ -75,6 +81,21 @@ export function FeedCoverBlock({
         return (
             <section className="relative isolate mt-3">
                 <GraduatesTop graduates={graduates} title={event.title} media={graduatesCtx} photoTool={graduatePhotoTool} />
+            </section>
+        );
+    }
+
+    if (defaultLook) {
+        return (
+            <section className="relative isolate">
+                <DefaultLookCover
+                    look={defaultLook}
+                    coverMedia={coverMedia}
+                    title={event.title}
+                    actions={actions}
+                    addPhotoHref={addPhotoHref}
+                    onAddGraduate={kind === 'addGraduate' ? onAddGraduate : undefined}
+                />
             </section>
         );
     }
@@ -118,6 +139,7 @@ export function FeedCoverBlock({
                 fallbackActionHref={addPhotoHref}
                 fallbackActionLabel={t('addCoverPhoto')}
                 actions={actions}
+                titleBelow={look !== null}
             />
         </section>
     );

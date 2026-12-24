@@ -62,6 +62,8 @@ function Page({ event, photo, mode }: PageProps) {
                     lang: locale,
                     fontFaces: '',
                     ctx,
+
+                    pageCtx: ctx,
                     themeId: document.themeId,
                     sections: document.sections,
                     frame: feedFrame(document, { ended: false, rsvpMoves: true }),
@@ -69,6 +71,7 @@ function Page({ event, photo, mode }: PageProps) {
                     rsvpMoves: true,
                     pageBackground: null,
                     backdrop: null,
+                    defaultLook: null,
                 }}
                 mode={mode}
                 cover={coverOf(event)}

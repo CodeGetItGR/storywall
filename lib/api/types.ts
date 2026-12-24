@@ -1224,6 +1224,21 @@ export interface EventThemeDto {
     headingFont: EventThemeFontDto | null; // null = the app's fonts
 }
 
+// How light a picture is, as WCAG luminance (guestwall-be PageToneDto): on average, its darkest and its lightest tenth.
+export interface PictureToneDto {
+    mean: number;
+    dark: number;
+    light: number;
+}
+
+// The tones of a Save my date theme's backgrounds (guestwall-be InvitationSlotTonesDto). One is null without a picture
+// there, or until it is measured.
+export interface ThemeSlotTonesDto {
+    top: PictureToneDto | null;
+    content: PictureToneDto | null;
+    extra: PictureToneDto | null;
+}
+
 // GET /api/events/{id}/feed-layout (guestwall-be FeedLayoutDto, KAN-243). 404 when nothing is saved.
 export interface FeedLayoutDto {
     themeSlug: string | null; // null = the event's wall theme
@@ -1231,7 +1246,9 @@ export interface FeedLayoutDto {
     document: unknown; // an invitation document (lib/invitation/document.ts)
     design: unknown | null; // the Save my date theme's design; null on the wall theme
     // How light the theme's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
-    pageTone?: { mean: number; dark: number; light: number } | null;
+    pageTone?: PictureToneDto | null;
+    // How light each of the theme's backgrounds is; absent before the backend measured all three.
+    slotTones?: ThemeSlotTonesDto | null;
     imageUrls: Record<string, string>; // image id to URL: the theme's images, the host's feed photos and the event photos the layout uses
     updatedAt: string;
 }
@@ -1253,6 +1270,8 @@ export interface PublicFeedDto {
     rsvpOpen: boolean;
     // Of Save my date and each shown module block's module, the ones the event has now (KAN-246). Missing from an older backend.
     modules?: string[];
+    // When the event was made, for the ready invitation of new events. Missing from an older backend.
+    createdAt?: string | null;
 }
 
 // A photo uploaded for the feed layout (guestwall-be FeedLayoutImageDto). url expires: never store it in a document.
