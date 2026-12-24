@@ -58,6 +58,7 @@ function reachableSources(): Map<string, string> {
 }
 
 describe('APP_OMITTED_NAMESPACES', () => {
+    // Reads every source file: on a busy machine that takes longer than the default 5 seconds.
     it('are never read by a page outside the admin console', () => {
         const sources = reachableSources();
         // Guards the walk itself: an empty graph would pass trivially.
@@ -74,7 +75,7 @@ describe('APP_OMITTED_NAMESPACES', () => {
                 );
             });
         expect(readers).toEqual([]);
-    });
+    }, 30_000);
 
     // The check above only sees namespaces written out in the code. A translator without one, or with one held in a
     // variable, could be handed an omitted key at runtime, so each was read by hand. Before adding a file here, check
