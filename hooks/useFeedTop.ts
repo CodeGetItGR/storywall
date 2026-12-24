@@ -28,7 +28,7 @@ import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { hostTypographyTheme } from '@/lib/invitation/hostTypography';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
-import { buildRenderContext, type MediaResolver, onPageBackdrop, type RenderContext } from '@/lib/invitation/render';
+import { buildRenderContext, type MediaResolver, onPageBackdrop, type RenderContext, type SlotTones } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
@@ -65,7 +65,7 @@ export type FeedTopView = {
 
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
 // blocks guests will see.
-export type FeedTopEditing = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; pageTone?: PhotoTone | null; asGuest?: boolean };
+export type FeedTopEditing = { document: InvitationDocument; theme: ThemeDesign; media: MediaResolver; pageTone?: PhotoTone | null; slotTones?: SlotTones | null; asGuest?: boolean };
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
 // it draws the edit session: every block, hidden ones too (unless it previews as a guest), in the held theme. Without Save my date its sections
@@ -96,6 +96,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const theme = useMemo(() => (pairing ? hostTypographyTheme(document, design, pairingList) : design), [pairing, document, design, pairingList]);
     const media = editing?.media ?? layout.media;
     const pageTone = editing ? (editing.pageTone ?? null) : layout.pageTone;
+    const slotTones = editing ? editing.slotTones : layout.slotTones;
     const look = usesInvitationLook(document);
     // The font files list is public (the published invitation reads it too).
     const fonts = useInvitationFonts(enabled && look);
@@ -115,7 +116,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     // my date theme each section draws the theme's own background instead of the page's.
     const invitation = useReadyInvitation(event, asHost && editing === undefined);
     const themed = invitation.ready && backdrop !== null;
-    const tones = useThemeSlotTones(theme, media, themed, pageTone);
+    const tones = useThemeSlotTones(theme, media, themed, pageTone, slotTones);
 
     const plain = useMemo(() => buildRenderContext(document, theme, media), [document, theme, media]);
     const pageCtx = useMemo(() => {

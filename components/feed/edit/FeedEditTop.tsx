@@ -58,6 +58,7 @@ import { useFeedTextLock } from '@/hooks/useFeedTextLock';
 import { useFeedTextPresets } from '@/hooks/useFeedTextPresets';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useFeedUploadedMedia } from '@/hooks/useFeedUploadedMedia';
+import { useHeldSlotTones } from '@/hooks/useHeldSlotTones';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
@@ -164,11 +165,13 @@ export function FeedEditTop({
     }, [historyOn, redoEdit]);
     useUndoShortcuts(undo, redo);
     const moduleBlock = useFeedModuleBlockPart(event, !previewing);
+    const slotTones = useHeldSlotTones(session.storedLook, session.theme, uploads.media);
     const view = useFeedTop(event, {
         document: session.document,
         theme: session.theme,
         media: uploads.media,
-        pageTone: session.pageTone,
+        pageTone: session.pageTone ?? slotTones.content,
+        slotTones,
         asGuest: previewing,
     });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);
