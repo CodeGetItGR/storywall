@@ -13,15 +13,7 @@ const ROUTE_FILE = /^(page|layout|template|not-found|loading|default|route)\.tsx
 const SUFFIXES = ['', '.tsx', '.ts', '/index.tsx', '/index.ts'];
 
 // `page <- client file: names`, one line each, for pages waiting to be fixed.
-const KNOWN = [
-    // Open PR 538 edits this page. Point these at lib/billingKeys, lib/eventTheme, lib/galleryArchive, lib/gift and
-    // lib/giftAccount once it's in, and drop the re-exports the hooks keep for it.
-    'app/(main)/(app)/(event)/events/[eventId]/manage/(root)/page.tsx <- hooks/useBilling.ts: billingKeys, extensionOptionsKeys, upgradeOptionsKeys',
-    'app/(main)/(app)/(event)/events/[eventId]/manage/(root)/page.tsx <- hooks/useEventTheme.ts: eventThemeKeys',
-    'app/(main)/(app)/(event)/events/[eventId]/manage/(root)/page.tsx <- hooks/useGalleryArchive.ts: galleryArchiveKeys',
-    'app/(main)/(app)/(event)/events/[eventId]/manage/(root)/page.tsx <- hooks/useGift.ts: giftKeys',
-    'app/(main)/(app)/(event)/events/[eventId]/manage/(root)/page.tsx <- hooks/useGiftAccount.ts: giftAccountKeys',
-];
+const KNOWN: string[] = [];
 
 const sources = new Map<string, string>();
 function sourceOf(file: string): string {

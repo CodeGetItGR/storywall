@@ -10,9 +10,6 @@ import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { EventDetailResponseDto, EventThemeRequestDto, EventThemeResponseDto, ThemePresetDto } from '@/lib/api/types';
 import { eventThemeKeys } from '@/lib/eventTheme';
 
-// Only for manage/(root)/page.tsx, until it imports these from lib/ too: through this file they don't work on the server.
-export { eventThemeKeys } from '@/lib/eventTheme';
-
 // GET /api/theme-presets?eventType= — the creation form's theme step, before the
 // event exists. Empty for a type without themes; callers pass null when the chosen
 // plan doesn't list the theme module. Already in display order; don't re-sort.

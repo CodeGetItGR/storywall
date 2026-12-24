@@ -36,9 +36,6 @@ import { billingKeys, extensionOptionsKeys, quoteKeys, upgradeOptionsKeys, withd
 import { checkoutAttribution } from '@/lib/campaignAttribution';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 
-// Only for manage/(root)/page.tsx, until it imports these from lib/ too: through this file they don't work on the server.
-export { billingKeys, extensionOptionsKeys, upgradeOptionsKeys } from '@/lib/billingKeys';
-
 // The server can now legitimately refuse to settle an order (amount collected
 // disagrees with the price), so a PENDING order is no longer guaranteed to
 // resolve. Stop polling after this long and let the UI offer a support route

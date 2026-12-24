@@ -16,9 +16,6 @@ import type {
 } from '@/lib/api/types';
 import { giftKeys } from '@/lib/gift';
 
-// Only for manage/(root)/page.tsx, until it imports these from lib/ too: through this file they don't work on the server.
-export { giftKeys } from '@/lib/gift';
-
 // GET /api/events/{eventId}/gift — any host. Null when the event isn't a gift (404).
 export function useEventGift(eventId: string | null) {
     const { isAuthenticated } = useAuth();

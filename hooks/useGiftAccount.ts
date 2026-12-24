@@ -9,9 +9,6 @@ import { endpoints } from '@/lib/api/endpoints';
 import type { EventGiftAccountRequestDto, EventGiftAccountResponseDto } from '@/lib/api/types';
 import { giftAccountKeys } from '@/lib/giftAccount';
 
-// Only for manage/(root)/page.tsx, until it imports these from lib/ too: through this file they don't work on the server.
-export { giftAccountKeys } from '@/lib/giftAccount';
-
 export function useGiftAccount(eventId: string | null) {
     const { isAuthenticated } = useAuth();
     const wishlistReadable = useModuleReadable(eventId, 'wishlist');
