@@ -8,13 +8,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckoutCelebration } from '@/components/checkout/CheckoutCelebration';
 import { CheckoutConversionTags } from '@/components/checkout/CheckoutConversionTags';
 import { AppLink } from '@/components/ui/AppLink';
-import { billingKeys, useEventBilling, useOrderSync } from '@/hooks/useBilling';
+import { useEventBilling, useOrderSync } from '@/hooks/useBilling';
 import { useCheckoutCelebration } from '@/hooks/useCheckoutCelebration';
 import { eventKeys } from '@/hooks/useEvent';
 import { useFlowEvent } from '@/hooks/useFlowEvent';
 import { useLeaveCheckoutOnBack } from '@/hooks/useLeaveCheckoutOnBack';
 import { myEventsKeys } from '@/hooks/useMyEvents';
 import { clearPendingCheckout, readPendingCheckout } from '@/lib/billing';
+import { billingKeys } from '@/lib/billingKeys';
 import { routes } from '@/lib/routes';
 import { useActiveEvent } from '@/providers/EventProvider';
 

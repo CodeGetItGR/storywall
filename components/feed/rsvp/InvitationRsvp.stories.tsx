@@ -7,7 +7,7 @@ import { userEvent, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { STORY_GUEST_MEMBER_ID, storyEvent, storyHostMember, storyModules } from '@/.storybook/fixtures';
-import { BAPTISM_THEME, DARK_THEME, LIGHT_THEME, ReadyPage, type ReadyTheme, readyWedding } from '@/.storybook/readyInvitation';
+import { BAPTISM_THEME, DARK_THEME, LIGHT_THEME, ReadyPage, type ReadyPageProps, type ReadyTheme, readyWedding } from '@/.storybook/readyInvitation';
 import { InvitationRsvpPicture } from '@/components/feed/rsvp/InvitationRsvpPicture';
 import { MemberInvitationRsvp } from '@/components/feed/rsvp/MemberInvitationRsvp';
 import { PublicInvitationRsvp } from '@/components/feed/rsvp/PublicInvitationRsvp';
@@ -18,7 +18,7 @@ import { INVITATION_LABELS } from '@/lib/invitation/labels';
 type ThemedProps = {
     theme: ReadyTheme | null;
     // An event from before the finished look: the section sits on the theme's page, not on its own background.
-    older?: boolean;
+    older?: ReadyPageProps['older'];
     children: ReactNode;
 };
 
@@ -104,7 +104,7 @@ export const Guest: Story = {};
 // Γάμος 005 is dark, but its RSVP is on its cream band.
 export const GuestDarkTheme: Story = { args: { theme: DARK_THEME } };
 // On an older event it is on 005's dark page, in light text.
-export const GuestDarkPage: Story = { args: { theme: DARK_THEME, older: true } };
+export const GuestDarkPage: Story = { args: { theme: DARK_THEME, older: 'saved' } };
 // Κύκνος: pink on white.
 export const GuestBaptism: Story = { args: { theme: BAPTISM_THEME } };
 

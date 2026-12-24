@@ -16,5 +16,5 @@ export function FeedEditBannerSection({ event, eventStatus, paidServices, module
     const banner = useFeedEditBanner({ event, eventStatus, paidServices, modules, currentPlan });
     if (!banner.state || !banner.href) return null;
 
-    return <FeedEditBanner state={banner.state} href={banner.href} />;
+    return <FeedEditBanner state={banner.state} href={banner.href} setupHref={banner.setupHref} />;
 }

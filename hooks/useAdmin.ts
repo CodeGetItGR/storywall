@@ -1,7 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { invalidatePublicConfig } from '@/hooks/useAppConfig';
-import { notificationKeys } from '@/hooks/useNotifications';
 import { auditLogKeys } from '@/lib/adminAuditLog';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -54,6 +53,7 @@ import type {
     WithdrawalReleaseDto,
     WithdrawalResponseDto,
 } from '@/lib/api/types';
+import { notificationKeys } from '@/lib/notifications';
 
 export const adminKeys = {
     all: ['admin'] as const,

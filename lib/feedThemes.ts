@@ -72,9 +72,8 @@ function takesNoTheme(section: InvitationSection): boolean {
 // The layout on a Save my date theme. The theme's own invitation has no feed blocks, so they are
 // added to it with their borrowed looks; then the editor's switch restyles every block the host has.
 // A block the theme has no kind for stays shown, in the plain look on the page (KAN-334).
-// Each block keeps the background the theme was designed with (lib/feedThemeLookPlan.ts), which a new event's invitation
-// draws; an older event's feed has the page's one background, whatever is stored. A colour or photo the host gave a
-// section of their own stays with it.
+// Each block keeps the background the theme was designed with (lib/feedThemeLookPlan.ts), which the invitation draws. A
+// colour or photo the host gave a section of their own stays with it.
 // Feed mode's sections and the module blocks take no other look: they stay shown, in the plain feed style.
 // The theme's main frame goes on the cover (KAN-329); a theme without frames has none.
 // A theme with a feed version (KAN-280) is restyled from that instead: see planFeedVersionSwitch.
@@ -83,7 +82,7 @@ export function planFeedThemeSwitch(
     picked: FeedThemeSwitchTarget,
     oldThemeImageIds: ReadonlySet<string>,
 ): InvitationDocument {
-    const target = picked.newEvent ? withoutDesignerHeights(picked) : picked;
+    const target = withoutDesignerHeights(picked);
     if (target.feedDocument) return planFeedVersionSwitch(current, target, target.feedDocument, oldThemeImageIds);
     const plain = current.sections.filter(takesNoTheme).map((section) => withStyle(section, PLAIN_FEED_STYLE));
     const template = [...themeTemplate(target), ...plain];
@@ -125,11 +124,10 @@ function plainStandIn(section: InvitationSection): InvitationSection {
 }
 
 // The theme's feed version (KAN-280), when an admin saved one: the layout built on the feed with the hosts' tools.
-// newEvent: the event opens with the finished look (isReadyInvitation).
-export type FeedThemeSwitchTarget = ThemeSwitchTarget & { feedDocument?: InvitationDocument | null; newEvent?: boolean };
+export type FeedThemeSwitchTarget = ThemeSwitchTarget & { feedDocument?: InvitationDocument | null };
 
-// The theme without the section heights its designer worked with: the original designs never show them to guests, so a
-// new event starts without them. An older event's switch keeps them, and so does a feed version, whose heights are meant.
+// The theme without the section heights its designer worked with: the original designs never show them to guests. A feed
+// version keeps its own, which are meant.
 function withoutDesignerHeights<T extends ThemeSwitchTarget>(target: T): T {
     const sections = target.document.sections.map((section) => {
         if (KEEPS_SAVED_HEIGHT.has(section.type)) return section;
