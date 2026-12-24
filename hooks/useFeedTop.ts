@@ -29,7 +29,7 @@ import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { hostTypographyTheme } from '@/lib/invitation/hostTypography';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
-import { buildRenderContext, type MediaResolver, onPageBackdrop, type RenderContext } from '@/lib/invitation/render';
+import { buildRenderContext, type MediaResolver, onPageBackdrop, type RenderContext, type SlotTones } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
@@ -74,6 +74,7 @@ export type FeedTopEditing = {
     theme: ThemeDesign;
     media: MediaResolver;
     pageTone?: PhotoTone | null;
+    slotTones?: SlotTones | null;
     asGuest?: boolean;
     wallTheme?: EventThemeDto | null;
 };
@@ -107,6 +108,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const theme = useMemo(() => (pairing ? hostTypographyTheme(document, design, pairingList) : design), [pairing, document, design, pairingList]);
     const media = editing?.media ?? layout.media;
     const pageTone = editing ? (editing.pageTone ?? null) : layout.pageTone;
+    const slotTones = editing ? editing.slotTones : layout.slotTones;
     const look = usesInvitationLook(document);
     // The font files list is public (the published invitation reads it too).
     const fonts = useInvitationFonts(enabled && look);
@@ -126,7 +128,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     // my date theme each section draws the theme's own background instead of the page's.
     const invitation = useReadyInvitation(event, asHost && editing === undefined);
     const themed = invitation.ready && backdrop !== null;
-    const tones = useThemeSlotTones(theme, media, themed, pageTone);
+    const tones = useThemeSlotTones(theme, media, themed, pageTone, slotTones);
 
     // Without a theme, a look of its own for the kind of event (KAN-346).
     const defaultLook = defaultLookFor(event, document, editing?.wallTheme);

@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { keepCoverFrame } from '@/lib/feedThemeFrame';
 import type { InvitationEditorStore, ThemeShare } from '@/lib/invitation/editorStore';
 import type { ImageUploader, UploadedImage } from '@/lib/invitation/editorUploads';
+import { measureImageFile, requestPhotoTone } from '@/lib/invitation/photoToneStore';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import {
     addElement,
@@ -70,6 +71,8 @@ export function useThemeAssets({ store, design, share, uploadImage, addUploaded,
             const previous = design.backgrounds[slot][device]?.mediaId;
             const image = file ? (await upload(`background.${slot}.${device}`, [file]))?.[0] : null;
             if (file && !image) return;
+            // Text over it needs how light it is, and the browser can't read it back from the storage host.
+            if (file && image) requestPhotoTone(image.url, () => measureImageFile(file));
             store.getState().editTheme((theme) => setBackgroundImage(theme, slot, device, image?.mediaId ?? null));
             replaced(previous);
         },

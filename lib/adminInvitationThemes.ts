@@ -2,6 +2,7 @@ import { getErrorCode } from '@/lib/api/errors';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
 import { createSection, newSectionId, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
+import type { SlotTones } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { sectionsForEventType } from '@/lib/invitation/sectionRules';
 import { isSaveMyDateSectionType } from '@/lib/invitation/sections';
@@ -75,6 +76,8 @@ export type AdminInvitationThemeDto = {
     feedDocument?: Record<string, unknown> | null;
     // As hosts get it, so text reads the same over the page picture; absent before this guestwall-be release.
     pageTone?: PhotoTone | null;
+    // How light each of the design's backgrounds is; absent before the backend measured all three.
+    slotTones?: SlotTones | null;
     revision: number;
     assets: AdminInvitationThemeAssetDto[];
     updatedAt: string;
@@ -342,6 +345,7 @@ export function adminThemePublicDto(theme: AdminInvitationThemeDto): InvitationT
         document: theme.document,
         feedDocument: theme.feedDocument ?? null,
         pageTone: theme.pageTone ?? null,
+        slotTones: theme.slotTones ?? null,
         assetUrls: Object.fromEntries(theme.assets.map((asset) => [asset.assetId, asset.url])),
     };
 }

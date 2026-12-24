@@ -93,13 +93,16 @@ export type RenderContext = {
 
 export type ThemeSlot = 'top' | 'content' | 'extra';
 
+// How light the picture of each theme background is.
+export type SlotTones = Partial<Record<ThemeSlot, PhotoTone | null>>;
+
 export type ThemeLook = {
     // The background of each section left on "auto", by section id.
     autoSlots: ReadonlyMap<string, ThemeSlot>;
     // The colour the theme writes in on each background, for text with none of its own.
     slotText: Partial<Record<ThemeSlot, string>>;
-    // How light each background's picture is, once the browser has measured it (hooks/useThemeSlotTones.ts).
-    slotTone?: Partial<Record<ThemeSlot, PhotoTone | null>>;
+    // How light each background's picture is, from the server or else measured here (hooks/useThemeSlotTones.ts).
+    slotTone?: SlotTones;
     // Some picture is still being measured.
     measuring?: boolean;
     // The look of an event without a theme (KAN-346).
@@ -330,7 +333,8 @@ export function sectionBackgroundPhotos(section: InvitationSection, index: numbe
     return wide ? { desktop: wide, mobile: mobile ?? wide } : undefined;
 }
 
-export type SectionPhotoTint = { photos: SectionPhotos; textColor: string };
+// tone: how light the photos are, where that is already known.
+export type SectionPhotoTint = { photos: SectionPhotos; textColor: string; tone?: PhotoTone };
 
 // The colour of text with none of its own, on the page or on the section's own colour.
 function sectionTextColor(own: string | undefined, ctx: RenderContext): string {
@@ -381,19 +385,20 @@ function themeLookTextColor(section: InvitationSection, index: number, ctx: Rend
     return sectionTextCtx(section, index, ctx).readable?.(color) ?? color;
 }
 
-// What the browser needs to keep text on a photo readable: the photos and the
+// What the browser needs to keep text on a photo readable: the photos, how light they are if known, and the
 // colour of text that has none of its own. A host who picked the text
 // contrast by hand gets no tint, and a photo section's photo is its content,
 // not a background. A new event's invitation tints the theme's own picture only
 // where no shade of its text reads (sectionTextCtx).
 export function sectionPhotoTint(section: InvitationSection, index: number, ctx: RenderContext): SectionPhotoTint | undefined {
     if (section.style.textContrast !== 'auto' || section.type === 'photo') return undefined;
+    const surface = ctx.themeLook && themeLookSurface(section, index, ctx);
     if (ctx.themeLook && !ctx.hostTextColor && section.style.background.kind !== 'image') {
-        const surface = themeLookSurface(section, index, ctx);
         if (!surface || contrastOn(surface, themeLookTextColor(section, index, ctx)) >= MIN_INK_CONTRAST) return undefined;
     }
+    const tone = typeof surface === 'object' ? surface : undefined;
     const photos = sectionBackgroundPhotos(section, index, ctx);
-    return photos ? { photos, textColor: ctx.themeLook ? themeLookTextColor(section, index, ctx) : ctx.textColor } : undefined;
+    return photos ? { photos, textColor: ctx.themeLook ? themeLookTextColor(section, index, ctx) : ctx.textColor, tone } : undefined;
 }
 
 // A solid colour behind a Save my date invitation's section, or '' when it shows an image.
