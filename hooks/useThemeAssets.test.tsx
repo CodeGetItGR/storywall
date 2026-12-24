@@ -6,6 +6,7 @@ import { useThemeAssets } from '@/hooks/useThemeAssets';
 import { BLANK_THEME_DESIGN, blankThemeDocument } from '@/lib/adminInvitationThemes';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader } from '@/lib/invitation/editorUploads';
+import { readPhotoTone, resetPhotoTones } from '@/lib/invitation/photoToneStore';
 
 const file = (name: string) => new File(['x'], name, { type: 'image/png' });
 
@@ -54,6 +55,25 @@ describe('useThemeAssets', () => {
         expect(store.getState().past).toHaveLength(0);
         expect(result.current.failed).toBe('background.top.desktop');
         expect(result.current.busy).toBeNull();
+    });
+
+    it('measures a background from the file itself, as the storage host refuses the browser', async () => {
+        const fetch = vi.fn();
+        vi.stubGlobal('fetch', fetch);
+        // A black picture.
+        vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close: () => {} })));
+        const context = { drawImage: () => {}, getImageData: () => ({ data: new Uint8ClampedArray([0, 0, 0, 255]) }) };
+        const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+        try {
+            const { result } = renderAssets(uploader);
+            await act(() => result.current.setBackground('top', 'desktop', file('dark.png')));
+            await vi.waitFor(() => expect(readPhotoTone('https://cdn.test/dark.png')).toEqual({ mean: 0, dark: 0, light: 0 }));
+            expect(fetch).not.toHaveBeenCalled();
+        } finally {
+            canvas.mockRestore();
+            vi.unstubAllGlobals();
+            resetPhotoTones();
+        }
     });
 
     it('replaces the share image', async () => {

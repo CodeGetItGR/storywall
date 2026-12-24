@@ -7,7 +7,6 @@ import { adminInvitationThemeKeys } from '@/hooks/useAdminInvitationThemes';
 import type { AdminInvitationThemeDto } from '@/lib/adminInvitationThemes';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import { type EditableTheme, readEditableTheme } from '@/lib/invitation/themeEditing';
 
 function themeQueryOptions(themeId: string) {
     return {
@@ -25,14 +24,9 @@ function readOrInvalid<T>(dto: AdminInvitationThemeDto | undefined, read: (dto: 
     }
 }
 
-// The theme an admin opens in the editor. Like a host's draft (useInvitationDraft), it is
-// read again on open, stays open once loaded, and reload() starts over from the stored copy.
-export function useAdminThemeEditorSource(themeId: string, options: { prefetched?: boolean } = {}) {
-    return useAdminThemeSource<EditableTheme>(themeId, readEditableTheme, options);
-}
-
-// The same for any read of the theme (the feed editor's, KAN-280). read throws when the theme isn't in its format;
-// it should be a stable function.
+// The theme an admin opens in the editor, as read takes it. Like a host's draft (useInvitationDraft), it is read again on
+// open, stays open once loaded, and reload() starts over from the stored copy. read throws when the theme isn't in its
+// format; it should be a stable function.
 export function useAdminThemeSource<T>(
     themeId: string,
     read: (dto: AdminInvitationThemeDto) => T,

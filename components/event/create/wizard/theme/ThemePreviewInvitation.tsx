@@ -8,10 +8,12 @@ import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { useThemePreviewInvitation } from '@/hooks/useThemePreviewInvitation';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { feedColumnClass } from '@/lib/feedColumn';
 import { coverGraduates } from '@/lib/feedGraduates';
 import type { FeedLayoutView } from '@/lib/feedLayout';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { cn } from '@/lib/utils';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 
@@ -52,7 +54,7 @@ function PreviewBody({ event, layout }: Props) {
     return (
         <ThemeFeedSurface page={page}>
             {/* Invitation */}
-            <div className="mx-auto flex w-full flex-col pb-16 lg:max-w-2xl">
+            <div className={cn(feedColumnClass(true), 'pb-16')}>
                 <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={null} />
             </div>
         </ThemeFeedSurface>

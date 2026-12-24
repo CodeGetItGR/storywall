@@ -4,7 +4,7 @@ import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
-import { useInvitationThemeCatalogue } from '@/hooks/useInvitationThemeCatalogue';
+import { useHostThemes } from '@/hooks/useInvitationThemeCatalogue';
 import { api } from '@/lib/api/client';
 import { isHexColor } from '@/lib/eventTheme';
 import { themeDesignSchema } from '@/lib/invitation/theme';
@@ -36,7 +36,7 @@ function designsOf(results: UseQueryResult<InvitationThemePublicDto>[]) {
 // The event type's Save my date themes as Theme page cards. Each card shows at once from the catalogue;
 // its title font and colour follow when the theme's design loads.
 export function useInvitationThemeCards(eventType: string, { enabled }: { enabled: boolean }) {
-    const catalogue = useInvitationThemeCatalogue({ enabled });
+    const catalogue = useHostThemes(eventType, { enabled });
     const listed = useMemo(
         () => (enabled ? (catalogue.themes ?? []).filter((theme) => theme.eventType === eventType) : []),
         [enabled, catalogue.themes, eventType],

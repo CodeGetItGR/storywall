@@ -12,7 +12,7 @@ import { isSameColor, WHITE } from '@/lib/colorCircles';
 import { themePreviewTitle } from '@/lib/eventTheme';
 import { presetAsEventTheme, type WallPick } from '@/lib/feedEditTheme';
 import { invitationThemeChoice, readThemeChoice } from '@/lib/feedThemes';
-import { isCatalogueEventType } from '@/lib/invitation/themeCatalogue';
+import { hasHostThemes } from '@/lib/invitation/themeCatalogue';
 
 type ThemeGridSession = Pick<
     FeedEditSession,
@@ -29,7 +29,7 @@ export function useFeedEditThemeGrid(event: EventDetailResponseDto, session: The
     const picker = useThemePicker(event, true);
     const onWall = session.themeSlug === '';
     const wallCards = useWallThemeOptions(picker, { checkable: onWall });
-    const themeCards = useInvitationThemeCards(event.eventType, { enabled: isCatalogueEventType(event.eventType) });
+    const themeCards = useInvitationThemeCards(event.eventType, { enabled: hasHostThemes(event.eventType) });
     const held = onWall ? session.heldWall : undefined;
     const ownLook = useNoThemeCard(event.theme, onWall);
     // "No theme" is the plain white page.

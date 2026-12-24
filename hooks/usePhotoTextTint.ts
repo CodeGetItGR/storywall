@@ -9,7 +9,7 @@ import {
     type TextContrastSetting,
 } from '@/lib/invitation/photoContrast';
 import { readPhotoTone, requestPhotoTone, subscribePhotoTones } from '@/lib/invitation/photoToneStore';
-import type { SectionPhotos } from '@/lib/invitation/render';
+import type { SectionPhotos, SectionPhotoTint } from '@/lib/invitation/render';
 
 const noTone = () => undefined;
 
@@ -57,6 +57,13 @@ export function usePhotoTextTint(photo: string | undefined, textColor: string): 
     const tone = usePhotoTone(photo);
     if (tone === undefined) return undefined;
     return tone ? photoTextTint(tone, textColor) : null;
+}
+
+// The tint of a section's photos: from their tone where it is known (a theme's background, from the server), else from
+// the photo the invitation shows, measured here.
+export function useSectionTint(ref: RefObject<HTMLElement | null>, { photos, textColor, tone }: SectionPhotoTint): PhotoTint | null | undefined {
+    const measured = usePhotoTextTint(useShownPhoto(ref, tone ? undefined : photos), textColor);
+    return tone ? photoTextTint(tone, textColor) : measured;
 }
 
 // For the editor: whether a section's text is still hard to read on its photo

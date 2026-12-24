@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, Paintbrush, Pencil, Rows3 } from 'lucide-react';
+import { Eye, Paintbrush, Pencil } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { AdminOrderArrows } from '@/components/admin/AdminOrderArrows';
@@ -42,7 +42,6 @@ export function InvitationThemeRow({
     const editLabel = t('edit', { name: theme.name });
     const previewLabel = t('preview', { name: theme.name });
     const designLabel = t('editDesign', { name: theme.name });
-    const feedLabel = t('editOnFeed', { name: theme.name });
 
     function handleEdit() {
         onEditAction(theme.id);
@@ -108,20 +107,12 @@ export function InvitationThemeRow({
                         <Eye className="h-4 w-4" />
                     </button>
                     <AppLink
-                        href={routes.saveMyDateAdmin.themeEditor(theme.id)}
+                        href={routes.saveMyDateAdmin.themeFeed(theme.id)}
                         aria-label={designLabel}
                         title={designLabel}
                         className="rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink"
                     >
                         <Paintbrush className="h-4 w-4" />
-                    </AppLink>
-                    <AppLink
-                        href={routes.saveMyDateAdmin.themeFeed(theme.id)}
-                        aria-label={feedLabel}
-                        title={feedLabel}
-                        className="rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink"
-                    >
-                        <Rows3 className="h-4 w-4" />
                     </AppLink>
                     <button
                         type="button"
