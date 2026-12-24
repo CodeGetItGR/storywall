@@ -20,6 +20,13 @@ describe('appleProfileName', () => {
         expect(appleProfileName({ authorization, user: { name: { firstName: ' ', lastName: '' } } })).toBeUndefined();
     });
 
+    it('cuts a name to the 100 characters Spring accepts', () => {
+        expect(appleProfileName({ authorization, user: { name: { firstName: 'M'.repeat(101), lastName: 'P'.repeat(100) } } })).toEqual({
+            firstName: 'M'.repeat(100),
+            lastName: 'P'.repeat(100),
+        });
+    });
+
     it('keeps one name when only one was shared', () => {
         expect(appleProfileName({ authorization, user: { name: { firstName: 'Maria' } } })).toEqual({ firstName: 'Maria', lastName: undefined });
     });
