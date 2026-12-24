@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { STAGING_THEMES } from '@/lib/__fixtures__/stagingThemes';
+import { defaultFeedLayout } from '@/lib/feedLayout';
+import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
-import { createSection, FAQ_ROWS, type NewSectionType, NO_COPY, PROGRAM_ICON_ROWS, PROGRAM_ROWS } from '@/lib/invitation/newSection';
+import { dateDisplayModel } from '@/lib/invitation/dateDisplay';
+import { resolveEventDates } from '@/lib/invitation/eventLinks';
+import { createSection, FAQ_ROWS, type NewSectionType, NO_COPY, PROGRAM_ICON_ROWS, PROGRAM_ROWS, type SectionCopy } from '@/lib/invitation/newSection';
 import { isSaveMyDateSectionType, SECTION_TYPES, sectionSchema } from '@/lib/invitation/sections';
+import { readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
@@ -68,6 +74,44 @@ describe('createSection (KAN-294)', () => {
                 if (type !== 'date') expect(held.filter((text) => PROGRAM_TIMES.test(text))).toEqual([]);
             }
         });
+    });
+
+    it('writes a new date in the host language, on the feed only', () => {
+        const date = (copy: SectionCopy) => {
+            const section = createSection('date', 'WEDDING', () => 'date', copy);
+            if (section.type !== 'date') throw new Error('expected a date');
+            return section;
+        };
+        expect(date(sectionCopy('en')).data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', month: 'July 2026', monthName: 'July' });
+        expect(dateDisplayModel(date(sectionCopy('en')).data)).toMatchObject({ weekday: 'Sunday', monthGenitive: 'July', periodLabel: 'IN THE AFTERNOON' });
+        // A Greek host's is as it always was, and so is one made without the host's language.
+        expect(date(sectionCopy('el'))).toEqual(date(NO_COPY));
+        expect(date(NO_COPY).data).toMatchObject({ displayLanguage: 'el', day: 'Κυριακή', month: 'Ιουλίου 2026', monthName: 'Ιούλιος' });
+    });
+
+    it("keeps an English host's date in English once the event fills it", () => {
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const event = { eventType: 'WEDDING', title: '', timezone: 'Europe/Athens', rsvp: null, cover: null, location: { name: null, address: null, mapsUrl: null }, sessions: null, joinUrl: null };
+        const layout = defaultFeedLayout({ sections: [createSection('date', 'WEDDING', undefined, sectionCopy('en'))] });
+        months.forEach((month, index) => {
+            const startAt = `2027-${String(index + 1).padStart(2, '0')}-10T12:00:00Z`;
+            const section = resolveEventDates(layout, { ...event, startAt }).sections.find(({ type }) => type === 'date')!;
+            expect(section.data).toMatchObject({ monthName: month, monthGenitive: month, month: `${month} 2027`, periodLabel: 'IN THE AFTERNOON' });
+            expect(strings(section.data).join(' ')).not.toMatch(/[\u0370-\u03ff]/);
+        });
+    });
+
+    it.each(STAGING_THEMES)("keeps an English host's date in English on the theme %s", (_name, theme) => {
+        const dto = { ...theme, assetUrls: {} };
+        const target = { ...readThemePreview(dto), imageIds: new Set(theme.imageIds), feedDocument: readFeedVersion(dto), newEvent: true };
+        const onTheme = (locale: 'el' | 'en') => {
+            const layout = defaultFeedLayout({ sections: [createSection('date', theme.eventType, () => 'date', sectionCopy(locale))] });
+            return planFeedThemeSwitch(layout, target, new Set()).sections.find(({ type }) => type === 'date');
+        };
+        const date = onTheme('en');
+        expect(date?.data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', monthName: 'July' });
+        // The same look as a Greek host's, down to the texts' own styles.
+        expect({ ...date, data: null }).toEqual({ ...onTheme('el'), data: null });
     });
 
     it('writes its headings in the host language', () => {

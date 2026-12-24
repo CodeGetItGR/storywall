@@ -53,10 +53,10 @@ describe('calendarMonth', () => {
         expect(cells.filter((cell) => cell.event).map((cell) => cell.value)).toEqual([12]);
     });
 
-    it('starts English weeks on Sunday', () => {
+    it('starts English weeks on Monday too', () => {
         const { headings, cells } = calendarMonth(dateDisplayModel({ ...dateData, displayLanguage: 'en' }));
-        expect(headings[0]).toBe('SU');
-        expect(cells[3]).toEqual({ value: 1, adjacent: false, event: false });
+        expect(headings).toEqual(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']);
+        expect(cells[2]).toEqual({ value: 1, adjacent: false, event: false });
     });
 });
 
