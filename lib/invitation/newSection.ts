@@ -1,3 +1,4 @@
+import { applyDateLanguage, type DateLanguage } from '@/lib/invitation/dateDisplay';
 import type { FeedModeSectionType, FeedSectionType, InvitationSection, SectionType } from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 
@@ -63,7 +64,8 @@ export const SECTION_TEXT_KEYS = [
 
 export type SectionTextKey = (typeof SECTION_TEXT_KEYS)[number];
 
-export type SectionCopy = (key: SectionTextKey) => string;
+// dateLanguage: the language of a new date's words, on the feed (owner, 2026-12-24); Greek without one.
+export type SectionCopy = ((key: SectionTextKey) => string) & { dateLanguage?: DateLanguage };
 
 // No headings: for sections made where no language is at hand (a photo, a frame). Never sample words.
 export const NO_COPY: SectionCopy = () => '';
@@ -75,6 +77,14 @@ export const FAQ_ROWS = 2;
 
 function emptyRows<T>(count: number, row: () => T): T[] {
     return Array.from({ length: count }, row);
+}
+
+// A new date's words in another language than they are written in; the same section when there is nothing to change.
+export function inDateLanguage<T extends InvitationSection>(section: T, language: DateLanguage | undefined): T {
+    if (section.type !== 'date' || !language || section.data.displayLanguage === language) return section;
+    const data = { ...section.data };
+    applyDateLanguage(data, language);
+    return { ...section, data };
 }
 
 type Make<T extends NewSectionType> = (newId: () => string, kind: EventKind, text: SectionCopy) => NewSection<T>;
@@ -269,7 +279,7 @@ export function createSection(
 ): InvitationSection {
     const id = newId();
     const made = (DEFAULTS[type] as Make<NewSectionType>)(newId, eventKind(eventType), text);
-    return {
+    const section = {
         id,
         type,
         name: made.name,
@@ -280,4 +290,5 @@ export function createSection(
         elements: made.elements ?? [],
         style: { ...THEME_STYLE, ...made.style },
     } as InvitationSection;
+    return inDateLanguage(section, text.dateLanguage);
 }
