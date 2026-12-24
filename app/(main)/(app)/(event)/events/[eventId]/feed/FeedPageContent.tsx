@@ -29,6 +29,7 @@ import { PostModal } from '@/components/feed/PostModal';
 import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
 import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
 import { FeedQuickActions } from '@/components/feed/quickActions/FeedQuickActions';
+import { LazyInvitationSetup } from '@/components/feed/setup/LazyInvitationSetup';
 import { StoriesRow } from '@/components/feed/StoriesRow';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
@@ -51,6 +52,7 @@ import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
+import { useInvitationSetup } from '@/hooks/useInvitationSetup';
 import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { defaultLookWash } from '@/lib/defaultLook';
@@ -165,10 +167,12 @@ export function FeedPageContent() {
         startEditing();
     }, [feedMode, startEditing]);
     useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
+    // A new event's setup wizard, over the Invitation.
+    const setup = useInvitationSetup({ event, editMode, feedMode, themeFailed: pendingTheme.showNotice });
     // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
     // The first time this browser shows the switch, a tip lights it up and says what it does.
-    const switchTip = useFeedModeSwitchTip(modeSwitch !== null);
+    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.open);
     // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
     const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
@@ -373,8 +377,11 @@ export function FeedPageContent() {
             {/* Story Popup */}
             <StoryModal open={storyId !== null} storyId={storyId} onCloseAction={closeStoryModal} />
 
+            {/* Setup wizard */}
+            {setup.open && <LazyInvitationSetup event={event} onClose={setup.close} />}
+
             {/* Partner card prompt */}
-            {isHost && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
+            {isHost && !setup.open && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
             {/* Vendor profile prompt */}
             {!isHost && <VendorProfilePrompt eventId={eventId} />}

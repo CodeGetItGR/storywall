@@ -12,4 +12,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Included: Story = {};
+// A wedding: the setup wizard can be opened again.
+export const WithGuide: Story = { args: { setupHref: '/events/e-1/feed?setup=1' } };
 export const Locked: Story = { args: { state: 'locked', href: '/events/e-1/settings/addons?add=SMD' } };
