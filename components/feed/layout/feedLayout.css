@@ -13,8 +13,8 @@
     padding: 0;
     text-align: start;
 }
-/* A block that draws nothing, such as Vendors before any is listed, leaves no empty band. */
-.smd-invitation .section.feed-block:has(> div > .feed-native:empty) {
+/* A tool's block that draws nothing, such as Vendors before any is listed, leaves no empty band. */
+.smd-invitation .section.feed-tool-block:has(> div > .feed-native:empty) {
     display: none;
 }
 
