@@ -6,9 +6,10 @@ import { useCallback } from 'react';
 import { SetupField } from '@/components/feed/setup/SetupFields';
 import { FORM_STACK } from '@/components/feed/setup/setupStyles';
 import { useInvitationSetupSection } from '@/hooks/useInvitationSetupSection';
+import { isCouple } from '@/lib/invitationSetup/config';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
 
-// The parents of each of the two, in one field a side.
+// The parents of each of the two, in one field a side; a baby's own, one a field.
 export function ParentsForm({ wizard }: SetupFormProps) {
     return (
         <div className={FORM_STACK}>
@@ -20,6 +21,7 @@ export function ParentsForm({ wizard }: SetupFormProps) {
 
 function SideParents({ wizard, side, name }: SetupFormProps & { side: 'parentA' | 'parentB'; name: string }) {
     const t = useTranslations('InvitationSetup');
+    const tStart = useTranslations('SectionStart.text');
     const { section, edit } = useInvitationSetupSection(wizard.draft, 'parentsPhoto');
     const parents = section?.data[side];
     const change = useCallback(
@@ -30,5 +32,9 @@ function SideParents({ wizard, side, name }: SetupFormProps & { side: 'parentA' 
         [edit, side],
     );
 
-    return <SetupField label={t('parentsOf', { name: name.trim() || parents?.label || '' })} value={parents?.name ?? ''} onChange={change} maxLength={300} />;
+    const label = isCouple(wizard.draft.context.eventType)
+        ? t('parentsOf', { name: name.trim() || parents?.label || '' })
+        : parents?.label.trim() || tStart(side === 'parentA' ? 'dad' : 'mom');
+
+    return <SetupField label={label} value={parents?.name ?? ''} onChange={change} maxLength={300} />;
 }

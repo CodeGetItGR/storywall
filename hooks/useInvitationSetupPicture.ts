@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import { useFeedTop } from '@/hooks/useFeedTop';
+import { useInvitationSetupNames } from '@/hooks/useInvitationSetupNames';
 import type { InvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { useSectionHinter } from '@/hooks/useSectionHinter';
 import { feedPageTheme } from '@/lib/feedPageTheme';
@@ -17,17 +18,17 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
     const { saved, document, values, cover, deadline, media, ticked, context } = draft;
     const { theme, pageTone, slotTones } = saved.layout;
     const receptionTitle = useTranslations('InvitationEditor.sectionSettings.places')('reception');
-    const ceremonyTitle = useTranslations('ManagePage.sessionManagement.ceremony')('title');
+    const { place: placeTitle } = useInvitationSetupNames(context.eventType);
     const whole = preview || ready;
     const [openedAt] = useState(() => Date.now());
 
     const event = useMemo(() => {
-        const shown = whole ? values : namedPlaces(values, ceremonyTitle, receptionTitle);
+        const shown = whole ? values : namedPlaces(values, placeTitle, receptionTitle);
         const drawn = draftEvent(saved.event, saved.sessions, shown, { reception: receptionTitle, deadline });
         // The picked photo from the host's own file; the event's details carry the rest of what a photo needs.
         const coverMedia = cover ? ({ ...saved.event.coverMedia, ...cover.media, mediaUrl: cover.url } as typeof drawn.coverMedia) : drawn.coverMedia;
         return { ...drawn, coverMedia };
-    }, [ceremonyTitle, cover, deadline, receptionTitle, saved.event, saved.sessions, values, whole]);
+    }, [cover, deadline, placeTitle, receptionTitle, saved.event, saved.sessions, values, whole]);
 
     const drawn = useMemo(() => (whole ? document : stageDocument(document, step, values.names, context)), [context, document, step, values.names, whole]);
     const view = useFeedTop(event, { document: drawn, theme, media, pageTone, slotTones, asGuest: true });

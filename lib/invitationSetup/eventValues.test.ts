@@ -226,3 +226,25 @@ describe('reply-by date', () => {
         expect(deadlinePatch(event, '')).toEqual({});
     });
 });
+
+describe('an event that is not a wedding', () => {
+    const baptism = { ...event, eventType: 'BAPTISM' as const, title: 'Άννα & Μαρία' };
+    const graduation = { ...event, eventType: 'GRADUATION' as const, title: 'Αποφοίτηση' };
+
+    it('has one name, whole even with an "&"', () => {
+        const { names } = readEventValues(baptism, both);
+        expect(names).toEqual(['Άννα & Μαρία', '']);
+        expect(namesPatch(baptism, names)).toEqual({});
+        expect(namesPatch(baptism, ['Αλέξανδρος', ''])).toEqual({ title: 'Αλέξανδρος' });
+        expect(namesPatch(baptism, [' ', ''])).toEqual({});
+    });
+
+    it("shows a baptism's reception, and leaves a graduation's dinner alone", () => {
+        expect(readEventValues(baptism, both).reception).toMatchObject({ name: 'Villa' });
+        const typed = readEventValues(graduation, both);
+        expect(typed.reception).toBeNull();
+        expect(receptionChange(graduation, both, typed, 'Reception')).toEqual({ kind: 'none' });
+        const drawn = draftEvent(graduation, both, typed, { reception: 'Reception', deadline: '' });
+        expect(drawn.sessions?.map((session) => session.locationName)).toEqual(['Church', 'Villa']);
+    });
+});

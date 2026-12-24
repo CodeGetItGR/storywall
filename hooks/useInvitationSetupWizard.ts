@@ -14,10 +14,10 @@ import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import { setupConfig, type SetupExtraId, type SetupStepId } from '@/lib/invitationSetup/config';
-import { DEFAULT_RECEPTION_TIME, receptionSession } from '@/lib/invitationSetup/eventValues';
+import { receptionSession } from '@/lib/invitationSetup/eventValues';
 import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOnly, setPartnerNames, showExtra } from '@/lib/invitationSetup/extras';
 import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
-import { dropEmptyItems, dropEmptySponsors } from '@/lib/invitationSetup/sectionEdits';
+import { dropEmptyItems, dropEmptyPeople, type SetupListType } from '@/lib/invitationSetup/sectionEdits';
 
 export type SetupWizardInput = {
     event: EventDetailResponseDto;
@@ -31,8 +31,9 @@ export type SetupWizardInput = {
 
 export type SetupPlacePart = 'date' | 'ceremony' | 'reception';
 
-// The rows of a list left empty are dropped once its form closes.
-const LISTS = { faq: 'faq', stay: 'accommodation' } as const;
+// The rows of a list left empty are dropped once its form or step closes.
+const LISTS: Partial<Record<SetupExtraId | SetupStepId, SetupListType>> = { faq: 'faq', stay: 'accommodation', graduates: 'feedCover' };
+const PEOPLE = { sponsors: 'weddingSponsors', godparents: 'godparents' } as const;
 
 // Where the host is in the setup wizard, and what each button of its bar does there. The main button saves and moves
 // on; Back and the phone's Back go one level up, keeping what was typed; Skip puts the step back as saved.
@@ -85,16 +86,18 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
     );
 
     const dropEmptyRows = useCallback(() => {
+        // A photo may be on its way to a row with nothing else in it.
+        if (photosUploading) return;
         const { document: now, sync } = store.getState();
-        if (form === 'sponsors') {
-            const sponsors = extraFormSection(now, 'weddingSponsors');
-            if (sponsors) sync(dropEmptySponsors(sponsors.id));
+        if (form === 'sponsors' || form === 'godparents') {
+            const people = extraFormSection(now, PEOPLE[form]);
+            if (people) sync(dropEmptyPeople(people.id, form));
             return;
         }
-        const type = form && form in LISTS ? LISTS[form as keyof typeof LISTS] : null;
+        const type = LISTS[form ?? step];
         const section = type && extraFormSection(now, type);
         if (type && section) sync(dropEmptyItems(section.id, type));
-    }, [form, store]);
+    }, [form, photosUploading, step, store]);
 
     const closeForm = useCallback(() => {
         dropEmptyRows();
@@ -128,8 +131,11 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         if (isBusy()) return;
         if (preview) setPreview(false);
         else if (form) closeForm();
-        else if (index > 0 && !ready) go(index - 1);
-    }, [closeForm, form, go, isBusy, index, preview, ready]);
+        else if (index > 0 && !ready) {
+            dropEmptyRows();
+            go(index - 1);
+        }
+    }, [closeForm, dropEmptyRows, form, go, isBusy, index, preview, ready]);
 
     // The phone's Back closes the layer it was given, so the layer is put straight back while the wizard stays open.
     const [reopenBack, setReopenBack] = useState(false);
@@ -169,7 +175,9 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
             return;
         }
         if (step === 'place' && schedule.problem) return;
-        const save = { names: saves.saveNames, place: saves.savePlaces, photo: saves.savePhoto, text: saves.saveText }[step];
+        dropEmptyRows();
+        const { saveNames, savePlaces, savePhoto, saveInvitation } = saves;
+        const save = { names: saveNames, place: savePlaces, photo: savePhoto, graduates: saveInvitation, text: saveInvitation }[step];
         if (await save()) go(index + 1);
     }, [dropEmptyRows, finish, form, go, index, isBusy, preview, saves, schedule.problem, step, uploading]);
 
@@ -229,7 +237,7 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
             }
             if (!on) {
                 store.getState().sync(showExtra(id, context));
-                store.getState().sync(setPartnerNames(values.names, values.names, context.copy));
+                store.getState().sync(setPartnerNames(values.names, values.names, context));
                 setTicked((now) => extras.filter((item) => item === id || now.includes(item)));
             }
             if (opens) setForm(id);
@@ -245,15 +253,15 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
 
     // --- Reception ---
 
-    const existingReception = receptionSession(draft.saved.sessions);
+    const existingReception = receptionSession(event.eventType, draft.saved.sessions);
     const toggleReception = useCallback(() => {
         if (values.reception) {
             if (existingReception) setAskReception(true);
             else change({ reception: null });
             return;
         }
-        change({ reception: draft.savedValues.reception ?? { time: DEFAULT_RECEPTION_TIME, name: '', address: '' } });
-    }, [change, draft.savedValues.reception, existingReception, values.reception]);
+        change({ reception: draft.savedValues.reception ?? { time: config?.receptionTime ?? '', name: '', address: '' } });
+    }, [change, config, draft.savedValues.reception, existingReception, values.reception]);
     const deleteReception = useCallback(() => {
         setAskReception(false);
         change({ reception: null });
@@ -274,6 +282,7 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         current,
         part,
         setPart,
+        asksReception: Boolean(config?.receptionTime),
         preview,
         ready,
         saving,

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { SETUP_EXTRAS } from '@/components/feed/setup/setupForms';
 import { SetupShell } from '@/components/feed/setup/SetupShell';
-import { SETUP_STEPS } from '@/components/feed/setup/setupSteps';
+import { SETUP_STEPS, setupStepIcon } from '@/components/feed/setup/setupSteps';
 import { EditorLeaveDialog } from '@/components/saveMyDate/editor/EditorLeaveDialog';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { Modal } from '@/components/ui/modal';
@@ -18,10 +18,10 @@ export function SetupWizard(input: SetupWizardInput) {
     const tEditor = useTranslations('InvitationEditor');
     const wizard = useInvitationSetupWizard(input);
     const picture = useInvitationSetupPicture(wizard);
-    const names = useInvitationSetupNames();
+    const names = useInvitationSetupNames(input.event.eventType);
     const { form, step } = wizard;
     const Form = form && SETUP_EXTRAS[form].Form;
-    const { icon, Step } = SETUP_STEPS[step];
+    const { Step } = SETUP_STEPS[step];
 
     return (
         <Modal
@@ -39,7 +39,7 @@ export function SetupWizard(input: SetupWizardInput) {
                     <Form wizard={wizard} />
                 </SetupShell>
             ) : (
-                <SetupShell wizard={wizard} picture={picture} icon={icon} title={names.step(step)} line={names.line(step)}>
+                <SetupShell wizard={wizard} picture={picture} icon={setupStepIcon(step, input.event.eventType)} title={names.step(step)} line={names.line(step)}>
                     <Step wizard={wizard} />
                 </SetupShell>
             )}

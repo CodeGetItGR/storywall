@@ -56,7 +56,7 @@ describe('useInvitationSetup', () => {
 
     it.each([
         ['a guest', { editMode: { ...READY, canEdit: false } }],
-        ['another event type', { event: storyEvent({ ...NEW, eventType: 'BAPTISM' }) }],
+        ['an event type without it', { event: storyEvent({ ...NEW, eventType: 'PRIVATE_PARTY' }) }],
         ['an older wedding', { event: storyEvent({ ...NEW, createdAt: '2026-01-01T00:00:00Z' }) }],
         ['one already closed', { event: storyEvent({ ...NEW, brandingSettings: { invitationSetup: 'closed' } }) }],
     ])('stays closed for %s', (_name, over) => {
