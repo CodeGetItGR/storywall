@@ -28,7 +28,6 @@ vi.mock('@/i18n/serverLocale', () => ({ getServerLocale: async () => 'en' }));
 vi.mock('../PageClient', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 
-
 import Page from './page';
 
 const hostContext = { accessToken: 'token-1', memberships: [], activeEventId: 'e1', isHost: true };
@@ -114,7 +113,6 @@ describe('ManagePage (server)', () => {
         expect(seededKeys(await visit())).toEqual([
             ['events', 'e1', 'usage'],
             ['events', 'e1', 'gift'],
-            ['events', 'e1', 'qr-links'],
         ]);
     });
 
@@ -205,11 +203,8 @@ describe('ManagePage (server)', () => {
 
         const element = await visit();
 
-        expect(mocks.serverGetOrNull).toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
         expect(seededKeys(element)).toEqual(
             expect.arrayContaining([
-                ['events', 'e1', 'gift-account'],
-                ['events', 'e1', 'qr-links'],
                 ['events', 'e1', 'media', 'summary'],
                 ['events', 'e1', 'wishbook', 'count'],
             ]),
@@ -233,9 +228,7 @@ describe('ManagePage (server)', () => {
 
         await visit({ tab: 'rsvp' });
 
-        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/qr-links', 'token-1');
         expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/media/summary', 'token-1');
-        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
     });
 
     it('leaves out the reads of modules the plan lacks', async () => {
@@ -243,7 +236,6 @@ describe('ManagePage (server)', () => {
 
         expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/media/summary', 'token-1');
         expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/wishbook/count', 'token-1');
-        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
     });
 
     it("skips the journey's reads for a draft event", async () => {
@@ -251,8 +243,8 @@ describe('ManagePage (server)', () => {
 
         await visit();
 
-        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/qr-links', 'token-1');
-        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
+        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/media/summary', 'token-1');
+        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/wishbook/count', 'token-1');
     });
 
     it("prefetches nothing when Spring can't return the event", async () => {
