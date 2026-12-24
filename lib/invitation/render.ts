@@ -105,6 +105,8 @@ export type ThemeLook = {
     slotTone?: SlotTones;
     // Some picture is still being measured.
     measuring?: boolean;
+    // The look of an event without a theme (KAN-346).
+    isDefault?: boolean;
 };
 
 // What a schedule section draws under its rows for the host.
