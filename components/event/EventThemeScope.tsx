@@ -50,6 +50,8 @@ export function EventThemeSurface({ eventId, theme: ownTheme, children }: EventT
     const theme = themed ? (override ? override.theme : ownTheme) : null;
     // A Save my date theme on the feed: its background runs behind the whole page, the post cards on its light tone.
     const backdrop = themed ? (override?.backdrop ?? null) : null;
+    // The default look's colour behind the invitation's top (KAN-346).
+    const wash = themed && override?.wash ? { backgroundImage: override.wash } : undefined;
     // Text straight on a page too dark for ink changes colour (`.on-page` in globals.css).
     const tone = themed ? override?.tone : undefined;
     const themeStyle = eventThemeStyle(theme?.backgroundColor, {
@@ -70,7 +72,7 @@ export function EventThemeSurface({ eventId, theme: ownTheme, children }: EventT
                 '-mb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))] bg-event pb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))] md:mb-0 md:pb-0',
                 feedBackdropClassName(backdrop),
             )}
-            style={{ ...themeStyle, ...feedBackdropStyle(backdrop), ...pageToneStyle(tone) }}
+            style={{ ...themeStyle, ...wash, ...feedBackdropStyle(backdrop), ...pageToneStyle(tone) }}
             data-event-scope=""
             {...pageToneProps(tone)}
             {...themeFontScopeProps(headingFont)}

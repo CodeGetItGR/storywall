@@ -64,11 +64,13 @@ import { useSectionDrag } from '@/hooks/useSectionDrag';
 import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import { useUndoShortcuts } from '@/hooks/useUndoShortcuts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { defaultLookWash } from '@/lib/defaultLook';
 import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
 import { feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedEventData } from '@/lib/feedEventDetails';
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
+import { drawsLook } from '@/lib/feedLayout';
 import type { FeedMode } from '@/lib/feedMode';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsCard, drawsScheduleCard } from '@/lib/feedSchedule';
@@ -173,16 +175,22 @@ export function FeedEditTop({
         pageTone: session.pageTone ?? slotTones.content,
         slotTones,
         asGuest: previewing,
+        wallTheme: session.wallTheme,
     });
-    useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop);
+    const { defaultLook } = view;
+    useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));
+    // The design on the page: the default look's while there is no theme (KAN-346).
+    const design = defaultLook ? view.ctx.theme : session.theme;
+    const designMedia = defaultLook ? view.ctx.media : uploads.media;
+    const inLook = drawsLook(view, 'invitation');
     const fonts = useInvitationFonts(true);
     const textPresets = useFeedTextPresets(fonts.data);
     const textLock = useFeedTextLock(event);
     const sheet = useFeedBlockSheet(
         session.store,
         session.document,
-        session.theme,
-        uploads.media,
+        design,
+        designMedia,
         fonts.data,
         themeOnly ? NO_EVENT_PARTS : preview.parts,
         sheetUploads,
@@ -212,8 +220,8 @@ export function FeedEditTop({
         types: actions.addable,
         themeSlug: session.themeSlug,
         document: session.document,
-        theme: session.theme,
-        media: uploads.media,
+        theme: design,
+        media: designMedia,
         eventType: event.eventType,
         enabled: addingInvitation,
         eventDetails: view.ctx.eventDetails,
@@ -222,7 +230,7 @@ export function FeedEditTop({
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && !themeOnly);
-    const readyTexts = useFeedReadyTexts(session.store, sheet.section, session.theme, event.eventType);
+    const readyTexts = useFeedReadyTexts(session.store, sheet.section, design, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = view.frame.middle.map((section) => section.id);
     const drag = useSectionDrag(sortableIds.length, actions.reorder);
@@ -252,11 +260,11 @@ export function FeedEditTop({
         waiting: panels.themeOpen,
         sections: view.frame.middle,
         coverFrame: coverFrame(view.frame.cover, view.ctx) !== null,
-        look: Boolean(view.look),
+        look: inLook,
         eventType: event.eventType,
         onDesign: session.themeSlug !== '',
     });
-    const ownColors = useMemo(() => themeColors(session.theme), [session.theme]);
+    const ownColors = useMemo(() => themeColors(design), [design]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);
     const textColor = useFeedTextColorField(session.store, sheet.section, ownColors);
     // The preview hides every tool, so whatever is open closes first.
@@ -301,7 +309,7 @@ export function FeedEditTop({
             {node}
         </FeedEditBlock>
     );
-    const base = view.look ? feedLookParts(view) : PLAIN_PARTS;
+    const base = inLook ? feedLookParts(view) : PLAIN_PARTS;
     const editParts: FeedTopParts = {
         // The feed's own blocks are set on the event, not typed here: their content takes no taps, but for the empty schedule's
         // button to its editor (leaving with changes asks first) and a Graduation event's graduates on the cover.
@@ -317,7 +325,7 @@ export function FeedEditTop({
         // Save my date blocks read the text editor's drawing from inside InlineTextEditing, so their text is typed in place.
         // Each has a height bar on its bottom edge (KAN-340).
         invitation: (section) =>
-            view.look
+            inLook
                 ? wrap(
                       section,
                       <FeedEditInvitationSection section={section} index={view.sections.indexOf(section)} ctx={blockTools.ctx} />,
@@ -362,7 +370,7 @@ export function FeedEditTop({
             <InlineTextEditing
                 store={session.store}
                 document={session.document}
-                theme={session.theme}
+                theme={design}
                 uploadedFonts={fonts.data}
                 variant="feed"
                 event={textLock.event}
@@ -400,7 +408,7 @@ export function FeedEditTop({
                     <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
                         {/* Its own stacking context: the tools stay under the feed's sticky header. */}
                         <div className={cn('isolate', view.ctx.themeLook && FEED_BANDS_CLASS)}>
-                            {view.look ? (
+                            {inLook ? (
                                 <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
                                     {frame}
                                 </FeedLook>

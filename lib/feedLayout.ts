@@ -1,6 +1,7 @@
 import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { themeFontFamily } from '@/lib/eventTheme';
 import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
+import type { FeedPageMode } from '@/lib/feedMode';
 import { isFeedTypeOn } from '@/lib/feedPinned';
 import { withMissingCoverFrame } from '@/lib/feedThemeFrame';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
@@ -176,6 +177,11 @@ export function usesInvitationLook(layout: InvitationDocument): boolean {
     return layout.sections.some(
         (section) => (!isFeedSectionType(section.type) && !isFeedModeSectionType(section.type)) || shellsFeedBlock(layout.themeId, section),
     );
+}
+
+// Whether this mode draws the invitation root: the layout needs it, or the Invitation has the default look (KAN-346).
+export function drawsLook({ look, defaultLook }: { look: boolean; defaultLook: unknown }, mode: FeedPageMode): boolean {
+    return look || (mode === 'invitation' && Boolean(defaultLook));
 }
 
 const WALL_TEXT = '#2f2b2d';
