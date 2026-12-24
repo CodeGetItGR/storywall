@@ -9,9 +9,8 @@ import type { FeedModuleKey, InvitationSection, PartnerFrame, SectionDecoration,
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
-// What a theme switch keeps of the theme's own design, for a new event's invitation to draw (lib/feedThemeLook.ts): each
-// section's background, the title's style with the pictures around it, and the frames of the couple's photos. An older
-// event stores them too and draws none of them.
+// What a theme switch keeps of the theme's own design, for the invitation to draw (lib/feedThemeLook.ts): each section's
+// background, the title's style with the pictures around it, and the frames of the couple's photos.
 
 type Background = SectionStyle['background'];
 
@@ -108,13 +107,12 @@ type ThemeLookSource = { sections: readonly InvitationSection[]; theme: ThemeDes
 const isThemePicture = (element: InvitationElement) => element.kind === 'image' && element.image.source === 'theme';
 
 // The title's look, without the space the designer left around those very words.
-function titleLook(style: TextStyle | undefined): TextStyle | undefined {
-    if (!style) return undefined;
+function titleLook(style: TextStyle = {}): TextStyle {
     const look = { ...style };
     delete look.align;
     delete look.marginTop;
     delete look.marginBottom;
-    return Object.keys(look).length ? look : undefined;
+    return look;
 }
 
 // The space between two texts of the original, whose margins collapse as in any page.
@@ -139,9 +137,9 @@ function joinerStyleOf(top: InvitationSection): TextStyle | undefined {
 }
 
 function coverLook({ sections }: ThemeLookSource) {
-    const version = sections.find((section) => section.type === 'feedCover' && section.data.titleStyle);
+    const version = sections.find((section) => section.type === 'feedCover' && Object.keys(section.data.titleStyle ?? {}).length > 0);
     const top = version ?? sections.find((section) => section.type === 'top');
-    if (!top) return { before: [], after: [] };
+    if (!top) return { titleStyle: {}, before: [], after: [] };
     const style = top.type === 'feedCover' ? top.data.titleStyle : titleStyleOf(top);
     const frame = top.elements.findIndex((element) => element.kind === 'photoFrame');
     const pictures = top.elements.map((element, index) => ({ element, index })).filter(({ element }) => isThemePicture(element));
@@ -153,6 +151,7 @@ function coverLook({ sections }: ThemeLookSource) {
     };
 }
 
+// The cover always gets a title style from a theme, an empty one too: hasThemeDesign knows the theme by it.
 function withCoverLook(cover: Extract<InvitationSection, { type: 'feedCover' }>, source: ThemeLookSource | null): InvitationSection {
     const { titleStyle, joinerStyle, before, after } = source ? coverLook(source) : { titleStyle: undefined, joinerStyle: undefined, before: [], after: [] };
     const data = { ...cover.data, titleStyle, joinerStyle };

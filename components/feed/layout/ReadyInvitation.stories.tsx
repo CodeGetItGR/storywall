@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 import { withAppContext } from '@/.storybook/appContext';
-import { storyHostMember, storyMember } from '@/.storybook/fixtures';
+import { storyHostMember, storyMember, storyModules } from '@/.storybook/fixtures';
 import { BAPTISM_THEME, DARK_THEME, LIGHT_THEME, ONE_VENUE, ReadyPage, readyWedding, TWO_VENUES } from '@/.storybook/readyInvitation';
 
 // A new event's invitation right after the host picks a theme: the real Γάμος 001, Γάμος 005 or Κύκνος
@@ -39,6 +39,25 @@ export const DarkGuest: Story = { tags: ['visual-mobile-only'], args: { theme: D
 
 export const DarkWritten: Story = { args: { theme: DARK_THEME, written: true }, parameters: asGuest };
 
+// A host whose Vendors block has none listed yet: no band between Playlist and Contact, whose backgrounds take turns without it.
+const withVendors = readyWedding({
+    sessions: TWO_VENUES,
+    modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp', 'schedule', 'wishbook', 'vendors', 'playlist']),
+});
+export const NoVendorsListed: Story = {
+    tags: ['visual-mobile-only'],
+    args: { theme: DARK_THEME, event: withVendors },
+    parameters: { app: { event: withVendors, member: storyHostMember } },
+};
+
+// Sponsors without photos: each name has the whole row, a lone one and the last of three too.
+export const OneSponsorName: Story = { args: { only: 'weddingSponsors', sponsors: ['Αλεξάνδρα Παπαδοπούλου'] }, parameters: asGuest };
+
+export const ThreeSponsorNames: Story = {
+    args: { only: 'weddingSponsors', sponsors: ['Κωνσταντίνος Οικονόμου', 'Δήμητρα Αναγνωστοπούλου', 'Αλεξάνδρα Παπαδοπούλου'] },
+    parameters: asGuest,
+};
+
 // The theme's frame before the event has a cover photo.
 export const WithoutCoverPhoto: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, event: readyWedding({ coverMedia: null, sessions: TWO_VENUES }) } };
 
@@ -53,5 +72,12 @@ export const BaptismWritten: Story = { args: { theme: BAPTISM_THEME, event: bapt
 // Social Feed keeps the page's own background.
 export const SocialFeed: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, mode: 'feed' } };
 
-// The same layout on an event from before the finished look.
-export const OlderEvent: Story = { tags: ['visual-mobile-only'], args: { written: true, older: true }, parameters: asGuest };
+// An event from before the finished look, its theme saved back then: the page its guests know.
+export const OlderEvent: Story = { tags: ['visual-mobile-only'], args: { written: true, older: 'saved' }, parameters: asGuest };
+
+export const OlderEventDark: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, written: true, older: 'saved' }, parameters: asGuest };
+
+// The same events once the host picks the theme: its design, on the host's own sections and order.
+export const OlderEventPicked: Story = { args: { written: true, older: 'picked' }, parameters: asGuest };
+
+export const OlderEventPickedDark: Story = { args: { theme: DARK_THEME, written: true, older: 'picked' }, parameters: asGuest };

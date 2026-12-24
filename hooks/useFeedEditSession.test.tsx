@@ -10,6 +10,7 @@ import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib
 import { setFeedBlockVisible } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { defaultFeedLayout, feedLayoutKeys, WALL_THEME_ID } from '@/lib/feedLayout';
+import { hasThemeDesign } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -572,6 +573,53 @@ describe('useFeedEditSession', () => {
         act(() => result.current.store.getState().undo());
         expect(result.current.themeSlug).toBe('');
         expect(result.current.heldWall).toEqual({ presetId: 'p-1', theme: dino });
+    });
+
+    describe('an older event on a theme saved before the finished look', () => {
+        const onRose: FeedLayoutDto = { ...saved, themeSlug: 'rose', document: { ...defaultFeedLayout(), themeId: SAMPLE_DOCUMENT.themeId }, design: SAMPLE_THEME };
+        const older = { ...event, createdAt: '2026-10-01T10:00:00Z' } as EventDetailResponseDto;
+        const open = () => {
+            client.setQueryData(feedLayoutKeys.detail('e-1'), onRose);
+            return renderHook(() => useFeedEditSession(older, vi.fn()), { wrapper }).result;
+        };
+        const drawn = (result: ReturnType<typeof open>) => hasThemeDesign(result.current.store.getState().document);
+
+        it('takes its design when the same theme is picked again, in one undo step', async () => {
+            const result = open();
+            const opened = result.current.store.getState().document;
+            expect(drawn(result)).toBe(false);
+            await act(() => result.current.pickInvitation('rose'));
+            expect(drawn(result)).toBe(true);
+            expect(result.current.themeSlug).toBe('rose');
+            expect(result.current.dirty).toBe(true);
+            await act(() => result.current.pickInvitation('rose'));
+            expect(result.current.store.getState().past).toHaveLength(1);
+            act(() => result.current.store.getState().undo());
+            expect(result.current.store.getState().document).toEqual(opened);
+            expect(result.current.dirty).toBe(false);
+        });
+
+        it("has the theme's background values as soon as the same theme is picked again", async () => {
+            const tone = { mean: 0.1, dark: 0.08, light: 0.12 };
+            const slotTones = { top: tone, content: null, extra: null };
+            client.setQueryData(invitationThemeKeys.publicTheme('rose'), { ...publicTheme('rose'), slotTones });
+            const result = open();
+            expect(result.current.storedLook.slotTones).toBeNull();
+            await act(() => result.current.pickInvitation('rose'));
+            expect(result.current.storedLook.slotTones).toEqual(slotTones);
+        });
+
+        it("goes back to the plain page with 'No theme' or a page colour", async () => {
+            const result = open();
+            await act(() => result.current.pickInvitation('rose'));
+            await act(() => result.current.pickWall(PLAIN));
+            expect(drawn(result)).toBe(false);
+            await act(() => result.current.pickInvitation('rose'));
+            expect(drawn(result)).toBe(true);
+            await act(async () => result.current.pickSolid('#F5E6D3', PLAIN));
+            await waitFor(() => expect(result.current.background).toBe('#F5E6D3'));
+            expect(drawn(result)).toBe(false);
+        });
     });
 
     it('undoes a solid colour together with the preset it held', () => {

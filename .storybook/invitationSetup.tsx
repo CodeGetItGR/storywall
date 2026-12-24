@@ -60,7 +60,7 @@ export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, chi
     const start = useFeedStart(event, { forEditing: true });
     useState(() => {
         const { imageUrls, pageTone, slotTones, ...target } = theme;
-        const document = planFeedThemeSwitch(defaultFeedLayout(start), { ...target, imageIds: new Set(), newEvent: true }, new Set());
+        const document = planFeedThemeSwitch(defaultFeedLayout(start), { ...target, imageIds: new Set() }, new Set());
         const layout: FeedLayoutDto = {
             themeSlug: 'story',
             revision: 1,

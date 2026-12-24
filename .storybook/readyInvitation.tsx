@@ -140,30 +140,48 @@ function filledIn(section: InvitationSection): InvitationSection {
     return { ...section, data } as InvitationSection;
 }
 
+function withSponsors(section: InvitationSection, names: readonly string[]): InvitationSection {
+    if (section.type !== 'weddingSponsors') return section;
+    return { ...section, data: { ...section.data, sponsors: names.map((name, index) => ({ id: `sponsor-${index}`, name })) } };
+}
+
 export type ReadyPageProps = {
     // Null: the host has picked none, so a new event has its default look (KAN-346).
     theme: ReadyTheme | null;
     event: EventDetailResponseDto;
     // The host has written their texts and added their photos.
     written?: boolean;
-    // The same page on an event from before the finished look.
-    older?: boolean;
+    // An event from before the finished look, with every section in its own order: its theme saved back then, or picked since.
+    older?: 'saved' | 'picked';
     mode?: FeedPageMode;
     // Draws only this section, on the background it has on the whole page.
     only?: SectionType;
+    // The wedding sponsors' names, without photos.
+    sponsors?: readonly string[];
     // What the RSVP section holds, in place of what the viewer gets before replying.
     rsvp?: ReactNode;
 };
 
-function switched(start: InvitationDocument, { document, theme }: ReadyTheme, newEvent: boolean): InvitationDocument {
-    return planFeedThemeSwitch(start, { document, theme, imageIds: new Set(), newEvent }, new Set());
+// The theme as a switch from before the finished look left it: the title's style was not stored yet.
+function savedBefore(document: InvitationDocument): InvitationDocument {
+    const sections = document.sections.map((section) =>
+        section.type === 'feedCover' ? { ...section, data: { ...section.data, titleStyle: undefined, joinerStyle: undefined } } : section,
+    );
+    return { ...document, sections };
 }
 
-export function ReadyPage({ theme, event, written = false, older = false, mode = 'invitation', only, rsvp }: ReadyPageProps) {
+function switched(start: InvitationDocument, { document, theme }: ReadyTheme): InvitationDocument {
+    return planFeedThemeSwitch(start, { document, theme, imageIds: new Set() }, new Set());
+}
+
+export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, sponsors, rsvp }: ReadyPageProps) {
     const text = useSectionCopy();
-    const start = defaultFeedLayout({ sections: everySection({ ...event, createdAt: EVERY_SECTION_SINCE }, text) });
-    const picked = theme ? switched(start, theme, !older) : start;
-    const filled = written ? { ...picked, sections: picked.sections.map(filledIn) } : picked;
+    const shown = older ? { ...event, createdAt: OLDER } : event;
+    const start = defaultFeedLayout({ sections: everySection(shown, text) });
+    const picked = theme ? switched(start, theme) : start;
+    const design = older === 'saved' ? savedBefore(picked) : picked;
+    const own = written ? { ...design, sections: design.sections.map(filledIn) } : design;
+    const filled = sponsors ? { ...own, sections: own.sections.map((section) => withSponsors(section, sponsors)) } : own;
     const document = only ? { ...filled, sections: filled.sections.filter((section) => section.type === only) } : filled;
     const layout: FeedLayoutDto = {
         themeSlug: theme ? 'story' : null,
@@ -180,7 +198,7 @@ export function ReadyPage({ theme, event, written = false, older = false, mode =
             {/* The theme's fonts */}
             <style>{THEME_FONTS}</style>
             {/* Page */}
-            <ReadyFeed event={older ? { ...event, createdAt: OLDER } : event} layout={layout} mode={mode} bare={only !== undefined} rsvp={rsvp} />
+            <ReadyFeed event={shown} layout={layout} mode={mode} bare={only !== undefined} rsvp={rsvp} />
         </FeedEditorFlagProvider>
     );
 }
@@ -213,7 +231,7 @@ type ReadyFeedProps = {
 
 function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
     const isHost = useIsHost();
-    const view = useFeedTop(event, undefined, layout);
+    const view = useFeedTop(event, undefined, layout, false);
     const moduleBlock = useFeedModuleBlockPart(event);
     const look = mode === 'invitation' ? view.defaultLook : null;
     const { theme, backdrop = null, cardColor, tone, wash } = feedPageTheme(null, view.pageBackground, view.backdrop, look && defaultLookWash(look));
