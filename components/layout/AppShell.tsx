@@ -1,10 +1,10 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 
 import { AccountPanelShell } from '@/components/account/AccountPanelShell';
-import { DemoActAsBar } from '@/components/demo/DemoActAsBar';
 import { AuthLoadingState } from '@/components/layout/AuthLoadingState';
 import { DesktopNavRail } from '@/components/layout/DesktopNavRail';
 import { isBarlessRoute } from '@/components/layout/mobile-tab-bar/utils';
@@ -16,6 +16,9 @@ import { useOverviewFabRoom } from '@/hooks/useOverviewFabRoom';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { AccountPanelProvider } from '@/providers/AccountPanelProvider';
+
+// Only admins on a demo event see it, so nobody else downloads it.
+const DemoActAsBar = dynamic(() => import('@/components/demo/DemoActAsBar').then((module) => module.DemoActAsBar));
 
 export function AppShell({ children }: { children: ReactNode }) {
     const router = useRouter();
