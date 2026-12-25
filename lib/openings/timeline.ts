@@ -8,7 +8,6 @@ export type Timeline = {
     fade: { delay: number; duration: number };
 };
 
-export const EASE_OUT = 'cubic-bezier(.23,1,.32,1)';
 export const EASE_MOVE = 'cubic-bezier(.65,0,.2,1)';
 
 // Every opening starts with these: the hint leaves and the seal is pressed.
