@@ -52,7 +52,7 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
             {overlay}
             <div
                 ref={pageRef}
-                tabIndex={-1}
+
                 className={cn('outline-none', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)), 'pb-10')}
             >
                 {/* Invitation */}

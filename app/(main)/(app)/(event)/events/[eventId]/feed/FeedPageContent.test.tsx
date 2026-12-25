@@ -357,7 +357,9 @@ describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
     });
 
     it('leaves a host alone until they ask for it', async () => {
-        renderFeed(null, { ...NEW_WEDDING, isHost: true });
+        const { container } = renderFeed(null, { ...NEW_WEDDING, isHost: true });
+        // A click on an empty place mustn't focus the page, or the next Tab starts from the top.
+        expect((container.firstElementChild as HTMLElement).hasAttribute('tabindex')).toBe(false);
         expect(screen.queryByTestId('skeleton')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'again' }));
         await dialog();

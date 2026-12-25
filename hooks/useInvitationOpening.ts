@@ -9,6 +9,7 @@ import { useIsDemoRoute } from '@/hooks/useIsDemoRoute';
 import { POST_PARAM } from '@/hooks/usePostModal';
 import { useReadyOpening } from '@/hooks/useReadyOpening';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { focusOnce } from '@/lib/focusOnce';
 import type { OpeningComponent } from '@/lib/openings/opening';
 import { type OpeningLook, openingLook, type OpeningLookSource } from '@/lib/openings/openingLook';
 import { decideOpening, eventDayHasPassed } from '@/lib/openings/openingRules';
@@ -86,7 +87,7 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
         // Not again on this visit, even without the tap that marks it seen.
         setLeftOut(true);
         setRun(null);
-        requestAnimationFrame(() => pageRef.current?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => focusOnce(pageRef.current));
     };
     const markSeen = () => markOpeningSeen(id);
     const markUp = useCallback(() => setRun((current) => (current && !current.up ? { ...current, up: true } : current)), []);

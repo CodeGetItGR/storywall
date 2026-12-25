@@ -246,12 +246,15 @@ describe('useInvitationOpening', () => {
         const { result } = open();
         await waitFor(() => expect(result.current.shown).not.toBeNull());
         const invitation = document.createElement('div');
-        invitation.tabIndex = -1;
         document.body.append(invitation);
         result.current.pageRef.current = invitation;
         act(() => result.current.end());
         await waitFor(() => expect(document.activeElement).toBe(invitation));
         expect(result.current.shown).toBeNull();
+        // Focusable only while it holds the focus: a later click on an empty place mustn't move Tab to the top.
+        expect(invitation.getAttribute('tabindex')).toBe('-1');
+        invitation.blur();
+        expect(invitation.hasAttribute('tabindex')).toBe(false);
         invitation.remove();
     });
 });

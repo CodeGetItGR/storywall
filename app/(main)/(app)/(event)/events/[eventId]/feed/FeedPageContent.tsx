@@ -293,7 +293,6 @@ export function FeedPageContent() {
             // Desktop keeps no room for a phone bar, so the page makes it for the editing bar. It takes the focus after an opening.
             <div
                 ref={pageRef}
-                tabIndex={-1}
                 className={cn('outline-none', feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}
             >
                 {/* Header: the invitation has a top row instead */}
