@@ -30,7 +30,7 @@ export function useInvitationThemeNameModal({
     const create = useCreateInvitationTheme();
     const duplicate = useDuplicateInvitationTheme();
     const [name, setName] = useState(state.mode === 'duplicate' ? state.sourceName : '');
-    const text = useSectionCopy();
+    const text = useSectionCopy({ feed: false });
     const [eventType, setEventType] = useState<string>(INVITATION_THEME_EVENT_TYPES[0]);
     const [submitted, setSubmitted] = useState(false);
     const [failure, setFailure] = useState<InvitationThemeSaveFailure | null>(null);

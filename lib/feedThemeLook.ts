@@ -4,11 +4,18 @@ import type { RenderContext, ThemeLook, ThemeSlot } from '@/lib/invitation/rende
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 
-// How a new event's invitation draws the theme's own design (docs/superpowers/specs/2026-12-22-finished-look-design.md):
+// How an invitation draws the theme's own design (docs/superpowers/specs/2026-12-22-finished-look-design.md):
 // each section on the background its theme gives it (stored by lib/feedThemes), and the ones the theme says nothing
 // about on a background neither neighbour has.
 
 const SLOTS: readonly ThemeSlot[] = ['content', 'top', 'extra'];
+
+// The host picked this theme since the finished look: the switch (lib/feedThemeLookPlan.ts) always stores a title style on
+// the cover, an empty one when the theme has none. An older event draws its theme's design only then, so a theme saved
+// before it keeps the page its guests know until it is picked again (owner, 2026-12-23).
+export function hasThemeDesign({ sections }: Pick<InvitationDocument, 'sections'>): boolean {
+    return sections.some((section) => section.type === 'feedCover' && section.data.titleStyle !== undefined);
+}
 
 // What a section is drawn on, as far as it is known: a theme background, a colour or a picture; undefined for "auto".
 function knownLook({ type, style: { background } }: InvitationSection): string | undefined {
@@ -72,7 +79,7 @@ export function slotTextColors(document: Pick<InvitationDocument, 'sections'>): 
     return result;
 }
 
-// What a new event's invitation changes in the feed's render context: the theme's backgrounds in place of the page's,
+// What the theme's design changes in the feed's render context: the theme's backgrounds in place of the page's,
 // and the text colours that go with them. plain: the theme's own context, as a published invitation has it.
 export function feedThemeLook(
     plain: RenderContext,
@@ -89,4 +96,18 @@ export function feedThemeLook(
         ownBackgrounds: undefined,
         themeLook: { autoSlots: resolveAutoSlots(drawn, plain.theme), slotText: slotTextColors(document), ...tones },
     };
+}
+
+const ON_WHITE = { kind: 'theme', slot: 'top' } as const;
+
+// The same for the default look (KAN-346), whose design has colours only: the cover on the page, so the first section
+// after it is on the light colour.
+export function defaultThemeLook(
+    plain: RenderContext,
+    document: InvitationDocument,
+    { cover, middle, rsvp }: Pick<FeedFrame, 'cover' | 'middle' | 'rsvp'>,
+): Partial<RenderContext> {
+    const onPage = { ...cover, style: { ...cover.style, background: ON_WHITE } };
+    const look = feedThemeLook(plain, document, { cover: onPage, middle, rsvp });
+    return { ...look, themeLook: look.themeLook && { ...look.themeLook, isDefault: true } };
 }

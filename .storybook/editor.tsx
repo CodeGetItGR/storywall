@@ -4,12 +4,14 @@ import type { Decorator } from '@storybook/nextjs-vite';
 import { http, HttpResponse } from 'msw';
 
 import type { AdminInvitationThemeDto } from '@/lib/adminInvitationThemes';
+import { upgradeInvitationDocument } from '@/lib/invitation/document';
 import { DRAFT_REVISION_STALE_ERROR_CODE, readEditableDraft } from '@/lib/invitation/drafts';
 import { EDITOR_TOUR_SEEN_KEY } from '@/lib/invitation/editorTour';
 import type { InvitationPublicationDto } from '@/lib/invitation/publication';
 import { type SampleDraftDto, sampleDraftDto } from '@/lib/invitation/sampleDraft';
 import { sampleInvitationPlan } from '@/lib/invitation/samplePlan';
-import { readEditableTheme, type TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import { themeDesignSchema } from '@/lib/invitation/theme';
+import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
 
 import { STORY_HOST_MEMBER_ID,storyEvent, storyMember } from './fixtures';
 
@@ -152,7 +154,7 @@ export function failingSaveHandlers(draft: SampleDraftDto = sampleDraftDto()) {
 // ---- The admin's theme editor (KAN-68) ----
 
 // A theme with the sample draft's design and invitation, its images stored as theme assets.
-export function storyThemeDto(overrides: Partial<AdminInvitationThemeDto> = {}): AdminInvitationThemeDto {
+function storyThemeDto(overrides: Partial<AdminInvitationThemeDto> = {}): AdminInvitationThemeDto {
     const draft = sampleDraftDto();
     return {
         id: 'theme-1',
@@ -185,37 +187,14 @@ export function storyThemeDto(overrides: Partial<AdminInvitationThemeDto> = {}):
     };
 }
 
-export const storyTheme = (overrides: Partial<AdminInvitationThemeDto> = {}) => readEditableTheme(storyThemeDto(overrides));
+// The same theme, read for the editor's parts.
+export function storyTheme(overrides: Partial<AdminInvitationThemeDto> = {}) {
+    const dto = storyThemeDto(overrides);
+    const urls = Object.fromEntries(dto.assets.map((asset) => [asset.assetId, asset.url]));
+    return { dto, document: upgradeInvitationDocument(dto.document), design: themeDesignSchema.parse(dto.design), media: (id: string): string | undefined => urls[id] };
+}
 
 export const STORY_TYPOGRAPHY_PRESETS: TypographyPresetOption[] = [
     { id: 'classic', name: 'Classic', titleFont: "'Playfair Display',serif", bodyFont: "'Lora',serif", buttonFont: null },
     { id: 'modern', name: 'Modern', titleFont: 'Arial', bodyFont: 'Arial', buttonFont: null },
 ];
-
-// A themes backend that saves, and the font pairings.
-export function themeHandlers(theme: AdminInvitationThemeDto = storyThemeDto()) {
-    let revision = theme.revision;
-    return [
-        http.get('*/api/invitation-typography-presets', () => HttpResponse.json(STORY_TYPOGRAPHY_PRESETS)),
-        http.get('*/api/admin/invitation-themes/:id', () => HttpResponse.json({ ...theme, revision })),
-        http.put('*/api/admin/invitation-themes/:id', async ({ request }) => {
-            const body = (await request.json()) as Partial<AdminInvitationThemeDto>;
-            revision += 1;
-            return HttpResponse.json({ ...theme, design: body.design, document: body.document, revision });
-        }),
-    ];
-}
-
-// Another admin saved the theme first: every save is stale.
-export function themeConflictHandlers(theme: AdminInvitationThemeDto = storyThemeDto()) {
-    return [
-        http.get('*/api/invitation-typography-presets', () => HttpResponse.json(STORY_TYPOGRAPHY_PRESETS)),
-        http.get('*/api/admin/invitation-themes/:id', () => HttpResponse.json({ ...theme, revision: theme.revision + 1 })),
-        http.put('*/api/admin/invitation-themes/:id', () =>
-            HttpResponse.json(
-                { status: 409, errorCode: 5201, title: 'Conflict' },
-                { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
-            ),
-        ),
-    ];
-}

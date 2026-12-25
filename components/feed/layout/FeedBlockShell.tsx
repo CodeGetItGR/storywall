@@ -9,22 +9,29 @@ import { type RenderContext, sectionPhotoTint, sectionShell } from '@/lib/invita
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
 
-type FeedBlockShellProps = { section: InvitationSection; index: number; ctx: RenderContext; children: ReactNode };
+// bare: no background of its own, so the page shows behind it.
+type FeedBlockShellProps = { section: InvitationSection; index: number; ctx: RenderContext; bare?: boolean; children: ReactNode };
 
 // A feed block in its invitation style: background, effect and transition art around today's block.
-export function FeedBlockShell({ section, index, ctx, children }: FeedBlockShellProps) {
+export function FeedBlockShell({ section, index, ctx, bare = false, children }: FeedBlockShellProps) {
+    // A block can still draw nothing: an RSVP that failed to load, or one whose code is on its way.
+    const hidesEmpty = section.type !== 'feedCover';
     const shell = sectionShell(section, index, ctx);
     // Only a new event's invitation draws the theme's picture behind a feed block.
     const photoTint = ctx.themeLook && sectionPhotoTint(section, index, ctx);
     const scheduleLook = useMemo(() => feedScheduleLook(section, index, ctx), [section, index, ctx]);
 
     return (
-        <section className={`${shell.className} feed-block`} style={shell.style} data-section-id={section.id}>
+        <section
+            className={`${shell.className} feed-block${hidesEmpty ? ' feed-block-hides-empty' : ''}`}
+            style={bare ? { ...shell.style, background: undefined } : shell.style}
+            data-section-id={section.id}
+        >
             {/* Background effect */}
             {shell.effect && <SectionEffectLayer effect={shell.effect} backgroundStyle={shell.effectBackground.style} hasThemeImage={shell.effectBackground.hasThemeImage} />}
 
             {/* Photo tint */}
-            {photoTint && <PhotoTextTint photos={photoTint.photos} textColor={photoTint.textColor} />}
+            {photoTint && <PhotoTextTint {...photoTint} />}
 
             {/* Content */}
             <div className={cn('relative', photoTint && 'z-2', ctx.themeLook && 'mx-auto w-full max-w-[760px]')}>

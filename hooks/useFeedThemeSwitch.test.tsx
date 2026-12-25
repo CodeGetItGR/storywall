@@ -7,6 +7,7 @@ import { useFeedThemeSwitch } from '@/hooks/useFeedThemeSwitch';
 import { ApiError } from '@/lib/api/client';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, readFeedLayout, WALL_THEME_ID } from '@/lib/feedLayout';
+import { hasThemeDesign } from '@/lib/feedThemeLook';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 
@@ -82,6 +83,17 @@ describe('useFeedThemeSwitch', () => {
         const { result } = renderHook(() => useFeedThemeSwitch(EVENT, readFeedLayout(savedOnRose(4), null)), { wrapper });
         await act(() => result.current.switchTo(null));
         expect(api.put.mock.calls[0][1]).toMatchObject({ revision: 4, themeSlug: null, document: { themeId: WALL_THEME_ID } });
+    });
+
+    it('picks the same theme again only where it was saved before the finished look', async () => {
+        const before = renderHook(() => useFeedThemeSwitch(EVENT, readFeedLayout(savedOnRose(4), null)), { wrapper });
+        await act(() => before.result.current.switchTo('rose'));
+        expect(api.put).toHaveBeenCalledOnce();
+        const { document } = api.put.mock.calls[0][1];
+        expect(hasThemeDesign(document)).toBe(true);
+        const since = renderHook(() => useFeedThemeSwitch(EVENT, readFeedLayout({ ...savedOnRose(5), document }, null)), { wrapper });
+        await act(() => since.result.current.switchTo('rose'));
+        expect(api.put).toHaveBeenCalledOnce();
     });
 
     it('shows a refusal and reads the layout again', async () => {

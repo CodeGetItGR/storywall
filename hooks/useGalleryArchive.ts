@@ -7,11 +7,7 @@ import { useModuleReadable } from '@/hooks/useModuleReadable';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { MediaArchiveManifestDto, MediaArchiveVariant, MediaSummaryDto } from '@/lib/api/types';
-
-export const galleryArchiveKeys = {
-    manifest: (eventId: string, variant: MediaArchiveVariant) => ['events', eventId, 'media', 'archive', variant] as const,
-    summary: (eventId: string) => ['events', eventId, 'media', 'summary'] as const,
-};
+import { galleryArchiveKeys } from '@/lib/galleryArchive';
 
 // The gallery's photo and video counts for the host's side panel, which shows on every page. The
 // manifest has the same counts but reads every row of the gallery to plan the download.

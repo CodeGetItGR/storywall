@@ -4,7 +4,7 @@ import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import { mapsUrl } from '@/lib/invitation/mapLinks';
-import { createSection, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
+import { createSection, inDateLanguage, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
 import { buildRenderContext, type MediaResolver, type RenderContext } from '@/lib/invitation/render';
 import type { SectionHinter } from '@/lib/invitation/sectionHints';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -77,11 +77,11 @@ export function stillSection(section: InvitationSection): InvitationSection {
 }
 
 // One Add section card's picture: the theme's own sample of that type (its look and sample content), else a
-// new section, still.
+// new section, still. A date reads in the language the added one will have.
 export function feedSectionPreview(type: NewSectionType, samples: SampleSections | null, eventType: string, text: SectionCopy = NO_COPY): InvitationSection {
     const sample = samples ? [...samples.values()].find((section) => section.type === type) : undefined;
     const section = sample ?? createSection(type, eventType, undefined, text);
-    return stillSection({ ...section, id: `preview-${type}`, visible: true } as InvitationSection);
+    return stillSection(inDateLanguage({ ...section, id: `preview-${type}`, visible: true } as InvitationSection, text.dateLanguage));
 }
 
 // A gallery with no photos draws nothing (as guests see it), so its card shows empty tiles instead.

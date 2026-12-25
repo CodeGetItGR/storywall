@@ -169,7 +169,7 @@ export interface PlanTierResponseDto {
     // The promotion window, for the percent and every duration's promo price alike. null = open bound.
     discountStartsAt: string | null;
     discountEndsAt: string | null;
-    // The discount campaign that is live or next up, on public responses only. The browser checks the
+    // The live discount campaign (never an upcoming one), on public responses only. The browser checks the
     // dates itself, because the catalog is cached. Always compared with the plan's own promotion.
     campaignDiscountPercent?: number | null;
     campaignDiscountLabel?: string | null;
@@ -840,7 +840,14 @@ export interface LoginRequestDto {
 
 export type OAuthProviderName = 'GOOGLE' | 'APPLE';
 
-export interface OAuthLoginRequestDto {
+// A name the provider gave the client outside its ID token. Apple's token never has
+// one: Apple hands it over once, on the first sign-in, and never again.
+export interface OAuthProfileName {
+    firstName?: string;
+    lastName?: string;
+}
+
+export interface OAuthLoginRequestDto extends OAuthProfileName {
     idToken: string;
     inviteToken?: string;
     // Read only when the token would create a new account. Missing any of them
@@ -851,6 +858,8 @@ export interface OAuthLoginRequestDto {
     adultConfirmed?: boolean;
     // Saved on the account only when this request creates it.
     visitSource?: VisitSourceDto;
+    // firstName/lastName (from OAuthProfileName): used only when this request creates
+    // the account and the token has no name of its own.
 }
 
 // `details` of a 3044 response.
@@ -1224,6 +1233,21 @@ export interface EventThemeDto {
     headingFont: EventThemeFontDto | null; // null = the app's fonts
 }
 
+// How light a picture is, as WCAG luminance (guestwall-be PageToneDto): on average, its darkest and its lightest tenth.
+export interface PictureToneDto {
+    mean: number;
+    dark: number;
+    light: number;
+}
+
+// The tones of a Save my date theme's backgrounds (guestwall-be InvitationSlotTonesDto). One is null without a picture
+// there, or until it is measured.
+export interface ThemeSlotTonesDto {
+    top: PictureToneDto | null;
+    content: PictureToneDto | null;
+    extra: PictureToneDto | null;
+}
+
 // GET /api/events/{id}/feed-layout (guestwall-be FeedLayoutDto, KAN-243). 404 when nothing is saved.
 export interface FeedLayoutDto {
     themeSlug: string | null; // null = the event's wall theme
@@ -1231,7 +1255,9 @@ export interface FeedLayoutDto {
     document: unknown; // an invitation document (lib/invitation/document.ts)
     design: unknown | null; // the Save my date theme's design; null on the wall theme
     // How light the theme's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
-    pageTone?: { mean: number; dark: number; light: number } | null;
+    pageTone?: PictureToneDto | null;
+    // How light each of the theme's backgrounds is; absent before the backend measured all three.
+    slotTones?: ThemeSlotTonesDto | null;
     imageUrls: Record<string, string>; // image id to URL: the theme's images, the host's feed photos and the event photos the layout uses
     updatedAt: string;
 }
@@ -2398,6 +2424,8 @@ export interface PriceBreakdownDiscount {
     percent: number | null;
     // What a promo price took off the plan line; null (or absent, before V156) for a percentage.
     amountMinor?: number | null;
+    // The discount campaign this plan promotion is; absent or null otherwise (guestwall-be V243, KAN-127).
+    campaignId?: string | null;
 }
 export interface PriceBreakdownVat {
     included: boolean;

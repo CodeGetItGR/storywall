@@ -4,11 +4,12 @@ import { produce } from 'immer';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useFeedTop } from '@/hooks/useFeedTop';
+import { type FeedTopEditing, useFeedTop } from '@/hooks/useFeedTop';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedLayoutKeys, wallThemeDesign } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -17,7 +18,20 @@ import { invitationTypographyPresetKeys } from '@/lib/invitation/themeEditing';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
-const viewer = vi.hoisted(() => ({ isHost: false }));
+const viewer = vi.hoisted(() => ({ isHost: false, signedIn: true }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: viewer.signedIn }) }));
+// What the server has answered so far, and the ids it was asked with.
+const server = vi.hoisted(() => ({ vendors: undefined as unknown[] | undefined, role: undefined as object | null | undefined, asked: [] as (string | null)[] }));
+vi.mock('@/hooks/useVendors', () => ({
+    useEventVendors: (id: string | null) => {
+        server.asked.push(id);
+        return { data: id ? server.vendors : undefined };
+    },
+    useMyVendorRole: (id: string | null) => {
+        server.asked.push(id);
+        return { data: id ? server.role : undefined };
+    },
+}));
 vi.mock('@/providers/EventProvider', () => ({ useIsHost: () => viewer.isHost }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => ({ data: [] }) }));
 
@@ -30,7 +44,7 @@ const event = {
     schedule: { endAt: '2020-01-01T00:00:00Z' },
 } as unknown as EventDetailResponseDto;
 
-const SMD = [{ moduleKey: 'save_my_date', isAvailable: true }];
+const SMD = ['save_my_date', 'rsvp'].map((moduleKey) => ({ moduleKey, isAvailable: true }));
 const smdEvent = { ...event, modules: SMD } as unknown as EventDetailResponseDto;
 
 // saved: the feed layout in the cache (null: nothing saved). pairings: the WEDDING font pairings in the cache.
@@ -162,7 +176,7 @@ describe('useFeedTop and the Save my date module', () => {
     const topOf = (modules: string[]) => renderHook(() => useFeedTop(upcoming(modules)), { wrapper: wrapperWith(saved) }).result.current;
 
     it('draws its sections and module blocks with it', () => {
-        const top = topOf(['save_my_date', 'playlist']);
+        const top = topOf(['save_my_date', 'rsvp', 'playlist']);
         expect(top.frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'faq', 'module']);
         expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
         expect(top.look).toBe(true);
@@ -222,6 +236,17 @@ describe('useFeedTop on a Save my date theme', () => {
         const { result } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith({ ...saved, pageTone }) });
         expect(result.current.backdrop?.pictureTone).toEqual(pageTone);
         expect(result.current.ctx.textColor).toBe('#FFFFFF');
+    });
+
+    it("keeps text readable on each of the theme's backgrounds from the backend's tones", () => {
+        const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+        const ready = { ...smdEvent, createdAt: EVERY_SECTION_SINCE };
+        const { result } = renderHook(() => useFeedTop(ready), { wrapper: wrapperWith({ ...saved, slotTones }) });
+        expect(result.current.ctx.themeLook?.slotTone).toEqual(slotTones);
+        // In edit mode, from the theme the host holds.
+        const held = { document: themed, theme: SAMPLE_THEME, media: (id: string) => `https://held.test/${id}`, slotTones: { ...slotTones, top: slotTones.extra } };
+        const editing = renderHook(() => useFeedTop(ready, held), { wrapper: wrapperWith(saved) });
+        expect(editing.result.current.ctx.themeLook?.slotTone?.top).toEqual(slotTones.extra);
     });
 
     it("puts white text on a theme's dark colour without a picture", () => {
@@ -475,7 +500,7 @@ describe("useFeedTop on a new event's invitation", () => {
         expect(pageCtx.themeLook).toBeUndefined();
     });
 
-    it('leaves an older event as it was', () => {
+    it('leaves an older event as it was, on a theme saved before the finished look too', () => {
         const { ctx, pageCtx, frame } = topOf('2026-12-20T10:00:00Z');
         expect(ctx).toBe(pageCtx);
         expect(ctx).toMatchObject({ pageBackdrop: true, ownBackgrounds: true });
@@ -486,10 +511,185 @@ describe("useFeedTop on a new event's invitation", () => {
         expect(asHost(() => topOf('2026-12-20T10:00:00Z')).ctx).not.toHaveProperty('hint');
     });
 
-    it("keeps the host's own page colour, and the plain page without a theme", () => {
+    describe('on an older event whose host picked the theme since the finished look', () => {
+        const OLDER = '2026-12-20T10:00:00Z';
+        // Written by the host: an older event's guests see no general text in an empty one.
+        const pickedDocument = produce(document, (draft) => {
+            for (const item of draft.sections) {
+                if (item.type === 'feedCover') item.data.titleStyle = {};
+                if (item.type === 'invitation') item.data.text = 'Σας περιμένουμε.';
+            }
+        });
+        const picked: FeedLayoutDto = { ...saved, document: pickedDocument };
+        const media = () => undefined;
+
+        it("draws the theme's design as a new event does, the same for the host, guests and signed-out visitors", () => {
+            const guest = topOf(OLDER, picked);
+            const look = topOf(NEW, picked).ctx.themeLook;
+            expect(guest.ctx.themeLook).toEqual(look);
+            expect(guest.ctx.pageBackdrop).toBeUndefined();
+            expect(asHost(() => topOf(OLDER, picked)).ctx.themeLook).toEqual(look);
+            // The public read leaves an older event's date out (lib/publicFeed.ts).
+            const signedOut = renderHook(() => useFeedTop(wedding(''), undefined, picked), { wrapper: wrapperWith(null) }).result.current;
+            expect(signedOut.ctx.themeLook).toEqual(look);
+        });
+
+        it('draws it in edit mode as soon as it is picked, and as a guest there', () => {
+            const editing = { document: pickedDocument, theme: SAMPLE_THEME, media };
+            expect(topOf(OLDER, saved, editing).ctx.themeLook).toBeDefined();
+            expect(topOf(OLDER, saved, { ...editing, asGuest: true }).ctx.themeLook).toBeDefined();
+            expect(topOf(OLDER, picked, { document, theme: SAMPLE_THEME, media }).ctx.themeLook).toBeUndefined();
+        });
+
+        it("reads on each of the theme's backgrounds from the backend's tones: saved, signed out and in edit mode", () => {
+            const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+            const toned = { ...picked, slotTones };
+            expect(topOf(OLDER, toned).ctx.themeLook).toMatchObject({ slotTone: slotTones, measuring: false });
+            const signedOut = renderHook(() => useFeedTop(wedding(''), undefined, toned), { wrapper: wrapperWith(null) }).result.current;
+            expect(signedOut.ctx.themeLook).toMatchObject({ slotTone: slotTones, measuring: false });
+            const editing = { document: pickedDocument, theme: SAMPLE_THEME, media, slotTones };
+            expect(topOf(OLDER, saved, editing).ctx.themeLook).toMatchObject({ slotTone: slotTones, measuring: false });
+        });
+
+        it('adds no general text or examples to it', () => {
+            const { ctx } = asHost(() => topOf(OLDER, picked));
+            expect(ctx).not.toHaveProperty('readyText');
+            expect(ctx).not.toHaveProperty('hint');
+        });
+
+        it("keeps the host's own page colour, and nothing without Save my date", () => {
+            const coloured = { ...pickedDocument, overrides: { backgroundColor: '#F5E6D3' } };
+            expect(topOf(OLDER, { ...picked, document: coloured }).ctx.themeLook).toBeUndefined();
+            const without = { ...wedding(OLDER), modules: [] } as unknown as EventDetailResponseDto;
+            const { ctx } = renderHook(() => useFeedTop(without), { wrapper: wrapperWith(picked) }).result.current;
+            expect(ctx.themeLook).toBeUndefined();
+        });
+    });
+
+    const plainLayout = { ...saved, document: { ...document, themeId: base.themeId }, design: null };
+
+    describe('and its blocks with nothing to show', () => {
+        const LISTED = { id: 'v-1', businessName: 'Lens & Light' };
+        const blocks = {
+            ...document,
+            sections: [...base.sections, feedModuleSection('vendors', () => 'vendors'), feedModuleSection('gallery', () => 'gallery'), feedModuleSection('playlist', () => 'playlist')],
+        };
+        const layout = { ...saved, document: blocks };
+        const all = ['save_my_date', 'rsvp', 'vendors', 'gallery', 'playlist'];
+        const shown = (keys = all) => ({ ...wedding(NEW), modules: keys.map((moduleKey) => ({ moduleKey, isAvailable: true })) }) as unknown as EventDetailResponseDto;
+        const read = (from = shown(), held?: FeedTopEditing, given?: FeedLayoutDto) => {
+            const { frame, ctx } = renderHook(() => useFeedTop(from, held, given), { wrapper: wrapperWith(layout) }).result.current;
+            return { ids: frame.middle.map(({ id }) => id), slots: Object.fromEntries(ctx.themeLook?.autoSlots ?? []) };
+        };
+        const editing = { document: blocks, theme: SAMPLE_THEME, media: () => undefined };
+
+        afterEach(() => {
+            Object.assign(server, { vendors: undefined, role: undefined, asked: [] });
+            Object.assign(viewer, { isHost: false, signedIn: true });
+        });
+
+        it.each([
+            ['still loading', undefined],
+            ['none', []],
+            ['only one the host hid', [{ ...LISTED, hiddenByHost: true }]],
+        ])('leaves Vendors out, and out of the alternating backgrounds, for the host and guests: %s', (_, vendors) => {
+            server.vendors = vendors;
+            const guest = read();
+            expect(guest.ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
+            // As if the block had never been added.
+            const { ctx } = renderHook(() => useFeedTop(shown()), {
+                wrapper: wrapperWith({ ...layout, document: { ...blocks, sections: blocks.sections.filter(({ id }) => id !== 'vendors') } }),
+            }).result.current;
+            expect(guest.slots).toEqual(Object.fromEntries(ctx.themeLook!.autoSlots));
+            expect(asHost(() => read())).toEqual(guest);
+        });
+
+        it('draws Vendors once one is listed', () => {
+            server.vendors = [LISTED];
+            const { ids, slots } = read();
+            expect(ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
+            expect(slots).toHaveProperty('vendors');
+        });
+
+        it('keeps every block in edit mode, and asks the server for nothing; its preview draws what guests get', () => {
+            expect(asHost(() => read(shown(), editing)).ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
+            expect(server.asked.every((id) => id === null)).toBe(true);
+            server.vendors = [];
+            expect(asHost(() => read(shown(), { ...editing, asGuest: true })).ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
+        });
+
+        it("leaves RSVP out without its module and for the event's vendors, but keeps its place while the role loads", () => {
+            server.vendors = [LISTED];
+            const without = read(shown(all.filter((key) => key !== 'rsvp')));
+            expect(without.ids).toEqual(['vendors', 'gallery', 'playlist']);
+            expect(without.slots).not.toHaveProperty('feed-feedRsvp');
+            expect(read().ids).toContain('feed-feedRsvp');
+            server.role = { vendorType: 'PHOTOGRAPHER' };
+            expect(read()).toEqual(without);
+        });
+
+        it('leaves out what only members read before the viewer is signed in; the signed-out page has a card for each', () => {
+            viewer.signedIn = false;
+            expect(read().ids).toEqual(['feed-feedRsvp', 'playlist']);
+            server.asked = [];
+            expect(read(shown(), undefined, layout).ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
+            expect(server.asked.every((id) => id === null)).toBe(true);
+        });
+    });
+
+    it("keeps the host's own page colour, and an older event's plain page", () => {
         const coloured = { ...document, overrides: { backgroundColor: '#F5E6D3' } };
         expect(topOf(NEW, { ...saved, document: coloured }).ctx.themeLook).toBeUndefined();
-        expect(topOf(NEW, { ...saved, document: { ...document, themeId: base.themeId }, design: null }).ctx.themeLook).toBeUndefined();
+        expect(topOf('2026-12-20T10:00:00Z', plainLayout).ctx.themeLook).toBeUndefined();
+    });
+
+    describe('without a theme (KAN-346)', () => {
+        const DARK = '#6b3f24';
+        const dino = { presetKey: 'dino' } as EventDetailResponseDto['theme'];
+        const media = () => undefined;
+        const edit = (wallTheme: EventDetailResponseDto['theme']) => ({ document: plainLayout.document, theme: wallThemeDesign(null), media, wallTheme });
+
+        it("draws the event's own look on the Invitation: its colours, titles and place pictures", () => {
+            const { ctx, defaultLook, backdrop } = topOf(NEW, plainLayout);
+            expect(defaultLook?.id).toBe('wedding');
+            expect(ctx).toMatchObject({ textColor: DARK, presetMode: true, ownBackgrounds: undefined, centerText: true, savedHeights: true });
+            expect(ctx.titleFont).toMatch(/^Alegreya/);
+            expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-church.webp');
+            expect(backdrop).toBeNull();
+        });
+
+        it('puts the first section after the cover on the light colour, and then takes turns', () => {
+            const { themeLook } = topOf(NEW, plainLayout).ctx;
+            expect(themeLook).toMatchObject({ isDefault: true });
+            expect([...themeLook!.autoSlots]).toEqual([['feed-feedRsvp', 'content'], ['invitation', 'top']]);
+        });
+
+        it('gives every kind of event a picture for its places, on the Invitation only', () => {
+            const event = { ...wedding(NEW), eventType: 'BIRTHDAY', location: { name: 'Κτήμα', address: 'Αθήνα', mapsUrl: null } } as EventDetailResponseDto;
+            const { ctx, pageCtx } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(plainLayout) }).result.current;
+            expect(ctx.eventDetails?.places[0]?.art).toBe('ceremony');
+            expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-cake.webp');
+            expect(pageCtx.eventDetails?.places[0]?.art).toBeUndefined();
+        });
+
+        it('leaves what Social Feed draws as it was', () => {
+            const { pageCtx } = topOf(NEW, plainLayout);
+            const { pageCtx: before } = topOf(NEW, { ...plainLayout, document: { ...plainLayout.document, overrides: { backgroundColor: '#ffffff' } } });
+            expect(pageCtx.theme).toEqual(wallThemeDesign(null));
+            expect(pageCtx.themeLook).toBeUndefined();
+            expect(pageCtx).toMatchObject({ titleFont: before.titleFont, ownBackgrounds: true });
+        });
+
+        it('keeps the photos the host uploaded', () => {
+            const photo = { ...plainLayout, imageUrls: { 'm-own': 'https://media.test/own.jpg' } };
+            expect(topOf(NEW, photo).ctx.media('m-own')).toBe('https://media.test/own.jpg');
+        });
+
+        it('follows the theme the host tries on in edit mode', () => {
+            expect(topOf(NEW, plainLayout, edit(dino)).defaultLook).toBeNull();
+            expect(topOf(NEW, plainLayout, edit(dino)).ctx.themeLook).toBeUndefined();
+            expect(topOf(NEW, plainLayout, edit(null)).ctx.textColor).toBe(DARK);
+        });
     });
 
     it('gives guests the general invitation text, and only the host the examples', () => {

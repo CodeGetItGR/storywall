@@ -1,20 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { trackHistoryTraversals } from '@/lib/testing/historyTraversal';
+
 type OverlayHistoryModule = typeof import('@/lib/overlayHistory');
 
-// jsdom fires popstate asynchronously after a traversal, and a skip starts a
-// second one; settle until no further popstate arrives.
+let traversals: ReturnType<typeof trackHistoryTraversals>;
+
 async function goBack() {
-    let pops = 0;
-    const onPop = () => (pops += 1);
-    window.addEventListener('popstate', onPop);
     window.history.back();
-    let seen = -1;
-    while (seen !== pops) {
-        seen = pops;
-        await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    window.removeEventListener('popstate', onPop);
+    await traversals.settled();
 }
 
 describe('overlayHistory', () => {
@@ -25,7 +19,10 @@ describe('overlayHistory', () => {
         vi.resetModules();
         overlayHistory = await import('@/lib/overlayHistory');
         window.history.replaceState(null, '', '/admin#start');
+        traversals = trackHistoryTraversals();
     });
+
+    afterEach(() => traversals.stop());
 
     it('pushes a page entry so Back returns to the previous view', async () => {
         overlayHistory.pushPageEntry('#metrics');
@@ -69,7 +66,7 @@ describe('overlayHistory', () => {
         expect(window.location.hash).toBe('#metrics');
 
         window.history.forward();
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await traversals.settled();
         expect(window.location.hash).toBe('#metrics');
     });
 

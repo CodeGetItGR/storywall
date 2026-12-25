@@ -27,6 +27,9 @@ function fit(wrap: HTMLElement) {
     if (!text) return;
     // With reduced motion on, the app gives everything a short transition, and
     // the loops below would measure the old size each time and shrink too far.
+    // The box needs it off too: the text starts from the box's size, which right
+    // after a width change would still be the old width's.
+    wrap.style.transitionProperty = 'none';
     text.style.transitionProperty = 'none';
     text.style.fontSize = '';
     text.style.whiteSpace = '';

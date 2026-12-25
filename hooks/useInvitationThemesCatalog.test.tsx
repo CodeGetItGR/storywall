@@ -64,7 +64,7 @@ describe('useInvitationThemesCatalog', () => {
         await waitFor(() => expect(result.current.themes).toHaveLength(2));
         await waitFor(() => expect(result.current.eventTypeLabels).toEqual({ WEDDING: 'Wedding', BAPTISM: 'Baptism' }));
         expect(result.current.eventTypeFilterOptions.map((option) => option.label)).toEqual(['All', 'Wedding', 'Baptism']);
-        expect(result.current.createEventTypes.map((option) => option.key)).toEqual(['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL']);
+        expect(result.current.createEventTypes.map((option) => option.key)).toEqual(['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION']);
 
         act(() => result.current.setStatus('DRAFT'));
         expect(result.current.visibleThemes.map((theme) => theme.id)).toEqual(['t2']);

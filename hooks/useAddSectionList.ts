@@ -21,7 +21,7 @@ export function useAddSectionList(
 ) {
     // Where the list adds, while it is open.
     const [slot, setSlot] = useState<SectionSlot | null>(null);
-    const text = useSectionCopy();
+    const text = useSectionCopy({ feed: false });
     const types = useMemo(() => addableSectionTypes(document, eventType, mode), [document, eventType, mode]);
     // An undo can take away the section the "+" belonged to while the list is open: then the list closes.
     if (slot && !canAddAt(document.sections, slot)) setSlot(null);

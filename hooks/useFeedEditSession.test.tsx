@@ -10,12 +10,14 @@ import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib
 import { setFeedBlockVisible } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { defaultFeedLayout, feedLayoutKeys, WALL_THEME_ID } from '@/lib/feedLayout';
+import { hasThemeDesign } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
+import { holdCard } from '@/lib/themeEditorSave';
 
 const mocks = vi.hoisted(() => ({ put: vi.fn(), get: vi.fn(), patch: vi.fn(), push: vi.fn(), overlay: vi.fn() }));
 
@@ -573,6 +575,53 @@ describe('useFeedEditSession', () => {
         expect(result.current.heldWall).toEqual({ presetId: 'p-1', theme: dino });
     });
 
+    describe('an older event on a theme saved before the finished look', () => {
+        const onRose: FeedLayoutDto = { ...saved, themeSlug: 'rose', document: { ...defaultFeedLayout(), themeId: SAMPLE_DOCUMENT.themeId }, design: SAMPLE_THEME };
+        const older = { ...event, createdAt: '2026-10-01T10:00:00Z' } as EventDetailResponseDto;
+        const open = () => {
+            client.setQueryData(feedLayoutKeys.detail('e-1'), onRose);
+            return renderHook(() => useFeedEditSession(older, vi.fn()), { wrapper }).result;
+        };
+        const drawn = (result: ReturnType<typeof open>) => hasThemeDesign(result.current.store.getState().document);
+
+        it('takes its design when the same theme is picked again, in one undo step', async () => {
+            const result = open();
+            const opened = result.current.store.getState().document;
+            expect(drawn(result)).toBe(false);
+            await act(() => result.current.pickInvitation('rose'));
+            expect(drawn(result)).toBe(true);
+            expect(result.current.themeSlug).toBe('rose');
+            expect(result.current.dirty).toBe(true);
+            await act(() => result.current.pickInvitation('rose'));
+            expect(result.current.store.getState().past).toHaveLength(1);
+            act(() => result.current.store.getState().undo());
+            expect(result.current.store.getState().document).toEqual(opened);
+            expect(result.current.dirty).toBe(false);
+        });
+
+        it("has the theme's background values as soon as the same theme is picked again", async () => {
+            const tone = { mean: 0.1, dark: 0.08, light: 0.12 };
+            const slotTones = { top: tone, content: null, extra: null };
+            client.setQueryData(invitationThemeKeys.publicTheme('rose'), { ...publicTheme('rose'), slotTones });
+            const result = open();
+            expect(result.current.storedLook.slotTones).toBeNull();
+            await act(() => result.current.pickInvitation('rose'));
+            expect(result.current.storedLook.slotTones).toEqual(slotTones);
+        });
+
+        it("goes back to the plain page with 'No theme' or a page colour", async () => {
+            const result = open();
+            await act(() => result.current.pickInvitation('rose'));
+            await act(() => result.current.pickWall(PLAIN));
+            expect(drawn(result)).toBe(false);
+            await act(() => result.current.pickInvitation('rose'));
+            expect(drawn(result)).toBe(true);
+            await act(async () => result.current.pickSolid('#F5E6D3', PLAIN));
+            await waitFor(() => expect(result.current.background).toBe('#F5E6D3'));
+            expect(drawn(result)).toBe(false);
+        });
+    });
+
     it('undoes a solid colour together with the preset it held', () => {
         const { result } = renderHook(() => useFeedEditSession({ ...event, theme: dino } as EventDetailResponseDto, vi.fn()), { wrapper });
         act(() => result.current.pickSolid('#F5E6D3', { ...PLAIN, applied: false }));
@@ -654,7 +703,7 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
     const themeConflict = new ApiError(409, { errorCode: 5201 });
     function source(overrides: Partial<FeedEditSource> = {}): FeedEditSource {
         return {
-            layout: { document: defaultFeedLayout(), theme: SAMPLE_THEME, media: () => undefined, pageTone: null, revision: 7, themeSlug: 'rose' },
+            layout: { document: defaultFeedLayout(), theme: SAMPLE_THEME, media: () => undefined, pageTone: null, slotTones: null, revision: 7, themeSlug: 'rose' },
             save: vi.fn().mockResolvedValue({ revision: 8 }),
             isStale: (error) => error === themeConflict,
             saving: false,
@@ -696,6 +745,68 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
         hideRsvp(result.current);
         await act(() => result.current.save());
         expect(result.current).toMatchObject({ failed: true, conflict: false });
+    });
+
+    describe('that edits the design too (one theme editor)', () => {
+        const pageTone = { mean: 0.8, dark: 0.7, light: 0.9 };
+        const content = { design: SAMPLE_THEME, share: { imageId: 'og' }, card: { color: '#AABBCC', imageId: 'card' } };
+        const themed = (overrides: Partial<FeedEditSource> = {}) => source({ content, layout: { ...source().layout, pageTone }, ...overrides });
+        const open = (theme: FeedEditSource, onDone = vi.fn()) =>
+            renderHook(() => useFeedEditSession(event, onDone, null, undefined, theme), { wrapper }).result;
+        const recolor = (session: ReturnType<typeof useFeedEditSession>, color: string) =>
+            act(() => session.store.getState().editTheme((theme) => void (theme.colors.primary = color)));
+
+        it('shows a colour at once, and asks before leaving with it', () => {
+            const session = open(themed());
+            expect(session.current.dirty).toBe(false);
+            recolor(session.current, '#112233');
+            expect(session.current.theme.colors.primary).toBe('#112233');
+            expect(session.current.dirty).toBe(true);
+            act(() => session.current.cancel());
+            expect(session.current.leaving).toBe(true);
+        });
+
+        it('undoes a section, a colour and the card in one history', () => {
+            const session = open(themed());
+            hideRsvp(session.current);
+            recolor(session.current, '#112233');
+            act(() => session.current.store.getState().editHeld(holdCard({ color: null }, content.card)));
+            expect(session.current.content?.card).toEqual({ color: null, imageId: 'card' });
+            act(() => session.current.undo());
+            expect(session.current.content?.card).toEqual(content.card);
+            expect(session.current.theme.colors.primary).toBe('#112233');
+            act(() => session.current.undo());
+            expect(session.current.theme).toEqual(SAMPLE_THEME);
+            act(() => session.current.undo());
+            expect(session.current.dirty).toBe(false);
+        });
+
+        it('saves the sections, the design, the share image and the card in one call', async () => {
+            const theme = themed();
+            const onDone = vi.fn();
+            const session = open(theme, onDone);
+            recolor(session.current, '#112233');
+            act(() => session.current.store.getState().editHeld(holdCard({ imageId: 'card-2' }, content.card)));
+            await act(() => session.current.save());
+            expect(theme.save).toHaveBeenCalledOnce();
+            const [request, sent] = vi.mocked(theme.save).mock.calls[0];
+            expect(request).toEqual({ revision: 7, themeSlug: 'rose', document: session.current.document });
+            expect(sent).toEqual({
+                design: { ...SAMPLE_THEME, colors: { ...SAMPLE_THEME.colors, primary: '#112233' } },
+                share: { imageId: 'og' },
+                card: { color: '#AABBCC', imageId: 'card-2' },
+            });
+            expect(session.current.dirty).toBe(false);
+            expect(onDone).toHaveBeenCalledOnce();
+        });
+
+        it("drops the stored picture's lightness once the page picture changes", () => {
+            const session = open(themed());
+            recolor(session.current, '#112233');
+            expect(session.current.pageTone).toEqual(pageTone);
+            act(() => session.current.store.getState().editTheme((theme) => void (theme.backgrounds.content.desktop = { mediaId: 'new' })));
+            expect(session.current.pageTone).toBeNull();
+        });
     });
 });
 

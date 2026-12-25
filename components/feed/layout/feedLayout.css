@@ -13,6 +13,10 @@
     padding: 0;
     text-align: start;
 }
+/* A block that draws nothing after all leaves no empty band. */
+.smd-invitation .section.feed-block-hides-empty:has(> div > .feed-native:empty) {
+    display: none;
+}
 
 /* The people's photos: two to a row on phones too, and smaller than on the standalone invitation. The graduates
    cards keep their own photo size. */
@@ -90,6 +94,9 @@
     --border: color-mix(in srgb, var(--site-text) 30%, transparent);
     color: var(--site-text);
 }
+/* The default look's (KAN-346) title font comes in one weight: a bold the browser fakes from it draws hollow glyphs (1, p).
+   Only there: the app's own font has no Greek, whose bold is always faked. */
+.smd-invitation.feed-default-look :is(.program-icons-time, .program-time, .faq-q, [style*='--title-font']) { font-synthesis-weight: none; }
 /* A light card keeps the app's own ink. */
 .smd-invitation.feed-themed .feed-native .feed-own-ink { --ink: #241f1a; --ink-muted: #6b5f54; --ink-faint: #c4b5a6; color: var(--ink); }
 .smd-invitation.feed-themed .feed-native .feed-module-card { margin: 0 auto; padding-block: 12px; max-width: 760px; border-radius: 0; background: transparent; box-shadow: none; }
@@ -136,7 +143,8 @@
 .smd-invitation.feed-look.feed-themed .family-godparents .family-title { font-size: 28px; }
 .smd-invitation.feed-look.feed-themed .family-godparents h2 { margin-block: 0; font-size: clamp(20px, 6cqw, 28px); line-height: 1.5; }
 .smd-invitation.feed-look.feed-themed .family-godparents-list.family-names-only { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 100%; }
-.smd-invitation.feed-look.feed-themed .family-names-only > .family-godparent { grid-column: auto; width: 100%; }
+/* The whole row for a lone person too, and for the last of an odd number, whose half width above is for photos. */
+.smd-invitation.feed-look.feed-themed .family-godparents-list.family-names-only > .family-godparent { grid-column: auto; width: 100%; }
 /* The drawing over the godparents, whose names are larger there. */
 .smd-invitation.feed-look.feed-themed .family-godparents:has(> .family-element-slot) h2 { font-size: clamp(20px, 8cqw, 32px); line-height: 1.3; }
 .smd-invitation.feed-themed .family-godparents > .family-element-slot { margin: 0 auto 35px; }

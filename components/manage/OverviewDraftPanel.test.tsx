@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OverviewDraftPanel } from '@/components/manage/OverviewDraftPanel';
 
@@ -47,6 +47,13 @@ vi.mock('@/components/checkout/PartnerBrandingNotice', () => ({ PartnerBrandingN
 vi.mock('@/components/checkout/PriceBreakdownSummary', () => ({ PriceBreakdownSummary: () => null }));
 vi.mock('@/components/DurationPicker', () => ({ DurationPicker: () => null }));
 
+// The pay bar measures itself, which jsdom can't.
+class InertResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
 const OPTION = { id: 'o', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null };
 const PLAN = { name: 'QR', priceCurrency: 'EUR' };
 
@@ -76,7 +83,13 @@ function renderPanel(props: { asksStartDate: boolean; startAt: string | null; se
 }
 
 describe('OverviewDraftPanel', () => {
-    afterEach(cleanup);
+    beforeEach(() => {
+        vi.stubGlobal('ResizeObserver', InertResizeObserver);
+    });
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+    });
 
     it('lets a lite draft pay without a date, and has no date to move', () => {
         renderPanel({ asksStartDate: false, startAt: null });

@@ -1,0 +1,34 @@
+/* The setup wizard's sheet while the phone keyboard is open (hooks/useInvitationSetupTyping): only the field being typed
+   in, with its name over it. The other fields stay in the page out of sight, so the cursor can go on to them. */
+[data-setup-typing] { flex: none; overflow: clip; margin-top: 0; padding-block: 0.25rem; padding-inline-end: 3.75rem; }
+
+/* What the field is in: no box, columns or room of its own. */
+[data-setup-typing] :has([data-setup-typed]):not(label, label *) { display: block; width: auto; margin: 0; padding: 0; border: 0; background: none; }
+
+/* Everything else. */
+[data-setup-typing] :not(:has([data-setup-typed]), [data-setup-typed], label:has([data-setup-typed]) *) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* The name, whose it is before it, and a problem on one line; the field under them. */
+[data-setup-typing] label:has([data-setup-typed]) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.35rem; margin: 0; }
+[data-setup-typing] label[data-setup-group]:has([data-setup-typed])::before {
+    content: attr(data-setup-group) ' ·';
+    max-width: 60%;
+    overflow: hidden;
+    color: var(--ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+[data-setup-typing] label > :is([data-setup-typed], :has([data-setup-typed])) { order: 1; flex: 0 0 100%; }
+[data-setup-typing] label:has([data-setup-typed]) > [role='alert'] { margin: 0 0 0 auto; }

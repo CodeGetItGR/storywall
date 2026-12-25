@@ -17,13 +17,7 @@ import type {
 } from '@/lib/api/types';
 import { msUntilClose } from '@/lib/heOrShe';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
-
-export const QUIZ_POLLS_MODULE = 'quiz_polls';
-
-export const quizPollsKeys = {
-    view: (eventId: string) => ['events', eventId, 'quiz-polls'] as const,
-    results: (eventId: string) => ['events', eventId, 'quiz-polls', 'results'] as const,
-};
+import { QUIZ_POLLS_MODULE, quizPollsKeys } from '@/lib/quizPolls';
 
 // setTimeout overflows past ~24.8 days; a closing time further out is refetched on the next visit anyway.
 const MAX_TIMER_MS = 2_147_483_647;

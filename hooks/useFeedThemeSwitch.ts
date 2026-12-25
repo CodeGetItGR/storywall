@@ -9,7 +9,7 @@ import { useFeedStart } from '@/hooks/useFeedStart';
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedLayoutKeys, readFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
-import { isReadyInvitation } from '@/lib/feedStarterSections';
+import { hasThemeDesign } from '@/lib/feedThemeLook';
 import { type FeedLayoutState, type FeedThemeSwitchDeps, saveFeedLayoutSwitch } from '@/lib/feedThemeSwitch';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 
@@ -23,7 +23,6 @@ export function useFeedThemeSwitch(
     const queryClient = useQueryClient();
     const save = useFeedLayoutSave(event.id);
     const start = useFeedStart(event);
-    const newEvent = isReadyInvitation(event);
     // Set synchronously: two clicks in one tick both see isSaving false.
     const inFlight = useRef(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -45,14 +44,15 @@ export function useFeedThemeSwitch(
     }, [event.id, event.theme, start, queryClient]);
 
     const deps = useMemo<FeedThemeSwitchDeps>(
-        () => ({ loadTheme, save: save.mutateAsync, freshLayout, wall: wallThemeDesign(event.theme), eventType: event.eventType, newEvent }),
-        [loadTheme, save.mutateAsync, freshLayout, event.theme, event.eventType, newEvent],
+        () => ({ loadTheme, save: save.mutateAsync, freshLayout, wall: wallThemeDesign(event.theme), eventType: event.eventType }),
+        [loadTheme, save.mutateAsync, freshLayout, event.theme, event.eventType],
     );
 
     const switchTo = useCallback(
         async (slug: string | null): Promise<boolean> => {
             if (inFlight.current) return false;
-            if (slug === current.themeSlug) return true;
+            // The theme it is on is picked again only where it was saved before the finished look.
+            if (slug === current.themeSlug && (slug === null || hasThemeDesign(current.document))) return true;
             inFlight.current = true;
             setIsSaving(true);
             setIsSaved(false);

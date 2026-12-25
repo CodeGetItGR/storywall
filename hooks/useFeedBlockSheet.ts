@@ -17,7 +17,7 @@ import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader, UploadedImage } from '@/lib/invitation/editorUploads';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { MediaResolver } from '@/lib/invitation/render';
-import type { InvitationSection } from '@/lib/invitation/sections';
+import { type InvitationSection, isSaveMyDateSectionType } from '@/lib/invitation/sections';
 import { settingMergeKey, settingsGroups } from '@/lib/invitation/sectionSettings';
 import { fontOptions } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -29,12 +29,14 @@ export type FeedSheetUploads = { uploadImage: ImageUploader; remember: (image: P
 
 // eventType: a Graduation event's cover holds the graduates (KAN-306). startOn: the block open as edit mode starts
 // (the empty top's add, outside edit mode, starts it on the cover). eventId: where a schedule's lock note sends the host
-// (KAN-326). takesGuests: false where nobody can join, so no block is offered as members only.
+// (KAN-326). takesGuests: false where nobody can join, so no block is offered as members only. admin: a theme's feed,
+// whose Save my date sections also have what only a theme sets: their effect, their transition and the fonts of their style.
 export type FeedSheetOptions = {
     eventType?: EventTypeConvention | null;
     startOn?: string | null;
     eventId?: string | null;
     takesGuests?: boolean;
+    admin?: boolean;
 };
 
 // The block whose pencil is open: its event parts (saved on the event at once) and its style
@@ -47,14 +49,15 @@ export function useFeedBlockSheet(
     uploadedFonts: InvitationFontDto[] | undefined,
     eventParts: SettingsPart[],
     { uploadImage, remember }: FeedSheetUploads,
-    { eventType = null, startOn = null, eventId = null, takesGuests = true }: FeedSheetOptions = {},
+    { eventType = null, startOn = null, eventId = null, takesGuests = true, admin = false }: FeedSheetOptions = {},
 ) {
     const [openId, setOpenId] = useState<string | null>(startOn);
     // One item of the block's list to open with it: the graduate the top just added.
     const [openItemId, setOpenItemId] = useState<string | null>(null);
     const groupsOf = useCallback(
-        (section: InvitationSection) => feedBlockGroups(section, settingsGroups(section, 'host', theme), eventType),
-        [eventType, theme],
+        (section: InvitationSection) =>
+            feedBlockGroups(section, settingsGroups(section, admin && isSaveMyDateSectionType(section.type) ? 'admin' : 'host', theme), eventType),
+        [admin, eventType, theme],
     );
     const partsOf = useCallback((section: InvitationSection) => feedBlockParts(section.type, eventParts), [eventParts]);
     // A block already members only keeps the setting, so the host can turn it off.
@@ -107,8 +110,8 @@ export function useFeedBlockSheet(
                 ? {
                       section,
                       edit,
-                      mode: 'host',
-                      isAdmin: false,
+                      mode: admin ? 'admin' : 'host',
+                      isAdmin: admin,
                       theme,
                       media,
                       fonts,
@@ -120,7 +123,7 @@ export function useFeedBlockSheet(
                       openItemId,
                   }
                 : null,
-        [addUploaded, edit, fieldLinks, fonts, media, openItemId, section, theme, upload],
+        [addUploaded, admin, edit, fieldLinks, fonts, media, openItemId, section, theme, upload],
     );
 
     // null: this block can't be members only.

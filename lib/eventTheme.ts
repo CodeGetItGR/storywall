@@ -3,6 +3,12 @@ import type { CSSProperties } from 'react';
 import type { EventDetailResponseDto, EventThemeFontDto } from '@/lib/api/types';
 import { isEventDeleted, isEventEnded } from '@/lib/eventLifecycle';
 
+// Here, not in the hook, so a server page can seed them.
+export const eventThemeKeys = {
+    presets: (eventId: string) => ['events', eventId, 'theme-presets'] as const,
+    presetsForType: (eventType: string) => ['theme-presets', eventType] as const,
+};
+
 // The only colour shape the backend stores for a theme (normalised upper-case there).
 export const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 

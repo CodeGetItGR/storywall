@@ -1,6 +1,7 @@
 import { type AdminInvitationThemeDto,adminThemePreview } from '@/lib/adminInvitationThemes';
 import type { EventDetailResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -64,7 +65,8 @@ export function themeFeedEvent(eventType: string, title: string): EventDetailRes
         ],
         sessions: null,
         rsvpSummary: null,
-        createdAt: THEME_FEED_SAMPLE_TIME,
+        // A new event: the theme is drawn as the hosts of events made from now on get it.
+        createdAt: EVERY_SECTION_SINCE,
         updatedAt: THEME_FEED_SAMPLE_TIME,
         deletedAt: null,
         deletionScheduledFor: null,
@@ -76,16 +78,16 @@ export function themeFeedEvent(eventType: string, title: string): EventDetailRes
     };
 }
 
-// The theme as the feed editor opens it: its feed version, or without one what a host picking the theme gets today.
-// Throws when the theme isn't in the format the feed draws.
-export function readThemeFeed(dto: AdminInvitationThemeDto): ThemeFeed {
+// The theme as the feed editor opens it: its feed version, or without one what a host whose feed is `start` gets from
+// picking the theme today. Throws when the theme isn't in the format the feed draws.
+export function readThemeFeed(dto: AdminInvitationThemeDto, start: InvitationDocument = defaultFeedLayout()): ThemeFeed {
     const preview = adminThemePreview(dto);
     const imageIds = new Set(dto.assets.map((asset) => asset.assetId));
     const feedVersion = readFeedVersion(dto);
-    const document = feedVersion ?? planFeedThemeSwitch(defaultFeedLayout(), { ...preview, imageIds, newEvent: true }, new Set());
+    const document = feedVersion ?? planFeedThemeSwitch(start, { ...preview, imageIds }, new Set());
     return {
         revision: dto.revision,
         event: themeFeedEvent(dto.eventType, themeFeedTitle(dto.eventType, preview.document)),
-        layout: { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, revision: dto.revision, themeSlug: dto.slug },
+        layout: { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, slotTones: preview.slotTones, revision: dto.revision, themeSlug: dto.slug },
     };
 }

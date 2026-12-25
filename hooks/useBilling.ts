@@ -32,6 +32,7 @@ import type {
     WithdrawalRequestDto,
     WithdrawalResponseDto,
 } from '@/lib/api/types';
+import { billingKeys, extensionOptionsKeys, quoteKeys, upgradeOptionsKeys, withdrawalKeys } from '@/lib/billingKeys';
 import { checkoutAttribution } from '@/lib/campaignAttribution';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 
@@ -40,8 +41,6 @@ import { checkoutAdTracking } from '@/lib/tiktokClickId';
 // resolve. Stop polling after this long and let the UI offer a support route
 // rather than spinning forever.
 const PENDING_ORDER_POLL_TIMEOUT_MS = 3 * 60 * 1000;
-
-export const billingKeys = { all: ['billing'] as const, event: (id: string) => ['events', id, 'billing'] as const };
 
 export function fetchEventBilling(eventId: string): Promise<EventBillingResponseDto> {
     return api.get<EventBillingResponseDto>(endpoints.events.billing(eventId));
@@ -71,8 +70,6 @@ export function useEventBilling(eventId: string | null, enabled = true) {
     });
 }
 
-export const upgradeOptionsKeys = { event: (id: string) => ['events', id, 'upgrade-options'] as const };
-
 // Fully priced upgrade targets — gap and payable amounts, discount already
 // combined server-side. No rate limit of its own; safe to call per page view.
 export function useUpgradeOptions(eventId: string | null, enabled = true) {
@@ -84,8 +81,6 @@ export function useUpgradeOptions(eventId: string | null, enabled = true) {
         enabled: Boolean(eventId) && enabled && isAuthenticated,
     });
 }
-
-export const extensionOptionsKeys = { event: (id: string) => ['events', id, 'extension-options'] as const };
 
 // Priced coverage extensions the event's plan sells, never discounted. An empty
 // list means the plan sells none. Primary host only (403 4006 otherwise).
@@ -172,7 +167,8 @@ export function useStorageCheckout(eventId: string) {
     useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (input: StorageCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.storageCheckout(eventId), { ...input, ...checkoutAdTracking() }),
+        mutationFn: (input: StorageCheckoutRequestDto) =>
+            api.post<CheckoutResponseDto>(endpoints.events.storageCheckout(eventId), { ...input, ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
             queryClient.invalidateQueries({ queryKey: usageKeys.event(eventId) });
@@ -184,7 +180,8 @@ export function useExtensionCheckout(eventId: string) {
     useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (input: ExtensionCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.extensionCheckout(eventId), { ...input, ...checkoutAdTracking() }),
+        mutationFn: (input: ExtensionCheckoutRequestDto) =>
+            api.post<CheckoutResponseDto>(endpoints.events.extensionCheckout(eventId), { ...input, ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
             queryClient.invalidateQueries({ queryKey: extensionOptionsKeys.event(eventId) });
@@ -220,7 +217,8 @@ export function useAddonCheckout(eventId: string) {
     useTikTokCheckoutPixel();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (input: AddonCheckoutRequestDto) => api.post<CheckoutResponseDto>(endpoints.events.addonCheckout(eventId), { ...input, ...checkoutAdTracking() }),
+        mutationFn: (input: AddonCheckoutRequestDto) =>
+            api.post<CheckoutResponseDto>(endpoints.events.addonCheckout(eventId), { ...input, ...checkoutAdTracking() }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: billingKeys.event(eventId) });
         },
@@ -244,12 +242,6 @@ export function useEventWithdrawals(eventId: string | null, enabled = true) {
     });
 }
 
-export const quoteKeys = {
-    all: (eventId: string) => ['events', eventId, 'quote'] as const,
-    event: (eventId: string, request: QuoteRequestDto) =>
-        ['events', eventId, 'quote', request.kind, request.paidServiceCode ?? null, request.paidServiceCodes?.join(',') ?? null] as const,
-};
-
 // POST /api/events/{id}/quote — read-only pricing of an activation or a storage
 // pack for the review page. Redeems nothing and opens nothing, so it is a query.
 // Primary host only (403 4006 otherwise).
@@ -262,13 +254,6 @@ export function useEventQuote(eventId: string, request: QuoteRequestDto | null, 
         enabled: Boolean(eventId && request) && enabled && isAuthenticated,
     });
 }
-
-// Per-order withdrawal (withdrawal-compliance phase 2 §4). An ACTIVATION is
-// withdrawn through the event endpoints, since withdrawing it withdraws the event.
-export const withdrawalKeys = {
-    preview: (eventId: string, orderId: string | null) => ['events', eventId, 'withdrawal-preview', orderId] as const,
-    history: (eventId: string) => ['events', eventId, 'withdrawals'] as const,
-};
 
 type WithdrawalTarget = Pick<OrderSummaryDto, 'id' | 'kind'>;
 

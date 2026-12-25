@@ -1,11 +1,12 @@
 import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { themeFontFamily } from '@/lib/eventTheme';
 import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
+import type { FeedPageMode } from '@/lib/feedMode';
 import { isFeedTypeOn } from '@/lib/feedPinned';
 import { withMissingCoverFrame } from '@/lib/feedThemeFrame';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
-import type { MediaResolver } from '@/lib/invitation/render';
+import type { MediaResolver, SlotTones } from '@/lib/invitation/render';
 import {
     FEED_PROMPT_MAX_LENGTH,
     FEED_SECTION_TYPES,
@@ -178,6 +179,11 @@ export function usesInvitationLook(layout: InvitationDocument): boolean {
     );
 }
 
+// Whether this mode draws the invitation root: the layout needs it, or the Invitation has the default look (KAN-346).
+export function drawsLook({ look, defaultLook }: { look: boolean; defaultLook: unknown }, mode: FeedPageMode): boolean {
+    return look || (mode === 'invitation' && Boolean(defaultLook));
+}
+
 const WALL_TEXT = '#2f2b2d';
 const PLAIN_BACKGROUND = { mode: 'cover', stableRepeat: false } as const;
 
@@ -205,6 +211,8 @@ export type FeedLayoutView = {
     media: MediaResolver;
     // How light the theme's page picture is; null on the wall theme, without a picture, or until measured.
     pageTone: PhotoTone | null;
+    // How light each of the theme's backgrounds is, for text on them; null when the server hasn't said.
+    slotTones: SlotTones | null;
     // The revision the next save names: 0 before the first save.
     revision: number;
     // null on the wall theme.
@@ -219,17 +227,17 @@ export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeD
     const media: MediaResolver = (mediaId) => urls[mediaId];
     const wall = wallThemeDesign(wallTheme);
     const revision = dto?.revision ?? 0;
-    if (!dto) return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, revision, themeSlug: null };
+    if (!dto) return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
 
     let document: InvitationDocument;
     try {
         document = moveSectionGraduatesToCover(upgradeInvitationDocument(dto.document));
     } catch {
-        return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, revision, themeSlug: null };
+        return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
     }
-    if (document.themeId === WALL_THEME_ID) return { document, theme: wall, media, pageTone: null, revision, themeSlug: null };
+    if (document.themeId === WALL_THEME_ID) return { document, theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
 
     const design = themeDesignSchema.safeParse(dto.design);
-    if (!design.success) return { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, pageTone: null, revision, themeSlug: null };
-    return { document: withMissingCoverFrame(document, design.data), theme: design.data, media, pageTone: dto.pageTone ?? null, revision, themeSlug: dto.themeSlug };
+    if (!design.success) return { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
+    return { document: withMissingCoverFrame(document, design.data), theme: design.data, media, pageTone: dto.pageTone ?? null, slotTones: dto.slotTones ?? null, revision, themeSlug: dto.themeSlug };
 }

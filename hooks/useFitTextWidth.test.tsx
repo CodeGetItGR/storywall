@@ -1,11 +1,14 @@
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { FIT_TEXT_MIN_SIZE, useFitTextWidth } from '@/hooks/useFitTextWidth';
 
 const BOX_WIDTH = 300;
 const CSS_SIZE = 19;
 const LINE_HEIGHT = 1.3;
+
+let boxWidth = BOX_WIDTH;
+let notifyResize = () => {};
 
 function sizeOf(text: HTMLElement) {
     return parseFloat(text.style.fontSize) || CSS_SIZE;
@@ -20,15 +23,15 @@ function layout(text: HTMLElement) {
     const size = delayed ? CSS_SIZE : sizeOf(text);
     const width = size * Number(text.dataset.widthPerPx);
     const wraps = text.style.whiteSpace === 'normal';
-    const lines = wraps ? Math.ceil(width / BOX_WIDTH) : 1;
-    return { width: wraps ? Math.min(width, BOX_WIDTH) : width, height: lines * size * LINE_HEIGHT };
+    const lines = wraps ? Math.ceil(width / boxWidth) : 1;
+    return { width: wraps ? Math.min(width, boxWidth) : width, height: lines * size * LINE_HEIGHT };
 }
 
 beforeAll(() => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
         configurable: true,
         get(this: HTMLElement) {
-            return this.classList.contains('box') ? BOX_WIDTH : 0;
+            return this.classList.contains('box') ? boxWidth : 0;
         },
     });
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
@@ -44,13 +47,20 @@ beforeAll(() => {
         },
     });
     globalThis.ResizeObserver = class {
+        constructor(callback: () => void) {
+            notifyResize = callback;
+        }
         observe() {}
         unobserve() {}
         disconnect() {}
     } as unknown as typeof ResizeObserver;
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    boxWidth = BOX_WIDTH;
+});
 
 type FitLineProps = { widthPerPx: number; transitions?: boolean };
 
@@ -79,6 +89,30 @@ describe('useFitTextWidth', () => {
 
     it('fits the same when the page animates size changes', () => {
         expect(fitted({ widthPerPx: 20, transitions: true })).toEqual({ size: 15, wraps: false });
+    });
+
+    it('grows back to its full size when a narrow box widens while its own size is animating', () => {
+        const { container } = render(<FitLine widthPerPx={5} />);
+        const box = container.querySelector<HTMLElement>('.box')!;
+        const text = container.querySelector<HTMLElement>('.text-block')!;
+        // The theme sizes the box's text by the page's width. When the page widens, the first frame of the box's
+        // own transition still has the narrow page's size, and the line inherits it.
+        const NARROW_SIZE = 11;
+        const real = window.getComputedStyle.bind(window);
+        vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+            const style = real(element, pseudo);
+            if (element !== text || text.style.fontSize) return style;
+            const inherited = box.style.transitionProperty === 'none' ? CSS_SIZE : NARROW_SIZE;
+            return { ...style, fontSize: `${inherited}px` };
+        });
+
+        boxWidth = 0;
+        notifyResize();
+        boxWidth = BOX_WIDTH;
+        notifyResize();
+
+        expect(sizeOf(text)).toBe(CSS_SIZE);
+        expect(text.style.whiteSpace).toBe('');
     });
 
     it('goes onto two lines, as large as fits, rather than shrink below a readable size', () => {

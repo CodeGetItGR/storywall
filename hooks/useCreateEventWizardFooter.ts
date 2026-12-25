@@ -30,6 +30,7 @@ export type WizardFooterAction = {
 // The wizard's one full-width button, on every step.
 export function useCreateEventWizardFooter(): WizardFooterAction | null {
     const t = useTranslations('CreateEventPage.wizard');
+    const tCommon = useTranslations('Common');
     const locale = useLocale();
     const form = useCreateEventForm();
     // The pay label is worked out as it renders; this redraws it when a campaign starts or ends.
@@ -54,8 +55,13 @@ export function useCreateEventWizardFooter(): WizardFooterAction | null {
     // The account screens carry their own buttons (Google, the forms, Confirm).
     if (form.step === 'account') return null;
 
-    const activation = form.selectedPlan && form.selectedOption ? getOptionPriceDetails(form.selectedPlan, form.selectedOption) : null;
-    const due = dueAtActivation(activation, form.checkoutCodePreview, form.selectedPlan?.priceCurrency ?? null);
+    // A run resumed on the review knows its plan, and so its price, only once the plans load (KAN-205):
+    // never "Pay 0.00" meanwhile.
+    if (!form.selectedPlan || !form.selectedOption) {
+        return { label: tCommon('loading'), disabled: true, pending: true, lock: false, showReviewNotes: true, submitsForm: form.formId };
+    }
+    const activation = getOptionPriceDetails(form.selectedPlan, form.selectedOption);
+    const due = dueAtActivation(activation, form.checkoutCodePreview, form.selectedPlan.priceCurrency ?? null);
     return {
         label: t('review.pay', { amount: formatMoney(locale, due.amountMinor, due.currency) }),
         disabled: INCIDENT_MODE || form.isSubmitPending || !form.isEmailVerified || !form.consentSatisfied,

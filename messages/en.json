@@ -496,7 +496,10 @@
         "willYouAttend": "Will you attend?",
         "until": "Until {date}",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "changeAnswer": "Change my answer",
+        "hostNote": "Only guests can reply.",
+        "cancel": "Cancel"
     },
     "OAuthButtons": {
         "continueWithApple": "Continue with Apple"
@@ -1309,6 +1312,7 @@
             "apply": "Apply",
             "checking": "Checking",
             "applied": "{discount}% discount applied",
+            "saleIsLower": "The current sale already gives more than this code.",
             "invalid": "That code cannot be applied."
         },
         "overview": {
@@ -1542,7 +1546,7 @@
                 "uploads": "Uploads by joined guests",
                 "notAvailable": "N/A",
                 "lastJoined": "Last joined",
-                "lastJoinedAt": "Last joined {date, date, medium}",
+                "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "No guests have joined through this code yet.",
                 "lowSlots": "{count} slots left"
             },
@@ -2014,7 +2018,8 @@
             "reveal": "Have a discount code?",
             "apply": "Apply",
             "checking": "Checking...",
-            "applied": "{label}: {discount}% off. Plan charge is now {amount}."
+            "applied": "{label}: {discount}% off. Plan charge is now {amount}.",
+            "saleIsLower": "The current sale already gives more than this code. Plan charge is {amount}."
         },
         "items": {
             "planActivation": "{plan} plan activation",
@@ -5608,7 +5613,6 @@
         },
         "invitationThemes": {
             "editDesign": "Edit design of {name}",
-            "editOnFeed": "Edit {name} on the feed",
             "title": "Themes",
             "create": "New theme",
             "search": "Search by name or slug",
@@ -5637,7 +5641,6 @@
             },
             "drawer": {
                 "editDesign": "Edit design",
-                "editOnFeed": "Edit on the feed",
                 "name": "Name",
                 "eventType": "Event type",
                 "status": "Status",
@@ -5664,6 +5667,16 @@
                 "create": "Create",
                 "duplicate": "Duplicate",
                 "cancel": "Cancel"
+            },
+            "design": {
+                "open": "Design",
+                "tabs": {
+                    "style": "Style",
+                    "images": "Images",
+                    "card": "Card"
+                },
+                "cardImage": "Card image",
+                "cardColor": "Card color"
             },
             "previewOverlay": {
                 "close": "Close preview",
@@ -6784,7 +6797,7 @@
             "coupleContactTitle": "Contact the couple",
             "coupleContactBride": "Bride",
             "coupleContactGroom": "Groom",
-            "sponsorsTitle": "Wedding sponsors",
+            "sponsorsTitle": "Best man & maid of honour",
             "storyHowWeMet": "How we met",
             "storyProposal": "The proposal",
             "dressCodeNote": "We'd love you to wear these colours on our big day."
@@ -7139,8 +7152,8 @@
         "downloadSelected": "Download {count}",
         "selectionTooLarge": "A download of selected items is limited to {size}. Select fewer, or download everything.",
         "download": "Download",
-        "selectMedia": "Select {filename}",
-        "unselectMedia": "Unselect {filename}",
+        "selectMedia": "Select: {description}",
+        "unselectMedia": "Unselect: {description}",
         "selectionDownloadFailed": "We couldn't download those files. Please try again.",
         "moduleUnavailable": "This isn't available on this event's current plan.",
         "deletedReadOnly": "Read-only. This event will be deleted on {date}.",
@@ -10134,6 +10147,7 @@
         "guestPhoto": "Guest photo",
         "guestVideo": "Guest video",
         "photoBy": "Photo by {name}",
+        "videoBy": "Video by {name}",
         "qrUploadSent": "Photos sent",
         "qrWishSent": "Wish sent",
         "inquirySent": "Inquiry sent"
@@ -10660,6 +10674,15 @@
     },
     "InvitationRenderer": {
         "mainArtAlt": "Invitation artwork",
+        "defaultLookAlt": {
+            "wedding": "White chapel with a blue dome above the sea at sunset",
+            "baptism": "Baptismal font, candle and christening gown outside an island chapel",
+            "birthday": "Birthday cake with candles and balloons by the sea",
+            "graduation": "Graduation cap, diploma and olive wreath on university steps",
+            "babyShower": "Baby pram, teddy bear, gifts and balloons in a garden in bloom",
+            "genderReveal": "Pink and blue balloons rising from a box by the sea",
+            "evening": "Candlelit table under string lights above the sea in the evening"
+        },
         "imageAlt": "Invitation decoration",
         "linkFallback": "See more"
     },
@@ -10913,11 +10936,11 @@
             "ourStoryProposal": "Our Story - The proposal",
             "dressCode": "Dress code",
             "coupleContact": "Couple contact",
-            "weddingSponsors": "Wedding sponsors",
+            "weddingSponsors": "Best man & maid of honour",
             "graduates": "Graduates",
             "coupleProfiles": "The couple",
             "coupleProfilesSimple": "The couple (no photos)",
-            "weddingSponsorsSimple": "Wedding sponsors (no photos)",
+            "weddingSponsorsSimple": "Best man & maid of honour (no photos)",
             "photoFrame": "Framed photo",
             "footer": "Footer",
             "feedCover": "Cover",
@@ -11122,7 +11145,7 @@
             "name": "Name",
             "address": "Address",
             "addGodparent": "Add godparent",
-            "addSponsor": "Add sponsor",
+            "addSponsor": "Add person",
             "addGraduate": "Add graduate",
             "funFacts": "Fun facts",
             "addFunFact": "Add fun fact",
@@ -11273,5 +11296,31 @@
         "heading": "Invitations and more by INVIART",
         "cta": "See it on INVIART",
         "was": "Was"
+    },
+    "InvitationSetup": {
+        "steps": {
+            "names": "Your names",
+            "place": "When and where",
+            "photo": "Your photo",
+            "text": "Your invitation text",
+            "extras": "What else would you like to show?"
+        },
+        "baptism": {
+            "names": "Your baby's name",
+            "photo": "Your baby's photo"
+        },
+        "photoLine": "It goes at the top of the invitation.",
+        "graduatesLine": "They go at the top of the invitation.",
+        "receptionAsk": "There is a reception afterwards",
+        "ownText": "Write your own",
+        "ourStory": "Our story",
+        "parentsOf": "Parents: {name}",
+        "ready": "Your invitation is ready",
+        "see": "See the invitation",
+        "guide": "Invitation guide",
+        "deleteReception": {
+            "title": "Delete the reception?",
+            "body": "It will be removed from the schedule too."
+        }
     }
 }
