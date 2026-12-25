@@ -11,9 +11,9 @@ type SectionSettingsSheetProps = {
     open: boolean;
     title: string;
     onClose: () => void;
-    // Where the focus goes on closing, instead of the button that opened the sheet.
     // False: the sheet opens without taking the focus.
     initialFocus?: () => boolean;
+    // Where the focus goes on closing, instead of the button that opened the sheet. False: it stays where it is.
     finalFocus?: () => HTMLElement | null | false;
     children: ReactNode;
 };
