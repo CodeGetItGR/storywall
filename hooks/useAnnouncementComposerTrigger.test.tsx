@@ -90,6 +90,22 @@ describe('useAnnouncementComposerTrigger', () => {
         expect(mocks.open).toHaveBeenCalledTimes(1);
     });
 
+    it('forgets the request when its page is left first, and does not take it up again there', () => {
+        coverFeed();
+        const { rerender } = renderHook(() => useAnnouncementComposerTrigger());
+        rerender();
+        mocks.pathname = '/events/e2/feed';
+        rerender();
+        mocks.pathname = '/events/e1/tools';
+        rerender();
+        mocks.pathname = '/events/e1/feed';
+        rerender();
+        act(() => {
+            coverFeed = reportFeedClear('e1');
+        });
+        expect(mocks.open).not.toHaveBeenCalled();
+    });
+
     it('waits for nothing away from the feed', () => {
         coverFeed();
         mocks.pathname = '/events/e1/tools';

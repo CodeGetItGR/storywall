@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { useFeedClear } from '@/hooks/useFeedClear';
+import { usePendingOnPage } from '@/hooks/usePendingOnPage';
 import { useMyVendorRole } from '@/hooks/useVendors';
 import { isAnnouncementComposeRequest, subscribeAnnouncementComposerRequests, withoutComposeParam } from '@/lib/announcementComposer';
 import { replacePageUrl } from '@/lib/overlayHistory';
@@ -26,23 +27,22 @@ export function useAnnouncementComposerTrigger() {
     const routeEventId = useRouteEventId();
     const vendorRole = useMyVendorRole(isHost ? null : routeEventId);
     const requested = isAnnouncementComposeRequest(searchParams);
-    const [pending, setPending] = useState(false);
+    const { pending, ask, settle } = usePendingOnPage(pathname);
     const feedClear = useFeedClear(routeEventId);
     const waitsOnFeed = routeEventId !== null && pathname === routes.events.feed(routeEventId) && !feedClear;
 
     useEffect(() => {
         if (!requested) return;
         replacePageUrl(withoutComposeParam(pathname, searchParams.toString()));
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- The trigger param is consumed once; open after it leaves the URL.
-        setPending(true);
-    }, [pathname, requested, searchParams]);
+        // The trigger param is consumed once; the composer opens after it leaves the URL.
+        ask();
+    }, [ask, pathname, requested, searchParams]);
 
     useEffect(() => {
         if (!pending || requested || isLoading || vendorRole.isLoading || waitsOnFeed) return;
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Opens only once the trigger param is gone.
-        setPending(false);
+        settle();
         if (canAnnounce) openAnnouncementComposer();
-    }, [canAnnounce, isLoading, openAnnouncementComposer, pending, requested, vendorRole.isLoading, waitsOnFeed]);
+    }, [canAnnounce, isLoading, openAnnouncementComposer, pending, requested, settle, vendorRole.isLoading, waitsOnFeed]);
 
     useEffect(() => subscribeAnnouncementComposerRequests(openAnnouncementComposer), [openAnnouncementComposer]);
 }

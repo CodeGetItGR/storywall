@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useFeedClear } from '@/hooks/useFeedClear';
+import { usePendingOnPage } from '@/hooks/usePendingOnPage';
 import { useRolePromptOnce } from '@/hooks/useRolePromptOnce';
 import { useMyVendorRole } from '@/hooks/useVendors';
 import { canEditOwnRole, memberHasRole, ROLE_SHEET_PARAM, ROLE_SHEET_VALUE, withoutRoleSheetParam } from '@/lib/memberRoles';
@@ -36,7 +37,7 @@ export function useMyRoleSheet() {
     const enabled = canPickRole && isGuestOnly;
     const requested = searchParams.get(ROLE_SHEET_PARAM) === ROLE_SHEET_VALUE;
     const [open, setOpen] = useState(false);
-    const [pending, setPending] = useState(false);
+    const { pending, ask, settle } = usePendingOnPage(pathname);
     const feedPath = activeEvent ? routes.events.feed(activeEvent.id) : null;
     const feedClear = useFeedClear(activeEvent?.id ?? null);
     const waitsOnFeed = pathname === feedPath && !feedClear;
@@ -44,17 +45,17 @@ export function useMyRoleSheet() {
     useEffect(() => {
         if (!requested) return;
         replacePageUrl(withoutRoleSheetParam(pathname, searchParams.toString()));
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- The trigger param is consumed once; open after it leaves the URL.
-        setPending(true);
-    }, [pathname, requested, searchParams]);
+        // The trigger param is consumed once; the sheet opens after it leaves the URL.
+        ask();
+    }, [ask, pathname, requested, searchParams]);
 
     useEffect(() => {
         // It waits for the vendor check, so a vendor's link is dropped instead of opening the guest sheet.
         if (!pending || requested || isLoading || vendorRole.isLoading || waitsOnFeed) return;
+        settle();
         // eslint-disable-next-line react-hooks/set-state-in-effect -- Opens only once the trigger param is gone.
-        setPending(false);
         if (enabled) setOpen(true);
-    }, [enabled, isLoading, pending, requested, vendorRole.isLoading, waitsOnFeed]);
+    }, [enabled, isLoading, pending, requested, settle, vendorRole.isLoading, waitsOnFeed]);
 
     const openSheet = useCallback(() => setOpen(true), []);
     useEffect(() => subscribeMyRoleSheetRequests(openSheet), [openSheet]);
