@@ -88,6 +88,26 @@ describe('CreateEventWizardFooter', () => {
         expect(screen.getByText('consent hint')).toBeInTheDocument();
     });
 
+    // KAN-205: a run resumed on the review showed "Pay 0.00" until the plans loaded.
+    it('shows a loading button, never Pay 0.00, while the plans load', () => {
+        form.current = {
+            step: 'overview',
+            formId: 'create-form',
+            eventPlans: [],
+            selectedPlan: undefined,
+            selectedOption: null,
+            checkoutCodePreview: null,
+            isSubmitPending: false,
+            isEmailVerified: true,
+            consentSatisfied: true,
+        };
+        render(<CreateEventWizardFooter />);
+        const button = screen.getByRole('button', { name: 'Common.loading' });
+        expect(button).toBeDisabled();
+        expect(screen.queryByText(/0\.00/)).not.toBeInTheDocument();
+        expect(screen.getByText('consent hint')).toBeInTheDocument();
+    });
+
     it('waits for the consent boxes before paying', () => {
         form.current = {
             step: 'overview',
