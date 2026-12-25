@@ -414,6 +414,26 @@ describe('the setup wizard', () => {
             expect(mocks.patch).not.toHaveBeenCalled();
         });
 
+        it('leaves Enter to send the step where no phone keyboard is open', () => {
+            setup();
+            focus(fields()[0]);
+            // Not taken: the browser sends the form.
+            expect(fireEvent.keyDown(fields()[0], { key: 'Enter' })).toBe(true);
+            expect(document.activeElement).toBe(fields()[0]);
+        });
+
+        it('goes on with Enter on a tablet turned upright with the keyboard open', () => {
+            isPhone.matches = false;
+            setup();
+            focus(fields()[0]);
+            keyboard(true);
+            isPhone.matches = true;
+            shows(SCREEN, 600);
+            expect(stage.typing).not.toBeNull();
+            expect(fireEvent.keyDown(fields()[0], { key: 'Enter' })).toBe(false);
+            expect(document.activeElement).toBe(fields()[1]);
+        });
+
         it('keeps Enter for a new line in a longer text', () => {
             setup();
             openExtra('FAQ');

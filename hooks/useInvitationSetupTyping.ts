@@ -80,15 +80,15 @@ export function useInvitationSetupTyping(root: RefObject<HTMLElement | null>, sc
         if (after.selectionStart !== null) after.setSelectionRange(after.value.length, after.value.length);
     }, [root]);
 
-    // The keyboard's own button does what it says, as the arrow does, instead of sending the form.
+    // The keyboard's own button does what the arrow does, instead of sending the form.
     const onKeyDown = useCallback(
         (event: KeyboardEvent<HTMLElement>) => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.target !== typed.current) return;
-            if (!typed.current.enterKeyHint) return;
+            if (!isTyping || event.key !== 'Enter' || event.nativeEvent.isComposing || event.target !== typed.current) return;
+            if (typed.current instanceof HTMLTextAreaElement) return;
             event.preventDefault();
             next();
         },
-        [next],
+        [isTyping, next],
     );
 
     // The form comes back at the field the host was on.
