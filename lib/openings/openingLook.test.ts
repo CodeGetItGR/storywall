@@ -91,8 +91,24 @@ describe('openingLook', () => {
         { primary: '#f09d9d', secondary: '#ffffff', text: '#db667e' },
         { primary: '#fff', secondary: '#ffffff', text: '#ffffff' },
     ])('writes on the paper in a colour that reads: $text on $primary', (colors) => {
-        const { ink, paper } = look({ colors });
+        const { ink, paper, glassInk } = look({ colors });
         expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(4.5);
+        // Frosted glass over a black page.
+        expect(contrastRatio(glassInk, '#8C8C8C')).toBeGreaterThanOrEqual(3);
+    });
+
+    it("writes on the page's own background in a colour that reads", () => {
+        const tone: PhotoTone = { mean: 0.12, dark: 0.11, light: 0.15 };
+        const onPicture = look({ colors: WEDDING }, { backdrop: { ...backdrop(false)!, pictureTone: tone } });
+        expect(contrastOn(tone, onPicture.pageInk)).toBeGreaterThanOrEqual(4.5);
+        const onColor = look({ colors: WEDDING }, { pageBackground: '#112233' });
+        expect(contrastRatio(onColor.pageInk, '#112233')).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(wall('#112233').pageInk, '#112233')).toBeGreaterThanOrEqual(4.5);
+        // A picture nobody has measured, and a plain white page.
+        const unmeasured = look({ colors: WEDDING }, { backdrop: backdrop(false) });
+        expect(unmeasured.pageInk).toBe(unmeasured.ink);
+        const white = wall('#FFFFFF');
+        expect(white.pageInk).toBe(white.ink);
     });
 
     it('draws on the page the invitation has', () => {

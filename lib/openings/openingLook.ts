@@ -5,10 +5,12 @@ import { contrastRatio, MIN_INK_CONTRAST, mixColors } from '@/lib/contrast';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { feedCoverText } from '@/lib/feedCoverLook';
 import { WALL_TEXT, WALL_THEME_ID, wallThemeDesign } from '@/lib/feedLayout';
+import { feedBackdropSurface } from '@/lib/feedPageBackdrop';
 import { colorInputValue } from '@/lib/invitation/colorInput';
 import { cssUrl, sectionBackground, sectionBackgroundPhotos } from '@/lib/invitation/render';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { WIDE_FROM } from '@/lib/openings/opening';
+import { readableShade } from '@/lib/pageTone';
 
 // fit: how the page draws it (size, repeat, position).
 export type OpeningPicture = { mobile: string; desktop: string; fit: CSSProperties };
@@ -24,6 +26,10 @@ export type OpeningLook = {
     dark: string;
     // Text on the paper.
     ink: string;
+    // The title straight on the page's background.
+    pageInk: string;
+    // The initials on the frosted glass, over a page of any colour.
+    glassInk: string;
     seal: string;
     // The title's own colour and font on the page.
     text: string;
@@ -38,11 +44,15 @@ export type OpeningLook = {
 const INK_END = '#1C1408';
 const GOLD = '#b89c75';
 const WHITE = '#FFFFFF';
+// Enough for big letters (WCAG).
+const MIN_BIG_CONTRAST = 3;
+// How white the frosted glass is where the initials stand (.opening-frost), over the darkest page there can be.
+const DARKEST_GLASS = mixColors('#000000', WHITE, 0.55);
 
-function readableInk(paper: string, text: string): string {
+function readableInk(paper: string, text: string, contrast: number): string {
     for (let amount = 0.22; amount < 1; amount += 0.06) {
         const ink = mixColors(text, INK_END, amount);
-        if (contrastRatio(ink, paper) >= MIN_INK_CONTRAST) return ink;
+        if (contrastRatio(ink, paper) >= contrast) return ink;
     }
     return INK_END;
 }
@@ -91,6 +101,12 @@ function pageOf({ ctx, backdrop, pageBackground, defaultLook }: OpeningLookSourc
     };
 }
 
+// What the page looks like behind text. Null for a theme's picture nobody has measured.
+function pageSurface({ backdrop, defaultLook }: OpeningLookSource, pageColor: string) {
+    if (backdrop) return feedBackdropSurface(backdrop);
+    return defaultLook?.tint ?? pageColor;
+}
+
 // In a theme's look the cover has a background of its own: the theme's picture there, or a colour.
 function coverTop({ ctx, frame }: OpeningLookSource, pageColor: string): OpeningLook['top'] {
     if (!ctx.themeLook || ctx.themeLook.isDefault) return null;
@@ -109,13 +125,18 @@ export function openingLook(source: OpeningLookSource): OpeningLook {
     const paper = mixColors(WHITE, line, 0.27);
     const title = feedCoverText(frame.cover, ctx);
     const page = pageOf(source);
+    const text = colorInputValue(colors.text, '#3d3428');
+    const ink = readableInk(paper, text, MIN_INK_CONTRAST);
+    const surface = pageSurface(source, page.color);
     return {
         line,
         paper,
         side: mixColors(paper, line, 0.16),
         low: mixColors(paper, WHITE, 0.28),
         dark: mixColors(line, '#2A2015', 0.35),
-        ink: readableInk(paper, colorInputValue(colors.text, '#3d3428')),
+        ink,
+        pageInk: surface ? readableShade(surface, ink) : ink,
+        glassInk: readableInk(DARKEST_GLASS, text, MIN_BIG_CONTRAST),
         seal: mixColors(colorInputValue(colors.buttonBg, line), '#5A1F10', 0.14),
         text: titleColor(source, title.color),
         titleFont: pageTitleFont(source, title.font),
