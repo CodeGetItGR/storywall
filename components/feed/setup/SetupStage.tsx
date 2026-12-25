@@ -136,7 +136,8 @@ function FittedPiece({ children, focus = 'start', smallest, fades }: FittedPiece
                 fades && 'scroll-fade',
             )}
         >
-            <div inert style={box} className={`overflow-hidden ${RISE}`}>
+            {/* No transition: the rise's duration would also slow the box's height, and the scroll set as it grows is lost. */}
+            <div inert style={box} className={`overflow-hidden transition-none ${RISE}`}>
                 <div
                     ref={pieceRef}
                     style={style}
