@@ -153,9 +153,16 @@ vi.mock('@/components/feed/InvitationFooter', () => ({
 vi.mock('@/components/feed/PostModal', () => ({ PostModal: () => null }));
 vi.mock('@/components/feed/PublishQueueCards', () => ({ PublishQueueCards: () => null }));
 vi.mock('@/components/feed/RsvpPrompt', () => ({ RsvpPrompt: () => <div data-testid="rsvp" /> }));
-// The invitation's form for a guest, and the same form as a picture for a host.
+// The invitation's form for a guest, and the same form as a picture for a host. Its code can still be on its way.
+const lateForm = vi.hoisted(() => ({ wait: null as Promise<void> | null, asked: vi.fn() }));
 vi.mock('@/components/feed/rsvp/LazyInvitationRsvp', () => ({
-    LazyMemberInvitationRsvp: () => <div data-testid="rsvp-form" />,
+    LazyMemberInvitationRsvp: () => {
+        if (lateForm.wait) {
+            lateForm.asked();
+            throw lateForm.wait;
+        }
+        return <div data-testid="rsvp-form" />;
+    },
     LazyInvitationRsvpPicture: ({ note }: { note?: boolean }) => <div data-testid={note ? 'rsvp-host' : 'rsvp-picture'} />,
 }));
 vi.mock('@/hooks/useVendors', async (importOriginal) => ({
@@ -211,6 +218,7 @@ afterEach(cleanup);
 afterEach(() => {
     rsvpVisible.value = false;
     latePart.wait = null;
+    lateForm.wait = null;
     window.localStorage.clear();
 });
 
@@ -535,6 +543,21 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         fireEvent.click(socialFeed);
         expect(screen.getByTestId('header')).toBeTruthy();
         expect(screen.queryByTestId('footer')).toBeNull();
+    });
+
+    // Its code is asked for only once the guest's role is known, after the page.
+    it('leaves the invitation on the screen while the RSVP form loads', async () => {
+        lateForm.asked.mockClear();
+        let arrive = () => {};
+        lateForm.wait = new Promise<void>((resolve) => (arrive = resolve));
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(lateForm.asked).toHaveBeenCalled(), LAZY_LOOK);
+        await waitFor(() => expect(screen.getByTestId('footer')).toBeVisible());
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+
+        lateForm.wait = null;
+        await act(async () => arrive());
+        await waitFor(() => expect(screen.getByTestId('rsvp-form')).toBeVisible());
     });
 
     it('has the header and no footer on the one page', () => {

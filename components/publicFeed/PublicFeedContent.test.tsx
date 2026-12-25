@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { Suspense } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PublicFeedContent } from '@/components/publicFeed/PublicFeedContent';
@@ -23,12 +23,20 @@ vi.mock('@/components/feed/membersOnly/MembersOnlyLock', () => ({ MembersOnlyLoc
 // A part of the page that loads its code only once drawn: it suspends until the test lets it arrive.
 const latePart = vi.hoisted(() => ({ wait: null as Promise<void> | null, asked: vi.fn() }));
 vi.mock('@/components/feed/layout/FeedTop', () => ({
-    FeedTop: () => {
+    FeedTop: ({ rsvp }: { rsvp: ReactNode }) => {
         if (latePart.wait) {
             latePart.asked();
             throw latePart.wait;
         }
-        return <div data-testid="top" />;
+        return <div data-testid="top">{rsvp}</div>;
+    },
+}));
+// The RSVP form's code can still be on its way.
+const lateForm = vi.hoisted(() => ({ wait: null as Promise<void> | null }));
+vi.mock('@/components/publicFeed/PublicFeedRsvpBlock', () => ({
+    PublicFeedRsvpBlock: () => {
+        if (lateForm.wait) throw lateForm.wait;
+        return <div data-testid="rsvp-form" />;
     },
 }));
 
@@ -79,6 +87,7 @@ const view = {
 afterEach(() => {
     cleanup();
     latePart.wait = null;
+    lateForm.wait = null;
     window.localStorage.clear();
 });
 
@@ -100,5 +109,21 @@ describe('PublicFeedContent opening (KAN-349)', () => {
         await act(async () => arrive());
         await waitFor(() => expect(screen.getByTestId('top')).toBeInTheDocument());
         expect(overlay.mounts).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('PublicFeedContent RSVP', () => {
+    // Its code is asked for only once it is drawn, which can be long after the page.
+    it('leaves the page on the screen while the form loads', async () => {
+        let arrive = () => {};
+        lateForm.wait = new Promise<void>((resolve) => (arrive = resolve));
+        const open = { ...view, top: { ...view.top, opening: 'none' }, rsvp: { view: 'form' } } as unknown as View;
+        render(<PublicFeedContent view={open} />);
+        expect(screen.getByTestId('top')).toBeVisible();
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+
+        lateForm.wait = null;
+        await act(async () => arrive());
+        expect(screen.getByTestId('rsvp-form')).toBeVisible();
     });
 });

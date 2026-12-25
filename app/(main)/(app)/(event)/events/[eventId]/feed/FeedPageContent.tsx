@@ -240,8 +240,8 @@ export function FeedPageContent() {
                 <StoriesRow eventId={eventId} onOpenStoryAction={openStoryModal} />
             </section>
         ),
-        // The phase card asks for RSVP where it shows.
-        rsvp: phase.card !== 'rsvp' ? rsvp : null,
+        // The phase card asks for RSVP where it shows. The form's code comes after the page: only its own place waits.
+        rsvp: phase.card !== 'rsvp' && rsvp ? <Suspense fallback={null}>{rsvp}</Suspense> : null,
         moduleBlock,
     };
 

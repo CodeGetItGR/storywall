@@ -81,7 +81,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // With Save my date: the invitation, a members-only section locked in its place, the RSVP form and a module block.
-export const Invitation: Story = {};
+export const Invitation: Story = {
+    play: async ({ canvasElement }) => {
+        // The form loads after the page.
+        await within(canvasElement).findByRole('radiogroup');
+    },
+};
 
 // A new event's first visit: the envelope, closed, over the invitation (KAN-349). Its day is still to come, or no
 // opening would play.
