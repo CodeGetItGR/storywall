@@ -13,6 +13,8 @@ describe('sealMark', () => {
         ['Μαρία&Γιώργος', 'Μ', 'Γ'],
         ['Άννα-Μαρία & Νίκος', 'Α', 'Ν'],
         ['Μαρία Παππά & Γιώργος Νικολάου', 'Μ', 'Γ'],
+        ['ΜΑΡΙΑ & ΓΙΩΡΓΟΣ', 'Μ', 'Γ'],
+        ['Γαμβρός & Νύφη', 'Γ', 'Ν'],
     ])('writes the initials of %s', (title, first, second) => {
         expect(sealMark(title, 'WEDDING')).toEqual(initials(first, second));
     });
@@ -23,6 +25,10 @@ describe('sealMark', () => {
         ['a list', 'Μαρία, Γιώργος & Νίκος'],
         ['a word before the names', 'Γάμος Μαρίας & Γιώργου'],
         ['two kinds of event', 'Γάμος & Βάπτιση'],
+        ['event words in capitals', 'ΓΑΜΟΣ & ΒΑΠΤΙΣΗ'],
+        ['event words in the plural', 'Γάμοι & Βαφτίσια'],
+        ['event words in the genitive', 'Βάπτισης και Γενεθλίων'],
+        ['dots for names', '. & .'],
         ['a sentence', 'Our wedding and party'],
         ['nothing', '  '],
     ])('draws a heart for %s', (_what, title) => {

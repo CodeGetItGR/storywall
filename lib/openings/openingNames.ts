@@ -5,14 +5,19 @@ export type SealMark = { kind: 'initials'; first: string; second: string } | { k
 type TwoNames = { first: string; joiner: string; second: string };
 
 const JOINED = /^(.+?)(?:\s*([&+])\s*|\s+(και|and)\s+)(.+)$/iu;
-// "Wedding & baptism" isn't a couple.
-const NOT_NAMES = new Set(['γάμος', 'γάμου', 'βάπτιση', 'βάφτιση', 'wedding', 'baptism', 'christening']);
+// "Wedding & baptism" isn't a couple. Any form of the word, without accents.
+const EVENT_WORD = /^(γαμο[ςυι]|βα[πφ]τισ(η|ης|ια|εις)|γενεθλι(α|ων)|weddings?|baptisms?|christenings?|birthdays?)$/;
 const HEART_TYPES = new Set(['WEDDING', 'BAPTISM', 'BABY_SHOWER', 'GENDER_REVEAL']);
 
 const wordsOf = (text: string) => text.split(/\s+/);
+const withoutAccents = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '');
 
 function isName(text: string): boolean {
-    return /^[\p{L}\p{M}'’.\- ]+$/u.test(text) && !wordsOf(text).some((word) => NOT_NAMES.has(word.toLocaleLowerCase('el')));
+    return (
+        /^[\p{L}\p{M}'’.\- ]+$/u.test(text) &&
+        /\p{L}/u.test(text) &&
+        !wordsOf(text).some((word) => EVENT_WORD.test(withoutAccents(word).toLocaleLowerCase('el')))
+    );
 }
 
 // The two names of a title that is only that: both sides names, both with or both without a surname. Null for any other
@@ -26,8 +31,7 @@ export function twoNames(title: string): TwoNames | null {
 }
 
 function initial(name: string): string {
-    const plain = name.normalize('NFD').replace(/\p{M}/gu, '');
-    return (/\p{L}/u.exec(plain)?.[0] ?? '').toLocaleUpperCase('el');
+    return (/\p{L}/u.exec(withoutAccents(name))?.[0] ?? '').toLocaleUpperCase('el');
 }
 
 export function sealMark(title: string, eventType: string | null | undefined): SealMark {
