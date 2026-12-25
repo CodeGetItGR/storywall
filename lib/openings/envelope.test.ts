@@ -10,13 +10,22 @@ describe('envelopeLayout', () => {
         expect(envelopeLayout(PHONE)).toMatchObject({ wide: false, envelope: { left: 0, top: 0, width: 390, height: 844 } });
     });
 
-    it('stands upright on a computer, with room for the open flap and the hint', () => {
-        const { envelope, flap, hint, wide } = envelopeLayout(COMPUTER);
+    it('stands upright on a computer, with room for the open flap', () => {
+        const { envelope, flap, wide } = envelopeLayout(COMPUTER);
         expect(wide).toBe(true);
         expect(envelope.height).toBeGreaterThan(envelope.width);
         expect(envelope.top - flap).toBeGreaterThan(0);
-        expect(hint + 30).toBeLessThan(COMPUTER.height);
     });
+
+    it.each([COMPUTER, { width: 844, height: 390 }, { width: 780, height: 360 }, { width: 932, height: 430 }])(
+        'puts the hint under the envelope, inside a $width x $height screen',
+        (screen) => {
+            const { envelope, hint } = envelopeLayout(screen);
+            // The hint is one line, 30px high.
+            expect(hint + 30).toBeLessThanOrEqual(screen.height);
+            expect(hint).toBeGreaterThanOrEqual(envelope.top + envelope.height);
+        },
+    );
 
     it('fills a tablet held upright', () => {
         expect(envelopeLayout({ width: 820, height: 1180 }).wide).toBe(false);

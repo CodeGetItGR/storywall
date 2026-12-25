@@ -66,7 +66,8 @@ export function envelopeLayout(screen: Size): EnvelopeLayout {
         apex: height * shape.apex,
         seal: { size: seal, top: height * shape.flap - seal * 0.12 },
         title: { size: (wide ? 32 : 44) * unit, top: height * shape.title, width: width * 0.88, height: height * (wide ? 0.3 : 0.24) },
-        hint: wide ? envelope.top + height + 26 : H - 54,
+        // A phone held sideways has little room under the envelope.
+        hint: wide ? Math.min(envelope.top + height + 26, H - 36) : H - 54,
         card: {
             origin,
             scale,
