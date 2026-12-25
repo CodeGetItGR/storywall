@@ -116,6 +116,8 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 
 ### Task 3: Saving an opening needs Save my date
 
+> **Changed after review (2026-12-25):** only picking an opening needs the module; one that is already saved never blocks a save. See `FeedLayoutRules.picksOpening` in the spec. The code below is the first version.
+
 **Files:**
 - Modify: `src/main/java/event_social_media/service/event/FeedLayoutRules.java:133-159`
 - Test: `src/test/java/event_social_media/service/event/FeedLayoutRulesTest.java` (after `aBackgroundColour_needsTheModule`, line 48)

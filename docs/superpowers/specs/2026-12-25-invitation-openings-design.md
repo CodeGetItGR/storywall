@@ -98,7 +98,7 @@ Each component gets the look (colours, fonts, theme pictures), the title, the se
 ## Backend (first)
 
 - `invitation-document.schema.json`: `overrides` gains `opening`, optional, `^[a-zA-Z0-9_-]{1,80}$`. The value is an opening's id or `none`.
-- `FeedLayoutRules.needsSaveMyDate`: a saved `opening` needs `save_my_date`, as `backgroundColor` does.
+- `FeedLayoutRules.picksOpening`: picking an `opening`, `none` included, needs `save_my_date`. One that is already saved doesn’t, so an event that loses the module can still save its feed.
 - No migration. The public read already returns `overrides`. Later openings need no backend change.
 
 `lib/invitation/document.ts` gains the same field. Both sides refuse unknown fields, so the backend goes out first. Once hosts have saved a choice, a frontend from before this change can't read those layouts, so a rollback must keep that one line.
