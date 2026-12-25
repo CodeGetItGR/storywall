@@ -67,6 +67,19 @@ describe('restoreAppScroll', () => {
         expect(page.main.scrollTop).toBe(640);
     });
 
+    // The browser moves along with what is on the screen when something above it grows.
+    it('comes back once more when a picture above the place loads late', async () => {
+        const page = shortPage();
+        page.max = 2000;
+        Object.defineProperty(page.main, 'scrollHeight', { get: () => page.max });
+        restoreAppScroll(640);
+        await frames();
+        page.max = 2194;
+        page.main.scrollTop = 834;
+        await frames();
+        expect(page.main.scrollTop).toBe(640);
+    });
+
     it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])('leaves the place to the host after a %s', async (type) => {
         const page = shortPage();
         restoreAppScroll(640);

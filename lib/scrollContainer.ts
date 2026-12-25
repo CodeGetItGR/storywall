@@ -19,19 +19,32 @@ export function scrollAppTo(top: number): void {
     window.scrollTo({ top, behavior: 'instant' });
 }
 
-// Back to a place the page may not be tall enough for yet, as a picture can add its height a few frames after it is
-// drawn: tried again for a moment, until it is reached or the host scrolls. Returns what stops it.
+function appScrollHeight(): number {
+    return Math.max(document.querySelector('main')?.scrollHeight ?? 0, document.documentElement.scrollHeight);
+}
+
+// So many frames without a change of height, and the page is taken to be all there.
+const SETTLED_FRAMES = 15;
+
+// Back to a place on a page that is still being drawn, as a picture can add its height a few frames later: the page is
+// too short for the place, or moves away from it. Tried for a moment, until the page settles there or the host scrolls.
+// Returns what stops it.
 export function restoreAppScroll(top: number): () => void {
     const HOST_SCROLLS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
     const until = performance.now() + 1000;
     let frame = 0;
+    let height = 0;
+    let settled = 0;
     const stop = () => {
         cancelAnimationFrame(frame);
         HOST_SCROLLS.forEach((type) => window.removeEventListener(type, stop, true));
     };
     const attempt = () => {
         scrollAppTo(top);
-        if (appScrollTop() >= top - 1 || performance.now() > until) stop();
+        settled = appScrollHeight() === height ? settled + 1 : 0;
+        height = appScrollHeight();
+        const there = appScrollTop() >= top - 1 && settled >= SETTLED_FRAMES;
+        if (there || performance.now() > until) stop();
         else frame = requestAnimationFrame(attempt);
     };
     HOST_SCROLLS.forEach((type) => window.addEventListener(type, stop, { capture: true, passive: true }));
