@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Suspense } from 'react';
 
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
 import { FeedPageSkeleton } from '@/components/feed/FeedPageSkeleton';
@@ -36,12 +37,13 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
 
     // The opening stands first in both returns, so the one overlay stays while the page arrives under it.
     const overlay = <InvitationOpening opening={opening} event={event} view={top} />;
+    const skeleton = <FeedPageSkeleton header="hidden" />;
     if (opening.waiting) {
         return (
             <>
                 {/* Opening */}
                 {overlay}
-                <FeedPageSkeleton header="hidden" />
+                {skeleton}
             </>
         );
     }
@@ -50,30 +52,29 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
         <>
             {/* Opening */}
             {overlay}
-            <div
-                ref={pageRef}
+            {/* Its own boundary: a part loading its code under the opening would otherwise hide the opening too */}
+            <Suspense fallback={skeleton}>
+                <div ref={pageRef} className={cn('outline-none', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)), 'pb-10')}>
+                    {/* Invitation */}
+                    <FeedTop
+                        view={top}
+                        mode={mode}
+                        signedOut
+                        cover={cover}
+                        dateRow={<EventInfoSection event={event} placeHref={null} className="mt-3 w-full px-4" />}
+                        stories={null}
+                        rsvp={rsvp.view === 'none' ? null : <PublicFeedRsvpBlock event={event} rsvp={rsvp} />}
+                        moduleBlock={moduleBlock}
+                        locked={locked}
+                    />
 
-                className={cn('outline-none', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)), 'pb-10')}
-            >
-                {/* Invitation */}
-                <FeedTop
-                    view={top}
-                    mode={mode}
-                    signedOut
-                    cover={cover}
-                    dateRow={<EventInfoSection event={event} placeHref={null} className="mt-3 w-full px-4" />}
-                    stories={null}
-                    rsvp={rsvp.view === 'none' ? null : <PublicFeedRsvpBlock event={event} rsvp={rsvp} />}
-                    moduleBlock={moduleBlock}
-                    locked={locked}
-                />
+                    {/* Watch the opening again */}
+                    {opening.playAgain && <OpeningAgainButton onPlay={opening.playAgain} />}
 
-                {/* Watch the opening again */}
-                {opening.playAgain && <OpeningAgainButton onPlay={opening.playAgain} />}
-
-                {/* Photos and posts, behind joining */}
-                <MembersOnlyLock title={t('feed')} joinHref={joinHref} />
-            </div>
+                    {/* Photos and posts, behind joining */}
+                    <MembersOnlyLock title={t('feed')} joinHref={joinHref} />
+                </div>
+            </Suspense>
         </>
     );
 }

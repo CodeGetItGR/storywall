@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
@@ -139,7 +139,17 @@ vi.mock('@/components/feed/FeedPostRenderer', () => ({ FeedPostRenderer: () => n
 vi.mock('@/components/feed/Header', () => ({
     Header: ({ modeSwitch }: { modeSwitch?: React.ReactNode }) => <div data-testid="header">{modeSwitch}</div>,
 }));
-vi.mock('@/components/feed/InvitationFooter', () => ({ InvitationFooter: () => <div data-testid="footer" /> }));
+// A part of the page that loads its code only once drawn: it suspends while a test holds it back.
+const latePart = vi.hoisted(() => ({ wait: null as Promise<void> | null, asked: vi.fn() }));
+vi.mock('@/components/feed/InvitationFooter', () => ({
+    InvitationFooter: () => {
+        if (latePart.wait) {
+            latePart.asked();
+            throw latePart.wait;
+        }
+        return <div data-testid="footer" />;
+    },
+}));
 vi.mock('@/components/feed/PostModal', () => ({ PostModal: () => null }));
 vi.mock('@/components/feed/PublishQueueCards', () => ({ PublishQueueCards: () => null }));
 vi.mock('@/components/feed/RsvpPrompt', () => ({ RsvpPrompt: () => <div data-testid="rsvp" /> }));
@@ -200,6 +210,7 @@ vi.stubGlobal(
 afterEach(cleanup);
 afterEach(() => {
     rsvpVisible.value = false;
+    latePart.wait = null;
     window.localStorage.clear();
 });
 
@@ -296,7 +307,10 @@ function renderFeed(
     const wrap = (children: ReactNode) => (
         <QueryClientProvider client={queryClient}>
             <FeedEditorFlagProvider enabled={flag}>
-                <FeedPageProvider value={value}>{children}</FeedPageProvider>
+                <FeedPageProvider value={value}>
+                    {/* The route's own boundary (loading.tsx) */}
+                    <Suspense fallback={<div data-testid="route-loading" />}>{children}</Suspense>
+                </FeedPageProvider>
             </FeedEditorFlagProvider>
         </QueryClientProvider>
     );
@@ -335,6 +349,27 @@ describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
         expect(screen.getByTestId('install-banner')).toBeTruthy();
         expect(screen.getByTestId('vendor-prompt')).toBeTruthy();
         expect(follows(screen.getByRole('button', { name: 'again' }), screen.getByTestId('footer'))).toBe(true);
+    });
+
+    // Parts of the page under it load their code only then (the RSVP form, edit mode).
+    it('stays on the screen while a part of the page is still loading', async () => {
+        overlay.mounts.mockClear();
+        latePart.asked.mockClear();
+        let arrive = () => {};
+        latePart.wait = new Promise<void>((resolve) => (arrive = resolve));
+        renderFeed(null, NEW_WEDDING);
+        await waitFor(() => expect(latePart.asked).toHaveBeenCalled(), { timeout: 10_000 });
+        expect(screen.getByRole('dialog', { hidden: true })).toBeVisible();
+        expect(screen.queryByTestId('route-loading')).toBeNull();
+
+        latePart.wait = null;
+        await act(async () => arrive());
+        await waitFor(() => expect(screen.getByTestId('footer')).toBeVisible());
+        expect(overlay.mounts).toHaveBeenCalledTimes(1);
+        // The focus still ends on the page.
+        fireEvent.click(screen.getByRole('button', { name: 'skip' }));
+        await waitFor(() => expect(document.activeElement?.contains(screen.getByTestId('footer'))).toBe(true));
+        expect(document.activeElement).toHaveAttribute('tabindex', '-1');
     });
 
     // The layout's role question waits for this.
