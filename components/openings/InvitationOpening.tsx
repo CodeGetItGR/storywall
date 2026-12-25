@@ -2,6 +2,7 @@
 
 import { useLocale } from 'next-intl';
 
+import { OpeningBoundary } from '@/components/openings/OpeningBoundary';
 import { OpeningOverlay } from '@/components/openings/OpeningOverlay';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import type { InvitationOpeningState } from '@/hooks/useInvitationOpening';
@@ -16,14 +17,16 @@ export function InvitationOpening({ opening, event, view }: InvitationOpeningPro
     if (!opening.shown) return null;
 
     return (
-        <OpeningOverlay
-            opening={opening.shown}
-            words={openingWords(event, locale)}
-            lang={view.lang}
-            fontFaces={view.fontFaces}
-            onUp={opening.markUp}
-            onSeen={opening.markSeen}
-            onEnd={opening.end}
-        />
+        <OpeningBoundary onFail={opening.end}>
+            <OpeningOverlay
+                opening={opening.shown}
+                words={openingWords(event, locale)}
+                lang={view.lang}
+                fontFaces={view.fontFaces}
+                onUp={opening.markUp}
+                onSeen={opening.markSeen}
+                onEnd={opening.end}
+            />
+        </OpeningBoundary>
     );
 }
