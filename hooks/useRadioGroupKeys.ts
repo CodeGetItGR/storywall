@@ -6,13 +6,13 @@ const STEP_BY_KEY: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, Arrow
 
 // Arrow keys move the selection inside a role="radiogroup" of buttons and carry
 // focus with it, as a native radio group does. Each button needs data-radio-id.
-export function useRadioGroupKeys(ids: string[], value: string | null, onChangeAction: (id: string) => void) {
+export function useRadioGroupKeys<Id extends string>(ids: Id[], value: Id | null, onChangeAction: (id: Id) => void) {
     return (event: KeyboardEvent<HTMLElement>) => {
         const step = STEP_BY_KEY[event.key];
         if (!step || ids.length < 2) return;
         event.preventDefault();
 
-        const current = Math.max(0, ids.indexOf(value ?? ''));
+        const current = value === null ? 0 : Math.max(0, ids.indexOf(value));
         const next = ids[(current + step + ids.length) % ids.length];
         onChangeAction(next);
         event.currentTarget.querySelector<HTMLElement>(`[data-radio-id="${next}"]`)?.focus();

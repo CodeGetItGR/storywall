@@ -6922,7 +6922,10 @@
             "doors": "Doors",
             "bow": "Bow",
             "glass": "Glass"
-        }
+        },
+        "heading": "Opening",
+        "none": "No opening",
+        "preview": "Preview"
     },
     "FeedModuleBlocks": {
         "galleryUpload": "Upload photos",

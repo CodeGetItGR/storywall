@@ -84,11 +84,19 @@ export function presetLook(theme: EventThemeDto): OpeningLook {
     });
 }
 
+type StoryEventType = 'WEDDING' | 'BAPTISM' | 'BIRTHDAY';
+
+// What an opening writes, for a day in August.
+export function storyWords(locale: string, title = 'Μαρία & Γιώργος', eventType: StoryEventType = 'WEDDING') {
+    const event = { title, eventType, schedule: { startAt: '2027-08-29T15:00:00Z', timezone: 'Europe/Athens' }, sessions: [] };
+    return openingWords(event as unknown as Parameters<typeof openingWords>[0], locale);
+}
+
 export type OpeningStageProps = {
     Component: OpeningComponent;
     look: OpeningLook;
     title?: string;
-    eventType?: 'WEDDING' | 'BAPTISM' | 'BIRTHDAY';
+    eventType?: StoryEventType;
     // The moment of the movement to stop at, in milliseconds; closed without one.
     at?: number;
     // Where the guest tapped, as parts of the screen.
@@ -99,12 +107,11 @@ export type OpeningStageProps = {
 const MIDDLE = { x: 0.5, y: 0.5 };
 
 // An opening by itself on the whole screen, closed or stopped at one moment.
-export function OpeningStage({ Component, look, title = 'Μαρία & Γιώργος', eventType = 'WEDDING', at, tap = MIDDLE, onEnd }: OpeningStageProps) {
+export function OpeningStage({ Component, look, title, eventType, at, tap = MIDDLE, onEnd }: OpeningStageProps) {
     const t = useTranslations('InvitationOpening');
     const locale = useLocale();
     const size = useWindowSize();
-    const event = { title, eventType, schedule: { startAt: '2027-08-29T15:00:00Z', timezone: 'Europe/Athens' }, sessions: [] };
-    const words = openingWords(event as unknown as Parameters<typeof openingWords>[0], locale);
+    const words = storyWords(locale, title, eventType);
 
     return (
         <div className={`opening-root fixed inset-0 overflow-hidden ${INVITATION_FONT_CLASSES}`}>
