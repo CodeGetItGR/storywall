@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from '
 import { eventKeys } from '@/hooks/useEvent';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { feedBarSnapshot } from '@/lib/feedBar';
+import { isFeedClear } from '@/lib/feedClearStore';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { saveFeedModePick } from '@/lib/feedModeStore';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
@@ -316,6 +317,25 @@ describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
         expect(screen.getByTestId('install-banner')).toBeTruthy();
         expect(screen.getByTestId('vendor-prompt')).toBeTruthy();
         expect(follows(screen.getByRole('button', { name: 'again' }), screen.getByTestId('footer'))).toBe(true);
+    });
+
+    // The layout's role question waits for this.
+    it('reports itself clear only once the opening has ended', async () => {
+        const { unmount } = renderFeed(null, NEW_WEDDING);
+        await dialog();
+        expect(isFeedClear('e-1')).toBe(false);
+        fireEvent.click(screen.getByRole('button', { name: 'skip' }));
+        await waitFor(() => expect(isFeedClear('e-1')).toBe(true));
+        unmount();
+        expect(isFeedClear('e-1')).toBe(false);
+    });
+
+    it.each([
+        ['a host', { ...NEW_WEDDING, isHost: true }],
+        ['an event with no opening', { ...NEW_WEDDING, layout: withOpening('none') }],
+    ])('reports itself clear at once for %s', (_who, options) => {
+        renderFeed(null, options);
+        expect(isFeedClear('e-1')).toBe(true);
     });
 
     it('leaves a host alone until they ask for it', async () => {

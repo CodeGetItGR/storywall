@@ -37,6 +37,7 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
 import { useCanEditFeedPrompt } from '@/hooks/useCanEditFeedPrompt';
+import { useReportFeedClear } from '@/hooks/useFeedClear';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import { useFeedEditStartOn } from '@/hooks/useFeedEditStartOn';
@@ -135,6 +136,8 @@ export function FeedPageContent() {
         isHost,
         settled: editMode.settled,
     });
+    // The layout's role question waits for this: it would open under the opening.
+    useReportFeedClear(eventId, pageMode !== null && !opening.arriving);
     const wash = invitation && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
     // While the host edits, edit mode's own bar takes the bottom (FeedEditBar): no phone bar, no +, no Overview button.

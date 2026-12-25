@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
+import { useFeedClear } from '@/hooks/useFeedClear';
 import { useRolePromptOnce } from '@/hooks/useRolePromptOnce';
 import { useMyVendorRole } from '@/hooks/useVendors';
 import { canEditOwnRole, memberHasRole, ROLE_SHEET_PARAM, ROLE_SHEET_VALUE, withoutRoleSheetParam } from '@/lib/memberRoles';
@@ -15,7 +16,8 @@ import { useActiveEvent, useActiveMember, useContentAccessMode, useEventContextL
 // requestMyRoleSheet, with no URL change. ?sheet=role (tools menu, links) is a
 // one-shot trigger: it is replaced away on the client first and the sheet
 // opens only once it's gone, so Back (which the sheet's Modal handles) never
-// lands on a URL that reopens it, and no server render happens.
+// lands on a URL that reopens it, and no server render happens. On the feed, what opens by itself (the trigger and the
+// first-visit prompt) waits until the feed is clear: the invitation's opening would cover the sheet (KAN-349).
 export function useMyRoleSheet() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -34,14 +36,17 @@ export function useMyRoleSheet() {
     const requested = searchParams.get(ROLE_SHEET_PARAM) === ROLE_SHEET_VALUE;
     const [open, setOpen] = useState(false);
     const [pending, setPending] = useState(false);
+    const feedPath = activeEvent ? routes.events.feed(activeEvent.id) : null;
+    const feedClear = useFeedClear(activeEvent?.id ?? null);
+    const waitsOnFeed = pathname === feedPath && !feedClear;
 
     useEffect(() => {
         // The trigger waits for the vendor check, so a vendor's link is dropped instead of opening the guest sheet.
-        if (!requested || isLoading || vendorRole.isLoading) return;
+        if (!requested || isLoading || vendorRole.isLoading || waitsOnFeed) return;
         replacePageUrl(withoutRoleSheetParam(pathname, searchParams.toString()));
         // eslint-disable-next-line react-hooks/set-state-in-effect -- The trigger param is consumed once; open after it leaves the URL.
         if (enabled) setPending(true);
-    }, [enabled, isLoading, pathname, requested, searchParams, vendorRole.isLoading]);
+    }, [enabled, isLoading, pathname, requested, searchParams, vendorRole.isLoading, waitsOnFeed]);
 
     useEffect(() => {
         if (!pending || requested) return;
@@ -54,10 +59,9 @@ export function useMyRoleSheet() {
     useEffect(() => subscribeMyRoleSheetRequests(openSheet), [openSheet]);
     const close = useCallback(() => setOpen(false), []);
 
-    const feedPath = activeEvent ? routes.events.feed(activeEvent.id) : null;
     const noRole = member ? !memberHasRole(member) : false;
     useRolePromptOnce({
-        active: enabled && feedPath !== null && pathname === feedPath && !open && !pending && !requested && noRole,
+        active: enabled && pathname === feedPath && !waitsOnFeed && !open && !pending && !requested && noRole,
         memberId: member?.id ?? null,
         onPromptAction: openSheet,
     });
