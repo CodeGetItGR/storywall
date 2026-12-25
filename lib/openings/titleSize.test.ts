@@ -24,9 +24,24 @@ describe('titleSize', () => {
     });
 
     it('shrinks for a long name', () => {
-        const size = titleSize(['Κωνσταντίνος-Παναγιώτης', '&', 'Μαρία'], 44, BOX);
+        const size = titleSize(['Χαραλαμποκωνσταντίνος', '&', 'Μαρία'], 44, BOX);
         expect(size).toBeLessThan(30);
-        expect(size * widest('Κωνσταντίνος-Παναγιώτης')).toBeLessThanOrEqual(BOX.width);
+        expect(size * widest('Χαραλαμποκωνσταντίνος')).toBeLessThanOrEqual(BOX.width);
+    });
+
+    it.each(['-', '–'])('lets a double name take two rows, broken after its "%s"', (dash) => {
+        const box = { width: 343, height: 136 };
+        const size = titleSize([`Κωνσταντίνος${dash}Παναγιώτης`], 54, box);
+        // In one row it had to be 23px.
+        expect(size).toBeGreaterThanOrEqual(38);
+        expect(size * widest(`Κωνσταντίνος${dash}`)).toBeLessThanOrEqual(box.width);
+        expect(2 * size * TITLE_LINE).toBeLessThanOrEqual(box.height);
+    });
+
+    // A browser doesn't break a line between a dash and a number.
+    it('keeps two years joined by a dash in one row', () => {
+        const box = { width: 200, height: 136 };
+        expect(titleSize(['2025-2026'], 54, box) * widest('2025-2026')).toBeLessThanOrEqual(box.width);
     });
 
     it('leaves room for capitals, which are wider', () => {

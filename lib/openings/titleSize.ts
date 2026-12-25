@@ -11,6 +11,10 @@ const SMALLEST = 14;
 
 const widthOf = (word: string) => Array.from(word).reduce((sum, letter) => sum + (letter === letter.toLocaleLowerCase('el') ? LETTER : CAPITAL), 0);
 
+// The pieces a browser can wrap a line into: its words, and both halves of a double name, as it also breaks after a
+// hyphen or a dash before a letter.
+const wordsOf = (line: string) => line.replace(/([-–])(?=\p{L})/gu, '$1 ').split(/\s+/);
+
 // How many rows a line takes when its words wrap; the words and the width are for one pixel of size.
 function rowsOf(words: readonly number[], width: number): number {
     let rows = 1;
@@ -26,7 +30,7 @@ function rowsOf(words: readonly number[], width: number): number {
 
 // The biggest size, up to `biggest`, at which every word fits the box's width and all the rows its height.
 export function titleSize(lines: readonly string[], biggest: number, box: Size): number {
-    const words = lines.map((line) => line.split(/\s+/).map(widthOf));
+    const words = lines.map((line) => wordsOf(line).map(widthOf));
     const widest = Math.max(...words.flat());
     for (let size = Math.floor(biggest); size > SMALLEST; size -= 1) {
         const width = box.width / size;
