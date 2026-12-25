@@ -3,6 +3,7 @@
 import { useReducedMotion } from 'framer-motion';
 import { type MouseEvent, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
+import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import type { OpeningTap, Size } from '@/lib/openings/opening';
 import { fadeAway } from '@/lib/openings/timeline';
@@ -20,7 +21,7 @@ type OpeningOverlayInput = {
     onEnd: () => void;
 };
 
-// The full-screen layer around an opening: a tap opens it, Skip and Escape leave it out, and it ends once.
+// The full-screen layer around an opening: a tap opens it, Skip, Escape and Back leave it out, and it ends once.
 export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) {
     const rootRef = useRef<HTMLDivElement | null>(null);
     // The dialog's portal mounts it after this component, so it is told by the element itself.
@@ -76,6 +77,8 @@ export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) 
         onSeen();
         leave(SKIP_MS);
     }, [leave, leaving, onSeen]);
+    // The phone's Back does the same, and stays on the page. The overlay is taken away once it is over.
+    useOverlayHistory(true, skip);
     // Escape.
     const onOpenChange = useCallback((next: boolean) => !next && skip(), [skip]);
 

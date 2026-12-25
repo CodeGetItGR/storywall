@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { EnvelopeOpening } from '@/components/openings/EnvelopeOpening';
@@ -163,5 +164,70 @@ describe('OpeningOverlay while the screen changes', () => {
         fireEvent.click(tapArea(), { detail: 1 });
         resize(375, 812);
         expect([picture.style.width, picture.style.height]).toEqual(['375px', '760px']);
+    });
+});
+
+// As every full-screen layer (useOverlayHistory): the phone's Back closes it and stays on the page.
+describe('OpeningOverlay and Back', () => {
+    // The page a guest came from, then the invitation's.
+    async function arrive(strict = false) {
+        window.history.pushState(null, '', '/before');
+        window.history.pushState(null, '', '/invitation');
+        const length = window.history.length;
+        const onSeen = vi.fn();
+        const onEnd = vi.fn();
+        function Page() {
+            const [up, setUp] = useState(true);
+            return (
+                up && (
+                    <OpeningOverlay
+                        opening={{ id: 'envelope', Component: EnvelopeOpening, look }}
+                        words={WORDS}
+                        lang="el"
+                        fontFaces=""
+                        onUp={() => undefined}
+                        onSeen={onSeen}
+                        onEnd={() => {
+                            onEnd();
+                            setUp(false);
+                        }}
+                    />
+                )
+            );
+        }
+        render(<Page />, { reactStrictMode: strict });
+        await waitFor(() => expect(window.history.length).toBe(length + 1));
+        return { onSeen, onEnd, length };
+    }
+    const back = async () => {
+        const moved = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+        act(() => window.history.back());
+        await act(() => moved);
+    };
+
+    it('does what Skip does, and stays on the page', async () => {
+        const played = stubAnimations();
+        const { onSeen, onEnd } = await arrive();
+        await back();
+        expect(window.location.pathname).toBe('/invitation');
+        expect(onSeen).toHaveBeenCalledTimes(1);
+        expect(rootFade(played).options.duration).toBe(250);
+        await act(async () => rootFade(played).finish());
+        await waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
+    });
+
+    it.each([
+        ['', false],
+        [", in React's Strict Mode too", true],
+    ])('leaves nothing for Back to stop at once a tap has opened it%s', async (_mode, strict) => {
+        const played = stubAnimations();
+        const { onEnd, length } = await arrive(strict);
+        fireEvent.click(tapArea(), { detail: 1 });
+        await act(async () => played.at(-1)!.finish());
+        expect(onEnd).toHaveBeenCalledTimes(1);
+        // The one entry it added stays in the list, and Back passes over it.
+        expect(window.history.length).toBe(length + 1);
+        await back();
+        await waitFor(() => expect(window.location.pathname).toBe('/before'));
     });
 });
