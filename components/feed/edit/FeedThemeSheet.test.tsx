@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { FeedOpeningChoices } from '@/components/feed/edit/FeedOpeningPicker';
@@ -161,5 +161,56 @@ describe('FeedThemeSheet', () => {
         expect(onSelect).not.toHaveBeenCalled();
         expect(screen.getByRole('button', { name: '#F5E6D3' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'moreColors' })).toBeDisabled();
+    });
+});
+
+// Where the focus goes as the sheet closes (KAN-351): Themes, unless it has moved on.
+describe.each([
+    ['on a phone', false],
+    ['on a computer', true],
+])('FeedThemeSheet closing %s', (_name, isDesktop) => {
+    function openSheet() {
+        const sheet = (open: boolean) => (
+            <>
+                <button data-editor-tour="themes">themes</button>
+                <button>elsewhere</button>
+                <FeedThemeSheet
+                    open={open}
+                    isDesktop={isDesktop}
+                    options={options}
+                    fontFaces=""
+                    hasInvitationThemes={false}
+                    disabled={false}
+                    solidDisabled={false}
+                    previewTitle="Wedding"
+                    solidColor={undefined}
+                    pairings={null}
+                    onSelect={vi.fn()}
+                    onSolidColor={vi.fn()}
+                    onClose={vi.fn()}
+                />
+            </>
+        );
+        const { rerender } = render(sheet(true));
+        return () => rerender(sheet(false));
+    }
+    const button = (name: string) => screen.getByRole('button', { name });
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+    it('goes back to Themes from inside the sheet', async () => {
+        const close = openSheet();
+        await settle();
+        button('done').focus();
+        close();
+        await waitFor(() => expect(button('themes')).toHaveFocus());
+    });
+
+    it('stays where it moved on to', async () => {
+        const close = openSheet();
+        await settle();
+        button('elsewhere').focus();
+        close();
+        await settle();
+        expect(button('elsewhere')).toHaveFocus();
     });
 });

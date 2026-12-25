@@ -9,6 +9,7 @@ import { FeedSolidColors } from '@/components/feed/edit/FeedSolidColors';
 import { InvitationFontFaces } from '@/components/manage/InvitationFontFaces';
 import { ThemePresetRadioGroup, type ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
 import { type FontPairings, FontPairingSetting } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
+import { focusStillWithThemeSheet, THEME_SHEET_MARK } from '@/lib/themeSheetFocus';
 
 type FeedThemeSheetProps = {
     open: boolean;
@@ -30,7 +31,7 @@ type FeedThemeSheetProps = {
 };
 
 // Looked up as the sheet closes: after an opening's Preview the bar is new, and the button that opened the sheet is gone.
-const themesButton = () => document.querySelector<HTMLElement>('[data-editor-tour="themes"]');
+const themesButton = () => (focusStillWithThemeSheet() ? (document.querySelector<HTMLElement>('[data-editor-tour="themes"]') ?? false) : false);
 
 // Edit mode's Theme sheet (mockup 2026-11-24): one solid colour, then every theme the feed can wear ("No theme" at
 // least). Picks are held until Save; while Save runs or a theme loads, the cards and the colours wait.
@@ -56,7 +57,7 @@ export function FeedThemeSheet({
 
     return (
         <FeedEditSheetFrame open={open} title={t('theme')} isDesktop={isDesktop} onClose={onClose} finalFocus={themesButton}>
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-5" {...{ [THEME_SHEET_MARK]: true }}>
                 {/* Theme fonts */}
                 {hasInvitationThemes && <InvitationFontFaces css={fontFaces} />}
 

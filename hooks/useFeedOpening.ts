@@ -15,6 +15,7 @@ import { setFeedOpening } from '@/lib/feedEditTheme';
 import type { OpeningLookSource } from '@/lib/openings/openingLook';
 import { NO_OPENING, type OpeningChoice, openingOf } from '@/lib/openings/openings';
 import { openingWords } from '@/lib/openings/openingWords';
+import { focusStillWithThemeSheet } from '@/lib/themeSheetFocus';
 
 type FeedOpeningInput = {
     event: EventDetailResponseDto;
@@ -55,12 +56,31 @@ export function useFeedOpening({ event, title, session, view, preview, inSheet }
     if (loading && (!inSheet || !held)) stop();
     // One that can't load leaves the host in the sheet.
     const Component = useReadyOpening(loading || playing ? held : null, look, stop);
-    const ready = loading && inSheet && Component !== null;
+    // A theme still loading is waited for, so it never starts in the old look.
+    const ready = loading && inSheet && !switching && Component !== null;
+    // It comes up over the Theme sheet only: a host who has gone on to something else stays with that.
     useEffect(() => {
-        if (ready) show();
-    }, [ready, show]);
+        if (!ready) return;
+        if (focusStillWithThemeSheet()) show();
+        else stop();
+    }, [ready, show, stop]);
 
-    const choices: FeedOpeningChoices | null = look && { value, look, words, disabled, returned, onPick, onPreview: play, onReturned: settle };
+    // Back from it while leaving or saving: there is no button to put the host on.
+    useEffect(() => {
+        if (returned && !inSheet) settle();
+    }, [returned, inSheet, settle]);
+
+    const choices: FeedOpeningChoices | null = look && {
+        value,
+        look,
+        words,
+        disabled,
+        loading,
+        returned: returned && inSheet,
+        onPick,
+        onPreview: play,
+        onReturned: settle,
+    };
     return {
         choices,
         words,

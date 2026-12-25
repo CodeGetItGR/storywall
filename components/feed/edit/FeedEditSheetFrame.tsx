@@ -17,7 +17,7 @@ type FeedEditSheetFrameProps = {
     // Another panel stands at the right of the screen (an admin's theme): this one opens beside it.
     besidePanel?: boolean;
     onClose: () => void;
-    finalFocus?: () => HTMLElement | null;
+    finalFocus?: () => HTMLElement | null | false;
     children: ReactNode;
 };
 

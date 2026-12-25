@@ -13,6 +13,7 @@ import { FeedEditBar } from '@/components/feed/edit/FeedEditBar';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { FeedEditHistory } from '@/components/feed/edit/FeedEditHistory';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
+import { FeedEditOpening } from '@/components/feed/edit/FeedEditOpening';
 import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
 import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
@@ -25,8 +26,6 @@ import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import { LazyInvitationRsvpPicture } from '@/components/feed/rsvp/LazyInvitationRsvp';
 import { SettingsPartEditor } from '@/components/manage/settings/SettingsPartEditor';
-import { OpeningBoundary } from '@/components/openings/OpeningBoundary';
-import { OpeningOverlay } from '@/components/openings/OpeningOverlay';
 import { EditorConflictDialog } from '@/components/saveMyDate/editor/EditorConflictDialog';
 import { EditorLeaveDialog } from '@/components/saveMyDate/editor/EditorLeaveDialog';
 import { DeleteSectionDialog } from '@/components/saveMyDate/editor/sections/DeleteSectionDialog';
@@ -514,18 +513,13 @@ export function FeedEditTop({
                 )}
 
                 {/* The opening, as a guest sees it */}
-                {opening.shown && (
-                    // One that throws leaves the host in the sheet, with every unsaved edit.
-                    <OpeningBoundary onFail={openingPreview.stop}>
-                        <OpeningOverlay
-                            opening={opening.shown}
-                            words={opening.words}
-                            lang={view.lang}
-                            fontFaces={view.fontFaces}
-                            onEnd={openingPreview.stop}
-                        />
-                    </OpeningBoundary>
-                )}
+                <FeedEditOpening
+                    shown={opening.shown}
+                    words={opening.words}
+                    lang={view.lang}
+                    fontFaces={view.fontFaces}
+                    onEnd={openingPreview.stop}
+                />
 
                 {/* Add section */}
                 <FeedAddSectionSheet

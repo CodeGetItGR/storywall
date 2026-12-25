@@ -19,6 +19,26 @@ export function scrollAppTo(top: number): void {
     window.scrollTo({ top, behavior: 'instant' });
 }
 
+// Back to a place the page may not be tall enough for yet, as a picture can add its height a few frames after it is
+// drawn: tried again for a moment, until it is reached or the host scrolls. Returns what stops it.
+export function restoreAppScroll(top: number): () => void {
+    const HOST_SCROLLS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const until = performance.now() + 1000;
+    let frame = 0;
+    const stop = () => {
+        cancelAnimationFrame(frame);
+        HOST_SCROLLS.forEach((type) => window.removeEventListener(type, stop, true));
+    };
+    const attempt = () => {
+        scrollAppTo(top);
+        if (appScrollTop() >= top - 1 || performance.now() > until) stop();
+        else frame = requestAnimationFrame(attempt);
+    };
+    HOST_SCROLLS.forEach((type) => window.addEventListener(type, stop, { capture: true, passive: true }));
+    attempt();
+    return stop;
+}
+
 // Back to the top of the app's scroll area (the app shell's <main>) and of the page itself.
 export function scrollAppToTop(): void {
     const main = document.querySelector('main');

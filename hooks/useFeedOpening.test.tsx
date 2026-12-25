@@ -28,6 +28,8 @@ const event = {
 } as unknown as EventDetailResponseDto;
 
 function setUp({ createdAt = OPENING_SINCE, saving = false, brokenLook = false, inSheet = true } = {}) {
+    // What changes under a running preview.
+    const now = { switching: false, inSheet };
     const store = createInvitationEditorStore(defaultFeedLayout());
     const saved = () => store.getState().document as InvitationDocument;
     const hook = renderHook(() => {
@@ -45,10 +47,10 @@ function setUp({ createdAt = OPENING_SINCE, saving = false, brokenLook = false, 
         const opening = useFeedOpening({
             event: { ...event, createdAt },
             title: 'Μαρία & Νίκος',
-            session: { store, saving, switching: false },
+            session: { store, saving, switching: now.switching },
             view,
             preview,
-            inSheet,
+            inSheet: now.inSheet,
         });
         return { ...opening, preview };
     });
@@ -56,7 +58,11 @@ function setUp({ createdAt = OPENING_SINCE, saving = false, brokenLook = false, 
         act(() => hook.result.current.choices!.onPick(choice));
         hook.rerender();
     };
-    return { ...hook, store, saved, pick };
+    const change = (next: Partial<typeof now>) => {
+        Object.assign(now, next);
+        hook.rerender();
+    };
+    return { ...hook, store, saved, pick, change };
 }
 
 const CTX = buildRenderContext(defaultFeedLayout(), SAMPLE_THEME, () => undefined);
@@ -143,6 +149,28 @@ describe('useFeedOpening', () => {
         // The sheet never left, so the focus stays where it is.
         expect(result.current.choices!.returned).toBe(false);
         expect(result.current.choices!.value).toBe('bow');
+    });
+
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+    it('waits for a theme that is loading before it plays', async () => {
+        const { result, change } = setUp();
+        act(() => result.current.choices!.onPreview());
+        change({ switching: true });
+        await settle();
+        expect(result.current.shown).toBeNull();
+        expect(result.current.preview.loading).toBe(true);
+        change({ switching: false });
+        await waitFor(() => expect(result.current.shown?.id).toBe('envelope'));
+    });
+
+    it('takes no focus back once the host is leaving', async () => {
+        const { result, change } = setUp();
+        act(() => result.current.choices!.onPreview());
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        change({ inSheet: false });
+        act(() => result.current.preview.stop());
+        expect(result.current.choices!.returned).toBe(false);
     });
 
     it("leaves the choices out, not the page, when the look can't be read", () => {

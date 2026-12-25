@@ -75,6 +75,12 @@ vi.mock('@/components/openings/OpeningOverlay', async (importOriginal) => {
     };
 });
 
+// The wizard's theme that couldn't be applied (KAN-345): its notice opens edit mode on the Theme sheet.
+const pendingTheme = vi.hoisted(() => ({ showNotice: false }));
+vi.mock('@/hooks/usePendingFeedTheme', () => ({
+    usePendingFeedTheme: () => ({ showNotice: pendingTheme.showNotice, dismiss: () => (pendingTheme.showNotice = false) }),
+}));
+
 // The banner wiring and the layout's frame are under test: every other section is stubbed out.
 vi.mock('@/lib/betaFeedback/crashReporter', () => ({ reportCrash: vi.fn() }));
 vi.mock('@/hooks/useModuleCopy', () => {
@@ -222,6 +228,7 @@ afterEach(() => {
     rsvpVisible.value = false;
     latePart.wait = null;
     lateForm.wait = null;
+    pendingTheme.showNotice = false;
     window.localStorage.clear();
 });
 
@@ -587,6 +594,68 @@ describe('FeedPageContent opening preview (KAN-351)', { timeout: 15_000 }, () =>
         }
         fireEvent.click(done());
         await waitFor(() => expect(screen.getByRole('button', { name: 'themes' })).toHaveFocus());
+    });
+
+    // A press in a browser leaves the focus on what was pressed.
+    const press = (element: HTMLElement) => {
+        element.focus();
+        fireEvent.click(element);
+    };
+    const barButton = (tour: 'feedAdd' | 'feedSettings') => document.querySelector(`[data-editor-tour="${tour}"]`) as HTMLElement;
+    const themesButton = () => screen.getByRole('button', { name: 'themes', hidden: true });
+
+    it.each(['feedAdd', 'feedSettings'] as const)('leaves the focus with %s when it takes the place of the Theme sheet', async (tour) => {
+        await pickDoors();
+        fireEvent.click(screen.getByRole('group', { name: 'sectionNames.dressCode' }));
+        press(barButton(tour));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'theme', hidden: true })).toBeNull());
+        await settle();
+        expect(themesButton()).not.toHaveFocus();
+        expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it('keeps the focus in the opening when edit mode started on the Theme sheet', async () => {
+        pendingTheme.showNotice = true;
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        press(await screen.findByRole('button', { name: 'themeNotApplied.pick' }));
+        await sheet();
+        press(await card('names.doors'));
+        press(sheetPreview());
+        const playing = await opening();
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'theme', hidden: true })).toBeNull());
+        await settle();
+        expect(playing).toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it.each([
+        [
+            'the delete dialog is open',
+            async () => {
+                const block = screen.getByRole('group', { name: 'sectionNames.dressCode' });
+                fireEvent.click(block);
+                press(within(block).getByRole('button', { name: 'delete' }));
+                const dialog = (await screen.findByText('deleteBody')).closest('[role="dialog"]') as HTMLElement;
+                await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+            },
+        ],
+        [
+            'the host types on the page',
+            async () => {
+                press(document.querySelector('[data-smd-text="field:s-dressCode:title"]') as HTMLElement);
+                await waitFor(() => expect(document.activeElement?.closest('[data-smd-text]')).not.toBeNull());
+            },
+        ],
+        ['Save runs', async () => press(screen.getByRole('button', { name: 'save' }))],
+    ])('calls the preview off when it is ready and %s', async (_name, moveOn) => {
+        overlay.mounts.mockClear();
+        api.put.mockReturnValue(new Promise(() => undefined));
+        const held = holdDoors();
+        press(await pickDoors());
+        await moveOn();
+        await held.arrive();
+        await settle();
+        expect(overlay.mounts).not.toHaveBeenCalled();
+        expect(screen.queryByRole('dialog', { name: 'Baptism' })).toBeNull();
     });
 
     it.each([

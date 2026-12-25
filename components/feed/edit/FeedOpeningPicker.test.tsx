@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type FeedOpeningChoices, FeedOpeningPicker } from '@/components/feed/edit/FeedOpeningPicker';
@@ -29,6 +29,7 @@ function renderPicker(choices: Partial<FeedOpeningChoices> = {}) {
         look,
         words: { title: 'Μαρία & Γιώργος', mark: { kind: 'heart' }, date: null },
         disabled: false,
+        loading: false,
         returned: false,
         onPick: vi.fn(),
         onPreview: vi.fn(),
@@ -81,6 +82,32 @@ describe('FeedOpeningPicker', () => {
         const { onReturned } = renderPicker({ returned: true });
         expect(screen.getByRole('button', { name: 'preview' })).toHaveFocus();
         expect(onReturned).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the focus with another dialog that holds it', () => {
+        const dialog = window.document.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        const stay = window.document.createElement('button');
+        dialog.append(stay);
+        window.document.body.append(dialog);
+        stay.focus();
+        const { onReturned } = renderPicker({ returned: true });
+        expect(stay).toHaveFocus();
+        expect(onReturned).toHaveBeenCalledOnce();
+        dialog.remove();
+    });
+
+    it('spins on Preview while a slow opening loads, under the same name', () => {
+        vi.useFakeTimers();
+        renderPicker({ loading: true });
+        const button = screen.getByRole('button', { name: 'preview' });
+        expect(button).toHaveAttribute('aria-busy', 'true');
+        expect(button.querySelector('.animate-spin')).toBeNull();
+        act(() => vi.advanceTimersByTime(300));
+        expect(button.querySelector('.animate-spin')).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'preview' })).toBe(button);
+        expect(button).toBeEnabled();
+        vi.useRealTimers();
     });
 
     it('waits while a theme loads or Save runs', () => {

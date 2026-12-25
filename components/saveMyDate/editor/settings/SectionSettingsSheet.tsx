@@ -12,7 +12,7 @@ type SectionSettingsSheetProps = {
     title: string;
     onClose: () => void;
     // Where the focus goes on closing, instead of the button that opened the sheet.
-    finalFocus?: () => HTMLElement | null;
+    finalFocus?: () => HTMLElement | null | false;
     children: ReactNode;
 };
 

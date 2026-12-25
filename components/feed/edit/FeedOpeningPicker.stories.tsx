@@ -24,6 +24,7 @@ function Picker({ value, look, isDesktop, disabled = false }: PickerProps) {
                 look={look}
                 words={storyWords(locale)}
                 disabled={disabled}
+                loading={false}
                 returned={false}
                 onPick={setPicked}
                 onPreview={fn()}
