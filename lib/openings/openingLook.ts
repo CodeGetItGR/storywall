@@ -58,12 +58,12 @@ function lineColor({ primary, secondary }: ThemeDesign['colors']): string {
     return page.toUpperCase() === WHITE ? GOLD : mixColors(page, INK_END, 0.35);
 }
 
-// The title's colour on the page. On a wall theme that is the theme's title colour where it reads, as the page picks it
-// (onSurface in lib/feedPageTheme.ts); own: the cover's, everywhere else.
-function titleColor({ ctx, themeId }: OpeningLookSource, pageColor: string, own: string): string {
+// The title's colour on the page. A wall theme's own title colour always shows on the theme's own background; on a page
+// colour the host picked, only where it reads (onSurface in lib/feedPageTheme.ts). own: the cover's, everywhere else.
+function titleColor({ ctx, themeId, pageBackground }: OpeningLookSource, own: string): string {
+    if (ctx.themeLook || themeId !== WALL_THEME_ID) return own;
     const { primary } = ctx.theme.colors;
-    const onWall = !ctx.themeLook && themeId === WALL_THEME_ID;
-    return onWall && contrastRatio(primary, pageColor) >= MIN_INK_CONTRAST ? primary : own;
+    return !pageBackground || contrastRatio(primary, pageBackground) >= MIN_INK_CONTRAST ? primary : own;
 }
 
 // The page behind everything. Without a backdrop, a page colour or the default look, it is a wall theme's.
@@ -107,7 +107,7 @@ export function openingLook(source: OpeningLookSource): OpeningLook {
         dark: mixColors(line, '#2A2015', 0.35),
         ink: readableInk(paper, colorInputValue(colors.text, '#3d3428')),
         seal: mixColors(colorInputValue(colors.buttonBg, line), '#5A1F10', 0.14),
-        text: titleColor(source, page.color, title.color),
+        text: titleColor(source, title.color),
         titleFont: title.font,
         bodyFont: ctx.bodyFont,
         page,

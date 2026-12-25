@@ -199,9 +199,23 @@ describe('openingLook', () => {
             expect(wall('#FFFFFF', '#7A1F3D').text).toBe('#7A1F3D');
         });
 
-        it("reads on the host's own page colour where the wall theme's title colour doesn't", () => {
-            expect(contrastRatio('#7A1F3D', '#112233')).toBeLessThan(4.5);
-            expect(contrastRatio(wall('#FFFFFF', '#7A1F3D', '#112233').text, '#112233')).toBeGreaterThanOrEqual(4.5);
+        // The app's own themes may have a title from 3:1 up, and the page always draws it.
+        it("keeps a wall theme's softer title colour on the theme's own background", () => {
+            expect(contrastRatio('#D9694F', '#FFFFFF')).toBeGreaterThan(3);
+            expect(contrastRatio('#D9694F', '#FFFFFF')).toBeLessThan(4.5);
+            expect(wall('#FFFFFF', '#D9694F').text).toBe('#D9694F');
+        });
+
+        it.each([
+            ['#7A1F3D', '#112233'],
+            ['#D9694F', '#FAF5F0'],
+        ])("reads on the host's own page colour where the wall theme's %s doesn't", (titleColor, pageColor) => {
+            expect(contrastRatio(titleColor, pageColor)).toBeLessThan(4.5);
+            expect(contrastRatio(wall('#FFFFFF', titleColor, pageColor).text, pageColor)).toBeGreaterThanOrEqual(4.5);
+        });
+
+        it("keeps a wall theme's title colour that reads on the host's own page colour", () => {
+            expect(wall('#FFFFFF', '#7A1F3D', '#FAF5F0').text).toBe('#7A1F3D');
         });
 
         // Line colours that would read on the page.
