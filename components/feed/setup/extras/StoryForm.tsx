@@ -19,5 +19,5 @@ export function StoryForm({ wizard }: SetupFormProps) {
         [edit],
     );
 
-    return <SetupArea label={t('yourStory')} value={section?.data.block1Body ?? ''} onChange={change} maxLength={5000} />;
+    return <SetupArea label={t('yourStory')} part="block1Body" value={section?.data.block1Body ?? ''} onChange={change} maxLength={5000} />;
 }

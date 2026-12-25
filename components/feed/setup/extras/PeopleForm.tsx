@@ -30,7 +30,7 @@ function PeopleForm({ wizard, list, addLabel }: SetupFormProps & { list: SetupPe
             {/* People */}
             <ul className="flex w-full flex-col gap-2.5">
                 {people.map(({ id, name }) => (
-                    <PersonRow key={id} id={id} name={name} onName={setName} onRemove={canRemove ? remove : null} />
+                    <PersonRow key={id} id={id} part={`${list}.${id}.name`} name={name} onName={setName} onRemove={canRemove ? remove : null} />
                 ))}
             </ul>
 
@@ -42,20 +42,29 @@ function PeopleForm({ wizard, list, addLabel }: SetupFormProps & { list: SetupPe
 
 type PersonRowProps = {
     id: string;
+    part: string;
     name: string;
     onName: (id: string, name: string) => void;
     // null: the only one.
     onRemove: ((id: string) => void) | null;
 };
 
-function PersonRow({ id, name, onName, onRemove }: PersonRowProps) {
+function PersonRow({ id, part, name, onName, onRemove }: PersonRowProps) {
     const t = useTranslations('SectionStart.hints');
     const change = useCallback((value: string) => onName(id, value), [id, onName]);
     const remove = useCallback(() => onRemove?.(id), [id, onRemove]);
 
     return (
         <li className="flex items-end gap-1">
-            <SetupField id={setupPersonFieldId(id)} label={t('fullName')} value={name} onChange={change} maxLength={300} className="flex-1" />
+            <SetupField
+                id={setupPersonFieldId(id)}
+                label={t('fullName')}
+                part={part}
+                value={name}
+                onChange={change}
+                maxLength={300}
+                className="flex-1"
+            />
             {onRemove && <SetupRemoveRow onRemove={remove} className="mb-1" />}
         </li>
     );

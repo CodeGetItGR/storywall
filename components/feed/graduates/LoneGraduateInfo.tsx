@@ -6,7 +6,7 @@ export function LoneGraduateInfo({ graduate }: { graduate: Graduate }) {
     const details = [graduate.degree, graduate.university].map((text) => text.trim()).filter(Boolean);
 
     return (
-        <div className="on-page px-5 pt-4 text-center text-event-title">
+        <div data-text-path={`graduates.${graduate.id}.name`} className="on-page px-5 pt-4 text-center text-event-title">
             {/* Name */}
             {graduate.name.trim() && <p className="event-heading m-0 alegreya-light text-[2.5rem] leading-tight text-balance">{graduate.name}</p>}
             {/* Degree and university */}

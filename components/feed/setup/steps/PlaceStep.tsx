@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { SetupField } from '@/components/feed/setup/SetupFields';
 import { SetupIcon } from '@/components/feed/setup/SetupIcon';
@@ -25,6 +25,14 @@ export function PlaceStep({ wizard }: SetupFormProps) {
     const onReception = useCallback(() => setPart('reception'), [setPart]);
     const { values, change } = draft;
     const { ceremony, reception } = values;
+    // Ticked here, not already there when the step opened.
+    const [ticked, setTicked] = useState(false);
+    const { toggleReception } = wizard;
+    const tick = useCallback(() => {
+        setTicked(true);
+        setPart('reception');
+        toggleReception();
+    }, [setPart, toggleReception]);
     const setDate = useCallback((date: string) => change({ date }), [change]);
     const setTime = useCallback((time: string) => change({ time }), [change]);
     const setCeremony = useCallback((patch: Partial<SetupPlace>) => change({ ceremony: { ...ceremony, ...patch } }), [ceremony, change]);
@@ -74,33 +82,33 @@ export function PlaceStep({ wizard }: SetupFormProps) {
                 <h3 id={ceremonyId} className={GROUP_TITLE}>
                     {names.place}
                 </h3>
-                <PlaceName place={ceremony} onChange={setCeremony} className="col-start-2" />
-                <PlaceAddress place={ceremony} onChange={setCeremony} className="col-start-2" />
+                <PlaceName place={ceremony} group={names.place} part="ceremony" onChange={setCeremony} className="col-start-2" />
+                <PlaceAddress place={ceremony} group={names.place} part="ceremonyAddress ceremony" onChange={setCeremony} className="col-start-2" />
             </div>
 
             {/* Reception */}
             {asksReception && (
                 <div onFocus={onReception}>
-                    <ReceptionToggle on={reception !== null} onToggle={wizard.toggleReception} />
-                    {reception && <ReceptionFields reception={reception} onChange={setReception} />}
+                    <ReceptionToggle on={reception !== null} onToggle={tick} />
+                    {reception && <ReceptionFields reception={reception} reveal={ticked} onChange={setReception} />}
                 </div>
             )}
         </div>
     );
 }
 
-type PlaceProps<T> = { place: SetupPlace; onChange: (patch: T) => void };
+type PlaceProps<T> = { place: SetupPlace; group: string; part: string; onChange: (patch: T) => void; className?: string };
 
-function PlaceName({ place, onChange, ...field }: PlaceProps<{ name: string }> & { id?: string; className?: string }) {
+function PlaceName({ place, onChange, ...field }: PlaceProps<{ name: string }>) {
     const t = useTranslations('SectionStart.hints');
     const change = useCallback((name: string) => onChange({ name }), [onChange]);
     return <SetupField {...field} label={t('venueName')} value={place.name} onChange={change} maxLength={255} />;
 }
 
-function PlaceAddress({ place, onChange, className }: PlaceProps<{ address: string }> & { className: string }) {
+function PlaceAddress({ place, onChange, ...field }: PlaceProps<{ address: string }>) {
     const t = useTranslations('SectionStart.hints');
     const change = useCallback((address: string) => onChange({ address }), [onChange]);
-    return <SetupField label={t('address')} value={place.address} onChange={change} maxLength={500} className={className} />;
+    return <SetupField {...field} label={t('address')} value={place.address} onChange={change} maxLength={500} />;
 }
 
 function ReceptionToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -123,28 +131,27 @@ function ReceptionToggle({ on, onToggle }: { on: boolean; onToggle: () => void }
     );
 }
 
-const RECEPTION_NAME = 'setup-reception-name';
+type ReceptionFieldsProps = { reception: SetupReception; reveal: boolean; onChange: (patch: Partial<SetupReception>) => void };
 
-function ReceptionFields({ reception, onChange }: { reception: SetupReception; onChange: (patch: Partial<SetupReception>) => void }) {
+// reveal: they just came, under what the sheet shows, so it scrolls to them.
+function ReceptionFields({ reception, reveal, onChange }: ReceptionFieldsProps) {
     const t = useTranslations('InvitationEditor.sectionSettings.places');
     const tCommon = useTranslations('Common');
     const titleId = useId();
     const setTime = useCallback((time: string) => onChange({ time }), [onChange]);
-    // Ticked just now, not already there when the step opened: the cursor goes to its name.
-    const ticked = useRef(false);
+    const fields = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        if (!ticked.current && document.activeElement?.getAttribute('role') === 'checkbox') document.getElementById(RECEPTION_NAME)?.focus();
-        ticked.current = true;
-    }, []);
+        if (reveal) fields.current?.scrollIntoView({ block: 'nearest' });
+    }, [reveal]);
 
     return (
-        <div role="group" aria-labelledby={titleId} className="mt-2.5 grid gap-2.5 ps-11.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
+        <div ref={fields} role="group" aria-labelledby={titleId} className="mt-2.5 grid gap-2.5 ps-11.5 lg:grid-cols-[minmax(0,1fr)_10.5rem]">
             <h3 id={titleId} className={cn(GROUP_TITLE, 'lg:col-span-2')}>
                 {t('reception')}
             </h3>
-            <PlaceName id={RECEPTION_NAME} place={reception} onChange={onChange} />
+            <PlaceName place={reception} group={t('reception')} part="reception" onChange={onChange} />
             <SetupField type="time" label={tCommon('time')} value={reception.time} onChange={setTime} required />
-            <PlaceAddress place={reception} onChange={onChange} className="lg:col-span-2" />
+            <PlaceAddress place={reception} group={t('reception')} part="receptionAddress reception" onChange={onChange} className="lg:col-span-2" />
         </div>
     );
 }

@@ -99,6 +99,21 @@ export const SponsorsSeveral: Story = { play: typeSponsors('Άννα Παπαδ�
 
 export const PlacesToStay: Story = { play: open((copy) => sectionNames(copy).accommodation) };
 
+// One with everything filled in, its phone, email and website in the picture.
+export const PlacesToStayFilled: Story = {
+    play: async ({ globals }) => {
+        await openExtra(globals, (names) => sectionNames(names).accommodation);
+        const copy = copyFor(globals);
+        const { sectionSettings } = copy.InvitationEditor;
+        const body = within(document.body);
+        await userEvent.type(await body.findByLabelText(copy.SectionStart.hints.placeName, {}, SLOW), 'Ξενοδοχείο Αίγλη');
+        await userEvent.type(body.getByLabelText(copy.SectionStart.hints.address), 'Λεωφόρος Μαραθώνος 40');
+        await userEvent.type(body.getByLabelText(sectionSettings.contactLinks.phone), '2101234567');
+        await userEvent.type(body.getByLabelText(sectionSettings.contactLinks.email), 'info@example.gr');
+        await userEvent.type(body.getByLabelText(sectionSettings.website), 'example.gr');
+    },
+};
+
 // The bank account on the invitation itself.
 export const Gift: Story = { play: open((copy) => copy.ImageAlt.gift) };
 
