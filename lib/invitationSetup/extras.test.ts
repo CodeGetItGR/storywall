@@ -168,18 +168,18 @@ describe('setPartnerNames', () => {
     const NAMES = ['Μαρία', 'Γιάννης'] as const;
 
     it('names the contacts and the parents of a new wedding, but not a couple without photos', () => {
-        const document = produce(starter(), setPartnerNames(NONE, NAMES, copy));
+        const document = produce(starter(), setPartnerNames(NONE, NAMES, context()));
         expect(extraFormSection(document, 'coupleContact')?.data).toMatchObject({ partnerA: { name: 'Μαρία' }, partnerB: { name: 'Γιάννης' } });
         expect(extraFormSection(document, 'parentsPhoto')?.data).toMatchObject({ parentA: { label: 'Μαρία' }, parentB: { label: 'Γιάννης' } });
         expect(extraFormSection(document, 'coupleProfiles')?.data.partnerA.name).toBe('');
     });
 
     it('follows a changed name and leaves what the host typed', () => {
-        const named = produce(starter(), setPartnerNames(NONE, NAMES, copy));
+        const named = produce(starter(), setPartnerNames(NONE, NAMES, context()));
         const own = only(named, 'coupleContact', (section) => {
             if (section.type === 'coupleContact') section.data.partnerB.name = 'Η κουμπάρα';
         });
-        const renamed = produce(own, setPartnerNames(NAMES, ['Άννα', 'Νίκος'], copy));
+        const renamed = produce(own, setPartnerNames(NAMES, ['Άννα', 'Νίκος'], context()));
         expect(extraFormSection(renamed, 'coupleContact')?.data).toMatchObject({ partnerA: { name: 'Άννα' }, partnerB: { name: 'Η κουμπάρα' } });
     });
 
@@ -187,7 +187,7 @@ describe('setPartnerNames', () => {
         const withPhoto = only(starter(), 'coupleProfiles', (section) => {
             if (section.type === 'coupleProfiles') section.data.partnerA.photo = { mediaId: 'm-1' } as never;
         });
-        const document = produce(withPhoto, setPartnerNames(NONE, NAMES, copy));
+        const document = produce(withPhoto, setPartnerNames(NONE, NAMES, context()));
         expect(extraFormSection(document, 'coupleProfiles')?.data).toMatchObject({
             partnerA: { name: 'Μαρία', role: '', familyLabel: '' },
             partnerB: { name: 'Γιάννης', role: '', familyLabel: '' },
@@ -195,7 +195,25 @@ describe('setPartnerNames', () => {
     });
 
     it('keeps the starting words when a name is empty', () => {
-        const document = produce(starter(), setPartnerNames(NONE, ['Μαρία', ''], copy));
+        const document = produce(starter(), setPartnerNames(NONE, ['Μαρία', ''], context()));
         expect(extraFormSection(document, 'coupleContact')?.data.partnerB.name).toBe(copy('coupleContactGroom'));
+    });
+});
+
+describe('an event that is not a wedding', () => {
+    const at: SetupContext = { ...context(), eventType: 'BAPTISM' };
+    const empty = defaultFeedLayout({ sections: [] });
+    const added = (id: 'contact' | 'godparents' | 'parents') => produce(empty, showExtra(id, at)).sections.map((section) => section.type);
+
+    it('has one contact, and a baptism its parents and godparents', () => {
+        expect(added('contact')).toContain('contact');
+        expect(added('contact')).not.toContain('coupleContact');
+        expect(added('godparents')).toContain('godparents');
+        expect(added('parents')).toContain('parentsPhoto');
+    });
+
+    it('puts no name on the parents', () => {
+        const document = produce(empty, showExtra('parents', at));
+        expect(produce(document, setPartnerNames(['', ''], ['Άννα', ''], at))).toBe(document);
     });
 });

@@ -10,7 +10,7 @@ import { sameDocument } from '@/lib/invitation/drafts';
 import { createSection, type NewSectionType, type SectionCopy } from '@/lib/invitation/newSection';
 import { dressCodeIsEmpty, holdsOnlyHeadings } from '@/lib/invitation/sectionContent';
 import type { FeedModuleKey, InvitationSection, SectionType } from '@/lib/invitation/sections';
-import type { SetupExtraId } from '@/lib/invitationSetup/config';
+import { isCouple, type SetupExtraId } from '@/lib/invitationSetup/config';
 
 // Where each extra of the setup wizard lives in the invitation: a section, or a tool's block on an event that has the
 // tool. The wizard only shows, hides and fills these; it never deletes or moves anything.
@@ -30,6 +30,7 @@ const PLACES: Record<SetupExtraId, ExtraPlace> = {
     couple: { types: ['coupleProfiles', 'coupleProfilesSimple'] },
     parents: { types: ['parentsPhoto', 'parentsSimple', 'parents'] },
     sponsors: { types: ['weddingSponsors', 'weddingSponsorsSimple'] },
+    godparents: { types: ['godparents'] },
     stay: { types: ['accommodation'] },
     gift: { types: ['gift'], module: 'wishlist' },
     dressCode: { types: ['dressCode'] },
@@ -38,8 +39,16 @@ const PLACES: Record<SetupExtraId, ExtraPlace> = {
     faq: { types: ['faq'] },
 };
 
+const ONE_CONTACT: ExtraPlace = { types: ['contact'] };
+
+// A couple has a contact each, any other event has one.
+function placeOf(id: SetupExtraId, eventType: string): ExtraPlace {
+    return id === 'contact' && !isCouple(eventType) ? ONE_CONTACT : PLACES[id];
+}
+
 // Where the wizard works: the event's type and tools, and the host's language for a new section's headings.
 export type SetupContext = { eventType: string; modules: readonly EventModuleResponseDto[]; copy: SectionCopy };
+type PlaceContext = Pick<SetupContext, 'eventType' | 'modules'>;
 
 type DocumentDraft = Draft<InvitationDocument>;
 export type LayoutRecipe = (draft: DocumentDraft) => void;
@@ -47,20 +56,20 @@ export type LayoutRecipe = (draft: DocumentDraft) => void;
 const has = (modules: readonly EventModuleResponseDto[], key: string) => isModuleAvailable([...modules], key);
 
 // The tool whose block stands for the extra on this event, if any.
-export function extraModule(id: SetupExtraId, { modules }: Pick<SetupContext, 'modules'>): FeedModuleKey | null {
-    const { module } = PLACES[id];
+export function extraModule(id: SetupExtraId, { eventType, modules }: PlaceContext): FeedModuleKey | null {
+    const { module } = placeOf(id, eventType);
     return module && has(modules, module) ? module : null;
 }
 
 // Every section that stands for the extra, the tool's block first, then by the order of its types.
-export function extraSections(document: InvitationDocument, id: SetupExtraId, context: Pick<SetupContext, 'modules'>): InvitationSection[] {
+export function extraSections(document: InvitationDocument, id: SetupExtraId, context: PlaceContext): InvitationSection[] {
     const tool = extraModule(id, context);
     const blocks = tool ? document.sections.filter((section) => moduleOfBlock(section) === tool) : [];
-    return [...blocks, ...PLACES[id].types.flatMap((type) => document.sections.filter((section) => section.type === type))];
+    return [...blocks, ...placeOf(id, context.eventType).types.flatMap((type) => document.sections.filter((section) => section.type === type))];
 }
 
 // Whether the event can have the extra at all: RSVP and the schedule need their tool.
-export function isExtraAvailable(document: InvitationDocument, id: SetupExtraId, context: Pick<SetupContext, 'modules'>): boolean {
+export function isExtraAvailable(document: InvitationDocument, id: SetupExtraId, context: PlaceContext): boolean {
     if (id === 'rsvp') return has(context.modules, 'rsvp');
     if (id === 'program') return extraModule(id, context) !== null || extraSections(document, id, context).length > 0;
     return true;
@@ -74,11 +83,11 @@ export function extraFormSection<T extends SectionType>(document: InvitationDocu
 
 // Only shown and hidden: the schedule, whose stops are the event's own, and an invitation that holds just an older
 // kind of the section, which the form would add a second of.
-export function isToggleOnly(document: InvitationDocument, id: SetupExtraId, context: Pick<SetupContext, 'modules'>): boolean {
+export function isToggleOnly(document: InvitationDocument, id: SetupExtraId, context: PlaceContext): boolean {
     if (id === 'program') return true;
     if (extraModule(id, context)) return false;
     const sections = extraSections(document, id, context);
-    return sections.length > 0 && !sections.some((section) => section.type === PLACES[id].types[0]);
+    return sections.length > 0 && !sections.some((section) => section.type === placeOf(id, context.eventType).types[0]);
 }
 
 // --- What is ticked -----------------------------------------------------------------------------------------------
@@ -120,7 +129,7 @@ function newExtraSection(id: SetupExtraId, context: SetupContext): InvitationSec
     if (id === 'rsvp') return newFeedBlock('feedRsvp');
     const tool = extraModule(id, context);
     if (tool) return feedModuleSection(tool);
-    return createSection(PLACES[id].types[0] as NewSectionType, context.eventType, undefined, context.copy);
+    return createSection(placeOf(id, context.eventType).types[0] as NewSectionType, context.eventType, undefined, context.copy);
 }
 
 // Shows the extra: its own section, else an older kind the invitation holds, else a new one after the others. The dress
@@ -138,7 +147,7 @@ export function showExtra(id: SetupExtraId, context: SetupContext): LayoutRecipe
 }
 
 // Hides everything that stands for the extras, keeping what is in them.
-export function hideExtras(ids: readonly SetupExtraId[], context: Pick<SetupContext, 'modules'>): LayoutRecipe {
+export function hideExtras(ids: readonly SetupExtraId[], context: PlaceContext): LayoutRecipe {
     return (draft) => {
         for (const id of ids) {
             for (const section of extraSections(draft as InvitationDocument, id, context)) {
@@ -161,11 +170,17 @@ function named(value: string, starting: string, previous: string, name: string):
 
 const cleared = (value: string, ...starting: string[]) => (starting.includes(value.trim()) ? '' : value);
 
-// Who each partner is, in the sections that name them: the contacts, the parents' sides, and the couple's photos. A
+// Who each partner of a couple is, in the sections that name them: the contacts, the parents' sides, and the couple's photos. A
 // couple's section without a photo gets no name, which alone would show it to guests; with one, it loses the starting
 // roles and headings, which don't say who is who. withoutPhotos: named all the same, for the wizard's own picture.
-export function setPartnerNames(previous: Names, names: Names, copy: SectionCopy, { withoutPhotos = false } = {}): LayoutRecipe {
+export function setPartnerNames(
+    previous: Names,
+    names: Names,
+    { eventType, copy }: Pick<SetupContext, 'eventType' | 'copy'>,
+    { withoutPhotos = false } = {},
+): LayoutRecipe {
     return (draft) => {
+        if (!isCouple(eventType)) return;
         for (const section of draft.sections) {
             if (section.type === 'coupleContact') {
                 const { partnerA, partnerB } = section.data;

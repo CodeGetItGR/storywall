@@ -10961,7 +10961,7 @@
             "graduates": "Graduates",
             "coupleProfiles": "The couple",
             "coupleProfilesSimple": "The couple (no photos)",
-            "weddingSponsorsSimple": "Wedding sponsors (no photos)",
+            "weddingSponsorsSimple": "Best man & maid of honour (no photos)",
             "photoFrame": "Framed photo",
             "footer": "Footer",
             "feedCover": "Cover",
@@ -11326,7 +11326,12 @@
             "text": "Your invitation text",
             "extras": "What else would you like to show?"
         },
+        "baptism": {
+            "names": "Your baby's name",
+            "photo": "Your baby's photo"
+        },
         "photoLine": "It goes at the top of the invitation.",
+        "graduatesLine": "They go at the top of the invitation.",
         "receptionAsk": "There is a reception afterwards",
         "ownText": "Write your own",
         "ourStory": "Our story",

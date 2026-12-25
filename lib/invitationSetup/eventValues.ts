@@ -9,6 +9,7 @@ import type {
 import { datetimeLocalValueToIso, joinDatetimeLocalValue, splitDatetimeLocalValue, toDatetimeLocalValue } from '@/lib/datetime';
 import { splitNames } from '@/lib/invitation/eventLinks';
 import { mapsUrl } from '@/lib/invitation/mapLinks';
+import { isCouple, setupConfig } from '@/lib/invitationSetup/config';
 
 // What the setup wizard's first steps fill in on the event itself. The ceremony is the event's own date and place (the
 // main session mirrors them); the reception is its secondary session. Nothing here is a second copy: values are read
@@ -18,6 +19,7 @@ export type SetupPlace = { name: string; address: string };
 export type SetupReception = SetupPlace & { time: string };
 
 export type SetupEventValues = {
+    // The couple's two, or the event's whole title and nothing (SetupConfig.couple).
     names: readonly [string, string];
     // YYYY-MM-DD and HH:mm; empty when the event has none.
     date: string;
@@ -27,18 +29,27 @@ export type SetupEventValues = {
     reception: SetupReception | null;
 };
 
-type SetupEvent = Pick<EventDetailResponseDto, 'id' | 'title' | 'schedule' | 'location'>;
+const EVENING = '21:00';
 
-// A reception ticked for the first time.
-export const DEFAULT_RECEPTION_TIME = '21:00';
+type SetupEvent = Pick<EventDetailResponseDto, 'id' | 'eventType' | 'title' | 'schedule' | 'location'>;
 
-export function receptionSession(sessions: readonly EventSessionResponseDto[]): EventSessionResponseDto | null {
+// null too on an event type whose second session is something else, such as a graduation's dinner.
+export function receptionSession(eventType: string, sessions: readonly EventSessionResponseDto[]): EventSessionResponseDto | null {
+    if (!setupConfig(eventType)?.receptionTime) return null;
     return sessions.find((session) => session.isSecondary && !session.isMain && !session.deletedAt) ?? null;
 }
 
-// A title that isn't two names goes whole in the first field, so nothing the host wrote is lost.
-export function readNames(title: string): readonly [string, string] {
-    return splitNames(title) ?? [title.trim(), ''];
+// When a reception ticked for the first time starts. A baptism in the afternoon has it the same evening: a time earlier
+// than the ceremony's is the next day (receptionStart).
+export function newReceptionTime(eventType: string, ceremonyTime: string): string {
+    const time = setupConfig(eventType)?.receptionTime ?? '';
+    return time && ceremonyTime >= time ? EVENING : time;
+}
+
+// Only a couple's title is two names: "Anna & Maria" can be a baptism of twins. A couple's title that isn't goes whole in
+// the first field, so nothing the host wrote is lost.
+export function readNames({ eventType, title }: Pick<SetupEvent, 'eventType' | 'title'>): readonly [string, string] {
+    return (isCouple(eventType) ? splitNames(title) : null) ?? [title.trim(), ''];
 }
 
 export function joinNames(names: readonly [string, string]): string {
@@ -47,9 +58,9 @@ export function joinNames(names: readonly [string, string]): string {
 
 export function readEventValues(event: SetupEvent, sessions: readonly EventSessionResponseDto[]): SetupEventValues {
     const start = splitDatetimeLocalValue(toDatetimeLocalValue(event.schedule.startAt));
-    const reception = receptionSession(sessions);
+    const reception = receptionSession(event.eventType, sessions);
     return {
-        names: readNames(event.title),
+        names: readNames(event),
         date: start.date,
         time: start.time,
         ceremony: { name: event.location.name ?? '', address: event.location.address ?? '' },
@@ -72,7 +83,7 @@ export function hasStarted(event: Pick<SetupEvent, 'schedule'>, now: number = Da
 export function namesPatch(event: SetupEvent, names: SetupEventValues['names']): EventPatchDto {
     const title = joinNames(names);
     // Compared as read, so a title the fields can't show exactly isn't rewritten by just passing through.
-    return title && title !== joinNames(readNames(event.title)) ? { title } : {};
+    return title && title !== joinNames(readNames(event)) ? { title } : {};
 }
 
 // --- When and where -----------------------------------------------------------------------------------------------
@@ -131,7 +142,7 @@ export function receptionChange(
     values: SetupEventValues,
     title: string,
 ): ReceptionChange {
-    const existing = receptionSession(sessions);
+    const existing = receptionSession(event.eventType, sessions);
     if (!values.reception) return existing ? { kind: 'delete', id: existing.id } : { kind: 'none' };
     const startAt = receptionStart(values);
     if (!existing) {
@@ -173,11 +184,11 @@ function draftSessions(
 ): EventSessionResponseDto[] {
     const place = (at: SetupPlace) => ({ locationName: at.name.trim() || null, locationAddress: at.address.trim() || null, mapsUrl: null });
     const kept = sessions
-        .filter((session) => session !== receptionSession(sessions))
+        .filter((session) => session !== receptionSession(event.eventType, sessions))
         .map((session) => (session.isMain ? { ...session, startAt: start, ...place(values.ceremony) } : session));
     if (!values.reception) return kept;
     const change = receptionChange(event, sessions, values, title);
-    const base: EventSessionResponseDto = receptionSession(sessions) ?? {
+    const base: EventSessionResponseDto = receptionSession(event.eventType, sessions) ?? {
         id: 'setup-reception',
         eventId: event.id,
         title,

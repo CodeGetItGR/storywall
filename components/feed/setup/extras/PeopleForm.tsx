@@ -5,30 +5,42 @@ import { useCallback } from 'react';
 
 import { SetupField } from '@/components/feed/setup/SetupFields';
 import { SetupAddRow, SetupRemoveRow } from '@/components/feed/setup/SetupRowButtons';
-import { setupSponsorFieldId, useInvitationSetupSponsors } from '@/hooks/useInvitationSetupSponsors';
+import { setupPersonFieldId, useInvitationSetupPeople } from '@/hooks/useInvitationSetupPeople';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
+import type { SetupPeopleList } from '@/lib/invitationSetup/sectionEdits';
 
-// The wedding's sponsors, one field a person.
+// The wedding's sponsors.
 export function SponsorsForm({ wizard }: SetupFormProps) {
     const t = useTranslations('InvitationEditor.sectionSettings');
-    const { people, canAdd, canRemove, addButton, setName, add, remove } = useInvitationSetupSponsors(wizard.draft);
+    return <PeopleForm wizard={wizard} list="sponsors" addLabel={t('addSponsor')} />;
+}
+
+// The baby's godparents.
+export function GodparentsForm({ wizard }: SetupFormProps) {
+    const t = useTranslations('InvitationEditor.sectionSettings');
+    return <PeopleForm wizard={wizard} list="godparents" addLabel={t('addGodparent')} />;
+}
+
+// One field a person.
+function PeopleForm({ wizard, list, addLabel }: SetupFormProps & { list: SetupPeopleList; addLabel: string }) {
+    const { people, canAdd, canRemove, addButton, setName, add, remove } = useInvitationSetupPeople(wizard.draft, list);
 
     return (
         <div className="flex flex-col items-start gap-2.5">
             {/* People */}
             <ul className="flex w-full flex-col gap-2.5">
                 {people.map(({ id, name }) => (
-                    <SponsorRow key={id} id={id} name={name} onName={setName} onRemove={canRemove ? remove : null} />
+                    <PersonRow key={id} id={id} name={name} onName={setName} onRemove={canRemove ? remove : null} />
                 ))}
             </ul>
 
             {/* One more */}
-            {canAdd && <SetupAddRow ref={addButton} label={t('addSponsor')} onAdd={add} />}
+            {canAdd && <SetupAddRow ref={addButton} label={addLabel} onAdd={add} />}
         </div>
     );
 }
 
-type SponsorRowProps = {
+type PersonRowProps = {
     id: string;
     name: string;
     onName: (id: string, name: string) => void;
@@ -36,14 +48,14 @@ type SponsorRowProps = {
     onRemove: ((id: string) => void) | null;
 };
 
-function SponsorRow({ id, name, onName, onRemove }: SponsorRowProps) {
+function PersonRow({ id, name, onName, onRemove }: PersonRowProps) {
     const t = useTranslations('SectionStart.hints');
     const change = useCallback((value: string) => onName(id, value), [id, onName]);
     const remove = useCallback(() => onRemove?.(id), [id, onRemove]);
 
     return (
         <li className="flex items-end gap-1">
-            <SetupField id={setupSponsorFieldId(id)} label={t('fullName')} value={name} onChange={change} maxLength={300} className="flex-1" />
+            <SetupField id={setupPersonFieldId(id)} label={t('fullName')} value={name} onChange={change} maxLength={300} className="flex-1" />
             {onRemove && <SetupRemoveRow onRemove={remove} className="mb-1" />}
         </li>
     );

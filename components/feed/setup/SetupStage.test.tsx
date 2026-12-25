@@ -17,6 +17,7 @@ import { SAMPLE_THEME } from '@/lib/invitation/samples';
 import en from '@/messages/en.json';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 vi.mock('@/hooks/useOverlayHistory', () => ({ useOverlayHistory: () => ({ requestClose: () => undefined }) }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 // The tools' blocks read the signed-in host; only RSVP counts here.
@@ -106,4 +107,12 @@ it('says replies are closed once the date has passed', () => {
     setup('2020-06-01T12:00:00.000Z');
     expect(document.querySelector('.rsvp-closed')).toBeTruthy();
     expect(document.querySelector('form')).toBeNull();
+});
+
+// The rise's duration-700 alone would also slow the box's height. The browser then drops the scroll to the part the host is
+// on, since the box is still too short for it. jsdom lays nothing out, so this reads the class.
+it('grows to its full height at once, so it can scroll to the part the host is on', () => {
+    setup();
+    const box = screen.getByRole('region', { name: en.InvitationEditor.preview }).firstElementChild;
+    expect(box?.classList).toContain('transition-none');
 });

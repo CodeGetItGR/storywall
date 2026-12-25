@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { buildFeedSectionPreviews, feedPreviewNeedsPlaceholder, feedSectionPreview, previewPlaces, withEventPreview } from '@/lib/feedSectionPreview';
+import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
 import { buildRenderContext } from '@/lib/invitation/render';
@@ -21,6 +22,13 @@ describe('feedSectionPreview', () => {
 
     it('falls back to a new section', () => {
         expect(feedSectionPreview('dressCode', null, 'WEDDING').type).toBe('dressCode');
+    });
+
+    it("shows a date in the language it is added in, over the theme's sample", () => {
+        const sample = { ...(SAMPLE_SECTIONS.date as InvitationSection), id: 'theme-date' };
+        const samples = new Map([[sample.id, sample]]);
+        expect(feedSectionPreview('date', samples, 'WEDDING', sectionCopy('en')).data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', monthName: 'July' });
+        expect(feedSectionPreview('date', samples, 'WEDDING', sectionCopy('el')).data).toEqual(sample.data);
     });
 
     it('strips the effect and the transition', () => {

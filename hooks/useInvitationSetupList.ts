@@ -8,11 +8,12 @@ import { extraFormSection } from '@/lib/invitationSetup/extras';
 import {
     dropEmptyItems,
     LIST_FIELDS,
-    LIST_MAX,
     listItemFilled,
+    listMax,
     openNewItem,
     removeItem,
     setItemField,
+    setupItems,
     type SetupListItem,
     type SetupListType,
 } from '@/lib/invitationSetup/sectionEdits';
@@ -28,13 +29,13 @@ function rowOf(type: SetupListType, item: SetupListItem): SetupListRow {
     return { id: item.id, values: [values[first], values[second]] };
 }
 
-// A list of the setup wizard (the questions, the places to stay): one row open at a time, the others folded. A list
+// A list of the setup wizard (the questions, the places to stay, the graduates): one row open at a time, the others folded. A list
 // with nothing in it starts with an open row, which reaches the invitation once something is typed. Other empty rows (a
 // new section starts with some) stay out of sight and are dropped when the form is saved.
 export function useInvitationSetupList({ store, document }: InvitationSetupDraft, type: SetupListType) {
     const section = extraFormSection(document, type);
     const sectionId = section?.id ?? '';
-    const items: readonly SetupListItem[] = section?.data.items ?? [];
+    const items: readonly SetupListItem[] = setupItems(section);
     const [blank, setBlank] = useState(newSectionId);
     const [open, setOpen] = useState<string | null>(() => items.find((item) => !listItemFilled(type, item))?.id ?? (items.length > 0 ? null : blank));
     // The row to put the cursor in, once it is drawn.
@@ -53,13 +54,21 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
         setFocus(id);
     }, []);
 
-    const change = useCallback(
-        (id: string, field: 0 | 1, value: string) => {
+    // Puts a row the invitation doesn't hold yet in it, once something goes in the row.
+    const ensure = useCallback(
+        (id: string) => {
             const { sync, document: now } = store.getState();
-            if (!extraFormSection(now, type)?.data.items.some((item) => item.id === id)) sync(openNewItem(sectionId, type, id));
-            sync(setItemField(sectionId, type, id, LIST_FIELDS[type][field], value));
+            if (!setupItems(extraFormSection(now, type)).some((item) => item.id === id)) sync(openNewItem(sectionId, type, id));
         },
         [sectionId, store, type],
+    );
+
+    const change = useCallback(
+        (id: string, field: 0 | 1, value: string) => {
+            ensure(id);
+            store.getState().sync(setItemField(sectionId, type, id, LIST_FIELDS[type][field], value));
+        },
+        [ensure, sectionId, store, type],
     );
 
     const unfold = useCallback(
@@ -84,7 +93,7 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
     const remove = useCallback(
         (id: string) => {
             store.getState().sync(removeItem(sectionId, type, id));
-            const left: readonly SetupListItem[] = extraFormSection(store.getState().document, type)?.data.items ?? [];
+            const left = setupItems(extraFormSection(store.getState().document, type));
             if (left.some((item) => listItemFilled(type, item))) {
                 setOpen(null);
                 return;
@@ -96,7 +105,7 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
         [sectionId, show, store, type],
     );
 
-    return { rows, open, canAdd: openIsEmpty || items.length < LIST_MAX[type], canRemove: rows.length > 1, change, unfold, add, remove };
+    return { rows, open, canAdd: openIsEmpty || items.length < listMax(type), canRemove: rows.length > 1, ensure, change, unfold, add, remove };
 }
 
 const fieldOf = (id: string) => window.document.getElementById(setupItemFieldId(id));

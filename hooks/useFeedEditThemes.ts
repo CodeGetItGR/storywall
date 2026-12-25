@@ -8,7 +8,7 @@ import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedHeld, holdWallPick, replaceFeedDocument, setFeedBackground, type WallPick } from '@/lib/feedEditTheme';
 import { type FeedLayoutView, wallThemeDesign } from '@/lib/feedLayout';
-import { isReadyInvitation } from '@/lib/feedStarterSections';
+import { hasThemeDesign } from '@/lib/feedThemeLook';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
@@ -33,7 +33,6 @@ export function useFeedEditThemes(
     saveInFlight: RefObject<boolean>,
 ) {
     const queryClient = useQueryClient();
-    const newEvent = isReadyInvitation(event);
     const [looks, setLooks] = useState<Record<string, ThemeLook>>(() =>
         opened.themeSlug ? { [opened.themeSlug]: { theme: opened.theme, media: opened.media, pageTone: opened.pageTone, slotTones: opened.slotTones } } : {},
     );
@@ -87,7 +86,9 @@ export function useFeedEditThemes(
     const pickInvitation = useCallback(
         (slug: string) =>
             run(async () => {
-                if (slug === store.getState().themeSlug) {
+                const current = store.getState();
+                const again = slug === current.themeSlug;
+                if (again && hasThemeDesign(current.document)) {
                     clearSolid();
                     return;
                 }
@@ -95,15 +96,17 @@ export function useFeedEditThemes(
                 const preview = readThemePreview(target);
                 const document = planFeedThemeSwitch(
                     store.getState().document,
-                    { ...preview, imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target), newEvent },
+                    { ...preview, imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) },
                     oldIds,
                 );
                 // The host's own photos keep resolving through the saved layout's images.
                 const media: MediaResolver = (mediaId) => preview.media(mediaId) ?? opened.media(mediaId);
                 setLooks((current) => ({ ...current, [slug]: { theme: preview.theme, media, pageTone: preview.pageTone, slotTones: preview.slotTones } }));
-                store.getState().switchTheme(slug, replaceFeedDocument(document), holdWallPick(undefined));
+                // A theme saved before the finished look, picked again: the same theme, now with its design.
+                if (again) store.getState().edit(replaceFeedDocument(document));
+                else store.getState().switchTheme(slug, replaceFeedDocument(document), holdWallPick(undefined));
             }),
-        [clearSolid, leavingImageIds, loadTheme, newEvent, opened, run, store],
+        [clearSolid, leavingImageIds, loadTheme, opened, run, store],
     );
 
     // The plan back to a wall look, from the Save my date theme on screen.

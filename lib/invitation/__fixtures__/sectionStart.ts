@@ -1,4 +1,4 @@
-import type { SectionCopy } from '@/lib/invitation/newSection';
+import type { SectionCopy, SectionTextKey } from '@/lib/invitation/newSection';
 import { sectionHint, type SectionHinter } from '@/lib/invitation/sectionHints';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
@@ -14,7 +14,7 @@ function at(tree: unknown, key: string): string {
 }
 
 export function sectionCopy(locale: Locale): SectionCopy {
-    return (key) => at(MESSAGES[locale].SectionStart.text, key);
+    return Object.assign((key: SectionTextKey) => at(MESSAGES[locale].SectionStart.text, key), { dateLanguage: locale });
 }
 
 export function sectionHinter(locale: Locale, eventType: string): SectionHinter {
