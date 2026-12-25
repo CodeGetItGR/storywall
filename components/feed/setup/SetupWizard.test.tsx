@@ -80,13 +80,16 @@ class NoResize {
 
 // A phone's screen, and its keyboard: the page keeps its height and only what is seen of it shrinks, as on an iPhone.
 const SCREEN = 768;
+const WIDTH = 412;
 const viewport = Object.assign(new EventTarget(), { height: SCREEN, scale: 1, offsetTop: 0 });
 const isPhone = { matches: true, addEventListener: () => undefined, removeEventListener: () => undefined };
-const keyboard = (open: boolean) =>
+const shows = (width: number, height: number) =>
     act(() => {
-        viewport.height = open ? SCREEN - 300 : SCREEN;
+        window.innerWidth = width;
+        viewport.height = height;
         viewport.dispatchEvent(new Event('resize'));
     });
+const keyboard = (open: boolean) => shows(WIDTH, open ? SCREEN - 300 : SCREEN);
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
@@ -95,6 +98,7 @@ beforeEach(() => {
     vi.stubGlobal('matchMedia', () => isPhone);
     isPhone.matches = true;
     viewport.height = SCREEN;
+    window.innerWidth = WIDTH;
     scrollIntoView.mockReset();
     Element.prototype.scrollIntoView = scrollIntoView;
     window.localStorage.clear();
@@ -326,6 +330,38 @@ describe('the setup wizard', () => {
         expect(section('accommodation').data.items).toMatchObject([{ name: '', phone: '2101234567', website: '' }]);
     });
 
+    it('never keeps the first half of a website that turned out not to be a link', async () => {
+        setup();
+        openExtra('Accommodation');
+        type(screen.getByRole('textbox', { name: 'Place name' }), 'Hotel Aegli');
+        const website = screen.getByRole('textbox', { name: 'Website' });
+        type(website, 'www.aegli');
+        type(website, 'www.aegli,gr');
+        // Back, without Done.
+        press('Back');
+        press('Accommodation', 'checkbox');
+        fireEvent.click(screen.getByRole('button', { name: /Hotel Aegli/ }));
+        expect(screen.getByRole('textbox', { name: 'Website' })).toHaveValue('');
+    });
+
+    it.each([
+        ['Email', 'info@'],
+        ['Website', 'aegli'],
+    ])('keeps a place to stay open while its %s is not right', (name, typed) => {
+        setup();
+        openExtra('Accommodation');
+        type(screen.getByRole('textbox', { name: 'Place name' }), 'Hotel Aegli');
+        const field = screen.getByRole('textbox', { name });
+        type(field, typed);
+        press('Add place to stay');
+        expect(screen.getAllByRole('listitem')).toHaveLength(1);
+        expect(field).toBeInTheDocument();
+        expect(field).toHaveValue(typed);
+        type(field, '');
+        press('Add place to stay');
+        expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
     describe('while the phone keyboard is open', () => {
         const sheet = () => document.querySelector('[data-setup-body]')?.parentElement;
         const focus = (field: HTMLElement) => act(() => field.focus());
@@ -416,10 +452,55 @@ describe('the setup wizard', () => {
             }
         });
 
+        it('stays with the field when the phone is turned, until the keyboard is gone', () => {
+            setup();
+            focus(fields()[0]);
+            keyboard(true);
+            shows(SCREEN, 160);
+            expect(stage.typing).not.toBeNull();
+            press('Next');
+            expect(document.activeElement).toBe(fields()[1]);
+            expect(stage.typing).not.toBeNull();
+            shows(SCREEN, WIDTH);
+            expect(stage.typing).toBeNull();
+            shows(SCREEN, 160);
+            expect(stage.typing).not.toBeNull();
+        });
+
+        it('waits for the keyboard to slide away when the host taps the picture', () => {
+            setup();
+            focus(fields()[0]);
+            keyboard(true);
+            const picture = document.createElement('div');
+            picture.tabIndex = 0;
+            document.querySelector('[data-setup-body]')?.closest('form')?.parentElement?.before(picture);
+            focus(picture);
+            expect(stage.typing).not.toBeNull();
+            keyboard(false);
+            expect(stage.typing).toBeNull();
+        });
+
+        it('shows the whole of the next step when the step changes', async () => {
+            setup();
+            focus(fields()[0]);
+            press('Continue');
+            keyboard(true);
+            const title = () => document.querySelector('[data-setup-title]');
+            // What is hidden takes no focus in a browser.
+            const seen: boolean[] = [];
+            document.addEventListener('focusin', ({ target }) => target === title() && seen.push(!title()?.closest('.hidden')), { once: true });
+            await waitFor(() => expect(title()).toHaveTextContent(en.InvitationSetup.steps.place));
+            expect(stage.typing).toBeNull();
+            expect(document.activeElement).toBe(title());
+            expect(seen).toEqual([true]);
+        });
+
         it('changes nothing beside the picture on a wide screen', () => {
             isPhone.matches = false;
             setup();
             focus(fields()[0]);
+            // Its button still sends the step, so it doesn't say "next".
+            expect(fields()[0].enterKeyHint).toBeFalsy();
             keyboard(true);
             expect(stage.typing).toBeNull();
             expect(sheet()).toBeTruthy();

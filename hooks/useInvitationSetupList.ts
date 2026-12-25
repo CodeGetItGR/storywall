@@ -25,6 +25,10 @@ export type SetupListRow = { id: string; values: readonly [string, string] };
 export const setupItemRowId = (id: string) => `setup-row-${id}`;
 export const setupItemFieldId = (id: string) => `setup-item-${id}`;
 
+// Whether what the row holds can stay as it is; the browser says what can't, and goes to it.
+const rowIsRight = (id: string | null) =>
+    Array.from((id && window.document.getElementById(setupItemRowId(id))?.querySelectorAll('input')) || []).every((input) => input.reportValidity());
+
 function rowOf(type: SetupListType, item: SetupListItem): SetupListRow {
     const [first, second] = LIST_FIELDS[type];
     const values = item as unknown as Record<string, string>;
@@ -75,10 +79,11 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
 
     const unfold = useCallback(
         (id: string) => {
+            if (!rowIsRight(open)) return;
             store.getState().sync(dropEmptyItems(sectionId, type, id));
             show(id, setupItemRowId(id));
         },
-        [sectionId, show, store, type],
+        [open, sectionId, show, store, type],
     );
 
     // While the open row is empty, that is the new one.
@@ -87,6 +92,7 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
             setFocus({ id: setupItemFieldId(open) });
             return;
         }
+        if (!rowIsRight(open)) return;
         const id = newSectionId();
         store.getState().sync(openNewItem(sectionId, type, id));
         show(id, setupItemFieldId(id));

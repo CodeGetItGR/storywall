@@ -10,7 +10,8 @@ import type { SetupTyping } from '@/lib/invitationSetup/stage';
 const STACKED = '(width < 64rem)';
 
 // The fields the keyboard types in. A date and a time have pickers of their own.
-const TEXT_FIELD = '[data-setup-body] :is(input:not([type=date], [type=time], [type=file], [type=checkbox], [type=radio], [type=hidden]), textarea):enabled';
+const TEXT_FIELD =
+    '[data-setup-body] :is(input:not([type=date], [type=time], [type=file], [type=checkbox], [type=radio], [type=hidden]), textarea):enabled';
 
 // How long the form waits for the keyboard to slide away, at most.
 const KEYBOARD_GONE_MS = 700;
@@ -19,14 +20,16 @@ type TextField = HTMLInputElement | HTMLTextAreaElement;
 
 // While the phone keyboard is open the setup wizard shows only the field being typed in, so the picture keeps the rest of
 // the screen (owner, 2026-12-25). typing: null while the whole form shows. next: on to the next field, and after the last
-// one it closes the keyboard. The handlers go on the wizard's screen.
-export function useInvitationSetupTyping(root: RefObject<HTMLElement | null>) {
-    const [field, setField] = useState<{ typing: SetupTyping; isLast: boolean } | null>(null);
+// one it closes the keyboard. The handlers go on the wizard's screen. screen: the step or the form that shows; the next one
+// shows whole, even with the keyboard still open.
+export function useInvitationSetupTyping(root: RefObject<HTMLElement | null>, screen: string) {
+    const [field, setField] = useState<{ typing: SetupTyping; isLast: boolean; screen: string } | null>(null);
     const typed = useRef<TextField | null>(null);
     const leaving = useRef<number | undefined>(undefined);
     const { open, note } = useKeyboardOpen();
     const isStacked = useMediaQuery(STACKED);
-    const typing = open && isStacked ? (field?.typing ?? null) : null;
+    const here = field?.screen === screen ? field : null;
+    const typing = open && isStacked ? (here?.typing ?? null) : null;
     const isTyping = typing !== null;
 
     const forget = useCallback(() => {
@@ -38,22 +41,24 @@ export function useInvitationSetupTyping(root: RefObject<HTMLElement | null>) {
         ({ target }: FocusEvent<HTMLElement>) => {
             const fields = textFields(root.current);
             const index = fields.indexOf(target as unknown as TextField);
+            // On the picture, the form waits for the keyboard to slide away (onBlur).
+            if (index < 0 && !target.closest('form')) return;
             window.clearTimeout(leaving.current);
             typed.current?.removeAttribute('data-setup-typed');
             if (index < 0) {
                 setField(null);
                 return;
             }
-            if (!isTyping) note();
+            if (!here) note();
             typed.current = fields[index];
             typed.current.setAttribute('data-setup-typed', '');
             fields.forEach((item, at) => {
-                // Enter is a new line in a longer text.
-                if (item instanceof HTMLInputElement) item.enterKeyHint = at === fields.length - 1 ? 'done' : 'next';
+                // Enter is a new line in a longer text, and beside the picture it sends the step.
+                if (item instanceof HTMLInputElement) item.enterKeyHint = !isStacked ? '' : at === fields.length - 1 ? 'done' : 'next';
             });
-            setField({ typing: { part: typed.current.dataset.setupPart ?? null }, isLast: index === fields.length - 1 });
+            setField({ typing: { part: typed.current.dataset.setupPart ?? null }, isLast: index === fields.length - 1, screen });
         },
-        [isTyping, note, root],
+        [here, isStacked, note, root, screen],
     );
 
     // The field stays until the keyboard is gone, so the form doesn't come back over it.
@@ -75,15 +80,15 @@ export function useInvitationSetupTyping(root: RefObject<HTMLElement | null>) {
         if (after.selectionStart !== null) after.setSelectionRange(after.value.length, after.value.length);
     }, [root]);
 
-    // The keyboard's own button does what the arrow does, instead of sending the form.
+    // The keyboard's own button does what it says, as the arrow does, instead of sending the form.
     const onKeyDown = useCallback(
         (event: KeyboardEvent<HTMLElement>) => {
-            if (!isTyping || event.key !== 'Enter' || event.nativeEvent.isComposing || event.target !== typed.current) return;
-            if (typed.current instanceof HTMLTextAreaElement) return;
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.target !== typed.current) return;
+            if (!typed.current.enterKeyHint) return;
             event.preventDefault();
             next();
         },
-        [isTyping, next],
+        [next],
     );
 
     // The form comes back at the field the host was on.
@@ -93,7 +98,7 @@ export function useInvitationSetupTyping(root: RefObject<HTMLElement | null>) {
         wasTyping.current = isTyping;
     }, [isTyping]);
 
-    return { typing, isLast: field?.isLast ?? false, next, handlers: { onFocus, onBlur, onKeyDown } };
+    return { typing, isLast: here?.isLast ?? false, next, handlers: { onFocus, onBlur, onKeyDown } };
 }
 
 const textFields = (root: HTMLElement | null) => Array.from(root?.querySelectorAll<TextField>(TEXT_FIELD) ?? []);

@@ -37,7 +37,7 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
     const formId = useId();
     const { index, steps, form, preview, ready, saving, error, submit, removeExtra, close } = wizard;
     useInvitationSetupFocus(root, wizard);
-    const { typing, isLast, next, handlers } = useInvitationSetupTyping(root);
+    const { typing, isLast, next, handlers } = useInvitationSetupTyping(root, ready || preview ? '' : (form ?? String(index)));
     const isTyping = typing !== null;
 
     return (
