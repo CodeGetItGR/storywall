@@ -3,6 +3,7 @@ import type { Draft } from 'immer';
 import type { EventThemeDto, ThemePresetDto } from '@/lib/api/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { EditorHeld } from '@/lib/invitation/editorStore';
+import type { OpeningChoice } from '@/lib/openings/openings';
 
 // A wall preset picked in edit mode, written to the event on Save. presetId null: "No theme".
 export type HeldWall = { presetId: string | null; theme: EventThemeDto | null };
@@ -43,6 +44,13 @@ export function replaceFeedDocument(next: InvitationDocument) {
         draft.themeId = next.themeId;
         draft.overrides = next.overrides;
         draft.sections = next.sections;
+    };
+}
+
+// How the invitation opens: one of the openings, or none.
+export function setFeedOpening(choice: OpeningChoice) {
+    return (draft: Draft<InvitationDocument>) => {
+        draft.overrides.opening = choice;
     };
 }
 

@@ -5,6 +5,9 @@ export type OpeningId = (typeof OPENING_IDS)[number];
 
 // What a layout saves when its host wants none.
 export const NO_OPENING = 'none';
+// What a host picks from, in this order.
+export type OpeningChoice = OpeningId | typeof NO_OPENING;
+export const OPENING_CHOICES: OpeningChoice[] = [...OPENING_IDS, NO_OPENING];
 export const DEFAULT_OPENING: OpeningId = 'envelope';
 
 // Events created from this moment on arrive in an envelope. Move it to the release day in the release, with
