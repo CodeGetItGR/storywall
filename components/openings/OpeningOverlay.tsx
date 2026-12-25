@@ -48,7 +48,8 @@ export function OpeningOverlay({ opening, words, lang, fontFaces, onUp, onSeen, 
                     {fontFaces && <style>{fontFaces}</style>}
 
                     {/* The opening */}
-                    <div role="img" aria-label={t(`names.${id}`)} lang={lang}>
+                    {/* At the size its numbers come from: a screen that grows while it moves shows the invitation in the rest */}
+                    <div role="img" aria-label={t(`names.${id}`)} lang={lang} className="absolute top-0 left-0" style={size}>
                         <Component {...words} look={look} size={size} hint={t('hint')} tap={tap} onEnd={end} />
                     </div>
 

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { EnvelopeOpening } from '@/components/openings/EnvelopeOpening';
 import { OpeningOverlay } from '@/components/openings/OpeningOverlay';
@@ -138,5 +138,30 @@ describe('OpeningOverlay', () => {
         const { onEnd } = show();
         fireEvent.click(tapArea());
         expect(onEnd).toHaveBeenCalledTimes(1);
+    });
+});
+
+// The openings' numbers come from the size held at the tap, so they are drawn at that size, not the screen's.
+describe('OpeningOverlay while the screen changes', () => {
+    const resize = (width: number, height: number) =>
+        act(() => {
+            window.innerWidth = width;
+            window.innerHeight = height;
+            window.dispatchEvent(new Event('resize'));
+        });
+
+    it('keeps the opening at the size it was tapped at', () => {
+        const { innerWidth, innerHeight } = window;
+        onTestFinished(() => resize(innerWidth, innerHeight));
+        stubAnimations();
+        resize(375, 700);
+        show();
+        const picture = screen.getByRole('img', { name: 'names.envelope' });
+        expect([picture.style.width, picture.style.height]).toEqual(['375px', '700px']);
+        resize(375, 760);
+        expect(picture.style.height).toBe('760px');
+        fireEvent.click(tapArea(), { detail: 1 });
+        resize(375, 812);
+        expect([picture.style.width, picture.style.height]).toEqual(['375px', '760px']);
     });
 });
