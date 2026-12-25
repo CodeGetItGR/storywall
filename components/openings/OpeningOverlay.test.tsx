@@ -1,0 +1,115 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { EnvelopeOpening } from '@/components/openings/EnvelopeOpening';
+import { OpeningOverlay } from '@/components/openings/OpeningOverlay';
+import { INVITATION_SCHEMA_VERSION } from '@/lib/invitation/document';
+import { buildRenderContext } from '@/lib/invitation/render';
+import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
+import { stubAnimations } from '@/lib/openings/__fixtures__/animations';
+import { openingLook } from '@/lib/openings/openingLook';
+
+const motion = vi.hoisted(() => ({ reduced: false }));
+vi.mock('framer-motion', () => ({ useReducedMotion: () => motion.reduced }));
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+// next/font only works when Next compiles the file.
+vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
+
+const look = openingLook({
+    ctx: buildRenderContext(
+        { schemaVersion: INVITATION_SCHEMA_VERSION, themeId: 't', overrides: {}, sections: [] },
+        SAMPLE_THEME,
+        (id) => `/${id}.webp`,
+    ),
+    backdrop: null,
+    pageBackground: null,
+    defaultLook: null,
+    themeId: 't',
+    frame: { cover: SAMPLE_SECTIONS.feedCover },
+});
+const WORDS = { title: 'Μαρία & Γιώργος', mark: { kind: 'initials', first: 'Μ', second: 'Γ' }, date: 'Κυριακή 29 Αυγούστου 2027' } as const;
+
+function show() {
+    const onSeen = vi.fn();
+    const onEnd = vi.fn();
+    render(
+        <OpeningOverlay
+            opening={{ id: 'envelope', Component: EnvelopeOpening, look }}
+            words={WORDS}
+            lang="el"
+            fontFaces=""
+            onSeen={onSeen}
+            onEnd={onEnd}
+        />,
+    );
+    return { onSeen, onEnd };
+}
+
+const tapArea = () => screen.getByRole('button', { name: 'open' });
+const rootFade = (played: ReturnType<typeof stubAnimations>) => played.filter(({ frames }) => frames.length === 2 && frames[1].opacity === 0).at(-1)!;
+
+afterEach(() => {
+    cleanup();
+    motion.reduced = false;
+});
+
+describe('OpeningOverlay', () => {
+    it('waits for a tap, with its names, its hint and a way out', async () => {
+        stubAnimations();
+        const { onSeen, onEnd } = show();
+        expect(screen.getByRole('dialog', { name: 'open' })).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'names.envelope' })).toBeTruthy();
+        expect(screen.getByText('hint')).toBeTruthy();
+        await waitFor(() => expect(document.activeElement).toBe(tapArea()));
+        expect(onSeen).not.toHaveBeenCalled();
+        expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    it('opens on the tap and ends after its last move', async () => {
+        const played = stubAnimations();
+        const { onSeen, onEnd } = show();
+        fireEvent.click(tapArea(), { detail: 1, clientX: 40, clientY: 60 });
+        expect(onSeen).toHaveBeenCalledTimes(1);
+        expect(played.length).toBeGreaterThan(5);
+        expect(onEnd).not.toHaveBeenCalled();
+
+        // A second tap changes nothing.
+        const moves = played.length;
+        fireEvent.click(tapArea(), { detail: 1 });
+        expect(played.length).toBe(moves);
+
+        await act(async () => played.at(-1)!.finish());
+        expect(onEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['Skip', () => fireEvent.click(screen.getByRole('button', { name: 'skip' }))],
+        ['Escape', () => fireEvent.keyDown(tapArea(), { key: 'Escape' })],
+    ])('leaves with a short fade on %s', async (_what, leave) => {
+        const played = stubAnimations();
+        const { onSeen, onEnd } = show();
+        leave();
+        expect(onSeen).toHaveBeenCalledTimes(1);
+        expect(rootFade(played).options.duration).toBe(250);
+        await act(async () => rootFade(played).finish());
+        await waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
+    });
+
+    it('only fades with reduced motion', async () => {
+        motion.reduced = true;
+        const played = stubAnimations();
+        const { onSeen, onEnd } = show();
+        fireEvent.click(tapArea());
+        expect(onSeen).toHaveBeenCalledTimes(1);
+        expect(played).toHaveLength(1);
+        expect(played[0].options.duration).toBe(400);
+        await act(async () => played[0].finish());
+        expect(onEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes straight to the invitation in a browser that cannot animate', () => {
+        const { onEnd } = show();
+        fireEvent.click(tapArea());
+        expect(onEnd).toHaveBeenCalledTimes(1);
+    });
+});

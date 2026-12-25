@@ -1,0 +1,70 @@
+'use client';
+
+import { useReducedMotion } from 'framer-motion';
+import { type MouseEvent, useCallback, useLayoutEffect, useRef, useState } from 'react';
+
+import { useWindowSize } from '@/hooks/useWindowSize';
+import type { OpeningTap, Size } from '@/lib/openings/opening';
+import { fadeAway } from '@/lib/openings/timeline';
+import { scrollAppTo } from '@/lib/scrollContainer';
+
+const SKIP_MS = 250;
+const REDUCED_MS = 400;
+
+type OpeningOverlayInput = {
+    // The guest opened or skipped it.
+    onSeen: () => void;
+    // It is over: the page takes it away.
+    onEnd: () => void;
+};
+
+// The full-screen layer around an opening: a tap opens it, Skip and Escape leave it out, and it ends once.
+export function useOpeningOverlay({ onSeen, onEnd }: OpeningOverlayInput) {
+    const rootRef = useRef<HTMLDivElement>(null);
+    const tapRef = useRef<HTMLButtonElement>(null);
+    const screen = useWindowSize();
+    const reduced = useReducedMotion();
+    // Held from the tap on, so a phone's address bar coming or going doesn't redraw it while it moves.
+    const [held, setHeld] = useState<{ size: Size; tap: OpeningTap } | null>(null);
+    const [leaving, setLeaving] = useState(false);
+    const over = useRef(false);
+
+    // It opens onto the invitation's top, also after a reload further down.
+    useLayoutEffect(() => scrollAppTo(0), []);
+
+    const end = useCallback(() => {
+        if (over.current) return;
+        over.current = true;
+        onEnd();
+    }, [onEnd]);
+    const leave = useCallback(
+        (duration: number) => {
+            setLeaving(true);
+            fadeAway(rootRef.current, duration, end);
+        },
+        [end],
+    );
+
+    const open = useCallback(
+        ({ detail, clientX, clientY }: MouseEvent) => {
+            if (held || leaving) return;
+            onSeen();
+            if (reduced) {
+                leave(REDUCED_MS);
+                return;
+            }
+            // Enter and Space have no place on the screen: from the middle.
+            setHeld({ size: screen, tap: detail > 0 ? { x: clientX, y: clientY } : { x: screen.width / 2, y: screen.height / 2 } });
+        },
+        [held, leave, leaving, onSeen, reduced, screen],
+    );
+    const skip = useCallback(() => {
+        if (leaving) return;
+        onSeen();
+        leave(SKIP_MS);
+    }, [leave, leaving, onSeen]);
+    // Escape.
+    const onOpenChange = useCallback((next: boolean) => !next && skip(), [skip]);
+
+    return { rootRef, tapRef, size: held?.size ?? screen, tap: held?.tap ?? null, closed: !held && !leaving, open, skip, onOpenChange, end };
+}
