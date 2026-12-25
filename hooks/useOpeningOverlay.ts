@@ -37,6 +37,9 @@ export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) 
     // Held from the tap on, so a phone's address bar coming or going doesn't redraw it while it moves.
     const [held, setHeld] = useState<{ size: Size; tap: OpeningTap } | null>(null);
     const [leaving, setLeaving] = useState(false);
+    // Whether a key has been pressed: the focus on arrival alone shows no ring (openings.css).
+    const [keys, setKeys] = useState(false);
+    const onKeyDown = useCallback(() => setKeys(true), []);
     const over = useRef(false);
 
     // It opens onto the invitation's top, also after a reload further down.
@@ -76,5 +79,17 @@ export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) 
     // Escape.
     const onOpenChange = useCallback((next: boolean) => !next && skip(), [skip]);
 
-    return { attachRoot, tapRef, size: held?.size ?? screen, tap: held?.tap ?? null, closed: !held && !leaving, open, skip, onOpenChange, end };
+    return {
+        attachRoot,
+        tapRef,
+        size: held?.size ?? screen,
+        tap: held?.tap ?? null,
+        closed: !held && !leaving,
+        keys,
+        onKeyDown,
+        open,
+        skip,
+        onOpenChange,
+        end,
+    };
 }

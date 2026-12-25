@@ -27,7 +27,7 @@ type OpeningOverlayProps = {
 export function OpeningOverlay({ opening, words, lang, fontFaces, onUp, onSeen, onEnd }: OpeningOverlayProps) {
     const t = useTranslations('InvitationOpening');
     const { id, Component, look } = opening;
-    const { attachRoot, tapRef, size, tap, closed, open, skip, onOpenChange, end } = useOpeningOverlay({ onUp, onSeen, onEnd });
+    const { attachRoot, tapRef, size, tap, closed, keys, onKeyDown, open, skip, onOpenChange, end } = useOpeningOverlay({ onUp, onSeen, onEnd });
 
     return (
         <Dialog.Root open onOpenChange={onOpenChange} disablePointerDismissal>
@@ -37,6 +37,8 @@ export function OpeningOverlay({ opening, words, lang, fontFaces, onUp, onSeen, 
                     aria-label={words.title}
                     initialFocus={tapRef}
                     finalFocus={false}
+                    data-keys={keys ? '' : undefined}
+                    onKeyDown={onKeyDown}
                     className={cn(
                         'opening-root fixed inset-0 z-70 touch-manipulation overflow-hidden outline-none select-none',
                         INVITATION_FONT_CLASSES,
@@ -57,8 +59,7 @@ export function OpeningOverlay({ opening, words, lang, fontFaces, onUp, onSeen, 
                         data-opening-tap=""
                         aria-label={t('open')}
                         onClick={open}
-                        className="absolute inset-0 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-6"
-                        style={{ outlineColor: look.ink }}
+                        className="absolute inset-0 cursor-pointer outline-none"
                     />
 
                     {/* Skip: once it is opening or leaving, it fades out and can't be reached or read out */}

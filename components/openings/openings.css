@@ -16,6 +16,14 @@
     transform: scale(0.985);
 }
 
+/* The keyboard's ring is around "Tap to open", not the screen, and only once a key has been pressed. It is in the pill's
+ * own colours, so it reads on any background. */
+.opening-root[data-keys]:has([data-opening-tap]:focus) [data-part~='hint'] > p {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 5px var(--opening-paper);
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .opening-arrives {
         animation: opening-arrives 800ms cubic-bezier(0.23, 1, 0.32, 1) both;

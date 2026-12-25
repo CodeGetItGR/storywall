@@ -77,6 +77,17 @@ describe('OpeningOverlay', () => {
         expect(onEnd).not.toHaveBeenCalled();
     });
 
+    // The focus on arrival counts as keyboard focus to the browser: without this every guest would see a ring.
+    it('shows the focus ring only once a key has been pressed', async () => {
+        stubAnimations();
+        show();
+        await waitFor(() => expect(document.activeElement).toBe(tapArea()));
+        const root = screen.getByRole('dialog');
+        expect(root.hasAttribute('data-keys')).toBe(false);
+        fireEvent.keyDown(tapArea(), { key: 'Tab' });
+        expect(root.hasAttribute('data-keys')).toBe(true);
+    });
+
     it('opens on the tap and ends after its last move', async () => {
         const played = stubAnimations();
         const { onSeen, onEnd } = show();
