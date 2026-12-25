@@ -22,6 +22,7 @@ import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
+import { OPENING_SINCE } from '@/lib/openings/openings';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 // Stand-ins for today's feed blocks; their own stories cover how they look.
@@ -272,7 +273,11 @@ export const InvitationModeGraduatesAdded: Story = {
 };
 
 // A new event with no theme (KAN-346): edit mode shows the default look the invitation has.
-const newEvent = storyEvent({ createdAt: EVERY_SECTION_SINCE, coverMedia: null, modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp']) });
+const newEvent = storyEvent({
+    createdAt: EVERY_SECTION_SINCE,
+    coverMedia: null,
+    modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp']),
+});
 
 export const InvitationModeDefaultLook: Story = {
     args: {
@@ -283,4 +288,20 @@ export const InvitationModeDefaultLook: Story = {
     },
     parameters: { app: { event: newEvent, member: storyHostMember } },
     play: waitForRsvpForm,
+};
+
+// The opening's Preview, from the Theme sheet (KAN-347): over the page as guests see it, with the sheet out of the way.
+const openingEvent = { ...newEvent, createdAt: OPENING_SINCE };
+
+export const OpeningPreview: Story = {
+    args: { event: openingEvent, sections: [SAMPLE_SECTIONS.locations as InvitationSection] },
+    parameters: { app: { event: openingEvent, member: storyHostMember } },
+    play: async ({ canvasElement, globals }) => {
+        const copy = copyFor(globals);
+        const page = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await page.findByRole('button', { name: copy.FeedEditor.themes }));
+        const sheet = within(await page.findByRole('dialog', { name: copy.ManagePage.sections.theme }));
+        await userEvent.click(await sheet.findByRole('button', { name: copy.InvitationOpening.preview }));
+        await expect(await page.findByRole('button', { name: copy.InvitationOpening.open })).toBeInTheDocument();
+    },
 };

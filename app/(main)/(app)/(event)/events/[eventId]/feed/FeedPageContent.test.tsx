@@ -14,6 +14,7 @@ import { createFeedModeSection } from '@/lib/feedSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { OPENINGS } from '@/lib/openings/registry';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 import { FeedPageContent } from './FeedPageContent';
@@ -74,6 +75,7 @@ vi.mock('@/components/openings/OpeningOverlay', async (importOriginal) => {
 });
 
 // The banner wiring and the layout's frame are under test: every other section is stubbed out.
+vi.mock('@/lib/betaFeedback/crashReporter', () => ({ reportCrash: vi.fn() }));
 vi.mock('@/hooks/useModuleCopy', () => {
     const copy = (moduleKey: string) => ({ name: moduleKey, description: `${moduleKey} description`, cardLabel: moduleKey, Icon: () => null });
     return {
@@ -415,6 +417,107 @@ describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
         renderFeed(null, { ...NEW_WEDDING, layout: withOpening('none') });
         expect(screen.queryByTestId('skeleton')).toBeNull();
         expect(screen.queryByRole('button', { name: 'again' })).toBeNull();
+    });
+});
+
+// The host's Preview from the Theme sheet (KAN-351), with the real edit mode and the real overlay.
+describe('FeedPageContent opening preview (KAN-351)', { timeout: 15_000 }, () => {
+    beforeAll(() => import('@/components/feed/edit/FeedEditTop'), 60_000);
+
+    const card = (name: string) => screen.findByRole('radio', { name }, LAZY_LOOK);
+    const opening = () => screen.findByRole('dialog', { name: 'Baptism' }, { timeout: 10_000 });
+    const sheet = () => screen.findByRole('dialog', { name: 'theme' }, LAZY_LOOK);
+    // The edit row's eye has the same word in this translator.
+    const sheetPreview = () => within(screen.getByRole('dialog', { name: 'theme' })).getByRole('button', { name: 'preview' });
+    const rsvpBlock = () => screen.getByRole('group', { name: 'sectionNames.feedRsvp', hidden: true });
+
+    // Edit mode with one unsaved change (RSVP hidden), its Theme sheet, and the doors just picked.
+    async function pickDoors() {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
+        fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
+        fireEvent.click(screen.getByRole('button', { name: 'themes' }));
+        await sheet();
+        fireEvent.click(await card('names.doors'));
+        return sheetPreview();
+    }
+
+    // The sheet again, on its Preview button, with the pick and the other change still held.
+    async function expectBack() {
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Baptism' })).toBeNull());
+        const theme = await sheet();
+        const preview = await within(theme).findByRole('button', { name: 'preview' });
+        await waitFor(() => expect(preview).toHaveFocus());
+        // The dialog's own first focus comes a frame or so later; the button keeps it.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+        expect(preview).toHaveFocus();
+        expect(within(theme).getByRole('radio', { name: 'names.doors' })).toBeChecked();
+        expect(within(rsvpBlock()).getByText('hidden')).toBeTruthy();
+        expect(screen.queryByText('leaveTitle')).toBeNull();
+    }
+
+    it('plays it over the page as guests see it, and Back returns to the sheet', async () => {
+        fireEvent.click(await pickDoors());
+        await opening();
+        expect(document.querySelector('[data-feed-block-tools]')).toBeNull();
+        expect(screen.queryByRole('navigation', { name: 'bar', hidden: true })).toBeNull();
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'theme', hidden: true })).toBeNull());
+
+        act(() => window.history.back());
+        await expectBack();
+
+        // One more Back is edit mode's own, as before the preview: it asks about the changes.
+        act(() => window.history.back());
+        expect(await screen.findByText('leaveTitle')).toBeTruthy();
+    });
+
+    it.each([
+        ['Skip', () => fireEvent.click(screen.getByRole('button', { name: 'skip' }))],
+        ['Escape', () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })],
+    ])('returns to the sheet by %s, a second time too', async (_name, leave) => {
+        const preview = await pickDoors();
+        fireEvent.click(preview);
+        await opening();
+        leave();
+        await expectBack();
+
+        fireEvent.click(sheetPreview());
+        await opening();
+        act(() => window.history.back());
+        await expectBack();
+        expect(window.localStorage.getItem('storywall.openingSeen.e-1')).toBeNull();
+    });
+
+    it('plays once for two quick taps', async () => {
+        overlay.mounts.mockClear();
+        const preview = await pickDoors();
+        fireEvent.click(preview);
+        fireEvent.click(preview);
+        await opening();
+        expect(overlay.mounts).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ["can't load", () => vi.spyOn(OPENINGS, 'doors').mockRejectedValue(new Error('offline'))],
+        [
+            'throws',
+            () =>
+                vi.spyOn(OPENINGS, 'doors').mockResolvedValue(() => {
+                    throw new Error('broken opening');
+                }),
+        ],
+    ])('leaves the host in the sheet, edits held, when the opening %s', async (_name, breakIt) => {
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const broken = breakIt();
+        onTestFinished(() => {
+            broken.mockRestore();
+            errors.mockRestore();
+        });
+        fireEvent.click(await pickDoors());
+        await waitFor(() => expect(broken.mock.calls.length).toBeGreaterThan(1));
+        await expectBack();
     });
 });
 

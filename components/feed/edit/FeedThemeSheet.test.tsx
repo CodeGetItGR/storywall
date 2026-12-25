@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { FeedOpeningChoices } from '@/components/feed/edit/FeedOpeningPicker';
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
 import type { ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
 import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
@@ -33,6 +34,9 @@ const options: ThemeRadioOption[] = [
     },
 ];
 
+// The picker has its own test.
+vi.mock('@/components/feed/edit/FeedOpeningPicker', () => ({ FeedOpeningPicker: ({ value }: { value: string }) => <p>opening: {value}</p> }));
+
 function renderSheet(solidColor?: string, themes: ThemeRadioOption[] = options, disabled = false, pairings: FontPairings | null = null) {
     const props = { onSelect: vi.fn(), onSolidColor: vi.fn() };
     render(
@@ -56,6 +60,30 @@ function renderSheet(solidColor?: string, themes: ThemeRadioOption[] = options, 
 }
 
 describe('FeedThemeSheet', () => {
+    it("shows how the invitation opens only where there is a choice (not in an admin's theme)", () => {
+        const sheet = (opening?: FeedOpeningChoices) => (
+            <FeedThemeSheet
+                open
+                isDesktop={false}
+                options={options}
+                fontFaces=""
+                hasInvitationThemes={false}
+                disabled={false}
+                solidDisabled={false}
+                previewTitle="Wedding"
+                solidColor={undefined}
+                opening={opening}
+                onSelect={vi.fn()}
+                onSolidColor={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+        const { rerender } = render(sheet());
+        expect(screen.queryByText(/opening:/)).toBeNull();
+        rerender(sheet({ value: 'doors' } as FeedOpeningChoices));
+        expect(screen.getByText('opening: doors')).toBeInTheDocument();
+    });
+
     it('lists the themes under the Theme title and sends a pick', () => {
         const { onSelect } = renderSheet();
         expect(screen.getByRole('dialog', { name: 'theme' })).toBeTruthy();

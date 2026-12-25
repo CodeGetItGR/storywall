@@ -2,6 +2,7 @@
 
 import { Check } from 'lucide-react';
 
+import { OpeningBoundary } from '@/components/openings/OpeningBoundary';
 import { InvitationCopy } from '@/components/openings/parts/InvitationCopy';
 import type { OpeningComponent, OpeningWords } from '@/lib/openings/opening';
 import type { OpeningLook } from '@/lib/openings/openingLook';
@@ -56,7 +57,12 @@ export function FeedOpeningCard({ choice, label, selected, disabled, look, words
                 {/* A picture doesn't move: the wax seal doesn't beat here. */}
                 <span inert className="absolute top-0 left-0 block origin-top-left scale-(--still) **:[.opening-beats]:animate-none!" style={PHONE}>
                     <InvitationCopy look={look} size={PHONE} middle={PHONE.height * 0.44} title={words.title} date={words.date} />
-                    {Component && <Component {...words} look={look} size={PHONE} hint={null} tap={null} onEnd={nothing} />}
+                    {/* One that throws leaves its card without the picture, not the host without their edits */}
+                    {Component && (
+                        <OpeningBoundary onFail={nothing}>
+                            <Component {...words} look={look} size={PHONE} hint={null} tap={null} onEnd={nothing} />
+                        </OpeningBoundary>
+                    )}
                 </span>
                 {selected && (
                     <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white">

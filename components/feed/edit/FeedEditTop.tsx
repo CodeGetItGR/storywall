@@ -25,6 +25,8 @@ import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import { LazyInvitationRsvpPicture } from '@/components/feed/rsvp/LazyInvitationRsvp';
 import { SettingsPartEditor } from '@/components/manage/settings/SettingsPartEditor';
+import { OpeningBoundary } from '@/components/openings/OpeningBoundary';
+import { OpeningOverlay } from '@/components/openings/OpeningOverlay';
 import { EditorConflictDialog } from '@/components/saveMyDate/editor/EditorConflictDialog';
 import { EditorLeaveDialog } from '@/components/saveMyDate/editor/EditorLeaveDialog';
 import { DeleteSectionDialog } from '@/components/saveMyDate/editor/sections/DeleteSectionDialog';
@@ -47,6 +49,8 @@ import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedModuleTiles } from '@/hooks/useFeedModuleTiles';
+import { useFeedOpening } from '@/hooks/useFeedOpening';
+import { useFeedOpeningPreview } from '@/hooks/useFeedOpeningPreview';
 import { useEditPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
 import { useFeedReadyTexts } from '@/hooks/useFeedReadyTexts';
@@ -155,7 +159,11 @@ export function FeedEditTop({
     const uploadImage = useMemo(() => source?.uploadImage ?? feedImageUploader(event.id), [event.id, source?.uploadImage]);
     const sheetUploads = useMemo(() => ({ uploadImage, remember: uploads.remember }), [uploadImage, uploads.remember]);
     const photoSlots = useFeedPhotoUploads({ eventId: event.id, store: session.store, remember: uploads.remember, sendPhoto: source?.sendPhoto });
-    const { previewing, toggle: togglePreview } = useFeedEditPreview();
+    const eye = useFeedEditPreview();
+    const openingPreview = useFeedOpeningPreview();
+    // The eye's preview, or the opening's: it opens onto the page as guests see it.
+    const previewing = eye.previewing || openingPreview.playing;
+    const { toggle: togglePreview } = eye;
     // Undo and redo (KAN-329): every edit until Save or Cancel. Not while previewing or saving.
     const historyOn = !previewing && !session.saving;
     const { undo: undoEdit, redo: redoEdit } = session;
@@ -178,6 +186,7 @@ export function FeedEditTop({
         wallTheme: session.wallTheme,
     });
     const { defaultLook } = view;
+    const opening = useFeedOpening({ event, title: eventText.titleText?.value ?? event.title, session, view, preview: openingPreview });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));
     // The design on the page: the default look's while there is no theme (KAN-346).
     const design = defaultLook ? view.ctx.theme : session.theme;
@@ -485,15 +494,30 @@ export function FeedEditTop({
                     onCloseAction={preview.closeEditor}
                 />
 
-                {/* Theme */}
+                {/* Theme: steps aside while its opening plays */}
                 {!themeOnly && (
                     <FeedEditThemeSheet
                         event={event}
                         session={session}
-                        open={panels.themeOpen}
+                        opening={opening.choices}
+                        open={panels.themeOpen && !openingPreview.playing}
                         isDesktop={preview.isDesktop}
                         onClose={panels.closeTheme}
                     />
+                )}
+
+                {/* The opening, as a guest sees it */}
+                {opening.shown && (
+                    // One that throws leaves the host in the sheet, with every unsaved edit.
+                    <OpeningBoundary onFail={openingPreview.stop}>
+                        <OpeningOverlay
+                            opening={opening.shown}
+                            words={opening.words}
+                            lang={view.lang}
+                            fontFaces={view.fontFaces}
+                            onEnd={openingPreview.stop}
+                        />
+                    </OpeningBoundary>
                 )}
 
                 {/* Add section */}

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
 import { FeedEditSheetFrame } from '@/components/feed/edit/FeedEditSheetFrame';
+import { type FeedOpeningChoices, FeedOpeningPicker } from '@/components/feed/edit/FeedOpeningPicker';
 import { FeedSolidColors } from '@/components/feed/edit/FeedSolidColors';
 import { InvitationFontFaces } from '@/components/manage/InvitationFontFaces';
 import { ThemePresetRadioGroup, type ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
@@ -21,6 +22,8 @@ type FeedThemeSheetProps = {
     solidColor: string | undefined;
     // The host's font pairings (KAN-338), drawn under the picked design's row; null without a Save my date design.
     pairings?: FontPairings | null;
+    // How the invitation opens (KAN-347).
+    opening?: FeedOpeningChoices | null;
     onSelect: (choice: string | null) => void;
     onSolidColor: (color: string) => void;
     onClose: () => void;
@@ -39,6 +42,7 @@ export function FeedThemeSheet({
     previewTitle,
     solidColor,
     pairings,
+    opening,
     onSelect,
     onSolidColor,
     onClose,
@@ -75,6 +79,9 @@ export function FeedThemeSheet({
                         onSelectAction={onSelect}
                     />
                 </section>
+
+                {/* Opening */}
+                {opening && <FeedOpeningPicker {...opening} />}
             </div>
         </FeedEditSheetFrame>
     );
