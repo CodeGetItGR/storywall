@@ -1,5 +1,6 @@
 'use client';
 
+import * as Sentry from '@sentry/nextjs';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -9,6 +10,7 @@ import { useIsDemoRoute } from '@/hooks/useIsDemoRoute';
 import { POST_PARAM } from '@/hooks/usePostModal';
 import { useReadyOpening } from '@/hooks/useReadyOpening';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { reportCrash } from '@/lib/betaFeedback/crashReporter';
 import { focusOnce } from '@/lib/focusOnce';
 import type { OpeningComponent } from '@/lib/openings/opening';
 import { type OpeningLook, openingLook, type OpeningLookSource } from '@/lib/openings/openingLook';
@@ -20,6 +22,17 @@ import { markOpeningSeen, openingSeen, serverOpeningSeen, subscribeOpeningSeen }
 export const OPENING_WAIT_MS = 2000;
 
 export type ShownOpening = { id: OpeningId; Component: OpeningComponent; look: OpeningLook };
+
+// Read outside the opening's error boundary: a look that can't be read leaves the opening out, not the page.
+function lookOrNull(source: OpeningLookSource): OpeningLook | null {
+    try {
+        return openingLook(source);
+    } catch (error) {
+        reportCrash(error);
+        Sentry.captureException(error);
+        return null;
+    }
+}
 
 type InvitationOpeningInput = {
     event: Pick<EventDetailResponseDto, 'id' | 'createdAt' | 'schedule' | 'sessions'>;
@@ -59,15 +72,18 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
     // Held from here on: the guest's tap marks it seen while it still plays.
     if (decision === 'play' && opening && run === null) setRun({ id: opening, again: false, up: false });
 
-    const { ctx, themeId, backdrop, pageBackground, defaultLook, frame } = top;
-    const look = useMemo(
-        () => openingLook({ ctx, themeId, backdrop, pageBackground, defaultLook, frame }),
-        [ctx, themeId, backdrop, pageBackground, defaultLook, frame],
-    );
     const leaveOut = () => {
         setLeftOut(true);
         setRun(null);
     };
+    // Only with an opening to draw: most visits and most events have none.
+    const held = run !== null;
+    const { ctx, themeId, backdrop, pageBackground, defaultLook, frame } = top;
+    const look = useMemo(
+        () => (held ? lookOrNull({ ctx, themeId, backdrop, pageBackground, defaultLook, frame }) : null),
+        [held, ctx, themeId, backdrop, pageBackground, defaultLook, frame],
+    );
+    if (held && !look) leaveOut();
     const Component = useReadyOpening(run?.id ?? null, look, leaveOut);
 
     // Once a run is held the decision no longer counts.
@@ -99,7 +115,7 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
         waiting: deciding || (first && !run.up),
         // On its way or playing for the first time: the page's own first-visit things wait for it.
         arriving: deciding || first,
-        shown: run && Component ? ({ id: run.id, Component, look } satisfies ShownOpening) : null,
+        shown: run && Component && look ? ({ id: run.id, Component, look } satisfies ShownOpening) : null,
         // Null where the invitation has none.
         playAgain: invitation && opening ? playAgain : null,
         pageRef,

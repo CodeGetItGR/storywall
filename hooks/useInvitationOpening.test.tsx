@@ -14,6 +14,22 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(p
 vi.mock('@/hooks/useIsDemoRoute', () => ({ useIsDemoRoute: () => page.demo }));
 vi.mock('@/lib/openings/registry', () => ({ OPENINGS: { envelope: () => Promise.resolve(() => null) } }));
 vi.mock('@/lib/openings/loadPicture', () => ({ loadPicture: vi.fn(() => Promise.resolve()) }));
+// The real one, unless a test breaks it.
+const look = vi.hoisted(() => ({ read: vi.fn(), broken: false }));
+vi.mock('@/lib/openings/openingLook', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/openings/openingLook')>();
+    return {
+        ...actual,
+        openingLook: (source: Parameters<typeof actual.openingLook>[0]) => {
+            look.read();
+            if (look.broken) throw new Error('look');
+            return actual.openingLook(source);
+        },
+    };
+});
+const report = vi.hoisted(() => ({ crash: vi.fn(), sentry: vi.fn() }));
+vi.mock('@/lib/betaFeedback/crashReporter', () => ({ reportCrash: report.crash }));
+vi.mock('@sentry/nextjs', () => ({ captureException: report.sentry }));
 
 const ctx = buildRenderContext(
     { schemaVersion: INVITATION_SCHEMA_VERSION, themeId: 't', overrides: {}, sections: [] },
@@ -54,6 +70,8 @@ const open = (changes: Partial<Input> = {}) => renderHook((props: Input) => useI
 beforeEach(() => {
     page.search = '';
     page.demo = false;
+    look.broken = false;
+    vi.clearAllMocks();
     vi.mocked(loadPicture).mockImplementation(() => Promise.resolve());
 });
 afterEach(() => {
@@ -254,6 +272,37 @@ describe('useInvitationOpening', () => {
         expect(result.current.waiting).toBe(true);
         await act(() => vi.advanceTimersByTimeAsync(1));
         expect(result.current).toMatchObject({ waiting: false, shown: null });
+    });
+
+    it.each<[string, Partial<Input>]>([
+        ['on Social Feed', { invitation: false }],
+        ['where the host wants none', { top: { ...TOP, opening: 'none' } }],
+        ['after one was seen', { seenId: 'seen-1' }],
+    ])('reads no look %s', (_when, changes) => {
+        window.localStorage.setItem('storywall.openingSeen.seen-1', '1');
+        open(changes);
+        expect(look.read).not.toHaveBeenCalled();
+    });
+
+    it('is left out, not marked seen, when its look cannot be read', () => {
+        look.broken = true;
+        const { result } = open();
+        expect(result.current).toMatchObject({ waiting: false, arriving: false, shown: null });
+        expect(openingSeen('e-1')).toBe(false);
+        expect(report.crash).toHaveBeenCalled();
+        expect(report.sentry).toHaveBeenCalled();
+
+        act(() => result.current.playAgain?.());
+        expect(result.current).toMatchObject({ waiting: false, shown: null });
+    });
+
+    it('is taken away when its look can no longer be read while it plays', async () => {
+        const { result, rerender } = open();
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        act(() => result.current.markUp());
+        look.broken = true;
+        rerender({ ...GUEST, top: { ...TOP, frame: { ...TOP.frame } } });
+        expect(result.current).toMatchObject({ waiting: false, arriving: false, shown: null });
     });
 
     it('gives the focus to the invitation at the end', async () => {
