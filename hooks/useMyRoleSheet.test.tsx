@@ -165,6 +165,22 @@ describe('useMyRoleSheet on the feed, until the feed is clear', () => {
         expect(prompt.active).not.toHaveBeenCalledWith(true);
     });
 
+    it('forgets ?sheet=role when the feed is left first', () => {
+        takeBack();
+        nav.search = 'sheet=role';
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        act(() => rerender());
+        nav.path = '/events/e1/tools';
+        act(() => rerender());
+        expect(result.current.open).toBe(false);
+        nav.path = '/events/e1/feed';
+        act(() => rerender());
+        act(() => {
+            takeBack = reportFeedClear('e1');
+        });
+        expect(result.current.open).toBe(false);
+    });
+
     it('opens from ?sheet=role at once on every other page', () => {
         nav.path = '/events/e1/gallery';
         nav.search = 'sheet=role';
