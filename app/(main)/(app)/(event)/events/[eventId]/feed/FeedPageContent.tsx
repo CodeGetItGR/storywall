@@ -31,6 +31,8 @@ import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
 import { FeedQuickActions } from '@/components/feed/quickActions/FeedQuickActions';
 import { LazyInvitationSetup } from '@/components/feed/setup/LazyInvitationSetup';
 import { StoriesRow } from '@/components/feed/StoriesRow';
+import { InvitationOpening } from '@/components/openings/InvitationOpening';
+import { OpeningAgainButton } from '@/components/openings/OpeningAgainButton';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
@@ -52,6 +54,7 @@ import { useFeedTop } from '@/hooks/useFeedTop';
 import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
+import { useInvitationOpening } from '@/hooks/useInvitationOpening';
 import { useInvitationSetup } from '@/hooks/useInvitationSetup';
 import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
@@ -124,6 +127,14 @@ export function FeedPageContent() {
     const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
+    // The invitation arrives closed the first time a guest opens it (KAN-349).
+    const { pageRef, ...opening } = useInvitationOpening({
+        event,
+        top,
+        invitation: invitation && !editMode.editing,
+        isHost,
+        settled: editMode.settled,
+    });
     const wash = invitation && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
     // While the host edits, edit mode's own bar takes the bottom (FeedEditBar): no phone bar, no +, no Overview button.
@@ -172,7 +183,7 @@ export function FeedPageContent() {
     // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
     // The first time this browser shows the switch, a tip lights it up and says what it does.
-    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.open);
+    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.open && !opening.arriving);
     // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
     const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
@@ -258,12 +269,19 @@ export function FeedPageContent() {
         setStoryId(null);
     }
 
-    // The mode lives on this device: until it's known the page keeps its loading state, so it never flashes the wrong mode.
-    if (pageMode === null) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
+    // The mode lives on this device, and so does whether its opening was seen: until they're known the page keeps its
+    // loading state, so it never flashes the wrong mode, or the invitation before its opening.
+    if (pageMode === null || opening.waiting) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
 
     return (
-        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
-        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
+        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar. It takes the focus after an opening.
+        <div
+            ref={pageRef}
+            tabIndex={-1}
+            className={cn('outline-none', feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}
+        >
+            {/* Opening */}
+            <InvitationOpening opening={opening} event={event} view={top} />
             {/* Header: the invitation has a top row instead */}
             {!invitation && <Header modeSwitch={modeSwitch} />}
             {/* Invitation top row */}
@@ -275,7 +293,7 @@ export function FeedPageContent() {
                 <PendingThemeNotice onPick={editMode.canEdit ? pickTheme : undefined} onDismiss={dismissThemeNotice} />
             )}
             {/* Install */}
-            <InstallAppBanner />
+            {!opening.arriving && <InstallAppBanner />}
             {/* Invitation blocks, stories and RSVP */}
             {editMode.editing ? (
                 <LazyFeedEditTop
@@ -357,6 +375,9 @@ export function FeedPageContent() {
                 </section>
             )}
 
+            {/* Watch the opening again */}
+            {opening.playAgain && <OpeningAgainButton onPlay={opening.playAgain} />}
+
             {/* Footer */}
             {invitation && <InvitationFooter />}
 
@@ -384,7 +405,7 @@ export function FeedPageContent() {
             {isHost && !setup.open && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
             {/* Vendor profile prompt */}
-            {!isHost && <VendorProfilePrompt eventId={eventId} />}
+            {!isHost && !opening.arriving && <VendorProfilePrompt eventId={eventId} />}
         </div>
     );
 }

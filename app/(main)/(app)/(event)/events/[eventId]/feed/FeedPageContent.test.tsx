@@ -142,9 +142,9 @@ vi.mock('@/hooks/useVendors', async (importOriginal) => ({
 const fonts = vi.hoisted(() => ({ data: [] }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => fonts }));
 vi.mock('@/components/feed/StoriesRow', () => ({ StoriesRow: () => null }));
-vi.mock('@/components/pwa/InstallAppBanner', () => ({ InstallAppBanner: () => null }));
+vi.mock('@/components/pwa/InstallAppBanner', () => ({ InstallAppBanner: () => <div data-testid="install-banner" /> }));
 vi.mock('@/components/story/StoryModal', () => ({ StoryModal: () => null }));
-vi.mock('@/components/vendors/VendorProfilePrompt', () => ({ VendorProfilePrompt: () => null }));
+vi.mock('@/components/vendors/VendorProfilePrompt', () => ({ VendorProfilePrompt: () => <div data-testid="vendor-prompt" /> }));
 vi.mock('@/components/feed/guestOffer/GuestOfferCard', () => ({ GuestOfferCard: () => null }));
 // The real viewer needs an IntersectionObserver, which jsdom doesn't have.
 vi.mock('@/components/feed/post/MediaViewer', () => ({ MediaViewer: () => <div data-testid="photo-viewer" /> }));
@@ -294,6 +294,43 @@ function openSettings(block: HTMLElement) {
     fireEvent.click(block);
     fireEvent.click(screen.getByRole('button', { name: 'sectionSettings.open' }));
 }
+
+// Its whole life is under test in useInvitationOpening and OpeningOverlay; here, what the page does around it.
+describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
+    const withOpening = (opening: string): FeedLayoutDto => {
+        const base = defaultFeedLayout();
+        return { ...savedLayout(), document: { ...base, overrides: { opening } } };
+    };
+    const NEW_WEDDING = { flag: true, modules: SMD, layout: withOpening('envelope') };
+    const dialog = () => screen.findByRole('dialog', { name: 'Baptism' }, { timeout: 10_000 });
+
+    it('shows a guest the opening over the invitation, and the button at its end', async () => {
+        renderFeed(null, NEW_WEDDING);
+        await dialog();
+        expect(screen.queryByTestId('install-banner')).toBeNull();
+        expect(screen.queryByTestId('vendor-prompt')).toBeNull();
+
+        // jsdom has no animations, so Skip ends it at once.
+        fireEvent.click(screen.getByRole('button', { name: 'skip' }));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Baptism' })).toBeNull());
+        expect(screen.getByTestId('install-banner')).toBeTruthy();
+        expect(screen.getByTestId('vendor-prompt')).toBeTruthy();
+        expect(follows(screen.getByRole('button', { name: 'again' }), screen.getByTestId('footer'))).toBe(true);
+    });
+
+    it('leaves a host alone until they ask for it', async () => {
+        renderFeed(null, { ...NEW_WEDDING, isHost: true });
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'again' }));
+        await dialog();
+    });
+
+    it('has none, and no button, when the host wants none', () => {
+        renderFeed(null, { ...NEW_WEDDING, layout: withOpening('none') });
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'again' })).toBeNull();
+    });
+});
 
 describe('FeedPageContent theme illustration', () => {
     it('passes the theme illustration to the banner', () => {

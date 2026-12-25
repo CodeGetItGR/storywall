@@ -3,9 +3,13 @@
 import { useTranslations } from 'next-intl';
 
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
+import { FeedPageSkeleton } from '@/components/feed/FeedPageSkeleton';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import { MembersOnlyLock } from '@/components/feed/membersOnly/MembersOnlyLock';
+import { InvitationOpening } from '@/components/openings/InvitationOpening';
+import { OpeningAgainButton } from '@/components/openings/OpeningAgainButton';
 import { PublicFeedRsvpBlock } from '@/components/publicFeed/PublicFeedRsvpBlock';
+import { useInvitationOpening } from '@/hooks/useInvitationOpening';
 import { usePublicFeedParts } from '@/hooks/usePublicFeedParts';
 import type { usePublicFeedView } from '@/hooks/usePublicFeedView';
 import { feedColumnClass } from '@/lib/feedColumn';
@@ -18,11 +22,25 @@ type PublicFeedContentProps = { view: ReturnType<typeof usePublicFeedView> };
 // RSVP without an account, and one lock at the end for the photos and posts.
 export function PublicFeedContent({ view }: PublicFeedContentProps) {
     const t = useTranslations('FeedLayout.locked');
-    const { event, top, mode, rsvp, joinHref } = view;
+    const { event, realEventId, top, mode, rsvp, joinHref } = view;
     const { cover, moduleBlock, locked } = usePublicFeedParts(view);
+    // The same opening members get, remembered by the event's real id: joining afterwards doesn't show it again (KAN-349).
+    const { pageRef, ...opening } = useInvitationOpening({
+        event,
+        seenId: realEventId,
+        top,
+        invitation: mode === 'invitation',
+        isHost: false,
+        settled: true,
+    });
+
+    if (opening.waiting) return <FeedPageSkeleton header="hidden" />;
 
     return (
-        <div className={cn(feedColumnClass(mode === 'invitation' && isReadyInvitation(event)), 'pb-10')}>
+        <div ref={pageRef} tabIndex={-1} className={cn('outline-none', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)), 'pb-10')}>
+            {/* Opening */}
+            <InvitationOpening opening={opening} event={event} view={top} />
+
             {/* Invitation */}
             <FeedTop
                 view={top}
@@ -35,6 +53,9 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
                 moduleBlock={moduleBlock}
                 locked={locked}
             />
+
+            {/* Watch the opening again */}
+            {opening.playAgain && <OpeningAgainButton onPlay={opening.playAgain} />}
 
             {/* Photos and posts, behind joining */}
             <MembersOnlyLock title={t('feed')} joinHref={joinHref} />
