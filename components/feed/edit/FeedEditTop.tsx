@@ -186,7 +186,6 @@ export function FeedEditTop({
         wallTheme: session.wallTheme,
     });
     const { defaultLook } = view;
-    const opening = useFeedOpening({ event, title: eventText.titleText?.value ?? event.title, session, view, preview: openingPreview });
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));
     // The design on the page: the default look's while there is no theme (KAN-346).
     const design = defaultLook ? view.ctx.theme : session.theme;
@@ -239,6 +238,14 @@ export function FeedEditTop({
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && !themeOnly);
+    const opening = useFeedOpening({
+        event,
+        title: eventText.titleText?.value ?? event.title,
+        session,
+        view,
+        preview: openingPreview,
+        inSheet: panels.themeOpen && !session.leaving && !session.saving,
+    });
     const readyTexts = useFeedReadyTexts(session.store, sheet.section, design, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = view.frame.middle.map((section) => section.id);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import type { FeedOpeningChoices } from '@/components/feed/edit/FeedOpeningPicker';
 import type { FeedEditSession } from '@/hooks/useFeedEditSession';
@@ -23,10 +23,12 @@ type FeedOpeningInput = {
     session: Pick<FeedEditSession, 'store' | 'saving' | 'switching'>;
     view: Pick<FeedTopView, 'opening'> & OpeningLookSource;
     preview: ReturnType<typeof useFeedOpeningPreview>;
+    // The host is still in the Theme sheet, not closing it, leaving or saving.
+    inSheet: boolean;
 };
 
 // The invitation's opening in edit mode: the host's choices in the Theme sheet, held until Save, and playing the one held.
-export function useFeedOpening({ event, title, session, view, preview }: FeedOpeningInput) {
+export function useFeedOpening({ event, title, session, view, preview, inSheet }: FeedOpeningInput) {
     const locale = useLocale();
     const isDemo = useIsDemoRoute();
     const held = openingOf(view.opening, isDemo ? null : event.createdAt);
@@ -48,9 +50,15 @@ export function useFeedOpening({ event, title, session, view, preview }: FeedOpe
         [disabled, store, value],
     );
 
-    const { playing, returned, play, stop, settle } = preview;
+    const { loading, playing, returned, play, show, stop, settle } = preview;
+    // Moving on while it loads, or picking none, calls it off. Another pick loads that one instead.
+    if (loading && (!inSheet || !held)) stop();
     // One that can't load leaves the host in the sheet.
-    const Component = useReadyOpening(playing ? held : null, look, stop);
+    const Component = useReadyOpening(loading || playing ? held : null, look, stop);
+    const ready = loading && inSheet && Component !== null;
+    useEffect(() => {
+        if (ready) show();
+    }, [ready, show]);
 
     const choices: FeedOpeningChoices | null = look && { value, look, words, disabled, returned, onPick, onPreview: play, onReturned: settle };
     return {

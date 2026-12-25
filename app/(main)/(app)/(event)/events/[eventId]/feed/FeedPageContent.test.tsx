@@ -14,6 +14,7 @@ import { createFeedModeSection } from '@/lib/feedSections';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import type { OpeningComponent } from '@/lib/openings/opening';
 import { OPENINGS } from '@/lib/openings/registry';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
@@ -438,6 +439,7 @@ describe('FeedPageContent opening preview (KAN-351)', { timeout: 15_000 }, () =>
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
         fireEvent.click(rsvp);
         fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
+        screen.getByRole('button', { name: 'themes' }).focus();
         fireEvent.click(screen.getByRole('button', { name: 'themes' }));
         await sheet();
         fireEvent.click(await card('names.doors'));
@@ -499,6 +501,94 @@ describe('FeedPageContent opening preview (KAN-351)', { timeout: 15_000 }, () =>
         expect(overlay.mounts).toHaveBeenCalledTimes(1);
     });
 
+    // The doors' code, held until the test lets it arrive or fail. The cards ask for it too, and wait with it.
+    function holdDoors() {
+        const held = { arrive: async () => {}, fail: async () => {} };
+        const load = OPENINGS.doors;
+        const wait = new Promise<OpeningComponent>((resolve, reject) => {
+            held.arrive = () => act(async () => resolve(await load()));
+            held.fail = () => act(async () => reject(new Error('offline')));
+        });
+        wait.catch(() => undefined);
+        const spy = vi.spyOn(OPENINGS, 'doors').mockReturnValue(wait);
+        onTestFinished(() => spy.mockRestore());
+        return held;
+    }
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    const tools = () => document.querySelector('[data-feed-block-tools]');
+    const done = () => within(screen.getByRole('dialog', { name: 'theme' })).getByRole('button', { name: 'done' });
+
+    it('keeps the sheet and the tools until the opening is ready, and plays it once', async () => {
+        overlay.mounts.mockClear();
+        const held = holdDoors();
+        const preview = await pickDoors();
+        fireEvent.click(preview);
+        fireEvent.click(preview);
+        await settle();
+        expect(screen.getByRole('dialog', { name: 'theme' })).toBeTruthy();
+        expect(tools()).toBeTruthy();
+        expect(screen.queryByRole('dialog', { name: 'Baptism' })).toBeNull();
+
+        await held.arrive();
+        await opening();
+        expect(tools()).toBeNull();
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'theme', hidden: true })).toBeNull());
+        expect(overlay.mounts).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['Done', () => fireEvent.click(done())],
+        ['Escape', () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })],
+        ['picking none', () => fireEvent.click(within(screen.getByRole('radiogroup', { name: 'heading' })).getByRole('radio', { name: 'none' }))],
+        ['Cancel', () => fireEvent.click(screen.getByRole('button', { name: 'cancel' }))],
+    ])('calls the preview off by %s while it loads', async (_name, leave) => {
+        overlay.mounts.mockClear();
+        const held = holdDoors();
+        const preview = await pickDoors();
+        preview.focus();
+        fireEvent.click(preview);
+        leave();
+        await held.arrive();
+        await settle();
+        expect(overlay.mounts).not.toHaveBeenCalled();
+        expect(screen.queryByRole('dialog', { name: 'Baptism' })).toBeNull();
+        expect(tools()).toBeTruthy();
+    });
+
+    it('plays the other opening when one is picked while it loads', async () => {
+        holdDoors();
+        fireEvent.click(await pickDoors());
+        fireEvent.click(screen.getByRole('radio', { name: 'names.bow' }));
+        expect(within(await opening()).getByRole('img', { name: 'names.bow' })).toBeTruthy();
+    });
+
+    it('leaves the focus where it is when a slow load fails', async () => {
+        const held = holdDoors();
+        const preview = await pickDoors();
+        fireEvent.click(preview);
+        await settle();
+        done().focus();
+        await held.fail();
+        await settle();
+        expect(done()).toHaveFocus();
+        expect(tools()).toBeTruthy();
+    });
+
+    it.each([
+        ['without a preview', false],
+        ['after a preview', true],
+    ])('puts the focus on Themes when the sheet closes %s', async (_name, previewed) => {
+        const preview = await pickDoors();
+        if (previewed) {
+            fireEvent.click(preview);
+            await opening();
+            fireEvent.click(screen.getByRole('button', { name: 'skip' }));
+            await expectBack();
+        }
+        fireEvent.click(done());
+        await waitFor(() => expect(screen.getByRole('button', { name: 'themes' })).toHaveFocus());
+    });
+
     it.each([
         ["can't load", () => vi.spyOn(OPENINGS, 'doors').mockRejectedValue(new Error('offline'))],
         [
@@ -515,8 +605,12 @@ describe('FeedPageContent opening preview (KAN-351)', { timeout: 15_000 }, () =>
             broken.mockRestore();
             errors.mockRestore();
         });
-        fireEvent.click(await pickDoors());
+        // Where a press leaves it in a browser.
+        const preview = await pickDoors();
+        preview.focus();
+        fireEvent.click(preview);
         await waitFor(() => expect(broken.mock.calls.length).toBeGreaterThan(1));
+        await settle();
         await expectBack();
     });
 });

@@ -17,38 +17,40 @@ type FeedEditSheetFrameProps = {
     // Another panel stands at the right of the screen (an admin's theme): this one opens beside it.
     besidePanel?: boolean;
     onClose: () => void;
+    finalFocus?: () => HTMLElement | null;
     children: ReactNode;
 };
 
 // Edit mode's settings surface: a panel at the right on desktop, a sheet over the lower screen on
 // phones; the feed above stays live either way.
-export function FeedEditSheetFrame({ open, title, isDesktop, besidePanel = false, onClose, children }: FeedEditSheetFrameProps) {
+export function FeedEditSheetFrame({ open, title, isDesktop, besidePanel = false, onClose, finalFocus, children }: FeedEditSheetFrameProps) {
     if (!isDesktop) {
         return (
-            <SectionSettingsSheet open={open} title={title} onClose={onClose}>
+            <SectionSettingsSheet open={open} title={title} onClose={onClose} finalFocus={finalFocus}>
                 {children}
             </SectionSettingsSheet>
         );
     }
 
     return (
-        <FeedEditPanel open={open} title={title} besidePanel={besidePanel} onClose={onClose}>
+        <FeedEditPanel open={open} title={title} besidePanel={besidePanel} onClose={onClose} finalFocus={finalFocus}>
             {children}
         </FeedEditPanel>
     );
 }
 
-type FeedEditPanelProps = { open: boolean; title: string; besidePanel: boolean; onClose: () => void; children: ReactNode };
+type FeedEditPanelProps = Omit<FeedEditSheetFrameProps, 'isDesktop' | 'besidePanel'> & { besidePanel: boolean };
 
 // The desktop panel, fixed at the right of the screen. It is portalled to the body: the page shell
 // carries a transform, which would pin a fixed child to the shell and let it scroll away.
-function FeedEditPanel({ open, title, besidePanel, onClose, children }: FeedEditPanelProps) {
+function FeedEditPanel({ open, title, besidePanel, onClose, finalFocus, children }: FeedEditPanelProps) {
     const onOpenChange = useCallback((next: boolean) => !next && onClose(), [onClose]);
 
     return (
         <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false} disablePointerDismissal>
             <Dialog.Portal>
                 <Dialog.Popup
+                    finalFocus={finalFocus}
                     onKeyDown={letDragKeysThrough}
                     className={cn(
                         besidePanel ? 'right-89' : 'right-4',
@@ -57,9 +59,7 @@ function FeedEditPanel({ open, title, besidePanel, onClose, children }: FeedEdit
                 >
                     {/* Header */}
                     <div className="flex items-center justify-between gap-3">
-                        <Dialog.Title className="truncate text-[14px] font-bold text-white">
-                            {title}
-                        </Dialog.Title>
+                        <Dialog.Title className="truncate text-[14px] font-bold text-white">{title}</Dialog.Title>
                         <Dialog.Close render={<SectionSettingsDone />} />
                     </div>
 

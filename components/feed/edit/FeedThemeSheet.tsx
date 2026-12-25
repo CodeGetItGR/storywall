@@ -29,6 +29,9 @@ type FeedThemeSheetProps = {
     onClose: () => void;
 };
 
+// Looked up as the sheet closes: after an opening's Preview the bar is new, and the button that opened the sheet is gone.
+const themesButton = () => document.querySelector<HTMLElement>('[data-editor-tour="themes"]');
+
 // Edit mode's Theme sheet (mockup 2026-11-24): one solid colour, then every theme the feed can wear ("No theme" at
 // least). Picks are held until Save; while Save runs or a theme loads, the cards and the colours wait.
 export function FeedThemeSheet({
@@ -52,7 +55,7 @@ export function FeedThemeSheet({
     const designId = useId();
 
     return (
-        <FeedEditSheetFrame open={open} title={t('theme')} isDesktop={isDesktop} onClose={onClose}>
+        <FeedEditSheetFrame open={open} title={t('theme')} isDesktop={isDesktop} onClose={onClose} finalFocus={themesButton}>
             <div className="flex flex-col gap-5">
                 {/* Theme fonts */}
                 {hasInvitationThemes && <InvitationFontFaces css={fontFaces} />}

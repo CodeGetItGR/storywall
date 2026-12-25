@@ -27,7 +27,7 @@ const event = {
     sessions: [],
 } as unknown as EventDetailResponseDto;
 
-function setUp({ createdAt = OPENING_SINCE, saving = false, brokenLook = false } = {}) {
+function setUp({ createdAt = OPENING_SINCE, saving = false, brokenLook = false, inSheet = true } = {}) {
     const store = createInvitationEditorStore(defaultFeedLayout());
     const saved = () => store.getState().document as InvitationDocument;
     const hook = renderHook(() => {
@@ -48,6 +48,7 @@ function setUp({ createdAt = OPENING_SINCE, saving = false, brokenLook = false }
             session: { store, saving, switching: false },
             view,
             preview,
+            inSheet,
         });
         return { ...opening, preview };
     });
@@ -105,19 +106,30 @@ describe('useFeedOpening', () => {
         expect(result.current.choices!.returned).toBe(false);
     });
 
-    it('keeps the place from before the first of two quick taps', () => {
+    it('keeps the place the page has right before it changes', async () => {
         const main = document.createElement('main');
         document.body.append(main);
         onTestFinished(() => main.remove());
         vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+        const load = OPENINGS.envelope;
+        let arrive = async () => {};
+        const spy = vi.spyOn(OPENINGS, 'envelope').mockReturnValue(
+            new Promise((resolve) => {
+                arrive = () => act(async () => resolve(await load()));
+            }),
+        );
+        onTestFinished(() => spy.mockRestore());
         const { result } = setUp();
         main.scrollTop = 420;
         act(() => result.current.choices!.onPreview());
-        // The page under the sheet has changed meanwhile.
+        expect(result.current.preview.playing).toBe(false);
+        // The host scrolls the page over the sheet while it loads.
+        main.scrollTop = 300;
+        await arrive();
+        await waitFor(() => expect(result.current.shown?.id).toBe('envelope'));
         main.scrollTop = 0;
-        act(() => result.current.choices!.onPreview());
         act(() => result.current.preview.stop());
-        expect(main.scrollTop).toBe(420);
+        expect(main.scrollTop).toBe(300);
     });
 
     it("leaves the host in the sheet when the opening can't load", async () => {
@@ -125,9 +137,11 @@ describe('useFeedOpening', () => {
         vi.spyOn(OPENINGS, 'bow').mockRejectedValueOnce(new Error('offline'));
         pick('bow');
         act(() => result.current.choices!.onPreview());
-        await waitFor(() => expect(result.current.preview.playing).toBe(false));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+        expect(result.current.preview.playing).toBe(false);
         expect(result.current.shown).toBeNull();
-        expect(result.current.choices!.returned).toBe(true);
+        // The sheet never left, so the focus stays where it is.
+        expect(result.current.choices!.returned).toBe(false);
         expect(result.current.choices!.value).toBe('bow');
     });
 
