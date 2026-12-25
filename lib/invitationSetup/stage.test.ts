@@ -8,7 +8,7 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 import type { SetupExtraId, SetupStepId } from '@/lib/invitationSetup/config';
 import type { SetupEventValues } from '@/lib/invitationSetup/eventValues';
 import type { SectionOf } from '@/lib/invitationSetup/sectionEdits';
-import { fitStage, namedPlaces, stageContent, stageDocument, stageEdges } from '@/lib/invitationSetup/stage';
+import { COVER_TITLE, findStagePart, fitStage, namedPlaces, partFocus, stageContent, stageDocument, stageEdges } from '@/lib/invitationSetup/stage';
 
 const context = { eventType: 'WEDDING', modules: storyModules(['save_my_date', 'rsvp']), copy: sectionCopy('en') };
 const faq = { ...SAMPLE_SECTIONS.faq, id: 'faq', visible: true } as InvitationSection;
@@ -112,8 +112,57 @@ describe('fitStage', () => {
         expect(fitStage(1000, 300, 900).scroll).toBe(450);
     });
 
+    it('keeps a piece at its real size while the host types, and never starts above it', () => {
+        expect(fitStage(600, 300, 250, 1)).toEqual({ scale: 1, top: 0, scroll: 250 });
+        expect(fitStage(600, 300, -80, 1).scroll).toBe(0);
+    });
+
     it('does nothing before anything is measured', () => {
         expect(fitStage(0, 0)).toEqual({ scale: 1, top: 0, scroll: 0 });
+    });
+});
+
+describe('partFocus', () => {
+    it('stays at the start of a piece while the part and what is under it show there', () => {
+        expect(partFocus({ top: 100, height: 40 }, 300)).toBe(0);
+        expect(partFocus({ top: 200, height: 40 }, 300)).toBe(70);
+    });
+
+    it('puts the part being filled in in the middle of the picture', () => {
+        expect(partFocus({ top: 400, height: 40 }, 300)).toBe(270);
+    });
+
+    it('shows the end of a part taller than the picture, where the host is typing', () => {
+        expect(partFocus({ top: 100, height: 500 }, 300)).toBe(300);
+    });
+});
+
+describe('findStagePart', () => {
+    const piece = document.createElement('div');
+    piece.innerHTML = `
+        <h1>Maria & John</h1>
+        <h2 data-text-path="title">Where to stay</h2>
+        <h3 data-text-path="items.a.name">Hotel A</h3><p data-text-path="items.a.email">a@a.gr</p>
+        <h3 data-text-path="items.b.name">Hotel B</h3>
+        <h3 data-text-path="ceremony">Church</h3>`;
+    const text = (part: string) => findStagePart(piece, part)?.textContent ?? null;
+
+    it("finds a field's own text, and the names on the cover", () => {
+        expect(text('items.b.name')).toBe('Hotel B');
+        expect(text(COVER_TITLE)).toBe('Maria & John');
+    });
+
+    it('takes the last text beside one that is not drawn as text', () => {
+        expect(text('items.a.website')).toBe('a@a.gr');
+    });
+
+    it('takes the next choice when the first is not drawn yet', () => {
+        expect(text('ceremonyAddress ceremony')).toBe('Church');
+    });
+
+    it('finds nothing for a field of its own that the picture leaves out', () => {
+        expect(text('phone')).toBeNull();
+        expect(text('partnerB.phone')).toBeNull();
     });
 });
 

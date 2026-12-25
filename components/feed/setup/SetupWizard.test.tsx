@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -19,8 +19,14 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
     return { ...actual, api: { ...actual.api, get: mocks.get, put: mocks.put, patch: mocks.patch, post: mocks.post, del: mocks.del } };
 });
 vi.mock('@/hooks/useOverlayHistory', () => ({ useOverlayHistory: () => ({ requestClose: () => undefined }) }));
-// The picture has its own stories; here only the forms count.
-vi.mock('@/components/feed/setup/SetupStage', () => ({ SetupStage: () => null }));
+// The picture has its own stories; here only what it is told to show counts.
+const stage = vi.hoisted(() => ({ typing: null as { part: string | null } | null }));
+vi.mock('@/components/feed/setup/SetupStage', () => ({
+    SetupStage: ({ typing }: { typing: typeof stage.typing }) => {
+        stage.typing = typing;
+        return null;
+    },
+}));
 vi.mock('@/hooks/useInvitationSetupPicture', () => ({ useInvitationSetupPicture: () => ({}) }));
 
 const START = '2090-07-03T15:00:00.000Z';
@@ -72,8 +78,25 @@ class NoResize {
     unobserve() {}
 }
 
+// A phone's screen, and its keyboard: the page keeps its height and only what is seen of it shrinks, as on an iPhone.
+const SCREEN = 768;
+const viewport = Object.assign(new EventTarget(), { height: SCREEN, scale: 1, offsetTop: 0 });
+const isPhone = { matches: true, addEventListener: () => undefined, removeEventListener: () => undefined };
+const keyboard = (open: boolean) =>
+    act(() => {
+        viewport.height = open ? SCREEN - 300 : SCREEN;
+        viewport.dispatchEvent(new Event('resize'));
+    });
+const scrollIntoView = vi.fn();
+
 beforeEach(() => {
     vi.stubGlobal('ResizeObserver', NoResize);
+    vi.stubGlobal('visualViewport', viewport);
+    vi.stubGlobal('matchMedia', () => isPhone);
+    isPhone.matches = true;
+    viewport.height = SCREEN;
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
     window.localStorage.clear();
     Object.values(mocks).forEach((mock) => mock.mockReset());
     mocks.get.mockImplementation(async (url: string) => (url.includes('invitation-texts') ? TEXTS : {}));
@@ -103,14 +126,22 @@ describe('the setup wizard', () => {
         expect(screen.getByRole('img', { name: 'Step 2 of 5' })).toBeTruthy();
     });
 
-    it('puts the cursor in the reception when it is ticked', async () => {
+    it('opens on the title, so no keyboard comes up by itself', async () => {
         setup();
+        const title = screen.getByRole('heading', { name: 'Your names' });
+        await waitFor(() => expect(document.activeElement).toBe(title));
+    });
+
+    it('shows the reception when it is ticked, without the cursor in it', async () => {
+        setup();
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your names' })));
         skip(1);
         const toggle = screen.getByRole('checkbox', { name: 'There is a reception afterwards' });
         toggle.focus();
         fireEvent.click(toggle);
-        const reception = within(screen.getByRole('group', { name: 'Reception' }));
-        await waitFor(() => expect(document.activeElement).toBe(reception.getByRole('textbox', { name: 'Venue name' })));
+        const group = screen.getByRole('group', { name: 'Reception' });
+        await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(group));
+        expect(document.activeElement).toBe(toggle);
         expect(within(screen.getByRole('group', { name: 'Ceremony' })).getByRole('textbox', { name: 'Venue name' })).toHaveValue('Church');
         expect((screen.getAllByLabelText('Time')[1] as HTMLInputElement).value).toBe('21:00');
     });
@@ -144,12 +175,12 @@ describe('the setup wizard', () => {
         expect(section('invitation')).toMatchObject({ visible: true, data: { text: 'Our own words' } });
     });
 
-    it("opens an extra's form on its first field, saves it, and goes back to its tile", async () => {
+    it("opens an extra's form on its title, saves it, and goes back to its tile", async () => {
         setup();
         openExtra('Best man & maid of honour');
-        const field = screen.getByRole('textbox', { name: 'Full name' });
-        await waitFor(() => expect(document.activeElement).toBe(field));
-        type(field, 'Anna');
+        const title = screen.getByRole('heading', { name: 'Best man & maid of honour' });
+        await waitFor(() => expect(document.activeElement).toBe(title));
+        type(screen.getByRole('textbox', { name: 'Full name' }), 'Anna');
         press('Done');
         const tile = await screen.findByRole('checkbox', { name: 'Best man & maid of honour' });
         expect(tile.getAttribute('aria-checked')).toBe('true');
@@ -248,6 +279,152 @@ describe('the setup wizard', () => {
         press('Done');
         await screen.findByRole('checkbox', { name: 'FAQ' });
         expect(section('faq').data.items.map((item) => item.question)).toEqual(['Is there parking?']);
+    });
+
+    it('puts the cursor in a new question, and only on the row of one opened again', async () => {
+        setup();
+        openExtra('FAQ');
+        type(screen.getByRole('textbox', { name: 'Question' }), 'Is there parking?');
+        press('Add question');
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Question' })));
+        fireEvent.click(screen.getByRole('button', { name: /Is there parking/ }));
+        const question = screen.getByRole('textbox', { name: 'Question' });
+        expect(question).toHaveValue('Is there parking?');
+        await waitFor(() => expect(document.activeElement).toBe(question.closest('li')));
+    });
+
+    it("saves a place to stay's phone, email and website", async () => {
+        setup();
+        openExtra('Accommodation');
+        type(screen.getByRole('textbox', { name: 'Place name' }), 'Hotel Aegli');
+        type(screen.getByRole('textbox', { name: 'Phone' }), '2101234567');
+        type(screen.getByRole('textbox', { name: 'Email' }), 'info@aegli.gr');
+        type(screen.getByRole('textbox', { name: 'Website' }), 'aegli.gr');
+        press('Done');
+        await screen.findByRole('checkbox', { name: 'Accommodation' });
+        expect(section('accommodation').data.items).toMatchObject([
+            { name: 'Hotel Aegli', address: '', phone: '2101234567', email: 'info@aegli.gr', website: 'https://aegli.gr' },
+        ]);
+    });
+
+    it('takes a place to stay with only a phone, and says when its website is not a link', async () => {
+        setup();
+        openExtra('Accommodation');
+        type(screen.getByRole('textbox', { name: 'Phone' }), '2101234567');
+        const website = screen.getByRole('textbox', { name: 'Website' }) as HTMLInputElement;
+        fireEvent.focus(website);
+        type(website, 'aegli');
+        // Not while it is being typed.
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(website.validity.valid).toBe(false);
+        fireEvent.blur(website);
+        expect(within(website.closest('label') as HTMLElement).getByRole('alert')).toBeTruthy();
+        type(website, '');
+        expect(website.validity.valid).toBe(true);
+        press('Done');
+        await screen.findByRole('checkbox', { name: 'Accommodation' });
+        expect(section('accommodation').data.items).toMatchObject([{ name: '', phone: '2101234567', website: '' }]);
+    });
+
+    describe('while the phone keyboard is open', () => {
+        const sheet = () => document.querySelector('[data-setup-body]')?.parentElement;
+        const focus = (field: HTMLElement) => act(() => field.focus());
+        const fields = () => screen.getAllByRole('textbox', { name: 'Name' }) as HTMLInputElement[];
+
+        it('leaves only the field being typed in, and brings the form back with the keyboard gone', () => {
+            setup();
+            focus(fields()[0]);
+            expect(stage.typing).toBeNull();
+            expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+            keyboard(true);
+            expect(stage.typing).toEqual({ part: 'cover-title' });
+            expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+            expect(document.querySelectorAll('[data-setup-typed]')).toHaveLength(1);
+            expect(fields()[0]).toHaveAttribute('data-setup-typed');
+            expect(document.activeElement).toBe(fields()[0]);
+            keyboard(false);
+            expect(stage.typing).toBeNull();
+            expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+            expect(document.activeElement).toBe(fields()[0]);
+            expect(scrollIntoView.mock.contexts).toContain(fields()[0]);
+        });
+
+        it('goes from field to field with the arrow, and closes the keyboard after the last', () => {
+            setup();
+            focus(fields()[0]);
+            keyboard(true);
+            press('Next');
+            expect(document.activeElement).toBe(fields()[1]);
+            expect(fields()[1]).toHaveAttribute('data-setup-typed');
+            expect(fields()[0]).not.toHaveAttribute('data-setup-typed');
+            press('Done');
+            expect(document.activeElement).not.toBe(fields()[1]);
+            // The keyboard is still sliding away: the form waits for it.
+            expect(stage.typing).not.toBeNull();
+            keyboard(false);
+            expect(stage.typing).toBeNull();
+        });
+
+        it("does the same with the keyboard's own button, and sends nothing", () => {
+            setup();
+            focus(fields()[0]);
+            keyboard(true);
+            expect(fields()[0].enterKeyHint).toBe('next');
+            fireEvent.keyDown(fields()[0], { key: 'Enter' });
+            expect(document.activeElement).toBe(fields()[1]);
+            expect(fields()[1].enterKeyHint).toBe('done');
+            fireEvent.keyDown(fields()[1], { key: 'Enter' });
+            expect(document.activeElement).not.toBe(fields()[1]);
+            expect(mocks.patch).not.toHaveBeenCalled();
+        });
+
+        it('keeps Enter for a new line in a longer text', () => {
+            setup();
+            openExtra('FAQ');
+            const answer = screen.getByRole('textbox', { name: 'Answer' });
+            focus(answer);
+            keyboard(true);
+            expect(fireEvent.keyDown(answer, { key: 'Enter' })).toBe(true);
+            expect(document.activeElement).toBe(answer);
+        });
+
+        it('passes over a date or a time, which have their own pickers', () => {
+            setup();
+            skip(1);
+            press('There is a reception afterwards', 'checkbox');
+            const [, address] = within(screen.getByRole('group', { name: 'Reception' })).getAllByRole('textbox');
+            focus(within(screen.getByRole('group', { name: 'Reception' })).getByRole('textbox', { name: 'Venue name' }));
+            keyboard(true);
+            expect(stage.typing).toEqual({ part: 'reception' });
+            press('Next');
+            expect(document.activeElement).toBe(address);
+            keyboard(false);
+            focus(screen.getByLabelText('Date'));
+            expect(stage.typing).toBeNull();
+        });
+
+        it('says which part of the invitation is being filled in', () => {
+            setup();
+            openExtra('Accommodation');
+            focus(screen.getByRole('textbox', { name: 'Place name' }));
+            keyboard(true);
+            type(screen.getByRole('textbox', { name: 'Place name' }), 'Hotel Aegli');
+            expect(stage.typing?.part).toMatch(/^items\..+\.name$/);
+            for (const field of ['address', 'phone', 'email', 'website']) {
+                press('Next');
+                expect(stage.typing?.part).toMatch(new RegExp(`^items\\..+\\.${field}$`));
+            }
+        });
+
+        it('changes nothing beside the picture on a wide screen', () => {
+            isPhone.matches = false;
+            setup();
+            focus(fields()[0]);
+            keyboard(true);
+            expect(stage.typing).toBeNull();
+            expect(sheet()).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+        });
     });
 
     it('does not send an IBAN that cannot be right', () => {

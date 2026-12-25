@@ -60,6 +60,7 @@ export function TextStep({ wizard }: SetupFormProps) {
             {texts.writing && (
                 <textarea
                     rows={3}
+                    data-setup-part="text"
                     value={texts.text}
                     onChange={type}
                     maxLength={5000}

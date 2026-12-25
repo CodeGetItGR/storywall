@@ -35,6 +35,12 @@ export function getVisualViewportMetrics(
     };
 }
 
+// How much of the page is seen, at its unzoomed size: what the on-screen keyboard takes is not.
+export function shownPageSize(): { width: number; height: number } {
+    const viewport = window.visualViewport;
+    return { width: window.innerWidth, height: viewport ? Math.round(viewport.height * viewport.scale) : window.innerHeight };
+}
+
 // Below this the page counts as unzoomed; browsers report 1 with float noise.
 const PINCH_ZOOM_MIN_SCALE = 1.01;
 

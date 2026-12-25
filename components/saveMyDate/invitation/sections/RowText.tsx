@@ -25,6 +25,7 @@ export function RowText({ section, path, value, ctx, tag = 'span', className = '
             target={{ sectionId: section.id, kind: 'field', path }}
             value={value}
             hint={ctx.hint?.(section, path)}
+            path={ctx.hint && path}
             tag={tag}
             className={className}
             style={NO_STYLE}

@@ -83,7 +83,37 @@ export function fitStage(
     const spare = room - content * scale;
     if (spare >= 0) return { scale, top: spare / 2, scroll: 0 };
     const start = focus === 'start' ? 0 : focus === 'end' ? -spare : focus * scale;
-    return { scale, top: 0, scroll: Math.min(-spare, start) };
+    return { scale, top: 0, scroll: Math.max(0, Math.min(-spare, start)) };
+}
+
+// The field the host is typing in while the phone keyboard is open. part: what it fills in, for findStagePart; a second
+// choice after a space, for when the first isn't drawn yet.
+export type SetupTyping = { part: string | null };
+
+// The names on the cover, which are not a section's text.
+export const COVER_TITLE = 'cover-title';
+
+// Where a piece draws what a field fills in: the text itself (data-text-path), or, for one that isn't drawn as text (a
+// website's button, a phone's icon), the last text beside it.
+export function findStagePart(piece: HTMLElement, part: string): HTMLElement | null {
+    if (part === COVER_TITLE) return piece.querySelector('h1');
+    const texts = Array.from(piece.querySelectorAll<HTMLElement>('[data-text-path]'));
+    for (const path of part.split(' ')) {
+        const own = texts.find((text) => text.dataset.textPath === path);
+        if (own) return own;
+    }
+    const beside = part.slice(0, part.lastIndexOf('.') + 1);
+    return beside ? (texts.filter((text) => text.dataset.textPath?.startsWith(beside)).at(-1) ?? null) : null;
+}
+
+// The room to keep under the part being filled in: a stay's buttons are under its last text.
+const PART_ROOM = 72;
+
+// How far down a piece the picture starts so a part of it shows: at the start of the piece while it does there, otherwise
+// with the part in the middle. Of one taller than the picture, its end, where the host is typing.
+export function partFocus({ top, height }: { top: number; height: number }, room: number): number {
+    if (top + height + PART_ROOM <= room) return 0;
+    return height > room ? top + height - room : top + height / 2 - room / 2;
 }
 
 type StageSizes = { content: number; width: number; room: number; roomWidth: number };

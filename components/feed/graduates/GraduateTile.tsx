@@ -51,6 +51,7 @@ export function GraduateTile({ graduate, look, rowLength, showName, media, photo
                         className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(20,16,12,0.7),rgba(20,16,12,0.05)_42%,transparent)]"
                     />
                     <p
+                        data-text-path={`graduates.${graduate.id}.name`}
                         className={cn(
                             'event-heading pointer-events-none absolute inset-x-0 bottom-0 m-0 line-clamp-2 alegreya-light leading-[1.1] tracking-normal text-balance [overflow-wrap:normal] [word-break:normal] text-white',
                             look.text,

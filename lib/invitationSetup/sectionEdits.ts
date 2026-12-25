@@ -96,6 +96,9 @@ export const LIST_FIELDS = {
     feedCover: ['name', 'degree'],
 } as const satisfies Record<SetupListType, readonly [string, string]>;
 
+// The path a row's text is drawn under (data-text-path).
+export const setupItemPath = (type: SetupListType, id: string, field: string) => `${type === 'feedCover' ? 'graduates' : 'items'}.${id}.${field}`;
+
 // The rows a section holds.
 export function setupItems(section: InvitationSection | null | undefined): readonly SetupListItem[] {
     if (section?.type === 'feedCover') return section.data.graduates ?? [];
