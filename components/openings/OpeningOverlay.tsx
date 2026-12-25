@@ -17,8 +17,9 @@ type OpeningOverlayProps = {
     lang: string;
     // The theme's uploaded fonts (FeedTopView).
     fontFaces: string;
-    onUp: () => void;
-    onSeen: () => void;
+    // Neither in the host's preview, which waits for nothing and remembers nothing.
+    onUp?: () => void;
+    onSeen?: () => void;
     onEnd: () => void;
 };
 

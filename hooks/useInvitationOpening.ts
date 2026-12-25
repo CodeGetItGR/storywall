@@ -24,7 +24,7 @@ export const OPENING_WAIT_MS = 2000;
 export type ShownOpening = { id: OpeningId; Component: OpeningComponent; look: OpeningLook };
 
 // Read outside the opening's error boundary: a look that can't be read leaves the opening out, not the page.
-function lookOrNull(source: OpeningLookSource): OpeningLook | null {
+export function lookOrNull(source: OpeningLookSource): OpeningLook | null {
     try {
         return openingLook(source);
     } catch (error) {

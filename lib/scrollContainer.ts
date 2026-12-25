@@ -7,6 +7,11 @@ export function closestScrollContainer(element: HTMLElement | null): HTMLElement
     return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 
+// How far down the app's scroll area, or the page itself, is.
+export function appScrollTop(): number {
+    return document.querySelector('main')?.scrollTop || window.scrollY;
+}
+
 // Straight to a place in the app's scroll area and on the page itself (only one of them scrolls), with no movement.
 export function scrollAppTo(top: number): void {
     const main = document.querySelector('main');

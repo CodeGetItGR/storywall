@@ -14,9 +14,9 @@ const REDUCED_MS = 400;
 
 type OpeningOverlayInput = {
     // Its dialog is on the screen.
-    onUp: () => void;
+    onUp?: () => void;
     // The guest opened or skipped it.
-    onSeen: () => void;
+    onSeen?: () => void;
     // It is over: the page takes it away.
     onEnd: () => void;
 };
@@ -28,7 +28,7 @@ export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) 
     const attachRoot = useCallback(
         (root: HTMLDivElement | null) => {
             rootRef.current = root;
-            if (root) onUp();
+            if (root) onUp?.();
         },
         [onUp],
     );
@@ -62,7 +62,7 @@ export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) 
     const open = useCallback(
         ({ detail, clientX, clientY }: MouseEvent) => {
             if (held || leaving) return;
-            onSeen();
+            onSeen?.();
             if (reduced) {
                 leave(REDUCED_MS);
                 return;
@@ -74,7 +74,7 @@ export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) 
     );
     const skip = useCallback(() => {
         if (leaving) return;
-        onSeen();
+        onSeen?.();
         leave(SKIP_MS);
     }, [leave, leaving, onSeen]);
     // The phone's Back does the same, and stays on the page. The overlay is taken away once it is over.

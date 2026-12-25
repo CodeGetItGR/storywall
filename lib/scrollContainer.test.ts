@@ -1,7 +1,7 @@
 // lib/scrollContainer.test.ts
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { scrollAppTo, scrollAppToTop } from '@/lib/scrollContainer';
+import { appScrollTop, scrollAppTo, scrollAppToTop } from '@/lib/scrollContainer';
 
 afterEach(() => {
     document.body.innerHTML = '';
@@ -17,6 +17,7 @@ describe('scrollAppTo', () => {
         scrollAppTo(320);
 
         expect(main.scrollTop).toBe(320);
+        expect(appScrollTop()).toBe(320);
         expect(scrollTo).toHaveBeenCalledWith({ top: 320, behavior: 'instant' });
     });
 });
