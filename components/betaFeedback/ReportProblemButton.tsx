@@ -7,12 +7,12 @@ import { cn } from '@/lib/utils';
 
 // Floating at the bottom left of every signed-in page. Phones: level with the composer button on the right
 // (ComposerFab), clear of the tab bar. Desktop: just right of the navigation rail or the admin sidebar.
-// Above a draft's pay bar. Away while something it would cover is open: the account panel or the
-// wide navigation rail.
+// Up to desktop: just above a draft's pay bar, however tall that is (--draft-pay-bar-h). Away while something it
+// would cover is open: the account panel or the wide navigation rail.
 const PLACE = cn(
     'fixed bottom-21 left-5 z-30 md:bottom-6 md:left-6',
     'md:in-[body:has(.desktop-account-rail)]:left-26 lg:in-[body:has([data-admin-sidebar])]:left-70',
-    'max-lg:in-[body:has([data-draft-pay-bar])]:bottom-36',
+    'max-lg:in-[body:has([data-draft-pay-bar])]:bottom-[calc(var(--draft-pay-bar-h,7rem)+0.75rem)]!',
 );
 const AWAY =
     'in-[body:has(.account-panel-sidebar[data-open=true])]:invisible in-[body:has(.desktop-account-rail[data-expanded=true])]:invisible';
@@ -23,6 +23,7 @@ export function ReportProblemButton({ onClickAction }: { onClickAction: () => vo
     return (
         <button
             type="button"
+            data-report-problem
             onClick={onClickAction}
             aria-label={t('open')}
             title={t('open')}
