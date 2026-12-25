@@ -17,22 +17,23 @@ type OpeningOverlayProps = {
     lang: string;
     // The theme's uploaded fonts (FeedTopView).
     fontFaces: string;
+    onUp: () => void;
     onSeen: () => void;
     onEnd: () => void;
 };
 
 // An opening over the whole screen. A modal dialog, so the page behind it can't be reached or scrolled; it is portalled
 // to the body because the page shell carries a transform.
-export function OpeningOverlay({ opening, words, lang, fontFaces, onSeen, onEnd }: OpeningOverlayProps) {
+export function OpeningOverlay({ opening, words, lang, fontFaces, onUp, onSeen, onEnd }: OpeningOverlayProps) {
     const t = useTranslations('InvitationOpening');
     const { id, Component, look } = opening;
-    const { rootRef, tapRef, size, tap, closed, open, skip, onOpenChange, end } = useOpeningOverlay({ onSeen, onEnd });
+    const { attachRoot, tapRef, size, tap, closed, open, skip, onOpenChange, end } = useOpeningOverlay({ onUp, onSeen, onEnd });
 
     return (
         <Dialog.Root open onOpenChange={onOpenChange} disablePointerDismissal>
             <Dialog.Portal>
                 <Dialog.Popup
-                    ref={rootRef}
+                    ref={attachRoot}
                     aria-label={words.title}
                     initialFocus={tapRef}
                     finalFocus={false}

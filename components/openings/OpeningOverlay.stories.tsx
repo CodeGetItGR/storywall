@@ -16,6 +16,7 @@ const meta = {
         words: { title: 'Μαρία & Γιώργος', mark: { kind: 'initials', first: 'Μ', second: 'Γ' }, date: 'Κυριακή 29 Αυγούστου 2027' },
         lang: 'el',
         fontFaces: '',
+        onUp: fn(),
         onSeen: fn(),
         onEnd: fn(),
     },

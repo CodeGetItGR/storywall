@@ -60,6 +60,19 @@ function followUrl(search: string) {
     });
 }
 
+// How often an opening is put on the screen: one that is mounted twice starts over.
+const overlay = vi.hoisted(() => ({ mounts: vi.fn() }));
+vi.mock('@/components/openings/OpeningOverlay', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/components/openings/OpeningOverlay')>();
+    const { createElement, useEffect } = await import('react');
+    return {
+        OpeningOverlay: (props: Parameters<typeof actual.OpeningOverlay>[0]) => {
+            useEffect(() => overlay.mounts(), []);
+            return createElement(actual.OpeningOverlay, props);
+        },
+    };
+});
+
 // The banner wiring and the layout's frame are under test: every other section is stubbed out.
 vi.mock('@/hooks/useModuleCopy', () => {
     const copy = (moduleKey: string) => ({ name: moduleKey, description: `${moduleKey} description`, cardLabel: moduleKey, Icon: () => null });
@@ -306,9 +319,14 @@ describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
     const dialog = () => screen.findByRole('dialog', { name: 'Baptism' }, { timeout: 10_000 });
 
     it('shows a guest the opening over the invitation, and the button at its end', async () => {
+        overlay.mounts.mockClear();
         renderFeed(null, NEW_WEDDING);
         await dialog();
-        expect(screen.queryByTestId('install-banner')).toBeNull();
+        // The page is there under it, its install banner in place, so nothing moves as the opening ends.
+        await waitFor(() => expect(screen.getByTestId('footer')).toBeTruthy());
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+        expect(overlay.mounts).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('install-banner')).toBeTruthy();
         expect(screen.queryByTestId('vendor-prompt')).toBeNull();
 
         // jsdom has no animations, so Skip ends it at once.

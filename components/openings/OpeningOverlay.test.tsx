@@ -32,6 +32,7 @@ const WORDS = { title: 'Μαρία & Γιώργος', mark: { kind: 'initials', 
 function show() {
     const onSeen = vi.fn();
     const onEnd = vi.fn();
+    const onUp = vi.fn();
     render(
         <OpeningOverlay
             opening={{ id: 'envelope', Component: EnvelopeOpening, look }}
@@ -40,9 +41,10 @@ function show() {
             fontFaces=""
             onSeen={onSeen}
             onEnd={onEnd}
+            onUp={onUp}
         />,
     );
-    return { onSeen, onEnd };
+    return { onSeen, onEnd, onUp };
 }
 
 const tapArea = () => screen.getByRole('button', { name: 'open' });
@@ -55,6 +57,12 @@ afterEach(() => {
 });
 
 describe('OpeningOverlay', () => {
+    it('says when it is on the screen', async () => {
+        const { onUp } = show();
+        await waitFor(() => expect(onUp).toHaveBeenCalled());
+        expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
     it('waits for a tap, with its names, its hint and a way out', async () => {
         stubAnimations();
         const { onSeen, onEnd } = show();

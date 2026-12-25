@@ -21,6 +21,7 @@ export function InvitationOpening({ opening, event, view }: InvitationOpeningPro
             words={openingWords(event, locale)}
             lang={view.lang}
             fontFaces={view.fontFaces}
+            onUp={opening.markUp}
             onSeen={opening.markSeen}
             onEnd={opening.end}
         />

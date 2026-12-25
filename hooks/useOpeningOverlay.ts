@@ -12,6 +12,8 @@ const SKIP_MS = 250;
 const REDUCED_MS = 400;
 
 type OpeningOverlayInput = {
+    // Its dialog is on the screen.
+    onUp: () => void;
     // The guest opened or skipped it.
     onSeen: () => void;
     // It is over: the page takes it away.
@@ -19,8 +21,16 @@ type OpeningOverlayInput = {
 };
 
 // The full-screen layer around an opening: a tap opens it, Skip and Escape leave it out, and it ends once.
-export function useOpeningOverlay({ onSeen, onEnd }: OpeningOverlayInput) {
-    const rootRef = useRef<HTMLDivElement>(null);
+export function useOpeningOverlay({ onUp, onSeen, onEnd }: OpeningOverlayInput) {
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    // The dialog's portal mounts it after this component, so it is told by the element itself.
+    const attachRoot = useCallback(
+        (root: HTMLDivElement | null) => {
+            rootRef.current = root;
+            if (root) onUp();
+        },
+        [onUp],
+    );
     const tapRef = useRef<HTMLButtonElement>(null);
     const screen = useWindowSize();
     const reduced = useReducedMotion();
@@ -66,5 +76,5 @@ export function useOpeningOverlay({ onSeen, onEnd }: OpeningOverlayInput) {
     // Escape.
     const onOpenChange = useCallback((next: boolean) => !next && skip(), [skip]);
 
-    return { rootRef, tapRef, size: held?.size ?? screen, tap: held?.tap ?? null, closed: !held && !leaving, open, skip, onOpenChange, end };
+    return { attachRoot, tapRef, size: held?.size ?? screen, tap: held?.tap ?? null, closed: !held && !leaving, open, skip, onOpenChange, end };
 }

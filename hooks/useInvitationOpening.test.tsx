@@ -67,6 +67,9 @@ describe('useInvitationOpening', () => {
         const { result } = open();
         expect(result.current.waiting).toBe(true);
         await waitFor(() => expect(result.current.shown?.id).toBe('envelope'));
+        // The code is here, the dialog isn't on the screen yet.
+        expect(result.current).toMatchObject({ waiting: true, arriving: true });
+        act(() => result.current.markUp());
         expect(result.current).toMatchObject({ waiting: false, arriving: true });
 
         act(() => result.current.markSeen());
@@ -149,6 +152,27 @@ describe('useInvitationOpening', () => {
         expect(openingSeen('e-1')).toBe(false);
     });
 
+    it('is left out when its dialog never comes, so the page is not held', async () => {
+        vi.useFakeTimers();
+        const { result } = open();
+        await act(() => vi.advanceTimersByTimeAsync(OPENING_WAIT_MS - 1));
+        expect(result.current.shown).not.toBeNull();
+        expect(result.current.waiting).toBe(true);
+        await act(() => vi.advanceTimersByTimeAsync(1));
+        expect(result.current).toMatchObject({ waiting: false, arriving: false, shown: null });
+        expect(openingSeen('e-1')).toBe(false);
+    });
+
+    it('waits for the dialog again on the next visit of it, without holding the page for "again"', async () => {
+        const { result } = open();
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        act(() => result.current.markUp());
+        act(() => result.current.end());
+        act(() => result.current.playAgain?.());
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        expect(result.current.waiting).toBe(false);
+    });
+
     it('is left out when a picture does not load', async () => {
         vi.mocked(loadPicture).mockImplementation(() => Promise.reject(new Error('404')));
         const { result } = open({ top: PICTURED });
@@ -198,6 +222,7 @@ describe('useInvitationOpening', () => {
         const { result, rerender } = open();
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(result.current.shown).not.toBeNull();
+        act(() => result.current.markUp());
         rerender({ ...GUEST, settled: false });
         expect(result.current.waiting).toBe(false);
         await act(() => vi.advanceTimersByTimeAsync(OPENING_WAIT_MS));

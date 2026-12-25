@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { SECTION_PARAM } from '@/hooks/useFeedSectionJump';
 import type { FeedTopView } from '@/hooks/useFeedTop';
@@ -42,7 +42,8 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
     const isDemo = useIsDemoRoute();
     const opening = openingOf(top.opening, isDemo ? null : event.createdAt);
 
-    const [run, setRun] = useState<'first' | 'again' | null>(null);
+    // up: its dialog is on the screen.
+    const [run, setRun] = useState<{ again: boolean; up: boolean } | null>(null);
     const [leftOut, setLeftOut] = useState(false);
     const decision = decideOpening({
         opening,
@@ -54,7 +55,7 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
         linked: linked || leftOut,
     });
     // Held from here on: the guest's tap marks it seen while it still plays.
-    if (decision === 'play' && run === null) setRun('first');
+    if (decision === 'play' && run === null) setRun({ again: false, up: false });
 
     const { ctx, themeId, backdrop, pageBackground, defaultLook, frame } = top;
     const look = useMemo(
@@ -69,7 +70,9 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
 
     // Once a run is held the decision no longer counts.
     const deciding = run === null && decision === 'wait';
-    const loading = deciding || (run !== null && Component === null);
+    const first = run !== null && !run.again;
+    // Until the dialog is there, not only its code: the page under it would show for a moment first.
+    const loading = deciding || (run !== null && !run.up);
     const onTooSlow = useEffectEvent(leaveOut);
     useEffect(() => {
         if (!loading) return;
@@ -86,17 +89,19 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
         requestAnimationFrame(() => pageRef.current?.focus({ preventScroll: true }));
     };
     const markSeen = () => markOpeningSeen(id);
-    const playAgain = () => setRun('again');
+    const markUp = useCallback(() => setRun((current) => (current && !current.up ? { ...current, up: true } : current)), []);
+    const playAgain = () => setRun({ again: true, up: false });
 
     return {
         // The page keeps its loading state.
-        waiting: deciding || (run === 'first' && Component === null),
+        waiting: deciding || (first && !run.up),
         // On its way or playing for the first time: the page's own first-visit things wait for it.
-        arriving: deciding || run === 'first',
+        arriving: deciding || first,
         shown: run && opening && Component ? ({ id: opening, Component, look } satisfies ShownOpening) : null,
         // Null where the invitation has none.
         playAgain: invitation && opening ? playAgain : null,
         pageRef,
+        markUp,
         markSeen,
         end,
     };

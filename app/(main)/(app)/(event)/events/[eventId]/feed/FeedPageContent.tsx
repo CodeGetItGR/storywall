@@ -274,141 +274,153 @@ export function FeedPageContent() {
 
     // The mode lives on this device, and so does whether its opening was seen: until they're known the page keeps its
     // loading state, so it never flashes the wrong mode, or the invitation before its opening.
-    if (pageMode === null || opening.waiting) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
+    // The opening stands first in both returns, so the one overlay stays while the page arrives under it.
+    const overlay = <InvitationOpening opening={opening} event={event} view={top} />;
+    if (pageMode === null || opening.waiting) {
+        return (
+            <>
+                {/* Opening */}
+                {overlay}
+                <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />
+            </>
+        );
+    }
 
     return (
-        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar. It takes the focus after an opening.
-        <div
-            ref={pageRef}
-            tabIndex={-1}
-            className={cn('outline-none', feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}
-        >
+        <>
             {/* Opening */}
-            <InvitationOpening opening={opening} event={event} view={top} />
-            {/* Header: the invitation has a top row instead */}
-            {!invitation && <Header modeSwitch={modeSwitch} />}
-            {/* Invitation top row */}
-            {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
-            {/* What the switch does, once */}
-            <FeedModeSwitchTip tip={switchTip} />
-            {/* Theme notice */}
-            {isHost && pendingTheme.showNotice && !editMode.editing && (
-                <PendingThemeNotice onPick={editMode.canEdit ? pickTheme : undefined} onDismiss={dismissThemeNotice} />
-            )}
-            {/* Install */}
-            {!opening.arriving && <InstallAppBanner />}
-            {/* Invitation blocks, stories and RSVP */}
-            {editMode.editing ? (
-                <LazyFeedEditTop
-                    event={event}
-                    scope={editMode.scope}
-                    guest={guestParts}
-                    onDone={finishEditing}
-                    cancelRef={cancelPill}
-                    startOn={startOn}
-                    onSocialFeed={feedMode.mode ? showSocialFeed : undefined}
-                    // While edit mode loads, room for its row.
-                    fallback={
-                        <>
-                            <div className="h-14 sm:h-15" />
-                            {feedTop}
-                        </>
-                    }
-                    {...topParts}
-                />
-            ) : (
-                feedTop
-            )}
+            {overlay}
+            // Desktop keeps no room for a phone bar, so the page makes it for the editing bar. It takes the focus after an opening.
+            <div
+                ref={pageRef}
+                tabIndex={-1}
+                className={cn('outline-none', feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}
+            >
+                {/* Header: the invitation has a top row instead */}
+                {!invitation && <Header modeSwitch={modeSwitch} />}
+                {/* Invitation top row */}
+                {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
+                {/* What the switch does, once */}
+                <FeedModeSwitchTip tip={switchTip} />
+                {/* Theme notice */}
+                {isHost && pendingTheme.showNotice && !editMode.editing && (
+                    <PendingThemeNotice onPick={editMode.canEdit ? pickTheme : undefined} onDismiss={dismissThemeNotice} />
+                )}
+                {/* Install */}
+                <InstallAppBanner />
+                {/* Invitation blocks, stories and RSVP */}
+                {editMode.editing ? (
+                    <LazyFeedEditTop
+                        event={event}
+                        scope={editMode.scope}
+                        guest={guestParts}
+                        onDone={finishEditing}
+                        cancelRef={cancelPill}
+                        startOn={startOn}
+                        onSocialFeed={feedMode.mode ? showSocialFeed : undefined}
+                        // While edit mode loads, room for its row.
+                        fallback={
+                            <>
+                                <div className="h-14 sm:h-15" />
+                                {feedTop}
+                            </>
+                        }
+                        {...topParts}
+                    />
+                ) : (
+                    feedTop
+                )}
 
-            {/* Empty invitation: hosts only */}
-            {emptyInvitation && <EmptyInvitationCard onEdit={startEditing} />}
+                {/* Empty invitation: hosts only */}
+                {emptyInvitation && <EmptyInvitationCard onEdit={startEditing} />}
 
-            {/* Posts: Feed mode and the one page */}
-            {pageMode !== 'invitation' && (
-                <section id="posts">
-                    {moduleFlags.posts && (
-                        <div
-                            className={cn('flex flex-col px-0', {
-                                // A last post reaches the page's end: on phones it takes the tab bar's room itself (PostCard).
-                                '-mb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))] md:mb-0': endsWithPost,
-                                'pb-24 md:pb-16': !endsWithPost,
-                                'mt-4':
-                                    (!moduleFlags.stories || !top.drawsMiddle || pageMode === 'feed') &&
-                                    !(shouldShowRSVP && top.frame.rsvp && pageMode !== 'feed'),
-                            })}
-                        >
-                            <ComposerCard />
-                            {/* Quick actions, with a vendor's own tools first */}
-                            <FeedQuickActions event={event} isHost={isHost} />
-                            <PublishQueueCards />
-                            {/* Guest offer */}
-                            <GuestOfferCard eventId={eventId} isHost={isHost} />
-                            {/* Boy or Girl? prompt: the fixed card (KAN-344) */}
-                            <HeOrShePromptCard eventId={eventId} eventType={event.eventType} enabled={moduleFlags.he_or_she} />
-                            {/* Phase card */}
-                            {phaseCard}
-                            <div className="flex flex-col">
-                                {posts.length === 0 ? (
-                                    <>
-                                        {promptPost(PROMPT_ONLY_SLOT)}
-                                        <FeedEmptyState />
-                                    </>
-                                ) : (
-                                    <FeedPostList
-                                        items={feedItems}
-                                        partnerBranding={event.partnerBranding}
-                                        eventId={eventId}
-                                        endsWithPost={endsWithPost}
-                                        prompt={promptPost}
-                                    />
-                                )}
-                                <div ref={loadMoreRef} className="-mt-1 h-1" />
-                                {isFetchingNextPage && <p className="on-page py-2 text-center text-sm text-ink-muted">{loadingMoreLabel}</p>}
+                {/* Posts: Feed mode and the one page */}
+                {pageMode !== 'invitation' && (
+                    <section id="posts">
+                        {moduleFlags.posts && (
+                            <div
+                                className={cn('flex flex-col px-0', {
+                                    // A last post reaches the page's end: on phones it takes the tab bar's room itself (PostCard).
+                                    '-mb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))] md:mb-0': endsWithPost,
+                                    'pb-24 md:pb-16': !endsWithPost,
+                                    'mt-4':
+                                        (!moduleFlags.stories || !top.drawsMiddle || pageMode === 'feed') &&
+                                        !(shouldShowRSVP && top.frame.rsvp && pageMode !== 'feed'),
+                                })}
+                            >
+                                <ComposerCard />
+                                {/* Quick actions, with a vendor's own tools first */}
+                                <FeedQuickActions event={event} isHost={isHost} />
+                                <PublishQueueCards />
+                                {/* Guest offer */}
+                                <GuestOfferCard eventId={eventId} isHost={isHost} />
+                                {/* Boy or Girl? prompt: the fixed card (KAN-344) */}
+                                <HeOrShePromptCard eventId={eventId} eventType={event.eventType} enabled={moduleFlags.he_or_she} />
+                                {/* Phase card */}
+                                {phaseCard}
+                                <div className="flex flex-col">
+                                    {posts.length === 0 ? (
+                                        <>
+                                            {promptPost(PROMPT_ONLY_SLOT)}
+                                            <FeedEmptyState />
+                                        </>
+                                    ) : (
+                                        <FeedPostList
+                                            items={feedItems}
+                                            partnerBranding={event.partnerBranding}
+                                            eventId={eventId}
+                                            endsWithPost={endsWithPost}
+                                            prompt={promptPost}
+                                        />
+                                    )}
+                                    <div ref={loadMoreRef} className="-mt-1 h-1" />
+                                    {isFetchingNextPage && <p className="on-page py-2 text-center text-sm text-ink-muted">{loadingMoreLabel}</p>}
+                                </div>
                             </div>
-                        </div>
-                    )}
-                    {/* Quick actions and vendor tools, when the plan has no posts */}
-                    {!moduleFlags.posts && (
-                        <div className="pb-24 md:pb-10">
-                            <FeedQuickActions event={event} isHost={isHost} />
-                            {/* Phase card */}
-                            {phaseCard}
-                        </div>
-                    )}
-                </section>
-            )}
+                        )}
+                        {/* Quick actions and vendor tools, when the plan has no posts */}
+                        {!moduleFlags.posts && (
+                            <div className="pb-24 md:pb-10">
+                                <FeedQuickActions event={event} isHost={isHost} />
+                                {/* Phase card */}
+                                {phaseCard}
+                            </div>
+                        )}
+                    </section>
+                )}
 
-            {/* Watch the opening again */}
-            {opening.playAgain && <OpeningAgainButton onPlay={opening.playAgain} />}
+                {/* Watch the opening again */}
+                {opening.playAgain && <OpeningAgainButton onPlay={opening.playAgain} />}
 
-            {/* Footer */}
-            {invitation && <InvitationFooter />}
+                {/* Footer */}
+                {invitation && <InvitationFooter />}
 
-            {/* Add to calendar, from the bar's Save date */}
-            {phase.active && phase.calendar.available && (
-                <AddToCalendarSheet
-                    open={phase.calendar.open}
-                    onClose={phase.calendar.closeSheet}
-                    entries={phase.calendar.entries}
-                    selectedIndex={phase.calendar.selectedIndex}
-                    onSelectEntry={phase.calendar.selectEntry}
-                    links={phase.calendar.links}
-                />
-            )}
+                {/* Add to calendar, from the bar's Save date */}
+                {phase.active && phase.calendar.available && (
+                    <AddToCalendarSheet
+                        open={phase.calendar.open}
+                        onClose={phase.calendar.closeSheet}
+                        entries={phase.calendar.entries}
+                        selectedIndex={phase.calendar.selectedIndex}
+                        onSelectEntry={phase.calendar.selectEntry}
+                        links={phase.calendar.links}
+                    />
+                )}
 
-            <PostModal />
+                <PostModal />
 
-            {/* Story Popup */}
-            <StoryModal open={storyId !== null} storyId={storyId} onCloseAction={closeStoryModal} />
+                {/* Story Popup */}
+                <StoryModal open={storyId !== null} storyId={storyId} onCloseAction={closeStoryModal} />
 
-            {/* Setup wizard */}
-            {setup.open && <LazyInvitationSetup event={event} onClose={setup.close} />}
+                {/* Setup wizard */}
+                {setup.open && <LazyInvitationSetup event={event} onClose={setup.close} />}
 
-            {/* Partner card prompt */}
-            {isHost && !setup.open && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
+                {/* Partner card prompt */}
+                {isHost && !setup.open && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
-            {/* Vendor profile prompt */}
-            {!isHost && !opening.arriving && <VendorProfilePrompt eventId={eventId} />}
-        </div>
+                {/* Vendor profile prompt */}
+                {!isHost && !opening.arriving && <VendorProfilePrompt eventId={eventId} />}
+            </div>
+        </>
     );
 }
