@@ -60,6 +60,8 @@ export type FeedTopView = {
     rsvpMoves: boolean;
     // The feed's own background colour (overrides.backgroundColor), as picked; null without one.
     pageBackground: string | null;
+    // The host's opening (overrides.opening): an opening's id or 'none'; null while the host hasn't chosen.
+    opening: string | null;
     // A Save my date theme's background, drawn behind the whole page (null on the wall theme, or under the
     // host's own background colour).
     backdrop: FeedPageBackdrop | null;
@@ -209,6 +211,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         drawsMiddle: frame.middle.length > 0,
         rsvpMoves,
         pageBackground: document.overrides.backgroundColor ?? null,
+        opening: document.overrides.opening ?? null,
         backdrop,
         defaultLook,
     };

@@ -77,8 +77,10 @@ export function planThemeSwitch(current: InvitationDocument, target: ThemeSwitch
         return restyleSection(section, counterpart, images, target.theme, elementIds);
     });
 
-    const document = invitationDocumentSchema.parse({ ...current, themeId: target.document.themeId, overrides: {}, sections });
     const { overrides } = current;
+    // The opening is the host's own choice, not part of a theme's look.
+    const kept = overrides.opening === undefined ? {} : { opening: overrides.opening };
+    const document = invitationDocumentSchema.parse({ ...current, themeId: target.document.themeId, overrides: kept, sections });
     return { document, hidden, restored, resetsTextLook: overrides.textColor !== undefined || overrides.typographyPresetId !== undefined };
 }
 

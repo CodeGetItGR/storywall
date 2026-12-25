@@ -126,6 +126,20 @@ describe('invitation document format', () => {
     });
 });
 
+describe('the opening (KAN-349)', () => {
+    const withOpening = (opening: unknown) => ({ ...SAMPLE_DOCUMENT, overrides: { ...SAMPLE_DOCUMENT.overrides, opening } });
+
+    it('takes an id, also one this version does not know', () => {
+        for (const opening of ['envelope', 'none', 'scratch-card']) {
+            expect(invitationDocumentSchema.parse(withOpening(opening)).overrides.opening).toBe(opening);
+        }
+    });
+
+    it('refuses anything that is not an id', () => {
+        for (const bad of ['', 3, null, 'a b']) expect(invitationDocumentSchema.safeParse(withOpening(bad)).success).toBe(false);
+    });
+});
+
 describe('the feed background colour', () => {
     const withBackground = (backgroundColor: string) => ({
         ...SAMPLE_DOCUMENT,
