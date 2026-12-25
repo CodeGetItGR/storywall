@@ -6,6 +6,8 @@ import CheckoutReviewBoundary from './CheckoutReviewBoundary';
 const mocks = vi.hoisted(() => ({
     storageMutate: vi.fn(),
     navigateToCheckout: vi.fn(),
+    // The plan's storage; null = unlimited.
+    plan: { storageBytes: 5_000_000_000 as number | null },
 }));
 
 vi.mock('next/navigation', () => ({
@@ -28,8 +30,10 @@ vi.mock('@/hooks/useAppConfig', () => ({
         error: null,
         refetch: vi.fn(),
         data: {
-            planTiers: [{ code: 'BASIC', name: 'Basic', scope: 'EVENT', sortOrder: 0, priceCurrency: 'EUR' }],
-            paidServices: [{ code: 'STORAGE_5GB', kind: 'STORAGE_PACK', name: '5 GB', priceAmountMinor: 500, priceCurrency: 'EUR' }],
+            planTiers: [
+                { id: 'plan-basic', code: 'BASIC', name: 'Basic', scope: 'EVENT', sortOrder: 0, priceCurrency: 'EUR', storageBytes: mocks.plan.storageBytes },
+            ],
+            paidServices: [{ code: 'STORAGE_5GB', kind: 'STORAGE_PACK', name: '5 GB', priceAmountMinor: 500, priceCurrency: 'EUR', planTierIds: [] }],
             withdrawal: { termsVersion: '2026-09-25' },
             coverage: { minDaysAfterStart: 7 },
         },
@@ -109,6 +113,7 @@ describe('CheckoutReviewBoundary — storage pack', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mocks.plan.storageBytes = 5_000_000_000;
         mocks.storageMutate.mockResolvedValue({ orderId: 'order-1', redirectUrl: 'https://pay.example/1' });
     });
 
@@ -141,5 +146,13 @@ describe('CheckoutReviewBoundary — storage pack', () => {
             termsVersion: '2026-09-25',
         });
         expect(mocks.navigateToCheckout).toHaveBeenCalledOnce();
+    });
+
+    it('sells no storage pack to a plan with unlimited storage (KAN-248)', () => {
+        mocks.plan.storageBytes = null;
+        render(<CheckoutReviewBoundary />);
+
+        expect(screen.getByText('unavailable')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /continueToCheckout/ })).toBeDisabled();
     });
 });

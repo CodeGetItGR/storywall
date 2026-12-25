@@ -25,6 +25,7 @@ import { useUpgradeEventDetails } from '@/hooks/useUpgradeEventDetails';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import { formatBillingDate, formatMoney, navigateToCheckout } from '@/lib/billing';
 import { isCheckoutConsentSatisfied } from '@/lib/businessProfile';
+import { storagePackOffers } from '@/lib/featureAddons';
 import { INCIDENT_MODE } from '@/lib/incident';
 import { scopedPlans } from '@/lib/planTiers';
 import { type CheckoutIntent, routes } from '@/lib/routes';
@@ -180,7 +181,8 @@ export default function CheckoutReviewBoundary() {
         title = t('intent.storage.title');
         description = t('intent.storage.description');
         consequence = t('intent.storage.consequence');
-        valid = Boolean(service && service.kind === 'STORAGE_PACK');
+        // Not on a plan with unlimited storage (KAN-248), nor a pack the plan doesn't sell.
+        valid = Boolean(service && storagePackOffers([service], currentPlan).length > 0);
         if (service) {
             planLabel = currentPlan.name;
             lines = [{ label: service.name, amountMinor: service.priceAmountMinor }];

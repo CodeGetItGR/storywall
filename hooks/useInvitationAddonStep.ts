@@ -8,6 +8,7 @@ import { useAppConfig } from '@/hooks/useAppConfig';
 import { useAddEventAddon, useAddonCheckout, useEventBilling, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
 import { useDraftActivationCheckout } from '@/hooks/useDraftActivationCheckout';
 import { eventModuleKeys, useEventModules } from '@/hooks/useEventModules';
+import { useEventSupportedModules } from '@/hooks/useEventTypeModules';
 import type { AddonStepFallback } from '@/hooks/usePublishInvitation';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
@@ -35,9 +36,10 @@ export function useInvitationAddonOffer({ eventId, document }: { eventId: string
     const appConfig = useAppConfig();
     const billing = useEventBilling(eventId);
     const eventModules = useEventModules(eventId);
+    const supportedModules = useEventSupportedModules(eventId);
 
     const step = useMemo(() => {
-        if (!appConfig.data || !billing.data || !eventModules.data) return null;
+        if (!appConfig.data || !billing.data || !eventModules.data || !supportedModules.data) return null;
         return invitationAddonStep(
             {
                 paidServices: appConfig.data.paidServices,
@@ -45,15 +47,16 @@ export function useInvitationAddonOffer({ eventId, document }: { eventId: string
                 planTiers: appConfig.data.planTiers,
                 billing: billing.data,
                 eventModules: eventModules.data,
+                supportedModuleKeys: supportedModules.data,
             },
             showsRsvpSection(document),
         );
-    }, [appConfig.data, billing.data, document, eventModules.data]);
+    }, [appConfig.data, billing.data, document, eventModules.data, supportedModules.data]);
 
     return {
-        isLoading: appConfig.isLoading || billing.isLoading || eventModules.isLoading,
+        isLoading: appConfig.isLoading || billing.isLoading || eventModules.isLoading || supportedModules.isLoading,
         // A failed read: the step can't say what the event lacks.
-        failed: appConfig.isError || billing.isError || eventModules.isError,
+        failed: appConfig.isError || billing.isError || eventModules.isError || supportedModules.isError,
         step,
     };
 }

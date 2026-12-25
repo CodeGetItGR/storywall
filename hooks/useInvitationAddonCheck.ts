@@ -7,6 +7,7 @@ import { APP_CONFIG_STALE_TIME, appConfigKeys, fetchAppConfig } from '@/hooks/us
 import { fetchEventBilling, fetchEventWithdrawals } from '@/hooks/useBilling';
 import { eventKeys, fetchEventDetail } from '@/hooks/useEvent';
 import { eventModuleKeys, fetchEventModules } from '@/hooks/useEventModules';
+import { eventTypeModuleKeys, fetchEventTypeModuleKeys } from '@/hooks/useEventTypeModules';
 import { fetchMyEvents, myEventsKeys } from '@/hooks/useMyEvents';
 import { billingKeys, withdrawalKeys } from '@/lib/billingKeys';
 import { INCIDENT_MODE } from '@/lib/incident';
@@ -32,10 +33,16 @@ export function useInvitationAddonCheck() {
                     queryClient.fetchQuery({ queryKey: eventKeys.detail(eventId), queryFn: () => fetchEventDetail(eventId) }),
                 ]);
                 if (!isPrimaryHostOf(eventId, memberships, event)) return false;
-                const [config, billing, eventModules, withdrawals] = await Promise.all([
+                const [config, billing, eventModules, supportedModuleKeys, withdrawals] = await Promise.all([
                     queryClient.fetchQuery({ queryKey: appConfigKeys.all, queryFn: fetchAppConfig, staleTime: APP_CONFIG_STALE_TIME }),
                     queryClient.fetchQuery({ queryKey: billingKeys.event(eventId), queryFn: () => fetchEventBilling(eventId), staleTime: 0 }),
                     queryClient.fetchQuery({ queryKey: eventModuleKeys.list(eventId), queryFn: () => fetchEventModules(eventId), staleTime: 0 }),
+                    // Only modules the event's type supports are sold (KAN-247).
+                    queryClient.fetchQuery({
+                        queryKey: eventTypeModuleKeys.list(event.eventType),
+                        queryFn: () => fetchEventTypeModuleKeys(event.eventType),
+                        staleTime: 60 * 1000,
+                    }),
                     queryClient.fetchQuery({
                         queryKey: withdrawalKeys.history(eventId),
                         queryFn: () => fetchEventWithdrawals(eventId),
@@ -48,6 +55,7 @@ export function useInvitationAddonCheck() {
                     planTiers: config.planTiers,
                     billing,
                     eventModules,
+                    supportedModuleKeys: new Set<string>(supportedModuleKeys),
                     withdrawals,
                 });
             } catch {
