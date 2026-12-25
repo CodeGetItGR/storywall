@@ -217,6 +217,20 @@ describe('useInvitationOpening', () => {
         expect(result.current.shown).not.toBeNull();
     });
 
+    it('plays to its end when the host changes or removes it meanwhile', async () => {
+        const { result, rerender } = open();
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        act(() => result.current.markUp());
+        for (const opening of ['none', 'doors', null]) {
+            await act(async () => rerender({ ...GUEST, top: { ...TOP, opening } }));
+            expect(result.current).toMatchObject({ waiting: false, arriving: true });
+            expect(result.current.shown?.id).toBe('envelope');
+        }
+        await act(async () => rerender({ ...GUEST, top: { ...TOP, opening: 'none' } }));
+        act(() => result.current.end());
+        expect(result.current).toMatchObject({ shown: null, waiting: false, arriving: false });
+    });
+
     it('stays up when the role is being read again', async () => {
         vi.useFakeTimers();
         const { result, rerender } = open();
