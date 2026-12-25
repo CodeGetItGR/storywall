@@ -34,4 +34,13 @@ describe('seenStore', () => {
         markOpeningSeen('e-4');
         expect(openingSeen('e-4')).toBe(true);
     });
+
+    it('remembers for the visit when the storage is full', () => {
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('', 'QuotaExceededError');
+        });
+        markOpeningSeen('e-5');
+        expect(window.localStorage).toHaveLength(0);
+        expect(openingSeen('e-5')).toBe(true);
+    });
 });

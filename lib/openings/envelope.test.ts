@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { cardAt, cardCut, envelopeLayout, envelopeTimeline } from '@/lib/openings/envelope';
+import { TITLE_LINE } from '@/lib/openings/titleSize';
 
 const PHONE = { width: 390, height: 844 };
 const COMPUTER = { width: 1440, height: 900 };
@@ -26,6 +27,24 @@ describe('envelopeLayout', () => {
             expect(hint).toBeGreaterThanOrEqual(envelope.top + envelope.height);
         },
     );
+
+    it.each([
+        PHONE,
+        { width: 320, height: 568 },
+        { width: 360, height: 640 },
+        { width: 820, height: 1180 },
+        // Held sideways, narrower than a computer.
+        { width: 568, height: 320 },
+        { width: 667, height: 375 },
+        { width: 740, height: 360 },
+        { width: 844, height: 390 },
+        COMPUTER,
+    ])('keeps the seal off the title on $width x $height', (screen) => {
+        const { seal, title } = envelopeLayout(screen);
+        // Two names and the smaller "&" between them.
+        const lines = title.size * TITLE_LINE * 2.7;
+        expect(seal.top + seal.size / 2).toBeLessThanOrEqual(title.top - lines / 2);
+    });
 
     it('fills a tablet held upright', () => {
         expect(envelopeLayout({ width: 820, height: 1180 }).wide).toBe(false);

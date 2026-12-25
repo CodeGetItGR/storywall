@@ -46,8 +46,9 @@ export function envelopeLayout(screen: Size): EnvelopeLayout {
     const height = wide ? H * 0.6 : H;
     const width = wide ? height / 1.36 : W;
     const envelope = { left: (W - width) / 2, top: wide ? H * 0.3 : 0, width, height };
-    // One pixel of the design, drawn on a 390px phone and on a 372px envelope.
-    const unit = wide ? height / 372 : Math.min(1.5, Math.max(0.8, W / 390));
+    // One pixel of the design, drawn on a 390px phone and on a 372px envelope. By a phone's height too: held sideways, a
+    // seal that grew with the width alone would cover the title.
+    const unit = wide ? height / 372 : Math.min(1.5, W / 390, H / 640);
     const seal = (wide ? 84 : 104) * unit;
 
     const origin = Math.round(H * TITLE_AT);
