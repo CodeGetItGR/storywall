@@ -125,7 +125,12 @@ function coverTop({ ctx, frame }: OpeningLookSource, pageColor: string): Opening
     return { color: pageColor, picture: { ...pictures, fit: { backgroundSize, backgroundRepeat, backgroundPosition: 'center top' } } };
 }
 
-export function openingLook(source: OpeningLookSource): OpeningLook {
+// A backdrop takes its theme's colour as it is, which can be short or see-through: the maths below needs six digits.
+const withReadableColor = (source: OpeningLookSource): OpeningLookSource =>
+    source.backdrop ? { ...source, backdrop: { ...source.backdrop, color: colorInputValue(source.backdrop.color, WHITE) } } : source;
+
+export function openingLook(given: OpeningLookSource): OpeningLook {
+    const source = withReadableColor(given);
     const { ctx, frame } = source;
     const { colors } = ctx.theme;
     const line = lineColor(colors);

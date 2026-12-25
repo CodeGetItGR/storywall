@@ -6,7 +6,7 @@ import { OpeningHint } from '@/components/openings/parts/OpeningHint';
 import { WaxSeal } from '@/components/openings/parts/WaxSeal';
 import { useOpeningTimeline } from '@/hooks/useOpeningTimeline';
 import { mixColors } from '@/lib/contrast';
-import { type DoorsLayout, doorsLayout, doorsTimeline, panelPath } from '@/lib/openings/doors';
+import { DOOR_PERSPECTIVE, type DoorsLayout, doorsLayout, doorsTimeline, panelPath } from '@/lib/openings/doors';
 import type { OpeningProps } from '@/lib/openings/opening';
 import { liningOf, type OpeningLook } from '@/lib/openings/openingLook';
 
@@ -53,14 +53,14 @@ function Door({ look, layout, side }: DoorProps) {
 const hinge = (side: 'left' | 'right', half: number): CSSProperties => ({
     [side]: 0,
     width: half,
-    perspective: 1600,
+    perspective: DOOR_PERSPECTIVE,
     perspectiveOrigin: side === 'left' ? '100% 50%' : '0 50%',
 });
 
 // Two panelled doors with the seal between them. They swing open onto the invitation itself.
 export function DoorsOpening({ look, mark, size, hint, tap, at, onEnd }: OpeningProps) {
     const layout = useMemo(() => doorsLayout(size), [size]);
-    const ref = useOpeningTimeline({ tap, at, onEnd }, doorsTimeline);
+    const ref = useOpeningTimeline({ tap, at, onEnd }, () => doorsTimeline(layout));
     const { half } = layout;
 
     return (

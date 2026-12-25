@@ -37,16 +37,22 @@ export function panelPath({ x, y, width, height, arched }: Panel, inset: number)
     return `M${left} ${bottom}V${shoulder}Q${left} ${top} ${middle} ${top}Q${right} ${top} ${right} ${shoulder}V${bottom}Z`;
 }
 
+// How far the viewer stands from each door (DoorsOpening).
+export const DOOR_PERSPECTIVE = 1600;
+
 const SWING = { duration: 1700, delay: 260, easing: 'cubic-bezier(.5,0,.15,1)' };
 
 // The doors swing open, the light behind them fades into the invitation.
-export function doorsTimeline(): Timeline {
+export function doorsTimeline({ half }: DoorsLayout): Timeline {
+    // A door is edge-on at 90 degrees plus the angle its half of the screen is seen at, so a wide screen needs more of a turn
+    // to be left clear.
+    const turn = Math.max(104, 94 + (Math.atan(half / DOOR_PERSPECTIVE) * 180) / Math.PI);
     return {
         moves: [
             ...START_MOVES,
             { part: 'light', frames: [{ opacity: 1 }, { opacity: 0 }], duration: 1100, delay: 760, easing: 'ease-out' },
-            { part: 'doorLeft', frames: [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(104deg)' }], ...SWING },
-            { part: 'doorRight', frames: [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-104deg)' }], ...SWING },
+            { part: 'doorLeft', frames: [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${turn}deg)` }], ...SWING },
+            { part: 'doorRight', frames: [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${-turn}deg)` }], ...SWING },
         ],
         fade: { delay: 1960, duration: 160 },
     };

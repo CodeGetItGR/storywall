@@ -143,7 +143,7 @@ Each envelope design is a set of separate transparent pictures. The app moves th
 - **Component:** tap, Skip, Escape, reduced motion, slow pictures, failed load, blocked storage, joining after a signed-out visit, pick and undo, preview marking nothing.
 - **Backend:** valid and invalid `opening`, and the `save_my_date` gate.
 - **Stories, with visual checks:** each opening closed, at one fixed moment midway, and finished, on phone and computer, on the default look and two painted themes. Also the picker.
-- **Real phones before release:** an iPhone and an Android phone. The Safari engine we test with on Windows draws no perspective, so it can't show the flap or the doors properly. Check that the glass blur is smooth on the Android phone.
+- **Real phones before release:** an iPhone and an Android phone. The Safari engine we test with on Windows draws no perspective, so it can't show the flap or the doors properly. Check that the glass blur is smooth on both phones.
 
 ## Order
 

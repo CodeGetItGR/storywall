@@ -120,6 +120,14 @@ describe('openingLook', () => {
         expect(contrastRatio(pageInk, pageGlow!)).toBeGreaterThanOrEqual(4.5);
     });
 
+    // A theme can hold a colour the maths can't read, and a backdrop takes it as it is.
+    it.each(['#fff', 'transparent'])('reads on a %s page without a picture', (color) => {
+        const bare = { ...backdrop(false)!, image: null, color };
+        const { page, pageInk } = look({ colors: WEDDING }, { backdrop: bare });
+        expect(page.color).toMatch(/^#[0-9a-f]{6}$/i);
+        expect(contrastRatio(pageInk, page.color)).toBeGreaterThanOrEqual(4.5);
+    });
+
     it('has no glow on a plain colour', () => {
         expect(look({ colors: WEDDING }, { pageBackground: '#112233' }).pageGlow).toBeNull();
         expect(wall('#FFFFFF').pageGlow).toBeNull();
@@ -130,7 +138,7 @@ describe('openingLook', () => {
         expect(pageStyle(look({}, { defaultLook: DEFAULT_LOOKS.wedding }), PHONE).background).toContain('linear-gradient');
         expect(look({}, { defaultLook: DEFAULT_LOOKS.wedding }).page.color).toBe('#FFFFFF');
         expect(pageStyle(look({}, { backdrop: backdrop(false) }), COMPUTER)).toMatchObject({
-            backgroundColor: '#FBF7F2',
+            backgroundColor: '#fbf7f2',
             backgroundImage: 'url("/content-d.webp")',
             backgroundSize: 'cover',
             backgroundRepeat: 'no-repeat',
@@ -150,7 +158,7 @@ describe('openingLook', () => {
 
     it("has the theme's top picture where the page draws it, and lists the pictures to wait for", () => {
         const themed = themedLook({});
-        expect(topStyle(themed, PHONE)).toMatchObject({ backgroundColor: '#FBF7F2', backgroundImage: 'url("/top-m.webp")', backgroundSize: 'cover' });
+        expect(topStyle(themed, PHONE)).toMatchObject({ backgroundColor: '#fbf7f2', backgroundImage: 'url("/top-m.webp")', backgroundSize: 'cover' });
         expect(topStyle(themed, COMPUTER).backgroundImage).toBe('url("/top-d.webp")');
         expect(openingPictures(themed, PHONE)).toEqual(['/content-m.webp', '/top-m.webp']);
     });

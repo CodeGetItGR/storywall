@@ -37,6 +37,9 @@ export function bowLayout(screen: Size): BowLayout {
     };
 }
 
+// When the cover starts to lift away.
+const LIFTS = 1330;
+
 const STILL = { transform: 'none', opacity: 1 };
 
 // One loop pulled through the knot, and one tail falling. `side` is -1 on the left and 1 on the right.
@@ -55,8 +58,9 @@ export function bowTimeline(): Timeline {
     return {
         moves: [
             ...START_MOVES,
-            // What hides the page while the cover arrives; from here on the cover does.
-            { part: 'base', frames: [{ opacity: 0 }, { opacity: 0 }], duration: 1, delay: 0, easing: 'linear' },
+            // What hides the page under the cover, until the cover moves off it: before that the cover may not hide it all,
+            // still fading in or pressed a little smaller than the screen.
+            { part: 'base', frames: [{ opacity: 0 }, { opacity: 0 }], duration: 1, delay: LIFTS, easing: 'linear' },
             { part: 'loopLeft', frames: loop(-1), ...unties },
             { part: 'loopRight', frames: loop(1), ...unties },
             { part: 'tailLeft', frames: tail(-1), ...falls },
@@ -68,7 +72,7 @@ export function bowTimeline(): Timeline {
                 part: 'cover',
                 frames: [{ transform: 'translateY(0)' }, { transform: 'translateY(-106%)' }],
                 duration: 1150,
-                delay: 1330,
+                delay: LIFTS,
                 easing: 'cubic-bezier(.7,0,.15,1)',
             },
         ],

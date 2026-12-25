@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { bowLayout, bowTimeline } from '@/lib/openings/bow';
-import { doorsLayout, doorsTimeline, panelPath } from '@/lib/openings/doors';
+import { DOOR_PERSPECTIVE, doorsLayout, doorsTimeline, panelPath } from '@/lib/openings/doors';
 import { glassLayout, glassTimeline, glassWithHole } from '@/lib/openings/glass';
 import type { Timeline } from '@/lib/openings/timeline';
 
@@ -21,7 +21,7 @@ const TAP = { x: 100, y: 200 };
 
 describe('every other opening', () => {
     it.each<[string, Timeline, number]>([
-        ['doors', doorsTimeline(), 2200],
+        ['doors', doorsTimeline(doorsLayout(SCREENS[0])), 2200],
         ['bow', bowTimeline(), 2600],
         ['glass', glassTimeline(glassLayout(SCREENS[0]), TAP), 2000],
     ])('%s ends once everything has moved, in the time it was given', (_name, timeline, most) => {
@@ -50,10 +50,33 @@ describe('doorsLayout', () => {
         }
     });
 
+    // A turned door is edge-on only past a right angle plus its own half width seen from the perspective: short of that,
+    // part of it still covers a wide screen when the opening ends.
+    it.each([375, 1024, 1440, 1920, 2560])('turns the doors off a screen %i wide', (width) => {
+        const layout = doorsLayout({ width, height: width < 760 ? 812 : 900 });
+        const turn = String(doorsTimeline(layout).moves.find(({ part }) => part === 'doorLeft')!.frames[1].transform);
+        const angle = (Number(/rotateY\((.+)deg\)/.exec(turn)![1]) * Math.PI) / 180;
+        const { half } = layout;
+        // Where the left door's free edge is seen, from a viewpoint in front of the screen's middle.
+        const edge = half + ((half * Math.cos(angle) - half) * DOOR_PERSPECTIVE) / (DOOR_PERSPECTIVE + half * Math.sin(angle));
+        expect(edge).toBeLessThanOrEqual(0);
+        if (width === 375) expect(turn).toBe('rotateY(104deg)');
+    });
+
     it('draws square and arched panels', () => {
         const panel = { x: 10, y: 20, width: 100, height: 200 };
         expect(panelPath({ ...panel, arched: false }, 0)).toBe('M10 220V20H110V220Z');
         expect(panelPath({ ...panel, arched: true }, 0)).toBe('M10 220V51Q10 20 60 20Q110 20 110 51V220Z');
+    });
+});
+
+describe('bowTimeline', () => {
+    // Until the cover moves off, only the page under it hides the invitation: the cover can still be fading in, or be
+    // pressed a little smaller than the screen.
+    it('keeps the page hidden until the cover moves', () => {
+        const { moves } = bowTimeline();
+        const delay = (name: string) => moves.find(({ part }) => part === name)!.delay;
+        expect(delay('base')).toBeGreaterThanOrEqual(delay('cover'));
     });
 });
 
