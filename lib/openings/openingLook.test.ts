@@ -111,6 +111,20 @@ describe('openingLook', () => {
         expect(white.pageInk).toBe(white.ink);
     });
 
+    it.each<[string, PhotoTone | null]>([
+        ['a dark picture', { mean: 0.12, dark: 0.11, light: 0.15 }],
+        ['a picture too varied for any colour', { mean: 0.5, dark: 0.05, light: 0.9 }],
+        ['a picture nobody has measured', null],
+    ])('puts a glow that reads behind the title on %s', (_picture, pictureTone) => {
+        const { pageInk, pageGlow } = look({ colors: WEDDING }, { backdrop: { ...backdrop(false)!, pictureTone } });
+        expect(contrastRatio(pageInk, pageGlow!)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('has no glow on a plain colour', () => {
+        expect(look({ colors: WEDDING }, { pageBackground: '#112233' }).pageGlow).toBeNull();
+        expect(wall('#FFFFFF').pageGlow).toBeNull();
+    });
+
     it('draws on the page the invitation has', () => {
         expect(pageStyle(look({}, { pageBackground: '#112233' }), PHONE)).toEqual({ background: '#112233' });
         expect(pageStyle(look({}, { defaultLook: DEFAULT_LOOKS.wedding }), PHONE).background).toContain('linear-gradient');

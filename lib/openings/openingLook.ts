@@ -28,6 +28,8 @@ export type OpeningLook = {
     ink: string;
     // The title straight on the page's background.
     pageInk: string;
+    // Behind it where the page is a picture, which can be light and dark in places. Null on a plain colour.
+    pageGlow: string | null;
     // The initials on the frosted glass, over a page of any colour.
     glassInk: string;
     seal: string;
@@ -56,6 +58,11 @@ function readableInk(paper: string, text: string, contrast: number): string {
     }
     return INK_END;
 }
+
+// The shade behind such a title that sets its colour off: the paper under dark letters, a dark one under light letters.
+// Black or white for the few colours neither reads against.
+const glowBehind = (text: string, paper: string) =>
+    [paper, INK_END, '#000000', WHITE].find((shade) => contrastRatio(text, shade) >= MIN_INK_CONTRAST) ?? paper;
 
 export type OpeningLookSource = Pick<FeedTopView, 'ctx' | 'themeId' | 'backdrop' | 'pageBackground' | 'defaultLook'> & {
     frame: Pick<FeedTopView['frame'], 'cover'>;
@@ -128,6 +135,7 @@ export function openingLook(source: OpeningLookSource): OpeningLook {
     const text = colorInputValue(colors.text, '#3d3428');
     const ink = readableInk(paper, text, MIN_INK_CONTRAST);
     const surface = pageSurface(source, page.color);
+    const pageInk = surface ? readableShade(surface, ink) : ink;
     return {
         line,
         paper,
@@ -135,7 +143,8 @@ export function openingLook(source: OpeningLookSource): OpeningLook {
         low: mixColors(paper, WHITE, 0.28),
         dark: mixColors(line, '#2A2015', 0.35),
         ink,
-        pageInk: surface ? readableShade(surface, ink) : ink,
+        pageInk,
+        pageGlow: page.picture ? glowBehind(pageInk, paper) : null,
         glassInk: readableInk(DARKEST_GLASS, text, MIN_BIG_CONTRAST),
         seal: mixColors(colorInputValue(colors.buttonBg, line), '#5A1F10', 0.14),
         text: titleColor(source, title.color),
