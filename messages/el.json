@@ -4788,7 +4788,7 @@
                 "createAddonSubtitle": "Οι διοργανωτές στο {plan} θα μπορούν να το αγοράσουν για την εκδήλωσή τους.",
                 "saveAddon": "Δημιουργία πρόσθετου",
                 "addonsEmpty": "Κάθε λειτουργία περιλαμβάνεται ήδη σε αυτό το πλάνο.",
-                "defaultAddonName": "Ξεκλείδωμα {module}",
+                "defaultAddonName": "Ξεκλείδωμα: {module}",
                 "billingOnce": "εφάπαξ",
                 "billingMonthly": "/μήνα"
             },
