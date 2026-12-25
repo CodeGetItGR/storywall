@@ -1,6 +1,6 @@
 # Invitation openings: envelope, doors, bow, glass
 
-Date: 2026-12-25. Looks, names, wording and pace approved by the owner in pop-ups the same day. Spec awaiting review. No Jira ticket yet.
+Date: 2026-12-25. Approved by the owner the same day: looks, names, wording and pace in pop-ups, then this spec. Epic KAN-347 (KAN-348 to KAN-351). Plans: [backend](../plans/2026-12-25-kan-348-opening-field-backend.md), [app](../plans/2026-12-25-kan-347-invitation-openings.md).
 
 The first time a guest opens an invitation, it arrives closed. A tap opens it onto the invitation. The first version has four openings, drawn in code in the event's own theme colours. New ones are added in code, from the designer's pictures or later a short clip.
 
