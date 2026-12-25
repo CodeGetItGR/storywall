@@ -108,8 +108,12 @@ describe('useMyRoleSheet ?sheet=role', () => {
 
     // By the time anything has loaded, another history entry may lie on top: the param would stay in this one.
     it.each([
-        ['the vendor check', () => (vendor.value = { data: undefined, isLoading: true }), () => (vendor.value = { data: null, isLoading: false })],
-        ['the event', () => (context.loading = true), () => (context.loading = false)],
+        [
+            'the vendor check',
+            () => void (vendor.value = { data: undefined, isLoading: true }),
+            () => void (vendor.value = { data: null, isLoading: false }),
+        ],
+        ['the event', () => void (context.loading = true), () => void (context.loading = false)],
     ])('takes the param out at once, and opens the sheet only after %s', (_what, loading, loaded) => {
         nav.search = 'sheet=role';
         loading();
