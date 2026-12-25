@@ -21,7 +21,8 @@ export function bowLayout(screen: Size): BowLayout {
     const unit = wide ? 1 : Math.min(1.5, Math.max(0.8, W / 390));
     // Never taller than the space above the title.
     const bow = Math.min((wide ? 330 : 270) * unit, H * 0.5);
-    const ribbon = { top: H * 0.4, width: (wide ? 34 : 28) * unit };
+    // Never wider than the knot, which is small where the screen is short.
+    const ribbon = { top: H * 0.4, width: Math.min((wide ? 34 : 28) * unit, bow * 0.11) };
     // The title's place, which starts lower where the tails would reach into it.
     const middle = H * (wide ? 0.67 : 0.66);
     const above = Math.max(middle - H * 0.12, ribbon.top + bow * TAILS);

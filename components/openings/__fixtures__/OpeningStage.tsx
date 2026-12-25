@@ -53,6 +53,9 @@ export const DARK_LOOK = themeLook(
     { mean: 0.12, dark: 0.11, light: 0.15 },
 );
 
+// A picture with very dark and very light parts, where no one colour reads everywhere.
+export const VARIED_LOOK = themeLook(WEDDING_001_THEME, { mean: 0.5, dark: 0.05, light: 0.9 });
+
 // The look of an event that has no theme yet.
 export function defaultLook(name: DefaultLookName): OpeningLook {
     const look = DEFAULT_LOOKS[name];

@@ -1,6 +1,6 @@
 // The openings an invitation can arrive in (docs/superpowers/specs/2026-12-25-invitation-openings-design.md). Adding one:
 // its id here, its name under InvitationOpening.names, and its component in lib/openings/registry.ts.
-export const OPENING_IDS = ['envelope'] as const;
+export const OPENING_IDS = ['envelope', 'doors', 'bow', 'glass'] as const;
 export type OpeningId = (typeof OPENING_IDS)[number];
 
 // What a layout saves when its host wants none.

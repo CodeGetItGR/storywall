@@ -58,6 +58,12 @@ describe('doorsLayout', () => {
 });
 
 describe('bowLayout', () => {
+    // The knot is 34 of the drawing's 260 units (parts/Bow): a taller ribbon reads as a bar with a bow stuck on it.
+    it.each(SCREENS)('ties a ribbon no wider than the knot on $width x $height', (screen) => {
+        const { ribbon, bow } = bowLayout(screen);
+        expect(ribbon.width).toBeLessThanOrEqual((bow * 34) / 260);
+    });
+
     it.each(SCREENS)('keeps the bow on the screen on $width x $height', (screen) => {
         const { ribbon, bow, hint, title } = bowLayout(screen);
         expect(bow).toBeLessThanOrEqual(screen.width);

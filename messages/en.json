@@ -6918,7 +6918,10 @@
         "skip": "Skip",
         "again": "Watch the opening again",
         "names": {
-            "envelope": "Envelope"
+            "envelope": "Envelope",
+            "doors": "Doors",
+            "bow": "Bow",
+            "glass": "Glass"
         }
     },
     "FeedModuleBlocks": {

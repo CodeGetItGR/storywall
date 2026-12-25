@@ -7047,7 +7047,10 @@
         "skip": "Παράλειψη",
         "again": "Ξανά το άνοιγμα",
         "names": {
-            "envelope": "Φάκελος"
+            "envelope": "Φάκελος",
+            "doors": "Πόρτες",
+            "bow": "Φιόγκος",
+            "glass": "Τζάμι"
         }
     },
     "FeedModuleBlocks": {
