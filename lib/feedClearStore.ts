@@ -1,5 +1,6 @@
 // Which events' feed has nothing in the way: its mode is known and no opening is on its way or playing (KAN-349). The
-// feed page reports it, and what the layout above it opens by itself waits for it (the role sheet).
+// feed page reports it, and what the layout above it opens by itself waits for it (the role sheet, the announcement
+// composer).
 const clearEventIds = new Set<string>();
 const listeners = new Set<() => void>();
 
