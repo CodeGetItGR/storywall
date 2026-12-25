@@ -20,8 +20,14 @@ import {
 
 export type SetupListRow = { id: string; values: readonly [string, string] };
 
-// The id of a row's first field, so opening a row can put the cursor there.
+// The ids of a row and of its first field: a new row gets the cursor in it, one opened again only the focus on the row, so
+// the phone keyboard waits for a tap on a field.
+export const setupItemRowId = (id: string) => `setup-row-${id}`;
 export const setupItemFieldId = (id: string) => `setup-item-${id}`;
+
+// Whether what the row holds can stay as it is; the browser says what can't, and goes to it.
+const rowIsRight = (id: string | null) =>
+    Array.from((id && window.document.getElementById(setupItemRowId(id))?.querySelectorAll('input')) || []).every((input) => input.reportValidity());
 
 function rowOf(type: SetupListType, item: SetupListItem): SetupListRow {
     const [first, second] = LIST_FIELDS[type];
@@ -38,10 +44,10 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
     const items: readonly SetupListItem[] = setupItems(section);
     const [blank, setBlank] = useState(newSectionId);
     const [open, setOpen] = useState<string | null>(() => items.find((item) => !listItemFilled(type, item))?.id ?? (items.length > 0 ? null : blank));
-    // The row to put the cursor in, once it is drawn.
-    const [focus, setFocus] = useState<string | null>(null);
+    // The row or the field to focus, once it is drawn.
+    const [focus, setFocus] = useState<{ id: string } | null>(null);
     useEffect(() => {
-        if (focus) fieldOf(focus)?.focus();
+        if (focus) window.document.getElementById(focus.id)?.focus();
     }, [focus]);
 
     const shown = items.filter((item) => item.id === open || listItemFilled(type, item));
@@ -49,9 +55,9 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
     const openItem = items.find((item) => item.id === open);
     const openIsEmpty = open !== null && (!openItem || !listItemFilled(type, openItem));
 
-    const show = useCallback((id: string) => {
+    const show = useCallback((id: string, focusId: string) => {
         setOpen(id);
-        setFocus(id);
+        setFocus({ id: focusId });
     }, []);
 
     // Puts a row the invitation doesn't hold yet in it, once something goes in the row.
@@ -73,21 +79,23 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
 
     const unfold = useCallback(
         (id: string) => {
+            if (!rowIsRight(open)) return;
             store.getState().sync(dropEmptyItems(sectionId, type, id));
-            show(id);
+            show(id, setupItemRowId(id));
         },
-        [sectionId, show, store, type],
+        [open, sectionId, show, store, type],
     );
 
     // While the open row is empty, that is the new one.
     const add = useCallback(() => {
         if (openIsEmpty && open) {
-            fieldOf(open)?.focus();
+            setFocus({ id: setupItemFieldId(open) });
             return;
         }
+        if (!rowIsRight(open)) return;
         const id = newSectionId();
         store.getState().sync(openNewItem(sectionId, type, id));
-        show(id);
+        show(id, setupItemFieldId(id));
     }, [open, openIsEmpty, sectionId, show, store, type]);
 
     const remove = useCallback(
@@ -100,12 +108,10 @@ export function useInvitationSetupList({ store, document }: InvitationSetupDraft
             }
             const next = newSectionId();
             setBlank(next);
-            show(next);
+            show(next, setupItemRowId(next));
         },
         [sectionId, show, store, type],
     );
 
     return { rows, open, canAdd: openIsEmpty || items.length < listMax(type), canRemove: rows.length > 1, ensure, change, unfold, add, remove };
 }
-
-const fieldOf = (id: string) => window.document.getElementById(setupItemFieldId(id));

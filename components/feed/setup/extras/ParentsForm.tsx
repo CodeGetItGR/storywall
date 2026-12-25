@@ -36,5 +36,5 @@ function SideParents({ wizard, side, name }: SetupFormProps & { side: 'parentA' 
         ? t('parentsOf', { name: name.trim() || parents?.label || '' })
         : parents?.label.trim() || tStart(side === 'parentA' ? 'dad' : 'mom');
 
-    return <SetupField label={label} value={parents?.name ?? ''} onChange={change} maxLength={300} />;
+    return <SetupField label={label} part={`${side}.name`} value={parents?.name ?? ''} onChange={change} maxLength={300} />;
 }

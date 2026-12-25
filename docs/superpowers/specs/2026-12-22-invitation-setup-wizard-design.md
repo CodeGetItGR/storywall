@@ -58,7 +58,7 @@ An extra stands for one place in the layout: a section type, or a module block. 
 - Finishing hides the unticked ones (`visible: false`); ticking shows it again, or adds it when it was deleted. Sections that are not extras (date, countdown, places, tools) are left alone.
 - "Remove" unticks and keeps what was typed, in case the host taps it again.
 - The gift account is the primary host's only. A co-host on an event with `wishlist` gets the Gift tile without a form.
-- FAQ and accommodation keep the fields the wizard doesn't show (a stay's address, phone, website). Empty rows are dropped.
+- A place to stay has a name, an address, and an optional phone, email and website (since 2026-12-25). FAQ and accommodation keep the fields the wizard doesn't show. Empty rows are dropped.
 
 ## For other event types
 
@@ -69,6 +69,14 @@ An extra stands for one place in the layout: a section type, or a module block. 
 Built as in the preview: a full-screen layer above the feed, picture and sheet stacked on a phone, side by side from `lg`. It is a dialog with a name, holds focus, and gives it back when it closes. Phone Back does what the bar's Back does, and closes the wizard on step 1. Loaded only when it opens.
 
 The picture is the feed's own drawing (`useFeedTop` with a draft document and a draft event), inert, so it matches the feed in every theme. Examples use the existing `SectionStart.hints`. Preview draws the whole invitation as a guest would see it.
+
+### Typing on a phone (owner, 2026-12-25)
+
+- **The keyboard never opens by itself.** A step or an extra's form opens on its title. Only "Add" (a place, a person, a question) puts the cursor in the new empty field.
+- **While the keyboard is open, only the field being typed in shows,** right above the keyboard, with a round button to the next field (a tick on the last one). The keyboard's own Next and Done do the same. The title and the bar are hidden.
+- **The picture has the rest of the screen,** at its real size, at the part being filled in. Closing the keyboard brings the whole form back at that field.
+- A problem with a field (a website that is not a link) is said when the host leaves it, not while they type.
+- Side by side with the picture (`lg` and up) nothing changes.
 
 ## Wording
 

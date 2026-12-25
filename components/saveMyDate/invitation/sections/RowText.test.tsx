@@ -32,6 +32,13 @@ describe('RowText', () => {
         expect(screen.getByText('A question').className).toBe('smd-text-hint');
     });
 
+    it("marks which field a text is in the host's picture alone", () => {
+        const { container, rerender } = render(<RowText section={section} path="items.q1.answer" value="Yes" ctx={host} />);
+        expect(container.querySelector('[data-text-path="items.q1.answer"]')?.textContent).toBe('Yes');
+        rerender(<RowText section={section} path="items.q1.answer" value="Yes" ctx={guest} />);
+        expect(container.querySelector('[data-text-path]')).toBeNull();
+    });
+
     it('hands the editor the row as a field with no style of its own', () => {
         render(<RowText section={section} path="items.q1.answer" value="Yes" ctx={editor} />);
         expect(screen.getByTestId('editable')).toBeTruthy();

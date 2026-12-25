@@ -8,5 +8,9 @@ type ContactHintProps = { section: InvitationSection; fields: ContactFields; ctx
 // and a contact with a link, get nothing.
 export function ContactHint({ section, fields, ctx, path = 'phone' }: ContactHintProps) {
     const hint = contactLinks(fields).length === 0 ? ctx.hint?.(section, path) : undefined;
-    return hint ? <p className="smd-text-hint">{hint}</p> : null;
+    return hint ? (
+        <p className="smd-text-hint" data-text-path={path}>
+            {hint}
+        </p>
+    ) : null;
 }
