@@ -3,8 +3,6 @@ import { EASE_MOVE, START_MOVES, type Timeline } from '@/lib/openings/timeline';
 
 // Where the ribbon, its bow and the title are, in pixels of the screen.
 export type BowLayout = {
-    wide: boolean;
-    screen: Size;
     // The ribbon's middle down the screen, and how wide it is.
     ribbon: { top: number; width: number };
     bow: number;
@@ -28,8 +26,6 @@ export function bowLayout(screen: Size): BowLayout {
     const above = Math.max(middle - H * 0.12, ribbon.top + bow * TAILS);
     const below = middle + H * 0.12;
     return {
-        wide,
-        screen,
         ribbon,
         bow,
         title: { size: 42 * unit, top: (above + below) / 2, width: W * 0.88, height: below - above },
