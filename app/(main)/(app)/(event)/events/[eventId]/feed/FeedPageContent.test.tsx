@@ -368,8 +368,9 @@ describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
         expect(overlay.mounts).toHaveBeenCalledTimes(1);
         // The focus still ends on the page.
         fireEvent.click(screen.getByRole('button', { name: 'skip' }));
-        await waitFor(() => expect(document.activeElement?.contains(screen.getByTestId('footer'))).toBe(true));
-        expect(document.activeElement).toHaveAttribute('tabindex', '-1');
+        const page = screen.getByTestId('footer').parentElement;
+        await waitFor(() => expect(page).toHaveFocus());
+        expect(page).toHaveAttribute('tabindex', '-1');
     });
 
     // The layout's role question waits for this.
