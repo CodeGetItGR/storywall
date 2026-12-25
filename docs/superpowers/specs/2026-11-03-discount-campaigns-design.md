@@ -95,7 +95,9 @@ An order opened without a campaign keeps its price, unless the live campaign now
 
 ### Frontend
 
-Public plan responses (`GET /api/config`, `GET /api/plan-tiers`) gain `campaignDiscountPercent`, `campaignDiscountLabel`, `campaignDiscountStartsAt` and `campaignDiscountEndsAt`, filled from the campaign that is live or next up. They are null on admin endpoints.
+Public plan responses (`GET /api/config`, `GET /api/plan-tiers`) gain `campaignDiscountPercent`, `campaignDiscountLabel`, `campaignDiscountStartsAt` and `campaignDiscountEndsAt`, filled from the live campaign only, never one that hasn't started (KAN-143, decided 2026-12-19), so a sale's percent and dates stay private until it starts. Server-rendered pages can show a sale up to 5 minutes after it starts, because of the catalog cache; checkout prices it from the start. They are null on admin endpoints.
+
+Whether sales must show the lowest price of the past 30 days (EU price indication rules) waits on legal (KAN-143, part 1). Nothing records past prices yet.
 
 `lib/billing.ts` applies the same rule as the resolver, with the same truncation. Every price on screen already goes through it, and it checks the dates in the browser, so prices switch on time despite the 5-minute catalog cache. Saving or stopping a campaign calls `revalidatePublicConfig`.
 
@@ -127,6 +129,7 @@ The server render leaves the countdown out, and it appears after mount, so serve
 These stay as they are:
 - A guest who already claimed a code sees the normal card with their code, and no campaign line.
 - A guest who closed the card doesn't see it, and nobody does when the guest offer is off.
+- Only the account that claimed a code can redeem it (KAN-131, decided 2026-12-19). Anyone else gets the existing "That code isn't valid for this event." error (`GuestOfferCodeOwnerGuard`, guestwall-be).
 - At `endsAt` the card goes back to the claim button without a reload.
 
 ## Links
@@ -188,6 +191,7 @@ Both use the existing paid filter (`status = 'PAID'`, `settled_by is null`, `amo
 
 - Only orders placed after this ships are counted.
 - Purchases by people who declined analytics aren't credited to any link. Their visits still count, because the visit counter stores nothing on the device.
+- Anyone can set `sw_campaign` by hand and credit their own purchase to any saved link, because link values are public UTM parameters. Accepted (KAN-132, decided 2026-12-19): it only skews **Sales** and **Sales revenue**, no money or commission depends on it, and nothing changes.
 
 ## Copy
 
