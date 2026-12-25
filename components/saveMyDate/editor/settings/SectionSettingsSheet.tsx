@@ -12,6 +12,8 @@ type SectionSettingsSheetProps = {
     title: string;
     onClose: () => void;
     // Where the focus goes on closing, instead of the button that opened the sheet.
+    // False: the sheet opens without taking the focus.
+    initialFocus?: () => boolean;
     finalFocus?: () => HTMLElement | null | false;
     children: ReactNode;
 };
@@ -20,7 +22,7 @@ type SectionSettingsSheetProps = {
 // the screen. The canvas above stays in view and live, so a change shows as
 // it's made; tapping the canvas leaves the sheet open. Closing while the host types on the page leaves the focus
 // there, so the keyboard stays up.
-export function SectionSettingsSheet({ open, title, onClose, finalFocus, children }: SectionSettingsSheetProps) {
+export function SectionSettingsSheet({ open, title, onClose, initialFocus, finalFocus, children }: SectionSettingsSheetProps) {
     const onOpenChange = useCallback((next: boolean) => !next && onClose(), [onClose]);
 
     // Back to where it was, unless the host is typing on the page.
@@ -30,6 +32,7 @@ export function SectionSettingsSheet({ open, title, onClose, finalFocus, childre
         <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false} disablePointerDismissal>
             <Dialog.Portal>
                 <Dialog.Popup
+                    initialFocus={initialFocus}
                     finalFocus={returnFocus}
                     onKeyDown={letDragKeysThrough}
                     className="smd-editor fixed inset-x-0 bottom-0 z-40 mx-auto flex max-h-[min(60svh,560px)] w-full max-w-xl flex-col rounded-t-[20px] border border-b-0 border-(--smd-editor-panel-line) bg-(--smd-editor-panel) text-[12.5px] text-(--smd-editor-text) shadow-[0_-18px_40px_rgba(0,0,0,0.45)] transition-transform duration-200 outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full"

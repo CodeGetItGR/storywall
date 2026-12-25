@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { FeedOpeningChoices } from '@/components/feed/edit/FeedOpeningPicker';
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
@@ -203,6 +203,19 @@ describe.each([
         button('done').focus();
         close();
         await waitFor(() => expect(button('themes')).toHaveFocus());
+    });
+
+    it('takes no focus from a dialog that holds it as it opens', async () => {
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'alertdialog');
+        const stay = document.createElement('button');
+        dialog.append(stay);
+        document.body.append(dialog);
+        onTestFinished(() => dialog.remove());
+        stay.focus();
+        openSheet();
+        await settle();
+        expect(stay).toHaveFocus();
     });
 
     it('stays where it moved on to', async () => {

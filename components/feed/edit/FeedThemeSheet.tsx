@@ -33,6 +33,9 @@ type FeedThemeSheetProps = {
 // Looked up as the sheet closes: after an opening's Preview the bar is new, and the button that opened the sheet is gone.
 const themesButton = () => (focusStillWithThemeSheet() ? (document.querySelector<HTMLElement>('[data-editor-tour="themes"]') ?? false) : false);
 
+// Its own first focus, unless another dialog holds it: it can come back behind the one that asks about leaving.
+const takesFocus = () => !document.activeElement?.closest('[role="dialog"], [role="alertdialog"]');
+
 // Edit mode's Theme sheet (mockup 2026-11-24): one solid colour, then every theme the feed can wear ("No theme" at
 // least). Picks are held until Save; while Save runs or a theme loads, the cards and the colours wait.
 export function FeedThemeSheet({
@@ -56,7 +59,14 @@ export function FeedThemeSheet({
     const designId = useId();
 
     return (
-        <FeedEditSheetFrame open={open} title={t('theme')} isDesktop={isDesktop} onClose={onClose} finalFocus={themesButton}>
+        <FeedEditSheetFrame
+            open={open}
+            title={t('theme')}
+            isDesktop={isDesktop}
+            onClose={onClose}
+            initialFocus={takesFocus}
+            finalFocus={themesButton}
+        >
             <div className="flex flex-col gap-5" {...{ [THEME_SHEET_MARK]: true }}>
                 {/* Theme fonts */}
                 {hasInvitationThemes && <InvitationFontFaces css={fontFaces} />}
