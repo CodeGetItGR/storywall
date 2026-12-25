@@ -91,7 +91,7 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
         requestAnimationFrame(() => focusOnce(pageRef.current));
     };
     const markSeen = () => markOpeningSeen(id);
-    const markUp = useCallback(() => setRun((current) => (current && !current.up ? { ...current, up: true } : current)), []);
+    const markUp = useCallback(() => setRun((current) => (current && !current.up ? { ...current, up: true } : current)), [setRun]);
     const playAgain = () => opening && setRun({ id: opening, again: true, up: false });
 
     return {

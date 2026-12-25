@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { EnvelopeOpening } from '@/components/openings/EnvelopeOpening';
@@ -167,6 +167,8 @@ describe('OpeningOverlay while the screen changes', () => {
     });
 });
 
+const ignore = () => undefined;
+
 // As every full-screen layer (useOverlayHistory): the phone's Back closes it and stays on the page.
 describe('OpeningOverlay and Back', () => {
     // The page a guest came from, then the invitation's.
@@ -178,6 +180,10 @@ describe('OpeningOverlay and Back', () => {
         const onEnd = vi.fn();
         function Page() {
             const [up, setUp] = useState(true);
+            const end = useCallback(() => {
+                onEnd();
+                setUp(false);
+            }, []);
             return (
                 up && (
                     <OpeningOverlay
@@ -185,12 +191,9 @@ describe('OpeningOverlay and Back', () => {
                         words={WORDS}
                         lang="el"
                         fontFaces=""
-                        onUp={() => undefined}
+                        onUp={ignore}
                         onSeen={onSeen}
-                        onEnd={() => {
-                            onEnd();
-                            setUp(false);
-                        }}
+                        onEnd={end}
                     />
                 )
             );
