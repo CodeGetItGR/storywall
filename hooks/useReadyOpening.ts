@@ -8,13 +8,15 @@ import { type OpeningLook, openingPictures } from '@/lib/openings/openingLook';
 import type { OpeningId } from '@/lib/openings/openings';
 import { OPENINGS } from '@/lib/openings/registry';
 
-// An opening once its code and its pictures are here; null until then, or while none is asked for.
+// An opening once its code and its pictures are here; null until then, or while none is asked for. Once here it is not
+// loaded again: a look that changes can't take it away (onFail), or keep loading it on every render.
 export function useReadyOpening(id: OpeningId | null, look: OpeningLook, onFail: () => void): OpeningComponent | null {
     const [ready, setReady] = useState<{ id: OpeningId; Component: OpeningComponent } | null>(null);
     const fail = useEffectEvent(onFail);
+    const isReady = ready !== null && ready.id === id;
 
     useEffect(() => {
-        if (!id) return;
+        if (!id || isReady) return;
         let left = false;
         const pictures = openingPictures(look, window.innerWidth);
         Promise.all([OPENINGS[id](), ...pictures.map(loadPicture)]).then(
@@ -28,7 +30,7 @@ export function useReadyOpening(id: OpeningId | null, look: OpeningLook, onFail:
         return () => {
             left = true;
         };
-    }, [id, look]);
+    }, [id, isReady, look]);
 
-    return ready?.id === id ? ready.Component : null;
+    return isReady ? ready.Component : null;
 }

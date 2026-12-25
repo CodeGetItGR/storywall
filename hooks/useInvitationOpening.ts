@@ -67,7 +67,9 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
     };
     const Component = useReadyOpening(run && opening, look, leaveOut);
 
-    const loading = decision === 'wait' || (run !== null && Component === null);
+    // Once a run is held the decision no longer counts.
+    const deciding = run === null && decision === 'wait';
+    const loading = deciding || (run !== null && Component === null);
     const onTooSlow = useEffectEvent(leaveOut);
     useEffect(() => {
         if (!loading) return;
@@ -78,6 +80,8 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
     // The invitation, which takes the focus at the end.
     const pageRef = useRef<HTMLDivElement>(null);
     const end = () => {
+        // Not again on this visit, even without the tap that marks it seen.
+        setLeftOut(true);
         setRun(null);
         requestAnimationFrame(() => pageRef.current?.focus({ preventScroll: true }));
     };
@@ -86,9 +90,9 @@ export function useInvitationOpening({ event, seenId, top, invitation, isHost, s
 
     return {
         // The page keeps its loading state.
-        waiting: decision === 'wait' || (run === 'first' && Component === null),
+        waiting: deciding || (run === 'first' && Component === null),
         // On its way or playing for the first time: the page's own first-visit things wait for it.
-        arriving: decision === 'wait' || run === 'first',
+        arriving: deciding || run === 'first',
         shown: run && opening && Component ? ({ id: opening, Component, look } satisfies ShownOpening) : null,
         // Null where the invitation has none.
         playAgain: invitation && opening ? playAgain : null,

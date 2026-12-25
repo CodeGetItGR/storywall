@@ -22,7 +22,15 @@ const ctx = buildRenderContext(
 );
 
 type Input = Parameters<typeof useInvitationOpening>[0];
-const TOP: Input['top'] = { opening: null, ctx, backdrop: null, pageBackground: null, defaultLook: null, themeId: 't', frame: { cover: SAMPLE_SECTIONS.feedCover } };
+const TOP: Input['top'] = {
+    opening: null,
+    ctx,
+    backdrop: null,
+    pageBackground: null,
+    defaultLook: null,
+    themeId: 't',
+    frame: { cover: SAMPLE_SECTIONS.feedCover },
+};
 // The same with a picture behind the page, which has to load before the opening shows.
 const PICTURED: Input['top'] = {
     ...TOP,
@@ -149,6 +157,66 @@ describe('useInvitationOpening', () => {
         expect(openingSeen('e-1')).toBe(false);
     });
 
+    it('settles when what it is drawn from is rebuilt on every render', async () => {
+        // Slow as a real picture, so a reload that renders again shows as renders that never stop.
+        vi.mocked(loadPicture).mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 1)));
+        let renders = 0;
+        const { result } = renderHook(() => {
+            renders += 1;
+            return useInvitationOpening({ ...GUEST, top: { ...PICTURED, frame: { ...PICTURED.frame } } });
+        });
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        const pause = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+        await pause();
+        const settled = renders;
+        await pause();
+        expect(renders).toBe(settled);
+    });
+
+    it('closed without the tap, stays closed for this visit and plays on the next', async () => {
+        const { result } = open();
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+
+        act(() => result.current.end());
+        expect(result.current).toMatchObject({ shown: null, waiting: false, arriving: false });
+        expect(openingSeen('e-1')).toBe(false);
+
+        act(() => result.current.playAgain?.());
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+    });
+
+    it("stays up when its look changes and the pictures can't be had", async () => {
+        const { result, rerender } = open({ top: PICTURED });
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        vi.mocked(loadPicture).mockImplementation(() => Promise.reject(new Error('offline')));
+        await act(async () => rerender({ ...GUEST, top: { ...PICTURED, frame: { ...PICTURED.frame } } }));
+        expect(result.current.shown).not.toBeNull();
+    });
+
+    it('stays up when the role is being read again', async () => {
+        vi.useFakeTimers();
+        const { result, rerender } = open();
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(result.current.shown).not.toBeNull();
+        rerender({ ...GUEST, settled: false });
+        expect(result.current.waiting).toBe(false);
+        await act(() => vi.advanceTimersByTimeAsync(OPENING_WAIT_MS));
+        expect(result.current).toMatchObject({ waiting: false, arriving: true });
+        expect(result.current.shown).not.toBeNull();
+    });
+
+    it('keeps the one wait when the role is read again while it loads', async () => {
+        vi.useFakeTimers();
+        vi.mocked(loadPicture).mockImplementation(() => new Promise(() => undefined));
+        const { result, rerender } = open({ top: PICTURED });
+        await act(() => vi.advanceTimersByTimeAsync(500));
+        rerender({ ...GUEST, top: PICTURED, settled: false });
+        await act(() => vi.advanceTimersByTimeAsync(OPENING_WAIT_MS - 501));
+        expect(result.current.waiting).toBe(true);
+        await act(() => vi.advanceTimersByTimeAsync(1));
+        expect(result.current).toMatchObject({ waiting: false, shown: null });
+    });
+
     it('gives the focus to the invitation at the end', async () => {
         const { result } = open();
         await waitFor(() => expect(result.current.shown).not.toBeNull());
@@ -158,6 +226,7 @@ describe('useInvitationOpening', () => {
         result.current.pageRef.current = invitation;
         act(() => result.current.end());
         await waitFor(() => expect(document.activeElement).toBe(invitation));
+        expect(result.current.shown).toBeNull();
         invitation.remove();
     });
 });
