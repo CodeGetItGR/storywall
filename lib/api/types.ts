@@ -2424,6 +2424,8 @@ export interface PriceBreakdownDiscount {
     percent: number | null;
     // What a promo price took off the plan line; null (or absent, before V156) for a percentage.
     amountMinor?: number | null;
+    // The discount campaign this plan promotion is; absent or null otherwise (guestwall-be V243, KAN-127).
+    campaignId?: string | null;
 }
 export interface PriceBreakdownVat {
     included: boolean;
