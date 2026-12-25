@@ -24,7 +24,7 @@ import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 type FeedModeEvent = Pick<EventDetailResponseDto, 'id' | 'modules' | 'schedule' | 'sessions' | 'capabilities' | 'suspended'>;
 
 // What the page opens on. expected: the best guess while the viewer's last pick isn't read yet, for the loading state.
-function useFeedOpening(event: FeedModeEvent | null) {
+function useFeedLanding(event: FeedModeEvent | null) {
     const enabled = useFeedEditorEnabled();
     const saveMyDate = enabled && isModuleAvailable(event?.modules, 'save_my_date');
     const invitationOnly = saveMyDate && event !== null && isInvitationOnly(event);
@@ -44,7 +44,7 @@ function useFeedOpening(event: FeedModeEvent | null) {
 
 // The mode an event's feed is likely to open on, before the page itself is here. null: the event isn't known yet.
 export function useExpectedFeedMode(event: FeedModeEvent | null): FeedPageMode | null {
-    const { expected } = useFeedOpening(event);
+    const { expected } = useFeedLanding(event);
     return event && expected;
 }
 
@@ -52,7 +52,7 @@ export function useExpectedFeedMode(event: FeedModeEvent | null): FeedPageMode |
 // has the switch. mode: null while it isn't known yet (the server, the first client render), and always without the
 // switch. pageMode: what the page draws, null while it isn't known yet.
 export function useFeedMode(event: FeedModeEvent) {
-    const { available, fixed, opening, expected } = useFeedOpening(event);
+    const { available, fixed, opening, expected } = useFeedLanding(event);
     const pathname = usePathname();
     const [selected, setSelected] = useState<FeedMode | null>(null);
 

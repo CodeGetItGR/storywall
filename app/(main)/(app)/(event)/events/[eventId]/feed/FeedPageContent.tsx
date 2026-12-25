@@ -136,7 +136,7 @@ export function FeedPageContent() {
         isHost,
         settled: editMode.settled,
     });
-    // The layout's role question waits for this: it would open under the opening.
+    // What the layout opens by itself waits for this: it would come up under the opening.
     useReportFeedClear(eventId, pageMode !== null && !opening.arriving);
     const wash = invitation && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);

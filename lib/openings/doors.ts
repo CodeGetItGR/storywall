@@ -4,7 +4,7 @@ import { START_MOVES, type Timeline } from '@/lib/openings/timeline';
 type Panel = { x: number; y: number; width: number; height: number; arched: boolean };
 
 // Where the two doors' panels, the seal and the hint are, in pixels of the screen.
-export type DoorsLayout = { wide: boolean; screen: Size; half: number; seal: number; panels: { left: Panel[]; right: Panel[] }; hint: number };
+export type DoorsLayout = { screen: Size; half: number; seal: number; panels: { left: Panel[]; right: Panel[] }; hint: number };
 
 export function doorsLayout(screen: Size): DoorsLayout {
     const { width: W, height: H } = screen;
@@ -22,7 +22,7 @@ export function doorsLayout(screen: Size): DoorsLayout {
         { x: door + margin * 0.85, y: top, width, height: tall, arched: true },
         { x: door + margin * 0.85, y: H / 2 + gap, width, height: tall, arched: false },
     ];
-    return { wide, screen, half, seal, panels: { left: panels(0), right: panels(half) }, hint: H - 54 - margin * 0.6 };
+    return { screen, half, seal, panels: { left: panels(0), right: panels(half) }, hint: H - 54 - margin * 0.6 };
 }
 
 // The outline of a panel, this far in from its edge.
