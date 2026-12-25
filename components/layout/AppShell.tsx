@@ -7,11 +7,11 @@ import { type ReactNode, useEffect } from 'react';
 import { AccountPanelShell } from '@/components/account/AccountPanelShell';
 import { AuthLoadingState } from '@/components/layout/AuthLoadingState';
 import { DesktopNavRail } from '@/components/layout/DesktopNavRail';
-import { isBarlessRoute } from '@/components/layout/mobile-tab-bar/utils';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { ReviewPrompt } from '@/components/review/ReviewPrompt';
 import { useAdminDemoEventAccess } from '@/hooks/useAdminDemoEventAccess';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsBarlessPage } from '@/hooks/useIsBarlessPage';
 import { useOverviewFabRoom } from '@/hooks/useOverviewFabRoom';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -28,8 +28,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     const isAuthenticated = Boolean(user);
     const adminAccess = useAdminDemoEventAccess(pathname);
     const isBlockedAdmin = user?.role === 'ADMIN' && !adminAccess.isAdminAllowed;
-    // MobileTabBar stays off on account and checkout pages, so no room is kept for it there.
-    const reservesTabBar = !isBarlessRoute(pathname);
+    // No room is kept where MobileTabBar stays off: account pages, checkout and a draft.
+    const reservesTabBar = !useIsBarlessPage();
     // Room for the floating Overview button above the tab bar, so it never covers the last row.
     const reservesOverviewFab = useOverviewFabRoom();
 
@@ -55,7 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <main
                 className={cn(
                     'desktop-account-page h-full min-w-0 flex-1 overflow-y-auto overscroll-contain bg-background md:ml-20 md:pb-0',
-                    reservesTabBar && 'pb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))]',
+                    // Without the bar its room is zero for the page inside too (EventThemeScope pulls back over it).
+                    reservesTabBar ? 'pb-[calc(var(--tab-bar-h)+var(--overview-fab-room,0px))]' : '[--tab-bar-h:0px]',
                     // A page that keeps the tab bar hidden (the feed's invitation) gets its room back.
                     reservesOverviewFab && '[--overview-fab-room:3.5rem]',
                 )}

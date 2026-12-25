@@ -45,7 +45,7 @@ export function ManageShell({ nav, active, onSelectSection, children }: ManageSh
     const backToOverview = useCallback(() => onSelectSection?.('overview'), [onSelectSection]);
 
     return (
-        // A draft ends in its sticky pay bar on mobile, which has to reach the tab bar.
+        // A draft ends in its sticky pay bar on mobile, which has to reach the bottom edge.
         <div className={cn('mx-auto w-full max-w-6xl', nav.isDraft ? 'lg:pb-10' : 'pb-10')}>
             {/* Section header (small screens) */}
             {showSectionHeader && (

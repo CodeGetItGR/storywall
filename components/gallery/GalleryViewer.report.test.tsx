@@ -128,21 +128,24 @@ describe('GalleryViewer video while reporting', () => {
 
     it('resumes the video it paused when the dialog closes', () => {
         const play = spyPlayback(false);
-        const view = render(<GalleryViewer {...props} reportOpen />);
+        const view = render(<GalleryViewer {...props} reportOpen={false} />);
+        view.rerender(<GalleryViewer {...props} reportOpen />);
         view.rerender(<GalleryViewer {...props} reportOpen={false} />);
         expect(play).toHaveBeenCalledTimes(1);
     });
 
     it('does not resume a video the user had already paused', () => {
         const play = spyPlayback(true);
-        const view = render(<GalleryViewer {...props} reportOpen />);
+        const view = render(<GalleryViewer {...props} reportOpen={false} />);
+        view.rerender(<GalleryViewer {...props} reportOpen />);
         view.rerender(<GalleryViewer {...props} reportOpen={false} />);
         expect(play).not.toHaveBeenCalled();
     });
 
     it('does not start a detached video when unmounted with the dialog open', () => {
         const play = spyPlayback(false);
-        const view = render(<GalleryViewer {...props} reportOpen />);
+        const view = render(<GalleryViewer {...props} reportOpen={false} />);
+        view.rerender(<GalleryViewer {...props} reportOpen />);
         view.unmount();
         expect(play).not.toHaveBeenCalled();
     });

@@ -6,8 +6,9 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
 import type { ContextNavItem } from '@/components/layout/mobile-tab-bar/types';
-import { isBarlessRoute, isBusinessRoute, isEventPageRoute, isFeedRoute, isPathActive } from '@/components/layout/mobile-tab-bar/utils';
+import { isBusinessRoute, isEventPageRoute, isFeedRoute, isPathActive } from '@/components/layout/mobile-tab-bar/utils';
 import { useInviteShare } from '@/hooks/useInviteShare';
+import { useIsBarlessPage } from '@/hooks/useIsBarlessPage';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { useHostMenuItems, useToolsMenuItems } from '@/hooks/useToolsMenuItems';
 import { useMyVendorRole } from '@/hooks/useVendors';
@@ -34,6 +35,7 @@ export function useMobileTabBarItems() {
     // A host is never a vendor (Jira KAN-35). Only on event routes, like the tools menu.
     const vendor = useMyVendorRole(isHost ? null : routeEventId).data ?? null;
     const isLoading = useEventContextLoading();
+    const isBarlessPage = useIsBarlessPage();
     const isDraft = activeEvent?.status === 'DRAFT';
     const isDeleted = isEventDeleted(activeEvent);
     const homeHref = activeEvent ? eventHomeHref(activeEvent) : HOME_HREF;
@@ -72,7 +74,7 @@ export function useMobileTabBarItems() {
         isFeedPage: isFeedRoute(pathname),
         isEventPage: isEventPageRoute(pathname),
         isBusinessPage: isBusinessRoute(pathname),
-        showEventNavigation: !isLoading && Boolean(activeEvent) && !isBarlessRoute(pathname),
+        showEventNavigation: !isLoading && Boolean(activeEvent) && !isBarlessPage,
         home: { href: homeHref, active: isPathActive(pathname, homeHref) || isPathActive(pathname, HOME_HREF) },
         playlist: playlistHref
             ? { href: playlistHref, label: moduleCopy('playlist').name, active: isPathActive(pathname, playlistHref) }

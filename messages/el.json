@@ -1454,6 +1454,7 @@
             "apply": "Εφαρμογή",
             "checking": "Έλεγχος",
             "applied": "Εφαρμόστηκε έκπτωση {discount}%",
+            "saleIsLower": "Η τρέχουσα έκπτωση είναι ήδη μεγαλύτερη από τον κωδικό.",
             "invalid": "Αυτός ο κωδικός δεν μπορεί να εφαρμοστεί."
         },
         "overview": {
@@ -1798,7 +1799,7 @@
                 "uploads": "Μεταφορτώσεις από καλεσμένους",
                 "notAvailable": "N/A",
                 "lastJoined": "Τελευταία συμμετοχή",
-                "lastJoinedAt": "Τελευταία συμμετοχή {date, date, medium}",
+                "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "Κανένας καλεσμένος δεν έχει μπει ακόμη από αυτόν τον κωδικό.",
                 "lowSlots": "{count} θέσεις"
             },
@@ -2167,7 +2168,8 @@
             "reveal": "Έχετε κωδικό έκπτωσης;",
             "apply": "Εφαρμογή",
             "checking": "Έλεγχος...",
-            "applied": "{label}: έκπτωση {discount}%. Η χρέωση πλάνου είναι τώρα {amount}."
+            "applied": "{label}: έκπτωση {discount}%. Η χρέωση πλάνου είναι τώρα {amount}.",
+            "saleIsLower": "Η τρέχουσα έκπτωση είναι ήδη μεγαλύτερη από τον κωδικό. Η χρέωση πλάνου είναι {amount}."
         },
         "items": {
             "planActivation": "Ενεργοποίηση πλάνου {plan}",
@@ -4788,7 +4790,7 @@
                 "createAddonSubtitle": "Οι διοργανωτές στο {plan} θα μπορούν να το αγοράσουν για την εκδήλωσή τους.",
                 "saveAddon": "Δημιουργία πρόσθετου",
                 "addonsEmpty": "Κάθε λειτουργία περιλαμβάνεται ήδη σε αυτό το πλάνο.",
-                "defaultAddonName": "Ξεκλείδωμα {module}",
+                "defaultAddonName": "Ξεκλείδωμα: {module}",
                 "billingOnce": "εφάπαξ",
                 "billingMonthly": "/μήνα"
             },
@@ -7695,8 +7697,8 @@
         "downloadSelected": "Λήψη {count}",
         "selectionTooLarge": "Η λήψη επιλεγμένων αρχείων περιορίζεται στα {size}. Επιλέξτε λιγότερα ή κατεβάστε τα όλα.",
         "download": "Λήψη",
-        "selectMedia": "Επιλογή {filename}",
-        "unselectMedia": "Αφαίρεση επιλογής {filename}",
+        "selectMedia": "Επιλογή: {description}",
+        "unselectMedia": "Αφαίρεση επιλογής: {description}",
         "selectionDownloadFailed": "Δεν μπορέσαμε να κατεβάσουμε αυτά τα αρχεία. Δοκιμάστε ξανά.",
         "moduleUnavailable": "Αυτό δεν είναι διαθέσιμο στο τρέχον πλάνο αυτής της εκδήλωσης.",
         "deletedReadOnly": "Μόνο για προβολή. Αυτή η εκδήλωση θα διαγραφεί στις {date}.",
@@ -10185,6 +10187,7 @@
         "guestPhoto": "Φωτογραφία καλεσμένου",
         "guestVideo": "Βίντεο καλεσμένου",
         "photoBy": "Φωτογραφία από {name}",
+        "videoBy": "Βίντεο από {name}",
         "qrUploadSent": "Οι φωτογραφίες στάλθηκαν",
         "qrWishSent": "Η ευχή στάλθηκε",
         "inquirySent": "Η ερώτηση στάλθηκε"

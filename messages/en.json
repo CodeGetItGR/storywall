@@ -1323,6 +1323,7 @@
             "apply": "Apply",
             "checking": "Checking",
             "applied": "{discount}% discount applied",
+            "saleIsLower": "The current sale already gives more than this code.",
             "invalid": "That code cannot be applied."
         },
         "overview": {
@@ -1568,7 +1569,7 @@
                 "uploads": "Uploads by joined guests",
                 "notAvailable": "N/A",
                 "lastJoined": "Last joined",
-                "lastJoinedAt": "Last joined {date, date, medium}",
+                "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "No guests have joined through this code yet.",
                 "lowSlots": "{count} slots left"
             },
@@ -2040,7 +2041,8 @@
             "reveal": "Have a discount code?",
             "apply": "Apply",
             "checking": "Checking...",
-            "applied": "{label}: {discount}% off. Plan charge is now {amount}."
+            "applied": "{label}: {discount}% off. Plan charge is now {amount}.",
+            "saleIsLower": "The current sale already gives more than this code. Plan charge is {amount}."
         },
         "items": {
             "planActivation": "{plan} plan activation",
@@ -7174,8 +7176,8 @@
         "downloadSelected": "Download {count}",
         "selectionTooLarge": "A download of selected items is limited to {size}. Select fewer, or download everything.",
         "download": "Download",
-        "selectMedia": "Select {filename}",
-        "unselectMedia": "Unselect {filename}",
+        "selectMedia": "Select: {description}",
+        "unselectMedia": "Unselect: {description}",
         "selectionDownloadFailed": "We couldn't download those files. Please try again.",
         "moduleUnavailable": "This isn't available on this event's current plan.",
         "deletedReadOnly": "Read-only. This event will be deleted on {date}.",
@@ -10168,6 +10170,7 @@
         "guestPhoto": "Guest photo",
         "guestVideo": "Guest video",
         "photoBy": "Photo by {name}",
+        "videoBy": "Video by {name}",
         "qrUploadSent": "Photos sent",
         "qrWishSent": "Wish sent",
         "inquirySent": "Inquiry sent"

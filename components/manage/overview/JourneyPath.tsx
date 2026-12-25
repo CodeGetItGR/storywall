@@ -83,29 +83,32 @@ export function JourneyPath({
                 )}
             </div>
 
-            {/* Path (desktop) */}
+            {/* Path (desktop): stops and curves narrow to fit the column; a path too long even then
+                scrolls inside its own box (padded for the current circle's halo), never the page. */}
             <div className="hidden lg:block">
-                <ol aria-label={label} className="flex items-start">
-                    {stops.map((stop, index) => (
-                        <Fragment key={stop.key}>
-                            <li className={cn('flex w-36 shrink-0 justify-center', index % 2 === 1 && 'mt-20')}>
-                                <JourneyStop stop={stop} align="center" />
-                            </li>
-                            <li aria-hidden="true" className="min-w-8 flex-1 self-stretch pt-7">
-                                <JourneyConnector
-                                    orientation="horizontal"
-                                    reverse={index % 2 === 1}
-                                    walked={walked(stops, index)}
-                                    className="h-20 w-full"
-                                />
-                            </li>
-                        </Fragment>
-                    ))}
-                    {/* End */}
-                    <li className={cn('flex shrink-0 items-center', stops.length % 2 === 1 && 'mt-20')}>
-                        <PathEnd end={end} label={endLabel} />
-                    </li>
-                </ol>
+                <div className="-m-4 overflow-x-auto p-4">
+                    <ol aria-label={label} className="flex items-start">
+                        {stops.map((stop, index) => (
+                            <Fragment key={stop.key}>
+                                <li className={cn('flex w-36 min-w-28 shrink justify-center', index % 2 === 1 && 'mt-20')}>
+                                    <JourneyStop stop={stop} align="center" />
+                                </li>
+                                <li aria-hidden="true" className="min-w-4 shrink grow basis-8 self-stretch pt-7">
+                                    <JourneyConnector
+                                        orientation="horizontal"
+                                        reverse={index % 2 === 1}
+                                        walked={walked(stops, index)}
+                                        className="h-20 w-full"
+                                    />
+                                </li>
+                            </Fragment>
+                        ))}
+                        {/* End */}
+                        <li className={cn('flex shrink-0 items-center', stops.length % 2 === 1 && 'mt-20')}>
+                            <PathEnd end={end} label={endLabel} />
+                        </li>
+                    </ol>
+                </div>
                 {/* Current card */}
                 {card && <div className="mt-8">{card}</div>}
             </div>

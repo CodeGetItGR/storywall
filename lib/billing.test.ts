@@ -9,6 +9,7 @@ import {
     discountedAmountMinor,
     formatMoney,
     isCampaignDiscountLive,
+    isCodeOutbidBySale,
     isOrderPaidByAnother,
     lastWithdrawalMoment,
     navigateToCheckout,
@@ -124,6 +125,25 @@ describe('plan promotions', () => {
         const atEnd = new Date('2026-10-07T11:00:00Z');
 
         expect(discountedAmountMinor(10_000, plan(campaign), atEnd)).toBe(10_000);
+    });
+});
+
+describe('isCodeOutbidBySale', () => {
+    const campaign = { source: 'PLAN_PROMOTION' as const, label: 'Black Friday', percent: 30, campaignId: 'c-1' };
+    const code = { source: 'CODE' as const, label: 'PARTNER', percent: 10 };
+
+    it('is true when the sale priced the plan and the code took nothing off', () => {
+        expect(isCodeOutbidBySale({ discounts: [campaign] })).toBe(true);
+    });
+
+    it('is false when the code priced the plan', () => {
+        expect(isCodeOutbidBySale({ discounts: [code] })).toBe(false);
+        expect(isCodeOutbidBySale({ discounts: [{ ...campaign, campaignId: null }, code] })).toBe(false);
+    });
+
+    it('is false without a sale', () => {
+        expect(isCodeOutbidBySale({ discounts: [] })).toBe(false);
+        expect(isCodeOutbidBySale({ discounts: [{ ...campaign, campaignId: undefined }] })).toBe(false);
     });
 });
 

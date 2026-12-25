@@ -310,7 +310,36 @@ export function GalleryScreen() {
                 onReport={openReport}
                 onPrevious={showPreviousMedia}
                 onNext={showNextMedia}
-            />
+            >
+                {/* Media report */}
+                {selectedMedia && canReportMedia && (
+                    <ReportTargetModal
+                        eventId={selectedMedia.eventId}
+                        targetType="MEDIA"
+                        targetId={selectedMedia.id}
+                        open={reportOpen}
+                        layer="overStory"
+                        onCloseAction={closeReport}
+                    />
+                )}
+
+                {/* Media delete confirmation */}
+                <ConfirmActionModal
+                    open={confirmDeleteOpen}
+                    onCloseAction={closeDeleteConfirm}
+                    onConfirmAction={confirmDeleteMedia}
+                    title={t('deleteMediaConfirmTitle')}
+                    body={
+                        <>
+                            {t('deleteMediaConfirmBody')}
+                            {deleteError && <span className="mt-1 block text-destructive">{deleteError}</span>}
+                        </>
+                    }
+                    confirmLabel={t('deleteMedia')}
+                    cancelLabel={t('cancelDelete')}
+                    isConfirming={deleteMedia.isPending}
+                />
+            </GalleryViewer>
 
             {/* Prints */}
             {print.available && (
@@ -329,35 +358,6 @@ export function GalleryScreen() {
                     onCloseAction={print.closeSheet}
                 />
             )}
-
-            {/* Media report */}
-            {selectedMedia && canReportMedia && (
-                <ReportTargetModal
-                    eventId={selectedMedia.eventId}
-                    targetType="MEDIA"
-                    targetId={selectedMedia.id}
-                    open={reportOpen}
-                    layer="overStory"
-                    onCloseAction={closeReport}
-                />
-            )}
-
-            {/* Media delete confirmation */}
-            <ConfirmActionModal
-                open={confirmDeleteOpen}
-                onCloseAction={closeDeleteConfirm}
-                onConfirmAction={confirmDeleteMedia}
-                title={t('deleteMediaConfirmTitle')}
-                body={
-                    <>
-                        {t('deleteMediaConfirmBody')}
-                        {deleteError && <span className="mt-1 block text-destructive">{deleteError}</span>}
-                    </>
-                }
-                confirmLabel={t('deleteMedia')}
-                cancelLabel={t('cancelDelete')}
-                isConfirming={deleteMedia.isPending}
-            />
 
             {/* Archive download */}
             {showArchiveDownload && eventId && (

@@ -148,4 +148,15 @@ describe('JourneyPath', () => {
         render(<JourneyPath label="Get ready" stops={stops} end="day" endLabel="On the day" replacementCard={<p>All set card</p>} />);
         expect(within(screen.getByTestId('journey-mobile')).queryByAltText('On the day')).toBeNull();
     });
+
+    // KAN-268: five fixed 9rem stops ran 21 px past the column at 1280, so the page scrolled sideways.
+    it('lets the desktop stops narrow, and scrolls a path too long even then inside its own box', () => {
+        render(<JourneyPath label="Get ready" stops={stops} end="day" endLabel="On the day" />);
+        const mobile = screen.getByTestId('journey-mobile');
+        const desktop = screen.getAllByRole('list', { name: 'Get ready' }).find((list) => !mobile.contains(list))!;
+        expect(desktop.parentElement).toHaveClass('overflow-x-auto');
+        const stopItem = within(desktop).getByText('Schedule').closest('li')!;
+        expect(stopItem).toHaveClass('shrink', 'min-w-28');
+        expect(stopItem).not.toHaveClass('shrink-0');
+    });
 });

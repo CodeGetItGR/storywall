@@ -41,6 +41,8 @@ export function useCreateEventWizardReview() {
                       onChange: form.goToPlan,
                   }
                 : null,
+        // A resumed run on the review: the plan row waits for the plans (KAN-205).
+        planLoading: !(plan && option) && form.isPlansLoading,
     };
 }
 

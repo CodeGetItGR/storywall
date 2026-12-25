@@ -22,7 +22,7 @@ vi.mock('@/components/common/ProtectedImage', () => ({
     ProtectedImage: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
 }));
 
-function setup({ asksDetails = true } = {}) {
+function setup({ asksDetails = true, plansLoading = false } = {}) {
     const goToDetails = vi.fn();
     const goToPlan = vi.fn();
     form.current = {
@@ -31,8 +31,9 @@ function setup({ asksDetails = true } = {}) {
         trimmedTitle: 'Anna & Kostas',
         startAt: '2027-06-12T18:00',
         locationName: 'Agios Nikolaos',
-        selectedPlan: { name: 'STORY', maxMembers: 300, storageBytes: null },
-        selectedOption: { months: 6 },
+        selectedPlan: plansLoading ? undefined : { name: 'STORY', maxMembers: 300, storageBytes: null },
+        selectedOption: plansLoading ? null : { months: 6 },
+        isPlansLoading: plansLoading,
         asksDetails,
         goToDetails,
         goToPlan,
@@ -66,6 +67,18 @@ describe('ReviewStep (wizard)', () => {
         fireEvent.click(screen.getByRole('button', { name: /CreateEventPage.selection.change/ }));
         expect(goToDetails).toHaveBeenCalled();
         expect(goToPlan).toHaveBeenCalled();
+    });
+
+    // KAN-205: a run resumed on the review showed no plan row until the plans loaded.
+    it('holds a loading place for the plan row while the plans load', () => {
+        setup({ plansLoading: true });
+        expect(screen.getByRole('status', { name: 'Common.loading' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /CreateEventPage.selection.change/ })).not.toBeInTheDocument();
+    });
+
+    it('shows no loading place once the plan is known', () => {
+        setup();
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
     it("keeps today's price lines and notices without the old event summary", () => {
