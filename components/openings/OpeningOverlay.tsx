@@ -68,10 +68,10 @@ export function OpeningOverlay({ opening, words, lang, fontFaces, onUp, onSeen, 
                         type="button"
                         onClick={skip}
                         className={cn(
-                            'absolute top-[calc(0.625rem+env(safe-area-inset-top))] right-2.5 min-h-11 rounded-full px-3.5 text-[15px] underline underline-offset-4 transition-[opacity,visibility] duration-200',
+                            'absolute top-[calc(0.625rem+env(safe-area-inset-top))] right-2.5 min-h-11 rounded-full px-3.5 text-[15px] underline underline-offset-4 transition-[opacity,visibility] duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2',
                             !closed && 'pointer-events-none opacity-0',
                         )}
-                        style={{ background: look.paper, color: look.ink, visibility: closed ? undefined : 'hidden' }}
+                        style={{ background: look.paper, color: look.ink, outlineColor: look.ink, visibility: closed ? undefined : 'hidden' }}
                     >
                         {t('skip')}
                     </button>
