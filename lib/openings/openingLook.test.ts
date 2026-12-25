@@ -55,8 +55,8 @@ function themedLook(theme: Partial<ThemeDesign>, { section = cover('top'), tone 
 }
 
 // An invitation on one of the app's own themes. pageColor: the host's own colour for the page.
-function wall(backgroundColor: string, titleColor: string | null = null, pageColor?: string) {
-    const theme: EventThemeDto = { presetKey: '', backgroundColor, illustrationUrl: '', titleColor, headingFont: null };
+function wall(backgroundColor: string, titleColor: string | null = null, pageColor?: string, headingFont: EventThemeDto['headingFont'] = null) {
+    const theme: EventThemeDto = { presetKey: '', backgroundColor, illustrationUrl: '', titleColor, headingFont };
     const document = { ...DOCUMENT, themeId: WALL_THEME_ID, overrides: { backgroundColor: pageColor } };
     const ctx = buildRenderContext(document, wallThemeDesign(theme), media);
     return look({}, { ctx, themeId: WALL_THEME_ID, pageBackground: pageColor ?? null });
@@ -230,6 +230,17 @@ describe('openingLook', () => {
     });
 
     describe('on a wall theme', () => {
+        it("writes the title in the page's font where the theme has none", () => {
+            expect(wall('#DDE8D5').titleFont).toBe('var(--font-alegreya)');
+            // Only the title: the rest is in the app's font, as on the page.
+            expect(wall('#DDE8D5').bodyFont).toBe('var(--font-sans)');
+        });
+
+        it("keeps a theme's own heading font", () => {
+            const font = { key: 'lora', url: '/api/theme-fonts/lora/1.woff2', fallback: 'serif' } as const;
+            expect(wall('#DDE8D5', null, undefined, font).titleFont).toBe('"theme-lora", serif');
+        });
+
         it("lies on the theme's page colour", () => {
             expect(pageStyle(wall('#DDE8D5'), PHONE)).toEqual({ background: '#dde8d5' });
         });

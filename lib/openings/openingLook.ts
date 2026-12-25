@@ -4,7 +4,7 @@ import type { FeedTopView } from '@/hooks/useFeedTop';
 import { contrastRatio, MIN_INK_CONTRAST, mixColors } from '@/lib/contrast';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { feedCoverText } from '@/lib/feedCoverLook';
-import { WALL_TEXT, WALL_THEME_ID } from '@/lib/feedLayout';
+import { WALL_TEXT, WALL_THEME_ID, wallThemeDesign } from '@/lib/feedLayout';
 import { colorInputValue } from '@/lib/invitation/colorInput';
 import { cssUrl, sectionBackground, sectionBackgroundPhotos } from '@/lib/invitation/render';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -58,12 +58,22 @@ function lineColor({ primary, secondary }: ThemeDesign['colors']): string {
     return page.toUpperCase() === WHITE ? GOLD : mixColors(page, INK_END, 0.35);
 }
 
+// The page draws the title as the app does on a wall theme, unless it wears a theme's look.
+const onWallTheme = ({ ctx, themeId }: OpeningLookSource) => !ctx.themeLook && themeId === WALL_THEME_ID;
+
 // The title's colour on the page. A wall theme's own title colour always shows on the theme's own background; on a page
 // colour the host picked, only where it reads (onSurface in lib/feedPageTheme.ts). own: the cover's, everywhere else.
-function titleColor({ ctx, themeId, pageBackground }: OpeningLookSource, own: string): string {
-    if (ctx.themeLook || themeId !== WALL_THEME_ID) return own;
+function titleColor(source: OpeningLookSource, own: string): string {
+    if (!onWallTheme(source)) return own;
+    const { ctx, pageBackground } = source;
     const { primary } = ctx.theme.colors;
     return !pageBackground || contrastRatio(primary, pageBackground) >= MIN_INK_CONTRAST ? primary : own;
+}
+
+// The title's font on the page. A wall theme without a heading font names the app's sans, but the page writes the title
+// in Alegreya (components/feed/BannerTitle.tsx).
+function pageTitleFont(source: OpeningLookSource, own: string): string {
+    return onWallTheme(source) && own === wallThemeDesign(null).fonts.title ? 'var(--font-alegreya)' : own;
 }
 
 // The page behind everything. Without a backdrop, a page colour or the default look, it is a wall theme's.
@@ -108,7 +118,7 @@ export function openingLook(source: OpeningLookSource): OpeningLook {
         ink: readableInk(paper, colorInputValue(colors.text, '#3d3428')),
         seal: mixColors(colorInputValue(colors.buttonBg, line), '#5A1F10', 0.14),
         text: titleColor(source, title.color),
-        titleFont: title.font,
+        titleFont: pageTitleFont(source, title.font),
         bodyFont: ctx.bodyFont,
         page,
         top: coverTop(source, page.color),
