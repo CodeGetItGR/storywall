@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getPinchZoomBox, getVisualViewportMetrics, isPinchZoomed } from '@/lib/visualViewport';
+import { getPinchZoomBox, getUnzoomedSize, getVisualViewportMetrics, isPinchZoomed } from '@/lib/visualViewport';
 
 describe('getVisualViewportMetrics', () => {
     it('keeps the bottom inset at zero when no typing control is focused', () => {
@@ -29,6 +29,18 @@ describe('getVisualViewportMetrics', () => {
 
     it('keeps the page height at the unzoomed visible height during a pinch zoom', () => {
         expect(getVisualViewportMetrics(800, { height: 400, offsetTop: 200, scale: 2 }, false).pageHeight).toBe(800);
+    });
+});
+
+describe('getUnzoomedSize', () => {
+    // iOS Safari reports the zoomed-in size in innerWidth and innerHeight.
+    it('is the size on the screen, pinch zoomed or not', () => {
+        const visualViewport = { width: 195.2, height: 400.3, scale: 2 };
+        expect(getUnzoomedSize({ innerWidth: 195, innerHeight: 400, visualViewport })).toEqual({ width: 390, height: 801 });
+    });
+
+    it("is the window's size without a visual viewport", () => {
+        expect(getUnzoomedSize({ innerWidth: 390, innerHeight: 800, visualViewport: null })).toEqual({ width: 390, height: 800 });
     });
 });
 

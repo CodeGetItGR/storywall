@@ -57,3 +57,18 @@ export function getPinchZoomBox(
         transform: `translate(${viewport.offsetLeft}px, ${viewport.offsetTop}px) scale(${1 / viewport.scale})`,
     };
 }
+
+// The window's size as if not pinch-zoomed: iOS Safari gives the zoomed-in size in innerWidth and innerHeight.
+export function getUnzoomedSize({
+    innerWidth,
+    innerHeight,
+    visualViewport,
+}: {
+    innerWidth: number;
+    innerHeight: number;
+    visualViewport?: Pick<VisualViewport, 'width' | 'height' | 'scale'> | null;
+}): { width: number; height: number } {
+    if (!visualViewport) return { width: innerWidth, height: innerHeight };
+    const { width, height, scale } = visualViewport;
+    return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}

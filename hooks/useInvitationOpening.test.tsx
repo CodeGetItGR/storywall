@@ -77,6 +77,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     window.localStorage.clear();
 });
 
@@ -303,6 +304,15 @@ describe('useInvitationOpening', () => {
         look.broken = true;
         rerender({ ...GUEST, top: { ...TOP, frame: { ...TOP.frame } } });
         expect(result.current).toMatchObject({ waiting: false, arriving: false, shown: null });
+    });
+
+    // A zoomed iPad mustn't load the phone's picture and then draw the wide one.
+    it('loads the picture for the screen, not for what a pinch zoom shows of it', async () => {
+        vi.stubGlobal('innerWidth', 500);
+        vi.stubGlobal('visualViewport', { width: 500, height: 400, scale: 2 });
+        const { result } = open({ top: PICTURED });
+        await waitFor(() => expect(result.current.shown).not.toBeNull());
+        expect(vi.mocked(loadPicture).mock.calls.map(([url]) => url)).toEqual(['/content-d.webp']);
     });
 
     it('gives the focus to the invitation at the end', async () => {
