@@ -184,7 +184,7 @@ export function drawsLook({ look, defaultLook }: { look: boolean; defaultLook: u
     return look || (mode === 'invitation' && Boolean(defaultLook));
 }
 
-const WALL_TEXT = '#2f2b2d';
+export const WALL_TEXT = '#2f2b2d';
 const PLAIN_BACKGROUND = { mode: 'cover', stableRepeat: false } as const;
 
 // The design Save my date blocks and styled feed blocks draw with on the wall theme: the event's

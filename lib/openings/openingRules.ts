@@ -22,8 +22,8 @@ export type OpeningVisit = {
 export type OpeningDecision = 'play' | 'wait' | 'no';
 
 export function decideOpening({ opening, invitation, isHost, settled, seen, dayPassed, linked }: OpeningVisit): OpeningDecision {
-    if (!invitation || linked || dayPassed || seen) return 'no';
-    if (settled && (isHost || !opening)) return 'no';
+    if (!invitation || isHost || linked || dayPassed || seen) return 'no';
+    if (settled && !opening) return 'no';
     return settled && seen === false ? 'play' : 'wait';
 }
 

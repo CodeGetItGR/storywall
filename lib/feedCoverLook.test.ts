@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { feedCoverLook } from '@/lib/feedCoverLook';
+import { feedCoverLook, feedCoverText } from '@/lib/feedCoverLook';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { buildRenderContext, type RenderContext } from '@/lib/invitation/render';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -46,5 +46,18 @@ describe('feedCoverLook', () => {
 
     it('draws every picture below without a frame', () => {
         expect(feedCoverLook(cover({}, [picture('a')]), themed)?.below.map(({ id }) => id)).toEqual(['a']);
+    });
+});
+
+describe('feedCoverText', () => {
+    it("is the theme's own colour and font on a cover that names none", () => {
+        expect(feedCoverText(cover(), themed)).toEqual({ color: themed.textColor, font: themed.titleFont });
+        expect(feedCoverText(cover({ titleStyle: { font: 'inherit' } }), themed).font).toBe(themed.titleFont);
+    });
+
+    it("is the title's own colour and font, only in the finished look", () => {
+        const own = cover({ titleStyle: { color: '#7a5c61', font: 'Caveat,cursive' } });
+        expect(feedCoverText(own, themed)).toEqual({ color: '#7a5c61', font: 'Caveat,cursive' });
+        expect(feedCoverText(own, plain)).toEqual({ color: plain.textColor, font: plain.titleFont });
     });
 });

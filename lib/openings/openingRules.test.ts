@@ -43,6 +43,7 @@ describe('decideOpening', () => {
     it('never holds a page that cannot have it', () => {
         expect(decide({ seen: undefined, opening: null })).toBe('no');
         expect(decide({ seen: undefined, isHost: true })).toBe('no');
+        expect(decide({ settled: false, isHost: true })).toBe('no');
         expect(decide({ settled: false, seen: true })).toBe('no');
         expect(decide({ settled: false, dayPassed: true })).toBe('no');
     });
