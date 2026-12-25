@@ -21,7 +21,7 @@ vi.mock('@/components/reports/ReportTargetModal', () => ({
         return null;
     },
 }));
-vi.mock('@/components/gallery/GalleryViewer', () => ({ GalleryViewer: () => null }));
+vi.mock('@/components/gallery/GalleryViewer', () => ({ GalleryViewer: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/components/gallery/GalleryArchiveDownloadModal', () => ({ GalleryArchiveDownloadModal: () => null }));
 vi.mock('@/components/gallery/GalleryMediaGrid', () => ({ GalleryMediaGrid: () => null }));
 vi.mock('@/components/gallery/GallerySelectionActions', () => ({ GallerySelectionActions: () => null }));
