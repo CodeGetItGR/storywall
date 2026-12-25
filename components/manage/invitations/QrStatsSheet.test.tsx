@@ -24,10 +24,12 @@ const stats: QrLinkStatsDto = {
     uploadCount: 17,
 };
 
+const close = () => undefined;
+
 function renderSheet(locale: 'en' | 'el', overrides: Partial<QrLinkStatsDto> = {}) {
     render(
         <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : elMessages} timeZone="UTC">
-            <QrStatsSheet qrLink={qrLink} stats={{ ...stats, ...overrides }} open onCloseAction={() => undefined} />
+            <QrStatsSheet qrLink={qrLink} stats={{ ...stats, ...overrides }} open onCloseAction={close} />
         </NextIntlClientProvider>,
     );
 }
