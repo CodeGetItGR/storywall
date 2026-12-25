@@ -112,4 +112,44 @@ describe('fadeAway', () => {
         fadeAway(draw(), 250, onEnd);
         expect(onEnd).toHaveBeenCalledTimes(2);
     });
+
+    it('fades the whole element where nothing is marked', async () => {
+        const played = stubAnimations();
+        const root = draw();
+        const onEnd = vi.fn();
+        fadeAway(root, 250, onEnd);
+        expect(played.map(({ element }) => element)).toEqual([root]);
+        expect(played[0].frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+        expect(onEnd).not.toHaveBeenCalled();
+        played[0].finish();
+        await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
+    });
+
+    // Opacity on an ancestor would take the blur from frosted glass at once.
+    it('fades only the marked parts, each from where it is, and ends once after all of them', async () => {
+        const played = stubAnimations();
+        const root = draw();
+        root.innerHTML = '<div><i data-fades></i></div><i data-fades style="opacity: 0.4"></i><i></i>';
+        const onEnd = vi.fn();
+        fadeAway(root, 250, onEnd);
+        expect(played.map(({ element }) => element)).toEqual(Array.from(root.querySelectorAll('[data-fades]')));
+        expect(played[1].frames).toEqual([{ opacity: '0.4' }, { opacity: 0 }]);
+        expect(played[1].options).toMatchObject({ duration: 250, fill: 'forwards' });
+        played[0].finish();
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(onEnd).not.toHaveBeenCalled();
+        played[1].finish();
+        await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
+    });
+
+    it('ends once when the fades are cancelled', async () => {
+        const played = stubAnimations();
+        const root = draw();
+        root.innerHTML = '<i data-fades></i><i data-fades></i>';
+        const onEnd = vi.fn();
+        fadeAway(root, 250, onEnd);
+        played.forEach((animation) => (animation as unknown as Animation).cancel());
+        await vi.waitFor(() => expect(onEnd).toHaveBeenCalled());
+        expect(onEnd).toHaveBeenCalledTimes(1);
+    });
 });

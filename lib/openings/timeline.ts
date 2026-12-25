@@ -65,10 +65,18 @@ export function holdTimeline(root: HTMLElement, timeline: Timeline, at: number):
     parts.forEach((animation) => animation.cancel());
 }
 
+// Fades an opening out and says once that it is gone. Opacity on the whole of it takes the blur from anything frosted
+// inside at once, so an opening with such a part marks what it draws (data-fades) and each is faded by itself, from where
+// it is: one of them can still be on its way in.
 export function fadeAway(element: HTMLElement | null, duration: number, onEnd: () => void): void {
     if (typeof element?.animate !== 'function') {
         onEnd();
         return;
     }
-    element.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'ease-out', fill: 'forwards' }).finished.then(onEnd, onEnd);
+    const marked = Array.from(element.querySelectorAll<HTMLElement>('[data-fades]'));
+    const fades = (marked.length > 0 ? marked : [element]).map((part) => {
+        const from = part === element ? 1 : getComputedStyle(part).opacity;
+        return part.animate([{ opacity: from }, { opacity: 0 }], { duration, easing: 'ease-out', fill: 'forwards' }).finished;
+    });
+    Promise.allSettled(fades).then(() => onEnd());
 }
