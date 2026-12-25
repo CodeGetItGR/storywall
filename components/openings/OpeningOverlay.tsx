@@ -33,7 +33,7 @@ export function OpeningOverlay({ opening, words, lang, fontFaces, onSeen, onEnd 
             <Dialog.Portal>
                 <Dialog.Popup
                     ref={rootRef}
-                    aria-label={t('open')}
+                    aria-label={words.title}
                     initialFocus={tapRef}
                     finalFocus={false}
                     className={cn(
@@ -60,15 +60,15 @@ export function OpeningOverlay({ opening, words, lang, fontFaces, onSeen, onEnd 
                         style={{ outlineColor: look.ink }}
                     />
 
-                    {/* Skip */}
+                    {/* Skip: once it is opening or leaving, it fades out and can't be reached or read out */}
                     <button
                         type="button"
                         onClick={skip}
                         className={cn(
-                            'absolute top-[calc(0.625rem+env(safe-area-inset-top))] right-2.5 min-h-11 rounded-full px-3.5 text-[15px] underline underline-offset-4 transition-opacity duration-200',
+                            'absolute top-[calc(0.625rem+env(safe-area-inset-top))] right-2.5 min-h-11 rounded-full px-3.5 text-[15px] underline underline-offset-4 transition-[opacity,visibility] duration-200',
                             !closed && 'pointer-events-none opacity-0',
                         )}
-                        style={{ background: `${look.paper}CC`, color: look.ink }}
+                        style={{ background: look.paper, color: look.ink, visibility: closed ? undefined : 'hidden' }}
                     >
                         {t('skip')}
                     </button>

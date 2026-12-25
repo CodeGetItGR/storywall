@@ -46,6 +46,7 @@ function show() {
 }
 
 const tapArea = () => screen.getByRole('button', { name: 'open' });
+const skipButton = () => screen.queryByRole('button', { name: 'skip' });
 const rootFade = (played: ReturnType<typeof stubAnimations>) => played.filter(({ frames }) => frames.length === 2 && frames[1].opacity === 0).at(-1)!;
 
 afterEach(() => {
@@ -57,7 +58,10 @@ describe('OpeningOverlay', () => {
     it('waits for a tap, with its names, its hint and a way out', async () => {
         stubAnimations();
         const { onSeen, onEnd } = show();
-        expect(screen.getByRole('dialog', { name: 'open' })).toBeTruthy();
+        // Named by the event, so a screen reader says whose invitation it is.
+        expect(screen.getByRole('dialog', { name: WORDS.title })).toBeTruthy();
+        // Solid paper, as the hint's: its text keeps its contrast on any page.
+        expect(skipButton()!.style.background).toMatch(/^rgb\(/);
         expect(screen.getByRole('img', { name: 'names.envelope' })).toBeTruthy();
         expect(screen.getByText('hint')).toBeTruthy();
         await waitFor(() => expect(document.activeElement).toBe(tapArea()));
@@ -72,6 +76,8 @@ describe('OpeningOverlay', () => {
         expect(onSeen).toHaveBeenCalledTimes(1);
         expect(played.length).toBeGreaterThan(5);
         expect(onEnd).not.toHaveBeenCalled();
+        // Out of reach of the keyboard and of a screen reader.
+        expect(skipButton()).toBeNull();
 
         // A second tap changes nothing.
         const moves = played.length;
@@ -90,6 +96,7 @@ describe('OpeningOverlay', () => {
         const { onSeen, onEnd } = show();
         leave();
         expect(onSeen).toHaveBeenCalledTimes(1);
+        expect(skipButton()).toBeNull();
         expect(rootFade(played).options.duration).toBe(250);
         await act(async () => rootFade(played).finish());
         await waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
@@ -103,6 +110,7 @@ describe('OpeningOverlay', () => {
         expect(onSeen).toHaveBeenCalledTimes(1);
         expect(played).toHaveLength(1);
         expect(played[0].options.duration).toBe(400);
+        expect(skipButton()).toBeNull();
         await act(async () => played[0].finish());
         expect(onEnd).toHaveBeenCalledTimes(1);
     });
