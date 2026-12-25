@@ -6,9 +6,10 @@ import { type ReactNode, useCallback } from 'react';
 
 import { SetupArea, SetupField } from '@/components/feed/setup/SetupFields';
 import { SetupAddRow, SetupRemoveRow } from '@/components/feed/setup/SetupRowButtons';
-import { setupItemFieldId, type SetupListRow, useInvitationSetupList } from '@/hooks/useInvitationSetupList';
+import { setupItemFieldId, setupItemRowId, type SetupListRow, useInvitationSetupList } from '@/hooks/useInvitationSetupList';
+import { useInvitationSetupStay } from '@/hooks/useInvitationSetupStay';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
-import type { SetupListType } from '@/lib/invitationSetup/sectionEdits';
+import { LIST_FIELDS, setupItemPath, type SetupListType } from '@/lib/invitationSetup/sectionEdits';
 
 // The questions and answers.
 export function FaqForm({ wizard }: SetupFormProps) {
@@ -20,7 +21,46 @@ export function FaqForm({ wizard }: SetupFormProps) {
 export function StayForm({ wizard }: SetupFormProps) {
     const t = useTranslations('InvitationEditor.sectionSettings');
     const tHints = useTranslations('SectionStart.hints');
-    return <ListForm wizard={wizard} type="accommodation" first={tHints('placeName')} second={tHints('address')} add={t('addStay')} />;
+    const contact = useCallback((id: string, ensure: (id: string) => void) => <StayContact wizard={wizard} id={id} ensure={ensure} />, [wizard]);
+
+    return (
+        <ListForm
+            wizard={wizard}
+            type="accommodation"
+            first={tHints('placeName')}
+            second={tHints('address')}
+            add={t('addStay')}
+            oneLine
+            extra={contact}
+        />
+    );
+}
+
+// How to reach a place to stay: each is optional, and the invitation shows the ones filled in.
+function StayContact({ wizard, id, ensure }: SetupFormProps & { id: string; ensure: (id: string) => void }) {
+    const t = useTranslations('InvitationEditor.sectionSettings');
+    const { stay, website, setPhone, setEmail, setWebsite, isLink } = useInvitationSetupStay(wizard.draft, id, ensure);
+    const checkWebsite = useCallback((value: string) => (isLink(value) ? null : t('invalidLink')), [isLink, t]);
+    const part = (field: string) => setupItemPath('accommodation', id, field);
+
+    return (
+        <div className="grid grid-cols-2 gap-x-2.5 gap-y-3">
+            <SetupField type="tel" label={t('contactLinks.phone')} part={part('phone')} value={stay?.phone ?? ''} onChange={setPhone} maxLength={300} />
+            <SetupField type="email" label={t('contactLinks.email')} part={part('email')} value={stay?.email ?? ''} onChange={setEmail} maxLength={300} />
+            <SetupField
+                inputMode="url"
+                label={t('website')}
+                part={part('website')}
+                value={website}
+                onChange={setWebsite}
+                check={checkWebsite}
+                maxLength={2000}
+                autoCapitalize="none"
+                spellCheck={false}
+                className="col-span-2"
+            />
+        </div>
+    );
 }
 
 type ListFormProps = SetupFormProps & {
@@ -49,6 +89,7 @@ export function ListForm({ wizard, type, first, second, add, oneLine = false, lo
                         <OpenRow
                             key={row.id}
                             row={row}
+                            type={type}
                             labels={[first, second]}
                             oneLine={oneLine}
                             onChange={list.change}
@@ -70,6 +111,7 @@ export function ListForm({ wizard, type, first, second, add, oneLine = false, lo
 
 type OpenRowProps = {
     row: SetupListRow;
+    type: SetupListType;
     labels: readonly [string, string];
     oneLine: boolean;
     onChange: (id: string, field: 0 | 1, value: string) => void;
@@ -78,19 +120,27 @@ type OpenRowProps = {
     children?: ReactNode;
 };
 
-function OpenRow({ row, labels, oneLine, onChange, onRemove, children }: OpenRowProps) {
+function OpenRow({ row, type, labels, oneLine, onChange, onRemove, children }: OpenRowProps) {
     const setFirst = useCallback((value: string) => onChange(row.id, 0, value), [onChange, row.id]);
     const setSecond = useCallback((value: string) => onChange(row.id, 1, value), [onChange, row.id]);
     const remove = useCallback(() => onRemove?.(row.id), [onRemove, row.id]);
+    const [firstPart, secondPart] = LIST_FIELDS[type].map((field) => setupItemPath(type, row.id, field));
 
     return (
-        <li className="flex items-center gap-1">
+        <li id={setupItemRowId(row.id)} tabIndex={-1} className="flex items-center gap-1 outline-none">
             <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-[20px] bg-[#f6f4f3] p-3.5">
-                <SetupField id={setupItemFieldId(row.id)} label={labels[0]} value={row.values[0]} onChange={setFirst} maxLength={1000} />
+                <SetupField
+                    id={setupItemFieldId(row.id)}
+                    label={labels[0]}
+                    part={firstPart}
+                    value={row.values[0]}
+                    onChange={setFirst}
+                    maxLength={1000}
+                />
                 {oneLine ? (
-                    <SetupField label={labels[1]} value={row.values[1]} onChange={setSecond} maxLength={1000} />
+                    <SetupField label={labels[1]} part={secondPart} value={row.values[1]} onChange={setSecond} maxLength={1000} />
                 ) : (
-                    <SetupArea label={labels[1]} rows={2} value={row.values[1]} onChange={setSecond} maxLength={2000} />
+                    <SetupArea label={labels[1]} part={secondPart} rows={2} value={row.values[1]} onChange={setSecond} maxLength={2000} />
                 )}
                 {children}
             </div>

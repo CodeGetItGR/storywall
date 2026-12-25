@@ -19,7 +19,7 @@ import type { SetupPlacePart } from '@/hooks/useInvitationSetupWizard';
 import { coverGraduates } from '@/lib/feedGraduates';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
-import type { StageFocus } from '@/lib/invitationSetup/stage';
+import type { SetupTyping, StageFocus } from '@/lib/invitationSetup/stage';
 import { cn } from '@/lib/utils';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
@@ -30,8 +30,9 @@ const RISE = 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-fr
 const PART_FOCUS: Record<SetupPlacePart, StageFocus> = { date: 'start', ceremony: 1, reception: 'end' };
 
 // The setup wizard's live picture: the invitation as the feed draws it for a guest, with nothing in it to press. The
-// signed-out event context keeps every host piece away; the flag draws the feed's invitation look.
-export function SetupStage({ picture }: { picture: InvitationSetupPicture }) {
+// signed-out event context keeps every host piece away; the flag draws the feed's invitation look. typing: the field being
+// typed in while the phone keyboard is open.
+export function SetupStage({ picture, typing = null }: SetupStageProps) {
     return (
         <SignedOutEventProvider>
             <FeedEditorFlagProvider enabled>
@@ -39,7 +40,7 @@ export function SetupStage({ picture }: { picture: InvitationSetupPicture }) {
                     theme's own bands (an older event), the examples are as dark as on them (feedLayout.css), to be read. */}
                 <div className="absolute inset-0 overflow-hidden [&_.feed-backdrop-content]:h-full [&_.smd-invitation:not(.feed-themed)_.smd-text-hint]:opacity-80! [&>[data-event-scope]]:h-full">
                     <ThemeFeedSurface page={picture.page}>
-                        <StageContent picture={picture} />
+                        <StageContent picture={picture} typing={typing} />
                     </ThemeFeedSurface>
                 </div>
             </FeedEditorFlagProvider>
@@ -47,7 +48,9 @@ export function SetupStage({ picture }: { picture: InvitationSetupPicture }) {
     );
 }
 
-function StageContent({ picture }: { picture: InvitationSetupPicture }) {
+type SetupStageProps = { picture: InvitationSetupPicture; typing?: SetupTyping | null };
+
+function StageContent({ picture, typing = null }: SetupStageProps) {
     const t = useTranslations('InvitationEditor');
     const { coverEvent, event, view, content, part, rsvpClosed } = picture;
     const moduleBlock = useFeedModuleBlockPart(event);
@@ -81,7 +84,7 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
 
     if (content.kind === 'cover') {
         return (
-            <FittedPiece key="cover" smallest={0.5} fades={!view.ctx.themeLook}>
+            <FittedPiece key="cover" smallest={0.5} typing={typing} fades={!view.ctx.themeLook}>
                 <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={null} />
             </FittedPiece>
         );
@@ -101,7 +104,7 @@ function StageContent({ picture }: { picture: InvitationSetupPicture }) {
         return parts.invitation(section);
     };
     return (
-        <FittedPiece key={content.key} fades={!view.ctx.themeLook} focus={content.key === 'place' ? PART_FOCUS[part] : 'start'}>
+        <FittedPiece key={content.key} typing={typing} fades={!view.ctx.themeLook} focus={content.key === 'place' ? PART_FOCUS[part] : 'start'}>
             <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
                 {content.sections.map((section) => (
                     <div key={drawKey(section)} data-setup-section="">
@@ -119,11 +122,11 @@ const drawKey = (section: InvitationSection) => (section.type === 'gift' ? `${se
 // A piece of the invitation in the middle of the picture, clear of the progress above and the sheet's edge below. A
 // taller one scrolls by itself; nothing in it can be pressed. fades: it fades out into the page at the edges, which a
 // theme's own bands reach.
-type FittedPieceProps = { children: ReactNode; focus?: StageFocus; smallest?: number; fades: boolean };
+type FittedPieceProps = { children: ReactNode; focus?: StageFocus; smallest?: number; typing: SetupTyping | null; fades: boolean };
 
-function FittedPiece({ children, focus = 'start', smallest, fades }: FittedPieceProps) {
+function FittedPiece({ children, focus = 'start', smallest, typing, fades }: FittedPieceProps) {
     const t = useTranslations('InvitationEditor');
-    const { roomRef, pieceRef, style, box, scrolls } = useInvitationSetupFit(focus, smallest);
+    const { roomRef, pieceRef, style, box, scrolls } = useInvitationSetupFit(focus, smallest, typing);
 
     return (
         <div

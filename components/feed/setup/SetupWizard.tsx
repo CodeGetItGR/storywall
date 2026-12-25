@@ -8,6 +8,7 @@ import { SETUP_STEPS, setupStepIcon } from '@/components/feed/setup/setupSteps';
 import { EditorLeaveDialog } from '@/components/saveMyDate/editor/EditorLeaveDialog';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { Modal } from '@/components/ui/modal';
+import { setupTitle } from '@/hooks/useInvitationSetupFocus';
 import { useInvitationSetupNames } from '@/hooks/useInvitationSetupNames';
 import { useInvitationSetupPicture } from '@/hooks/useInvitationSetupPicture';
 import { type SetupWizardInput, useInvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
@@ -31,6 +32,7 @@ export function SetupWizard(input: SetupWizardInput) {
             showCloseButton={false}
             dismissOnBack={false}
             closeDisabled={wizard.saving}
+            initialFocus={setupTitle}
             onClose={wizard.dismiss}
         >
             {/* Step, or one extra's form */}

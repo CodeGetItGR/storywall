@@ -20,10 +20,18 @@ export function GiftForm({ wizard }: SetupFormProps) {
 
     return (
         <div className={FORM_STACK}>
-            <SetupField label={t('fields.accountHolder')} value={account.accountHolder} onChange={setHolder} required={needsAll} maxLength={255} />
-            <SetupField label={t('fields.bankName')} value={account.bankName} onChange={setBank} required={needsAll} maxLength={255} />
+            <SetupField
+                label={t('fields.accountHolder')}
+                part="accountHolder"
+                value={account.accountHolder}
+                onChange={setHolder}
+                required={needsAll}
+                maxLength={255}
+            />
+            <SetupField label={t('fields.bankName')} part="bank" value={account.bankName} onChange={setBank} required={needsAll} maxLength={255} />
             <SetupField
                 label={t('fields.iban')}
+                part="iban"
                 value={account.iban}
                 onChange={setIban}
                 check={checkIban}
