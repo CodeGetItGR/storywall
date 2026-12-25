@@ -36,7 +36,7 @@ It plays when all of these are true:
 - **Seen** is stored when the guest taps or skips, not when it appears, so a reload before the tap shows it again. A different opening picked later isn't shown to someone who has already seen one.
 - **Storage** is `localStorage`, kept in memory when the browser blocks it (as `lib/feedModeStore.ts`).
 - **Again:** a small button at the end of the invitation plays it again, for everyone, hosts included. It stays after the event day.
-- **Other first-visit things wait:** the Invitation | Feed tip, the install banner and the vendor profile prompt come after the opening.
+- **Other first-visit things wait:** the Invitation | Feed tip, the vendor profile prompt, the role question and the announcement composer of a planner’s link come after the opening. The install banner is part of the page, so it is there when the opening ends.
 
 ## Which opening an event has
 
@@ -59,7 +59,7 @@ It plays when all of these are true:
 
 ## How it is built
 
-**One small piece per opening.** `lib/openings/registry.ts` lists them: id, name key, and the component, loaded only when needed. Adding one means a new entry, a new component and an approved name. The backend, the picker and the pages don't change.
+**One small piece per opening.** `lib/openings/openings.ts` lists the ids and `lib/openings/registry.ts` each one's component, loaded only when needed. Adding one means its id, an approved name in both languages (`InvitationOpening.names`), a component and its registry entry. An opening with pictures of its own loads them in that entry, with `loadPicture`, so it never appears half drawn. The backend, the picker and the pages don't change.
 
 Each component gets the look (colours, fonts, theme pictures), the title, the seal's mark, the date, whether it is closed or opening, and where the tap was. It says when it has finished. It knows nothing about guests, storage or the page.
 
@@ -85,7 +85,7 @@ Each component gets the look (colours, fonts, theme pictures), the title, the se
 
 - Flap and doors: `perspective` goes on the parent, not inside the moving part's `transform`.
 - The flap is two parts, front and back, one after the other, so nothing relies on hidden back faces.
-- Glass: where the browser can't animate the clear circle, the layer fades.
+- Glass: the clear circle is a polygon of a fixed number of points, which every browser we support can animate.
 - Nothing is added to `landing.css`.
 
 **Accessibility**
@@ -142,8 +142,8 @@ Each envelope design is a set of separate transparent pictures. The app moves th
 - **Unit:** which opening an event has, every "when it shows" rule, initials (accents, `και`, one name, three names), colours and contrast, theme switches keeping the choice, `OPENING_SINCE` not before `EVERY_SECTION_SINCE`.
 - **Component:** tap, Skip, Escape, reduced motion, slow pictures, failed load, blocked storage, joining after a signed-out visit, pick and undo, preview marking nothing.
 - **Backend:** valid and invalid `opening`, and the `save_my_date` gate.
-- **Stories, with visual checks:** each opening closed, at one fixed moment midway, and finished, on phone and computer, on the default look and two painted themes. Also the picker.
-- **Real phones before release:** an iPhone and an Android phone. The Safari engine we test with on Windows draws no perspective, so it can't show the flap or the doors properly. Check that the glass blur is smooth on both phones.
+- **Stories, with visual checks:** each opening closed, at one fixed moment midway, and finished, on phone and computer, on a light painted theme; closed also on a dark one and on the default look. The movement is the same on every theme. Also the picker.
+- **Real phones before release:** an iPhone and an Android phone. The Safari engine we test with on Windows draws no perspective and no blur, so it can't show the flap, the doors or the glass properly. Check that the glass is blurred, that its initials stand clear of the title under them, and that it is smooth on both phones.
 
 ## Order
 
