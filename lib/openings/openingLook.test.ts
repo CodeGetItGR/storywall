@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { EventThemeDto } from '@/lib/api/types';
 import { contrastRatio } from '@/lib/contrast';
-import { DEFAULT_LOOKS } from '@/lib/defaultLook';
-import { wallThemeDesign } from '@/lib/feedLayout';
-import { feedThemeLook } from '@/lib/feedThemeLook';
+import { DEFAULT_LOOKS, type DefaultLook } from '@/lib/defaultLook';
+import { WALL_THEME_ID, wallThemeDesign } from '@/lib/feedLayout';
+import { defaultThemeLook, feedThemeLook } from '@/lib/feedThemeLook';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import { buildRenderContext, type MediaResolver, type ThemeSlot } from '@/lib/invitation/render';
@@ -18,6 +18,10 @@ const slot = (name: string) => ({ mode: 'cover' as const, mobile: { mediaId: `${
 const media: MediaResolver = (id) => `/${id}.webp`;
 const DOCUMENT: InvitationDocument = { schemaVersion: INVITATION_SCHEMA_VERSION, themeId: 't', overrides: {}, sections: [] };
 
+// Widths of the screen, in pixels.
+const PHONE = 390;
+const COMPUTER = 1440;
+
 function cover(on: ThemeSlot | 'auto' = 'auto', data: object = {}): InvitationSection {
     const { style } = SAMPLE_SECTIONS.feedCover;
     return { ...SAMPLE_SECTIONS.feedCover, data, elements: [], style: { ...style, background: { kind: 'theme', slot: on } } };
@@ -25,7 +29,7 @@ function cover(on: ThemeSlot | 'auto' = 'auto', data: object = {}): InvitationSe
 
 function sourceOf(theme: Partial<ThemeDesign>, page: Partial<OpeningLookSource> = {}): OpeningLookSource {
     const ctx = buildRenderContext(DOCUMENT, { ...SAMPLE_THEME, ...theme }, media);
-    return { ctx, backdrop: null, pageBackground: null, defaultLook: null, frame: { cover: cover() }, ...page };
+    return { ctx, themeId: DOCUMENT.themeId, backdrop: null, pageBackground: null, defaultLook: null, frame: { cover: cover() }, ...page };
 }
 
 const look = (theme: Partial<ThemeDesign>, page?: Partial<OpeningLookSource>) => openingLook(sourceOf(theme, page));
@@ -50,8 +54,20 @@ function themedLook(theme: Partial<ThemeDesign>, { section = cover('top'), tone 
     return openingLook({ ...source, ctx: { ...source.ctx, ...themed } });
 }
 
-const wall = (backgroundColor: string, titleColor: string | null = null) =>
-    look(wallThemeDesign({ presetKey: '', backgroundColor, illustrationUrl: '', titleColor, headingFont: null } satisfies EventThemeDto));
+// An invitation on one of the app's own themes. pageColor: the host's own colour for the page.
+function wall(backgroundColor: string, titleColor: string | null = null, pageColor?: string) {
+    const theme: EventThemeDto = { presetKey: '', backgroundColor, illustrationUrl: '', titleColor, headingFont: null };
+    const document = { ...DOCUMENT, themeId: WALL_THEME_ID, overrides: { backgroundColor: pageColor } };
+    const ctx = buildRenderContext(document, wallThemeDesign(theme), media);
+    return look({}, { ctx, themeId: WALL_THEME_ID, pageBackground: pageColor ?? null });
+}
+
+// A new event's invitation before the host picks a theme.
+function onDefaultLook(defaultLook: DefaultLook) {
+    const plain = buildRenderContext({ ...DOCUMENT, themeId: WALL_THEME_ID }, defaultLook.theme, media);
+    const ctx = { ...plain, ...defaultThemeLook(plain, DOCUMENT, { cover: cover(), middle: [], rsvp: null }) };
+    return look({}, { ctx, themeId: WALL_THEME_ID, defaultLook });
+}
 
 const WEDDING = { primary: '#b89c75', secondary: '#efe7ec', text: '#92763a', buttonBg: '#93794d' };
 
@@ -80,10 +96,10 @@ describe('openingLook', () => {
     });
 
     it('draws on the page the invitation has', () => {
-        expect(pageStyle(look({}, { pageBackground: '#112233' }), false)).toEqual({ background: '#112233' });
-        expect(pageStyle(look({}, { defaultLook: DEFAULT_LOOKS.wedding }), false).background).toContain('linear-gradient');
+        expect(pageStyle(look({}, { pageBackground: '#112233' }), PHONE)).toEqual({ background: '#112233' });
+        expect(pageStyle(look({}, { defaultLook: DEFAULT_LOOKS.wedding }), PHONE).background).toContain('linear-gradient');
         expect(look({}, { defaultLook: DEFAULT_LOOKS.wedding }).page.color).toBe('#FFFFFF');
-        expect(pageStyle(look({}, { backdrop: backdrop(false) }), true)).toMatchObject({
+        expect(pageStyle(look({}, { backdrop: backdrop(false) }), COMPUTER)).toMatchObject({
             backgroundColor: '#FBF7F2',
             backgroundImage: 'url("/content-d.webp")',
             backgroundSize: 'cover',
@@ -95,32 +111,32 @@ describe('openingLook', () => {
     it("draws a tile at the page's own size", () => {
         const tiled = look({}, { backdrop: backdrop(true) });
         const tile = { backgroundSize: 'var(--smd-bg-tile-size) auto', backgroundRepeat: 'repeat' };
-        expect(pageStyle(tiled, false)).toMatchObject({ ...tile, '--smd-bg-tile-size': '390px' });
-        expect(pageStyle(tiled, true)).toMatchObject({ ...tile, '--smd-bg-tile-size': '720px' });
+        expect(pageStyle(tiled, PHONE)).toMatchObject({ ...tile, '--smd-bg-tile-size': '390px' });
+        expect(pageStyle(tiled, COMPUTER)).toMatchObject({ ...tile, '--smd-bg-tile-size': '720px' });
         // A tile would be blown up in the lining.
-        expect(liningOf(tiled, true)).toBeNull();
-        expect(liningOf(look({}, { backdrop: backdrop(false) }), true)).toBe('/content-d.webp');
+        expect(liningOf(tiled, COMPUTER)).toBeNull();
+        expect(liningOf(look({}, { backdrop: backdrop(false) }), COMPUTER)).toBe('/content-d.webp');
     });
 
     it("has the theme's top picture where the page draws it, and lists the pictures to wait for", () => {
         const themed = themedLook({});
-        expect(topStyle(themed, false)).toMatchObject({ backgroundColor: '#FBF7F2', backgroundImage: 'url("/top-m.webp")', backgroundSize: 'cover' });
-        expect(topStyle(themed, true).backgroundImage).toBe('url("/top-d.webp")');
-        expect(openingPictures(themed, false)).toEqual(['/content-m.webp', '/top-m.webp']);
+        expect(topStyle(themed, PHONE)).toMatchObject({ backgroundColor: '#FBF7F2', backgroundImage: 'url("/top-m.webp")', backgroundSize: 'cover' });
+        expect(topStyle(themed, COMPUTER).backgroundImage).toBe('url("/top-d.webp")');
+        expect(openingPictures(themed, PHONE)).toEqual(['/content-m.webp', '/top-m.webp']);
     });
 
     it('repeats a top picture made to repeat', () => {
         const top = { ...slot('top'), stableRepeat: true };
         const themed = themedLook({ backgrounds: { ...SAMPLE_THEME.backgrounds, top } });
-        expect(topStyle(themed, false)).toMatchObject({ backgroundSize: '100% auto', backgroundRepeat: 'repeat-y' });
+        expect(topStyle(themed, PHONE)).toMatchObject({ backgroundSize: '100% auto', backgroundRepeat: 'repeat-y' });
     });
 
     it("has the cover's own colour in place of a picture", () => {
         const { style } = SAMPLE_SECTIONS.feedCover;
         const section: InvitationSection = { ...cover(), style: { ...style, background: { kind: 'color', color: '#ddeeff' } } };
         const themed = themedLook({}, { section });
-        expect(topStyle(themed, false)).toEqual({ background: '#ddeeff' });
-        expect(openingPictures(themed, false)).toEqual(['/content-m.webp']);
+        expect(topStyle(themed, PHONE)).toEqual({ background: '#ddeeff' });
+        expect(openingPictures(themed, PHONE)).toEqual(['/content-m.webp']);
     });
 
     // An older event, whose sections all show the page.
@@ -130,15 +146,33 @@ describe('openingLook', () => {
     ])('leaves the top picture out where %s', (_when, page, pictures) => {
         const plain = look(TOP_PICTURE, page);
         expect(plain.top).toBeNull();
-        expect(topStyle(plain, false)).toEqual(pageStyle(plain, false));
-        expect(openingPictures(plain, false)).toEqual(pictures);
+        expect(topStyle(plain, PHONE)).toEqual(pageStyle(plain, PHONE));
+        expect(openingPictures(plain, PHONE)).toEqual(pictures);
     });
 
     it('keeps the default look on its page', () => {
-        const { ctx, ...source } = sourceOf(DEFAULT_LOOKS.wedding.theme, { defaultLook: DEFAULT_LOOKS.wedding });
-        const plain = openingLook({ ...source, ctx: { ...ctx, themeLook: { autoSlots: new Map(), slotText: {}, isDefault: true } } });
+        const plain = onDefaultLook(DEFAULT_LOOKS.wedding);
         expect(plain.top).toBeNull();
-        expect(topStyle(plain, false)).toEqual(pageStyle(plain, false));
+        expect(topStyle(plain, PHONE)).toEqual(pageStyle(plain, PHONE));
+    });
+
+    // The page goes by the width alone, so a tablet held upright has the computer's.
+    it.each([
+        [820, 'd', '720px'],
+        [760, 'd', '720px'],
+        [759, 'm', '390px'],
+    ])('has the pictures the page has on a screen %i wide', (width, size, tile) => {
+        const themed = themedLook({});
+        expect(pageStyle(themed, width).backgroundImage).toBe(`url("/content-${size}.webp")`);
+        expect(topStyle(themed, width).backgroundImage).toBe(`url("/top-${size}.webp")`);
+        expect(liningOf(themed, width)).toBe(`/content-${size}.webp`);
+        expect(pageStyle(look({}, { backdrop: backdrop(true) }), width)).toMatchObject({ '--smd-bg-tile-size': tile });
+    });
+
+    it.each([PHONE, 759, 820, COMPUTER])('waits for exactly the pictures it draws on a screen %i wide', (width) => {
+        const themed = themedLook({});
+        const drawn = [pageStyle(themed, width), topStyle(themed, width)].map((style) => /url\("(.+)"\)/.exec(String(style.backgroundImage))?.[1]);
+        expect(new Set(openingPictures(themed, width))).toEqual(new Set([...drawn, liningOf(themed, width)]));
     });
 
     describe('the title', () => {
@@ -160,11 +194,30 @@ describe('openingLook', () => {
             expect(themedLook({}, { section: cover('top', { titleStyle: { font: 'inherit' } }) }).titleFont).toBe('Georgia,serif');
             expect(themedLook({}).titleFont).toBe('Georgia,serif');
         });
+
+        it("has a wall theme's title colour, as on the page", () => {
+            expect(wall('#FFFFFF', '#7A1F3D').text).toBe('#7A1F3D');
+        });
+
+        it("reads on the host's own page colour where the wall theme's title colour doesn't", () => {
+            expect(contrastRatio('#7A1F3D', '#112233')).toBeLessThan(4.5);
+            expect(contrastRatio(wall('#FFFFFF', '#7A1F3D', '#112233').text, '#112233')).toBeGreaterThanOrEqual(4.5);
+        });
+
+        // Line colours that would read on the page.
+        it('is never the line colour of another theme', () => {
+            const colors = { ...WEDDING, primary: '#7A1F3D' };
+            expect(look({ colors }, { backdrop: backdrop(false) }).text).toBe(WEDDING.text);
+            const { theme } = DEFAULT_LOOKS.wedding;
+            expect(onDefaultLook({ ...DEFAULT_LOOKS.wedding, theme: { ...theme, colors: { ...theme.colors, primary: '#7A1F3D' } } }).text).toBe(
+                theme.colors.text,
+            );
+        });
     });
 
     describe('on a wall theme', () => {
         it("lies on the theme's page colour", () => {
-            expect(pageStyle(wall('#DDE8D5'), false)).toEqual({ background: '#dde8d5' });
+            expect(pageStyle(wall('#DDE8D5'), PHONE)).toEqual({ background: '#dde8d5' });
         });
 
         it("draws its lines in the theme's title colour", () => {

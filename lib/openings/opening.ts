@@ -26,6 +26,9 @@ export type OpeningProps = OpeningWords & {
 
 export type OpeningComponent = ComponentType<OpeningProps>;
 
-// A computer, where the envelope stands upright. The themes' computer pictures start at the same width.
+// From this screen width the page's backdrop is a theme's computer picture, whichever way the screen is held
+// (components/event/feedBackdrop.css), and so are an opening's pictures.
 export const WIDE_FROM = 760;
+// A screen wide enough for the envelope to stand upright on the page, as on a computer. On any other it fills the screen,
+// a tablet held upright too.
 export const isWide = ({ width, height }: Size) => width >= WIDE_FROM && width > height;

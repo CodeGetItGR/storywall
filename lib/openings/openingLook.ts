@@ -4,10 +4,11 @@ import type { FeedTopView } from '@/hooks/useFeedTop';
 import { contrastRatio, MIN_INK_CONTRAST, mixColors } from '@/lib/contrast';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { feedCoverText } from '@/lib/feedCoverLook';
-import { WALL_TEXT } from '@/lib/feedLayout';
+import { WALL_TEXT, WALL_THEME_ID } from '@/lib/feedLayout';
 import { colorInputValue } from '@/lib/invitation/colorInput';
 import { cssUrl, sectionBackground, sectionBackgroundPhotos } from '@/lib/invitation/render';
 import type { ThemeDesign } from '@/lib/invitation/theme';
+import { WIDE_FROM } from '@/lib/openings/opening';
 
 // fit: how the page draws it (size, repeat, position).
 export type OpeningPicture = { mobile: string; desktop: string; fit: CSSProperties };
@@ -46,7 +47,7 @@ function readableInk(paper: string, text: string): string {
     return INK_END;
 }
 
-export type OpeningLookSource = Pick<FeedTopView, 'ctx' | 'backdrop' | 'pageBackground' | 'defaultLook'> & {
+export type OpeningLookSource = Pick<FeedTopView, 'ctx' | 'themeId' | 'backdrop' | 'pageBackground' | 'defaultLook'> & {
     frame: Pick<FeedTopView['frame'], 'cover'>;
 };
 
@@ -55,6 +56,14 @@ function lineColor({ primary, secondary }: ThemeDesign['colors']): string {
     if (primary !== WALL_TEXT) return colorInputValue(primary, GOLD);
     const page = colorInputValue(secondary, WHITE);
     return page.toUpperCase() === WHITE ? GOLD : mixColors(page, INK_END, 0.35);
+}
+
+// The title's colour on the page. On a wall theme that is the theme's title colour where it reads, as the page picks it
+// (onSurface in lib/feedPageTheme.ts); own: the cover's, everywhere else.
+function titleColor({ ctx, themeId }: OpeningLookSource, pageColor: string, own: string): string {
+    const { primary } = ctx.theme.colors;
+    const onWall = !ctx.themeLook && themeId === WALL_THEME_ID;
+    return onWall && contrastRatio(primary, pageColor) >= MIN_INK_CONTRAST ? primary : own;
 }
 
 // The page behind everything. Without a backdrop, a page colour or the default look, it is a wall theme's.
@@ -98,7 +107,7 @@ export function openingLook(source: OpeningLookSource): OpeningLook {
         dark: mixColors(line, '#2A2015', 0.35),
         ink: readableInk(paper, colorInputValue(colors.text, '#3d3428')),
         seal: mixColors(colorInputValue(colors.buttonBg, line), '#5A1F10', 0.14),
-        text: title.color,
+        text: titleColor(source, page.color, title.color),
         titleFont: title.font,
         bodyFont: ctx.bodyFont,
         page,
@@ -106,34 +115,37 @@ export function openingLook(source: OpeningLookSource): OpeningLook {
     };
 }
 
-export const pictureFor = (picture: OpeningPicture, wide: boolean) => (wide ? picture.desktop : picture.mobile);
+// Everything below takes the screen's width in pixels: the page picks its backdrop by that alone.
+const drawsWide = (width: number) => width >= WIDE_FROM;
+
+export const pictureFor = (picture: OpeningPicture, width: number) => (drawsWide(width) ? picture.desktop : picture.mobile);
 
 // The tile's size is the invitation's own (invitation.css), for a fit that names it.
-function pictureStyle(color: string, picture: OpeningPicture, wide: boolean): CSSProperties {
+function pictureStyle(color: string, picture: OpeningPicture, width: number): CSSProperties {
     return {
-        '--smd-bg-tile-size': wide ? '720px' : '390px',
+        '--smd-bg-tile-size': drawsWide(width) ? '720px' : '390px',
         backgroundColor: color,
-        backgroundImage: cssUrl(pictureFor(picture, wide)),
+        backgroundImage: cssUrl(pictureFor(picture, width)),
         ...picture.fit,
     } as CSSProperties;
 }
 
 // The page's own background, for whatever the opening stands on.
-export function pageStyle({ page: { color, picture, wash } }: OpeningLook, wide: boolean): CSSProperties {
-    return picture ? pictureStyle(color, picture, wide) : { background: wash ?? color };
+export function pageStyle({ page: { color, picture, wash } }: OpeningLook, width: number): CSSProperties {
+    return picture ? pictureStyle(color, picture, width) : { background: wash ?? color };
 }
 
 // The invitation's top: what the page draws behind the title there, or the page's background.
-export function topStyle(look: OpeningLook, wide: boolean): CSSProperties {
-    if (!look.top) return pageStyle(look, wide);
+export function topStyle(look: OpeningLook, width: number): CSSProperties {
+    if (!look.top) return pageStyle(look, width);
     const { color, picture } = look.top;
-    return picture ? pictureStyle(color, picture, wide) : { background: color };
+    return picture ? pictureStyle(color, picture, width) : { background: color };
 }
 
 // A theme's picture big enough to line an envelope with; a small tile would be blown up.
-export const liningOf = ({ page }: OpeningLook, wide: boolean) => (page.picture && !page.tiled ? pictureFor(page.picture, wide) : null);
+export const liningOf = ({ page }: OpeningLook, width: number) => (page.picture && !page.tiled ? pictureFor(page.picture, width) : null);
 
 // What has to have loaded before the opening shows.
-export function openingPictures({ page, top }: OpeningLook, wide: boolean): string[] {
-    return [page.picture, top?.picture].flatMap((picture) => (picture ? [pictureFor(picture, wide)] : []));
+export function openingPictures({ page, top }: OpeningLook, width: number): string[] {
+    return [page.picture, top?.picture].flatMap((picture) => (picture ? [pictureFor(picture, width)] : []));
 }
