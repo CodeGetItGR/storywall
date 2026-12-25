@@ -8,6 +8,7 @@ const vendor = vi.hoisted(() => ({ value: { data: null as unknown, isLoading: fa
 const prompt = vi.hoisted(() => ({ active: vi.fn() }));
 const nav = vi.hoisted(() => ({ search: '', path: '/events/e1/feed' }));
 const host = vi.hoisted(() => ({ value: false }));
+const context = vi.hoisted(() => ({ loading: false }));
 const url = vi.hoisted(() => ({ replace: vi.fn() }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => nav.path, useSearchParams: () => new URLSearchParams(nav.search) }));
@@ -32,7 +33,7 @@ vi.mock('@/providers/EventProvider', () => ({
     useActiveEvent: () => ({ id: 'e1' }),
     useActiveMember: () => ({ id: 'm1', relationshipRole: null, customRelationshipRole: null }),
     useContentAccessMode: () => 'member',
-    useEventContextLoading: () => false,
+    useEventContextLoading: () => context.loading,
     useIsHost: () => host.value,
 }));
 
@@ -51,6 +52,7 @@ beforeEach(() => {
     url.replace.mockReset();
     vendor.value = { data: null, isLoading: false };
     host.value = false;
+    context.loading = false;
     nav.search = '';
 });
 
@@ -104,11 +106,31 @@ describe('useMyRoleSheet ?sheet=role', () => {
         expect(result.current.open).toBe(false);
     });
 
-    it('waits for the vendor check before consuming the param', () => {
+    // By the time anything has loaded, another history entry may lie on top: the param would stay in this one.
+    it.each([
+        ['the vendor check', () => (vendor.value = { data: undefined, isLoading: true }), () => (vendor.value = { data: null, isLoading: false })],
+        ['the event', () => (context.loading = true), () => (context.loading = false)],
+    ])('takes the param out at once, and opens the sheet only after %s', (_what, loading, loaded) => {
+        nav.search = 'sheet=role';
+        loading();
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        expect(url.replace).toHaveBeenCalledWith('/events/e1/feed');
+        act(() => rerender());
+        expect(result.current.open).toBe(false);
+        loaded();
+        act(() => rerender());
+        expect(result.current.open).toBe(true);
+        expect(prompt.active).not.toHaveBeenCalledWith(true);
+    });
+
+    it('forgets the request once the check finds a vendor', () => {
         nav.search = 'sheet=role';
         vendor.value = { data: undefined, isLoading: true };
-        const { result } = renderHook(() => useMyRoleSheet());
-        expect(url.replace).not.toHaveBeenCalled();
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        vendor.value = { data: { vendorType: 'MUSIC' }, isLoading: false };
+        act(() => rerender());
+        vendor.value = { data: null, isLoading: false };
+        act(() => rerender());
         expect(result.current.open).toBe(false);
     });
 });
@@ -126,17 +148,17 @@ describe('useMyRoleSheet on the feed, until the feed is clear', () => {
         expect(prompt.active).toHaveBeenLastCalledWith(true);
     });
 
-    it('leaves ?sheet=role in the address until then, and opens the sheet after', () => {
+    it('takes ?sheet=role out of the address at once, and opens the sheet after', () => {
         nav.search = 'sheet=role';
         const { result, rerender } = renderHook(() => useMyRoleSheet());
-        expect(url.replace).not.toHaveBeenCalled();
+        expect(url.replace).toHaveBeenCalledWith('/events/e1/feed');
+        act(() => rerender());
         expect(result.current.open).toBe(false);
         act(() => {
             takeBack = reportFeedClear('e1');
         });
-        act(() => rerender());
-        expect(url.replace).toHaveBeenCalled();
         expect(result.current.open).toBe(true);
+        expect(prompt.active).not.toHaveBeenCalledWith(true);
     });
 
     it('opens from ?sheet=role at once on every other page', () => {

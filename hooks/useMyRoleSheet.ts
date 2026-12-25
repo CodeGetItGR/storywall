@@ -14,10 +14,11 @@ import { useActiveEvent, useActiveMember, useContentAccessMode, useEventContextL
 
 // The member's own role sheet. Chip taps open it through
 // requestMyRoleSheet, with no URL change. ?sheet=role (tools menu, links) is a
-// one-shot trigger: it is replaced away on the client first and the sheet
-// opens only once it's gone, so Back (which the sheet's Modal handles) never
-// lands on a URL that reopens it, and no server render happens. On the feed, what opens by itself (the trigger and the
-// first-visit prompt) waits until the feed is clear: the invitation's opening would cover the sheet (KAN-349).
+// one-shot trigger: it is replaced away on the client as soon as it is seen and remembered, and the sheet opens only
+// once it's gone, so Back (which the sheet's Modal handles) never lands on a URL that reopens it, and no server render
+// happens. On the feed, what opens by itself (the trigger and the first-visit prompt) waits until the feed is clear: the
+// invitation's opening would cover the sheet (KAN-349). That opening adds a history entry of its own, so a param still
+// there by then would stay in the entry under it.
 export function useMyRoleSheet() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -41,19 +42,19 @@ export function useMyRoleSheet() {
     const waitsOnFeed = pathname === feedPath && !feedClear;
 
     useEffect(() => {
-        // The trigger waits for the vendor check, so a vendor's link is dropped instead of opening the guest sheet.
-        if (!requested || isLoading || vendorRole.isLoading || waitsOnFeed) return;
+        if (!requested) return;
         replacePageUrl(withoutRoleSheetParam(pathname, searchParams.toString()));
         // eslint-disable-next-line react-hooks/set-state-in-effect -- The trigger param is consumed once; open after it leaves the URL.
-        if (enabled) setPending(true);
-    }, [enabled, isLoading, pathname, requested, searchParams, vendorRole.isLoading, waitsOnFeed]);
+        setPending(true);
+    }, [pathname, requested, searchParams]);
 
     useEffect(() => {
-        if (!pending || requested) return;
+        // It waits for the vendor check, so a vendor's link is dropped instead of opening the guest sheet.
+        if (!pending || requested || isLoading || vendorRole.isLoading || waitsOnFeed) return;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- Opens only once the trigger param is gone.
         setPending(false);
-        setOpen(true);
-    }, [pending, requested]);
+        if (enabled) setOpen(true);
+    }, [enabled, isLoading, pending, requested, vendorRole.isLoading, waitsOnFeed]);
 
     const openSheet = useCallback(() => setOpen(true), []);
     useEffect(() => subscribeMyRoleSheetRequests(openSheet), [openSheet]);
