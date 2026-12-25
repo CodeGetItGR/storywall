@@ -93,6 +93,22 @@ export function cardCut({ cut, radius }: EnvelopeLayout['card']): string {
     return `inset(${cut.top}px ${cut.right}px ${cut.bottom}px ${cut.left}px round ${radius}px)`;
 }
 
+// The shadow's frames along the card's growth.
+const SHADOW_STEPS = 8;
+
+// The card's shadow at part `p` of its growth. The shadow is a box of the card's cut size (EnvelopeOpening), and this
+// puts it where the card shows: the card scales while its cut opens, so the two don't grow by one scale.
+function shadowAt({ screen, card }: Pick<EnvelopeLayout, 'screen' | 'card'>, p: number): string {
+    const { origin, cut, scale, out } = card;
+    const left = 1 - p;
+    const grown = scale + (1 - scale) * p;
+    const across = (grown * (screen.width - (cut.left + cut.right) * left)) / (screen.width - cut.left - cut.right);
+    const down = (grown * (screen.height - (cut.top + cut.bottom) * left)) / (screen.height - cut.top - cut.bottom);
+    // Where the card's top is, less where the scale alone would put the box's.
+    const shift = (cut.top * left - origin) * grown + (out - origin) * left - (cut.top - origin) * down;
+    return `translateY(${shift}px) scale(${across}, ${down})`;
+}
+
 const FULL = 'translateY(0px) scale(1)';
 const WHOLE = 'inset(0px 0px 0px 0px round 0px)';
 
@@ -134,10 +150,11 @@ export function envelopeTimeline({ wide, screen, envelope, flap, card }: Envelop
             { part: 'border', frames: [{ opacity: 0.45 }, { opacity: 0 }], duration: 320, delay: grows + 40, easing: 'ease-out' },
             {
                 part: 'shadow',
-                frames: [
-                    { transform: out, opacity: 1 },
-                    { transform: FULL, opacity: 0 },
-                ],
+                // It starts exactly where the card was pulled to.
+                frames: Array.from({ length: SHADOW_STEPS + 1 }, (_, step) => ({
+                    transform: step === 0 ? out : shadowAt({ screen, card }, step / SHADOW_STEPS),
+                    opacity: 1 - step / SHADOW_STEPS,
+                })),
                 duration: 900,
                 delay: grows + 40,
                 easing: EASE_MOVE,

@@ -62,7 +62,59 @@ describe('envelopeLayout', () => {
     );
 });
 
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+const numbers = (text: unknown) => (String(text).match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+
+// Where a box of the screen is drawn under "translateY(…px) scale(x[, y])" about the middle of the screen's width and `origin`.
+function drawn(box: Rect, transform: unknown, screenWidth: number, origin: number): Rect {
+    const [shift, x, y = x] = numbers(transform);
+    const across = (at: number) => screenWidth / 2 + (at - screenWidth / 2) * x;
+    const down = (at: number) => origin + (at - origin) * y + shift;
+    return { left: across(box.left), top: down(box.top), right: across(box.right), bottom: down(box.bottom) };
+}
+
+const lerp = (from: number, to: number, p: number) => from + (to - from) * p;
+
 describe('envelopeTimeline', () => {
+    it.each([
+        { width: 390, height: 844 },
+        { width: 1440, height: 900 },
+    ])("keeps the card's shadow round the card while it grows, on $width x $height", (screen) => {
+        const { card } = envelopeLayout(screen);
+        const { moves } = envelopeTimeline(envelopeLayout(screen));
+        const move = (name: string) => moves.find(({ part }) => part === name)!;
+        const [grows, shadow, slides] = [move('card'), move('shadow'), move('slides')];
+        const { width, height } = screen;
+        // The shadow's own box, as EnvelopeOpening places it.
+        const box = { left: card.cut.left, top: card.cut.top, right: width - card.cut.right, bottom: height - card.cut.bottom };
+        const [start, end] = grows.frames.map(({ transform, clipPath }) => ({ transform: numbers(transform), inset: numbers(clipPath).slice(0, 4) }));
+
+        expect(shadow).toMatchObject({ duration: grows.duration, delay: grows.delay, easing: grows.easing });
+        expect(shadow.frames).toHaveLength(9);
+        expect(shadow.frames[0].transform).toBe(slides.frames[1].transform);
+        expect(shadow.frames.map(({ opacity }) => opacity)).toEqual([1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0]);
+
+        for (const p of [0, 0.5, 1]) {
+            const [top, right, bottom, left] = start.inset.map((value, index) => lerp(value, end.inset[index], p));
+            const [shift, scale] = start.transform.map((value, index) => lerp(value, end.transform[index], p));
+            const expected = drawn(
+                { left, top, right: width - right, bottom: height - bottom },
+                `translateY(${shift}px) scale(${scale})`,
+                width,
+                card.origin,
+            );
+            const actual = drawn(box, shadow.frames[p * 8].transform, width, card.origin);
+            for (const side of ['left', 'top', 'right', 'bottom'] as const) expect(Math.abs(actual[side] - expected[side])).toBeLessThan(0.5);
+        }
+
+        const last = drawn(box, shadow.frames[8].transform, width, card.origin);
+        expect(last.left).toBeCloseTo(0);
+        expect(last.top).toBeCloseTo(0);
+        expect(last.right).toBeCloseTo(width);
+        expect(last.bottom).toBeCloseTo(height);
+    });
+
     it.each([PHONE, COMPUTER])('ends with the card on the whole screen, then fades, on $width x $height', (screen) => {
         const layout = envelopeLayout(screen);
         const { moves, fade } = envelopeTimeline(layout);
