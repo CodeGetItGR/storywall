@@ -79,7 +79,7 @@ Each component gets the look (colours, fonts, theme pictures), the title, the se
 
 **No flash.** Whether the guest has seen it is only known in the browser. Until then the page keeps its loading state, as it does today for the Invitation | Feed pick. This applies only to events with an opening.
 
-**It never stands in the way.** If its code or pictures aren't ready within 2 seconds, or it fails, the guest goes straight to the invitation and it isn't marked as seen.
+**It never stands in the way.** If its code or pictures aren't ready within 2 seconds, or it fails, the guest goes straight to the invitation and, unless they had already tapped, it isn't marked as seen.
 
 **Movement** uses the browser's own animations, on `transform`, `opacity` and `clip-path` only.
 

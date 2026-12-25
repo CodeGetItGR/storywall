@@ -86,12 +86,14 @@ describe('InvitationOpening when the opening fails', () => {
         expect(opening.markSeen).not.toHaveBeenCalled();
     });
 
-    it('goes to the invitation when its movement fails after the tap', async () => {
+    // It would only fail again.
+    it('goes to the invitation, marked seen, when its movement fails after the tap', async () => {
         Element.prototype.animate = () => {
             throw new Error('movement');
         };
         const opening = show(EnvelopeOpening);
         fireEvent.click(await screen.findByRole('button', { name: 'open' }), { detail: 1 });
         await goneToTheInvitation(opening);
+        expect(opening.markSeen).toHaveBeenCalled();
     });
 });
