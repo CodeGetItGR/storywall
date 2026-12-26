@@ -19,12 +19,12 @@ type RsvpDeadlineCardProps = {
 };
 
 // R1a: the countdown to the RSVP deadline (or the event), with a pencil to change the deadline.
+// Without either, only the deadline's name and the pencil to set it.
 export function RsvpDeadlineCard({ eventId, rsvpDeadline, startAt, timeZone, canWrite }: RsvpDeadlineCardProps) {
     const t = useTranslations('ManagePage.rsvpStats');
     const locale = useLocale();
     const [editing, setEditing] = useState(false);
     const countdown = rsvpCountdown(rsvpDeadline, startAt, timeZone);
-    const date = countdown.target ? formatDate(locale, countdown.target, { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 
     function openSheet() {
         setEditing(true);
@@ -33,6 +33,8 @@ export function RsvpDeadlineCard({ eventId, rsvpDeadline, startAt, timeZone, can
     function closeSheet() {
         setEditing(false);
     }
+
+    if (!countdown && !canWrite) return null;
 
     return (
         <section className="flex items-center gap-3 rounded-[20px] bg-surface-muted px-4 py-3.5">
@@ -43,11 +45,13 @@ export function RsvpDeadlineCard({ eventId, rsvpDeadline, startAt, timeZone, can
 
             {/* Countdown */}
             <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-ink-muted">{t(countdown.labelKey)}</p>
-                <p className="text-[15px] font-bold wrap-break-word text-ink">
-                    {t('daysToGo', { count: countdown.daysLeft })}
-                    {date && ` · ${date}`}
-                </p>
+                <p className="text-xs font-bold text-ink-muted">{t(countdown?.labelKey ?? 'deadlineLabel')}</p>
+                {countdown && (
+                    <p className="text-[15px] font-bold wrap-break-word text-ink">
+                        {t('daysToGo', { count: countdown.daysLeft })}
+                        {` · ${formatDate(locale, countdown.target, { day: 'numeric', month: 'long', year: 'numeric' })}`}
+                    </p>
+                )}
             </div>
 
             {/* Edit */}

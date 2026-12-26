@@ -50,6 +50,9 @@ export const NoDeadline: Story = {
     },
 };
 
+// No deadline and no event date: nothing to count, only the pencil to set the deadline.
+export const NoDeadlineNoDate: Story = { args: { rsvpDeadline: null, startAt: null } };
+
 // The event can no longer change: no pencil.
 export const ReadOnly: Story = {
     args: { canWrite: false },

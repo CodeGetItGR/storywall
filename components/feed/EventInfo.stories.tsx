@@ -25,6 +25,11 @@ export const NoPlace: Story = {
     args: { place: '' },
 };
 
+// A small plan never asks for a date.
+export const NoDate: Story = {
+    args: { date: null },
+};
+
 export const LongPlace: Story = {
     args: { place: 'Agios Nikolaos church, Oia, Santorini, Cyclades, Greece' },
 };

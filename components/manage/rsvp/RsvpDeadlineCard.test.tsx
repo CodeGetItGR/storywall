@@ -38,6 +38,21 @@ describe('RsvpDeadlineCard', () => {
         expect(screen.getByRole('button', { name: t.editDeadline })).toBeTruthy();
     });
 
+    it('counts no days without a deadline and a date, and still lets the host set the deadline', () => {
+        renderWithIntl(<RsvpDeadlineCard eventId="e1" rsvpDeadline={null} startAt={null} timeZone="UTC" canWrite />);
+
+        expect(screen.getByText(t.deadlineLabel)).toBeTruthy();
+        expect(screen.queryByText(t.eventDateLabel)).toBeNull();
+        expect(screen.queryByText(/days? left/)).toBeNull();
+        expect(screen.getByRole('button', { name: t.editDeadline })).toBeTruthy();
+    });
+
+    it('draws nothing without a deadline and a date once the event can no longer change', () => {
+        const { container } = renderWithIntl(<RsvpDeadlineCard eventId="e1" rsvpDeadline={null} startAt={null} timeZone="UTC" canWrite={false} />);
+
+        expect(container.innerHTML).toBe('');
+    });
+
     it('has no pencil once the event can no longer change', () => {
         renderWithIntl(<RsvpDeadlineCard eventId="e1" rsvpDeadline={null} startAt="2999-09-20T16:00:00Z" timeZone="UTC" canWrite={false} />);
 
