@@ -26,6 +26,7 @@ function renderViewer(props: Partial<React.ComponentProps<typeof GalleryViewer>>
             canDelete={false}
             canReport
             reportOpen={false}
+            deleteOpen={false}
             originalError={null}
             isDownloadingOriginal={false}
             hasPrevious
@@ -71,6 +72,15 @@ describe('GalleryViewer report action', () => {
         expect(onPrevious).not.toHaveBeenCalled();
     });
 
+    it('ignores arrow keys and the arrow buttons while the delete question is open', () => {
+        const { onNext, onPrevious } = renderViewer({ deleteOpen: true });
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        fireEvent.keyDown(window, { key: 'ArrowLeft' });
+        fireEvent.click(screen.getByRole('button', { name: 'nextMedia' }));
+        expect(onNext).not.toHaveBeenCalled();
+        expect(onPrevious).not.toHaveBeenCalled();
+    });
+
     it('pauses a playing video while the report dialog is open', () => {
         const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
         vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(false);
@@ -79,6 +89,7 @@ describe('GalleryViewer report action', () => {
             canDownloadOriginal: false,
             canDelete: false,
             canReport: true,
+            deleteOpen: false,
             originalError: null,
             isDownloadingOriginal: false,
             hasPrevious: false,
@@ -108,6 +119,7 @@ describe('GalleryViewer video while reporting', () => {
         canDownloadOriginal: false,
         canDelete: false,
         canReport: true,
+        deleteOpen: false,
         originalError: null,
         isDownloadingOriginal: false,
         hasPrevious: false,
