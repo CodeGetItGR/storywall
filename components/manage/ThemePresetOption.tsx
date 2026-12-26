@@ -4,10 +4,14 @@ import { Check, Loader2, Lock } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
+import { useShrinkToFit } from '@/hooks/useShrinkToFit';
 import type { EventThemeFontDto } from '@/lib/api/types';
 import { isHexColor } from '@/lib/eventTheme';
 import { themeCardTitleLook } from '@/lib/feedThemes';
 import { cn } from '@/lib/utils';
+
+// The title's smallest size, in pixels: a name longer than that is cut off with dots.
+const TITLE_MIN_SIZE = 10;
 
 // One radio of the theme picker. "Disabled" is aria-disabled with a no-op click, never the
 // disabled attribute: that would drop focus to the body the moment a save starts.
@@ -65,6 +69,8 @@ export function ThemePresetOption({
     const [failedUrl, setFailedUrl] = useState<string | null>(null);
     const inert = disabled || presetId === undefined;
     const title = themeCardTitleLook({ backgroundColor, titleColor, headingFont, titleFontFamily });
+    // Fonts differ in width: a name that fits in one theme's font can be too long in another's.
+    const titleRef = useShrinkToFit<HTMLSpanElement>(`${titleFontFamily ?? headingFont?.key ?? ''}|${previewTitle ?? label}`, TITLE_MIN_SIZE);
     const lockedId = useId();
 
     function handleClick() {
@@ -162,6 +168,7 @@ export function ThemePresetOption({
                 {/* font-size-adjust evens out how big each font looks; the padding and leading-normal
                     leave room for script fonts and Greek accents under truncate */}
                 <span
+                    ref={titleRef}
                     aria-hidden={previewTitle !== undefined || undefined}
                     className={cn(
                         'event-heading block max-w-full truncate px-1 py-1 text-center text-sm leading-normal font-semibold [font-size-adjust:0.53]',

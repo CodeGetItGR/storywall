@@ -16,6 +16,7 @@ import { useInlineTextEdit } from '@/hooks/useInlineTextEdit';
 import { useSectionHinter } from '@/hooks/useSectionHinter';
 import { useTextToolbar } from '@/hooks/useTextToolbar';
 import type { TextStylePresetDto } from '@/lib/api/types';
+import { FEED_EDIT_ROOT_CLASS } from '@/lib/feedColumn';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { EventFieldLinks } from '@/lib/invitation/eventData';
@@ -24,6 +25,7 @@ import type { EditorMode } from '@/lib/invitation/sectionRules';
 import type { InvitationTextProps } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
+import { cn } from '@/lib/utils';
 
 type InlineTextEditingProps = {
     store: InvitationEditorStore;
@@ -77,7 +79,7 @@ export function InlineTextEditing({
             {/* Canvas */}
             <EditableTextContext.Provider value={renderEditableText}>
                 <EditableHintContext.Provider value={hinter}>
-                    <div ref={root} className="smd-text-editing contents">
+                    <div ref={root} className={cn(FEED_EDIT_ROOT_CLASS, 'contents')}>
                         {children}
                     </div>
                 </EditableHintContext.Provider>

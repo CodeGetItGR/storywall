@@ -8,14 +8,20 @@ import { capabilitiesOf } from '@/lib/__fixtures__/eventCapabilities';
 const mocks = vi.hoisted(() => ({
     event: null as Record<string, unknown> | null,
     memberId: 'm1',
+    config: { data: { planTiers: [] } as unknown, isLoading: false },
+    giftOptions: null as Record<string, unknown> | null,
 }));
 
 vi.mock('@/components/routing/EventRouteGate', () => ({
     useEventRouteContext: () => ({ activeEvent: mocks.event, eventId: 'e1', isHost: true }),
 }));
 vi.mock('@/providers/EventProvider', () => ({ useActiveMember: () => ({ id: mocks.memberId }) }));
-vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { planTiers: [] } }) }));
-vi.mock('@/hooks/useGiftSection', () => ({ useGiftSection: () => ({ gift: null, available: false, isLoading: false }) }));
+vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => mocks.config }));
+vi.mock('@/hooks/useGiftSection', () => ({ useGiftSection: (_eventId: string | null, options: Record<string, unknown>) => {
+        mocks.giftOptions = options;
+        return { gift: null, available: false, isLoading: false };
+    },
+}));
 
 function event(moduleKeys: string[], overrides: Record<string, unknown> = {}) {
     const modules = moduleKeys.map((moduleKey) => ({ moduleKey, isEnabled: true, isAvailable: true, configuration: {} }));
@@ -38,6 +44,17 @@ beforeEach(() => {
 });
 
 describe('useManageNav', () => {
+    it("tells the gift section while the app's plans are loading", () => {
+        mocks.event = event(['posts']);
+        mocks.config = { data: undefined, isLoading: true };
+        const { rerender } = renderHook(() => useManageNav());
+        expect(mocks.giftOptions).toMatchObject({ planTiers: [], plansLoading: true });
+
+        mocks.config = { data: { planTiers: [] }, isLoading: false };
+        rerender();
+        expect(mocks.giftOptions).toMatchObject({ plansLoading: false });
+    });
+
     it('lists Invitations & QR codes and Vendors among the People on a full event', () => {
         mocks.event = event(['posts', 'rsvp', 'vendors']);
         const { result } = renderHook(() => useManageNav());

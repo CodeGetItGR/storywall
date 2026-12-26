@@ -81,3 +81,6 @@ export const OlderEventDark: Story = { tags: ['visual-mobile-only'], args: { the
 export const OlderEventPicked: Story = { args: { written: true, older: 'picked' }, parameters: asGuest };
 
 export const OlderEventPickedDark: Story = { args: { theme: DARK_THEME, written: true, older: 'picked' }, parameters: asGuest };
+
+// The host editing an older event on the theme it just picked: the sections reach both edges, as on the page itself.
+export const OlderEventEditing: Story = { args: { written: true, older: 'picked', editing: true } };
