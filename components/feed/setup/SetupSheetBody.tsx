@@ -21,7 +21,7 @@ export function SetupSheetBody({ isTyping, children }: { isTyping: boolean; chil
                 ref={ref}
                 data-setup-body=""
                 data-setup-typing={isTyping ? '' : undefined}
-                className="-mx-1 mt-3 min-h-0 flex-1 scroll-pb-28 [scrollbar-width:none] overflow-y-auto overscroll-contain px-1 pt-1 lg:flex-none lg:shrink"
+                className="-mx-3 mt-3 min-h-0 flex-1 scroll-pb-28 [scrollbar-width:none] overflow-y-auto overscroll-contain px-3 pt-1 lg:flex-none lg:shrink"
             >
                 <div className="pb-[calc(env(safe-area-inset-bottom,0px)+5.75rem)]">{children}</div>
             </div>

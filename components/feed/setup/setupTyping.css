@@ -1,6 +1,6 @@
 /* The setup wizard's sheet while the phone keyboard is open (hooks/useInvitationSetupTyping): only the field being typed
    in, with its name over it. The other fields stay in the page out of sight, so the cursor can go on to them. */
-[data-setup-typing] { flex: none; overflow: clip; margin-top: 0; padding-block: 0.25rem; padding-inline-end: 3.75rem; }
+[data-setup-typing] { flex: none; overflow: clip; margin-top: 0; padding-block: 0.25rem; padding-inline-end: 4.25rem; }
 
 /* What the field is in: no box, columns or room of its own. */
 [data-setup-typing] :has([data-setup-typed]):not(label, label *) { display: block; width: auto; margin: 0; padding: 0; border: 0; background: none; }
