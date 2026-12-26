@@ -54,7 +54,16 @@ const onTheme = (document: InvitationDocument): FeedLayoutDto => ({
 function usePicture(event: ReturnType<typeof wedding>, themed = false) {
     const start = readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, sectionCopy('en')) });
     const layout = themed ? readFeedLayout(onTheme(start.document), event.theme) : start;
-    const wizard = useInvitationSetupWizard({ event, layout, sessions: [main], account: null, canEditAccount: true, onClose: () => undefined });
+    const wizard = useInvitationSetupWizard({
+        event,
+        layout,
+        sessions: [main],
+        account: null,
+        canEditAccount: true,
+        role: null,
+        hasSwitch: true,
+        onClose: () => undefined,
+    });
     return useInvitationSetupPicture({ ...wizard, step: 'extras', current: 'rsvp' });
 }
 

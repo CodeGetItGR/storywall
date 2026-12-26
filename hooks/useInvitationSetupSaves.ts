@@ -62,8 +62,9 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     const clearError = useCallback(() => setError(null), []);
     const isBusy = useCallback(() => inFlight.current, []);
 
+    // describe: a step's own words for what went wrong; null when the step says it itself.
     const run = useCallback(
-        async (job: () => Promise<void>): Promise<boolean> => {
+        async (job: () => Promise<void>, describe?: (cause: unknown) => string | null): Promise<boolean> => {
             if (inFlight.current) return false;
             inFlight.current = true;
             setSaving(true);
@@ -73,7 +74,8 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
                 return true;
             } catch (cause) {
                 const fields = getFieldErrors(cause);
-                setError(cause instanceof LayoutSaveError ? t('saveFailed') : ((fields && Object.values(fields)[0]) ?? toErrorMessage(cause)));
+                if (describe) setError(describe(cause));
+                else setError(cause instanceof LayoutSaveError ? t('saveFailed') : ((fields && Object.values(fields)[0]) ?? toErrorMessage(cause)));
                 return false;
             } finally {
                 inFlight.current = false;
@@ -189,5 +191,5 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
         [run, saveLayout, saveTools, setSaved, ticked],
     );
 
-    return { saving, error, clearError, isBusy, saveNames, savePlaces, savePhoto, saveInvitation, saveExtras };
+    return { saving, error, clearError, isBusy, run, saveNames, savePlaces, savePhoto, saveInvitation, saveExtras };
 }

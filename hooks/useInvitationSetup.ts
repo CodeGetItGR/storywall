@@ -6,9 +6,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import type { useFeedMode } from '@/hooks/useFeedMode';
-import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, EventMemberResponseDto } from '@/lib/api/types';
 import { setupConfig } from '@/lib/invitationSetup/config';
 import { isSetupRequest, opensByItself, withoutSetupParam } from '@/lib/invitationSetup/opening';
+import { canEditOwnRole, rememberRolePrompt } from '@/lib/memberRoles';
 import { replacePageUrl } from '@/lib/overlayHistory';
 import { readPendingFeedTheme } from '@/lib/pendingFeedTheme';
 
@@ -18,20 +19,25 @@ type InvitationSetupInput = {
     feedMode: Pick<ReturnType<typeof useFeedMode>, 'available' | 'mode' | 'select'>;
     // The theme picked with the event couldn't be saved here either (KAN-345).
     themeFailed: boolean;
+    member: EventMemberResponseDto | null;
 };
 
 // Whether the setup wizard is open on the feed. It opens by itself once, on a new event nobody has set up, and from the
 // Overview's link (?setup=1). Always over the Invitation, which is what it fills in.
-export function useInvitationSetup({ event, editMode, feedMode, themeFailed }: InvitationSetupInput) {
+// quiet: the feed's own questions (the switch's tip, the partner's) wait for the next visit, from before the wizard opens until
+// the host leaves the page, so nothing pops up the moment it closes.
+export function useInvitationSetup({ event, editMode, feedMode, themeFailed, member }: InvitationSetupInput) {
     const { settled, canEdit, editing } = editMode;
     const { available, mode, select } = feedMode;
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const requested = isSetupRequest(searchParams);
+    const linked = requested && settled && canEdit && setupConfig(event.eventType) !== null;
     // The page's own query, so no extra request.
     const { themeSlug } = useFeedLayout(event, { enabled: canEdit });
     const [open, setOpen] = useState(false);
     const [pending, setPending] = useState(false);
+    const [seen, setSeen] = useState(false);
     // Once in a visit: closed is closed.
     const opened = useRef(false);
 
@@ -39,6 +45,7 @@ export function useInvitationSetup({ event, editMode, feedMode, themeFailed }: I
         opened.current = true;
         if (available && mode !== 'invitation') select('invitation');
         setOpen(true);
+        setSeen(true);
     }, [available, mode, select]);
     const close = useCallback(() => setOpen(false), []);
 
@@ -56,8 +63,8 @@ export function useInvitationSetup({ event, editMode, feedMode, themeFailed }: I
         if (!requested || !settled) return;
         replacePageUrl(withoutSetupParam(pathname, searchParams.toString()));
         // eslint-disable-next-line react-hooks/set-state-in-effect -- The param is read once; the wizard opens after it leaves the URL.
-        if (canEdit && setupConfig(event.eventType)) setPending(true);
-    }, [canEdit, event.eventType, pathname, requested, searchParams, settled]);
+        if (linked) setPending(true);
+    }, [linked, pathname, requested, searchParams, settled]);
 
     useEffect(() => {
         if (!pending || requested) return;
@@ -66,5 +73,14 @@ export function useInvitationSetup({ event, editMode, feedMode, themeFailed }: I
         start();
     }, [pending, requested, start]);
 
-    return { open, close };
+    // The wizard asks for the host's role, so this device has asked: the role pop-up doesn't follow it. Marked as soon as the
+    // wizard is on its way, before that pop-up could open.
+    const coming = open || pending || linked;
+    const askedMemberId = coming && member && canEditOwnRole(event, member) ? member.id : null;
+    useEffect(() => {
+        if (askedMemberId) rememberRolePrompt(askedMemberId);
+    }, [askedMemberId]);
+
+    const mayOpen = !settled || (canEdit && opensByItself(event));
+    return { open, close, quiet: seen || coming || mayOpen };
 }

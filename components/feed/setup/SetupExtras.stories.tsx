@@ -20,7 +20,7 @@ type StoryProps = { event: EventDetailResponseDto; sections?: InvitationSection[
 function SetupExtrasStory({ event, sections, onClose }: StoryProps) {
     return (
         <SavedInvitation event={event} sections={sections}>
-            <InvitationSetup event={event} onClose={onClose} />
+            <InvitationSetup event={event} hasSwitch onClose={onClose} />
         </SavedInvitation>
     );
 }

@@ -84,6 +84,7 @@ export function FeedPageContent() {
         moduleFlags,
         posts,
     } = useFeedPage();
+    const member = useActiveMember();
     const top = useFeedTop(event);
     // The theme the wizard couldn't save: tried again here, and said so once if it still fails (KAN-345).
     const pendingTheme = usePendingFeedTheme(event, isHost);
@@ -110,7 +111,7 @@ export function FeedPageContent() {
         isHost,
         isRoleLoading,
         available: moduleFlags.rsvp,
-        memberId: useActiveMember()?.id ?? null,
+        memberId: member?.id ?? null,
         rsvpId: currentMemberRsvpId,
         invitation: top.rsvpMoves,
         prompts: shouldShowRSVP,
@@ -168,11 +169,12 @@ export function FeedPageContent() {
     }, [feedMode, startEditing]);
     useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
     // A new event's setup wizard, over the Invitation.
-    const setup = useInvitationSetup({ event, editMode, feedMode, themeFailed: pendingTheme.showNotice });
+    const setup = useInvitationSetup({ event, editMode, feedMode, themeFailed: pendingTheme.showNotice, member });
     // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
-    // The first time this browser shows the switch, a tip lights it up and says what it does.
-    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.open);
+    // The first time this browser shows the switch, a tip lights it up and says what it does. Not right after the wizard, whose
+    // last screen says it.
+    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.quiet);
     // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
     const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
@@ -378,10 +380,10 @@ export function FeedPageContent() {
             <StoryModal open={storyId !== null} storyId={storyId} onCloseAction={closeStoryModal} />
 
             {/* Setup wizard */}
-            {setup.open && <LazyInvitationSetup event={event} onClose={setup.close} />}
+            {setup.open && <LazyInvitationSetup event={event} hasSwitch={feedMode.mode !== null} onClose={setup.close} />}
 
             {/* Partner card prompt */}
-            {isHost && !setup.open && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
+            {isHost && !setup.quiet && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
             {/* Vendor profile prompt */}
             {!isHost && <VendorProfilePrompt eventId={eventId} />}

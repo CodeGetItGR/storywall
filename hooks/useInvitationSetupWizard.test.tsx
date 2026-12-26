@@ -4,11 +4,12 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { storyEvent, storyMedia, storyModules, storySession } from '@/.storybook/fixtures';
+import { storyEvent, storyHostMember, storyMedia, storyModules, storySession } from '@/.storybook/fixtures';
+import type { SetupRoleInput } from '@/hooks/useInvitationSetupRole';
 import { useInvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import type { EventDetailResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto, MemberRoleOptionDto } from '@/lib/api/types';
 import { readFeedLayout } from '@/lib/feedLayout';
 import { everySection } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
@@ -16,6 +17,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
 import type { SetupExtraId } from '@/lib/invitationSetup/config';
 import { openNewItem, setItemField, setSetupText } from '@/lib/invitationSetup/sectionEdits';
+import { OTHER_CHOICE } from '@/lib/memberRoles';
 import en from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), del: vi.fn(), overlay: vi.fn() }));
@@ -63,7 +65,9 @@ function answer(event: EventDetailResponseDto, patch: EventPatchDto) {
     };
 }
 
-function setup({ event = wedding(), sessions = [main] }: { event?: EventDetailResponseDto; sessions?: EventSessionResponseDto[] } = {}) {
+type SetupOptions = { event?: EventDetailResponseDto; sessions?: EventSessionResponseDto[]; role?: SetupRoleInput | null };
+
+function setup({ event = wedding(), sessions = [main], role = null }: SetupOptions = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>
@@ -78,13 +82,19 @@ function setup({ event = wedding(), sessions = [main] }: { event?: EventDetailRe
         url === endpoints.events.byId(event.id) ? answer(event, patch) : { ...party, ...(patch as object) },
     );
     mocks.post.mockImplementation(async (_url: string, input: object) => ({ ...party, id: 'ses-new', ...input }));
-    const { result } = renderHook(() => useInvitationSetupWizard({ event, layout, sessions, account: null, canEditAccount: true, onClose }), { wrapper });
+    const { result, rerender } = renderHook(
+        (props: { event: EventDetailResponseDto }) =>
+            useInvitationSetupWizard({ ...props, layout, sessions, account: null, canEditAccount: true, role, hasSwitch: true, onClose }),
+        { wrapper, initialProps: { event } },
+    );
     const wizard = () => result.current;
+    // The event as the feed reads it again meanwhile.
+    const reread = (over: Partial<EventDetailResponseDto>) => rerender({ event: { ...event, ...over } });
     const next = () => act(async () => wizard().next());
     const skipTo = (index: number) => {
-        while (wizard().index < index) act(() => wizard().skip());
+        for (let step = wizard().index; step < index; step++) act(() => wizard().skip());
     };
-    return { wizard, next, skipTo, onClose, event };
+    return { wizard, next, skipTo, reread, onClose, event };
 }
 
 const phoneBack = () => act(() => (mocks.overlay.mock.calls.at(-1) as [boolean, () => void])[1]());
@@ -153,6 +163,116 @@ describe('the main button', () => {
         await next();
         expect(patches()).toEqual([{ coverMediaId: 'm-9' }]);
         expect(wizard().draft.dirty).toBe(false);
+    });
+});
+
+describe("the host's role", () => {
+    const option = (roleKey: string, over: Partial<MemberRoleOptionDto> = {}): MemberRoleOptionDto => ({
+        roleKey,
+        label: { en: roleKey, el: roleKey },
+        emoji: null,
+        maxHolders: 1,
+        holders: 0,
+        available: true,
+        ...over,
+    });
+    const asked = (over: Partial<SetupRoleInput['options'] & object> = {}, member = storyHostMember): SetupRoleInput => ({
+        member,
+        options: { allowCustom: true, customLocked: false, roles: [option('GROOM'), option('BRIDE')], ...over },
+        reload: vi.fn(),
+    });
+    const sentRoles = () => mocks.put.mock.calls.filter(([url]) => url === endpoints.eventMembers.role(storyHostMember.id)).map(([, body]) => body as object);
+    const pick = (wizard: ReturnType<typeof setup>['wizard'], choice: string) => act(() => wizard().role.pick(choice));
+
+    it('is the first step, saved once when it is picked', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        expect(wizard()).toMatchObject({ step: 'role', index: 0, canGoBack: false });
+        expect(wizard().steps).toHaveLength(6);
+        pick(wizard, 'GROOM');
+        await next();
+        expect(sentRoles()).toEqual([{ roleKey: 'GROOM' }]);
+        expect(wizard().step).toBe('names');
+        act(() => wizard().back());
+        expect(wizard().role.choice).toBe('GROOM');
+        await next();
+        expect(sentRoles()).toHaveLength(1);
+    });
+
+    it('is not there when it cannot be asked', () => {
+        expect(setup().wizard()).toMatchObject({ step: 'names', index: 0 });
+    });
+
+    it('can be left out', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        await next();
+        expect(wizard().step).toBe('names');
+        act(() => wizard().back());
+        pick(wizard, 'GROOM');
+        act(() => wizard().skip());
+        expect(wizard().step).toBe('names');
+        expect(wizard().role.choice).toBeNull();
+        expect(mocks.put).not.toHaveBeenCalled();
+    });
+
+    it("saves the host's own words, and takes empty ones for no answer", async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, OTHER_CHOICE);
+        await next();
+        expect(mocks.put).not.toHaveBeenCalled();
+        expect(wizard()).toMatchObject({ step: 'names', role: { choice: null } });
+        act(() => wizard().back());
+        pick(wizard, OTHER_CHOICE);
+        act(() => wizard().role.type('  The  aunt '));
+        await next();
+        expect(sentRoles()).toEqual([{ customRole: 'The aunt' }]);
+        expect(wizard().step).toBe('names');
+    });
+
+    it('stays and says why when the role was taken meanwhile', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        mocks.put.mockRejectedValueOnce(new ApiError(409, { errorCode: 5114 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'role', error: 'All 1 places for this role are taken.', role: { choice: 'GROOM' } });
+        pick(wizard, 'BRIDE');
+        expect(wizard().error).toBeNull();
+        await next();
+        expect(wizard().step).toBe('names');
+    });
+
+    it('takes back the own words that were locked meanwhile, with the note as the only message', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, OTHER_CHOICE);
+        act(() => wizard().role.type('Aunt'));
+        mocks.put.mockRejectedValueOnce(new ApiError(409, { errorCode: 4017 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'role', error: null, role: { choice: null, customLocked: true } });
+        await next();
+        expect(wizard().step).toBe('names');
+    });
+
+    it('moves on when a role can no longer be set', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        mocks.put.mockRejectedValueOnce(new ApiError(409, { errorCode: 5113 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'names', error: null, role: { choice: null } });
+    });
+
+    it('drops a picked role that is gone from the list', async () => {
+        const role = asked({}, { ...storyHostMember, relationshipRole: 'RETIRED' });
+        const { wizard, next } = setup({ role });
+        expect(wizard().role.choice).toBeNull();
+        await next();
+        expect(mocks.put).not.toHaveBeenCalled();
+    });
+
+    it('asks before leaving with a role not saved yet', () => {
+        const { wizard, onClose } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        act(() => wizard().close());
+        expect(wizard().leaving).toBe(true);
+        expect(onClose).not.toHaveBeenCalled();
     });
 });
 
@@ -350,6 +470,111 @@ describe('extras', () => {
         expect(visible(document, 'feedRsvp')).toBe(true);
         expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'done' } }]);
         expect(wizard().ready).toBe(true);
+    });
+});
+
+describe('the partner question', () => {
+    const partnerBrandingPrompt = { displayName: 'Barn Venue', noticeVersion: 'v1' };
+    const asked = () => {
+        const wizard = setup({ event: wedding({ partnerBrandingPrompt }) });
+        wizard.skipTo(5);
+        return wizard;
+    };
+    const answers = () => mocks.post.mock.calls.map(([url, body]) => [url, body] as [string, unknown]);
+    const accepted = [endpoints.events.partnerBrandingAcceptance('evt-story'), { noticeVersion: 'v1' }];
+
+    it('comes after the extras, which finish the guide before it', async () => {
+        const { wizard, next, skipTo } = setup({ event: wedding({ partnerBrandingPrompt }) });
+        skipTo(4);
+        expect(wizard()).toMatchObject({ step: 'extras', isLast: false });
+        await next();
+        expect(wizard()).toMatchObject({ step: 'partner', index: 5, isLast: true, ready: false, partner: { choice: null, notice: partnerBrandingPrompt } });
+        expect(patches().at(-1)).toMatchObject({ brandingSettings: { invitationSetup: 'done' } });
+    });
+
+    it.each([
+        ['accept' as const, accepted],
+        ['decline' as const, [endpoints.events.partnerBrandingDecline('evt-story'), undefined]],
+    ])('sends the answer and shows the last screen: %s', async (choice, sent) => {
+        const { wizard, next } = asked();
+        act(() => wizard().partner.pick(choice));
+        await next();
+        expect(answers()).toEqual([sent]);
+        expect(wizard().ready).toBe(true);
+    });
+
+    it('asks nothing of the server without an answer', async () => {
+        const continued = asked();
+        await continued.next();
+        expect(continued.wizard().ready).toBe(true);
+        const skipped = asked();
+        act(() => skipped.wizard().partner.pick('accept'));
+        act(() => skipped.wizard().skip());
+        expect(skipped.wizard().ready).toBe(true);
+        expect(mocks.post).not.toHaveBeenCalled();
+    });
+
+    it('asks again with the new words when they changed meanwhile, and says nothing went wrong', async () => {
+        const { wizard, next, reread } = asked();
+        act(() => wizard().partner.pick('accept'));
+        mocks.post.mockRejectedValueOnce(new ApiError(409, { errorCode: 5153 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'partner', ready: false, error: null, partner: { choice: null } });
+        const changed = { displayName: 'Barn Venue', noticeVersion: 'v2' };
+        reread({ partnerBrandingPrompt: changed });
+        expect(wizard().partner.notice).toEqual(changed);
+        act(() => wizard().partner.pick('accept'));
+        await next();
+        expect(answers().at(-1)).toEqual([accepted[0], { noticeVersion: 'v2' }]);
+        expect(wizard().ready).toBe(true);
+    });
+
+    it('stays with a message when the answer could not be sent', async () => {
+        const { wizard, next } = asked();
+        act(() => wizard().partner.pick('decline'));
+        mocks.post.mockRejectedValueOnce(new ApiError(500, { detail: 'down' }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'partner', ready: false, partner: { choice: 'decline' } });
+        expect(wizard().error).toBeTruthy();
+        act(() => wizard().partner.pick('accept'));
+        expect(wizard().error).toBeNull();
+    });
+
+    it('keeps the question on screen once it is answered, here or by another host', () => {
+        const { wizard, reread } = asked();
+        reread({ partnerBrandingPrompt: null });
+        expect(wizard()).toMatchObject({ step: 'partner', partner: { notice: partnerBrandingPrompt } });
+    });
+
+    it('leaves a finished guide finished when it is closed here, and asks first only with an answer not sent', async () => {
+        const { wizard, next, skipTo, onClose, event } = setup({ event: wedding({ partnerBrandingPrompt }) });
+        skipTo(4);
+        await next();
+        act(() => wizard().partner.pick('accept'));
+        act(() => wizard().close());
+        expect(wizard().leaving).toBe(true);
+        act(() => wizard().leave());
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(window.localStorage.getItem('storywall.invitationSetup') ?? '{}')).toEqual({ [event.id]: 'done' });
+        expect(patches().filter(({ brandingSettings }) => brandingSettings)).toHaveLength(1);
+    });
+});
+
+describe("the switch's tip", () => {
+    const SEEN = 'storywall:feed-mode-switch-tip:seen:v1';
+
+    it('is on the last screen, once on this device', () => {
+        const first = setup();
+        first.skipTo(4);
+        expect(first.wizard().showsSwitchTip).toBe(false);
+        expect(window.localStorage.getItem(SEEN)).toBeNull();
+        act(() => first.wizard().skip());
+        expect(first.wizard()).toMatchObject({ ready: true, showsSwitchTip: true });
+        expect(window.localStorage.getItem(SEEN)).toBe('1');
+        const second = setup();
+        second.skipTo(4);
+        act(() => second.wizard().skip());
+        expect(second.wizard()).toMatchObject({ ready: true, showsSwitchTip: false });
     });
 });
 

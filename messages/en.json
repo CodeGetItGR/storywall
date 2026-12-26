@@ -11299,6 +11299,7 @@
     },
     "InvitationSetup": {
         "steps": {
+            "role": "Your role",
             "names": "Your names",
             "place": "When and where",
             "photo": "Your photo",

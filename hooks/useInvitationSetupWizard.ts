@@ -8,12 +8,15 @@ import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
 import { useInvitationSetupCover } from '@/hooks/useInvitationSetupCover';
 import type { SetupLayout } from '@/hooks/useInvitationSetupDraft';
 import { useInvitationSetupDraft } from '@/hooks/useInvitationSetupDraft';
+import { useInvitationSetupPartner } from '@/hooks/useInvitationSetupPartner';
+import { type SetupRoleInput, useInvitationSetupRole } from '@/hooks/useInvitationSetupRole';
 import { useInvitationSetupSaves } from '@/hooks/useInvitationSetupSaves';
 import { useInvitationSetupSchedule } from '@/hooks/useInvitationSetupSchedule';
+import { useInvitationSetupSwitchTip } from '@/hooks/useInvitationSetupSwitchTip';
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionResponseDto } from '@/lib/api/types';
-import { setupConfig, type SetupExtraId, type SetupStepId } from '@/lib/invitationSetup/config';
+import { setupConfig, type SetupExtraId, type SetupStepId, setupSteps } from '@/lib/invitationSetup/config';
 import { newReceptionTime, receptionSession } from '@/lib/invitationSetup/eventValues';
 import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOnly, setPartnerNames, showExtra } from '@/lib/invitationSetup/extras';
 import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
@@ -26,6 +29,10 @@ export type SetupWizardInput = {
     account: EventGiftAccountResponseDto | null;
     // The gift account is the primary host's only.
     canEditAccount: boolean;
+    // null: the host isn't asked for their role.
+    role: SetupRoleInput | null;
+    // Whether the feed has the Invitation | Social Feed switch.
+    hasSwitch: boolean;
     onClose: () => void;
 };
 
@@ -37,11 +44,14 @@ const PEOPLE = { sponsors: 'weddingSponsors', godparents: 'godparents' } as cons
 
 // Where the host is in the setup wizard, and what each button of its bar does there. The main button saves and moves
 // on; Back and the phone's Back go one level up, keeping what was typed; Skip puts the step back as saved.
-export function useInvitationSetupWizard({ event, layout, sessions, account, canEditAccount, onClose }: SetupWizardInput) {
+export function useInvitationSetupWizard(input: SetupWizardInput) {
+    const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose } = input;
     const draft = useInvitationSetupDraft({ event, layout, sessions, account });
     const saves = useInvitationSetupSaves({ draft, account });
     const { store, context, ticked, setTicked, values, change, document } = draft;
     const { saving, isBusy, clearError } = saves;
+    const role = useInvitationSetupRole({ eventId: event.id, input: roleInput, onChange: clearError });
+    const partner = useInvitationSetupPartner({ event, onChange: clearError });
     const schedule = useInvitationSetupSchedule(draft.saved.event, values);
     const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember });
     const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover });
@@ -50,7 +60,8 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
     const { mutate: patchEvent } = useUpdateEvent(event.id);
 
     const config = setupConfig(event.eventType);
-    const steps = config?.steps ?? [];
+    // As they were when the wizard opened: an answer empties its question, and the step stays.
+    const [steps] = useState(() => setupSteps(event.eventType, { role: roleInput !== null, partner: Boolean(event.partnerBrandingPrompt) }));
     const extras = useMemo(() => (config?.extras ?? []).filter((id) => isExtraAvailable(document, id, context)), [config, context, document]);
     const [index, setIndex] = useState(0);
     const [form, setForm] = useState<SetupExtraId | null>(null);
@@ -60,6 +71,7 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
     const [part, setPart] = useState<SetupPlacePart>('date');
     const [preview, setPreview] = useState(false);
     const [ready, setReady] = useState(false);
+    const showsSwitchTip = useInvitationSetupSwitchTip(ready && hasSwitch);
     const [askReception, setAskReception] = useState(false);
     // What a yes in the leave dialog does; null while it is closed.
     const [onLeave, setOnLeave] = useState<(() => void) | null>(null);
@@ -84,6 +96,10 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         },
         [clearError],
     );
+    const goOn = useCallback(() => {
+        if (isLast) setReady(true);
+        else go(index + 1);
+    }, [go, index, isLast]);
 
     const dropEmptyRows = useCallback(() => {
         // A photo may be on its way to a row with nothing else in it.
@@ -107,17 +123,18 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
 
     // --- Close ---
 
-    const { dirty } = draft;
+    const dirty = draft.dirty || role.dirty || partner.dirty;
     const unsaved = !ready && (dirty || uploading);
     const close = useCallback(() => {
         if (isBusy()) return;
         const leave = () => {
-            if (!ready) mark('closed');
+            // The partner step comes after the invitation, which has its mark by then.
+            if (!ready && step !== 'partner') mark('closed');
             onClose();
         };
         if (unsaved) setOnLeave(() => leave);
         else leave();
-    }, [isBusy, mark, onClose, ready, unsaved]);
+    }, [isBusy, mark, onClose, ready, step, unsaved]);
     const leave = useCallback(() => {
         setOnLeave(null);
         onLeave?.();
@@ -156,8 +173,8 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         store.getState().sync(hideExtras(extras.filter((id) => !ticked.includes(id)), context));
         if (!(await saves.saveExtras())) return;
         mark('done');
-        setReady(true);
-    }, [context, extras, mark, saves, store, ticked]);
+        goOn();
+    }, [context, extras, goOn, mark, saves, store, ticked]);
 
     const next = useCallback(async () => {
         if (isBusy() || uploading) return;
@@ -176,10 +193,18 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         }
         if (step === 'place' && schedule.problem) return;
         dropEmptyRows();
-        const { saveNames, savePlaces, savePhoto, saveInvitation } = saves;
-        const save = { names: saveNames, place: savePlaces, photo: savePhoto, graduates: saveInvitation, text: saveInvitation }[step];
-        if (await save()) go(index + 1);
-    }, [dropEmptyRows, finish, form, go, index, isBusy, preview, saves, schedule.problem, step, uploading]);
+        const { run, saveNames, savePlaces, savePhoto, saveInvitation } = saves;
+        const save = {
+            role: () => run(role.save, role.describe),
+            names: saveNames,
+            place: savePlaces,
+            photo: savePhoto,
+            graduates: saveInvitation,
+            text: saveInvitation,
+            partner: () => run(partner.save, partner.describe),
+        }[step];
+        if (await save()) goOn();
+    }, [dropEmptyRows, finish, form, goOn, isBusy, partner, preview, role, saves, schedule.problem, step, uploading]);
 
     const submit = useCallback(
         (event: SubmitEvent<HTMLFormElement>) => {
@@ -192,16 +217,14 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
     const { restore } = draft;
     const skip = useCallback(() => {
         if (isBusy() || uploading || form) return;
-        restore(step);
+        if (step === 'role') role.restore();
+        else if (step === 'partner') partner.restore();
+        else restore(step);
         setPreview(false);
-        if (!isLast) {
-            go(index + 1);
-            return;
-        }
         // Nothing was chosen here, so the next visit doesn't take what is shown for the host's choice.
-        mark('closed');
-        setReady(true);
-    }, [form, go, isBusy, index, isLast, mark, restore, step, uploading]);
+        if (step === 'extras') mark('closed');
+        goOn();
+    }, [form, goOn, isBusy, mark, partner, restore, role, step, uploading]);
 
     // Escape closes what is on top; from a step, the wizard.
     const dismiss = useCallback(() => (preview || form ? back() : close()), [back, close, form, preview]);
@@ -270,6 +293,8 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
 
     return {
         draft,
+        role,
+        partner,
         schedule,
         photos,
         cover,
@@ -285,6 +310,7 @@ export function useInvitationSetupWizard({ event, layout, sessions, account, can
         asksReception: Boolean(config?.receptionTime),
         preview,
         ready,
+        showsSwitchTip,
         saving,
         uploading,
         error: saves.error,

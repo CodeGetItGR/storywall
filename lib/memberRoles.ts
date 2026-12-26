@@ -356,3 +356,12 @@ export function withoutRoleSheetParam(pathname: string, search: string): string 
 export function rolePromptStorageKey(memberId: string): string {
     return `sw.rolePrompt.${memberId}`;
 }
+
+// This device has asked: the prompt (useRolePromptOnce) stays away. Without storage it never opens anyway.
+export function rememberRolePrompt(memberId: string): void {
+    try {
+        window.localStorage.setItem(rolePromptStorageKey(memberId), '1');
+    } catch {
+        // Storage blocked.
+    }
+}

@@ -1,4 +1,5 @@
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { isModuleAvailable, isPrimaryHost } from '@/lib/eventLifecycle';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { setupConfig } from '@/lib/invitationSetup/config';
 import { routes } from '@/lib/routes';
@@ -52,6 +53,16 @@ export function isNewSetupEvent({ createdAt }: Pick<EventDetailResponseDto, 'cre
 // Opens by itself: a new event, of a type that has the wizard, whose hosts never closed or finished it.
 export function opensByItself(event: MarkedEvent & Pick<EventDetailResponseDto, 'eventType' | 'createdAt'>): boolean {
     return setupConfig(event.eventType) !== null && isNewSetupEvent(event) && setupMarker(event) === null;
+}
+
+type RoleAskedEvent = MarkedEvent & Pick<EventDetailResponseDto, 'eventType' | 'createdAt' | 'modules' | 'hosts'>;
+
+// Whether the wizard is where this host is asked for their role, so the feed's role pop-up stays away (owner, 2026-12-26).
+// It opens for the first host to see the feed, almost always the main one: a co-host who comes after it was closed never saw
+// it, and gets the pop-up.
+export function guideAsksRole(event: RoleAskedEvent, memberId: string | null): boolean {
+    if (setupConfig(event.eventType) === null || !isNewSetupEvent(event) || !isModuleAvailable(event.modules, 'save_my_date')) return false;
+    return setupMarker(event) === null || isPrimaryHost(event.hosts, memberId);
 }
 
 // ?setup=1 on the feed opens the wizard again (the Overview's button). Read once and replaced away, as ?edit=blocks.

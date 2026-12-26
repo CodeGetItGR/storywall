@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { storyEvent } from '@/.storybook/fixtures';
+import { storyEvent, storyHostMember, storyModules } from '@/.storybook/fixtures';
 import { useInvitationSetup } from '@/hooks/useInvitationSetup';
+import { rolePromptStorageKey } from '@/lib/memberRoles';
 import { rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 
 const mocks = vi.hoisted(() => ({ search: '', themeSlug: null as string | null, select: vi.fn() }));
@@ -27,6 +28,7 @@ const input = (over: Partial<Input> = {}): Input => ({
     editMode: READY,
     feedMode: { available: true, mode: 'invitation', select: mocks.select },
     themeFailed: false,
+    member: storyHostMember,
     ...over,
 });
 const setup = (over?: Partial<Input>) => renderHook((props: Input) => useInvitationSetup(props), { initialProps: input(over) });
@@ -89,6 +91,44 @@ describe('useInvitationSetup', () => {
         expect(mocks.search).toBe('');
         expect(result.current.open).toBe(true);
         expect(mocks.select).toHaveBeenCalledWith('invitation');
+    });
+
+    it("keeps the feed's other questions for the next visit, from before it opens until after it closes", () => {
+        const { result, rerender } = setup({ editMode: { ...READY, settled: false, canEdit: false } });
+        expect(result.current).toMatchObject({ open: false, quiet: true });
+        rerender(input());
+        expect(result.current).toMatchObject({ open: true, quiet: true });
+        act(() => result.current.close());
+        rerender(input({ event: storyEvent({ ...NEW, brandingSettings: { invitationSetup: 'closed' } }) }));
+        expect(result.current).toMatchObject({ open: false, quiet: true });
+    });
+
+    it.each([
+        ['an event already set up', { event: storyEvent({ ...NEW, brandingSettings: { invitationSetup: 'done' } }) }],
+        ['someone who may not edit', { editMode: { ...READY, canEdit: false } }],
+    ])('leaves them alone for %s', (_name, over) => {
+        expect(setup(over).result.current.quiet).toBe(false);
+    });
+
+    const asked = () => localStorage.getItem(rolePromptStorageKey(storyHostMember.id));
+    const WITH_ROLES = { ...NEW, modules: storyModules(['save_my_date', 'member_roles']) };
+
+    it("counts as this device's role question, as it asks for the role itself", () => {
+        setup({ event: storyEvent(WITH_ROLES) });
+        expect(asked()).toBe('1');
+    });
+
+    it('counts from the moment its link is read', () => {
+        mocks.search = 'setup=1';
+        setup({ event: storyEvent({ ...WITH_ROLES, createdAt: '2026-01-01T00:00:00Z' }) });
+        expect(asked()).toBe('1');
+    });
+
+    it("doesn't count on an event without roles, or for a guest's link", () => {
+        setup({ event: storyEvent({ ...NEW, modules: storyModules(['save_my_date']) }) });
+        mocks.search = 'setup=1';
+        setup({ event: storyEvent(WITH_ROLES), editMode: { ...READY, canEdit: false } });
+        expect(asked()).toBeNull();
     });
 
     it("drops a guest's link without opening", () => {

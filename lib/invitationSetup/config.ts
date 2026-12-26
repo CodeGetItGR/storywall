@@ -2,7 +2,7 @@
 // Another event type gets the wizard by adding its entry to SETUPS, with a step or form of its own where it needs one
 // (components/feed/setup/setupForms), and its own words in useInvitationSetupNames.
 
-export type SetupStepId = 'names' | 'place' | 'photo' | 'graduates' | 'text' | 'extras';
+export type SetupStepId = 'role' | 'names' | 'place' | 'photo' | 'graduates' | 'text' | 'extras' | 'partner';
 
 export type SetupExtraId =
     | 'rsvp'
@@ -20,7 +20,7 @@ export type SetupExtraId =
     | 'faq';
 
 export type SetupConfig = {
-    // In order. The last one is always the extras.
+    // In order. The last one is always the extras. setupSteps adds the host's own questions around them.
     steps: readonly SetupStepId[];
     // In the order the grid shows them.
     extras: readonly SetupExtraId[];
@@ -65,6 +65,14 @@ const SETUPS: Readonly<Record<string, SetupConfig>> = { WEDDING, BAPTISM, BIRTHD
 // null: the wizard isn't there for this event type.
 export function setupConfig(eventType: string): SetupConfig | null {
     return SETUPS[eventType] ?? null;
+}
+
+// The questions that are about the host, not the invitation, which used to open as pop-ups of their own (owner, 2026-12-26):
+// their role in the event, and whether the partner may show their name on its page.
+export type SetupQuestions = { role: boolean; partner: boolean };
+
+export function setupSteps(eventType: string, { role, partner }: SetupQuestions): readonly SetupStepId[] {
+    return [...(role ? (['role'] as const) : []), ...(setupConfig(eventType)?.steps ?? []), ...(partner ? (['partner'] as const) : [])];
 }
 
 export function isCouple(eventType: string): boolean {

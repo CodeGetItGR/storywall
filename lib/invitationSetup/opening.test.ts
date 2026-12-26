@@ -1,8 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { storyModules } from '@/.storybook/fixtures';
+import type { EventHostResponseDto } from '@/lib/api/types';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
-import { setupConfig } from '@/lib/invitationSetup/config';
-import { isSetupRequest, markedSettings, opensByItself, rememberSetupOnDevice, setupHref, setupMarker, withoutSetupParam } from '@/lib/invitationSetup/opening';
+import { setupConfig, setupSteps } from '@/lib/invitationSetup/config';
+import {
+    guideAsksRole,
+    isSetupRequest,
+    markedSettings,
+    opensByItself,
+    rememberSetupOnDevice,
+    setupHref,
+    setupMarker,
+    withoutSetupParam,
+} from '@/lib/invitationSetup/opening';
 
 const event = (over: object = {}) => ({ id: 'e-1', eventType: 'WEDDING' as const, createdAt: EVERY_SECTION_SINCE, brandingSettings: {}, ...over });
 
@@ -26,6 +37,38 @@ describe('setupConfig', () => {
         expect(setupConfig('BIRTHDAY')?.extras).not.toContain('gift');
         expect(setupConfig('BABY_SHOWER')?.extras).toContain('gift');
         expect(setupConfig('GRADUATION')).toMatchObject({ steps: ['names', 'place', 'graduates', 'text', 'extras'], receptionTime: null });
+    });
+});
+
+describe('setupSteps', () => {
+    it("asks the host's role first and about the partner last, where there is something to ask", () => {
+        expect(setupSteps('WEDDING', { role: false, partner: false })).toEqual(['names', 'place', 'photo', 'text', 'extras']);
+        expect(setupSteps('WEDDING', { role: true, partner: true })).toEqual(['role', 'names', 'place', 'photo', 'text', 'extras', 'partner']);
+        expect(setupSteps('GRADUATION', { role: true, partner: false })).toEqual(['role', 'names', 'place', 'graduates', 'text', 'extras']);
+    });
+});
+
+describe('guideAsksRole', () => {
+    const hosts = [
+        { memberId: 'm-main', displayOrder: 0 },
+        { memberId: 'm-co', displayOrder: 1 },
+    ] as EventHostResponseDto[];
+    const asked = (over: object = {}, memberId = 'm-main') => guideAsksRole({ ...event(), modules: storyModules(['save_my_date']), hosts, ...over }, memberId);
+    const closed = { brandingSettings: { invitationSetup: 'closed' } };
+
+    it('is true for whoever the guide still opens for, and for the main host after it is closed', () => {
+        expect(asked()).toBe(true);
+        expect(asked({}, 'm-co')).toBe(true);
+        expect(asked(closed)).toBe(true);
+    });
+
+    it.each([
+        ['a co-host, once the guide is closed', closed, 'm-co'],
+        ['an older event', { createdAt: '2026-01-01T00:00:00Z' }, 'm-main'],
+        ['an event type without the guide', { eventType: 'PRIVATE_PARTY' }, 'm-main'],
+        ['an event without an invitation', { modules: storyModules(['rsvp']) }, 'm-main'],
+    ])('is false for %s', (_name, over, memberId) => {
+        expect(asked(over, memberId)).toBe(false);
     });
 });
 
