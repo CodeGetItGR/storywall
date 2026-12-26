@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 import { DemoQrJoinActions } from '@/components/demo/DemoQrJoinActions';
-import { QrJoinCard } from '@/components/qrLanding/QrJoinCard';
 
 const meta = {
     title: 'Demo/DemoQrJoinActions',
@@ -10,14 +9,7 @@ const meta = {
     decorators: [
         (Story) => (
             <div className="max-w-sm bg-background p-6">
-                <QrJoinCard
-                    choice="join"
-                    href="/invite/inv-story"
-                    coverSrc="/landing/couple-cheering-with-guests-under-lit-arch-at-night.webp"
-                    title="Maria & Nikos"
-                    accountHrefs={null}
-                    actions={<Story />}
-                />
+                <Story />
             </div>
         ),
     ],
@@ -26,8 +18,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The demo's join card: the plans, and the way back to the demo.
-export const InJoinCard: Story = {};
+// The plans, and the way back to the demo.
+export const PlansAndDemo: Story = {};
 
 // Before the demo has loaded its event: the plans only.
 export const PlansOnly: Story = {

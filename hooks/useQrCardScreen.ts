@@ -39,7 +39,8 @@ export function useQrCardScreen() {
     const status: QrCardScreenStatus =
         links.isLoading || templates.isLoading ? 'loading' : !qrLink || qrLink.status === 'REVOKED' ? 'missing' : 'ready';
 
-    const lineKey = qrLink ? qrCardLineKey(qrLink.targetType, eventCapabilities(activeEvent)?.guestCodeActions ?? []) : null;
+    const capabilities = eventCapabilities(activeEvent);
+    const lineKey = qrLink ? qrCardLineKey(qrLink.targetType, capabilities?.guestCodeActions ?? [], capabilities?.takesGuests ?? true) : null;
     const designer = useQrCardDesigner({
         templates: templates.data?.templates ?? NO_TEMPLATES,
         defaults: { title: activeEvent.title, line: lineKey ? t(`lines.${lineKey}`) : '' },

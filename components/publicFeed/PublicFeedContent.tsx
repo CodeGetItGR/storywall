@@ -37,7 +37,7 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
             />
 
             {/* Photos and posts, behind joining */}
-            <MembersOnlyLock title={t('feed')} joinHref={joinHref} />
+            {joinHref && <MembersOnlyLock title={t('feed')} joinHref={joinHref} />}
         </div>
     );
 }

@@ -1,0 +1,39 @@
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { useInvitationsQrScreen } from '@/hooks/useInvitationsQrScreen';
+import { capabilitiesOf } from '@/lib/__fixtures__/eventCapabilities';
+
+const mocks = vi.hoisted(() => ({ event: null as Record<string, unknown> | null }));
+
+vi.mock('@/components/routing/EventRouteGate', () => ({
+    useEventRouteContext: () => ({ activeEvent: mocks.event, eventId: 'e1', isHost: true }),
+}));
+vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { planTiers: [] } }) }));
+vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: [], isLoading: false }) }));
+vi.mock('@/hooks/useIsPrimaryHost', () => ({ useIsPrimaryHost: () => true }));
+vi.mock('@/hooks/useQrLinks', () => ({
+    useEventQrLinks: () => ({ data: [], isLoading: false }),
+    useEventQrLinkStats: () => ({ data: [{ qrLinkId: 'q1', joinCount: 0, remainingSlots: 50 }], isLoading: false }),
+}));
+vi.mock('@/hooks/useUsage', () => ({ useEventUsage: () => ({ data: { planTier: 'P', memberLimit: 50, memberCount: 1 }, isLoading: false }) }));
+vi.mock('@/providers/FeedEditorFlagProvider', () => ({ useFeedEditorEnabled: () => true }));
+
+function event(moduleKeys: string[]) {
+    const modules = moduleKeys.map((moduleKey) => ({ moduleKey, isEnabled: true, isAvailable: true, configuration: {} }));
+    return { id: 'e1', title: 'Wedding', status: 'ACTIVE', deletedAt: null, suspended: false, schedule: { coverageEndsAt: null }, modules, capabilities: capabilitiesOf(modules) };
+}
+
+describe('useInvitationsQrScreen', () => {
+    it('counts members and joins only where guests can join', () => {
+        mocks.event = event(['posts']);
+        const full = renderHook(() => useInvitationsQrScreen()).result.current;
+        expect(full.eventUsage).not.toBeNull();
+        expect(full.qrLinkStats).toHaveLength(1);
+
+        mocks.event = event(['save_my_date']);
+        const invitation = renderHook(() => useInvitationsQrScreen()).result.current;
+        expect(invitation.eventUsage).toBeNull();
+        expect(invitation.qrLinkStats).toEqual([]);
+    });
+});

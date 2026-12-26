@@ -91,6 +91,12 @@ describe('showsRsvpSection', () => {
 });
 
 describe('invitationAddonStep', () => {
+    // The Add-ons page lists it so it can be taken off; Publish neither sells nor keeps it.
+    it('does not open for a draft pick its plan no longer sells', () => {
+        const withoutFeed = { ...lite, moduleKeys: ['wishbook'] } as PlanTierResponseDto;
+        expect(invitationAddonStep({ ...sources('DRAFT', 'LITE', [addon('SMD')]), planTiers: [withoutFeed] }, true)).toBeNull();
+    });
+
     it('offers Save my date, and RSVP when the invitation asks for replies', () => {
         expect(invitationAddonStep(sources(), true)).toEqual({
             mode: 'checkout',

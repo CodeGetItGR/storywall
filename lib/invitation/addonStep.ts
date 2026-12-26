@@ -58,7 +58,7 @@ export function invitationAddonStep(sources: AddonStepSources, showsRsvp: boolea
         eventModules: sources.eventModules,
         ownedAddons: sources.billing.addons,
         mode,
-    });
+    }).filter((offer) => !offer.retired);
     const saveMyDate = offers.find((offer) => offer.service.grantsModuleKey === SAVE_MY_DATE_MODULE_KEY);
     if (!saveMyDate) return null;
     const rsvp = showsRsvp ? (offers.find((offer) => offer.service.grantsModuleKey === RSVP_MODULE_KEY) ?? null) : null;

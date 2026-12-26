@@ -32,7 +32,7 @@ export default function QrCodeLandingBoundary({ token }: { token: string }) {
 
     const terminalState = landing.isLoading ? null : renderTerminalState();
     const activeResolution = !terminalState && landing.view && resolution?.status === 'ACTIVE' ? resolution : null;
-    // The choices show the cover inside the join card's preview (KAN-213), so the page opens on a slim bar with the logo.
+    // The choices open on a slim bar with the logo; the event's name is their heading.
     const isChooser = landing.view === 'chooser';
 
     return (

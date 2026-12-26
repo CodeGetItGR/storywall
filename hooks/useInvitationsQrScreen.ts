@@ -3,17 +3,17 @@
 import { useEventRouteContext } from '@/components/routing/EventRouteGate';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useUpgradeOptions } from '@/hooks/useBilling';
-import { useEventOnlineInvitation } from '@/hooks/useEventOnlineInvitation';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
 import { useEventQrLinks, useEventQrLinkStats } from '@/hooks/useQrLinks';
 import { useEventUsage } from '@/hooks/useUsage';
+import { eventCapabilities } from '@/lib/eventCapabilities';
 import { isEventWritable, isModuleAvailable } from '@/lib/eventLifecycle';
-import { saveMyDateAddon } from '@/lib/featureAddons';
-import { offersOnlineInvitation } from '@/lib/invitation/invitationEvent';
-import { guestChoiceRows } from '@/lib/invitationsQr';
+import { feedEditHref } from '@/lib/feedEditLink';
+import { guestChoiceRows, guestsSeeInvitation } from '@/lib/invitationsQr';
 import { findPlanByCode } from '@/lib/planTiers';
 import { isGalleryQrFeatureEnabled, isInvitationQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
+import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 // Everything Invitations & QR codes shows, for a host or a planner (QR_READ).
 export function useInvitationsQrScreen() {
@@ -24,14 +24,10 @@ export function useInvitationsQrScreen() {
     const { data: qrLinkStats = [], isLoading: statsLoading } = useEventQrLinkStats(hostEventId);
     const { data: eventUsage = null, isLoading: usageLoading } = useEventUsage(hostEventId);
     const isPrimaryHost = useIsPrimaryHost();
+    const feedEditorEnabled = useFeedEditorEnabled();
     const { data: upgradeOptions = [], isLoading: upgradesLoading } = useUpgradeOptions(eventId, isHost && isPrimaryHost);
     const { data: appConfig } = useAppConfig();
-    // The invitation row needs the host's drafts, so a planner never asks for them.
-    const showInvitation = isHost && offersOnlineInvitation(activeEvent.eventType);
     const currentPlan = eventUsage ? findPlanByCode(appConfig?.planTiers ?? [], 'EVENT', eventUsage.planTier) : undefined;
-    // The invitation sold as an add-on on this plan, offered next to the upgrade (KAN-82).
-    const invitationAddOn = saveMyDateAddon(appConfig?.paidServices ?? [], appConfig?.modules ?? [], currentPlan);
-    const invitation = useEventOnlineInvitation(activeEvent, { enabled: showInvitation, addOn: invitationAddOn });
 
     const isWritable = isEventWritable(activeEvent?.status);
     const canWrite = isHost && isWritable;
@@ -39,12 +35,15 @@ export function useInvitationsQrScreen() {
     const memberCount = eventUsage?.memberCount ?? 0;
     const isFull = memberLimit !== null && memberCount >= memberLimit;
     const nextUpgradeOption = upgradeOptions[0];
-    const isLoading = qrLinksLoading || statsLoading || usageLoading || upgradesLoading || (showInvitation && invitation.isLoading);
+    const isLoading = qrLinksLoading || statsLoading || usageLoading || upgradesLoading;
     // The gallery upload code isn't listed: scanning the join code offers uploading too (KAN-208).
     // The guest code lives on a lite event's home. Both are left out of this list and its count.
     const shareQrLinks = qrLinks.filter(isInvitationQrLink);
+    const takesGuests = eventCapabilities(activeEvent)?.takesGuests ?? true;
     const rows = guestChoiceRows({
-        showInvitation,
+        takesGuests,
+        // Guests open it as the signed-out feed, so only where that is out (not in the demo).
+        showInvitation: feedEditorEnabled && guestsSeeInvitation(activeEvent),
         // The join code also uploads when the plan has photo uploads (KAN-208).
         uploads: isGalleryQrFeatureEnabled(activeEvent.modules),
         wishes: isModuleAvailable(activeEvent.modules, 'wishbook'),
@@ -56,16 +55,19 @@ export function useInvitationsQrScreen() {
         isWritable,
         canWrite,
         isLoading,
-        eventUsage,
+        // Members are only counted where guests can join.
+        eventUsage: takesGuests ? eventUsage : null,
         memberCount,
         memberLimit,
         // Only read with eventUsage: the capacity panel shows when usage exists.
         currentPlanName: currentPlan?.name ?? eventUsage?.planTier ?? '',
         nextPlanName: isFull ? nextUpgradeOption?.planTierName : undefined,
         upgradeHref: routes.events.manage(eventId, { tab: 'billing' }),
-        qrLinkStats,
+        // Joins, slots and limits: nothing to count where nobody can join.
+        qrLinkStats: takesGuests ? qrLinkStats : [],
         shareQrLinks,
-        invitation,
+        // The invitation is edited on the event's feed.
+        invitationEditHref: canWrite ? feedEditHref(eventId) : null,
         rows,
         eventTitle: activeEvent.title,
     };

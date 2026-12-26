@@ -44,7 +44,10 @@ const PLANS = {
     WISHBOOK: { modules: [module_('wishbook')], capabilities: capabilities('LITE', 'WISHBOOK') },
     BUNDLE: { modules: [module_('gallery'), module_('wishbook')], capabilities: capabilities('LITE', 'GALLERY') },
     START: { modules: [module_('posts'), module_('gallery')], capabilities: capabilities('FULL', 'FEED') },
-    INVITATION: { modules: [module_('save_my_date')], capabilities: capabilities('LITE', 'MANAGE') },
+    INVITATION: {
+        modules: [module_('save_my_date'), module_('rsvp')],
+        capabilities: { ...capabilities('LITE', 'MANAGE'), showsDetailsSettings: true, showsShareLinks: true, showsGuestCode: false, guestCodeActions: [] },
+    },
 };
 
 type State = { status: EventStatus; deletedAt: string | null; suspended: boolean };
@@ -65,6 +68,9 @@ describe('eventHomeHref', () => {
         ['WISHBOOK', 'live', '/events/e1/tools/wishbook'],
         ['BUNDLE', 'live', '/events/e1/tools/gallery'],
         ['START', 'live', '/events/e1/feed'],
+        ['INVITATION', 'live', '/events/e1/feed'],
+        ['INVITATION', 'draft', '/events/e1/manage'],
+        ['INVITATION', 'deleted', '/events/e1/manage'],
         ['QR', 'draft', '/events/e1/manage'],
         ['START', 'draft', '/events/e1/manage'],
         ['WISHBOOK', 'deleted', '/events/e1/manage'],
@@ -72,6 +78,14 @@ describe('eventHomeHref', () => {
         ['QR', 'suspended', '/events/e1/feed'],
     ] as const)('%s, %s: %s', (plan, state, href) => {
         expect(eventHomeHref(event_(plan, state))).toBe(href);
+    });
+
+    it('lets an invitation-only event with a wishlist reach its gift account', () => {
+        const modules = (keys: string[]) => keys.map((moduleKey) => module_(moduleKey as never, true));
+        const invitation = event_('INVITATION');
+        expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', invitation)).toBe(false);
+        const withWishlist = { ...invitation, modules: [...invitation.modules, ...modules(['wishlist'])] };
+        expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', withWishlist)).toBe(true);
     });
 
     it('opens manage for a lite event with neither module', () => {
@@ -198,7 +212,21 @@ describe('isLiteEventRouteAllowed', () => {
     it('allows the Schedule page only with Save my date (KAN-328)', () => {
         expect(isLiteEventRouteAllowed('/events/e1/tools/schedule', event_('INVITATION'))).toBe(true);
         expect(isLiteEventRouteAllowed('/events/e1/tools/schedule', bundle)).toBe(false);
-        expect(isLiteEventRouteAllowed('/events/e1/feed', event_('INVITATION'))).toBe(false);
+    });
+
+    it('allows the invitation, its place, its link and its replies', () => {
+        for (const path of [
+            '/events/e1/feed',
+            '/events/e1/location',
+            '/events/e1/location/main',
+            '/events/e1/location/secondary',
+            '/events/e1/manage/qr',
+            '/events/e1/manage/rsvp/reports/attending',
+        ]) {
+            expect(isLiteEventRouteAllowed(path, event_('INVITATION')), path).toBe(true);
+        }
+        expect(isLiteEventRouteAllowed('/events/e1/tools/playlist', event_('INVITATION'))).toBe(false);
+        expect(isLiteEventRouteAllowed('/events/e1/manage/rsvp/reports/attending', bundle)).toBe(false);
     });
 
     it('blocks a module the plan lacks', () => {

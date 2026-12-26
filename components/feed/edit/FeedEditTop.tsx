@@ -65,6 +65,7 @@ import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import { useUndoShortcuts } from '@/hooks/useUndoShortcuts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { defaultLookWash } from '@/lib/defaultLook';
+import { eventCapabilities } from '@/lib/eventCapabilities';
 import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
 import { feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
@@ -198,6 +199,7 @@ export function FeedEditTop({
             eventType: event.eventType,
             startOn: startOn === 'cover' ? view.frame.cover.id : null,
             eventId: event.id,
+            takesGuests: eventCapabilities(event)?.takesGuests ?? true,
             admin: themeOnly,
         },
     );

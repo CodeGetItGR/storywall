@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { storyEvent, storyMember } from '@/.storybook/fixtures';
 import type { PaidServiceResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
@@ -8,7 +8,6 @@ import {
     invitationEventDetails,
     invitationEventRequest,
     invitationTitle,
-    offersOnlineInvitation,
     plansWithInvitation,
 } from '@/lib/invitation/invitationEvent';
 import { sampleInvitationPlan } from '@/lib/invitation/samplePlan';
@@ -25,19 +24,6 @@ const top = (...texts: string[]): Section => ({
 
 const BEFORE = new Date('2026-07-01T00:00:00Z');
 const AFTER = new Date('2026-08-01T00:00:00Z');
-
-describe('offersOnlineInvitation', () => {
-    afterEach(() => {
-        vi.unstubAllEnvs();
-    });
-
-    it('stays off on the production site, where the standalone editor is hidden', () => {
-        expect(offersOnlineInvitation('WEDDING')).toBe(true);
-        vi.stubEnv('VERCEL_ENV', 'production');
-        vi.stubEnv('NEXT_PUBLIC_APP_ENV', '');
-        expect(offersOnlineInvitation('WEDDING')).toBe(false);
-    });
-});
 
 describe('invitationTitle', () => {
     it('takes the names at the top, on one line', () => {

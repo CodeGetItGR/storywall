@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileTabBar } from './MobileTabBar';
 
-const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null, lite: false, showEventNavigation: true }));
+const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null, lite: false, litePages: ['gallery'], showEventNavigation: true }));
 
 vi.mock('@/providers/ComposerProvider', () => ({ useComposer: () => ({ canComposePost: true, canComposeStory: false, canComposeSong: false }) }));
 vi.mock('@/providers/MobileChromeProvider', () => ({ useMobileChrome: () => ({ isComposerFabHidden: false, isMobileTabBarHidden: false }) }));
-vi.mock('@/providers/EventProvider', () => ({ useActiveEvent: () => ({ id: 'e-1', eventType: 'WEDDING' }) }));
-vi.mock('@/lib/eventCapabilities', () => ({ isLiveLiteEvent: () => mocks.lite }));
+vi.mock('@/providers/EventProvider', () => ({ useActiveEvent: () => ({ id: 'e-1', eventType: 'WEDDING', modules: [] }) }));
+vi.mock('@/lib/eventCapabilities', () => ({ isLiveLiteEvent: () => mocks.lite, liteModulePages: () => mocks.litePages }));
 vi.mock('@/components/liteHome/LitePageBar', () => ({ LitePageBar: () => <div data-testid="lite-page-bar" /> }));
 vi.mock('@/hooks/useOverlayPresence', () => ({ useHasOpenOverlay: () => false }));
 vi.mock('@/hooks/usePinchZoomBox', () => ({ usePinchZoomBox: () => undefined }));
@@ -41,7 +41,19 @@ describe('MobileTabBar', () => {
         mocks.isEventPage = true;
         mocks.isBusinessPage = false;
         mocks.feedBar = null;
+        mocks.lite = false;
+        mocks.litePages = ['gallery'];
         mocks.showEventNavigation = true;
+    });
+
+    it('draws the lite bar for a gallery or wishbook event, and the usual one for an invitation-only event', () => {
+        mocks.lite = true;
+        const { unmount } = render(<MobileTabBar />);
+        expect(barsOnScreen()).toEqual(['lite-page-bar']);
+        unmount();
+        mocks.litePages = [];
+        render(<MobileTabBar />);
+        expect(barsOnScreen()).toEqual(['event-page-bar']);
     });
 
     it("draws the event's bar on its other pages, such as the host pages", () => {

@@ -9,20 +9,7 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { type InvitationDraftDto, invitationDraftKeys } from '@/lib/invitation/drafts';
 import { saveDraftToken } from '@/lib/invitation/draftTokens';
-import { takeStartIntent } from '@/lib/invitation/startIntent';
 import { routes } from '@/lib/routes';
-
-// A host who chose the theme from an event's Manage page gets the draft on that event, when the
-// theme is for its type. Best effort: otherwise the event is picked when publishing.
-async function attachToChosenEvent(draft: InvitationDraftDto): Promise<InvitationDraftDto> {
-    const intent = takeStartIntent();
-    if (!intent || draft.token || draft.eventId || intent.eventType !== draft.eventType) return draft;
-    try {
-        return await api.put<InvitationDraftDto>(endpoints.invitationDrafts.event(draft.id), { eventId: intent.eventId });
-    } catch {
-        return draft;
-    }
-}
 
 // Starts a draft from a theme once, then moves to its editor. The new draft goes
 // straight into the cache, so the editor doesn't load it again. A visitor who is
@@ -35,7 +22,7 @@ export function useStartInvitationDraft(themeSlug: string) {
         mutationFn: async () => {
             const draft = await api.post<InvitationDraftDto>(endpoints.invitationDrafts.root, { themeSlug });
             if (draft.token) saveDraftToken(draft.id, draft.token, draft.expiresAt);
-            return attachToChosenEvent(draft);
+            return draft;
         },
         onSuccess: (draft) => {
             queryClient.setQueryData(invitationDraftKeys.detail(draft.id), draft);
