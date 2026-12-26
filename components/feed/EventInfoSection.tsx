@@ -31,7 +31,7 @@ export function EventInfoSection({ event, placeHref, className = 'w-full px-4', 
         <>
             {/* Date and place */}
             <EventInfo
-                date={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : 0}
+                date={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : null}
                 place={event.location.name ?? event.location.address ?? ''}
                 className={className}
                 onDateClick={calendar.available ? calendar.openSheet : undefined}

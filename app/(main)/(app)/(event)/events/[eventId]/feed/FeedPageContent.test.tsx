@@ -497,6 +497,15 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         expect(screen.queryByTestId('date-row')).toBeTruthy();
     });
 
+    // Countdown.started: what a finished countdown says. Without a date it counted to 1970.
+    it('counts down to the date, and has no countdown without one', () => {
+        const dated = renderFeed(null, { stories: true, startAt: '2020-06-01T15:00:00Z' });
+        expect(screen.getByText('started')).toBeTruthy();
+        dated.unmount();
+        renderFeed(null, { stories: true });
+        expect(screen.queryByText('started')).toBeNull();
+    });
+
     it('draws one page without Save my date: no switch, nothing folded', () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), stories: true });
         expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();

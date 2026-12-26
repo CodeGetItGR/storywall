@@ -32,7 +32,7 @@ export function buildDemoRsvpReport(input: {
         header: {
             eventTitle: input.event.title,
             eventTypeName: null,
-            eventDate: input.event.schedule.startAt?.slice(0, 10) ?? '',
+            eventDate: input.event.schedule.startAt?.slice(0, 10) ?? null,
             generatedAt: new Date().toISOString(),
         },
         totals: { responses: answered.length, people: adults + children, adults, children },
