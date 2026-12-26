@@ -1,8 +1,9 @@
 # Invitation designs uploaded in admin
 
-Date: 2026-12-26. Status: waiting for the owner's review. Nothing is built before it is approved.
+Date: 2026-12-26, changed 2026-12-27. Status: the owner has answered the open choices and is checking this version. Nothing is built before it is approved.
 
-The plain-language report this spec follows: https://claude.ai/artifact/N797SNTnkZgcpTMiEjNxvf
+- Plain-language report: https://claude.ai/artifact/N797SNTnkZgcpTMiEjNxvf
+- The file format, written for the designer's agent: https://claude.ai/artifact/RDQpxMNJQFivtUUMCLb1LP. It and this spec must always say the same. Where they differ, that is a bug.
 
 The co-founder makes invitation designs with Claude as web pages, such as [the circus](https://claude.ai/artifact/QrtqoTUBd6h3FMRRTwPXoM). One release builds a system that takes such a page as a zip file in admin and shows it as a real invitation. After that, a new design needs no release.
 
@@ -22,20 +23,16 @@ Target: the release after next, with the circus as the first design.
 | Selling | Included with the invitation. No payments work |
 | Wishes | Today's rule: hosts see all, a guest sees only their own |
 | Updating a published design | Events using it get the new version. One button goes back |
+| How it feels for hosts | The same as today's Save my date themes, only more impressive. See [The same as today's themes](#the-same-as-todays-themes) |
 
-## New choices in this spec
+## Decided on 27 December 2026
 
-These were not in the report. They need the owner's yes along with the spec.
-
-| # | Choice | Why |
-|---|---|---|
-| 1 | Picking a design that has a game adds the game section, if the event has none. It is held until Save like the rest of the pick, and the host can hide or remove it | Today a change of design never adds sections, so without this most hosts would never find the game |
-| 2 | An event whose host never chose an opening gets the design's own. A host who chose one, or none, keeps that | The circus is meant to start with its curtain |
-| 3 | Uploaded designs are not shown on the public pages with invitation designs yet | Those pages need their own search texts and preview, which is separate work |
-| 4 | Graduation events can't use uploaded designs yet | Their cover lists the graduates, and no design draws that yet |
-| 5 | A guest writes a wish in the page. Recording a voice wish still opens the wishbook page | The design's form stays small, and voice wishes keep working |
-| 6 | The circus album shows photos without captions | The app's photo section has none |
-| 7 | The new wording in [Copy](#copy-for-approval) | No text ships without approval |
+| Topic | Decision |
+|---|---|
+| Game | Picking a design that has a game adds the game section, if the event has none. It is held until Save like the rest of the pick, and the host can hide or remove it |
+| Opening | An event whose host never chose an opening gets the design's own, whenever the event was made. A host who chose one, or none, keeps that |
+| Left out of the first version, with tickets | Designs on the public invitation pages (KAN-358), designs for graduations (KAN-359), captions on album photos (KAN-360), recording a voice wish inside the design (KAN-361) |
+| New wording | Nothing in [Copy](#copy-for-approval) ships before the owner says yes to it |
 
 ## Words used here
 
@@ -44,6 +41,29 @@ These were not in the report. They need the owner's yes along with the spec.
 - **Pack**: the compiled form of a version, stored and drawn by the app.
 - **Place**: a spot in the design that the app fills, such as the event's title.
 - **Painted theme**: today's kind of Save my date theme. Nothing about them changes.
+
+## The same as today's themes
+
+A design is a theme to the host: the same picker, the same page, the same edit mode, the same undo and Save. This table is what "the same" means, and each row has a test.
+
+| In the editor today | On a design |
+|---|---|
+| Tap a text and type. Grey hints in empty ones | The same |
+| The text's bar: font, size, colour, alignment, bold, italic, letter spacing, capitals, line height, space above and below | The same. It is stored in `textStyles` as today and drawn on top of the design's own style |
+| Font pairs in the Theme sheet | The same. A design may only name its fonts as `var(--title-font)` and `var(--body-font)`, so a pair replaces both |
+| Solid colour in the Theme sheet | The same: it is another choice instead of a theme |
+| Move, hide, delete, undo, redo, "who sees it" | The same |
+| Add section, with its small pictures | The same list. The pictures are drawn in the design's look |
+| Photo, empty space, link button and text inside a section | The same. They go where the design marks `extras`, or at the end of the section |
+| Dragging a section taller | The same. It sets the section's smallest height |
+| Photos: add, change, move, zoom, remove | The same |
+| The pencil's sheet: lists, dates, places, people, links, photos | The same |
+| The pencil's sheet: settings that pick a layout or a box style (gallery layout, date layout, number style, schedule style, frames) | Shown for sections drawn with `plain`. Left out where the design draws the section itself, because that layout is the design |
+| Section colours and background | Off for every theme today (`FEED_SECTION_COLORS`). They stay off |
+| Setup wizard | The same steps on the same page. None of today's steps only picks a style, so none is skipped |
+| Changing theme | The same rules. See [Hosts](#hosts) |
+
+Every section a host can add today works on a design from the first day. The design may draw it in its own way. If it doesn't, the app's section is drawn in the design's colours and fonts (`plain`). A section can't be missing.
 
 ## The file the designer makes
 
@@ -66,7 +86,8 @@ Styles go in `<style>` blocks or in `.css` files next to `index.html`. Any other
     "eventTypes": ["BAPTISM", "BIRTHDAY"],
     "fonts": { "title": "Playpen Sans", "body": "Playpen Sans" },
     "colors": { "text": "#4a2a22", "primary": "#c43a2c", "secondary": "#ffd257", "buttonBg": "#c43a2c", "buttonText": "#ffffff", "page": "#bfe4f1" },
-    "opening": { "id": "curtain", "pictures": { "curtain": "img/curtain.webp", "trim": "img/flags.webp" } },
+    "card": { "picture": "img/card.webp", "color": "#bfe4f1" },
+    "opening": { "id": "curtain", "pictures": { "curtain": "img/curtain.webp", "trim": "img/flags.webp" }, "text": { "el": "Κυρίες, κύριοι και παιδιά…", "en": "Ladies, gentlemen and children…" } },
     "texts": { "countdown": { "heading": { "el": "Η παράσταση αρχίζει σε", "en": "The show starts in" } } },
     "labels": { "elephant": { "el": "Ελέφαντας, πηδάει", "en": "Elephant, jumps" } },
     "pictures": { "img/elephant.webp": { "el": "Ελέφαντας", "en": "Elephant" } }
@@ -75,6 +96,8 @@ Styles go in `<style>` blocks or in `.css` files next to `index.html`. Any other
 
 - `fonts` are names from our Save my date font library. Admin already adds fonts there without a release. The circus's Playpen Sans has Greek letters and has to be added.
 - `colors` dress what the app draws itself: the RSVP form, buttons, the plain section and Social Feed's top.
+- `opening.text` is an optional short line on the curtain. Hosts can't edit it.
+- `card` is the square picture hosts see when they choose a theme, and the colour behind it.
 - `texts` are the design's own words. Hosts can edit all of them.
 - `labels` name things that can be tapped, for screen readers. Hosts don't edit them.
 - `pictures` describes every picture. A picture that is only decoration is marked `data-decor` on the page: it keeps its description, and screen readers skip it.
@@ -104,55 +127,71 @@ Styles go in `<style>` blocks or in `.css` files next to `index.html`. Any other
 | `data-section="…"` | Which part of the invitation this is. See the table below |
 | `data-text="…"` | A text goes here: the event's, the host's, or one from `texts` in `design.json` |
 | `data-photo="…"` | One of the host's photos goes here |
-| `data-each="…"` | Repeats for every person, schedule item, place, photo or wish |
+| `data-each="…"` | Repeats for every person, schedule item, place, photo, question, colour or wish. Only `data-item` elements sit directly inside. The app sets `--count` on it, and `--i` on each item |
 | `data-item` | One look inside `data-each`. With several, item 1 gets the first look, item 2 the second, and so on, starting again after the last. `data-item="ceremony"` is used for the item of that kind |
-| `data-app="…"` | The app draws its own part here: `rsvp`, `rsvp-link`, `wish-form`, `wish-links`, `map`, `gift-details`, `scroll-buttons`, `content` |
+| `data-app="…"` | The app draws its own part here: `rsvp`, `rsvp-link`, `session-reply`, `calendar`, `map`, `links`, `gift-details`, `wish-form`, `wish-links`, `game-start`, `scroll-buttons`, `extras`, `content` |
 | `data-if="…"` / `data-unless="…"` | Drawn only with, or only without, that text, photo or list |
-| `data-on-tap`, `data-appear`, `data-scroll`, `data-box`, `data-game`, `data-letters`, `data-fit`, `data-burst` | Interactions. See [Interactions](#interactions) |
+| `data-on-tap`, `data-on-seen`, `data-appear`, `data-scroll`, `data-box`, `data-game`, `data-letters`, `data-fit`, `data-burst` | Interactions. See [Interactions](#interactions) |
 | `data-label="…"`, `data-decor` | Name for screen readers, or decoration |
 
 All words come from places. Loose text with letters or digits in the page, or in a style's `content`, blocks publishing: it could be neither translated nor edited.
+
+An element with an empty text or photo isn't drawn for guests. `data-if` removes what is around it. The host's line breaks are kept. The only script tag allowed is `<script src="design-kit.js"></script>`, and it is thrown away.
 
 ### What each section offers
 
 | `data-section` | Section in the app | Must have | May have |
 |---|---|---|---|
-| `cover` | `feedCover` | `title`, `date` | `time`, `place`, photo `cover`, app `rsvp-link` |
+| `cover` | `feedCover` | `title`, `date` | `time`, `place`, photo, app `rsvp-link` |
 | `invitation` | `invitation` | `text` | |
-| `date` | `date` | `date` | `weekday`, `day`, `month`, `year`, `time` |
+| `date` | `date` | `date`, app `calendar` | `weekday`, `day`, `month`, `year`, `time` |
 | `countdown` | `countdown` | `days` | `hours`, `minutes`, `seconds`, and `daysLabel`, `hoursLabel`, `minutesLabel`, `secondsLabel` |
 | `baby` | `baby` | `name` | `message`, photo |
 | `parents` | `parentsPhoto` | `people`: `name` | `label`, photo |
 | `godparents` | `godparents` | `people`: `name` | photo |
-| `couple` | `coupleProfiles` | `people`: `name` | `family`, photo |
+| `names` | `coupleNames` | `first`, `second` | |
+| `couple` | `coupleProfiles` | `people`: `name` | `role`, `familyLabel`, `family`, photo |
 | `sponsors` | `weddingSponsors` | `people`: `name` | photo |
-| `schedule` | Schedule block | `items`: `title` | `time`, `place`, `day` |
-| `places` | `locations` | `items`: `name` | `sessions`, `time`, `address`, app `map` |
+| `story` | `ourStoryProposal` | `items`: `title`, `text` | `subtitle` |
+| `schedule` | Schedule block | `items`: `title`, app `session-reply`. App `calendar` | `time`, `place`, `day` |
+| `places` | `locations` | `items`: `name`, `sessions`, app `map` | `address` |
 | `photos` | `gallery` | `items`: photo | app `scroll-buttons` |
-| `wishes` | Wishbook block | `items`: `text` | `author`, app `wish-form`, `wish-links` |
+| `photo` | `photo` | photo | |
+| `dress-code` | `dressCode` | `note`, `colors` | |
+| `stay` | `accommodation` | `items`: `name`, app `links` | `address`, `subtitle` |
+| `faq` | `faq` | `items`: `question`, `answer` | |
+| `contact` | `contact`, `coupleContact` | `people`: app `links` | `name` |
 | `gift` | `gift` | app `gift-details` | |
+| `wishes` | Wishbook block | `items`: `text`. Apps `wish-form`, `wish-links` | `author` |
 | `rsvp` | `feedRsvp` | app `rsvp` | |
-| `game` | new `game` section | play area | `start`, `again`, `result`, `resultOne`, `record` |
+| `game` | new `game` section | the play area, app `game-start`, `result` | `score`, `seconds` |
 | `plain` | Every other section, today's and future ones | app `content` | |
 
-- Every section except `plain` may also have a `heading` and any texts of its own from `design.json`.
-- `cover`, `rsvp` and `plain` are required. Any other section left out is drawn with `plain`, except `game`, which only a design can draw.
+- Every section except `plain` may also have a `heading`, any texts of its own from `design.json`, and the app part `extras`.
+- A schedule item under way has `data-now`. `day` has a value on the first item of each day, when there are several days. `colors` items get their colour as `--item-color`.
+- The app part `rsvp` brings the reply-by date, the form, the thanks and the closed message. The heading is the design's.
+- `game` needs the texts `start`, `again`, `result`, `resultOne` and `record`. While a game runs, the condition `playing` is true and `game-start` isn't drawn.
+- `plain` draws the empty section, playlist, boy or girl, quiz, wishlist, vendors and the older types some events still have.
+- `cover`, `rsvp` and `plain` are required. Any other section left out is drawn with `plain`, except `game`, which only a design can draw. The report lists the sections of its event types that a design leaves to `plain`.
 - This table is data in the code (`lib/designs/contract.ts`), one entry per section. A new entry is a release.
 - **Nothing a host wrote is lost.** A photo or a link the design has no place for stays saved and returns with a design that has one. The report lists those places as warnings.
 
 ### What styles may do
 
-Allowed: colours, sizes, fonts, grid and flex, absolute and relative positions, masks, filters, transforms, transitions, `@keyframes`, `@media` on width, and `@media (prefers-reduced-motion: reduce)`.
+Allowed: colours, sizes, fonts, grid and flex, absolute and relative positions, masks, filters, transforms, transitions, `@keyframes`, and `@media` on width, `(hover: hover)` or `(prefers-reduced-motion: reduce)`. Fonts only as `var(--title-font)` and `var(--body-font)`. Inline `style` follows the same rules.
 
 Refused:
 
 - `position: fixed` and `sticky`
 - `@import`, `@font-face` and any other at-rule
 - any address except the design's own pictures
-- `!important` on animation properties
-- selectors that begin outside the design
+- `!important`, because a host's own text styles must win
+- a font's name
+- selectors that begin outside the design, and nested rules
 
-The app's parts are dressed through fixed names, for example `[data-part="button"]`: `form`, `label`, `field`, `choice`, `button`, `link` and `message`. Only colours, backgrounds, borders, corners, shadows, fonts and inner spacing can be set on them, so a design can't hide or cover a form.
+**Edges.** Each section lies over the one before it, and is cut at the sides of the page. Its background may reach up to 80 px above its own top, for painted edges like the circus's. So the lowest 80 px of every section hold no text and nothing to tap. Sections have no outer margin.
+
+The app's parts are dressed through fixed names, for example `[data-part="button"]`: `form`, `label`, `field`, `choice`, `button`, `link`, `icon`, `photo` and `message`. The chosen `choice` has `data-selected`. Only colours, backgrounds, borders, corners, shadows, fonts and inner spacing can be set on them, so a design can't hide or cover a form.
 
 ## Checking and compiling
 
@@ -184,7 +223,7 @@ Errors block publishing. Warnings don't. Each line names the section and the pro
 
 The first group is found by reading the file. The second is measured by drawing the design with five sample events, at 360, 390 and 1280 px, in admin:
 
-- **Samples:** short names, two long names, no photos, 12 schedule items, English.
+- **Samples:** short names, two long names, no photos, 12 schedule items, English. All sections are on, with an added photo, link button and empty space, a text the host made larger, and another font pair.
 - **Contrast** is estimated from the colours and pictures behind sampled points of each text. It is a warning only.
 
 All lines are in [Copy](#copy-for-approval).
@@ -196,7 +235,7 @@ The feed's top already takes a set of drawing functions, `FeedTopParts` (plain f
 | Part | Job |
 |---|---|
 | `lib/designs/format.ts` | The pack's schema and types |
-| `lib/designs/contract.ts` | The sections table above, and where each text is stored |
+| `lib/designs/contract.ts` | The sections table above, where each text is stored, and which sheet groups pick a layout |
 | `lib/designs/values.ts` | The value of every place, from the event, the document and the design's texts |
 | `lib/designs/styles.ts` | Style rules to CSS text, checked again |
 | `components/designs/DesignRoot.tsx` | Outer element, styles, still and pause states |
@@ -211,6 +250,7 @@ The feed's top already takes a set of drawing functions, `FeedTopParts` (plain f
 - **Width.** Sections run the full width of the page. The design sets the width of its content.
 - **Order** comes from the host's document, never from the design's page.
 - **Empty sections** follow today's rules: hidden from guests, with hints for hosts.
+- **Other readers of a theme.** These take colours and fonts from a theme's `design` today and keep working, because a design fills it (see [Storage](#storage)): `feedPageTheme.ts`, `pageTone.ts`, `themeFeed.ts`, `wizardThemePreview.ts`, `EventThemeScope.tsx`, `useHeldSlotTones.ts`, `useInvitationSetupDraft.ts`, `useInvitationSetupPicture.ts`, `useThemePreviewInvitation.ts`. The small pictures in Add section (`feedSectionPreview.ts`) draw the design's own section. The admin's theme feed editor (`ThemeFeedSurface.tsx`) isn't offered for designs.
 - **The style reset** that made our circus test match goes into a layer of its own and applies only to elements marked `dz`. That marking is new since the test, so the test is run again.
 
 ### Texts and headings
@@ -236,11 +276,13 @@ What shows:
 
 ### Edit mode
 
-- Hosts tap a text and type, as today (`SectionText`). Move, hide, delete and add work as today.
-- The pencil's sheet shows texts, lists, photos and "who sees it". All style groups are left out.
-- The Theme sheet leaves out font pairings and solid colour for a design.
-- Everything is visible: the box is open, nothing waits to appear, letters are not split and the opening doesn't play.
-- The setup wizard's steps work on the same page. Steps that only pick a style are skipped.
+[The same as today's themes](#the-same-as-todays-themes) says what hosts can do. How it works on a design:
+
+- A design's text is drawn through `SectionText`, so tapping, typing, hints and the text's bar come with it. `textStyles[path]` is an inline style on the design's element. That is why `!important` is refused.
+- The fonts of a pair (`overrides.typographyPresetId`) set `--title-font` and `--body-font` on the design's outer element, as on painted themes.
+- Added items are drawn with `InvitationElements`, in the `extras` place or after the section's last element.
+- The pencil's sheet keeps every group for a `plain` section. For one the design draws, the contract lists the groups that only pick a layout, and those are left out.
+- Everything is visible: the box is open, nothing waits to appear, letters are not split and the opening doesn't play. The game shows its start card.
 
 ## Interactions
 
@@ -249,15 +291,16 @@ Shared code, built once. A design chooses the pictures and the movement. Movemen
 | Mark | What the app does | With a keyboard | With animations off |
 |---|---|---|---|
 | `data-on-tap="jump"` | Sets `data-play="jump"` on the element until its movements end. The design's styles say what moves | A real button: Enter and Space | Nothing moves |
-| `data-appear="pop"` | Sets `data-seen` once, when a fifth of it is on screen. On the cover it waits for the opening | Not needed | Visible from the start |
+| `data-on-seen="jump"` | Plays the same movement once by itself, the first time the element is nearly all on screen | Not needed | Nothing moves |
+| `data-appear="pop"` | Keeps the element unseen until a fifth of it is on screen, then shows it and sets `data-seen`. On the cover it waits for the opening. The app hides it, not the design, so nothing stays hidden if interactions don't load | Not needed | Visible from the start |
 | `data-scroll` | Side scroll by swipe, with the app's arrow buttons | Arrow keys | Jumps without gliding |
-| `data-letters` | Splits a text into letters, numbered for the design's styles. Words don't break | Screen readers read the whole text | Whole text |
+| `data-letters` | Splits a text into `data-letter` elements, each with its number in `--i`. Words don't break | Screen readers read the whole text | Whole text |
 | `data-fit` | Makes a text smaller, down to half, until its longest word fits | Not needed | The same |
 | Countdown | Fills days, hours, minutes and seconds from the event's date, by today's rules | Not needed | The same |
-| `data-box` | A button that opens and closes the part marked `data-box-inside` | Enter and Space, and it says open or closed | Opens at once |
-| Wishes | Puts each wish in the design's look and adds a new one at the front | Not needed | No flight |
-| `data-game="tap"` | Pictures rise, the guest taps as many as possible in `data-seconds`. The best score stays on the device, per event. `{n}` in `result` and `record` is the number | Each picture is a button | Pictures appear in place and go after two seconds |
-| `data-burst="stars"` or `"dust"` | Small shapes fly out on tap, or drift over the page. Colours come from the design | Not needed | None |
+| `data-box` | A button that opens and closes the `data-box-inside` of the same item, or else of the same section. Both get `data-open`. Closed, the inside takes no space | Enter and Space, and it says open or closed | Opens at once |
+| Wishes | Puts each wish in the design's look and adds a new one at the front, with `data-new` until its movement ends | Not needed | No flight |
+| `data-game="tap"` | Its `data-item` looks rise, the guest taps as many as possible in `data-seconds`. Each gets `--x`, `--y` and `--time`, and goes when its movement ends or on tap. The best score stays on the device, per event. `{n}` in `result`, `resultOne` and `record` is the number | Each picture is a button | Pictures appear in place and go after two seconds |
+| `data-burst="stars"` or `"dust"` | Stars fly out of the element when it plays, opens, arrives or is tapped in the game. Dust drifts over its section. Colours: `--burst-1` to `--burst-3`, else the design's | Not needed | None |
 
 - **Pause.** Each section is watched. Off screen, all its movement stops. The circus has 29 movements that never end, so this is what keeps older phones smooth.
 - **Wishes** can be long or voice only. The text is cut at the number of lines the design sets, and a tap opens the wishbook page. A voice wish shows the app's player. The number shown stays `FEED_WISH_CARDS` (5).
@@ -271,14 +314,14 @@ A fifth opening, `curtain`, beside envelope, doors, bow and glass. It gets its p
 | Host's saved choice | Opening |
 |---|---|
 | An opening, or none | That. A saved curtain on a design without its pictures plays the envelope |
-| Nothing saved | The design's, whenever the event was made. Without one, today's rules |
+| Nothing saved | The design's, for older events too. Without one, today's rules |
 
 It uses the shared opening layer: tap, Skip, once per device, and straight to the invitation if its pictures take over two seconds. The cover's `data-appear` movements start with the tap.
 
 ## Hosts
 
 - **Choosing.** Designs appear beside painted themes in the event wizard and in the Theme sheet, for the event types they suit. Their card has a picture, a name, and a title font and colour, all in the list's answer, so no pack is loaded until one is picked.
-- **Changing to a design** works like today's move to the plain wall (`planFeedWallSwitch`): every text, list and host photo stays, and the old theme's pictures, frames and text styles go. They have to: the server refuses a layout that holds another theme's pictures. Then the game is added (choice 1), after the nearest section that precedes it in the design.
+- **Changing to a design** works like today's move to the plain wall (`planFeedWallSwitch`): every text, list and host photo stays, and the old theme's pictures, frames and text styles go. They have to: the server refuses a layout that holds another theme's pictures. Then the game is added, after the nearest section that precedes it in the design.
 - **Going back to a painted theme** works as today. A design leaves nothing of its own in the layout except the game. That is hidden (`hiddenByTheme`) and returns with the next design that has one.
 - **The game section.** Type `game`, no data of its own, one per event, offered under Add section only while the design has one. It needs Save my date, like the other invitation sections.
 
@@ -318,7 +361,7 @@ The server doesn't trust the browser. It checks the pack against the JSON Schema
 - `FeedLayoutDto` and `InvitationThemePublicDto` gain `pack`, read from the live version at every request. That is what makes an update, or going back, reach every event on its next load.
 - `imageUrls` also lists the live version's pictures.
 - `GET` of the theme list gains `designs=true`. Without it, designs are left out, so a page from before the release never offers one.
-- **Public pages** (`/invitations`, `/{slug}/prosklitiria`, each theme's own page and the sitemap) don't ask for designs, and a design's own address there answers 404 (choice 3).
+- **Public pages** (`/invitations`, `/{slug}/prosklitiria`, each theme's own page and the sitemap) don't ask for designs, and a design's own address there answers 404 (KAN-358).
 - **Pictures in use:** every kept version's pictures count as used and can't be deleted.
 - **Pictures as stencils** (`mask`, the circus's wet edge) need our own address, because browsers refuse them from storage that doesn't allow it. They go through a small route like the fonts' (`app/api/theme-fonts/…`), cached for good. All other pictures load as today.
 
@@ -346,7 +389,7 @@ Staging and production each keep their own designs. The same zip is uploaded to 
 
 ## The designer's kit
 
-- **`guide.md`:** the rules above, written for Claude to follow, with the sections table and one example per interaction.
+- **`guide.md`:** the rules above, written for Claude to follow. It exists already, as the [document for the designer's agent](https://claude.ai/artifact/RDQpxMNJQFivtUUMCLb1LP), with a copy in `docs/designs/guide.md`. A test compares its sections table and its lists of marks with `contract.ts`, and compiles its example.
 - **Starter page:** every section and interaction, in plain shapes.
 - **`design-kit.js`:** the app's own compiler and drawing code in one file, built with esbuild from the same source (`scripts/designs/build-kit.ts`). In the designer's page it shows the report and the invitation with the five samples. What he sees is what the app draws. Forms are pictures that don't send.
 
@@ -385,12 +428,12 @@ A design can't read guests' data, send anything or reach outside the invitation.
 | Train | `schedule` | Four wagon looks that repeat |
 | Church, party | `places` | `data-item="ceremony"` and `data-item="reception"` |
 | Balloon game | `game` | Marks |
-| Album, carousel | `photos` | No captions |
+| Album, carousel | `photos` | No captions (KAN-360). The animals posing in it are replaced by the host's photos |
 | Wishes | `wishes` | The app's form |
 | Gift box | `gift` | `data-box` |
 | Night scene | `rsvp` | The app's form |
 | Floating «Θα έρθετε;» | Left out | The app's own bar leads to the reply |
-| Not in the page | `plain` | To be drawn |
+| Not in the page | `plain`, and any of `photo`, `faq`, `stay`, `contact` he wants in the circus's look | To be drawn |
 
 Its characters move by lists of poses in its script. They are rewritten once as `@keyframes`. Timing works a little differently there (per step, not over the whole movement), so the designer looks at each one afterwards. Nearly every picture also needs its description in two languages.
 
@@ -463,6 +506,7 @@ Report, worth checking:
 - **Compiler (unit):** every line of the report from a small file that causes it. A set of hostile files: scripts, event attributes, `javascript:` links, SVG with code, styles that try to close the style tag, escaped characters, a zip with `../` paths and one that unpacks to far more than its size.
 - **Containment (unit and browser):** a design that styles `*`, `button`, `input` and `body` leaves the RSVP form and the page around it unchanged.
 - **Drawing (component):** each section with sample events, empty, signed out with locks, one failed section, an unknown mark, a newer format.
+- **The same editor (component):** every row of [The same as today's themes](#the-same-as-todays-themes) on one designed section and one `plain` one, and every section of each event type's Add list on the circus.
 - **Texts (unit):** the "what shows" table, in both languages, through painted → design → design → painted.
 - **Interactions (component):** tap, keyboard, animations off, pause off screen, a game from start to record.
 - **Looks:** the circus in our page against the original, all sections, still, Chrome and WebKit, 390 and 1280 px. The same method as our first test.
@@ -483,12 +527,12 @@ Each part is its own PR into `staging`, with its own plan where it is large.
 
 1. **Openings merged.** Built on `claude/kan-351-opening-choices`, 68 commits, with conflicts in `PublicFeedContent.tsx` and `useMyRoleSheet.ts`. The session that built it owns this.
 2. **Proof.** «Ο θίασός μας» as one section in a story: format, compiler and drawing for just that, everything moving, its text editable, the wet edge through our own address. The owner and the designer look at it on real phones. **The rest waits for their yes.** If something fails here, this spec changes first.
-3. **Format and drawing**, all sections.
+3. **Format and drawing**, all sections, and the designer's checker (`design-kit.js`), which is the same code. He can then start on new designs while the rest is built.
 4. **Server.** Storage, versions, rules and the retired theme fix.
 5. **Interactions**, with the curtain.
 6. **Admin.** Upload, report, preview, versions.
 7. **Hosts.** Picker, texts and headings, edit mode, game section.
-8. **Designer's kit.**
+8. **Designer's kit, finished:** the starter page and the download in admin.
 9. **The circus**, through admin on staging, then the second design.
 
 Parts 3 and 4 can run side by side, then 5 to 8.
@@ -498,9 +542,10 @@ Parts 3 and 4 can run side by side, then 5 to 8.
 ## Not in this version
 
 - Code inside a design, sound, video
-- Designs for graduations, or on the public pages with invitation designs
+- Designs on the public pages with invitation designs (KAN-358), or for graduations (KAN-359)
+- Captions on photos (KAN-360)
+- Recording a voice wish inside a design (KAN-361). It opens the wishbook page
 - Hosts changing a design's colours or drawings
 - Copying a design from staging to production with a button
 - A list of best scores among guests
-- Captions on photos
 - Uploaded designs in the standalone Save my date editor or in the demo
