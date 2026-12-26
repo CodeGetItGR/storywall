@@ -48,11 +48,12 @@ export function campaignFixture(overrides: Partial<CampaignDto> = {}): CampaignD
     };
 }
 
-// Visitors on each of the 30 days up to Storybook's clock (17 May to 15 June), rising when `rising`.
+// Visitors and sales on each of the 30 days up to Storybook's clock (17 May to 15 June), rising when `rising`.
 export function dailyFixture(rising: boolean, scale = 10) {
     return Array.from({ length: 30 }, (_, index) => ({
         date: new Date(Date.UTC(2026, 4, 17 + index)).toISOString().slice(0, 10),
         visitors: scale === 0 ? 0 : Math.max(0, Math.round((rising ? index : 30 - index) * scale * 0.1 + (index % 3))),
+        sales: scale === 0 ? 0 : Math.max(0, Math.round((rising ? index : 30 - index) * scale * 0.01 + (index % 4 === 0 ? 1 : 0))),
     }));
 }
 
