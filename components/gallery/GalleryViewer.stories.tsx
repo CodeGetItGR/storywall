@@ -16,6 +16,7 @@ const meta = {
         canDelete: false,
         canReport: true,
         reportOpen: false,
+        deleteOpen: false,
         originalError: null,
         isDownloadingOriginal: false,
         hasPrevious: true,

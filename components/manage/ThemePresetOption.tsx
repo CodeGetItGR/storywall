@@ -165,7 +165,8 @@ export function ThemePresetOption({
                 style={title.style}
                 className="flex min-h-7 min-w-0 items-center justify-center"
             >
-                {/* font-size-adjust evens out how big each font looks; the padding and leading-normal
+                {/* font-size-adjust evens out how big each font looks (useShrinkToFit turns it off for a font it
+                    would draw too big); the padding and leading-normal
                     leave room for script fonts and Greek accents under truncate */}
                 <span
                     ref={titleRef}

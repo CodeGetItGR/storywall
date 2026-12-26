@@ -216,7 +216,7 @@ export function FeedPageContent() {
         ),
         // Social Feed and the plain feed (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-3 w-full px-4" />,
-        countdown: <FeedCountdownRow eventId={eventId} time={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : 0} />,
+        countdown: event.schedule.startAt && <FeedCountdownRow eventId={eventId} time={new Date(event.schedule.startAt).getTime()} />,
         graduatesRow,
         stories: moduleFlags.stories && (
             // On a Save my date theme the row sits on the page's own background: inside the scope that draws

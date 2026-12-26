@@ -152,6 +152,96 @@ describe('useGalleryScreen', () => {
         expect(result.current.selectedMedia?.id).toBe('media-1');
     });
 
+    describe('the delete question belongs to its photo', () => {
+        const second = { ...photo('https://r2.example/b.jpg'), id: 'media-2' };
+
+        function askToDeleteFirst() {
+            mocks.isHost = true;
+            mocks.media = [photo('https://r2.example/a.jpg'), second];
+            const view = renderHook(() => useGalleryScreen());
+            act(() => view.result.current.handleMediaClick('media-1'));
+            act(() => view.result.current.requestDeleteMedia());
+            return view;
+        }
+
+        it('closes when another photo comes on screen, and deletes nothing', async () => {
+            mocks.deleteMedia.mockRejectedValue(new Error('boom'));
+            const { result } = askToDeleteFirst();
+            await act(() => result.current.confirmDeleteMedia());
+            act(() => result.current.showNextMedia());
+
+            expect(result.current.selectedMedia?.id).toBe('media-2');
+            expect(result.current.confirmDeleteOpen).toBe(false);
+            await act(() => result.current.confirmDeleteMedia());
+            expect(mocks.deleteMedia).toHaveBeenCalledTimes(1);
+            expect(mocks.deleteMedia).toHaveBeenCalledWith('media-1');
+        });
+
+        it('stays on its photo when a page lands after Next', () => {
+            mocks.isHost = true;
+            mocks.hasNextPage = true;
+            mocks.media = [photo('https://r2.example/a.jpg')];
+            const { result, rerender } = renderHook(() => useGalleryScreen());
+            act(() => result.current.handleMediaClick('media-1'));
+            act(() => result.current.showNextMedia());
+            act(() => result.current.requestDeleteMedia());
+
+            mocks.media = [mocks.media[0], second];
+            rerender();
+
+            expect(result.current.selectedMedia?.id).toBe('media-1');
+            expect(result.current.confirmDeleteOpen).toBe(true);
+        });
+
+        it('does not come back on the next photo once its own left the list', () => {
+            const { result, rerender } = askToDeleteFirst();
+
+            mocks.media = [second];
+            rerender();
+            act(() => result.current.handleMediaClick('media-2'));
+
+            expect(result.current.confirmDeleteOpen).toBe(false);
+        });
+
+        it('leaves a photo opened during a slow delete on screen', async () => {
+            let finish = () => {};
+            mocks.deleteMedia.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+            const { result } = askToDeleteFirst();
+            let deleting = Promise.resolve();
+            act(() => {
+                deleting = result.current.confirmDeleteMedia();
+            });
+            act(() => result.current.closeDeleteConfirm());
+            act(() => result.current.showNextMedia());
+            await act(async () => {
+                finish();
+                await deleting;
+            });
+
+            expect(result.current.selectedMedia?.id).toBe('media-2');
+        });
+
+        it("does not show one photo's failure in another photo's question", async () => {
+            let fail = (_error: Error) => {};
+            mocks.deleteMedia.mockReturnValue(new Promise<void>((_resolve, reject) => (fail = reject)));
+            const { result } = askToDeleteFirst();
+            let deleting = Promise.resolve();
+            act(() => {
+                deleting = result.current.confirmDeleteMedia();
+            });
+            act(() => result.current.closeDeleteConfirm());
+            act(() => result.current.showNextMedia());
+            act(() => result.current.requestDeleteMedia());
+            await act(async () => {
+                fail(new Error('boom'));
+                await deleting;
+            });
+
+            expect(result.current.confirmDeleteOpen).toBe(true);
+            expect(result.current.deleteError).toBeNull();
+        });
+    });
+
     it('does not offer delete to a non-member', () => {
         mocks.media = [photo('https://r2.example/a.jpg')];
         const { result } = renderHook(() => useGalleryScreen());

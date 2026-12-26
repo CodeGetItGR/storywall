@@ -43,9 +43,10 @@ function Look({ children }: { children: ReactNode }) {
 }
 
 // A Graduation event's top with the date and place row under it (KAN-306).
-// place: a place name other than the event's; nextBlock: a positioned white block right under the row, as the page's next section.
-function TopWithRow({ graduates, place, nextBlock }: { graduates: readonly Graduate[]; place?: string; nextBlock?: boolean }) {
-    const shown = place ? { ...event, location: { ...event.location!, name: place } } : event;
+// place: a place name other than the event's; noDate: an event without a date; nextBlock: a positioned white block right under the row, as the page's next section.
+function TopWithRow({ graduates, place, noDate, nextBlock }: { graduates: readonly Graduate[]; place?: string; noDate?: boolean; nextBlock?: boolean }) {
+    const placed = place ? { ...event, location: { ...event.location!, name: place } } : event;
+    const shown = noDate ? { ...placed, schedule: { ...placed.schedule, startAt: null } } : placed;
     return (
         <Look>
             <GraduatesTop graduates={graduates} title={event.title} media={ctx} />
@@ -94,6 +95,17 @@ export const SheetOpen: Story = {
         await userEvent.click(await within(canvasElement).findByRole('button', { name: /^(Απόφοιτοι|Graduates)$/ }));
         const sheet = await waitForOpen('dialog');
         await expect(within(sheet).getByText('Πτυχίο Πληροφορικής · ΑΠΘ')).toBeInTheDocument();
+    },
+};
+
+// Without a date the button stays in the middle and the place on its side.
+export const NoDate: Story = {
+    args: { noDate: true },
+    play: async ({ canvasElement }) => {
+        const button = await within(canvasElement).findByRole('button', { name: /^(Απόφοιτοι|Graduates)$/ });
+        const row = canvasElement.querySelector<HTMLElement>('[data-row-middle]')!.parentElement!.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        await expect(Math.abs(box.left + box.width / 2 - (row.left + row.width / 2))).toBeLessThan(2);
     },
 };
 

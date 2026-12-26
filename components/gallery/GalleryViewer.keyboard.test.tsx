@@ -37,6 +37,7 @@ function Gallery() {
                 canDelete={false}
                 canReport
                 reportOpen={reportOpen}
+                deleteOpen={false}
                 originalError={null}
                 isDownloadingOriginal={false}
                 hasPrevious={index > 0}
