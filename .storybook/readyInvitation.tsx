@@ -1,8 +1,11 @@
 import '@/components/event/feedBackdrop.css';
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { type CSSProperties, type ReactNode, useState } from 'react';
+import { fn } from 'storybook/test';
 
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
+import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
 import { FeedTopFrame, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
@@ -15,7 +18,7 @@ import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { feedColumnClass } from '@/lib/feedColumn';
-import { defaultFeedLayout, drawsLook } from '@/lib/feedLayout';
+import { defaultFeedLayout, drawsLook, feedLayoutKeys } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { feedBackdropClassName, feedBackdropStyle } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
@@ -158,6 +161,8 @@ export type ReadyPageProps = {
     only?: SectionType;
     // The wedding sponsors' names, without photos.
     sponsors?: readonly string[];
+    // The host is editing it.
+    editing?: boolean;
     // What the RSVP section holds, in place of what the viewer gets before replying.
     rsvp?: ReactNode;
 };
@@ -174,7 +179,7 @@ function switched(start: InvitationDocument, { document, theme }: ReadyTheme): I
     return planFeedThemeSwitch(start, { document, theme, imageIds: new Set() }, new Set());
 }
 
-export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, sponsors, rsvp }: ReadyPageProps) {
+export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, sponsors, editing = false, rsvp }: ReadyPageProps) {
     const text = useSectionCopy();
     const shown = older ? { ...event, createdAt: OLDER } : event;
     const start = defaultFeedLayout({ sections: everySection(shown, text) });
@@ -198,7 +203,7 @@ export function ReadyPage({ theme, event, written = false, older, mode = 'invita
             {/* The theme's fonts */}
             <style>{THEME_FONTS}</style>
             {/* Page */}
-            <ReadyFeed event={shown} layout={layout} mode={mode} bare={only !== undefined} rsvp={rsvp} />
+            <ReadyFeed event={shown} layout={layout} mode={mode} bare={only !== undefined} editing={editing} rsvp={rsvp} />
         </FeedEditorFlagProvider>
     );
 }
@@ -220,16 +225,33 @@ function ReadyTop(props: FeedTopProps & { mode: FeedPageMode }) {
     return drawsLook(props.view, props.mode) ? <FeedLookTop {...props} /> : <FeedTopFrame {...props} parts={PLAIN_PARTS} />;
 }
 
+// The host's edit mode on the same page, its saved layout already in the cache.
+function ReadyEditTop({ event, layout }: { event: EventDetailResponseDto; layout: FeedLayoutDto }) {
+    const queryClient = useQueryClient();
+    useState(() => queryClient.setQueryData(feedLayoutKeys.detail(event.id), layout));
+    return (
+        <FeedEditTop
+            event={event}
+            scope="all"
+            guest={{ cover: coverOf(event, false), rsvp: <ReadyRsvp event={event} isHost /> }}
+            onDone={fn()}
+            cover={coverOf(event, true)}
+            rsvp={<ReadyRsvp event={event} isHost />}
+        />
+    );
+}
+
 type ReadyFeedProps = {
     event: EventDetailResponseDto;
     layout: FeedLayoutDto;
     mode: FeedPageMode;
     // Without the cover.
     bare: boolean;
+    editing: boolean;
     rsvp?: ReactNode;
 };
 
-function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
+function ReadyFeed({ event, layout, mode, bare, editing, rsvp }: ReadyFeedProps) {
     const isHost = useIsHost();
     const view = useFeedTop(event, undefined, layout, false);
     const moduleBlock = useFeedModuleBlockPart(event);
@@ -247,14 +269,18 @@ function ReadyFeed({ event, layout, mode, bare, rsvp }: ReadyFeedProps) {
             {backdrop?.fixed && <FeedBackdropLayer />}
             {/* Invitation */}
             <div className={cn('feed-backdrop-content pb-24 md:pb-10', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)))}>
-                <ReadyTop
-                    view={view}
-                    mode={mode}
-                    cover={bare ? null : coverOf(event, isHost)}
-                    stories={null}
-                    rsvp={rsvp ?? <ReadyRsvp event={event} isHost={isHost} />}
-                    moduleBlock={moduleBlock}
-                />
+                {editing ? (
+                    <ReadyEditTop event={event} layout={layout} />
+                ) : (
+                    <ReadyTop
+                        view={view}
+                        mode={mode}
+                        cover={bare ? null : coverOf(event, isHost)}
+                        stories={null}
+                        rsvp={rsvp ?? <ReadyRsvp event={event} isHost={isHost} />}
+                        moduleBlock={moduleBlock}
+                    />
+                )}
             </div>
         </div>
     );

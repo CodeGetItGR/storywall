@@ -13,7 +13,7 @@ import { useActiveMember } from '@/providers/EventProvider';
 export function useManageNav() {
     const { activeEvent, eventId, isHost } = useEventRouteContext();
     const activeMember = useActiveMember();
-    const { data: appConfig } = useAppConfig();
+    const { data: appConfig, isLoading: plansLoading } = useAppConfig();
     const isDraft = activeEvent.status === 'DRAFT';
     const isDeleted = isEventDeleted(activeEvent);
     const canDelete = isPrimaryHost(activeEvent.hosts, activeMember?.id);
@@ -25,6 +25,7 @@ export function useManageNav() {
         isPrimaryHost: canDelete,
         eventModules: activeEvent.modules,
         planTiers: appConfig?.planTiers ?? [],
+        plansLoading,
     });
     const visibleSections = visibleManageSections({
         canDelete,
