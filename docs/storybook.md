@@ -124,3 +124,18 @@ CI runs the same steps through `scripts/visual/ci.ts`: one job builds Storybook,
 The report page is built from `scripts/visual/report/` (`src/`, `index.html` and `vite.config.ts`). After changing any of these, `scripts/visual/config.ts`, or the React or Vite version, run `npm run visual:page` and commit `scripts/visual/report/dist/index.html`. The check fails if that file is out of date. If it conflicts in a merge, run `npm run visual:page` instead of resolving it by hand.
 
 The code is in `scripts/visual/`, and the design is in `docs/superpowers/specs/2026-11-06-visual-regression-tool-design.md`.
+
+### Affected-only trial
+
+The check is learning to capture only the stories a change can reach. For now it still captures everything, and each share also predicts which captures were affected, from what each one depended on in the base: the compiled code its story reaches (`visual-footprint.json`, written by every build), the message keys it read, the CSS rules for the classes on its page, and the files it fetched. A capture that changed while predicted unaffected is a miss.
+
+The compare logs show `Affected-only trial: ...` and a `MISSED <id>` line for each miss. The PR comment shows how many PRs in a row have had no miss, out of 10, and the count is kept in the reports repo as `affected-only.json`. A PR where the prediction had to count everything (for example when the preview or CSS not tied to a class changed) doesn't count. Capturing only affected stories is switched on in a later PR, after 10 PRs in a row with no miss and the owner's yes. The design is in `docs/superpowers/specs/2026-12-19-visual-affected-stories-design.md`.
+
+### Shot store
+
+Each staging baseline run also uploads its captures to a Cloudflare R2 bucket: every image once, under the hash of its pixels, plus one small manifest per commit. When a PR's base has dropped out of the Actions cache, the build job rebuilds it from the store instead of having the shares capture it again. Only the staging baseline run writes; PR runs read the bucket's public address. Both steps are skipped until the store is set up, and neither can fail a run.
+
+To set it up, create an R2 bucket with public read access (a custom domain is better than the rate-limited `r2.dev` address) and an R2 API token that can write to it, then add:
+
+- repository variables `VISUAL_STORE_URL` (the public address), `VISUAL_STORE_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`) and `VISUAL_STORE_BUCKET`;
+- repository secrets `VISUAL_STORE_KEY_ID` and `VISUAL_STORE_SECRET`.

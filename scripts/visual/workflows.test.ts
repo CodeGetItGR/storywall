@@ -79,7 +79,9 @@ describe('base build for the recheck', () => {
                 expect(step.match(/^\s+path: (.*)$/m)?.[1], step).toBe('visual-output/base');
                 const key = step.match(/^\s+key: (.*)$/m)?.[1] ?? '';
                 const derived = `\${{ needs.build.outputs.${buildKey[name]} }}`;
-                expect(key === derived || (key.startsWith('visual-base-') && key.endsWith(`-pw${version}-sb`)), key).toBe(true);
+                // In the build job itself the key is the lookup's, the one the job hands on as its output.
+                const own = '${{ steps.lookup.outputs.cache-primary-key }}';
+                expect(key === derived || key === own || (key.startsWith('visual-base-') && key.endsWith(`-pw${version}-sb`)), key).toBe(true);
             }
         }
     });

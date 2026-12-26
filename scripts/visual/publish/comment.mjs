@@ -1,3 +1,5 @@
+import { TRIAL_GOAL } from './affectedOnly.mjs';
+
 export const MARKER = '<!-- visual-regression ';
 
 const STATE_PATTERN = /<!-- visual-regression (\{.*?\}) -->/;
@@ -61,7 +63,8 @@ const previewAlt = (entry) =>
         `${entry.title}, ${entry.name}, ${LANGUAGES[entry.locale]}, ${entry.width}, ${entry.state === 'changed' ? 'before and after' : entry.state}`,
     );
 
-export function renderComment({ manifest, state, deploying = false }) {
+// `trial` is the affected-only trial count after this run, or null when the run had no trial result.
+export function renderComment({ manifest, state, deploying = false, trial = null }) {
     const { changed, removed, failed } = manifest.counts;
     const lines = [renderState(state), '### Visual check', ''];
 
@@ -86,5 +89,12 @@ export function renderComment({ manifest, state, deploying = false }) {
     if (manifest.missingStories.length > 0) {
         lines.push('', '**Components with no story**', ...manifest.missingStories.map((file) => `- \`${String(file).replaceAll('`', '')}\``));
     }
+    if (trial) lines.push('', trialLine(trial));
     return lines.join('\n');
+}
+
+// Wording waits for the owner's approval.
+function trialLine({ count, missed }) {
+    if (missed > 0) return `Affected-only trial: ${missed} changed ${missed === 1 ? 'capture was' : 'captures were'} missed here, so the count starts again at 0 of ${TRIAL_GOAL}.`;
+    return `Affected-only trial: ${count} of ${TRIAL_GOAL} PRs in a row with no missed change.`;
 }

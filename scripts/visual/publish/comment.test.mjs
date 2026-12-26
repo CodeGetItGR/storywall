@@ -149,3 +149,16 @@ describe('state and box helpers', () => {
         expect(onlyBoxChanged(body, `${body}\n\nhello`)).toBe(false);
     });
 });
+
+describe('affected-only trial line', () => {
+    const state = { approvedBy: null, reportUrl: 'https://example.test/r/' };
+
+    it('shows the count, or that a miss started it again', () => {
+        expect(renderComment({ manifest: manifest([]), state, trial: { count: 3, missed: 0 } })).toContain('Affected-only trial: 3 of 10 PRs in a row with no missed change.');
+        expect(renderComment({ manifest: manifest([]), state, trial: { count: 0, missed: 2 } })).toContain('2 changed captures were missed here');
+    });
+
+    it('says nothing without a trial result', () => {
+        expect(renderComment({ manifest: manifest([]), state })).not.toContain('Affected-only trial');
+    });
+});
