@@ -4128,7 +4128,7 @@ export interface RsvpReportDto {
 export interface RsvpReportHeaderDto {
     eventTitle: string;
     eventTypeName: string | null;
-    eventDate: string; // yyyy-MM-dd, already in the event's timezone
+    eventDate: string | null; // yyyy-MM-dd, already in the event's timezone; null while the event has no date
     generatedAt: string;
 }
 

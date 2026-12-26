@@ -49,8 +49,8 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     const [isDownloadingSelection, setIsDownloadingSelection] = useState(false);
     const [archiveDownloadOpen, setArchiveDownloadOpen] = useState(false);
     const [memberArchiveOpen, setMemberArchiveOpen] = useState(false);
-    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [deleteMediaId, setDeleteMediaId] = useState<string | null>(null);
+    const [deleteFailure, setDeleteFailure] = useState<{ mediaId: string; message: string } | null>(null);
     const pendingAdvanceIndexRef = useRef<number | null>(null);
 
     const { album: requestedAlbum, setAlbum } = useGalleryAlbum();
@@ -136,11 +136,15 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
             isAuthor: isUploader,
             targetTypeReportable: Boolean(appConfig?.reportTargetTypes?.includes('MEDIA')),
         });
-    // The dialog belongs to the item it was opened for: if the selection moves, the item leaves the list
-    // or reporting stops being allowed, it is closed and stays closed.
+    // Each dialog belongs to the item it was opened for: if the selection moves, the item leaves the list
+    // or the action stops being allowed, it is closed and stays closed.
     const reportOpen = reportMediaId !== null && reportMediaId === selectedMedia?.id && canReportMedia;
     // Forget a dialog that can no longer show, so it doesn't come back when its item or permission does.
     if (reportMediaId !== null && !reportOpen) setReportMediaId(null);
+    const confirmDeleteOpen = deleteMediaId !== null && deleteMediaId === selectedMedia?.id && canDeleteMedia;
+    if (deleteMediaId !== null && !confirmDeleteOpen) setDeleteMediaId(null);
+    // A delete can fail after its question closed: the next photo's question doesn't show it.
+    const deleteError = deleteFailure !== null && deleteFailure.mediaId === deleteMediaId ? deleteFailure.message : null;
     // Only the guest album downloads as a selection; print picks also select in the Pro album.
     const canDownloadSelected =
         canDownloadSelection &&
@@ -238,10 +242,12 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     }, [canDownloadSelected, eventId, gallerySelection, t, toErrorMessage]);
 
     const requestDeleteMedia = useCallback(() => {
-        if (!canDeleteMedia) return;
-        setDeleteError(null);
-        setConfirmDeleteOpen(true);
-    }, [canDeleteMedia]);
+        if (!selectedMedia || !canDeleteMedia) return;
+        // As for a report: a page still loading for a pending Next must not move the selection under the question.
+        pendingAdvanceIndexRef.current = null;
+        setDeleteFailure(null);
+        setDeleteMediaId(selectedMedia.id);
+    }, [canDeleteMedia, selectedMedia]);
 
     const openReport = useCallback(() => {
         if (!selectedMedia) return;
@@ -255,19 +261,21 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     }, []);
 
     const closeDeleteConfirm = useCallback(() => {
-        setConfirmDeleteOpen(false);
+        setDeleteMediaId(null);
     }, []);
 
     const confirmDeleteMedia = useCallback(async () => {
-        if (!selectedMedia) return;
+        if (!deleteMediaId) return;
+        // Only this photo and its question close: a slow delete can end with another photo on screen.
+        const unlessMoved = (current: string | null) => (current === deleteMediaId ? null : current);
         try {
-            await deleteMedia.mutateAsync(selectedMedia.id);
-            setConfirmDeleteOpen(false);
-            setSelectedMediaId(null);
+            await deleteMedia.mutateAsync(deleteMediaId);
+            setDeleteMediaId(unlessMoved);
+            setSelectedMediaId(unlessMoved);
         } catch (error) {
-            setDeleteError(toErrorMessage(error, t('deleteMediaFailed')));
+            setDeleteFailure({ mediaId: deleteMediaId, message: toErrorMessage(error, t('deleteMediaFailed')) });
         }
-    }, [deleteMedia, selectedMedia, t, toErrorMessage]);
+    }, [deleteMedia, deleteMediaId, t, toErrorMessage]);
 
     const selectedMediaIndex = useMemo(() => (selectedMedia ? media.findIndex((item) => item.id === selectedMedia.id) : -1), [media, selectedMedia]);
     const hasPreviousMedia = selectedMediaIndex > 0;
@@ -379,6 +387,7 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
         setSelectedMediaId(null);
         setOriginalError(null);
         setReportMediaId(null);
+        setDeleteMediaId(null);
     }, []);
 
     useEffect(() => {

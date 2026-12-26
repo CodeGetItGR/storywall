@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 
+import { declaresWrongXHeight } from '@/lib/fontXHeight';
+
 const STEP = 0.5;
 
 // Below the smallest part of a pixel that browsers lay out (1/64), so only their rounding is let through.
@@ -21,6 +23,9 @@ function fit(text: HTMLElement, minSize: number) {
     // With reduced motion on, the app gives everything a short transition, and a new size would be measured before it applies.
     text.style.transitionProperty = 'none';
     text.style.fontSize = '';
+    // First the size the text is drawn at, then whether it fits.
+    text.style.fontSizeAdjust = '';
+    if (declaresWrongXHeight(text)) text.style.fontSizeAdjust = 'none';
     if (!isTooWide(text)) return;
     let size = parseFloat(getComputedStyle(text).fontSize) || 14;
     do {
@@ -30,6 +35,7 @@ function fit(text: HTMLElement, minSize: number) {
 }
 
 // Shrinks a one-line text just enough to fit its box, down to `minSize` pixels; past that its own truncation cuts it.
+// A font whose file gives a wrong x-height goes without the text's font-size-adjust, which would draw it far too big.
 // `fitKey` is what the text's width depends on (its words, its font). Returns the ref for the text, whose parent sets
 // the width.
 export function useShrinkToFit<T extends HTMLElement>(fitKey: string, minSize: number) {
