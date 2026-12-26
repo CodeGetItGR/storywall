@@ -10,16 +10,24 @@ let boxWidth = 150;
 let widthPerPx = 10;
 let notifyResize = () => {};
 let notifyFonts = () => {};
-const originals = ['clientWidth', 'scrollWidth'].map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const);
+const originals = ['clientWidth', 'scrollWidth', 'getBoundingClientRect'].map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const);
 const originalObserver = globalThis.ResizeObserver;
 
-// jsdom has no layout: a line is as wide as its font size makes it.
+const lineWidth = (element: HTMLElement) => (parseFloat(element.style.fontSize) || CSS_SIZE) * widthPerPx;
+
+// jsdom has no layout: a line is as wide as its font size makes it. As in a browser, scrollWidth is a whole number.
 beforeAll(() => {
-    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => boxWidth });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => Math.round(boxWidth) });
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
         configurable: true,
         get(this: HTMLElement) {
-            return Math.max(boxWidth, (parseFloat(this.style.fontSize) || CSS_SIZE) * widthPerPx);
+            return Math.round(Math.max(boxWidth, lineWidth(this)));
+        },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
+        configurable: true,
+        value(this: HTMLElement) {
+            return { width: this.style.minWidth === 'max-content' ? lineWidth(this) : boxWidth } as DOMRect;
         },
     });
     globalThis.ResizeObserver = class {
@@ -82,6 +90,13 @@ describe('useShrinkToFit', () => {
         widthPerPx = 12;
         const { getByTestId } = render(<Title text="Μαρία & Γιάννης" />);
         expect(sizeOf(getByTestId('title'))).toBe(12.5);
+    });
+
+    it('does not stop while the line is still a part of a pixel too wide', () => {
+        widthPerPx = 12.02;
+        const { getByTestId } = render(<Title text="Αλεξάνδρα & Κωνσταντίνος" />);
+        expect(sizeOf(getByTestId('title'))).toBe(12);
+        expect(getByTestId('title').style.minWidth).toBe('');
     });
 
     it('stops at the smallest size', () => {

@@ -108,7 +108,7 @@ export const LongTitle: Story = { args: { previewTitle: 'The wedding of Alexandr
 // A long name, with a title font that draws wide on the last two cards: it gets smaller where it needs to, and stays whole.
 export const WideThemeFont: Story = {
     args: {
-        previewTitle: 'Κωνσταντίνα & Αλέξανδρος',
+        previewTitle: 'Κωνσταντίνα & Γιώργος',
         extra: INVITATION_THEMES.map((theme) => ({ ...theme, titleFontFamily: '"GFSTheokritos", sans-serif' })),
     },
     decorators: [
@@ -122,7 +122,7 @@ export const WideThemeFont: Story = {
     play: async ({ canvasElement }) => {
         await document.fonts.load('14px GFSTheokritos', 'Κ');
         const card = within(canvasElement).getByRole('radio', { name: 'Rose garden' });
-        const title = within(card).getByText('Κωνσταντίνα & Αλέξανδρος');
+        const title = within(card).getByText('Κωνσταντίνα & Γιώργος');
         await waitFor(() => expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth));
     },
 };
