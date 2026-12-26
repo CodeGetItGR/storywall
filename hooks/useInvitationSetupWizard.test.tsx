@@ -83,18 +83,25 @@ function setup({ event = wedding(), sessions = [main], role = null }: SetupOptio
     );
     mocks.post.mockImplementation(async (_url: string, input: object) => ({ ...party, id: 'ses-new', ...input }));
     const { result, rerender } = renderHook(
-        (props: { event: EventDetailResponseDto }) =>
-            useInvitationSetupWizard({ ...props, layout, sessions, account: null, canEditAccount: true, role, hasSwitch: true, onClose }),
-        { wrapper, initialProps: { event } },
+        (props: { event: EventDetailResponseDto; role: SetupRoleInput | null }) =>
+            useInvitationSetupWizard({ ...props, memberId: 'm-1', layout, sessions, account: null, canEditAccount: true, hasSwitch: true, onClose }),
+        { wrapper, initialProps: { event, role } },
     );
     const wizard = () => result.current;
     // The event as the feed reads it again meanwhile.
-    const reread = (over: Partial<EventDetailResponseDto>) => rerender({ event: { ...event, ...over } });
+    const reread = (over: Partial<EventDetailResponseDto>) => rerender({ event: { ...event, ...over }, role });
+    const reask = (now: SetupRoleInput | null) => rerender({ event, role: now });
     const next = () => act(async () => wizard().next());
     const skipTo = (index: number) => {
         for (let step = wizard().index; step < index; step++) act(() => wizard().skip());
     };
-    return { wizard, next, skipTo, reread, onClose, event };
+    return { wizard, next, skipTo, reread, reask, onClose, event };
+}
+
+function deferred() {
+    let resolve!: (value: unknown) => void;
+    const promise = new Promise((done) => (resolve = done));
+    return { promise, resolve };
 }
 
 const phoneBack = () => act(() => (mocks.overlay.mock.calls.at(-1) as [boolean, () => void])[1]());
@@ -179,6 +186,7 @@ describe("the host's role", () => {
     const asked = (over: Partial<SetupRoleInput['options'] & object> = {}, member = storyHostMember): SetupRoleInput => ({
         member,
         options: { allowCustom: true, customLocked: false, roles: [option('GROOM'), option('BRIDE')], ...over },
+        isLoading: false,
         reload: vi.fn(),
     });
     const sentRoles = () => mocks.put.mock.calls.filter(([url]) => url === endpoints.eventMembers.role(storyHostMember.id)).map(([, body]) => body as object);
@@ -265,6 +273,36 @@ describe("the host's role", () => {
         expect(wizard().role.choice).toBeNull();
         await next();
         expect(mocks.put).not.toHaveBeenCalled();
+    });
+
+    it('keeps the pick that is being saved', async () => {
+        const { wizard } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        const saved = deferred();
+        mocks.put.mockReturnValueOnce(saved.promise);
+        act(() => void wizard().next());
+        pick(wizard, 'BRIDE');
+        act(() => wizard().role.type('Aunt'));
+        expect(wizard().role).toMatchObject({ choice: 'GROOM', customText: '' });
+        await act(async () => saved.resolve(undefined));
+        expect(wizard()).toMatchObject({ step: 'names', role: { choice: 'GROOM' } });
+        expect(sentRoles()).toEqual([{ roleKey: 'GROOM' }]);
+    });
+
+    it('still has its roles when the question no longer applies', () => {
+        const role = asked();
+        const { wizard, reask } = setup({ role });
+        reask(null);
+        expect(wizard().role).toMatchObject({ options: role.options, isLoading: false, reload: role.reload });
+    });
+
+    it('can be tried again however the last try ended', () => {
+        const role = { ...asked(), options: null };
+        const { wizard, reask } = setup({ role });
+        reask({ ...role, isLoading: true });
+        expect(wizard().role).toMatchObject({ options: null, isLoading: true });
+        reask(null);
+        expect(wizard().role).toMatchObject({ options: null, isLoading: false, reload: role.reload });
     });
 
     it('asks before leaving with a role not saved yet', () => {
@@ -468,7 +506,7 @@ describe('extras', () => {
         expect(visible(document, 'gallery')).toBe(false);
         expect(visible(document, 'dressCode')).toBe(true);
         expect(visible(document, 'feedRsvp')).toBe(true);
-        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'done' } }]);
+        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'done', invitationSetupHosts: ['m-1'] } }]);
         expect(wizard().ready).toBe(true);
     });
 });
@@ -540,6 +578,27 @@ describe('the partner question', () => {
         expect(wizard().error).toBeNull();
     });
 
+    it('goes on when the question was settled meanwhile', async () => {
+        const { wizard, next } = asked();
+        act(() => wizard().partner.pick('accept'));
+        mocks.post.mockRejectedValueOnce(new ApiError(404, { detail: 'gone' }));
+        await next();
+        expect(wizard()).toMatchObject({ ready: true, error: null, partner: { choice: null } });
+    });
+
+    it('keeps the answer that is being sent', async () => {
+        const { wizard } = asked();
+        act(() => wizard().partner.pick('accept'));
+        const sent = deferred();
+        mocks.post.mockReturnValueOnce(sent.promise);
+        act(() => void wizard().next());
+        act(() => wizard().partner.pick('decline'));
+        expect(wizard().partner.choice).toBe('accept');
+        await act(async () => sent.resolve(undefined));
+        expect(wizard().ready).toBe(true);
+        expect(answers()).toEqual([accepted]);
+    });
+
     it('keeps the question on screen once it is answered, here or by another host', () => {
         const { wizard, reread } = asked();
         reread({ partnerBrandingPrompt: null });
@@ -596,7 +655,7 @@ describe('leaving', () => {
         act(() => wizard().close());
         await act(async () => wizard().leave());
         expect(onClose).toHaveBeenCalledTimes(1);
-        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'closed' } }]);
+        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'closed', invitationSetupHosts: ['m-1'] } }]);
     });
 
     it("goes a step back with the phone's Back, and closes from the first one", () => {

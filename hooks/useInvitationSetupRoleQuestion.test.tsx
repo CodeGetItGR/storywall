@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -61,6 +61,19 @@ describe('useInvitationSetupRoleQuestion', () => {
         mocks.get.mockRejectedValue(new ApiError(409, { errorCode: ERROR_CODES.MODULE_NOT_AVAILABLE }));
         const off = setup();
         await waitFor(() => expect(off.current).toEqual({ isLoading: false, role: null }));
+    });
+
+    it('keeps asking while it tries again', async () => {
+        mocks.get.mockRejectedValueOnce(new ApiError(500, {}));
+        const result = setup();
+        await waitFor(() => expect(result.current).toMatchObject({ isLoading: false, role: { options: null, isLoading: false } }));
+        const roles = { allowCustom: false, customLocked: false, roles: [FRIEND] };
+        let answer!: (value: typeof roles) => void;
+        mocks.get.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+        act(() => result.current.role?.reload());
+        await waitFor(() => expect(result.current.role).toMatchObject({ options: null, isLoading: true }));
+        act(() => answer(roles));
+        await waitFor(() => expect(result.current.role).toMatchObject({ options: roles, isLoading: false }));
     });
 
     it("doesn't look for roles where the host can't set one", () => {

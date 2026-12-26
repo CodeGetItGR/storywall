@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
+import { useState } from 'react';
 
 import { SetupWizard } from '@/components/feed/setup/SetupWizard';
 import { useEventSessions } from '@/hooks/useEventSessions';
@@ -11,6 +12,7 @@ import { useInvitationSetupRoleQuestion } from '@/hooks/useInvitationSetupRoleQu
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
 import type { EventDetailResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import { readyTextLanguage } from '@/lib/invitation/readyTexts';
+import { useActiveMember } from '@/providers/EventProvider';
 
 const NO_SESSIONS: EventSessionResponseDto[] = [];
 
@@ -28,14 +30,20 @@ export function InvitationSetup({ event, hasSwitch, onClose }: InvitationSetupPr
     const sessions = useEventSessions(event.id);
     const account = useGiftAccount(event.id);
     const canEditAccount = useIsPrimaryHost();
+    const memberId = useActiveMember()?.id ?? null;
     const { isLoading: rolesLoading, role } = useInvitationSetupRoleQuestion(event);
     // Asked for now, so the text step opens with its list already there.
     useInvitationReadyTexts(event.eventType, readyTextLanguage(useLocale()), true);
-    if (!layout.isLoaded || sessions.isLoading || account.isLoading || rolesLoading) return null;
+    const isLoaded = layout.isLoaded && !sessions.isLoading && !account.isLoading && !rolesLoading;
+    // Only for the first time: what couldn't be loaded may be tried again under an open wizard, which keeps what was typed.
+    const [isOpen, setIsOpen] = useState(isLoaded);
+    if (isLoaded && !isOpen) setIsOpen(true);
+    if (!isOpen) return null;
 
     return (
         <SetupWizard
             event={event}
+            memberId={memberId}
             layout={layout}
             sessions={sessions.data ?? event.sessions ?? NO_SESSIONS}
             account={account.data ?? null}

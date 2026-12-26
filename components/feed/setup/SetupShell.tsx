@@ -88,7 +88,7 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
                         {/* Title */}
                         <div className={cn('flex flex-none items-center gap-3', isTyping && 'hidden')}>
                             <SetupIcon src={icon} alt={title} className="size-7.5" />
-                            <h2 data-setup-title="" tabIndex={-1} className={cn(SETUP_TITLE, 'min-w-0 flex-1')}>
+                            <h2 data-setup-title="" tabIndex={-1} className={cn(SETUP_TITLE, 'min-w-0 flex-1 break-words')}>
                                 {title}
                             </h2>
                             {form && (

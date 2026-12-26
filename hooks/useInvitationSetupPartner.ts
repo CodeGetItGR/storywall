@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { isOutdatedNotice, type PartnerBrandingChoice, usePartnerBrandingAnswer } from '@/hooks/usePartnerBrandingAnswer';
+import { isNotFoundError } from '@/lib/api/errors';
 import type { EventDetailResponseDto, PartnerBrandingNoticeDto } from '@/lib/api/types';
 
 const isSameNotice = (a: PartnerBrandingNoticeDto, b: PartnerBrandingNoticeDto | null) =>
@@ -11,7 +12,7 @@ const isSameNotice = (a: PartnerBrandingNoticeDto, b: PartnerBrandingNoticeDto |
 
 // The setup wizard's partner step: whether the partner linked to the event may be shown in its feed. An answer is sent only when
 // the host picked one; without it the question comes back on the next visit.
-export function useInvitationSetupPartner({ event, onChange }: { event: EventDetailResponseDto; onChange: () => void }) {
+export function useInvitationSetupPartner({ event, isBusy, onChange }: { event: EventDetailResponseDto; isBusy: () => boolean; onChange: () => void }) {
     const { mutateAsync: sendAnswer } = usePartnerBrandingAnswer(event.id);
     const toErrorMessage = useApiErrorMessage();
     // The words last asked with: once it is answered the event has none, and the step stays as it was.
@@ -27,10 +28,11 @@ export function useInvitationSetupPartner({ event, onChange }: { event: EventDet
 
     const pick = useCallback(
         (next: PartnerBrandingChoice) => {
+            if (isBusy()) return;
             onChange();
             setChoice(next);
         },
-        [onChange],
+        [isBusy, onChange],
     );
     const restore = useCallback(() => setChoice(null), []);
 
@@ -39,8 +41,10 @@ export function useInvitationSetupPartner({ event, onChange }: { event: EventDet
         try {
             await sendAnswer({ choice, noticeVersion: notice.noticeVersion });
         } catch (cause) {
-            if (isOutdatedNotice(cause)) setChoice(null);
-            throw cause;
+            // Answered elsewhere, or the partner is no longer linked: nothing is left to answer.
+            const isSettled = isNotFoundError(cause);
+            if (isSettled || isOutdatedNotice(cause)) setChoice(null);
+            if (!isSettled) throw cause;
         }
     }, [choice, notice, sendAnswer]);
 

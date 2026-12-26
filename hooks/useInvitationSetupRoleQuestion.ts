@@ -15,8 +15,7 @@ export function useInvitationSetupRoleQuestion(event: EventDetailResponseDto): {
     const canSet = canEditOwnRole(event, member);
     const { data, error, isLoading, refetch } = useMemberRoleOptions(event.id, canSet);
     const reload = useCallback(() => void refetch(), [refetch]);
-    if (isLoading) return { isLoading, role: null };
 
     const hasChoice = data ? data.roles.length > 0 || (data.allowCustom && !data.customLocked) : roleErrorKind(error) !== 'moduleOff';
-    return { isLoading, role: canSet && member && hasChoice ? { member, options: data ?? null, reload } : null };
+    return { isLoading, role: canSet && member && hasChoice ? { member, options: data ?? null, isLoading, reload } : null };
 }

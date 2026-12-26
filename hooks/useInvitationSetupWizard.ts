@@ -24,6 +24,8 @@ import { dropEmptyItems, dropEmptyPeople, type SetupListType } from '@/lib/invit
 
 export type SetupWizardInput = {
     event: EventDetailResponseDto;
+    // The host going through it.
+    memberId: string | null;
     layout: SetupLayout;
     sessions: EventSessionResponseDto[];
     account: EventGiftAccountResponseDto | null;
@@ -45,13 +47,13 @@ const PEOPLE = { sponsors: 'weddingSponsors', godparents: 'godparents' } as cons
 // Where the host is in the setup wizard, and what each button of its bar does there. The main button saves and moves
 // on; Back and the phone's Back go one level up, keeping what was typed; Skip puts the step back as saved.
 export function useInvitationSetupWizard(input: SetupWizardInput) {
-    const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose } = input;
+    const { event, memberId, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose } = input;
     const draft = useInvitationSetupDraft({ event, layout, sessions, account });
     const saves = useInvitationSetupSaves({ draft, account });
     const { store, context, ticked, setTicked, values, change, document } = draft;
     const { saving, isBusy, clearError } = saves;
-    const role = useInvitationSetupRole({ eventId: event.id, input: roleInput, onChange: clearError });
-    const partner = useInvitationSetupPartner({ event, onChange: clearError });
+    const role = useInvitationSetupRole({ eventId: event.id, input: roleInput, isBusy, onChange: clearError });
+    const partner = useInvitationSetupPartner({ event, isBusy, onChange: clearError });
     const schedule = useInvitationSetupSchedule(draft.saved.event, values);
     const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember });
     const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover });
@@ -82,11 +84,11 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         (marker: SetupMarker) => {
             const next = setupMarker(event) === 'done' ? 'done' : marker;
             rememberSetupOnDevice(event.id, next);
-            const brandingSettings = markedSettings(event, next);
+            const brandingSettings = markedSettings(event, next, memberId);
             // A failure isn't the host's concern: this device remembers.
             if (brandingSettings) patchEvent({ brandingSettings });
         },
-        [event, patchEvent],
+        [event, memberId, patchEvent],
     );
 
     const go = useCallback(

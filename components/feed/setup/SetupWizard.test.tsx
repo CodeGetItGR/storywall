@@ -62,6 +62,7 @@ function setup({ event = wedding(), account = null, role = null, hasSwitch = tru
                     account={account}
                     canEditAccount
                     role={role}
+                    memberId="m-1"
                     hasSwitch={hasSwitch}
                     onClose={onClose}
                 />
@@ -135,6 +136,7 @@ describe('the role step', () => {
     const asked = (over: Partial<NonNullable<SetupRoleInput['options']>> = {}): SetupRoleInput => ({
         member: storyHostMember,
         options: { allowCustom: true, customLocked: false, roles: ROLES, ...over },
+        isLoading: false,
         reload: vi.fn(),
     });
 
@@ -176,12 +178,33 @@ describe('the role step', () => {
         expect(screen.getByText(en.MemberRoles.lockedNote)).toBeTruthy();
     });
 
-    it('tries again when the roles could not be loaded', () => {
+    it('is one stop for Tab, and the arrows pick the next role that can be picked', () => {
+        setup({ role: asked() });
+        const stops = () => screen.getAllByRole('radio').flatMap((radio) => (radio.tabIndex === 0 ? [radio.textContent] : []));
+        const arrow = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+        expect(stops()).toEqual(['👰 Bride']);
+        press('👰 Bride', 'radio');
+        screen.getByRole('radio', { name: '👰 Bride' }).focus();
+        arrow('ArrowRight');
+        const friend = screen.getByRole('radio', { name: 'Friend' });
+        expect(document.activeElement).toBe(friend);
+        expect(friend.getAttribute('aria-checked')).toBe('true');
+        expect(stops()).toEqual(['Friend']);
+        arrow('ArrowDown');
+        arrow('ArrowDown');
+        expect(stops()).toEqual(['👰 Bride']);
+    });
+
+    it('tries again when the roles could not be loaded, and says so meanwhile', () => {
         const role = { ...asked(), options: null };
         setup({ role });
         expect(screen.queryByRole('radiogroup')).toBeNull();
         press(en.MemberRoles.loadFailed);
         expect(role.reload).toHaveBeenCalledTimes(1);
+        cleanup();
+        setup({ role: { ...role, isLoading: true } });
+        expect(screen.getByRole('button', { name: en.MemberRoles.loading })).toBeTruthy();
+        expect(screen.queryByText(en.MemberRoles.loadFailed)).toBeNull();
     });
 });
 

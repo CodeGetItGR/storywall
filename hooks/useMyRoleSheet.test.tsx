@@ -73,7 +73,6 @@ const guided = (over: object = {}) => ({
     eventType: 'WEDDING',
     createdAt: EVERY_SECTION_SINCE,
     modules: storyModules(['save_my_date', 'member_roles']),
-    hosts: [{ memberId: 'm-main', displayOrder: 0 }],
     brandingSettings: {},
     ...over,
 });
@@ -92,11 +91,14 @@ describe('useMyRoleSheet and the invitation guide', () => {
         expect(prompt.active).toHaveBeenLastCalledWith(true);
     });
 
-    it('asks a co-host once someone else has closed the guide', () => {
+    it.each([
+        ['asks a host once someone else has closed the guide', 'someone-else', true],
+        ['stays closed for the host who closed it', 'm1', false],
+    ])('%s', (_name, memberId, asks) => {
         host.value = true;
-        active.event = guided({ brandingSettings: { invitationSetup: 'closed' } });
+        active.event = guided({ brandingSettings: { invitationSetup: 'closed', invitationSetupHosts: [memberId] } });
         renderHook(() => useMyRoleSheet());
-        expect(prompt.active).toHaveBeenLastCalledWith(true);
+        expect(prompt.active).toHaveBeenLastCalledWith(asks);
     });
 
     it('waits while a link is opening the guide', () => {
