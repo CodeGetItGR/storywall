@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { storyEvent, storyHostMember, storyMedia, storyModules, storySession } from '@/.storybook/fixtures';
+import { eventKeys } from '@/hooks/useEvent';
 import type { SetupRoleInput } from '@/hooks/useInvitationSetupRole';
 import { useInvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { ApiError } from '@/lib/api/client';
@@ -100,7 +101,9 @@ function setup({ event = wedding(), stored = event.brandingSettings, sessions = 
     const skipTo = (index: number) => {
         for (let step = wizard().index; step < index; step++) act(() => wizard().skip());
     };
-    return { wizard, next, skipTo, reread, reask, unmount, onClose, event };
+    // The event this device goes by from then on.
+    const cached = () => client.getQueryData<EventDetailResponseDto>(eventKeys.detail(event.id));
+    return { wizard, next, skipTo, reread, reask, unmount, cached, onClose, event };
 }
 
 function deferred() {
@@ -670,6 +673,13 @@ describe('leaving', () => {
         // The feed takes the wizard away at once.
         unmount();
         await saved({ other: 1, invitationSetup: 'done', invitationSetupAsked: ['m-2', storyHostMember.id] });
+    });
+
+    it('goes by what another host has finished, with nothing to save itself', async () => {
+        const { wizard, cached } = setup({ stored: { invitationSetup: 'done' } });
+        act(() => wizard().close());
+        await vi.waitFor(() => expect(cached()?.brandingSettings).toEqual({ invitationSetup: 'done' }));
+        expect(patches()).toEqual([]);
     });
 
     it("saves nothing over an event it can't read, and this device remembers", async () => {
