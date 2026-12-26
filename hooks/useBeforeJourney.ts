@@ -7,7 +7,7 @@ import { useModuleCopy } from '@/hooks/useModuleCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { formatDate } from '@/lib/datetime';
-import { eventCapabilities } from '@/lib/eventCapabilities';
+import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
 import { type JourneyChip, type JourneyStopModel, journeyTimeZone, sessionsByPhase, sessionStates, setupStepKeys } from '@/lib/eventJourney';
 import { routes } from '@/lib/routes';
 
@@ -46,7 +46,7 @@ export function useBeforeJourney(event: EventDetailResponseDto, counts: JourneyC
     const locale = useLocale();
     const moduleCopy = useModuleCopy(event.eventType);
     const sessions = (event.sessions ?? []).filter((item) => !item.deletedAt);
-    const progress = useHelpProgress({ eventId: event.id, title: event.title, schedule: event.schedule, location: event.location, sessions, showsDetails: eventCapabilities(event)?.showsDetailsSettings ?? true });
+    const progress = useHelpProgress({ eventId: event.id, title: event.title, schedule: event.schedule, location: event.location, sessions, showsDetails: offersDateAndPlace(event) });
 
     // A lite event takes no guests, so it has no schedule or venue session to set up.
     const takesGuests = eventCapabilities(event)?.takesGuests ?? true;
@@ -54,7 +54,7 @@ export function useBeforeJourney(event: EventDetailResponseDto, counts: JourneyC
     const hasVenue = sessions.some((item) => item.isSecondary);
     // The same stop list the floating Overview button counts (KAN-236).
     const present = new Set(setupStepKeys(event));
-    const membersLine = counts.memberLimit === null ? undefined : tj('journey.members', { count: counts.memberCount, limit: counts.memberLimit });
+    const membersLine = !takesGuests || counts.memberLimit === null ? undefined : tj('journey.members', { count: counts.memberCount, limit: counts.memberLimit });
 
     const settingsHref = routes.events.manage(event.id, { tab: 'settings' });
     const scheduleHref = routes.events.tools.schedule(event.id);

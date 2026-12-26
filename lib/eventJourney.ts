@@ -1,7 +1,7 @@
 import type { HelpProgress } from '@/hooks/useHelpProgress';
 import type { EventDetailResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import { addDays, localDay } from '@/lib/datetime';
-import { eventCapabilities } from '@/lib/eventCapabilities';
+import { eventCapabilities, eventHomeHref } from '@/lib/eventCapabilities';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import type { JourneyIconKey } from '@/lib/journeyIcons';
 import { routes } from '@/lib/routes';
@@ -107,9 +107,9 @@ export function afterStartDay(event: JourneyEvent): string | null {
     return primary ? addDays(primary, 1) : null;
 }
 
-/** Where the All set card's print button goes: a lite event has no QR links, so it opens the gallery. */
+/** Where the All set card's print button goes: the event's code, or the home that holds its guest code where it has none. */
 export function journeyPrintHref(event: EventDetailResponseDto): string {
-    return eventCapabilities(event)?.kind === 'LITE' ? routes.events.tools.gallery(event.id) : routes.events.invitationsQr(event.id);
+    return eventCapabilities(event)?.showsShareLinks === false ? eventHomeHref(event) : routes.events.invitationsQr(event.id);
 }
 
 export type SetupStepKey = keyof HelpProgress;
@@ -121,11 +121,11 @@ export function setupStepKeys(event: SetupEvent): SetupStepKey[] {
     const wishlistOn = event.modules.some((item) => item.moduleKey === 'wishlist' && item.isEnabled && item.isAvailable);
     const keys: SetupStepKey[] = ['details'];
     if (isModuleAvailable(event.modules, 'rsvp')) keys.push('rsvp');
-    // A lite event takes no guests: it has no schedule or invitations to set up.
-    const takesGuests = eventCapabilities(event)?.takesGuests ?? true;
-    if (takesGuests) keys.push('schedule');
+    // A lite event takes no guests, so it has no schedule to set up, and nothing to send unless it has the invitation.
+    const capabilities = eventCapabilities(event);
+    if (capabilities?.takesGuests ?? true) keys.push('schedule');
     if (wishlistOn) keys.push('giftAccount');
-    if (takesGuests) keys.push('invitations');
+    if (capabilities?.showsShareLinks ?? true) keys.push('invitations');
     return keys;
 }
 

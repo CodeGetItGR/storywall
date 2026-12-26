@@ -10,18 +10,18 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { useCreateEventPlansSheet } from '@/hooks/useCreateEventPlansSheet';
 import { useCreateEventWizardPlanStep } from '@/hooks/useCreateEventWizardPlanStep';
 
-// Step 2: how many guests, the plan that fits, and a way to see every plan.
+// Step 2: how many guests (never for a lite plan, which takes none), the plan that fits, and a way to see every plan.
 export function PlanStep() {
     const t = useTranslations('CreateEventPage.wizard.plan');
     const tPage = useTranslations('CreateEventPage');
-    const { isLoading, isEmpty, canCompare, chips, card, onSelectPlan, onChipKeyDown, onDurationChange } = useCreateEventWizardPlanStep();
+    const { isLoading, isEmpty, heading, canCompare, chips, card, onSelectPlan, onChipKeyDown, onDurationChange } = useCreateEventWizardPlanStep();
     const sheet = useCreateEventPlansSheet();
 
     return (
         <div className="flex flex-col gap-6.5 pt-2">
             {/* Heading */}
             <h1 id={CREATE_EVENT_WIZARD_HEADING_ID} className="font-editorial text-[28px] leading-[1.15] tracking-[-0.02em] text-ink">
-                {t('heading')}
+                {heading}
             </h1>
 
             {isLoading && <LoadingState label={tPage('loadingPlans')} className="rounded-xl bg-white p-6" />}

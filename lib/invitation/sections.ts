@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { elementSchema } from '@/lib/invitation/elements';
+import { elementSchema, photoFrameFieldsSchema } from '@/lib/invitation/elements';
 import {
     colorSchema,
     eventLinkSchema,
@@ -28,13 +28,44 @@ const decorationSchema = z
 
 export type SectionDecoration = z.infer<typeof decorationSchema>;
 
+// Where the event's cover photo sits inside the theme's frame on the feed's cover (KAN-326). coverMediaId says which photo
+// the position belongs to: a new cover photo starts centred.
+const coverFramePhotoSchema = z
+    .object({
+        coverMediaId: idSchema,
+        imageX: z.number().min(0).max(100),
+        imageY: z.number().min(0).max(100),
+        zoom: z.number().min(0.1).max(10),
+        imageWidth: z.number().min(0).max(20_000),
+        imageHeight: z.number().min(0).max(20_000),
+    })
+    .strict();
+
+export type CoverFramePhoto = z.infer<typeof coverFramePhotoSchema>;
+
 const namedPhotoSchema = z
     .object({ id: idSchema, name: text, photo: imageRefSchema.optional() })
     .strict();
 
-const parentSchema = z
-    .object({ label: text, name: text, photo: imageRefSchema.optional() })
+// A graduate's fun facts: one line each (KAN-306).
+export const GRADUATE_MAX_FACTS = 3;
+
+// One graduate on the feed's top and in the Graduates cards (KAN-302, KAN-306).
+const graduateSchema = z
+    .object({
+        id: idSchema,
+        name: text,
+        degree: text,
+        university: text,
+        photo: imageRefSchema.optional(),
+        facts: z.array(shortTextSchema).max(GRADUATE_MAX_FACTS).optional(),
+    })
     .strict();
+
+export type Graduate = z.infer<typeof graduateSchema>;
+
+// The most graduates one event lists.
+const GRADUATES_MAX = 10;
 
 const contactLinksSchema = {
     phone: shortTextSchema,
@@ -52,6 +83,17 @@ const iconStyleSchema = z.object({ font: fontSchema.optional(), color: colorSche
 const partnerProfileSchema = z
     .object({ name: text, role: text, familyLabel: text, familyNames: text })
     .strict();
+
+// The theme's frame a partner's photo sits in, in a new event's invitation: set by a theme switch.
+const partnerFrameSchema = photoFrameFieldsSchema.pick({ boxScale: true, animation: true }).extend({ frameId: idSchema }).strict();
+
+export type PartnerFrame = z.infer<typeof partnerFrameSchema>;
+
+const parentSchema = z
+    .object({ label: text, name: text, photo: imageRefSchema.optional(), frame: partnerFrameSchema.optional() })
+    .strict();
+
+const coupleProfileSchema = partnerProfileSchema.extend({ photo: imageRefSchema.optional(), frame: partnerFrameSchema.optional() }).strict();
 
 const programStyleSchema = z
     .object({
@@ -90,11 +132,29 @@ export const DATE_DISPLAY_STYLES = [
     'original', 'stacked', 'editorial', 'vertical', 'bullet', 'split', 'triple', 'calendar',
 ] as const;
 
+// The Graduates block's looks (KAN-302). A block saved before styles existed has none and draws as plain.
+export const GRADUATES_STYLES = ['plain', 'cap', 'stickers', 'polaroids', 'cover'] as const;
+export type GraduatesStyle = (typeof GRADUATES_STYLES)[number];
+
 export const GALLERY_LAYOUTS = ['grid', 'masonry', 'carousel', 'featured'] as const;
 
 export const GALLERY_SHAPES = ['round', 'square', 'rectangle', 'roundedSquare'] as const;
 
 const columns = z.number().int().min(1).max(3);
+
+// The modules a feed module block may stand for (RSVP is its own block, feedRsvp).
+export const FEED_MODULE_KEYS = ['wishbook', 'playlist', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery', 'vendors'] as const;
+export type FeedModuleKey = (typeof FEED_MODULE_KEYS)[number];
+
+// One line on a phone.
+export const FEED_PROMPT_MAX_LENGTH = 80;
+
+// Pinned photos holds this many at most (spec, Feed sections).
+export const FEED_PINNED_MAX_PHOTOS = 6;
+
+// A photo the host uploaded for the feed (plan 7b): only an upload, never a theme or event photo. The image is
+// imageRefSchema's media branch.
+const pinnedPhotoSchema = z.object({ id: idSchema, image: z.object({ source: z.literal('media'), mediaId: idSchema }).strict() }).strict();
 
 export const SECTION_DATA_SCHEMAS = {
     top: z.object({}).strict(),
@@ -102,10 +162,10 @@ export const SECTION_DATA_SCHEMAS = {
         .object({ babyName: text, babyPhoto: imageRefSchema.optional(), babyMessage: text })
         .strict(),
     parentsPhoto: z
-        .object({ parentsTitle: text, parentA: parentSchema, parentB: parentSchema })
+        .object({ parentsTitle: text, parentA: parentSchema, parentB: parentSchema, decoration: decorationSchema.optional() })
         .strict(),
     godparents: z
-        .object({ godparentsTitle: text, godparents: z.array(namedPhotoSchema).max(20) })
+        .object({ godparentsTitle: text, godparents: z.array(namedPhotoSchema).max(20), decoration: decorationSchema.optional() })
         .strict(),
     parentsSimple: z
         .object({
@@ -184,7 +244,8 @@ export const SECTION_DATA_SCHEMAS = {
                 .optional(),
         })
         .strict(),
-    gift: z.object({ title: text, bank: text, iban: text }).strict(),
+    // accountHolder: sections saved before it have none, and draw no line for it.
+    gift: z.object({ title: text, accountHolder: text.optional(), bank: text, iban: text }).strict(),
     accommodation: z
         .object({
             title: text,
@@ -291,13 +352,23 @@ export const SECTION_DATA_SCHEMAS = {
         })
         .strict(),
     weddingSponsors: z
-        .object({ sponsorsTitle: text, sponsors: z.array(namedPhotoSchema).max(20) })
+        .object({ sponsorsTitle: text, sponsors: z.array(namedPhotoSchema).max(20), decoration: decorationSchema.optional() })
+        .strict(),
+    graduates: z
+        .object({
+            title: text,
+            style: z.enum(GRADUATES_STYLES).optional(),
+            // Kept only so layouts saved before KAN-306 still read: the feed moves it to the cover on read.
+            graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional(),
+        })
         .strict(),
     coupleProfiles: z
         .object({
-            partnerA: partnerProfileSchema.extend({ photo: imageRefSchema.optional() }).strict(),
-            partnerB: partnerProfileSchema.extend({ photo: imageRefSchema.optional() }).strict(),
+            partnerA: coupleProfileSchema,
+            partnerB: coupleProfileSchema,
             desktopColumns: columns,
+            // The theme's ornament, drawn while neither partner has a photo (KAN-326).
+            decoration: decorationSchema.optional(),
         })
         .strict(),
     coupleProfilesSimple: z
@@ -316,6 +387,41 @@ export const SECTION_DATA_SCHEMAS = {
     footer: z
         .object({ text, textColor: colorSchema.optional(), font: fontSchema.optional(), link: linkSchema })
         .strict(),
+    // The feed's own blocks (customizable feed, KAN-242). They store no data: they draw the
+    // event's live cover and title, details and countdown, and RSVP. Only their
+    // style and text styles live in the document. The cover alone holds a Graduation event's
+    // graduates, which replace the banner (KAN-306).
+    // textColor: the host's one colour for the block's text (KAN-279); without it the text follows the page.
+    feedCover: z
+        .object({
+            graduates: z.array(graduateSchema).max(GRADUATES_MAX).optional(),
+            framePhoto: coverFramePhotoSchema.optional(),
+            textColor: colorSchema.optional(),
+            // How the theme writes the names under its photo; a new event's title takes it. Set by a theme switch.
+            titleStyle: textStyleSchema.optional(),
+            // The same for the "&" between two names, with the space above and below it.
+            joinerStyle: textStyleSchema.optional(),
+        })
+        .strict(),
+    feedDetails: z.object({}).strict(),
+    feedRsvp: z.object({}).strict(),
+    // A module's compact block on the feed (plan 7c): its icon, name and a button that opens the tool. Added from the
+    // Add section sheet's Premium tiles, Save my date events only. Stores which module.
+    feedModule: z
+        .object({
+            module: z.enum(FEED_MODULE_KEYS),
+            // How the theme draws its schedule's heading and stops; a new event's Schedule block takes it. Set by a theme switch.
+            titleStyle: textStyleSchema.optional(),
+            programStyle: programStyleSchema.optional(),
+        })
+        .strict(),
+    // Feed mode's own sections (the Invitation | Feed switch): short, in the app's own look, free on every feed plan.
+    // The schedule draws the event's own sessions and Boy or Girl the event's own vote, so they store nothing.
+    feedSchedule: z.object({ textColor: colorSchema.optional() }).strict(),
+    feedPrompt: z.object({ text: z.string().max(FEED_PROMPT_MAX_LENGTH), textColor: colorSchema.optional() }).strict(),
+    feedHeOrShe: z.object({ textColor: colorSchema.optional() }).strict(),
+    // A small row of photos the host uploads just for it (KAN-261).
+    feedPinned: z.object({ photos: z.array(pinnedPhotoSchema).max(FEED_PINNED_MAX_PHOTOS) }).strict(),
 } as const;
 
 export type SectionType = keyof typeof SECTION_DATA_SCHEMAS;
@@ -328,7 +434,28 @@ export const LINKABLE_SECTION_TYPES: ReadonlySet<SectionType> = new Set([
 ]);
 
 // Sections that may appear more than once in one invitation.
-export const MULTI_INSTANCE_SECTION_TYPES: ReadonlySet<SectionType> = new Set(['blank', 'photo', 'photoFrame']);
+export const MULTI_INSTANCE_SECTION_TYPES: ReadonlySet<SectionType> = new Set(['blank', 'photo', 'photoFrame', 'feedModule']);
+
+// The feed's own blocks, in their default order. Never offered in the invitation editor.
+export const FEED_SECTION_TYPES = ['feedCover', 'feedDetails', 'feedRsvp'] as const satisfies readonly SectionType[];
+export type FeedSectionType = (typeof FEED_SECTION_TYPES)[number];
+
+export function isFeedSectionType(type: SectionType): type is FeedSectionType {
+    return (FEED_SECTION_TYPES as readonly SectionType[]).includes(type);
+}
+
+// Feed mode's sections. Drawn under the stories in Feed mode, or above the posts on the one page; never in the invitation.
+export const FEED_MODE_SECTION_TYPES = ['feedSchedule', 'feedPrompt', 'feedHeOrShe', 'feedPinned'] as const satisfies readonly SectionType[];
+export type FeedModeSectionType = (typeof FEED_MODE_SECTION_TYPES)[number];
+
+export function isFeedModeSectionType(type: SectionType): type is FeedModeSectionType {
+    return (FEED_MODE_SECTION_TYPES as readonly SectionType[]).includes(type);
+}
+
+// A Save my date section: not one of the feed's fixed blocks, Feed mode's sections or a module block.
+export function isSaveMyDateSectionType(type: SectionType): boolean {
+    return !isFeedSectionType(type) && !isFeedModeSectionType(type) && type !== 'feedModule';
+}
 
 function sectionSchemaFor<T extends SectionType>(type: T) {
     return z
@@ -341,6 +468,9 @@ function sectionSchemaFor<T extends SectionType>(type: T) {
             // theme that has one shows it again; showing it by hand clears the mark.
             hiddenByTheme: z.literal(true).optional(),
             locked: z.boolean(),
+            // The customizable feed: signed-out visitors see a lock in its place, and the public read sends a stub
+            // (guestwall-be FeedLayoutRules.forPublic). Never on the feed's cover, details or RSVP.
+            membersOnly: z.boolean().optional(),
             data: SECTION_DATA_SCHEMAS[type],
             textStyles: z.record(z.string().max(200), textStyleSchema),
             elements: z.array(elementSchema).max(100),

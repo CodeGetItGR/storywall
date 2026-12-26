@@ -1,5 +1,6 @@
 import { Calendar, CalendarPlus, ChevronRight, MapPin } from 'lucide-react';
 import { useLocale } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { AppLink } from '@/components/ui/AppLink';
 import { formatDate } from '@/lib/datetime';
@@ -15,6 +16,7 @@ export function EventInfo({
     onDateClick,
     dateLabel,
     placeHref,
+    middle,
 }: {
     date: number;
     place: string;
@@ -24,6 +26,8 @@ export function EventInfo({
     dateLabel?: string;
     // The main session's location page; without it the place is plain text.
     placeHref?: string | null;
+    // One round button centred between the date and the place (a Graduation event's top, KAN-306).
+    middle?: ReactNode;
 }) {
     const locale = useLocale();
 
@@ -52,31 +56,44 @@ export function EventInfo({
     );
 
     return (
-        <div className={cn(className, 'flex items-center justify-between gap-3')}>
+        <div
+            className={cn(
+                className,
+                'on-page items-center gap-3',
+                // With a middle button, equal side columns keep it centred; the date never narrows, a long place shortens.
+                middle ? 'grid grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)]' : 'flex justify-between',
+            )}
+        >
             {/* Date */}
             {onDateClick ? (
                 <button
                     type="button"
                     onClick={onDateClick}
                     aria-label={dateLabel ? `${dateLabel}: ${formatted}` : undefined}
-                    className="-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-1 focus-ring transition-opacity hover:opacity-70"
+                    className="-mx-1 flex shrink-0 items-center gap-1 justify-self-start rounded-md px-1 py-1 focus-ring transition-opacity hover:opacity-70"
                 >
                     {dateContent}
                 </button>
             ) : (
-                <div className="flex shrink-0 items-center gap-1">{dateContent}</div>
+                <div className="flex shrink-0 items-center gap-1 justify-self-start">{dateContent}</div>
+            )}
+            {/* Middle button, drawn above the next block so its shadow isn't cut */}
+            {middle && (
+                <div data-row-middle className="relative z-[1] flex justify-center">
+                    {middle}
+                </div>
             )}
             {/* Place */}
             {place &&
                 (placeHref ? (
                     <AppLink
                         href={placeHref}
-                        className="-mx-1 flex min-w-0 items-center gap-1 rounded-md px-1 py-1 alegreya-light text-[1rem] focus-ring transition-opacity hover:opacity-70"
+                        className="-mx-1 flex min-w-0 max-w-full items-center gap-1 justify-self-end rounded-md px-1 py-1 alegreya-light text-[1rem] focus-ring transition-opacity hover:opacity-70"
                     >
                         {placeContent}
                     </AppLink>
                 ) : (
-                    <div className="flex min-w-0 items-center gap-1 alegreya-light text-[1rem]">{placeContent}</div>
+                    <div className="flex min-w-0 max-w-full items-center gap-1 justify-self-end alegreya-light text-[1rem]">{placeContent}</div>
                 ))}
         </div>
     );

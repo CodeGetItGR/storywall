@@ -6,17 +6,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BackgroundSettings } from '@/components/saveMyDate/editor/settings/BackgroundSettings';
 import { DressCodeSettings } from '@/components/saveMyDate/editor/settings/DressCodeSettings';
+import { FaqItemsSettings } from '@/components/saveMyDate/editor/settings/FaqItemsSettings';
 import { FollowEventSettings } from '@/components/saveMyDate/editor/settings/FollowEventSettings';
 import { LocationsSettings } from '@/components/saveMyDate/editor/settings/LocationsSettings';
+import { PeopleSettings } from '@/components/saveMyDate/editor/settings/PeopleSettings';
 import { ProgramItemsSettings } from '@/components/saveMyDate/editor/settings/ProgramItemsSettings';
 import { SettingsTextField } from '@/components/saveMyDate/editor/settings/SettingsTextField';
+import { StaysSettings } from '@/components/saveMyDate/editor/settings/StaysSettings';
 import { StyleFields } from '@/components/saveMyDate/editor/settings/StyleFields';
 import type { SectionOf, SettingsScope } from '@/hooks/useSectionSettingsPanel';
+import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { readEditableDraft } from '@/lib/invitation/drafts';
 import { draftImageUploader } from '@/lib/invitation/editorUploads';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import { createSection } from '@/lib/invitation/newSection';
 import { sampleDraftDto } from '@/lib/invitation/sampleDraft';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { type DocumentRecipe, settingsGroups } from '@/lib/invitation/sectionSettings';
@@ -80,17 +85,17 @@ afterEach(cleanup);
 describe('StyleFields', () => {
     it('leaves fonts to admins', () => {
         const onChange = vi.fn();
-        const { unmount } = renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{}} isAdmin={false} fonts={[]} onChange={onChange} />);
+        const { unmount } = renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{}} isAdmin={false} fonts={[]} themeColors={[]} onChange={onChange} />);
         expect(screen.queryByText('Font')).not.toBeInTheDocument();
         unmount();
 
-        renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{}} isAdmin fonts={[]} onChange={onChange} />);
+        renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{}} isAdmin fonts={[]} themeColors={[]} onChange={onChange} />);
         expect(screen.getByText('Font')).toBeInTheDocument();
     });
 
     it('applies a size in range as it is typed and keeps it in range when left', () => {
         const onChange = vi.fn();
-        renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{ size: 44 }} isAdmin={false} fonts={[]} onChange={onChange} />);
+        renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{ size: 44 }} isAdmin={false} fonts={[]} themeColors={[]} onChange={onChange} />);
         const size = screen.getByLabelText('Number size (px)');
         expect(size).toHaveValue(44);
         expect(size).toHaveAttribute('placeholder', '48');
@@ -105,12 +110,13 @@ describe('StyleFields', () => {
         expect(onChange).toHaveBeenLastCalledWith('size', 400);
     });
 
-    it('sets a colour and puts it back to the default', () => {
+    it('sets a colour and puts it back to the default', async () => {
         const onChange = vi.fn();
-        renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{ color: '#2f2b2d' }} isAdmin={false} fonts={[]} onChange={onChange} />);
+        renderIn(<StyleFields groups={COUNTDOWN_FIELDS} values={{ color: '#2f2b2d' }} isAdmin={false} fonts={[]} themeColors={[]} onChange={onChange} />);
 
-        fireEvent.change(screen.getByLabelText('Color'), { target: { value: '#112233' } });
-        expect(onChange).toHaveBeenLastCalledWith('color', '#112233');
+        fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+        fireEvent.click(await screen.findByRole('button', { name: '#AC9FC7' }));
+        expect(onChange).toHaveBeenLastCalledWith('color', '#AC9FC7');
 
         fireEvent.click(screen.getByRole('button', { name: 'Default' }));
         expect(onChange).toHaveBeenLastCalledWith('color', undefined);
@@ -248,32 +254,35 @@ describe('Locked by the event', () => {
         expect(screen.queryByRole('button', { name: en.InvitationEditor.sectionSettings.reorder })).toBeNull();
     });
 
-    it('moves moments while the event has no schedule', async () => {
-        const { scope, edited } = scopeFor('programIcons', { event: { ...event, sessions: null } });
+    it('offers a host no new, moved or deleted moments while the event has no session either', async () => {
+        const { scope } = scopeFor('program', { event: { ...event, sessions: null } });
         renderIn(<ProgramItemsSettings scope={scope} />);
+        const copy = en.InvitationEditor;
+        expect(screen.queryByRole('button', { name: copy.sectionSettings.addMoment })).toBeNull();
+        expect(screen.queryByRole('button', { name: copy.sectionSettings.reorder })).toBeNull();
+        expect(screen.getByRole('link', { name: copy.eventLock.schedule })).toHaveAttribute('href', '/events/e1/tools/schedule');
+        fireEvent.click(screen.getAllByRole('listitem')[0].querySelector('button')!);
+        expect(screen.queryByLabelText(copy.sectionSettings.time)).toBeNull();
+        expect(screen.queryByRole('button', { name: copy.delete })).toBeNull();
+    });
+
+    // The feed's sheet has no event in its scope, only where the schedule is changed (KAN-326).
+    it("locks the feed's moments too, and still sends the host to the schedule", () => {
+        const { scope } = scopeFor('program');
+        renderIn(<ProgramItemsSettings scope={{ ...scope, eventFieldLinks: eventFieldLinks('e1') }} />);
+        expect(screen.queryByRole('button', { name: en.InvitationEditor.sectionSettings.addMoment })).toBeNull();
+        expect(screen.getByRole('link', { name: en.InvitationEditor.eventLock.schedule })).toHaveAttribute('href', '/events/e1/tools/schedule');
+    });
+
+    it("lets the admin add, move and type a theme's sample moments", async () => {
+        const { scope, edited } = scopeFor('programIcons', { isAdmin: true });
+        renderIn(<ProgramItemsSettings scope={scope} />);
+        const copy = en.InvitationEditor;
+        expect(screen.getByRole('button', { name: copy.sectionSettings.addMoment })).toBeInTheDocument();
+        expect(screen.queryByText(copy.eventLock.note, { exact: false })).toBeNull();
         layOut(screen.getAllByRole('listitem'));
-        await keyboardDrag(screen.getAllByRole('button', { name: en.InvitationEditor.sectionSettings.reorder })[0], ['ArrowDown']);
+        await keyboardDrag(screen.getAllByRole('button', { name: copy.sectionSettings.reorder })[0], ['ArrowDown']);
         expect(edited().data.items.map((item) => item.id)).toEqual(['p2', 'p1', 'p3']);
-    });
-
-    it('adds moments while the event has no schedule', () => {
-        renderIn(<ProgramItemsSettings scope={scopeFor('programIcons', { event: { ...event, sessions: null } }).scope} />);
-        expect(screen.getByRole('button', { name: en.InvitationEditor.sectionSettings.addMoment })).toBeInTheDocument();
-        expect(screen.queryByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeNull();
-    });
-
-    it("sends the event's place to its settings, and keeps the map link of a place the event lacks", () => {
-        renderIn(<LocationsSettings scope={scopeFor('locations', { event }).scope} />);
-        expect(screen.getByRole('link', { name: en.InvitationEditor.eventLock.settings })).toHaveAttribute('href', '/events/e1/manage?tab=settings');
-        // No reception on the event: its map link stays the host's.
-        expect(screen.getAllByLabelText(en.InvitationEditor.sectionSettings.mapLink)).toHaveLength(1);
-    });
-
-    it('keeps the map link of a place the event has no map for', () => {
-        const sessions = event.sessions!.map((session) => ({ ...session, mapsUrl: null }));
-        renderIn(<LocationsSettings scope={scopeFor('locations', { event: { ...event, sessions, location: { ...event.location, mapsUrl: null } } }).scope} />);
-        expect(screen.queryByRole('link', { name: en.InvitationEditor.eventLock.settings })).toBeNull();
-        expect(screen.getAllByLabelText(en.InvitationEditor.sectionSettings.mapLink)).toHaveLength(2);
     });
 });
 
@@ -284,7 +293,8 @@ describe('LocationsSettings', () => {
         const { rerender } = renderIn(<LocationsSettings scope={scope} />);
         const welcome = screen.getByRole('switch', { name: copy.showWelcome });
         expect(welcome).not.toBeChecked();
-        expect(screen.getAllByLabelText(copy.mapLink)).toHaveLength(2);
+        expect(screen.queryByLabelText(copy.mapLink)).toBeNull();
+        expect(screen.queryByText(en.InvitationEditor.eventLock.note, { exact: false })).toBeNull();
 
         fireEvent.click(welcome);
         expect(edit).toHaveBeenCalledOnce();
@@ -296,7 +306,37 @@ describe('LocationsSettings', () => {
             </NextIntlClientProvider>,
         );
         expect(screen.getByRole('switch', { name: copy.showWelcome })).toBeChecked();
-        expect(screen.getAllByLabelText(copy.mapLink)).toHaveLength(3);
+        expect(screen.queryByLabelText(copy.mapLink)).toBeNull();
+    });
+});
+
+describe('Empty rows in a settings list (KAN-294)', () => {
+    // A new section as the host adds it: its rows start empty.
+    function newScope<T extends 'faq' | 'accommodation' | 'godparents'>(type: T) {
+        const { scope } = scopeFor(type);
+        return { ...scope, section: createSection(type, 'WEDDING', undefined, sectionCopy('en')) as SectionOf<T> };
+    }
+
+    const rowLabels = () => Array.from(document.querySelectorAll('li button:not([aria-label]) span.truncate'), (label) => [label.textContent, label.classList.contains('text-(--smd-editor-muted)')]);
+
+    it("labels each empty row with its grey hint, and a filled row with its own words", () => {
+        const scope = newScope('faq');
+        if (scope.section.type !== 'faq') throw new Error('expected a FAQ');
+        const [first, second] = scope.section.data.items;
+        const filled = { ...scope, section: { ...scope.section, data: { ...scope.section.data, items: [first, { ...second, question: 'Is there parking?' }] } } };
+        renderIn(<FaqItemsSettings scope={filled} />);
+        expect(rowLabels()).toEqual([
+            [en.SectionStart.hints.faqQuestion1, true],
+            ['Is there parking?', false],
+        ]);
+    });
+
+    it('labels an empty stay and an empty godparent with their hints', () => {
+        renderIn(<StaysSettings scope={newScope('accommodation')} />);
+        expect(rowLabels()).toEqual([[en.SectionStart.hints.placeName, true]]);
+        cleanup();
+        renderIn(<PeopleSettings scope={newScope('godparents')} />);
+        expect(rowLabels()).toEqual([[en.SectionStart.hints.fullName, true]]);
     });
 });
 
@@ -315,5 +355,13 @@ describe('DressCodeSettings', () => {
         );
         fireEvent.click(screen.getAllByRole('button', { name: 'Remove color #b8dfd3' })[0]);
         expect(edited().data.colors).toEqual(['#efe7ec', '#efe7ec']);
+    });
+
+    it('changes a colour', async () => {
+        const { scope, edited } = scopeFor('dressCode');
+        renderIn(<DressCodeSettings scope={scope} />);
+        fireEvent.click(screen.getByRole('button', { name: '#b8dfd3' }));
+        fireEvent.click(await screen.findByRole('button', { name: '#CFB98C' }));
+        expect(edited().data.colors).toEqual(['#CFB98C', '#efe7ec']);
     });
 });

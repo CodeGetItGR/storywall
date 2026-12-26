@@ -7,6 +7,7 @@ import { CampaignAttributionTracker } from '@/components/layout/CampaignAttribut
 import { CampaignVisitTracker } from '@/components/layout/CampaignVisitTracker';
 import { PartnerCodeLinkTracker } from '@/components/layout/PartnerCodeLinkTracker';
 import { SignupSourceTracker } from '@/components/layout/SignupSourceTracker';
+import { TikTokClickTracker } from '@/components/layout/TikTokClickTracker';
 import { makeQueryClient } from '@/lib/queryClient';
 import { AppConfigBootstrap } from '@/providers/AppConfigBootstrap';
 import { AuthProvider } from '@/providers/AuthProvider';
@@ -19,6 +20,7 @@ export function PublicProviders({ children }: { children: ReactNode }) {
             <AppConfigBootstrap />
             <SignupSourceTracker />
             <CampaignAttributionTracker />
+            <TikTokClickTracker />
             <PartnerCodeLinkTracker />
             <CampaignVisitTracker />
             <AuthProvider>{children}</AuthProvider>

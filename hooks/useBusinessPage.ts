@@ -7,11 +7,12 @@ import { useBusinessContact } from '@/hooks/useBusinessContact';
 import { useBusinessEvents } from '@/hooks/useBusinessEvents';
 import { useBusinessOverview } from '@/hooks/useBusinessOverview';
 import { useBusinessSectionTarget } from '@/hooks/useBusinessSectionTarget';
+import { useGuestInquiries } from '@/hooks/useGuestInquiries';
 import { usePartnerPortal } from '@/hooks/usePartnerPortal';
 import { useVendorProfile } from '@/hooks/useVendorProfile';
 import { useVendorServicesSection } from '@/hooks/useVendorServicesSection';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
-import { businessEarnings, businessSections } from '@/lib/business';
+import { businessEarnings, businessEventTools, businessSections, type BusinessService, businessServiceRows } from '@/lib/business';
 import { profileLoadState, vendorProfileStatus } from '@/lib/vendors';
 
 // Everything the business page shows, as plain values and actions. The partner data is read only for partners.
@@ -21,6 +22,7 @@ export function useBusinessPage() {
     const partner = Boolean(overview.data?.partner);
     const portal = usePartnerPortal(partner);
     const events = useBusinessEvents(Boolean(overview.data));
+    const inquiries = useGuestInquiries(partner);
     const profileQuery = useVendorProfile();
     const profileStatus = vendorProfileStatus(profileQuery);
     const profileState = profileLoadState(profileQuery);
@@ -36,11 +38,26 @@ export function useBusinessPage() {
         if (profileState === 'ready') setProfileOpen(true);
     }, [profileState]);
     const closeProfile = useCallback(() => setProfileOpen(false), []);
+    // The one service sheet open, if any.
+    const [service, setService] = useState<BusinessService | null>(null);
+    const openService = useCallback((next: BusinessService) => setService(next), []);
+    const closeService = useCallback(() => setService(null), []);
 
     const notVendor = getErrorCode(overview.error) === ERROR_CODES.NOT_A_VENDOR;
     const cardPreview = portal.data?.cardPreview ?? null;
     const sections = overview.data ? businessSections(overview.data, cardPreview) : null;
-    useBusinessSectionTarget(sections !== null);
+    // Only the print prices sheet can be linked to, and only a photographer has it.
+    useBusinessSectionTarget(sections !== null, useCallback(() => sections?.printPrices && setService('printPrices'), [sections?.printPrices]));
+    const earnings = businessEarnings(partner, portal);
+    const serviceRows =
+        overview.data && sections
+            ? businessServiceRows(overview.data, {
+                  sections,
+                  hasNewInquiry: inquiries.inquiries.some((inquiry) => inquiry.status === 'NEW'),
+                  priceCount: services.sizes.length,
+                  earnings,
+              })
+            : [];
 
     const refetchOverview = overview.refetch;
     const retry = useCallback(() => void refetchOverview(), [refetchOverview]);
@@ -64,10 +81,16 @@ export function useBusinessPage() {
         needsProfile: profileStatus === 'missing',
         // A partner with no vendor details yet still has a name: their partner name.
         name: profile?.businessName ?? portal.data?.name ?? null,
-        earnings: businessEarnings(partner, portal),
+        earnings,
         retryEarnings,
         cardPreview,
         events,
+        serviceRows,
+        eventTools: businessEventTools(overview.data?.vendorType),
+        service,
+        openService,
+        closeService,
+        inquiries,
         services,
         contact,
         becomePartner,

@@ -90,7 +90,7 @@ describe('Wishbook page as a lite event home', () => {
         expect(screen.getByRole('link', { name: 'goBack' })).toBeTruthy();
         expect(screen.getByRole('heading', { level: 1, name: 'wishbook' })).toBeTruthy();
         expect(screen.getByText('wishbook description')).toBeTruthy();
-        expect(screen.queryByRole('heading', { name: 'actionsTitle' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'actionsTitle' })).toBeNull();
     });
 
     it('shows the banner and quick actions instead of the back link on a lite event', () => {
@@ -101,7 +101,7 @@ describe('Wishbook page as a lite event home', () => {
         expect(screen.queryByText('wishbook description')).toBeNull();
         // One h1: the banner's event title.
         expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(['Anna & Nick']);
-        expect(screen.getByRole('heading', { name: 'actionsTitle' })).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'actionsTitle' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'actions.upgrade' })).toBeTruthy();
         expect(screen.queryByRole('navigation', { name: 'tabsLabel' })).toBeNull();
     });
@@ -121,7 +121,8 @@ describe('Wishbook page as a lite event home', () => {
         const scrollIntoView = vi.fn();
         document.getElementById('wishbook-book')!.scrollIntoView = scrollIntoView;
 
-        fireEvent.click(screen.getByRole('button', { name: 'actions.download' }));
+        // Phones show it as a row, desktop as a tile: both scroll to the book.
+        fireEvent.click(screen.getAllByRole('button', { name: 'actions.download' })[0]);
 
         expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     });

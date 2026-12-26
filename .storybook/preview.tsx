@@ -7,13 +7,20 @@ import { setupWorker } from 'msw/browser';
 import { mswLoader } from 'msw-storybook-addon/csf3';
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
+import { sb } from 'storybook/test';
 
 import { rootFontClassName } from '@/components/layout/rootFonts';
 import { defaultLocale, type Locale } from '@/i18n/config';
+import { FEED_TOUR_SEEN_KEY } from '@/lib/feedEditTour';
+import { MODE_SWITCH_TIP_SEEN_KEY } from '@/lib/feedMode';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
 import { waitForAssets } from './waitForAssets';
+
+// A gift card's QR holds a link built from the page's origin, which differs
+// between Storybook runs. hooks/__mocks__/useGiftClaimUrl.ts fixes it.
+sb.mock('../hooks/useGiftClaimUrl.ts');
 
 const messages = { en, el } as const;
 
@@ -38,6 +45,22 @@ function freezeClock() {
     return () => {
         globalThis.Date = RealDate;
     };
+}
+
+// The feed editor's tour opens by itself about a second after edit mode does, and the switch's tip a second after the
+// switch shows, which a capture may or may not catch. Both count as seen in every story; their own stories open them.
+function markFeedTourSeen() {
+    try {
+        localStorage.setItem(FEED_TOUR_SEEN_KEY, '1');
+        localStorage.setItem(MODE_SWITCH_TIP_SEEN_KEY, '1');
+    } catch {
+        // No storage: the tour may open.
+    }
+}
+
+function beforeEachStory() {
+    markFeedTourSeen();
+    return freezeClock();
 }
 
 // The app's <html> carries the font classes (see RootDocument); stories render
@@ -101,7 +124,7 @@ const preview: Preview = {
     // Stories that show server data add their handlers with msw.use() in beforeEach;
     // any other request reaches the network as usual.
     loaders: [mswLoader(startMockWorker)],
-    beforeEach: freezeClock,
+    beforeEach: beforeEachStory,
     globalTypes: {
         locale: {
             description: 'Language',

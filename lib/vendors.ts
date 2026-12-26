@@ -11,6 +11,13 @@ import { APPLICATION_ROLES } from '@/lib/forBusinessApplication';
 import { routes } from '@/lib/routes';
 import { absoluteUrl } from '@/lib/seo';
 
+// The vendors' query keys. Here, not in the hook, so a server page can seed them.
+export const vendorKeys = {
+    links: (eventId: string) => ['events', eventId, 'vendors', 'links'] as const,
+    list: (eventId: string) => ['events', eventId, 'vendors', 'list'] as const,
+    me: (eventId: string) => ['events', eventId, 'vendors', 'me'] as const,
+};
+
 // Whether the signed-in vendor's own details exist: 'missing' only once the read succeeded with nothing.
 // A failed read or a read that never runs counts as 'ready', so the backend's refusal is what the vendor sees.
 export type ProfileStatus = 'loading' | 'missing' | 'ready';
@@ -241,17 +248,17 @@ export function vendorQuickActions(
     ];
 }
 
-export type PartnerBenefitKey = 'discount' | 'feedCard' | 'reach' | 'printPrices';
-export type ComingPartnerBenefitKey = 'inquiries' | 'printKit' | 'eventPacks';
+export type PartnerBenefitKey = 'discount' | 'feedCard' | 'reach' | 'inquiries' | 'printPrices';
+export type ComingPartnerBenefitKey = 'printKit' | 'eventPacks';
 
 // What partners get today, for the vendor page's partner block. Print prices only mean something to photographers.
 export function partnerBenefits(type: PartnerRole): PartnerBenefitKey[] {
-    const benefits: PartnerBenefitKey[] = ['discount', 'feedCard', 'reach'];
+    const benefits: PartnerBenefitKey[] = ['discount', 'feedCard', 'reach', 'inquiries'];
     return capabilitiesOfType(type).includes('PRINT_PICKS') ? [...benefits, 'printPrices'] : benefits;
 }
 
-// Partner features still being built (Jira KAN-20, KAN-22, KAN-21). Move one to partnerBenefits when it ships.
-export const COMING_PARTNER_BENEFITS: readonly ComingPartnerBenefitKey[] = ['inquiries', 'printKit', 'eventPacks'];
+// Partner features still being built (Jira KAN-22, KAN-21). Move one to partnerBenefits when it ships.
+export const COMING_PARTNER_BENEFITS: readonly ComingPartnerBenefitKey[] = ['printKit', 'eventPacks'];
 
 // Made-up print sizes, shown blurred behind the locked Print prices. Never readable, never real data.
 export const SAMPLE_PRINT_SIZES: readonly { label: string; priceCents: number }[] = [

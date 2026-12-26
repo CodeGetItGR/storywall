@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import { colorSchema, idSchema, type ImageRef } from '@/lib/invitation/primitives';
-import { type InvitationSection,MULTI_INSTANCE_SECTION_TYPES, sectionSchema } from '@/lib/invitation/sections';
-import { type ThemeDesign,themeDesignSchema } from '@/lib/invitation/theme';
+import { type InvitationSection, MULTI_INSTANCE_SECTION_TYPES, sectionSchema } from '@/lib/invitation/sections';
+import { type ThemeDesign, themeDesignSchema } from '@/lib/invitation/theme';
 
 export const INVITATION_SCHEMA_VERSION = 1;
 
@@ -15,7 +15,15 @@ export const invitationDocumentSchema = z
         themeId: idSchema,
         // The only parts of the theme a host may change.
         overrides: z
-            .object({ typographyPresetId: idSchema.optional(), textColor: colorSchema.optional() })
+            .object({
+                typographyPresetId: idSchema.optional(),
+                textColor: colorSchema.optional(),
+                // The customizable feed's one background colour (KAN-245): every section and the page behind the posts.
+                backgroundColor: z
+                    .string()
+                    .regex(/^#[0-9a-fA-F]{6}$/)
+                    .optional(),
+            })
             .strict(),
         sections: z.array(sectionSchema).max(MAX_SECTIONS),
     })
@@ -24,6 +32,7 @@ export const invitationDocumentSchema = z
         const sectionIds = new Set<string>();
         const elementIds = new Set<string>();
         const singleTypes = new Set<string>();
+        const blockModules = new Set<string>();
         document.sections.forEach((section, index) => {
             if (sectionIds.has(section.id)) {
                 ctx.addIssue({ code: 'custom', path: ['sections', index, 'id'], message: 'Duplicate section id' });
@@ -34,6 +43,12 @@ export const invitationDocumentSchema = z
                     ctx.addIssue({ code: 'custom', path: ['sections', index], message: 'Section type used twice' });
                 }
                 singleTypes.add(section.type);
+            }
+            if (section.type === 'feedModule') {
+                if (blockModules.has(section.data.module)) {
+                    ctx.addIssue({ code: 'custom', path: ['sections', index], message: 'Module block used twice' });
+                }
+                blockModules.add(section.data.module);
             }
             for (const element of section.elements) {
                 if (elementIds.has(element.id)) {
@@ -68,14 +83,32 @@ export type PublishedInvitation = z.infer<typeof publishedInvitationSchema>;
 type Upgrade = (document: Record<string, unknown>) => Record<string, unknown>;
 export const INVITATION_UPGRADES: Record<number, Upgrade> = {};
 
+// Section types no longer drawn anywhere. A stored document may still hold them, so they are dropped when it is read:
+// the feed's Description block (KAN-324).
+const RETIRED_SECTION_TYPES: readonly unknown[] = ['feedDescription'];
+
+// Whether a stored section, read as it came, is of a retired type.
+export function isRetiredSection(section: unknown): boolean {
+    return Boolean(section && typeof section === 'object' && RETIRED_SECTION_TYPES.includes((section as { type?: unknown }).type));
+}
+
+function withoutRetiredSections(document: Record<string, unknown>): Record<string, unknown> {
+    if (!Array.isArray(document.sections)) return document;
+    const sections = document.sections.filter((section: unknown) => !isRetiredSection(section));
+    return sections.length === document.sections.length ? document : { ...document, sections };
+}
+
 export function upgradeInvitationDocument(raw: unknown): InvitationDocument {
-    let document = z.object({ schemaVersion: z.number().int().min(1) }).loose().parse(raw) as Record<string, unknown>;
+    let document = z
+        .object({ schemaVersion: z.number().int().min(1) })
+        .loose()
+        .parse(raw) as Record<string, unknown>;
     for (let version = document.schemaVersion as number; version < INVITATION_SCHEMA_VERSION; version += 1) {
         const upgrade = INVITATION_UPGRADES[version];
         if (!upgrade) throw new Error(`No upgrade from invitation schema ${version}`);
         document = { ...upgrade(document), schemaVersion: version + 1 };
     }
-    return invitationDocumentSchema.parse(document);
+    return invitationDocumentSchema.parse(withoutRetiredSections(document));
 }
 
 // Theme assets an invitation points at must exist in the theme it uses.

@@ -1,30 +1,50 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { EventInfo } from '@/components/feed/EventInfo';
 import { useAddToCalendar } from '@/hooks/useAddToCalendar';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { routes } from '@/lib/routes';
 
-export function EventInfoSection({ event }: { event: EventDetailResponseDto }) {
+// What the row reads: the public page (KAN-246) has these too.
+export type EventInfoEvent = Pick<EventDetailResponseDto, 'id' | 'title' | 'schedule' | 'location' | 'sessions'>;
+
+type EventInfoSectionProps = {
+    event: EventInfoEvent;
+    // The main session's place page for a member; null for a signed-out visitor, who can't open it.
+    placeHref: string | null;
+    className?: string;
+    // A Graduation event's top (KAN-306): one round button centred in the row, or two on a centred line under it.
+    middle?: ReactNode;
+    below?: ReactNode;
+};
+
+// The date + place row under the pill in Social Feed mode, and under the cover for a signed-out visitor (KAN-246).
+// Tapping the date opens Add to calendar while the event has something to add.
+export function EventInfoSection({ event, placeHref, className = 'w-full px-4', middle, below }: EventInfoSectionProps) {
     const t = useTranslations('FeedPage');
     const calendar = useAddToCalendar(event.id, event);
-    // Same target as the banner's main session button, so only when that button shows.
-    const hasMainSession = (event.sessions ?? []).some((session) => session.isMain);
 
     return (
         <>
-            {/* Event details */}
+            {/* Date and place */}
             <EventInfo
                 date={event.schedule.startAt ? new Date(event.schedule.startAt).getTime() : 0}
                 place={event.location.name ?? event.location.address ?? ''}
-                className="w-full px-4"
+                className={className}
                 onDateClick={calendar.available ? calendar.openSheet : undefined}
                 dateLabel={t('addToCalendar')}
-                placeHref={hasMainSession ? routes.events.location(event.id, 'main') : null}
+                placeHref={placeHref}
+                middle={middle}
             />
+            {/* Buttons under the row */}
+            {below && (
+                <div data-row-below className="on-page relative z-[1] mt-3 flex justify-center gap-3">
+                    {below}
+                </div>
+            )}
             {/* Add to calendar */}
             {calendar.available && (
                 <AddToCalendarSheet

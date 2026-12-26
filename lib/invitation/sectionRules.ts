@@ -52,6 +52,10 @@ const NOT_ADDABLE: ReadonlySet<SectionType> = new Set(['footer']);
 // Only admins may add these.
 const ADMIN_ONLY: ReadonlySet<SectionType> = new Set(['photoFrame']);
 
+// One section per kind (KAN-326): hosts add the photo version, whose photos are optional. Admins keep these so themes
+// that hold them can still be designed; saved ones keep showing.
+const HOST_HIDDEN: ReadonlySet<SectionType> = new Set(['coupleProfilesSimple', 'weddingSponsorsSimple', 'parentsSimple']);
+
 export function sectionsForEventType(eventType: string): EventSections {
     return EVENT_TYPE_SECTIONS[eventType] ?? BIRTHDAY;
 }
@@ -68,7 +72,7 @@ export function addableSectionTypes(document: InvitationDocument, eventType: str
         (type): type is NewSectionType =>
             allowed.has(type) &&
             !NOT_ADDABLE.has(type) &&
-            (mode === 'admin' || !ADMIN_ONLY.has(type)) &&
+            (mode === 'admin' || (!ADMIN_ONLY.has(type) && !HOST_HIDDEN.has(type))) &&
             (MULTI_INSTANCE_SECTION_TYPES.has(type) || !used.has(type)),
     );
 }

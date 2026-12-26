@@ -20,8 +20,9 @@ export const LongContent: Story = {
     args: { section: storySection('invitation', { text: LONG_TEXT }) },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const Empty: Story = {
-    args: { section: storySection('invitation', { text: '' }, { elements: [] }) },
+    args: { hostEventType: 'WEDDING', section: storySection('invitation', { text: '' }, { elements: [] }) },
 };
 
 export const OnDarkBackground: Story = {

@@ -4,15 +4,16 @@ import { routes } from '@/lib/routes';
  * The host dashboard's nav. The desktop sidebar and the mobile Overview list both
  * read `manageNavGroups`, in this exact order. Danger zone always sits apart, last.
  * A section opens inside the dashboard through `?tab=`; a page (Invitations & QR codes,
- * Vendors) has its own route under /manage and the same frame.
+ * Vendors) has its own route under /manage and the same frame. Schedule opens the Schedule
+ * page, for a Save my date event whose plan has no Schedule module (KAN-328).
  */
 export type ManageSection = 'overview' | 'settings' | 'theme' | 'billing' | 'gift' | 'rsvp' | 'members' | 'danger';
-export type ManagePage = 'invitationsQr' | 'vendors';
+export type ManagePage = 'invitationsQr' | 'vendors' | 'schedule';
 export type ManageNavKey = ManageSection | ManagePage;
 export type ManageNavGroup = { key: 'event' | 'people'; items: ManageNavKey[] };
 
 export const manageNavGroups: ManageNavGroup[] = [
-    { key: 'event', items: ['overview', 'settings', 'theme', 'billing', 'gift'] },
+    { key: 'event', items: ['overview', 'settings', 'schedule', 'theme', 'billing', 'gift'] },
     { key: 'people', items: ['rsvp', 'invitationsQr', 'members', 'vendors'] },
 ];
 
@@ -20,12 +21,13 @@ export const manageNavGroups: ManageNavGroup[] = [
 export const manageSections: ManageSection[] = ['overview', 'settings', 'theme', 'billing', 'gift', 'rsvp', 'members', 'danger'];
 
 export function isManagePage(key: ManageNavKey): key is ManagePage {
-    return key === 'invitationsQr' || key === 'vendors';
+    return key === 'invitationsQr' || key === 'vendors' || key === 'schedule';
 }
 
 export function manageNavHref(eventId: string, key: ManageNavKey): string {
     if (key === 'invitationsQr') return routes.events.invitationsQr(eventId);
     if (key === 'vendors') return routes.events.manageVendors(eventId);
+    if (key === 'schedule') return routes.events.tools.schedule(eventId);
     return routes.events.manage(eventId, { tab: key === 'overview' ? null : key });
 }
 
@@ -42,7 +44,7 @@ export function visibleManageNav(
 }
 
 // Sections named after a module show that module's name for the event type.
-export const manageSectionModuleKeys: Partial<Record<ManageSection, string>> = { rsvp: 'rsvp', theme: 'theme' };
+export const manageSectionModuleKeys: Partial<Record<ManageNavKey, string>> = { rsvp: 'rsvp', theme: 'theme', schedule: 'schedule' };
 
 // Older links name Billing's former parts; they all open Billing.
 const BILLING_ALIASES = new Set(['plan', 'orders', 'coverage']);

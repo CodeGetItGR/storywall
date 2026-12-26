@@ -1,10 +1,13 @@
 import { getErrorCode } from '@/lib/api/errors';
 import { INVITATION_SCHEMA_VERSION, type InvitationDocument } from '@/lib/invitation/document';
-import { createSection, newSectionId } from '@/lib/invitation/newSection';
+import { createSection, newSectionId, type NewSectionType, NO_COPY, type SectionCopy } from '@/lib/invitation/newSection';
+import type { PhotoTone } from '@/lib/invitation/photoContrast';
+import type { SlotTones } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { sectionsForEventType } from '@/lib/invitation/sectionRules';
+import { isSaveMyDateSectionType } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
-import { readThemePreview, type ThemePreview } from '@/lib/invitation/themePreview';
+import { type InvitationThemePublicDto, readThemePreview, type ThemePreview } from '@/lib/invitation/themePreview';
 
 // The admin side of Save my date themes: guestwall-be's /api/admin/invitation-themes
 // (InvitationThemeAdminController) and the list, drawer and modal logic around it.
@@ -12,8 +15,8 @@ import { readThemePreview, type ThemePreview } from '@/lib/invitation/themePrevi
 export const INVITATION_THEME_STATUSES = ['DRAFT', 'ACTIVE', 'HIDDEN'] as const;
 export type InvitationThemeStatus = (typeof INVITATION_THEME_STATUSES)[number];
 
-// The event types the old app made themes for; the editor has section lists for each.
-export const INVITATION_THEME_EVENT_TYPES = ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL'] as const;
+// The event types a theme can be made for; the editor has section lists for each.
+export const INVITATION_THEME_EVENT_TYPES = ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION'] as const;
 
 // The backend's limits (InvitationThemeRequestDto, InvitationThemeAdminService).
 export const THEME_NAME_MAX = 120;
@@ -69,6 +72,12 @@ export type AdminInvitationThemeDto = {
     sortOrder: number;
     design: Record<string, unknown>;
     document: Record<string, unknown>;
+    // The theme's feed version (KAN-280): null until saved, absent before guestwall-be KAN-280.
+    feedDocument?: Record<string, unknown> | null;
+    // As hosts get it, so text reads the same over the page picture; absent before this guestwall-be release.
+    pageTone?: PhotoTone | null;
+    // How light each of the design's backgrounds is; absent before the backend measured all three.
+    slotTones?: SlotTones | null;
     revision: number;
     assets: AdminInvitationThemeAssetDto[];
     updatedAt: string;
@@ -92,6 +101,8 @@ export type AdminInvitationThemeRequestDto = {
     sortOrder?: number;
     design: Record<string, unknown>;
     document: Record<string, unknown>;
+    // The feed version. Left out, a saved theme keeps the one it has.
+    feedDocument?: Record<string, unknown>;
     revision?: number;
 };
 
@@ -276,15 +287,15 @@ export const BLANK_THEME_DESIGN: ThemeDesign = {
     transitions: [],
 };
 
-// The event type's default sections, filled the way the old editor filled new ones, then the footer.
-export function blankThemeDocument(eventType: string, slug: string, newId: () => string = newSectionId): InvitationDocument {
-    const types = sectionsForEventType(eventType).default.filter((type) => type !== 'footer');
+// The event type's default sections, with their headings in the admin's language and nothing to fill in, then the footer.
+export function blankThemeDocument(eventType: string, slug: string, newId: () => string = newSectionId, text: SectionCopy = NO_COPY): InvitationDocument {
+    const types = sectionsForEventType(eventType).default.filter((type): type is NewSectionType => type !== 'footer' && isSaveMyDateSectionType(type));
     return {
         schemaVersion: INVITATION_SCHEMA_VERSION,
         themeId: slug,
         overrides: {},
         sections: [
-            ...types.map((type) => createSection(type as Exclude<typeof type, 'footer'>, eventType, newId)),
+            ...types.map((type) => createSection(type, eventType, newId, text)),
             { ...SAMPLE_SECTIONS.footer, id: newId() },
         ],
     };
@@ -293,6 +304,7 @@ export function blankThemeDocument(eventType: string, slug: string, newId: () =>
 export function themeCreateRequest(
     { name, eventType }: { name: string; eventType: string },
     takenSlugs: Iterable<string>,
+    text: SectionCopy = NO_COPY,
 ): AdminInvitationThemeRequestDto {
     const slug = uniqueThemeSlug(slugifyThemeName(name), takenSlugs);
     return {
@@ -302,7 +314,7 @@ export function themeCreateRequest(
         slug,
         productPhotos: [],
         design: BLANK_THEME_DESIGN as unknown as Record<string, unknown>,
-        document: blankThemeDocument(eventType, slug) as unknown as Record<string, unknown>,
+        document: blankThemeDocument(eventType, slug, newSectionId, text) as unknown as Record<string, unknown>,
     };
 }
 
@@ -320,12 +332,20 @@ export function themesOfEventType(themes: AdminInvitationThemeSummaryDto[], even
 // What the renderer draws for a theme as the admin API sends it, whatever its status.
 // Throws when the theme isn't in the format the renderer draws.
 export function adminThemePreview(theme: AdminInvitationThemeDto): ThemePreview {
-    return readThemePreview({
+    return readThemePreview(adminThemePublicDto(theme));
+}
+
+// The theme as the public API would answer for it, whatever its status: what the feed editor reads a theme's samples from.
+export function adminThemePublicDto(theme: AdminInvitationThemeDto): InvitationThemePublicDto {
+    return {
         slug: theme.slug,
         name: theme.name,
         eventType: theme.eventType,
         design: theme.design,
         document: theme.document,
+        feedDocument: theme.feedDocument ?? null,
+        pageTone: theme.pageTone ?? null,
+        slotTones: theme.slotTones ?? null,
         assetUrls: Object.fromEntries(theme.assets.map((asset) => [asset.assetId, asset.url])),
-    });
+    };
 }

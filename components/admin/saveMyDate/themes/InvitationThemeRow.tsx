@@ -107,7 +107,7 @@ export function InvitationThemeRow({
                         <Eye className="h-4 w-4" />
                     </button>
                     <AppLink
-                        href={routes.saveMyDateAdmin.themeEditor(theme.id)}
+                        href={routes.saveMyDateAdmin.themeFeed(theme.id)}
                         aria-label={designLabel}
                         title={designLabel}
                         className="rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink"

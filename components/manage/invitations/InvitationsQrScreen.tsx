@@ -30,7 +30,7 @@ export function InvitationsQrScreen() {
         upgradeHref,
         qrLinkStats,
         shareQrLinks,
-        invitation,
+        invitationEditHref,
         rows,
         eventTitle,
     } = useInvitationsQrScreen();
@@ -89,7 +89,7 @@ export function InvitationsQrScreen() {
             </div>
 
             {/* What guests see */}
-            <GuestChoicesList rows={rows} invitation={isHost ? invitation : null} />
+            <GuestChoicesList rows={rows} invitationEditHref={invitationEditHref} />
         </div>
     );
 

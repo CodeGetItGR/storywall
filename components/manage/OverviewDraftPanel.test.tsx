@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OverviewDraftPanel } from '@/components/manage/OverviewDraftPanel';
 
@@ -47,10 +47,17 @@ vi.mock('@/components/checkout/PartnerBrandingNotice', () => ({ PartnerBrandingN
 vi.mock('@/components/checkout/PriceBreakdownSummary', () => ({ PriceBreakdownSummary: () => null }));
 vi.mock('@/components/DurationPicker', () => ({ DurationPicker: () => null }));
 
+// The pay bar measures itself, which jsdom can't.
+class InertResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
 const OPTION = { id: 'o', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null };
 const PLAN = { name: 'QR', priceCurrency: 'EUR' };
 
-function renderPanel(props: { asksStartDate: boolean; startAt: string | null }) {
+function renderPanel(props: { asksStartDate: boolean; startAt: string | null; sellsAddons?: boolean; canPurchase?: boolean }) {
     render(
         <OverviewDraftPanel
             eventId="e1"
@@ -69,13 +76,20 @@ function renderPanel(props: { asksStartDate: boolean; startAt: string | null }) 
             activationTotal={4_900}
             wishlistAvailable={false}
             cancelledCheckout={false}
+            sellsAddons={false}
             {...props}
         />,
     );
 }
 
 describe('OverviewDraftPanel', () => {
-    afterEach(cleanup);
+    beforeEach(() => {
+        vi.stubGlobal('ResizeObserver', InertResizeObserver);
+    });
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+    });
 
     it('lets a lite draft pay without a date, and has no date to move', () => {
         renderPanel({ asksStartDate: false, startAt: null });
@@ -91,6 +105,17 @@ describe('OverviewDraftPanel', () => {
     it('does not limit a lite draft\'s durations by a date it may still hold', () => {
         renderPanel({ asksStartDate: false, startAt: '2027-06-01T10:00:00Z' });
         expect(mocks.durationStartAt).toBeNull();
+    });
+
+    it('links to the add-ons only when the plan sells some, for the main host', () => {
+        renderPanel({ asksStartDate: false, startAt: null, sellsAddons: true });
+        expect(screen.getByRole('link', { name: 'addons.manageTitle' })).toHaveAttribute('href', '/events/e1/settings/addons');
+        cleanup();
+        renderPanel({ asksStartDate: false, startAt: null, sellsAddons: true, canPurchase: false });
+        expect(screen.queryByRole('link', { name: 'addons.manageTitle' })).toBeNull();
+        cleanup();
+        renderPanel({ asksStartDate: false, startAt: null });
+        expect(screen.queryByRole('link', { name: 'addons.manageTitle' })).toBeNull();
     });
 
     it('still asks a full draft without a date for one', () => {

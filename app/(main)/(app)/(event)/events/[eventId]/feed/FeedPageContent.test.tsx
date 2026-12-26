@@ -1,15 +1,67 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
-import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import { feedBarSnapshot } from '@/lib/feedBar';
+import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
+import { saveFeedModePick } from '@/lib/feedModeStore';
+import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
+import { createFeedModeSection } from '@/lib/feedSections';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
+import { EDITOR_TOUR_DELAY_MS } from '@/lib/invitation/editorTour';
+import { createSection } from '@/lib/invitation/newSection';
+import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
+import type { InvitationSection } from '@/lib/invitation/sections';
+import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 import { FeedPageContent } from './FeedPageContent';
 import { FeedPageProvider } from './FeedPageContext';
 
-// Only the banner wiring is under test: every other section is stubbed out.
+const rsvpVisible = vi.hoisted(() => ({ value: false }));
+const api = vi.hoisted(() => ({ put: vi.fn() }));
+
+vi.mock('@/lib/api/client', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/api/client')>();
+    return { ...actual, api: { ...actual.api, put: api.put } };
+});
+// Edit mode's theme sheet reads the session for its wall presets; signed out, that list is never fetched.
+vi.mock('@/providers/AuthProvider', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/providers/AuthProvider')>()),
+    useAuth: () => ({ isAuthenticated: false }),
+}));
+vi.mock('@/providers/EventProvider', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/providers/EventProvider')>()),
+    useActiveMember: () => ({ id: 'm-1' }),
+    useIsHost: () => true,
+}));
+// The page's query string; empty unless a test opens the page from a link (followUrl).
+const nav = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: vi.fn() }),
+    usePathname: () => '/events/e-1/feed',
+    useSearchParams: () => new URLSearchParams(nav.search),
+}));
+
+// Opens the page at ?search, and keeps the query string in step with the page's own URL changes.
+function followUrl(search: string) {
+    nav.search = search;
+    // The real address too: an earlier test may have left a ?view= on it, which a sheet's history entry would copy.
+    window.history.replaceState(null, '', `/events/e-1/feed${search}`);
+    const replaceState = window.history.replaceState.bind(window.history);
+    const spy = vi.spyOn(window.history, 'replaceState').mockImplementation((state, unused, url) => {
+        nav.search = new URL(String(url), 'http://localhost').search;
+        replaceState(state, unused, url);
+    });
+    onTestFinished(() => {
+        spy.mockRestore();
+        nav.search = '';
+    });
+}
+
+// The banner wiring and the layout's frame are under test: every other section is stubbed out.
 vi.mock('@/hooks/useModuleCopy', () => {
     const copy = (moduleKey: string) => ({ name: moduleKey, description: `${moduleKey} description`, cardLabel: moduleKey, Icon: () => null });
     return {
@@ -19,61 +71,241 @@ vi.mock('@/hooks/useModuleCopy', () => {
     };
 });
 vi.mock('@/components/feed/Banner', () => ({
-    Banner: ({ illustrationUrl, onIllustrationError }: { illustrationUrl?: string | null; onIllustrationError?: () => void }) => (
-        <button data-testid="banner" data-illustration={illustrationUrl ?? ''} onClick={onIllustrationError} />
+    Banner: ({
+        illustrationUrl,
+        onIllustrationError,
+        actions,
+    }: {
+        illustrationUrl?: string | null;
+        onIllustrationError?: () => void;
+        actions?: ReactNode;
+    }) => (
+        <>
+            <button data-testid="banner" data-illustration={illustrationUrl ?? ''} onClick={onIllustrationError} />
+            {actions}
+        </>
     ),
 }));
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+// next/font only works when Next compiles the file.
+vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
+// The translator also answers `has`, which the Settings labels ask before reading a key.
+vi.mock('next-intl', () => ({
+    useTranslations: () => Object.assign((key: string) => key, { has: () => false, rich: (key: string) => key }),
+    useLocale: () => 'en',
+}));
 vi.mock('@/hooks/useGiftAccount', () => ({ useGiftAccount: () => ({ isLoading: true, data: undefined }) }));
+// Each screen state hides the bottom for its own reason; it is away while any reason holds.
+function hiddenFor() {
+    const reasons: Record<string, boolean> = {};
+    return {
+        reasons,
+        get away() {
+            return Object.values(reasons).some(Boolean);
+        },
+    };
+}
+const tabBar = vi.hoisted(() => hiddenFor());
+vi.mock('@/hooks/useHideMobileTabBar', () => ({
+    useHideMobileTabBar: (active: boolean, reason: string) => {
+        tabBar.reasons[reason] = active;
+    },
+}));
 vi.mock('@/hooks/useHideMobileTabBarOnScroll', () => ({ useHideMobileTabBarOnScroll: () => undefined }));
-vi.mock('@/hooks/useRsvpPromptVisible', () => ({ useRsvpPromptVisible: () => false }));
+const composerFab = vi.hoisted(() => hiddenFor());
+vi.mock('@/hooks/useHideComposerFab', () => ({
+    useHideComposerFab: (reason: string, active: boolean) => {
+        composerFab.reasons[reason] = active;
+    },
+}));
+vi.mock('@/hooks/useRsvpPromptVisible', () => ({ useRsvpPromptVisible: () => rsvpVisible.value }));
 vi.mock('@/components/feed/ComposerCard', () => ({ ComposerCard: () => null }));
-vi.mock('@/components/feed/EventDescription', () => ({ EventDescription: () => null }));
-vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => null }));
-vi.mock('@/components/feed/EventSessionActionButtons', () => ({ EventSessionActionButtons: () => null }));
+vi.mock('@/components/feed/EventSessionActionButtons', () => ({ EventSessionActionButtons: () => <div data-testid="place-buttons" /> }));
 vi.mock('@/components/feed/FeedEmptyState', () => ({ FeedEmptyState: () => null }));
+vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => <div data-testid="date-row" /> }));
+vi.mock('@/components/feed/FeedPageSkeleton', () => ({ FeedPageSkeleton: () => <div data-testid="skeleton" /> }));
 vi.mock('@/components/feed/FeedPostRenderer', () => ({ FeedPostRenderer: () => null }));
-vi.mock('@/components/feed/Header', () => ({ Header: () => null }));
+vi.mock('@/components/feed/Header', () => ({
+    Header: ({ modeSwitch }: { modeSwitch?: React.ReactNode }) => <div data-testid="header">{modeSwitch}</div>,
+}));
+vi.mock('@/components/feed/InvitationFooter', () => ({ InvitationFooter: () => <div data-testid="footer" /> }));
 vi.mock('@/components/feed/PostModal', () => ({ PostModal: () => null }));
 vi.mock('@/components/feed/PublishQueueCards', () => ({ PublishQueueCards: () => null }));
-vi.mock('@/components/feed/RsvpPrompt', () => ({ RsvpPrompt: () => null }));
+vi.mock('@/components/feed/RsvpPrompt', () => ({ RsvpPrompt: () => <div data-testid="rsvp" /> }));
+// The invitation's form for a guest, and the same form as a picture for a host.
+vi.mock('@/components/feed/rsvp/LazyInvitationRsvp', () => ({
+    LazyMemberInvitationRsvp: () => <div data-testid="rsvp-form" />,
+    LazyInvitationRsvpPicture: ({ note }: { note?: boolean }) => <div data-testid={note ? 'rsvp-host' : 'rsvp-picture'} />,
+}));
+vi.mock('@/hooks/useVendors', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/hooks/useVendors')>()),
+    useMyVendorRole: () => ({ data: null, isLoading: false }),
+}));
+// One list for every render, as a query gives: a new one each time would rebuild the Add section previews forever.
+const fonts = vi.hoisted(() => ({ data: [] }));
+vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => fonts }));
 vi.mock('@/components/feed/StoriesRow', () => ({ StoriesRow: () => null }));
 vi.mock('@/components/pwa/InstallAppBanner', () => ({ InstallAppBanner: () => null }));
 vi.mock('@/components/story/StoryModal', () => ({ StoryModal: () => null }));
 vi.mock('@/components/vendors/VendorProfilePrompt', () => ({ VendorProfilePrompt: () => null }));
+vi.mock('@/components/feed/guestOffer/GuestOfferCard', () => ({ GuestOfferCard: () => null }));
+// The real viewer needs an IntersectionObserver, which jsdom doesn't have.
+vi.mock('@/components/feed/post/MediaViewer', () => ({ MediaViewer: () => <div data-testid="photo-viewer" /> }));
+vi.mock('@/components/feed/HeOrShePromptCard', () => ({ HeOrShePromptCard: () => <span>fixed card</span> }));
+vi.mock('@/components/feed/sections/FeedHeOrSheSection', () => ({ FeedHeOrSheSection: () => <span>section card</span> }));
+vi.mock('@/providers/composer/ComposerContext', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/providers/composer/ComposerContext')>()),
+    useComposer: () => ({ openPostComposer: vi.fn(), openPostWithFiles: vi.fn(), canComposePost: true }),
+}));
 vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({ FeedQuickActions: () => null }));
+// The host's Share step reads the event's invite links; none here.
+vi.mock('@/hooks/useInviteShare', () => ({ useInviteShare: () => ({ available: false, copied: false, share: vi.fn() }) }));
+
+// The setup wizard has its own tests; here it only opens and closes.
+vi.mock('@/components/feed/setup/LazyInvitationSetup', () => ({
+    LazyInvitationSetup: ({ hasSwitch, onClose }: { hasSwitch: boolean; onClose: () => void }) => (
+        <button data-testid="setup" data-switch={hasSwitch} onClick={onClose} />
+    ),
+}));
+vi.mock('@/components/feed/partner/PartnerBrandingPromptModal', () => ({ PartnerBrandingPromptModal: () => <div data-testid="partner-question" /> }));
+
+// jsdom has no matchMedia; the edit sheet asks whether the screen is desktop-wide.
+window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+})) as unknown as typeof window.matchMedia;
+
+// Nor scrolling: the mode switch's one-time tip scrolls to what it points at.
+Element.prototype.scrollIntoView = () => undefined;
+
+// jsdom has no layout to watch: the editing bar measures the feed column.
+vi.stubGlobal(
+    'ResizeObserver',
+    class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    },
+);
 
 afterEach(cleanup);
+afterEach(() => {
+    rsvpVisible.value = false;
+    window.localStorage.clear();
+});
 
-function renderFeed(illustrationUrl: string | null) {
-    const queryClient = new QueryClient();
+function savedLayout(...extra: InvitationSection[]): FeedLayoutDto {
+    const base = defaultFeedLayout();
+    return {
+        themeSlug: null,
+        revision: 1,
+        document: { ...base, sections: [...base.sections, ...extra] },
+        design: null,
+        imageUrls: {},
+        updatedAt: '2026-11-21T10:00:00Z',
+    };
+}
+
+const dressCode = SAMPLE_SECTIONS.dressCode as InvitationSection;
+
+const dressCodeBlock = () => document.querySelector(`[data-section-id="${dressCode.id}"]`) as HTMLElement | null;
+
+function follows(first: HTMLElement, second: HTMLElement): boolean {
+    return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+const SMD = [{ moduleKey: 'save_my_date', isAvailable: true, isEnabled: true }];
+const SMD_RSVP = [...SMD, { moduleKey: 'rsvp', isAvailable: true, isEnabled: true }];
+
+const toolsOf = (group: HTMLElement) => within(group.querySelector('[data-feed-block-tools]') as HTMLElement);
+
+type FeedOptions = {
+    description?: string | null;
+    endAt?: string | null;
+    layout?: FeedLayoutDto | null;
+    flag?: boolean;
+    isHost?: boolean;
+    modules?: { moduleKey: string; isAvailable: boolean; isEnabled: boolean }[];
+    stories?: boolean;
+    startAt?: string | null;
+    posts?: boolean;
+    feedPosts?: unknown[];
+    hasNextPage?: boolean;
+    takesGuests?: boolean;
+    eventType?: string;
+    createdAt?: string;
+};
+
+function renderFeed(
+    illustrationUrl: string | null,
+    {
+        description = null,
+        endAt = null,
+        layout,
+        flag = false,
+        isHost = false,
+        modules = [],
+        stories = false,
+        startAt = null,
+        posts = false,
+        feedPosts = [],
+        hasNextPage = false,
+        takesGuests = true,
+        eventType = 'WEDDING',
+        createdAt = '2020-01-01T10:00:00Z',
+    }: FeedOptions = {},
+) {
+    // staleTime: the seeded layout counts as fresh, so nothing is fetched for real.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    if (layout !== undefined) queryClient.setQueryData(feedLayoutKeys.detail('e-1'), layout);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
     const event = {
         id: 'e-1',
         title: 'Baptism',
+        status: 'ACTIVE',
+        eventType,
+        createdAt,
+        hosts: [],
+        partnerBrandingPrompt: null,
+        modules,
+        capabilities: { takesGuests },
         coverMedia: null,
-        description: null,
+        description,
         theme: illustrationUrl ? { presetKey: 'dino', backgroundColor: '#aabbcc', illustrationUrl } : null,
-        schedule: { startAt: null, rsvpDeadline: null },
+        schedule: { startAt, endAt, rsvpDeadline: null, timezone: 'Europe/Athens' },
+        sessions: [],
         location: { name: null, address: null },
     } as unknown as EventDetailResponseDto;
     const value = {
         event,
         eventId: 'e-1',
         currentMemberRsvpId: null,
+        hasNextPage,
         isFetchingNextPage: false,
-        isHost: false,
+        isHost,
         loadMoreRef: { current: null },
         loadingMoreLabel: '',
-        moduleFlags: { rsvp: false, stories: false, posts: false, wishlist: false },
-        posts: [],
+        moduleFlags: { rsvp: modules.some((module) => module.moduleKey === 'rsvp'), stories, posts, wishlist: false },
+        posts: feedPosts,
     } as unknown as Parameters<typeof FeedPageProvider>[0]['value'];
     const wrap = (children: ReactNode) => (
         <QueryClientProvider client={queryClient}>
-            <FeedPageProvider value={value}>{children}</FeedPageProvider>
+            <FeedEditorFlagProvider enabled={flag}>
+                <FeedPageProvider value={value}>{children}</FeedPageProvider>
+            </FeedEditorFlagProvider>
         </QueryClientProvider>
     );
     return { invalidate, ...render(wrap(<FeedPageContent />)) };
+}
+
+// A block's settings open from the editing bar's ⚙, once the block is selected.
+function openSettings(block: HTMLElement) {
+    fireEvent.click(block);
+    fireEvent.click(screen.getByRole('button', { name: 'sectionSettings.open' }));
 }
 
 describe('FeedPageContent theme illustration', () => {
@@ -94,5 +326,735 @@ describe('FeedPageContent theme illustration', () => {
         const { invalidate } = renderFeed(null);
         fireEvent.click(screen.getByTestId('banner'));
         expect(invalidate).not.toHaveBeenCalled();
+    });
+});
+
+describe("FeedPageContent's own questions around the setup wizard", { timeout: 15_000 }, () => {
+    const host = { flag: true, isHost: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' };
+    const TIP = 'modeSwitchTip.title';
+
+    it("asks nothing when the wizard closes: the switch's tip and the partner's question wait for the next visit", async () => {
+        renderFeed(null, { ...host, createdAt: EVERY_SECTION_SINCE });
+        const wizard = await screen.findByTestId('setup', {}, { timeout: 10_000 });
+        expect(wizard.dataset.switch).toBe('true');
+        fireEvent.click(wizard);
+        await waitFor(() => expect(screen.queryByTestId('setup')).toBeNull());
+        await act(() => new Promise((resolve) => setTimeout(resolve, EDITOR_TOUR_DELAY_MS + 100)));
+        expect(screen.queryByText(TIP)).toBeNull();
+        expect(screen.queryByTestId('partner-question')).toBeNull();
+    });
+
+    it('asks both as before on an event without the wizard', async () => {
+        renderFeed(null, host);
+        expect(await screen.findByText(TIP, {}, { timeout: 10_000 })).toBeTruthy();
+        expect(screen.getByTestId('partner-question')).toBeTruthy();
+    });
+});
+
+// The look loads lazily; with the whole suite running at once it can take more than a second.
+const LAZY_LOOK = { timeout: 10_000 };
+
+describe('FeedPageContent layout', { timeout: 15_000 }, () => {
+    // Edit mode's code is the largest part here. Loaded once first, so the first test to open it doesn't wait for it.
+    beforeAll(() => import('@/components/feed/edit/FeedEditTop'), 60_000);
+
+    it("never draws the event's description, on the default layout either (KAN-324)", () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: null });
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(screen.queryByText('Hello')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+    });
+
+    it('opens a Save my date event on Invitation before its day: every block', async () => {
+        renderFeed(null, {
+            description: 'Hello',
+            flag: true,
+            layout: savedLayout(dressCode),
+            modules: SMD_RSVP,
+            startAt: '2099-06-01T15:00:00Z',
+            stories: true,
+        });
+        expect(await screen.findByTestId('rsvp-form', {}, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByText('Hello')).toBeNull();
+        expect(screen.getByRole('button', { name: 'invitation' }).getAttribute('aria-pressed')).toBe('true');
+        expect(document.querySelector('#stories')).toBeNull();
+        expect(document.querySelector('#posts')).toBeNull();
+    });
+
+    it.each([
+        ['with a Places section', [createSection('locations', 'WEDDING')]],
+        ['without one', []],
+    ])("leaves the cover's place buttons out of the invitation, %s", async (_name, sections) => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode, ...sections), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(dressCodeBlock()).toBeTruthy(), LAZY_LOOK);
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(screen.queryByTestId('place-buttons')).toBeNull();
+    });
+
+    it("keeps the cover's place buttons on Social Feed", () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2020-06-01T15:00:00Z' });
+        expect(screen.getByTestId('place-buttons')).toBeTruthy();
+    });
+
+    it('opens on Feed from the event day: stories and posts, no details or RSVP', async () => {
+        rsvpVisible.value = true;
+        renderFeed(null, {
+            description: 'Hello',
+            flag: true,
+            layout: savedLayout(dressCode),
+            modules: SMD,
+            startAt: '2020-06-01T15:00:00Z',
+            stories: true,
+        });
+        expect(await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK)).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'socialFeed' }).getAttribute('aria-pressed')).toBe('true');
+        expect(document.querySelector('#stories')).toBeTruthy();
+        expect(document.querySelector('#posts')).toBeTruthy();
+        expect(screen.queryByTestId('rsvp')).toBeNull();
+    });
+
+    it('switches modes from the pill and remembers the pick', async () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK));
+        expect(screen.getByRole('button', { name: 'socialFeed' }).getAttribute('aria-pressed')).toBe('true');
+        expect(window.localStorage.getItem('storywall.feedMode.e-1')).toContain('"mode":"feed"');
+    });
+
+    it('draws the switch once, under the cover, also after a scroll', async () => {
+        const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((run) => {
+            run(0);
+            return 0;
+        });
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        const half = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -400, 100, 40));
+        fireEvent.scroll(document);
+        expect(screen.getAllByRole('button', { name: 'socialFeed' })).toEqual([half]);
+        expect(half.closest('.invisible')).toBeNull();
+        vi.mocked(Element.prototype.getBoundingClientRect).mockRestore();
+        frames.mockRestore();
+    });
+
+    it('keeps the phone bar on Invitation (KAN-344), and keeps it away only while the host edits', async () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        expect(tabBar.away).toBe(false);
+    });
+
+    it('publishes the Social Feed button as the Invitation bar middle for a guest', async () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        await waitFor(() => expect(feedBarSnapshot()?.middle?.kind).toBe('socialFeed'));
+    });
+
+    it('has no header on Invitation, which ends with the footer, and the header alone on Social Feed', async () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        const socialFeed = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        expect(screen.queryByTestId('header')).toBeNull();
+        expect(follows(screen.getByTestId('rsvp-form'), screen.getByTestId('footer'))).toBe(true);
+        fireEvent.click(socialFeed);
+        expect(screen.getByTestId('header')).toBeTruthy();
+        expect(screen.queryByTestId('footer')).toBeNull();
+    });
+
+    it('has the header and no footer on the one page', () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode) });
+        expect(screen.getByTestId('header')).toBeTruthy();
+        expect(screen.queryByTestId('footer')).toBeNull();
+    });
+
+    it('draws an event sold as an invitation alone as the invitation, with no switch', async () => {
+        renderFeed(null, {
+            description: 'Hello',
+            flag: true,
+            layout: savedLayout(dressCode),
+            modules: SMD,
+            startAt: '2020-06-01T15:00:00Z',
+            takesGuests: false,
+        });
+        expect(await screen.findByTestId('footer', {}, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'socialFeed' })).toBeNull();
+        expect(screen.queryByTestId('header')).toBeNull();
+        expect(screen.getByTestId('footer')).toBeTruthy();
+        expect(document.querySelector('#posts')).toBeNull();
+    });
+
+    it('keeps the tab bar on the one page', () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode) });
+        expect(tabBar.away).toBe(false);
+    });
+
+    it('shows the date row in Social Feed mode only', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2020-06-01T15:00:00Z' });
+        expect(await screen.findByTestId('date-row', {}, LAZY_LOOK)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'invitation' }));
+        expect(screen.queryByTestId('date-row')).toBeNull();
+    });
+
+    it('draws the date row on the one page (KAN-344)', () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), stories: true });
+        expect(document.querySelector('#stories')).toBeTruthy();
+        expect(screen.queryByTestId('date-row')).toBeTruthy();
+    });
+
+    it('draws one page without Save my date: no switch, nothing folded', () => {
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), stories: true });
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+        expect(document.querySelector('#stories')).toBeTruthy();
+    });
+
+    it('keeps the sections after the event, but not RSVP (KAN-323)', async () => {
+        rsvpVisible.value = true;
+        renderFeed(null, { description: 'Hello', endAt: '2020-01-01T00:00:00Z', flag: true, layout: savedLayout(dressCode) });
+        // The look loads lazily; the cover shows once it has.
+        expect(await screen.findByTestId('banner', {}, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+        expect(screen.queryByTestId('rsvp')).toBeNull();
+    });
+
+    it('ignores a saved layout while the flag is off', () => {
+        renderFeed(null, { description: 'Hello', flag: false, layout: savedLayout(dressCode) });
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(dressCodeBlock()).toBeNull();
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+    });
+});
+
+// The edit code loads lazily, so the first lookup after tapping Edit waits for it.
+describe('FeedPageContent RSVP place', { timeout: 15_000 }, () => {
+    it('draws RSVP where the host put it on a Save my date event', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        const rsvp = await screen.findByTestId('rsvp-form', {}, LAZY_LOOK);
+        await waitFor(() => expect(dressCodeBlock()).toBeTruthy(), LAZY_LOOK);
+        expect(follows(rsvp, dressCodeBlock()!)).toBe(true);
+    });
+
+    it('keeps RSVP last without Save my date', async () => {
+        rsvpVisible.value = true;
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), stories: true });
+        const rsvp = await screen.findByTestId('rsvp', {}, LAZY_LOOK);
+        expect(follows(document.querySelector('#stories') as HTMLElement, rsvp)).toBe(true);
+    });
+});
+
+// KAN-320: the phase card above the first post and the bar the page hands the phone tab bar.
+describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
+    const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
+
+    it("shows the host's photo prompt once with the posts on the day, with no phase card for now", async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, startAt: new Date().toISOString() });
+        const posts = document.querySelector('#posts') as HTMLElement;
+        await waitFor(() => expect(posts.textContent).toContain('Show us'));
+        expect(screen.getAllByText('Show us')).toHaveLength(1);
+    });
+
+    it('hands the bar the next step, and takes it away on leaving', async () => {
+        rsvpVisible.value = true;
+        const { unmount } = renderFeed(null, { flag: true, layout: savedLayout(), posts: true, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(feedBarSnapshot()?.main?.step).toBe('rsvp'));
+        expect(feedBarSnapshot()?.eventId).toBe('e-1');
+        unmount();
+        expect(feedBarSnapshot()).toBeNull();
+    });
+
+    it('hands the bar to the Invitation (KAN-344), with the tab bar and the + left to it', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        expect(await screen.findByTestId('banner', {}, LAZY_LOOK)).toBeTruthy();
+        await waitFor(() => expect(feedBarSnapshot()).not.toBeNull());
+        expect(tabBar.away).toBe(false);
+        expect(composerFab.away).toBe(false);
+    });
+
+    it('keeps the + where the feed has it', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), posts: true, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(feedBarSnapshot()).not.toBeNull());
+        expect(composerFab.away).toBe(false);
+    });
+});
+
+describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
+    const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
+    const heOrShe = createFeedModeSection('feedHeOrShe', () => 'h');
+    const pinned = {
+        ...createFeedModeSection('feedPinned', () => 'pin'),
+        data: { photos: [{ id: 'one', image: { source: 'media', mediaId: 'm-1' } }] },
+    } as InvitationSection;
+    const withPhoto = { ...savedLayout(pinned), imageUrls: { 'm-1': 'https://media.test/one.jpg' } };
+
+    it('draws the photo prompt with the posts, as a post from the event, and RSVP above the posts on the one page', async () => {
+        rsvpVisible.value = true;
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true });
+        const posts = document.querySelector('#posts') as HTMLElement;
+        const card = screen.getByTestId('feed-prompt-post');
+        expect(posts.contains(card)).toBe(true);
+        expect(within(card).getByText('Show us')).toBeTruthy();
+        expect(within(card).getByRole('img', { name: 'Baptism' })).toBeTruthy();
+        expect(screen.getAllByText('Show us')).toHaveLength(1);
+        // No phase card for now: RSVP is back in its own place, above the posts.
+        expect(follows(await screen.findByTestId('rsvp'), posts)).toBe(true);
+    });
+
+    it('draws the photo prompt in Social Feed mode only, with Save my date', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true, posts: true });
+        const line = await screen.findByText('Show us', {}, LAZY_LOOK);
+        expect((document.querySelector('#posts') as HTMLElement).contains(line)).toBe(true);
+        fireEvent.click(screen.getByRole('button', { name: 'invitation' }));
+        expect(screen.queryByText('Show us')).toBeNull();
+    });
+
+    it('gives a host the photo prompt with its pencil on any plan, and the question without a prompt (KAN-344)', () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, posts: true });
+        const card = screen.getByTestId('feed-prompt-post');
+        expect(within(card).getByText('question')).toBeTruthy();
+        fireEvent.click(within(card).getByRole('button', { name: 'edit' }));
+        expect(within(card).getByRole('textbox', { name: 'question' })).toBeTruthy();
+        expect(within(card).getByRole('button', { name: 'save' })).toBeTruthy();
+    });
+
+    it("starts a host's edit of a hidden prompt from an empty box, while the post shows the question (KAN-344)", () => {
+        renderFeed(null, { flag: true, layout: savedLayout({ ...prompt, visible: false }), isHost: true, posts: true });
+        const card = screen.getByTestId('feed-prompt-post');
+        expect(within(card).queryByText('Show us')).toBeNull();
+        expect(within(card).getByText('question')).toBeTruthy();
+        fireEvent.click(within(card).getByRole('button', { name: 'edit' }));
+        expect((within(card).getByRole('textbox', { name: 'question' }) as HTMLTextAreaElement).value).toBe('');
+    });
+
+    it('shows a guest no photo prompt without one, and no pencil with one (KAN-344)', () => {
+        const { unmount } = renderFeed(null, { flag: true, layout: savedLayout(), posts: true });
+        expect(screen.queryByTestId('feed-prompt-post')).toBeNull();
+        unmount();
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true });
+        const card = screen.getByTestId('feed-prompt-post');
+        expect(within(card).queryByRole('button', { name: 'edit' })).toBeNull();
+    });
+
+    it('places the photo prompt after post 2, then every 5 posts', () => {
+        const feedPosts = Array.from({ length: 8 }, (_, index) => ({ id: `post-${index + 1}`, type: 'TEXT' }));
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts });
+        expect(screen.getAllByTestId('feed-prompt-post')).toHaveLength(2);
+    });
+
+    it("leaves Save my date's sections out of the one page", () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode, prompt), posts: true });
+        expect(screen.getByText('Show us')).toBeTruthy();
+        // Without them the layout needs no invitation look, so the feed draws plainly.
+        expect(document.querySelector('.smd-invitation')).toBeNull();
+    });
+
+    it('draws no saved pinned photos while they are off, on the page or in edit mode', async () => {
+        renderFeed(null, { flag: true, layout: withPhoto });
+        expect(screen.queryByAltText('photoAlt')).toBeNull();
+        cleanup();
+
+        renderFeed(null, { flag: true, layout: withPhoto, isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+        expect(screen.queryByRole('group', { name: 'sectionNames.feedPinned' })).toBeNull();
+        expect(screen.queryByAltText('photoAlt')).toBeNull();
+    });
+
+    it('always draws the fixed Boy or Girl card, never a saved Boy or Girl section (KAN-344)', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), posts: true });
+        expect(screen.getByText('fixed card')).toBeTruthy();
+        cleanup();
+
+        renderFeed(null, { flag: true, layout: savedLayout({ ...heOrShe, visible: false }), posts: true });
+        expect(screen.getByText('fixed card')).toBeTruthy();
+        expect(screen.queryByText('section card')).toBeNull();
+        cleanup();
+
+        renderFeed(null, { flag: true, layout: savedLayout(heOrShe), posts: true });
+        expect(screen.getByText('fixed card')).toBeTruthy();
+        expect(screen.queryByText('section card')).toBeNull();
+        cleanup();
+
+        renderFeed(null, { flag: true, layout: savedLayout(heOrShe), modules: SMD, startAt: '2020-06-01T15:00:00Z', posts: true });
+        expect(await screen.findByText('fixed card', {}, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByText('section card')).toBeNull();
+    });
+});
+
+describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
+    it('lets the host drag and delete RSVP on a Save my date event', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        expect(toolsOf(rsvp).queryAllByRole('button')).toHaveLength(0);
+        fireEvent.click(rsvp);
+        expect(toolsOf(rsvp).getByRole('button', { name: 'drag' })).toBeTruthy();
+        expect(toolsOf(rsvp).getByRole('button', { name: 'delete' })).toBeTruthy();
+    });
+
+    it("asks before RSVP's delete, then adds RSVP back from its tile", async () => {
+        const modules = SMD_RSVP;
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
+        fireEvent.click(toolsOf(rsvp).getByRole('button', { name: 'delete' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('deleteBody')).toBeTruthy();
+        expect(screen.getByRole('group', { name: 'sectionNames.feedRsvp', hidden: true })).toBeTruthy();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'deleteConfirm' }));
+        await waitFor(() => expect(screen.queryByRole('group', { name: 'sectionNames.feedRsvp' })).toBeNull());
+
+        fireEvent.click(screen.getByRole('button', { name: 'sections.add' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'rsvp' }));
+        expect(await screen.findByRole('group', { name: 'sectionNames.feedRsvp' })).toBeTruthy();
+    });
+
+    it('shows a host the form too, and it as guests see it in the preview', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        expect(await screen.findByTestId('rsvp-host', {}, LAZY_LOOK)).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const block = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        expect(within(block).getByTestId('rsvp-host')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'preview' }));
+        expect(await screen.findByTestId('rsvp-picture')).toBeTruthy();
+    });
+
+    it('swaps the phone bar for the editing bar, with Save and Cancel above the cover', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        const cancel = await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+        expect(screen.queryByTestId('header')).toBeNull();
+        const cover = screen.getByRole('group', { name: 'sectionNames.feedCover' });
+        expect(cover.contains(cancel)).toBe(false);
+        expect(follows(cancel, cover)).toBe(true);
+        expect(follows(screen.getByRole('button', { name: 'invitation' }), cover)).toBe(true);
+        // The editing bar in place of the phone bar and its +.
+        expect(screen.getByRole('navigation', { name: 'bar' })).toBeTruthy();
+        expect(tabBar.away).toBe(true);
+        expect(composerFab.away).toBe(true);
+    });
+
+    afterEach(() => api.put.mockReset());
+
+    // First in this block: once the edit code is in, later taps never wait for it.
+    it('keeps the feed top on screen while the edit code loads', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK)).toBeTruthy();
+    });
+
+    it('moves focus to Cancel in edit mode, and back to Edit after', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const cancel = await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+        expect(document.activeElement).toBe(cancel);
+        fireEvent.click(cancel);
+        const edit = await screen.findByRole('button', { name: 'edit' });
+        expect(document.activeElement).toBe(edit);
+    });
+
+    it('shows Edit to a host only', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        expect(await screen.findByRole('button', { name: 'edit' })).toBeTruthy();
+        cleanup();
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: false });
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+    });
+
+    it('draws the pencil on the left of the Invitation top row, desktop only, with the switch on the right and both above the cover', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        const edit = await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK);
+        const half = screen.getByRole('button', { name: 'invitation' });
+        const banner = screen.getByTestId('banner');
+        expect(edit.parentElement).toHaveClass('hidden', 'md:flex');
+        expect(half.closest('.ml-auto')).toBeTruthy();
+        expect(edit.parentElement!.parentElement).toBe(half.closest('.ml-auto')!.parentElement);
+        expect(follows(edit, half)).toBe(true);
+        expect(follows(half, banner)).toBe(true);
+    });
+
+    it('puts the switch in the header on Social Feed, with no pencil and none under the cover', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true });
+        const half = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        expect(screen.getByTestId('header')).toContainElement(half);
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+    });
+
+    it('draws no switch and no pencil on the one page, whose header is the logo alone', () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: [], startAt: null, stories: true });
+        expect(screen.getByTestId('header')).toBeEmptyDOMElement();
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+    });
+
+    it('asks a host to press Edit on an invitation with no blocks, and starts edit mode (KAN-326)', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        const start = await screen.findByRole('button', { name: 'emptyInvitationAction' }, LAZY_LOOK);
+        expect(screen.getByRole('img', { name: 'emptyInvitationAlt' })).toBeTruthy();
+        expect(follows(start, screen.getByTestId('footer'))).toBe(true);
+        fireEvent.click(start);
+        expect(await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'emptyInvitationAction' })).toBeNull();
+    });
+
+    it.each([
+        ['a guest', { isHost: false, layout: savedLayout(), startAt: '2099-06-01T15:00:00Z' }],
+        ['an invitation with a block', { isHost: true, layout: savedLayout(dressCode), startAt: '2099-06-01T15:00:00Z' }],
+        ['Social Feed mode', { isHost: true, layout: savedLayout(), startAt: '2020-06-01T15:00:00Z' }],
+    ])('shows no empty invitation card to %s', async (_, options) => {
+        renderFeed(null, { flag: true, modules: SMD, ...options });
+        expect(await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'emptyInvitationAction' })).toBeNull();
+    });
+
+    it('leaves for Social Feed from the switch while editing, asking first with changes', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+        fireEvent.click(rsvp);
+        fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
+        fireEvent.click(screen.getByRole('button', { name: 'socialFeed' }));
+        const ask = await screen.findByRole('dialog');
+        expect(within(ask).getByText('leaveTitle')).toBeTruthy();
+        expect(screen.queryByTestId('header')).toBeNull();
+        fireEvent.click(within(ask).getByRole('button', { name: 'leave' }));
+        expect(await screen.findByTestId('header')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull();
+    });
+
+    it('keeps the Invitation editor when a Social Feed pick lands while editing, and switches once done (KAN-344)', async () => {
+        followUrl('');
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z', stories: true });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
+        // A link's ?view=feed and the stored pick both say Social Feed.
+        act(() => {
+            window.history.replaceState(null, '', '/events/e-1/feed?view=feed');
+            saveFeedModePick('e-1', { mode: 'feed', savedDay: '2026-12-18' });
+        });
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
+        expect(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
+        expect(screen.queryByTestId('header')).toBeNull();
+        expect(screen.getByTestId('footer')).toBeTruthy();
+        expect(document.querySelector('#posts')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(await screen.findByTestId('header')).toBeTruthy();
+        expect(screen.queryByTestId('footer')).toBeNull();
+    });
+
+    it('gives a host without Save my date no edit mode, from a Start editing link either (KAN-344)', async () => {
+        followUrl('?edit=blocks');
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: [], posts: true });
+        await waitFor(() => expect(nav.search).toBe(''));
+        // The photo prompt's own pencil stays: it edits the prompt in place, not the feed.
+        const pencils = screen.queryAllByRole('button', { name: 'edit' }).filter((button) => !button.closest('[data-testid="feed-prompt-post"]'));
+        expect(pencils).toHaveLength(0);
+        expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull();
+        expect(screen.getByTestId('header')).toBeTruthy();
+    });
+
+    it('opens edit mode on the Invitation from a Start editing link that lands on Social Feed (KAN-344)', async () => {
+        followUrl('?edit=blocks');
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true });
+        expect(await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK)).toBeTruthy();
+        expect(nav.search).toBe('?view=invitation');
+        expect(screen.queryByTestId('header')).toBeNull();
+        expect(screen.getByTestId('footer')).toBeTruthy();
+    });
+
+    it('lists every block while editing, and Cancel leaves at once with no changes', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        expect(await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK)).toBeTruthy();
+        expect(screen.getByRole('group', { name: 'sectionNames.feedRsvp' })).toBeTruthy();
+        expect(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(await screen.findByRole('button', { name: 'edit' })).toBeTruthy();
+    });
+
+    it("draws a place for every block's tools while editing, and nowhere once done", async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
+        for (const type of [dressCode.type, 'feedRsvp']) {
+            const group = screen.getByRole('group', { name: `sectionNames.${type}` });
+            expect(group.querySelector('[data-feed-block-tools]')).toBeTruthy();
+        }
+        // The details block isn't drawn, so there is nothing to edit.
+        expect(screen.queryByRole('group', { name: 'sectionNames.feedDetails' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        await screen.findByRole('button', { name: 'edit' });
+        expect(document.querySelector('[data-feed-block-tools]')).toBeNull();
+    });
+
+    it('gives the selected cover no eye and no name on screen', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const cover = await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
+        fireEvent.click(cover);
+        expect(within(cover).queryByRole('button', { name: 'hide' })).toBeNull();
+        expect(within(cover).queryByText('sectionNames.feedCover')).toBeNull();
+    });
+
+    it('hides a block and saves the layout with its revision', async () => {
+        api.put.mockResolvedValue({ revision: 2, updatedAt: '2026-11-22T10:00:00Z' });
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
+        fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
+        expect(within(rsvp).getByText('hidden')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+        await waitFor(() => expect(api.put).toHaveBeenCalledOnce());
+        const [, body] = api.put.mock.calls[0];
+        expect(body.revision).toBe(1);
+        expect(body.document.sections.find((section: InvitationSection) => section.type === 'feedRsvp').visible).toBe(false);
+    });
+
+    it('previews the unsaved feed as guests will see it, then brings the tools back', async () => {
+        const modules = SMD_RSVP;
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const dress = await screen.findByRole('group', { name: `sectionNames.${dressCode.type}` }, LAZY_LOOK);
+        expect(within(dress).getByText('Καλοκαιρινό')).toBeTruthy();
+        openSettings(dress);
+        expect(await screen.findByRole('dialog', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
+        fireEvent.click(within(dress).getByRole('button', { name: 'hide' }));
+
+        // Everything open closes; hidden sections, tools and the editing bar go.
+        fireEvent.click(screen.getByRole('button', { name: 'preview' }));
+        expect(screen.queryByRole('group')).toBeNull();
+        expect(document.querySelector('[data-feed-block-tools]')).toBeNull();
+        expect(screen.queryByRole('navigation', { name: 'bar' })).toBeNull();
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(screen.queryByText('Καλοκαιρινό')).toBeNull();
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'save' })).toBeTruthy();
+        expect(api.put).not.toHaveBeenCalled();
+
+        // Back, with the change still held.
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        const again = screen.getByRole('group', { name: `sectionNames.${dressCode.type}` });
+        expect(within(again).getByText('hidden')).toBeTruthy();
+    });
+
+    it('asks before Cancel drops changes', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
+        fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(await screen.findByText('leaveTitle')).toBeTruthy();
+    });
+
+    it('opens nothing when a block is tapped (KAN-329)', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        fireEvent.click(await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK));
+        fireEvent.click(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it("opens the selected block's settings from the bar, and moves them to the next block tapped", async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const cover = await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
+        openSettings(cover);
+        expect(await screen.findByRole('dialog', { name: 'sectionNames.feedCover' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` }));
+        expect(await screen.findByRole('dialog', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
+        expect(screen.queryByRole('dialog', { name: 'sectionNames.feedCover' })).toBeNull();
+        expect(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` })).toHaveAttribute('aria-current', 'true');
+        expect(cover).not.toHaveAttribute('aria-current');
+    });
+
+    it("keeps the tools from opening the block's settings", async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
+        fireEvent.click(rsvp);
+        fireEvent.click(within(rsvp).getByRole('button', { name: 'hide' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});
+
+describe('FeedPageContent on a Save my date theme', { timeout: 15_000 }, () => {
+    afterEach(() => publishFeedPageTheme('feed', null));
+    const themed: FeedLayoutDto = {
+        ...savedLayout(),
+        themeSlug: 'olive',
+        document: { ...defaultFeedLayout(), themeId: 'olive' },
+        design: SAMPLE_THEME,
+        imageUrls: { 'm-content': 'https://media.test/content.jpg' },
+    };
+
+    it("puts the theme's painted background behind the whole page (KAN-329)", () => {
+        renderFeed(null, { flag: true, layout: themed });
+        expect(feedPageThemeFor(feedPageThemeSnapshot(), 'e-1')?.backdrop).toMatchObject({
+            color: '#efe7ec',
+            image: { desktop: 'https://media.test/content.jpg', mobile: 'https://media.test/content.jpg' },
+        });
+    });
+
+    it('draws the stories row on the page wherever the page draws a backdrop, and on its own colour elsewhere', () => {
+        const { container } = renderFeed(null, { flag: true, layout: themed, stories: true });
+        const row = container.querySelector('#stories')?.className ?? '';
+        expect(row).toContain('bg-event/90');
+        expect(row).toContain('[.feed-backdrop_&]:bg-transparent');
+        expect(row).toContain('[.feed-backdrop_&]:backdrop-blur-none');
+    });
+});
+
+describe('FeedPageContent end of the feed', () => {
+    const room = () => document.querySelector('#posts > div')?.className ?? '';
+    const post = { id: 'p1', type: 'TEXT', author: { memberId: 'm1' } };
+
+    it('leaves nothing below a last post', () => {
+        renderFeed(null, { posts: true, feedPosts: [post] });
+        expect(room()).toContain('-mb-[');
+        expect(room()).not.toContain('pb-24');
+    });
+
+    it('keeps room below while more posts load, a music card or an empty feed', () => {
+        for (const options of [{ feedPosts: [post], hasNextPage: true }, { feedPosts: [{ ...post, type: 'PLAYLIST', author: null }] }, {}]) {
+            const { unmount } = renderFeed(null, { posts: true, ...options });
+            expect(room()).toContain('pb-24');
+            unmount();
+        }
+    });
+});
+
+describe('FeedPageContent graduates top', { timeout: 15_000 }, () => {
+    const graduation = { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z', eventType: 'GRADUATION' };
+    const tiles = () => document.querySelectorAll('[data-graduate-tile]');
+
+    it("starts edit mode on the cover's settings from the host's empty top", async () => {
+        renderFeed(null, graduation);
+        fireEvent.click(await screen.findByRole('button', { name: 'addGraduate' }));
+        const sheet = await screen.findByRole('dialog', {}, LAZY_LOOK);
+        expect(within(sheet).getByRole('heading', { name: 'sectionNames.graduates' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
+    });
+
+    it('switches to the Invitation first when the empty top is pressed on Social Feed (KAN-344)', async () => {
+        renderFeed(null, { ...graduation, startAt: '2020-06-01T15:00:00Z' });
+        expect(await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK)).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'addGraduate' }));
+        await screen.findByRole('dialog', {}, LAZY_LOOK);
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
+        expect(screen.queryByTestId('header')).toBeNull();
+        expect(screen.getByTestId('footer')).toBeTruthy();
+    });
+
+    it("shows a graduate just added in edit mode as a blank tile, open in the cover's settings", async () => {
+        renderFeed(null, graduation);
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        const cover = await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(within(cover).getByRole('button', { name: 'addGraduate' }));
+
+        await waitFor(() => expect(tiles()).toHaveLength(1));
+        expect(within(cover).queryByRole('button', { name: 'addGraduate' })).toBeNull();
+        const sheet = await screen.findByRole('dialog');
+        expect(within(sheet).getByRole('textbox', { name: 'name' })).toHaveValue('');
+        expect(within(sheet).getByRole('button', { name: 'addFunFact' })).toBeTruthy();
     });
 });

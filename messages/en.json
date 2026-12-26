@@ -135,13 +135,22 @@
         "secondarySession": "Secondary session",
         "emptyPostsTitle": "No posts yet",
         "emptyPostsBody": "Be the first to share a memory, message, or photo.",
+        "emptyInvitationTitle": "Your invitation is empty",
+        "emptyInvitationBody": "Tap Edit to add your names, date, photos and schedule.",
+        "emptyInvitationAction": "Start editing",
+        "emptyInvitationAlt": "Empty invitation",
         "close": "Close",
+        "graduates": "Graduates",
         "addToCalendar": "Add to calendar",
         "calendarEntry": "Choose what to add",
         "calendarGoogle": "Google Calendar",
         "calendarApple": "Apple Calendar",
         "calendarOutlook": "Outlook.com",
-        "calendarMicrosoft365": "Microsoft 365"
+        "calendarMicrosoft365": "Microsoft 365",
+        "themeNotApplied": {
+            "text": "The theme wasn't applied.",
+            "pick": "Pick theme"
+        }
     },
     "SessionLocationPage": {
         "back": "Back",
@@ -290,6 +299,15 @@
             "manage": "Manage",
             "post": "Post",
             "alerts": "Notifications"
+        }
+    },
+    "FeedBar": {
+        "steps": {
+            "rsvp": "RSVP",
+            "calendar": "Save date",
+            "photo": "Add photo",
+            "wish": "Add wish",
+            "share": "Share"
         }
     },
     "ToolsMenu": {
@@ -478,7 +496,10 @@
         "willYouAttend": "Will you attend?",
         "until": "Until {date}",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "changeAnswer": "Change my answer",
+        "hostNote": "Only guests can reply.",
+        "cancel": "Cancel"
     },
     "OAuthButtons": {
         "continueWithApple": "Continue with Apple"
@@ -644,9 +665,8 @@
             "open": "Open the event",
             "invitation": "See the invitation",
             "eventHint": "See what guests share",
-            "joinLine": "See everyone's photos, share yours and join in on the day.",
+            "joinLine": "Live the day together with everyone",
             "freeAccount": "Free account, in a few seconds",
-            "noAccount": "Without an account",
             "uploadLine": "The hosts get them in their photo album",
             "wishLine": "A message for the wishbook"
         },
@@ -655,24 +675,14 @@
             "line": "Everything is on this page"
         },
         "preview": {
-            "feed": "The event feed",
             "photo": "A guest's photo",
-            "wish": "A wish from a guest",
-            "song": "A song request",
-            "days": "D",
-            "hours": "H",
-            "minutes": "M",
-            "seconds": "S",
-            "story1": "Eleni",
             "story2": "Nikos",
             "story3": "Sofia",
             "story4": "Giorgos",
             "postAuthor": "Maria K.",
-            "postText": "What a night! 🎉",
             "wishAuthor": "Eleni",
             "wishText": "So happy to celebrate with you! ❤️",
-            "songTitle": "September",
-            "songArtist": "Earth, Wind & Fire"
+            "songTitle": "September"
         },
         "guestCode": {
             "uploadButton": "Upload photos",
@@ -1022,6 +1032,12 @@
         "deleteCommentFailed": "Couldn't delete this comment. Please try again.",
         "reportComment": "Report comment"
     },
+    "PostTranslation": {
+        "translate": "Translate",
+        "showOriginal": "Show original",
+        "failed": "Couldn't translate. Try again.",
+        "unavailable": "Translation isn't available right now."
+    },
     "StoryPage": {
         "closeStory": "Close story",
         "userStory": "{name}'s story",
@@ -1075,6 +1091,7 @@
             },
             "plan": {
                 "heading": "How many guests are you inviting?",
+                "headingLite": "Your plan",
                 "upTo": "Up to {count}",
                 "moreThan": "More than {count}",
                 "bestFit": "Best fit for you",
@@ -1107,7 +1124,10 @@
             },
             "theme": {
                 "heading": "Choose a look",
-                "line": "You can change it later."
+                "line": "You can change it later.",
+                "previewLabel": "Preview {name}",
+                "pick": "Pick theme",
+                "previewFailed": "This theme can't be shown."
             },
             "review": {
                 "heading": "One last look",
@@ -1178,6 +1198,11 @@
             "PRIVATE_PARTY": {
                 "title": "Party name",
                 "startAt": "Party date"
+            },
+            "GRADUATION": {
+                "title": "Event name",
+                "startAt": "Ceremony date",
+                "locationName": "Ceremony location"
             }
         },
         "initialSessions": {
@@ -1204,6 +1229,9 @@
             },
             "REUNION": {
                 "title": "Reunion"
+            },
+            "GRADUATION": {
+                "title": "Ceremony"
             }
         },
         "secondarySessions": {
@@ -1212,6 +1240,14 @@
             },
             "BAPTISM": {
                 "title": "Venue"
+            },
+            "GRADUATION": {
+                "title": "Dinner"
+            }
+        },
+        "suggestedSessions": {
+            "GRADUATION": {
+                "title": "Party"
             }
         },
         "endAtPresets": {
@@ -1276,6 +1312,7 @@
             "apply": "Apply",
             "checking": "Checking",
             "applied": "{discount}% discount applied",
+            "saleIsLower": "The current sale already gives more than this code.",
             "invalid": "That code cannot be applied."
         },
         "overview": {
@@ -1362,19 +1399,7 @@
             "guestsSee": "What guests see"
         },
         "invitation": {
-            "notPublished": "Not published",
-            "live": "Live",
-            "offline": "Offline",
-            "liveUntil": "Live until {date}",
-            "edit": "Edit",
-            "extend": "Extend",
-            "empty": "No invitation yet.",
-            "chooseTheme": "Choose a theme",
-            "artAlt": "Drawing of an online invitation",
-            "upgradeBody": "Upgrade your plan to make an online invitation for this event.",
-            "upgradePlan": "Upgrade plan",
-            "addOn": "Add the invitation · {price}",
-            "addOnBody": "Add it to your plan or upgrade to make an online invitation for this event."
+            "edit": "Edit"
         },
         "rsvpBreakdown": {
             "attending": "Attending",
@@ -1521,7 +1546,7 @@
                 "uploads": "Uploads by joined guests",
                 "notAvailable": "N/A",
                 "lastJoined": "Last joined",
-                "lastJoinedAt": "Last joined {date, date, medium}",
+                "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "No guests have joined through this code yet.",
                 "lowSlots": "{count} slots left"
             },
@@ -1598,7 +1623,8 @@
                 "loading": "Loading themes…",
                 "current": "Current theme",
                 "saving": "Saving theme…",
-                "saved": "Theme saved"
+                "saved": "Theme saved",
+                "locked": "Needs Save my date"
             },
             "save": "Save changes",
             "saved": "Saved",
@@ -1992,7 +2018,8 @@
             "reveal": "Have a discount code?",
             "apply": "Apply",
             "checking": "Checking...",
-            "applied": "{label}: {discount}% off. Plan charge is now {amount}."
+            "applied": "{label}: {discount}% off. Plan charge is now {amount}.",
+            "saleIsLower": "The current sale already gives more than this code. Plan charge is {amount}."
         },
         "items": {
             "planActivation": "{plan} plan activation",
@@ -2345,6 +2372,7 @@
                 "notSet": "Not set",
                 "missing": "No venue session has been added yet.",
                 "mainMissing": "No ceremony session yet. Add it to show it here.",
+                "notAdded": "Not added yet.",
                 "untitled": "Untitled",
                 "editNamed": "Edit {title}",
                 "addNamed": "Add {title}",
@@ -3164,7 +3192,8 @@
             "eventTypesHint": "None picked means every event type.",
             "checks": {
                 "upTo100": "Enter 1 to 100 characters.",
-                "upTo2000": "Enter 1 to 2,000 characters."
+                "upTo2000": "Enter 1 to 2,000 characters.",
+                "upTo80": "Enter 1 to 80 characters."
             },
             "fonts": {
                 "title": "Fonts",
@@ -3194,7 +3223,12 @@
                 "delete": "Delete",
                 "deleteTitle": "Delete this text?",
                 "deleteBody": "Invitations that used it keep their wording.",
-                "deleteConfirm": "Delete text"
+                "deleteConfirm": "Delete text",
+                "kind": "Type",
+                "kinds": {
+                    "invitation": "Invitation text",
+                    "photoPrompt": "Photo prompt"
+                }
             }
         },
         "tabs": {
@@ -3216,6 +3250,7 @@
             "reactionTypes": "Reactions",
             "themePresets": "Themes",
             "themeFonts": "Theme fonts",
+            "textStyles": "Text styles",
             "qrCards": "QR cards",
             "invitationThemes": "Themes",
             "billingOps": "Billing ops",
@@ -4949,6 +4984,23 @@
                 "qrUploads": "QR uploads per event"
             }
         },
+        "translations": {
+            "title": "Translations",
+            "monthLine": "This month: {used} of {budget} characters",
+            "events": "Events: {count}",
+            "empty": "No translations in this range.",
+            "columns": {
+                "languages": "Languages",
+                "taps": "Taps",
+                "savedCopyTaps": "From saved copy",
+                "newTranslations": "New translations",
+                "charsSent": "Characters"
+            },
+            "kinds": {
+                "POST": "Posts",
+                "COMMENT": "Comments"
+            }
+        },
         "funnel": {
             "source": {
                 "label": "Source",
@@ -5616,6 +5668,16 @@
                 "duplicate": "Duplicate",
                 "cancel": "Cancel"
             },
+            "design": {
+                "open": "Design",
+                "tabs": {
+                    "style": "Style",
+                    "images": "Images",
+                    "card": "Card"
+                },
+                "cardImage": "Card image",
+                "cardColor": "Card color"
+            },
             "previewOverlay": {
                 "close": "Close preview",
                 "failed": "This theme can't be shown."
@@ -5772,6 +5834,40 @@
                 "cardLabel": "QR card: {title}"
             }
         },
+        "textStyles": {
+            "title": "Text styles",
+            "create": "New style",
+            "empty": "No styles yet.",
+            "loading": "Loading styles",
+            "columns": {
+                "name": "Name",
+                "font": "Font",
+                "size": "Size",
+                "look": "Look"
+            },
+            "fields": {
+                "nameEn": "Name (English)",
+                "nameEl": "Name (Greek)",
+                "font": "Font",
+                "size": "Size",
+                "weight": "Weight",
+                "italic": "Italic",
+                "letterSpacing": "Letter spacing",
+                "case": "Case"
+            },
+            "weight": {
+                "normal": "Normal",
+                "bold": "Bold"
+            },
+            "case": {
+                "normal": "Normal",
+                "upper": "Capitals"
+            },
+            "preview": "Preview",
+            "delete": "Delete",
+            "deleteTitle": "Delete this style?",
+            "deleteBody": "Texts already styled with it keep their look."
+        },
         "themeFonts": {
             "title": "Theme fonts",
             "subtitle": "Heading fonts that theme presets can use for event titles. Each font needs a WOFF2, TTF or OTF file that covers every Greek and Latin letter.",
@@ -5858,7 +5954,14 @@
             "kinds": {
                 "STORAGE_PACK": "Storage pack",
                 "RECURRING_ADDON": "Add-on",
-                "MODULE_UNLOCK": "Module unlock"
+                "MODULE_UNLOCK": "Module unlock",
+                "EXTENSION": "Extension"
+            },
+            "extensions": {
+                "add": "Add extension",
+                "newTitle": "New extension",
+                "save": "Save extension",
+                "alreadySells": "Already sells this length"
             },
             "stats": {
                 "total": "Total services",
@@ -5900,7 +6003,6 @@
                 "billingPeriodHint": "Once any event holds this service, this can no longer be changed. Archive it and create a new one instead.",
                 "billingPeriodMonthly": "One-time",
                 "billingPeriodOnce": "One-time: charged once, on activation only",
-                "billingPeriodMonthlyShort": "Monthly",
                 "billingPeriodOnceShort": "One-time",
                 "availablePlans": "Available event plans",
                 "availablePlansHint": "Choose the event plans that can buy this service. Use every event plan for a global catalog item.",
@@ -6665,6 +6767,178 @@
             }
         }
     },
+    "SectionStart": {
+        "text": {
+            "contactTitleBaptism": "Get in touch with my parents",
+            "contactTitle": "Get in touch with us",
+            "galleryTitle": "Our photos",
+            "giftTitleBaptism": "Optional baptism gift list",
+            "giftTitle": "Optional gift list",
+            "dad": "Dad",
+            "mom": "Mom",
+            "myParents": "My parents",
+            "godparents": "Godparents",
+            "parents": "Parents",
+            "graduatesTitle": "Our graduates",
+            "countdownLabel": "See you in...",
+            "rsvpTitle": "We'd love to have you with us",
+            "stayTitle": "Stay",
+            "staySubtitle": "For guests coming from afar, here are some places to stay.",
+            "programWedding": "Wedding schedule",
+            "programBaptism": "Baptism schedule",
+            "programEvent": "Event schedule",
+            "programIcons": "Schedule",
+            "programSubtitle": "Our day at a glance",
+            "programSubtitleBaptism": "The baptism day at a glance",
+            "faqTitle": "FAQ",
+            "groom": "The groom",
+            "bride": "The bride",
+            "family": "Family",
+            "coupleContactTitle": "Contact the couple",
+            "coupleContactBride": "Bride",
+            "coupleContactGroom": "Groom",
+            "sponsorsTitle": "Best man & maid of honour",
+            "storyHowWeMet": "How we met",
+            "storyProposal": "The proposal",
+            "dressCodeNote": "We'd love you to wear these colours on our big day."
+        },
+        "hints": {
+            "invitationWedding": "We'd love you to join us at our wedding.",
+            "invitationBaptism": "We'd love you to join us at our little one's baptism.",
+            "invitationOther": "We'd love you to join us at our event.",
+            "phone": "Phone",
+            "accountHolder": "Account holder",
+            "bank": "Bank",
+            "iban": "IBAN",
+            "babyName": "Baby's name",
+            "babyMessage": "I came into the world with lots of love and can't wait to celebrate my baptism with you.",
+            "fullName": "Full name",
+            "names": "Names",
+            "venueName": "Venue name",
+            "address": "Address",
+            "receptionNote": "Reception follows at the same venue.",
+            "rsvpDeadline": "Please reply by…",
+            "placeName": "Place name",
+            "email": "Email",
+            "name": "Name",
+            "parentsNames": "Parents' names",
+            "sponsorsList": "One name per line",
+            "storyHowWeMet": "We met through friends! Write your own story here…",
+            "storyProposal": "After years together, the proposal finally came!",
+            "faqQuestion1": "What should I wear?",
+            "faqAnswer1": "Whatever makes you feel comfortable.",
+            "faqQuestion2": "Is there parking?",
+            "faqAnswer2": "Yes, there's parking near the venue.",
+            "program": {
+                "weddingCeremony": "Wedding ceremony",
+                "reception": "Reception",
+                "dancing": "Dancing & party",
+                "baptismCeremony": "Baptism ceremony",
+                "eventStarts": "Event starts",
+                "sacrament": "Ceremony",
+                "ceremony": "Ceremony",
+                "church": "Church",
+                "welcome": "Welcome",
+                "welcomingGuests": "Welcoming guests",
+                "lunch": "Lunch / Treats",
+                "atReception": "At the reception venue",
+                "cake": "Cake",
+                "dessert": "Time for dessert",
+                "party": "Party",
+                "timeToParty": "Time to party!",
+                "welcomeDrink": "Welcome Drink",
+                "firstDance": "First Dance",
+                "firstSong": "Our first song",
+                "partyTime": "Party Time",
+                "start": "Start",
+                "mainMoment": "Main moment"
+            }
+        }
+    },
+    "FeedSections": {
+        "schedule": {
+            "attending": "Attending",
+            "declined": "Declined"
+        },
+        "prompt": {
+            "question": "What should guests photograph?",
+            "placeholder": "Show us your best dance move",
+            "thenAndNow": "Then & now: post an old photo with the graduate"
+        },
+        "pinned": {
+            "photoAlt": "Photo {number} of {count}"
+        }
+    },
+    "FeedLayout": {
+        "invitation": "Invitation",
+        "socialFeed": "Social Feed",
+        "modeSwitchTip": {
+            "title": "Invitation and Social Feed",
+            "body": "Switch between the invitation and the guests' photos and posts."
+        },
+        "madeWith": "Made with",
+        "membersOnly":"Members only",
+        "membersOnlyNote": "Only people logged in to their account see this section.",
+        "readyTexts": {
+            "title": "Ready-made texts",
+            "loadFailed": "We couldn't load the texts."
+        },
+        "locked": {
+            "join": "Sign in and join the event",
+            "feed": "Photos and posts"
+        }
+    },
+    "FeedModuleBlocks": {
+        "galleryUpload": "Upload photos",
+        "galleryUploadFirst": "Upload the first",
+        "galleryMore": "{count} more",
+        "wishWrite": "Write a wish",
+        "wishAll": "All wishes ({count})",
+        "wishMine": "Your wishes ({count})",
+        "wishWriteYours": "Write your wish…",
+        "wishNone": "No wishes yet.",
+        "wishPosition": "Wish {n} of {total}"
+    },
+    "FeedEditor": {
+        "addIntro": "Add any section you like to your digital invitation",
+        "addPhoto": "Add photo",
+        "background": {
+            "color": "Background color"
+        },
+        "bar": "Editing tools",
+        "banner": {
+            "startEditing": "Start editing",
+            "title": "Want more customization?",
+            "unlock": "Unlock",
+            "features": {
+                "themes": "Pick a design",
+                "text": "Edit the text",
+                "photos": "Add your photos",
+                "order": "Move sections around",
+                "membersOnly": "Choose what only members see"
+            }
+        },
+        "design": "Design",
+        "edit": "Edit",
+        "moduleOpen": "Open",
+        "premium": "Premium",
+        "premiumLess": "Show less",
+        "premiumMore": "Show more",
+        "saveFailed": "Couldn't save your changes. Please try again.",
+        "solidColor": "Solid color",
+        "style": "Style",
+        "themes": "Themes",
+        "tour": {
+            "addBody": "Use + to add a section after the one you selected.",
+            "sectionToolsBody": "Tap a section to see its tools.",
+            "previewBody": "The eye shows the page as your guests will see it.",
+            "saveBody": "Guests see your changes after you tap Save.",
+            "saveTitle": "Save your changes",
+            "textBody": "Tap a text to edit it.",
+            "themesBody": "Change the look of the whole page.",
+            "welcomeBody": "Tap anything you want to change and edit it right on the page."
+        }
+    },
     "FeedQuickActions": {
         "invitation": "Invitation",
         "photos": "Photos",
@@ -6795,6 +7069,9 @@
         "theme": {
             "name": "Theme",
             "description": "An illustration and background colour for the event."
+        },
+        "vendors": {
+            "name": "Vendors"
         }
     },
     "Durations": {
@@ -6875,8 +7152,8 @@
         "downloadSelected": "Download {count}",
         "selectionTooLarge": "A download of selected items is limited to {size}. Select fewer, or download everything.",
         "download": "Download",
-        "selectMedia": "Select {filename}",
-        "unselectMedia": "Unselect {filename}",
+        "selectMedia": "Select: {description}",
+        "unselectMedia": "Unselect: {description}",
         "selectionDownloadFailed": "We couldn't download those files. Please try again.",
         "moduleUnavailable": "This isn't available on this event's current plan.",
         "deletedReadOnly": "Read-only. This event will be deleted on {date}.",
@@ -6975,6 +7252,7 @@
         },
         "lines": {
             "join": "Scan to join",
+            "invitation": "Scan to see the invitation",
             "gallery": "Scan to add your photos",
             "guestWish": "Scan to leave a wish",
             "guestBoth": "Scan to add your photos or leave a wish"
@@ -7383,7 +7661,12 @@
         "moderationMemberIsHost": "Hosts can't be removed from their event. Suspend the account instead.",
         "moderationTargetProtected": "Admin accounts can't be suspended here.",
         "collaboratorBrandingIncomplete": "This partner's card is incomplete.",
-        "partnerBrandingNoticeOutdated": "The partner notice has changed. Please review it again."
+        "partnerBrandingNoticeOutdated": "The partner notice has changed. Please review it again.",
+        "inquiryDateOutOfRange": "Pick a date from today up to three years ahead.",
+        "inquiryContactRequired": "Add a phone or an email.",
+        "inquiryConsentRequired": "Tick the box to send.",
+        "inquiryAlreadySent": "You already asked them.",
+        "inquiryDailyLimitReached": "You've sent the most requests for today. Try again tomorrow."
     },
     "LandingPage": {
         "forBusiness": {
@@ -8225,7 +8508,12 @@
             "recipientEmailHint": "If they sign in with this email, they won't need the PIN."
         },
         "manage": {
-            "intro": "Give this event to someone else. They claim it with a card you print.",
+            "illustrationAlt": "Gift box with the gift card",
+            "steps": [
+                { "title": "Add who it's for", "body": "Write their name and yours." },
+                { "title": "Print the card", "body": "You get a card with a QR code and a PIN." },
+                { "title": "They scan and claim", "body": "They scan the QR, sign in and enter the PIN. The event becomes theirs." }
+            ],
             "setUp": "Set up gift",
             "editTitle": "Edit gift",
             "edit": "Edit",
@@ -8235,7 +8523,6 @@
             "recipient": "For",
             "giver": "From",
             "email": "Email",
-            "none": "None",
             "status": {
                 "NOT_ISSUED": "No card yet.",
                 "ISSUED": "Card ready. Not claimed yet.",
@@ -8347,6 +8634,7 @@
     },
     "PartnerCard": {
         "visit": "Visit website",
+        "visitShort": "Website",
         "newTab": "(opens in a new tab)",
         "roles": {
             "PLANNER": "Planner",
@@ -8380,7 +8668,7 @@
         "analyticsLabel": "Analytics",
         "analyticsBody": "Lets Google Analytics count visits and see which pages people use, and lets us see which of our links led to a sign-up or a sale.",
         "adsLabel": "Advertising",
-        "adsBody": "Lets Google Ads and Meta measure which ads bring people to StoryWall.",
+        "adsBody": "Lets Google Ads, Meta and TikTok measure which ads bring people to StoryWall.",
         "save": "Save",
         "close": "Close",
         "openSettings": "Cookie settings"
@@ -9564,7 +9852,8 @@
             "removeNamed": "Remove {name}",
             "seats": "{used} / {max}",
             "full": "This event has reached its vendor limit.",
-            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}.",
+            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}."
+,
             "seatsSpoken": "{used} of {max} vendor seats used",
             "sceneAlt": "Vendors at an event: {types}",
             "can": {
@@ -9801,6 +10090,35 @@
             "title": "Vendors",
             "empty": "No vendors.",
             "joined": "Joined {date}"
+        },
+        "inquiry": {
+            "ask": "Ask about my date",
+            "alreadySent": "Already sent",
+            "sheetTitle": "Ask {name}",
+            "date": "Your event date",
+            "phone": "Phone",
+            "email": "Email",
+            "note": "Message (optional)",
+            "consent": "Share my name, contact details and this request with {name}.",
+            "dateRequired": "Pick a date.",
+            "contactRequired": "Add a phone or an email.",
+            "send": "Send",
+            "sending": "Sending…",
+            "sent": "Sent. {name} will contact you.",
+            "sentBefore": "You've already sent your request. {name} will contact you.",
+            "partnerUnavailable": "{name} can't take requests here anymore.",
+            "close": "Close"
+        }
+    },
+    "UploadFrame": {
+        "add": "Add frame",
+        "unframed": "Some photos were uploaded without the frame.",
+        "setting": "Photo frame",
+        "none": "No frame",
+        "designs": {
+            "CLASSIC": "Classic",
+            "LAUREL": "Laurel",
+            "CONFETTI": "Confetti"
         }
     },
     "ImageAlt": {
@@ -9809,6 +10127,7 @@
         "eventCover": "Event cover photo",
         "eventCoverOf": "Cover photo of {name}",
         "photoPreview": "Photo preview",
+        "uploadFramePreview": "Graduation frame preview",
         "profilePhoto": "Profile photo",
         "profilePhotoOf": "Profile photo of {name}",
         "themeIllustration": "{name} theme",
@@ -9826,9 +10145,12 @@
         "appIcon": "StoryWall app icon",
         "location": "Location",
         "guestPhoto": "Guest photo",
+        "guestVideo": "Guest video",
         "photoBy": "Photo by {name}",
+        "videoBy": "Video by {name}",
         "qrUploadSent": "Photos sent",
-        "qrWishSent": "Wish sent"
+        "qrWishSent": "Wish sent",
+        "inquirySent": "Inquiry sent"
     },
     "VendorPages": {
         "breadcrumb": "For business",
@@ -10287,9 +10609,7 @@
             "trendLabel": "Views per month: {values}",
             "trendPoint": "{month}: {views}",
             "emptyTitle": "No numbers yet",
-            "emptyBody": "Your numbers show up here once guests see you at an event.",
-            "partnerPrompt": "Partners also see views and card taps.",
-            "becomePartner": "Become a partner"
+            "emptyBody": "Your numbers show up here once guests see you at an event."
         },
         "events": {
             "title": "Your events",
@@ -10302,20 +10622,19 @@
             "loadFailed": "Couldn't load your events.",
             "retry": "Try again"
         },
-        "content": {
-            "title": "Your content",
-            "proItems": "Photos and videos",
-            "storage": "Storage used"
+        "inEvent": {
+            "title": "In each event"
+        },
+        "services": {
+            "title": "Your services",
+            "comingSoon": "Coming soon"
         },
         "previews": {
-            "title": "How guests see you",
-            "feedCard": "Your card in the feed",
             "variants": {
                 "FEATURE_CARD": "Large card",
                 "COMPACT_ROW": "Compact row",
                 "CREDIT": "Credit line"
             },
-            "sneakPeek": "A first look post",
             "sampleCaption": "A first look at the day."
         },
         "contact": {
@@ -10336,10 +10655,34 @@
             "close": "Close",
             "topicRequired": "Pick a topic.",
             "messageRequired": "Write a message."
+        },
+        "inquiries": {
+            "title": "Guest inquiries",
+            "emptyTitle": "No inquiries yet",
+            "emptyBody": "Guests can ask about your dates from your events.",
+            "loadFailed": "Couldn't load inquiries.",
+            "new": "New",
+            "date": "Date",
+            "event": "Event",
+            "call": "Call",
+            "writeEmail": "Email",
+            "note": "Message",
+            "markDone": "Mark done",
+            "markNew": "Mark as new",
+            "close": "Close"
         }
     },
     "InvitationRenderer": {
         "mainArtAlt": "Invitation artwork",
+        "defaultLookAlt": {
+            "wedding": "White chapel with a blue dome above the sea at sunset",
+            "baptism": "Baptismal font, candle and christening gown outside an island chapel",
+            "birthday": "Birthday cake with candles and balloons by the sea",
+            "graduation": "Graduation cap, diploma and olive wreath on university steps",
+            "babyShower": "Baby pram, teddy bear, gifts and balloons in a garden in bloom",
+            "genderReveal": "Pink and blue balloons rising from a box by the sea",
+            "evening": "Candlelit table under string lights above the sea in the evening"
+        },
         "imageAlt": "Invitation decoration",
         "linkFallback": "See more"
     },
@@ -10467,6 +10810,7 @@
         "planMissingTitle": "Your plan doesn't include the invitation.",
         "planEndedTitle": "Your event's plan has ended.",
         "addOnTitle": "Add the invitation to your plan",
+        "planAddOn": "+ {name} · {price}",
         "seePlan": "See plan",
         "notNow": "Not now",
         "signInTitle": "Sign in to publish",
@@ -10495,6 +10839,8 @@
             "previewBody": "The eye shows the invitation as your guests will see it.",
             "sectionToolsTitle": "Section tools",
             "sectionToolsBody": "Each section has its own tools.",
+            "photosTitle": "Edit photos",
+            "photosBody": "Each photo has its own tools.",
             "publishTitle": "Publish your invitation",
             "publishBody": "When you're ready, tap Publish to share it with your guests."
         },
@@ -10515,7 +10861,6 @@
         "thisText": "This text",
         "thisSection": "This section",
         "everyText": "Every text",
-        "apply": "Apply",
         "cancel": "Cancel",
         "addText": "Add text",
         "addTitle": "Title",
@@ -10542,6 +10887,8 @@
         },
         "sections": {
             "add": "Add section",
+            "addSpacer": "Space",
+            "addLink": "Link button",
             "nothingToAdd": "There are no more sections to add.",
             "hide": "Hide section",
             "show": "Show section",
@@ -10553,6 +10900,7 @@
             "drag": "Drag to move",
             "deleteTitle": "Delete this section?",
             "deleteBody": "The «{name}» section will be removed from the invitation.",
+            "deleteBodyFeed": "The «{name}» section will be removed from the feed.",
             "deleteConfirm": "Delete",
             "deleteCancel": "Cancel",
             "dragInstructions": "Press space to pick up a section. Use the arrow keys to move it, space to drop it, or escape to cancel.",
@@ -10562,7 +10910,7 @@
             "cancelled": "The {name} section is back where it was."
         },
         "sectionNames": {
-            "top": "Top section",
+            "top": "Top",
             "baby": "Baby",
             "parentsPhoto": "Parents",
             "godparents": "Godparents",
@@ -10570,28 +10918,36 @@
             "invitation": "Invitation text",
             "date": "Date",
             "countdown": "Countdown",
-            "locations": "Church & reception",
-            "parents": "Parents & godparents",
+            "locations": "Places",
+            "parents": "Families",
             "rsvp": "RSVP",
-            "gift": "Gift list / IBAN",
+            "gift": "Gift - Bank account",
             "accommodation": "Accommodation",
             "program": "Event schedule",
+            "programWedding": "Wedding schedule",
+            "programBaptism": "Baptism schedule",
             "programIcons": "Schedule with icons",
             "contact": "Contact",
-            "gallery": "Gallery / Carousel",
+            "gallery": "Gallery",
             "faq": "FAQ",
             "blank": "Blank section",
             "photo": "Photo",
             "coupleNames": "Couple's names",
-            "ourStoryProposal": "Our story",
+            "ourStoryProposal": "Our Story - The proposal",
             "dressCode": "Dress code",
             "coupleContact": "Couple contact",
-            "weddingSponsors": "Wedding sponsors",
+            "weddingSponsors": "Best man & maid of honour",
+            "graduates": "Graduates",
             "coupleProfiles": "The couple",
             "coupleProfilesSimple": "The couple (no photos)",
-            "weddingSponsorsSimple": "Wedding sponsors (no photos)",
+            "weddingSponsorsSimple": "Best man & maid of honour (no photos)",
             "photoFrame": "Framed photo",
-            "footer": "Footer"
+            "footer": "Footer",
+            "feedCover": "Cover",
+            "feedDetails": "Details",
+            "feedRsvp": "RSVP",
+            "feedPrompt": "Photo prompt",
+            "feedPinned": "Pinned photos"
         },
         "eventPhotos": {
             "title": "Event photos",
@@ -10689,6 +11045,14 @@
                 "triple": "Triple",
                 "calendar": "Calendar"
             },
+            "graduatesStyle": "Style",
+            "graduatesStyles": {
+                "plain": "Plain",
+                "cap": "Cap",
+                "stickers": "Stickers",
+                "polaroids": "Polaroids",
+                "cover": "Cover"
+            },
             "language": "Language",
             "languages": {
                 "el": "Ελληνικά",
@@ -10767,8 +11131,6 @@
             },
             "titleFont": "Title font",
             "iconTitleColor": "Icon and title color",
-            "bride": "Bride",
-            "groom": "Groom",
             "places": {
                 "ceremony": "Ceremony",
                 "welcome": "Welcome",
@@ -10783,7 +11145,12 @@
             "name": "Name",
             "address": "Address",
             "addGodparent": "Add godparent",
-            "addSponsor": "Add sponsor",
+            "addSponsor": "Add person",
+            "addGraduate": "Add graduate",
+            "funFacts": "Fun facts",
+            "addFunFact": "Add fun fact",
+            "degree": "Degree",
+            "university": "University",
             "untitled": "Untitled",
             "reorder": "Drag to reorder",
             "listDrag": {
@@ -10929,5 +11296,32 @@
         "heading": "Invitations and more by INVIART",
         "cta": "See it on INVIART",
         "was": "Was"
+    },
+    "InvitationSetup": {
+        "steps": {
+            "role": "Your role",
+            "names": "Your names",
+            "place": "When and where",
+            "photo": "Your photo",
+            "text": "Your invitation text",
+            "extras": "What else would you like to show?"
+        },
+        "baptism": {
+            "names": "Your baby's name",
+            "photo": "Your baby's photo"
+        },
+        "photoLine": "It goes at the top of the invitation.",
+        "graduatesLine": "They go at the top of the invitation.",
+        "receptionAsk": "There is a reception afterwards",
+        "ownText": "Write your own",
+        "ourStory": "Our story",
+        "parentsOf": "Parents: {name}",
+        "ready": "Your invitation is ready",
+        "see": "See the invitation",
+        "guide": "Invitation guide",
+        "deleteReception": {
+            "title": "Delete the reception?",
+            "body": "It will be removed from the schedule too."
+        }
     }
 }

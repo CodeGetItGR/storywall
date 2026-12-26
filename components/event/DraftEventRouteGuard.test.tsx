@@ -48,6 +48,17 @@ describe('DraftEventRouteGuard', () => {
         expect(router.replace).not.toHaveBeenCalled();
     });
 
+    it('lets a host of a draft event open its add-ons, and no other settings page', () => {
+        state.event = draftEvent;
+        state.pathname = '/events/e-1/settings/addons';
+        const { unmount } = render(<DraftEventRouteGuard>page</DraftEventRouteGuard>);
+        expect(screen.getByText('page')).toBeTruthy();
+        unmount();
+        state.pathname = '/events/e-1/settings/plan';
+        render(<DraftEventRouteGuard>page</DraftEventRouteGuard>);
+        expect(screen.queryByText('page')).toBeNull();
+    });
+
     it('leaves a route that does not name the event alone, even if the remembered event is a draft', () => {
         state.routeEventId = null;
         state.pathname = '/post/p-1';

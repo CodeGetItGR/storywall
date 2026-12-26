@@ -14,6 +14,7 @@ import { CustomSection } from '@/components/saveMyDate/invitation/sections/Custo
 import { DateSection } from '@/components/saveMyDate/invitation/sections/date/DateSection';
 import { DressCodeSection } from '@/components/saveMyDate/invitation/sections/DressCodeSection';
 import { BabySection } from '@/components/saveMyDate/invitation/sections/family/BabySection';
+import { GraduatesSection } from '@/components/saveMyDate/invitation/sections/family/GraduatesSection';
 import { ParentsPhotoSection } from '@/components/saveMyDate/invitation/sections/family/ParentsPhotoSection';
 import { ParentsSection } from '@/components/saveMyDate/invitation/sections/family/ParentsSection';
 import { ParentsSimpleSection } from '@/components/saveMyDate/invitation/sections/family/ParentsSimpleSection';
@@ -21,6 +22,7 @@ import { PhotoPeopleSection } from '@/components/saveMyDate/invitation/sections/
 import { FaqSection } from '@/components/saveMyDate/invitation/sections/faq/FaqSection';
 import { FooterSection } from '@/components/saveMyDate/invitation/sections/FooterSection';
 import { AccommodationSection } from '@/components/saveMyDate/invitation/sections/info/AccommodationSection';
+import { EventPlacesSection } from '@/components/saveMyDate/invitation/sections/info/EventPlacesSection';
 import { GiftSection } from '@/components/saveMyDate/invitation/sections/info/GiftSection';
 import { LocationsSection } from '@/components/saveMyDate/invitation/sections/info/LocationsSection';
 import { ProgramIconsSection } from '@/components/saveMyDate/invitation/sections/info/ProgramIconsSection';
@@ -31,7 +33,7 @@ import { GallerySection } from '@/components/saveMyDate/invitation/sections/medi
 import { PhotoSection } from '@/components/saveMyDate/invitation/sections/media/PhotoSection';
 import { TopSection } from '@/components/saveMyDate/invitation/sections/TopSection';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
-import { type RenderContext, sectionPhotoTint, sectionShell, type TextContrast } from '@/lib/invitation/render';
+import { type RenderContext, sectionPhotoTint, sectionShell, sectionTextCtx, type TextContrast } from '@/lib/invitation/render';
 import type { InvitationSection as Section, SectionType } from '@/lib/invitation/sections';
 
 type InvitationSectionProps = {
@@ -62,6 +64,7 @@ const BUILT_SECTION_TYPES: ReadonlySet<SectionType> = new Set([
     'godparents',
     'weddingSponsors',
     'weddingSponsorsSimple',
+    'graduates',
     'coupleProfiles',
     'coupleProfilesSimple',
     'ourStoryProposal',
@@ -86,10 +89,10 @@ export function InvitationSection({ section, index, ctx }: InvitationSectionProp
             {shell.effect && <SectionEffectLayer effect={shell.effect} backgroundStyle={shell.effectBackground.style} hasThemeImage={shell.effectBackground.hasThemeImage} />}
 
             {/* Photo tint */}
-            {photoTint && <PhotoTextTint photos={photoTint.photos} textColor={photoTint.textColor} />}
+            {photoTint && <PhotoTextTint {...photoTint} />}
 
             {/* Content */}
-            <SectionContent section={section} contrast={shell.contrast} ctx={ctx} />
+            <SectionContent section={section} contrast={shell.contrast} ctx={sectionTextCtx(section, index, ctx)} />
 
             {/* Transition art */}
             {shell.transition && <SectionTransition art={shell.transition} />}
@@ -136,6 +139,8 @@ function SectionContent({ section, contrast, ctx }: SectionContentProps) {
             return <PhotoPeopleSection section={section} contrast={contrast} ctx={ctx} />;
         case 'weddingSponsorsSimple':
             return <WeddingSponsorsSimpleSection section={section} contrast={contrast} ctx={ctx} />;
+        case 'graduates':
+            return <GraduatesSection section={section} contrast={contrast} ctx={ctx} />;
         case 'coupleProfiles':
             return <CoupleProfilesSection section={section} contrast={contrast} ctx={ctx} />;
         case 'coupleProfilesSimple':
@@ -147,7 +152,12 @@ function SectionContent({ section, contrast, ctx }: SectionContentProps) {
         case 'programIcons':
             return <ProgramIconsSection section={section} contrast={contrast} ctx={ctx} />;
         case 'locations':
-            return <LocationsSection section={section} contrast={contrast} ctx={ctx} />;
+            // On the feed, the event's own places (KAN-293).
+            return ctx.eventDetails ? (
+                <EventPlacesSection section={section} places={ctx.eventDetails.places} contrast={contrast} ctx={ctx} />
+            ) : (
+                <LocationsSection section={section} contrast={contrast} ctx={ctx} />
+            );
         case 'accommodation':
             return <AccommodationSection section={section} contrast={contrast} ctx={ctx} />;
         case 'gift':

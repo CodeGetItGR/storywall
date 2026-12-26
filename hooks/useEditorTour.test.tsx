@@ -68,4 +68,43 @@ describe('useEditorTour', () => {
         act(() => result.current.start());
         expect(result.current.step?.id).toBe('welcome');
     });
+
+    describe('with its own steps', () => {
+        const STEPS = [
+            { id: 'one', target: null },
+            { id: 'two', target: null },
+            { id: 'three', target: null },
+        ] as const;
+        const KEY = 'test:own-tour:seen';
+        beforeEach(() => localStorage.removeItem(KEY));
+
+        it('opens on its first step and marks its own key seen', () => {
+            const { result } = renderHook(() => useEditorTour({ steps: STEPS, seenKey: KEY }));
+            act(() => vi.advanceTimersByTime(EDITOR_TOUR_DELAY_MS));
+
+            expect(result.current.step?.id).toBe('one');
+            expect(result.current.total).toBe(3);
+            expect(localStorage.getItem(KEY)).toBe('1');
+            expect(localStorage.getItem(EDITOR_TOUR_SEEN_KEY)).toBeNull();
+        });
+
+        it('shows the steps pick chooses as it starts', () => {
+            let drop = false;
+            const pick = (steps: readonly (typeof STEPS)[number][]) => (drop ? steps.filter((step) => step.id !== 'two') : steps);
+            const { result } = renderHook(() => useEditorTour({ autoStart: false, steps: STEPS, seenKey: KEY, pick }));
+
+            drop = true;
+            act(() => result.current.start());
+            expect(result.current.total).toBe(2);
+            act(() => result.current.next());
+            expect(result.current.step?.id).toBe('three');
+            expect(result.current.isLast).toBe(true);
+        });
+
+        it('stays closed when pick leaves no step', () => {
+            const { result } = renderHook(() => useEditorTour({ autoStart: false, steps: STEPS, seenKey: KEY, pick: () => [] }));
+            act(() => result.current.start());
+            expect(result.current.isOpen).toBe(false);
+        });
+    });
 });

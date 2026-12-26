@@ -6,9 +6,11 @@ import type {
     OrderSummaryDto,
     PartnerBrandingNoticeDto,
     PlanTierResponseDto,
+    PriceBreakdown,
 } from '@/lib/api/types';
 import { getSafeReturnPath } from '@/lib/auth/returnPath';
 import { dateTimeFormat, numberFormat } from '@/lib/format';
+import { trackTikTokInitiateCheckout } from '@/lib/tiktokPixel';
 
 type PendingCheckout = {
     orderId: string;
@@ -88,13 +90,24 @@ export function clearPendingCheckout(eventId: string): void {
     if (typeof window !== 'undefined') window.sessionStorage.removeItem(pendingCheckoutKey(eventId));
 }
 
+const CHECKOUT_TRACKING_DELAY_MS = 300;
+
 // returnTo: where the success page sends the host once paid, instead of the event's feed.
 export function navigateToCheckout(eventId: string, checkout: CheckoutResponseDto, planTierCode?: string | null, returnTo?: string | null): void {
     rememberPendingCheckout(eventId, checkout.orderId, planTierCode, returnTo);
+    // A no-op without ads consent. Nothing here may stop the redirect.
+    let tracked = false;
+    try {
+        tracked = trackTikTokInitiateCheckout(checkout);
+    } catch {
+        // Tracking failed: leave for the payment page all the same.
+    }
     const destination = checkout.redirectUrl.includes('/checkout/success')
         ? checkoutSuccessUrl(window.location.origin, eventId, checkout.orderId, planTierCode)
         : checkout.redirectUrl;
-    window.location.assign(destination);
+    // The event needs a moment to leave before the page does.
+    if (tracked) window.setTimeout(() => window.location.assign(destination), CHECKOUT_TRACKING_DELAY_MS);
+    else window.location.assign(destination);
 }
 
 export function newestBillingOrder(orders: OrderSummaryDto[], kind?: OrderSummaryDto['kind']): OrderSummaryDto | null {
@@ -182,6 +195,12 @@ function promotedLine(listMinor: number, ownMinor: number, ownActive: boolean, p
         }
     }
     return { amountMinor: ownMinor, discountActive: ownActive, discountLabel: plan.discountLabel };
+}
+
+// A code never adds to a live discount campaign (KAN-128): the customer gets the lower price. True when
+// the campaign won, so the code on the event takes nothing off.
+export function isCodeOutbidBySale(breakdown: Pick<PriceBreakdown, 'discounts'>): boolean {
+    return breakdown.discounts.some((discount) => Boolean(discount.campaignId)) && !breakdown.discounts.some((discount) => discount.source === 'CODE');
 }
 
 // An amount after the best of the plan's percent and the campaign.

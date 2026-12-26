@@ -1,6 +1,7 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { track } from '@vercel/analytics';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventFormController } from '@/hooks/useCreateEventFormController';
@@ -22,6 +23,7 @@ vi.mock('@/lib/billing', async (importOriginal) => ({
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams('step=overview'),
+    usePathname: () => '/',
 }));
 vi.mock('next-intl', () => ({
     useLocale: () => 'en',
@@ -70,6 +72,12 @@ vi.mock('@/hooks/usePlanTiersForEventType', () => ({ usePlanTiersForEventType: (
 vi.mock('@/hooks/useResetOnBfcacheRestore', () => ({ useResetOnBfcacheRestore: () => undefined }));
 vi.mock('@/hooks/useWithdrawalConsent', () => ({ useWithdrawalConsent: () => stable.consent }));
 
+// No query runs here: the Save my date theme cards stay off on the old form.
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
+
 const change = (value: string) => ({ target: { value } }) as ChangeEvent<HTMLInputElement>;
 
 // The local datetime-local value for a few days from now.
@@ -80,7 +88,7 @@ function startAtInDays(days: number) {
 }
 
 async function submitCheckout() {
-    const { result } = renderHook(() => useCreateEventFormController());
+    const { result } = renderHook(() => useCreateEventFormController(), { wrapper });
     act(() => result.current.onTitleChange(change('Anna and Nick')));
     act(() => result.current.onStartAtChange(startAtInDays(10)));
     act(() => result.current.onLocationNameChange(change('Venue')));
@@ -130,13 +138,13 @@ describe('create event flow events', () => {
     });
 
     it('reports the step shown, with the event type', async () => {
-        renderHook(() => useCreateEventFormController());
+        renderHook(() => useCreateEventFormController(), { wrapper });
 
         await waitFor(() => expect(track).toHaveBeenCalledWith('Create Step', { step: 'overview', type: 'WEDDING' }));
     });
 
     it('reports a start date that blocks the form, once', async () => {
-        const { result } = renderHook(() => useCreateEventFormController());
+        const { result } = renderHook(() => useCreateEventFormController(), { wrapper });
         act(() => result.current.onStartAtChange(startAtInDays(-2)));
         act(() => result.current.onStartAtChange(startAtInDays(-3)));
 

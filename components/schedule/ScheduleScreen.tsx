@@ -22,9 +22,10 @@ import { useScheduleSessionLimit } from '@/hooks/useScheduleSessionLimit';
 import type { EventSessionResponseDto } from '@/lib/api/types';
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { toDatetimeLocalValue } from '@/lib/datetime';
-import { isEventWritable } from '@/lib/eventLifecycle';
+import { eventHomeHref } from '@/lib/eventCapabilities';
+import { hostsScheduleAvailable, isEventWritable } from '@/lib/eventLifecycle';
 import { routes } from '@/lib/routes';
-import type { ManagedSessionDefinition } from '@/lib/sessionManagement';
+import type { ScheduleRowDefinition } from '@/lib/sessionManagement';
 import { cn } from '@/lib/utils';
 
 export function ScheduleScreen() {
@@ -38,11 +39,16 @@ export function ScheduleScreen() {
     const canWrite = isEventWritable(activeEvent?.status);
     const scheduleModule = activeEvent?.modules.find((module_) => module_.moduleKey === 'schedule');
     const scheduleEnabled = scheduleModule?.isAvailable ?? false;
+    // Save my date opens the schedule to its host, for the invitation (KAN-328); guests still need the Schedule module.
+    const hostScheduleEnabled = hostsScheduleAvailable(activeEvent?.modules);
     // Hosts, and planners while their access is open.
     const canEdit = useCanEditSchedule(eventId, isHost);
-    const canManageSchedule = canEdit && canWrite && scheduleEnabled;
+    const canManageSchedule = canEdit && canWrite && hostScheduleEnabled;
 
-    const { data: sessions = [], isLoading: isLoadingSessions } = useEventSessions(eventId);
+    const { data: loadedSessions = [], isLoading: isLoadingSessions } = useEventSessions(eventId);
+    // A guest without the Schedule module sees the page as before: no sessions.
+    const showsSessions = canEdit || scheduleEnabled;
+    const sessions = useMemo(() => (showsSessions ? loadedSessions : []), [loadedSessions, showsSessions]);
     // The limit reads the host-only usage endpoint; for a planner the server's own 409 still applies.
     const { atSessionLimit, sessionLimitMessage } = useScheduleSessionLimit(eventId, canManageSchedule && isHost, sessions.length);
     const canAddSession = canManageSchedule && !atSessionLimit;
@@ -51,6 +57,7 @@ export function ScheduleScreen() {
     const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
     const [creatingSecondary, setCreatingSecondary] = useState(false);
+    const [prefillTitle, setPrefillTitle] = useState<string | undefined>(undefined);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<EventSessionResponseDto | null>(null);
     const updateSession = useUpdateEventSession(editingSessionId ?? '', eventId ?? '');
@@ -67,10 +74,11 @@ export function ScheduleScreen() {
         setDeleteError(null);
         setEditingSessionId(null);
         setCreatingSecondary(false);
+        setPrefillTitle(undefined);
         setEditorOpen(true);
     }
 
-    async function restoreMainSession(definition: ManagedSessionDefinition) {
+    async function restoreMainSession(definition: ScheduleRowDefinition) {
         if (!eventId || createSession.isPending) return;
         setDeleteError(null);
         try {
@@ -81,7 +89,7 @@ export function ScheduleScreen() {
         }
     }
 
-    function openCreateManagedEditor(definition: ManagedSessionDefinition) {
+    function openCreateManagedEditor(definition: ScheduleRowDefinition) {
         if (!canAddSession || !definition.canCreate) return;
         if (definition.role === 'main') {
             void restoreMainSession(definition);
@@ -91,6 +99,8 @@ export function ScheduleScreen() {
         setDeleteError(null);
         setEditingSessionId(null);
         setCreatingSecondary(Boolean(secondarySessionTitleKey && definition.role === 'secondary'));
+        // A suggestion is an ordinary item with its title filled in.
+        setPrefillTitle(definition.role === 'suggestion' ? tCreateEvent(definition.defaultTitleKey) : undefined);
         setEditorOpen(true);
     }
 
@@ -99,6 +109,7 @@ export function ScheduleScreen() {
         setDeleteError(null);
         setEditingSessionId(session.id);
         setCreatingSecondary(false);
+        setPrefillTitle(undefined);
         setEditorOpen(true);
     }
 
@@ -106,6 +117,7 @@ export function ScheduleScreen() {
         setEditorOpen(false);
         setEditingSessionId(null);
         setCreatingSecondary(false);
+        setPrefillTitle(undefined);
     }
 
     function handleEditorOpenChange(nextOpen: boolean) {
@@ -163,12 +175,12 @@ export function ScheduleScreen() {
             icon={Calendar}
             iconClassName="text-amber-500"
             backLabel={t('back')}
-            backHref={routes.events.feed(eventId)}
+            backHref={activeEvent ? eventHomeHref(activeEvent) : routes.events.feed(eventId)}
             subtitle={scheduleCopy.description}
             notice={
                 canEdit && !canWrite ? (
                     <ModuleNotice>{t('host.readOnly')}</ModuleNotice>
-                ) : canEdit && !scheduleEnabled ? (
+                ) : canEdit && !hostScheduleEnabled ? (
                     <ModuleNotice>{t('moduleUnavailable')}</ModuleNotice>
                 ) : undefined
             }
@@ -233,6 +245,7 @@ export function ScheduleScreen() {
                     createSession={createSession}
                     updateSession={updateSession}
                     secondaryPrefillTitle={creatingSecondary ? secondarySessionTitle : undefined}
+                    prefillTitle={prefillTitle}
                 />
             )}
 

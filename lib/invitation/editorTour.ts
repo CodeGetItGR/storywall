@@ -36,17 +36,27 @@ export const EDITOR_TOUR_NARROW_MAX = 760;
 type TourStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 // Storage can be missing or throw (private windows, blocked site data); the tour then just doesn't remember.
-export function hasSeenEditorTour(storage: TourStorage | null | undefined): boolean {
+// key: which tour; the feed editor's has its own (lib/feedEditTour).
+// This browser's storage, or null where it is blocked.
+export function browserStorage(): Storage | null {
     try {
-        return storage?.getItem(EDITOR_TOUR_SEEN_KEY) === '1';
+        return window.localStorage;
+    } catch {
+        return null;
+    }
+}
+
+export function hasSeenEditorTour(storage: TourStorage | null | undefined, key = EDITOR_TOUR_SEEN_KEY): boolean {
+    try {
+        return storage?.getItem(key) === '1';
     } catch {
         return false;
     }
 }
 
-export function markEditorTourSeen(storage: TourStorage | null | undefined): void {
+export function markEditorTourSeen(storage: TourStorage | null | undefined, key = EDITOR_TOUR_SEEN_KEY): void {
     try {
-        storage?.setItem(EDITOR_TOUR_SEEN_KEY, '1');
+        storage?.setItem(key, '1');
     } catch {
         // Nothing to do: the tour may open again next time.
     }
@@ -79,7 +89,12 @@ export type TourCardPlacement =
 // Where the card goes: beside the lit part where it fits (right, left, below, above), as the old tour placed it.
 export function tourCardPlacement(spot: TourRect | null, viewport: TourViewport, card: { width: number; height: number }): TourCardPlacement {
     if (!spot) return { kind: 'center' };
-    if (viewport.width <= EDITOR_TOUR_NARROW_MAX) return { kind: 'bottom' };
+    if (viewport.width <= EDITOR_TOUR_NARROW_MAX) {
+        // Along the bottom, unless that covers the lit part (the feed's editing bar): then above it, where it fits.
+        const above = spot.top - card.height - GAP;
+        const covered = spot.top + spot.height > viewport.height - card.height - EDGE;
+        return covered && above >= EDGE ? { kind: 'beside', left: (viewport.width - card.width) / 2, top: above } : { kind: 'bottom' };
+    }
     const right = spot.left + spot.width;
     const bottom = spot.top + spot.height;
     const spots = [

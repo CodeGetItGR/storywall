@@ -2,16 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import {
     type AdminInvitationTextDto,
+    bodyMaxOf,
     buildInvitationTextCreate,
     buildInvitationTextPatch,
     draftFromText,
     groupInvitationTexts,
     nextInvitationTextSortOrder,
+    textsOfKind,
     validateInvitationTextDraft,
 } from '@/lib/adminInvitationTexts';
 
 const TEXT: AdminInvitationTextDto = {
     id: 't1',
+    kind: 'INVITATION',
     eventType: 'WEDDING',
     language: 'el',
     label: 'Formal',
@@ -29,7 +32,7 @@ const TEXTS: AdminInvitationTextDto[] = [
 
 describe('draftFromText', () => {
     it('starts a new text in Greek, on the first event type on offer', () => {
-        expect(draftFromText(null)).toEqual({ eventType: '', language: 'el', label: '', body: '' });
+        expect(draftFromText(null)).toEqual({ kind: 'INVITATION', eventType: '', language: 'el', label: '', body: '' });
     });
 });
 
@@ -56,15 +59,16 @@ describe('groupInvitationTexts', () => {
 
 describe('nextInvitationTextSortOrder', () => {
     it('is one past the last text of the same event type and language', () => {
-        expect(nextInvitationTextSortOrder(TEXTS, 'BAPTISM', 'el')).toBe(5);
-        expect(nextInvitationTextSortOrder(TEXTS, 'BAPTISM', 'en')).toBe(10);
-        expect(nextInvitationTextSortOrder(TEXTS, 'BIRTHDAY', 'el')).toBe(0);
+        expect(nextInvitationTextSortOrder(TEXTS, 'INVITATION', 'BAPTISM', 'el')).toBe(5);
+        expect(nextInvitationTextSortOrder(TEXTS, 'INVITATION', 'BAPTISM', 'en')).toBe(10);
+        expect(nextInvitationTextSortOrder(TEXTS, 'INVITATION', 'BIRTHDAY', 'el')).toBe(0);
     });
 });
 
 describe('buildInvitationTextCreate', () => {
     it('keeps the line breaks, trims the ends, and puts the text last in its group', () => {
         expect(buildInvitationTextCreate({ ...draftFromText(null), label: ' Formal ', body: '\nLine one\nLine two\n' }, 'BAPTISM', TEXTS)).toEqual({
+            kind: 'INVITATION',
             eventType: 'BAPTISM',
             language: 'el',
             label: 'Formal',
@@ -87,5 +91,37 @@ describe('buildInvitationTextPatch', () => {
             sortOrder: 10,
         });
         expect(buildInvitationTextPatch(TEXT, draftFromText(TEXT), 'BAPTISM', TEXTS)).toEqual({ eventType: 'BAPTISM', sortOrder: 5 });
+    });
+});
+
+describe('ready-made texts by kind (KAN-344)', () => {
+    it('caps photo prompts at 80 characters', () => {
+        expect(bodyMaxOf('PHOTO_PROMPT')).toBe(80);
+        expect(bodyMaxOf('INVITATION')).toBe(2000);
+        const draft = { ...draftFromText(null, 'PHOTO_PROMPT'), label: 'x', body: 'α'.repeat(81) };
+        expect(validateInvitationTextDraft(draft, 'WEDDING').body).toBe(true);
+        expect(validateInvitationTextDraft({ ...draft, body: 'α'.repeat(80) }, 'WEDDING').body).toBeUndefined();
+    });
+
+    it('starts a new text on the kind the list shows', () => {
+        expect(draftFromText(null, 'PHOTO_PROMPT').kind).toBe('PHOTO_PROMPT');
+        expect(draftFromText({ ...TEXT, kind: 'INVITATION' }, 'PHOTO_PROMPT').kind).toBe('INVITATION');
+    });
+
+    it('lists one kind', () => {
+        const texts = [TEXT, { ...TEXT, id: 'b', kind: 'PHOTO_PROMPT' as const }];
+        expect(textsOfKind(texts, 'PHOTO_PROMPT').map((item) => item.id)).toEqual(['b']);
+    });
+
+    it('puts a new text last among its kind, event type and language', () => {
+        const texts: AdminInvitationTextDto[] = [{ ...TEXT, sortOrder: 4 }, { ...TEXT, id: 'p', kind: 'PHOTO_PROMPT', sortOrder: 1 }];
+        const draft = { ...draftFromText(null, 'PHOTO_PROMPT'), label: 'x', body: 'y' };
+        expect(buildInvitationTextCreate(draft, 'WEDDING', texts)).toMatchObject({ kind: 'PHOTO_PROMPT', sortOrder: 2 });
+    });
+
+    it('sends a kind change, and moves the text last in its new group', () => {
+        const texts: AdminInvitationTextDto[] = [TEXT, { ...TEXT, id: 'p', kind: 'PHOTO_PROMPT', sortOrder: 3 }];
+        const patch = buildInvitationTextPatch(TEXT, { ...draftFromText(TEXT), kind: 'PHOTO_PROMPT' }, 'WEDDING', texts);
+        expect(patch).toEqual({ kind: 'PHOTO_PROMPT', sortOrder: 4 });
     });
 });

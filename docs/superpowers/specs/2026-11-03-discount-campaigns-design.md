@@ -17,7 +17,8 @@ Code name: **discount campaign** (`DiscountCampaign`, `discount_campaigns`). "Ca
 | Discount type | Percent only, up to two decimals, above 0 and below 100. |
 | Overlap with a plan's own discount | The customer pays the lower price. The two never add up. |
 | Applies to | Activations and upgrades of every plan. Never storage packs or extensions. Same as a plan's own discount. |
-| Discount codes | Go on top, up to the existing combined cap. Same as a plan's own discount. |
+| Discount codes | Don't stack with a live campaign (KAN-128, decided 2026-12-19). The customer pays the lower of the campaign alone, or the plan's own discount plus the code (as outside a campaign). A tie keeps the plan's own discount and the code. The event keeps the code either way. |
+| Open checkouts | Follow the live campaign (KAN-127, KAN-129, decided 2026-12-19). A checkout opened at a campaign's price is closed when the campaign is stopped, ends or changes its percent, and reopening it prices it afresh. |
 | Schedule | Start is optional, end is required. Campaign dates can't overlap, so only one is ever live, and later ones can be queued. |
 | Banner audience | `PUBLIC` and `HOST` areas. Not guests on event pages, not the admin console. |
 | Closing the banner | Closable. Stays closed for that campaign in that browser. |
@@ -70,11 +71,33 @@ The drawer holds the fields above, the stop action, and the campaign's links wit
 
 For the line being priced, the resolver works out the plan's own price (promo price, else percent) and the price at the campaign percent, and returns the lower. A tie keeps the plan's own promotion.
 
-The winner goes into the calculator as a plan promotion. `PriceBreakdown` keeps `DiscountSource.PLAN_PROMOTION`, with the campaign's `label` when the campaign won, so the snapshot, Stripe rows, emails and billing view need no changes. Prices are decided on the server at checkout, so an ended campaign can't be bought. A checkout already open keeps the price it was opened at, unless a campaign that started after it opened makes the price lower: then it is replaced with a new one at that price, so nobody who saw the banner pays more than it promises.
+The winner goes into the calculator as a plan promotion. `PriceBreakdown` keeps `DiscountSource.PLAN_PROMOTION`, with the campaign's `label` when the campaign won, so the snapshot, Stripe rows, emails and billing view need no changes. Prices are decided on the server at checkout, so an ended campaign can't be bought.
+
+#### Codes during a campaign (KAN-128)
+
+`PriceBreakdownService` prices the line twice: with the plan's own promotion plus the code (capped as before), and with the campaign alone. The customer pays the lower; a tie keeps the first. Before, a 50% campaign and a 50% code charged 1% of the price.
+
+- The event keeps its redemption when the campaign wins, so the partner is still credited and earns commission on what was paid (the campaign price). A single-use code counts as used. A failed payment frees it as it would a code that priced the order.
+- The code preview says so instead of "code applied" (`saleIsLower` in `CheckoutReviewPage.collaboration` and `CreateEventPage.collaboration`, approved 2026-12-19). The frontend tells by the breakdown: a campaign discount and no code discount (`isCodeOutbidBySale` in `lib/billing.ts`).
+- The code form's warnings (`hooks/useCodeDiscountWarnings.ts`) stay as they are: they check the plan's own discount plus the code against the payment minimum, saving a campaign checks the campaign alone, and the customer pays the lower of those two, so nothing new can drop below the minimum.
+
+#### Open checkouts (KAN-127, KAN-129)
+
+Each order records the campaign that priced it (`event_orders.discount_campaign_id`, V243, and `campaignId` on the breakdown's plan promotion). An order opened at a campaign's price is reused only while that campaign is live at the same percent. Otherwise:
+
+- **Stop, or a percent change:** once the save commits, the checkouts priced with the old price are closed: their provider session is expired, then the order cancelled. At once, with no grace period (decided 2026-12-19).
+- **Planned end:** one timer per campaign runs at its end and does the same. It is armed when the campaign is saved, re-armed when its end changes, and armed again when the app starts; one that ended while the app was down is closed at startup. No repeating job (decided 2026-12-19).
+- **Reopening checkout:** priced afresh whatever the timers did, so the payment page is the only thing they close.
+- The event keeps its code. A session the provider reports as being paid is left to settle at the price it was opened at, while the campaign was live.
+- The percent stays editable while live (decided 2026-12-19, instead of locking it).
+
+An order opened without a campaign keeps its price, unless the live campaign now prices it lower: then it is replaced with a new one at that price, so nobody who saw the banner pays more than it promises. An order from before V243 names no campaign and is treated this way.
 
 ### Frontend
 
-Public plan responses (`GET /api/config`, `GET /api/plan-tiers`) gain `campaignDiscountPercent`, `campaignDiscountLabel`, `campaignDiscountStartsAt` and `campaignDiscountEndsAt`, filled from the campaign that is live or next up. They are null on admin endpoints.
+Public plan responses (`GET /api/config`, `GET /api/plan-tiers`) gain `campaignDiscountPercent`, `campaignDiscountLabel`, `campaignDiscountStartsAt` and `campaignDiscountEndsAt`, filled from the live campaign only, never one that hasn't started (KAN-143, decided 2026-12-19), so a sale's percent and dates stay private until it starts. Server-rendered pages can show a sale up to 5 minutes after it starts, because of the catalog cache; checkout prices it from the start. They are null on admin endpoints.
+
+Whether sales must show the lowest price of the past 30 days (EU price indication rules) waits on legal (KAN-143, part 1). Nothing records past prices yet.
 
 `lib/billing.ts` applies the same rule as the resolver, with the same truncation. Every price on screen already goes through it, and it checks the dates in the browser, so prices switch on time despite the 5-minute catalog cache. Saving or stopping a campaign calls `revalidatePublicConfig`.
 
@@ -106,6 +129,7 @@ The server render leaves the countdown out, and it appears after mount, so serve
 These stay as they are:
 - A guest who already claimed a code sees the normal card with their code, and no campaign line.
 - A guest who closed the card doesn't see it, and nobody does when the guest offer is off.
+- Only the account that claimed a code can redeem it (KAN-131, decided 2026-12-19). Anyone else gets the existing "That code isn't valid for this event." error (`GuestOfferCodeOwnerGuard`, guestwall-be).
 - At `endsAt` the card goes back to the claim button without a reload.
 
 ## Links
@@ -167,6 +191,7 @@ Both use the existing paid filter (`status = 'PAID'`, `settled_by is null`, `amo
 
 - Only orders placed after this ships are counted.
 - Purchases by people who declined analytics aren't credited to any link. Their visits still count, because the visit counter stores nothing on the device.
+- Anyone can set `sw_campaign` by hand and credit their own purchase to any saved link, because link values are public UTM parameters. Accepted (KAN-132, decided 2026-12-19): it only skews **Sales** and **Sales revenue**, no money or commission depends on it, and nothing changes.
 
 ## Copy
 
@@ -198,7 +223,8 @@ All new strings. No existing text changes, and no landing page or SEO copy chang
 
 **`guestwall-be`**
 - Resolver: campaign beats a smaller percent; a bigger plan percent beats the campaign; a promo price below the campaign price wins; tie; before start, after end, stopped.
-- Pricing paths: activation, new event and upgrade get the campaign; storage packs and extensions don't. A code stacks up to the cap. Quote, preview and checkout return the same figure.
+- Pricing paths: activation, new event and upgrade get the campaign; storage packs and extensions don't. A code never stacks on the campaign: the lower of the campaign and the plan's own discount plus the code wins, a tie keeps the code. Quote, preview and checkout return the same figure.
+- Open checkouts: a stop, an end and a percent change (up or down) reprice a reopened checkout and close the old session; an unchanged campaign keeps it; the code stays on the event. One timer per campaign at its end, re-armed on edits and at startup.
 - Saving: overlap, minimum charge, end before start, duplicate link name.
 - Link sets: creates 8, repeat creates none, restores a deleted link, runs in one transaction.
 - Attribution: stored when it matches a saved link, dropped when it doesn't, kept on a reissued session, and counted by date range. Marketing gets no revenue.
@@ -229,4 +255,4 @@ Step 2 should reach production before the first real campaign, and step 3 before
 - Tracking clicks on the banner itself.
 - Crediting storage packs and extensions.
 - Purchases from before this ships.
-- The warnings on the discount code form (`CodeDiscountWarnings`), which keep reading only the plan's own discount.
+- The warnings on the discount code form (`CodeDiscountWarnings`), which keep reading only the plan's own discount. A code never adds to a campaign, so they need nothing more (KAN-128).

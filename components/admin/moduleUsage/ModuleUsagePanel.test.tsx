@@ -4,8 +4,9 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { moduleUsageFixture, tooFewModuleUsageFixture } from '@/components/admin/moduleUsage/__fixtures__/moduleUsage';
+import { emptyTranslationUsageFixture, translationUsageFixture } from '@/components/admin/moduleUsage/__fixtures__/translationUsage';
 import { ModuleUsagePanel } from '@/components/admin/moduleUsage/ModuleUsagePanel';
-import type { ModuleUsageResponseDto } from '@/lib/api/types';
+import type { ModuleUsageResponseDto, TranslationMetricsResponseDto } from '@/lib/api/types';
 import messages from '@/messages/en.json';
 
 const apiGet = vi.fn();
@@ -14,9 +15,10 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
     api: { get: (...args: unknown[]) => apiGet(...args) },
 }));
 
-function serve(usage: ModuleUsageResponseDto) {
+function serve(usage: ModuleUsageResponseDto, translations: TranslationMetricsResponseDto = translationUsageFixture()) {
     apiGet.mockImplementation((path: string) => {
         if (path.startsWith('/api/admin/metrics/module-usage')) return Promise.resolve(usage);
+        if (path.startsWith('/api/admin/metrics/translations')) return Promise.resolve(translations);
         if (path.startsWith('/api/admin/plan-tiers')) return Promise.resolve([{ id: 'p1', code: 'PLUS', name: 'Plus' }]);
         return Promise.resolve([{ id: 't1', eventTypeKey: 'WEDDING', name: { en: 'Wedding' } }]);
     });
@@ -52,7 +54,7 @@ describe('ModuleUsagePanel', () => {
     });
 
     it('says when too few events match overall', async () => {
-        serve(tooFewModuleUsageFixture());
+        serve(tooFewModuleUsageFixture(), emptyTranslationUsageFixture());
         renderPanel();
 
         expect(await screen.findByText('Fewer than 5 events match. Widen the range or filters.')).toBeInTheDocument();
@@ -70,5 +72,25 @@ describe('ModuleUsagePanel', () => {
         fireEvent.change(screen.getByLabelText('Plan'), { target: { value: 'PLUS' } });
 
         await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/admin/metrics/module-usage?eventTypeKey=WEDDING&planCode=PLUS'));
+    });
+
+    it('shows translations by kind and language pair, with the month and events lines', async () => {
+        serve(moduleUsageFixture());
+        renderPanel();
+
+        expect(await screen.findByText('This month: 412,300 of 1,900,000 characters')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Translations' })).toBeInTheDocument();
+        expect(screen.getByText('Events: 12')).toBeInTheDocument();
+        expect(screen.getByText('Greek → English')).toBeInTheDocument();
+        expect(screen.getByText('Comments')).toBeInTheDocument();
+        expect(screen.getByText('61,000')).toBeInTheDocument();
+    });
+
+    it('says when there are no translations in the range', async () => {
+        serve(moduleUsageFixture(), emptyTranslationUsageFixture());
+        renderPanel();
+
+        expect(await screen.findByText('No translations in this range.')).toBeInTheDocument();
+        expect(screen.getByText('Events: —')).toBeInTheDocument();
     });
 });

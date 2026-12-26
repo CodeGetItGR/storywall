@@ -1,10 +1,7 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
 import { mediaKeys, mediaListPath } from '@/hooks/useMedia';
-import { printListKeys } from '@/hooks/usePrintLists';
 import { vendorProfileKeys } from '@/hooks/useVendorProfile';
-import { vendorReachKeys } from '@/hooks/useVendorReach';
-import { vendorKeys } from '@/hooks/useVendors';
 import { vendorServiceKeys } from '@/hooks/useVendorServices';
 import { endpoints } from '@/lib/api/endpoints';
 import type { Page as ApiPage } from '@/lib/api/pagination';
@@ -20,8 +17,10 @@ import type {
 } from '@/lib/api/types';
 import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
 import { readableModuleKeys } from '@/lib/eventLifecycle';
+import { printListKeys } from '@/lib/printPicks';
 import { makeQueryClient } from '@/lib/queryClient';
-import { capabilitiesOfType, hasVendorCapability } from '@/lib/vendors';
+import { vendorReachKeys } from '@/lib/vendorReach';
+import { capabilitiesOfType, hasVendorCapability, vendorKeys } from '@/lib/vendors';
 
 import VendorMePage from './PageClient';
 

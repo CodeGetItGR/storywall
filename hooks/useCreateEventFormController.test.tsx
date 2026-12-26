@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -5,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCreateEventFormController } from '@/hooks/useCreateEventFormController';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import { ApiError } from '@/lib/api/client';
+import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
 
 const mocks = vi.hoisted(() => ({
     params: new URLSearchParams(),
@@ -22,6 +24,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
     useSearchParams: () => mocks.params,
+    usePathname: () => '/',
 }));
 vi.mock('next-intl', () => ({
     useLocale: () => 'en',
@@ -71,6 +74,12 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
     api: { post: mocks.post, put: vi.fn() },
 }));
 vi.mock('@/lib/billing', () => ({ navigateToCheckout: mocks.navigateToCheckout }));
+vi.mock('@/lib/draftFeedTheme', () => ({ saveDraftFeedTheme: vi.fn(async () => ({ status: 'saved' })) }));
+
+let queryClient: QueryClient;
+function wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
 
 function plan(code: string, moduleKeys: string[]) {
     return {
@@ -88,7 +97,7 @@ const START = plan('START', ['posts', 'gallery']);
 
 function openWizard(search: string) {
     mocks.params = new URLSearchParams(search);
-    return renderHook(() => useCreateEventFormController());
+    return renderHook(() => useCreateEventFormController(), { wrapper });
 }
 
 function changeEvent(value: string) {
@@ -102,6 +111,7 @@ function submitEvent() {
 describe('useCreateEventFormController', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         mocks.plans = [START, QR];
         mocks.isLoadingPlans = false;
         mocks.giftValid = true;
@@ -333,6 +343,21 @@ describe('useCreateEventFormController', () => {
             act(() => result.current.onSelectPlan('QR'));
             expect(result.current.canSubmitDetails).toBe(true);
             expect(result.current.projectedCoverage).not.toBeNull();
+        });
+    });
+
+    describe('a plan with Save my date (KAN-345)', () => {
+        it('keeps the old form on the wall presets, saving no Save my date theme', async () => {
+            mocks.plans = [plan('SMD', ['save_my_date'])];
+            const { result } = openWizard('step=overview&plan=SMD');
+            expect(result.current.saveMyDateThemes.uses).toBe(false);
+            act(() => result.current.onTitleChange(changeEvent('Our wedding')));
+
+            await act(async () => result.current.handleSubmit(submitEvent()));
+
+            expect(mocks.create).toHaveBeenCalledTimes(1);
+            expect(saveDraftFeedTheme).not.toHaveBeenCalled();
+            expect(mocks.navigateToCheckout).toHaveBeenCalledTimes(1);
         });
     });
 });

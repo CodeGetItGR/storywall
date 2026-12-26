@@ -5,6 +5,7 @@ import { GalleryScreen } from '@/components/gallery/GalleryScreen';
 
 const mocks = vi.hoisted(() => ({ modalProps: vi.fn() }));
 
+vi.mock('@/hooks/useGalleryFrameSetting', () => ({ useGalleryFrameSetting: () => null }));
 vi.mock('@/hooks/useModuleCopy', () => {
     const copy = (moduleKey: string) => ({ name: moduleKey, description: `${moduleKey} description`, cardLabel: moduleKey, Icon: () => null });
     return {
@@ -20,7 +21,7 @@ vi.mock('@/components/reports/ReportTargetModal', () => ({
         return null;
     },
 }));
-vi.mock('@/components/gallery/GalleryViewer', () => ({ GalleryViewer: () => null }));
+vi.mock('@/components/gallery/GalleryViewer', () => ({ GalleryViewer: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/components/gallery/GalleryArchiveDownloadModal', () => ({ GalleryArchiveDownloadModal: () => null }));
 vi.mock('@/components/gallery/GalleryMediaGrid', () => ({ GalleryMediaGrid: () => null }));
 vi.mock('@/components/gallery/GallerySelectionActions', () => ({ GallerySelectionActions: () => null }));

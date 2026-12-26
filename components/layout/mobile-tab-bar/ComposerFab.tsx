@@ -1,14 +1,13 @@
 'use client';
 
 import { Menu } from '@base-ui/react/menu';
-import { Camera, Plus, PlusCircle } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type CSSProperties, useEffect, useState } from 'react';
-import { PiMusicNotesPlusDuotone } from 'react-icons/pi';
 
+import { ComposerMenuPopup } from '@/components/layout/mobile-tab-bar/ComposerMenuPopup';
 import { usePinchZoomBox } from '@/hooks/usePinchZoomBox';
 import { cn } from '@/lib/utils';
-import { useComposer } from '@/providers/ComposerProvider';
 import { useMobileChrome } from '@/providers/MobileChromeProvider';
 
 // On md+ there's no tab bar to tuck behind, and the button is anchored to the
@@ -22,9 +21,6 @@ const composerFabLayerClassName = 'pointer-events-none fixed inset-0 z-46';
 const composerFabClassName =
     'motion-fab group pointer-events-auto absolute right-4 bottom-20 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-brand shadow-md will-change-transform max-md:translate-y-[var(--composer-lower-y)] md:right-[max(19.75rem,calc(50vw-210px))] md:bottom-6';
 
-const composerMenuItemClassName =
-    'motion-menu-item flex min-h-14 cursor-pointer items-center justify-between rounded-[1.45rem] border border-[#efc0dc] bg-background px-5 text-sm font-medium text-ink shadow-[0_6px_18px_rgba(36,31,26,0.08)] outline-none hover:-translate-y-0.5 hover:border-[#f0b47f]';
-
 interface ComposerFabProps {
     // Animates the button out (and keeps its menu closed) while an overlay is open.
     hidden: boolean;
@@ -34,7 +30,6 @@ export function ComposerFab({ hidden }: ComposerFabProps) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [lowered, setLowered] = useState(false);
     const t = useTranslations('MobileTabBar');
-    const { openPostComposer, openSongComposer, openStoryCapture, canComposePost, canComposeStory, canComposeSong } = useComposer();
     const { isMobileTabBarHidden } = useMobileChrome();
     const pinchZoomBox = usePinchZoomBox();
 
@@ -78,8 +73,7 @@ export function ComposerFab({ hidden }: ComposerFabProps) {
                     </span>
                 </Menu.Trigger>
             </div>
-            <Menu.Portal>
-                <Menu.Backdrop className="motion-menu-backdrop fixed inset-0 z-45 bg-black/10 opacity-100 backdrop-blur-[2px]" />
+            <ComposerMenuPopup align="end">
                 {/* Compose close control */}
                 <div className={composerFabLayerClassName} style={pinchZoomBox}>
                     <button type="button" aria-label={t('compose')} onClick={handleMenuClose} className={composerFabClassName} style={buttonStyle}>
@@ -88,29 +82,7 @@ export function ComposerFab({ hidden }: ComposerFabProps) {
                         </span>
                     </button>
                 </div>
-                <Menu.Positioner side="top" align="end" sideOffset={8} className="z-50">
-                    <Menu.Popup className="motion-popover flex w-46 flex-col gap-2 border-0 bg-transparent p-0 shadow-none outline-none">
-                        {canComposePost && (
-                            <Menu.Item onClick={openPostComposer} className={composerMenuItemClassName}>
-                                {t('composeMenu.post')}
-                                <Camera className="h-5 w-5 shrink-0 text-ink" aria-hidden="true" strokeWidth={1.8} />
-                            </Menu.Item>
-                        )}
-                        {canComposeStory && (
-                            <Menu.Item onClick={openStoryCapture} className={composerMenuItemClassName}>
-                                {t('composeMenu.story')}
-                                <PlusCircle className="h-5 w-5 shrink-0 text-ink" aria-hidden="true" strokeWidth={1.8} />
-                            </Menu.Item>
-                        )}
-                        {canComposeSong && (
-                            <Menu.Item onClick={openSongComposer} className={composerMenuItemClassName}>
-                                {t('composeMenu.song')}
-                                <PiMusicNotesPlusDuotone className="h-5 w-5 shrink-0 text-ink" aria-hidden="true" strokeWidth={1.8} />
-                            </Menu.Item>
-                        )}
-                    </Menu.Popup>
-                </Menu.Positioner>
-            </Menu.Portal>
+            </ComposerMenuPopup>
         </Menu.Root>
     );
 }

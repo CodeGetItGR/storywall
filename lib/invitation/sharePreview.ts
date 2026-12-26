@@ -43,16 +43,34 @@ export function invitationShareTitle(document: InvitationDocument): string | nul
 // The date section's date and time, written out in the invitation's language
 // ("Κυριακή 29 Αυγούστου 2027 · 19:30"). The stored time has no zone: it is the host's own clock.
 function shareDate(document: InvitationDocument): string[] {
+    const when = invitationDateParts(document);
+    return when ? [when.date, when.time] : [];
+}
+
+// The date alone, e.g. "Κυριακή 29 Αυγούστου 2027". Null when the invitation shows no date.
+export function invitationLongDate(document: InvitationDocument): string | null {
+    return invitationDateParts(document)?.date ?? null;
+}
+
+function invitationDateParts(document: InvitationDocument): { date: string; time: string } | null {
     const section = document.sections.find((candidate) => candidate.type === 'date' && candidate.visible);
-    if (section?.type !== 'date') return [];
-    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(section.data.iso);
-    if (!match) return [];
+    if (section?.type !== 'date') return null;
+    return localDateParts(section.data.iso, invitationLanguage(document) === 'en' ? 'en' : 'el');
+}
+
+// A venue-clock date ("2027-07-12T18:30") as a long date ("Monday 12 July 2027") in the invitation's language.
+export function invitationLongDateOf(iso: string, lang: 'el' | 'en'): string | null {
+    return localDateParts(iso, lang)?.date ?? null;
+}
+
+function localDateParts(iso: string, lang: 'el' | 'en'): { date: string; time: string } | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(iso);
+    if (!match) return null;
     const [year, month, day, hour, minute] = match.slice(1).map(Number);
     const date = new Date(Date.UTC(year, month - 1, day, hour, minute));
-    if (Number.isNaN(date.getTime())) return [];
-    const locale = invitationLanguage(document) === 'en' ? 'en-GB' : 'el';
-    const longDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-    return [longDate.format(date), `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`];
+    if (Number.isNaN(date.getTime())) return null;
+    const longDate = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'el', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return { date: longDate.format(date), time: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` };
 }
 
 // The ceremony, or the reception when there is no ceremony, as the host typed it.

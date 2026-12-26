@@ -1,17 +1,10 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { redirect } from 'next/navigation';
 
-import { billingKeys, extensionOptionsKeys, upgradeOptionsKeys } from '@/hooks/useBilling';
 import { eventInvitationKeys } from '@/hooks/useEventInvitations';
 import { eventMemberKeys } from '@/hooks/useEventMembers';
-import { eventThemeKeys } from '@/hooks/useEventTheme';
-import { galleryArchiveKeys } from '@/hooks/useGalleryArchive';
-import { giftKeys } from '@/hooks/useGift';
-import { giftAccountKeys } from '@/hooks/useGiftAccount';
-import { qrLinkKeys } from '@/hooks/useQrLinks';
 import { rsvpKeys } from '@/hooks/useRsvps';
 import { usageKeys } from '@/hooks/useUsage';
-import { wishbookKeys } from '@/hooks/useWishbook';
 import { getServerLocale } from '@/i18n/serverLocale';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList } from '@/lib/api/pagination';
@@ -19,14 +12,12 @@ import { serverGet, serverGetOrNull } from '@/lib/api/serverFetch';
 import type {
     EventBillingResponseDto,
     EventDetailResponseDto,
-    EventGiftAccountResponseDto,
     EventInvitationResponseDto,
     EventMemberResponseDto,
     EventUsageResponseDto,
     ExtensionOptionResponseDto,
     GiftHandoverResponseDto,
     MediaSummaryDto,
-    QrLinkResponseDto,
     RsvpReportDto,
     RsvpResponseDto,
     ThemePresetDto,
@@ -34,34 +25,41 @@ import type {
 } from '@/lib/api/types';
 import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
 import { canExtendCoverage } from '@/lib/billing';
+import { billingKeys, extensionOptionsKeys, upgradeOptionsKeys } from '@/lib/billingKeys';
 import { isEventDeleted, isModuleAvailable, isPrimaryHost, readableModuleKeys } from '@/lib/eventLifecycle';
-import { canPickTheme } from '@/lib/eventTheme';
+import { canPickTheme, eventThemeKeys } from '@/lib/eventTheme';
+import { showsFeedEditor } from '@/lib/feedEditorRelease';
+import { galleryArchiveKeys } from '@/lib/galleryArchive';
+import { giftKeys } from '@/lib/gift';
+import { fetchHostThemes } from '@/lib/invitation/serverThemeCatalogue';
+import { hasHostThemes, type HostThemeEventType, invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import { parseManageSection } from '@/lib/manageSections';
 import { makeQueryClient } from '@/lib/queryClient';
 import { routes } from '@/lib/routes';
+import { wishbookKeys } from '@/lib/wishbook/queries';
+import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 import ManagePage from '../PageClient';
 
-// The Overview's journey (OverviewJourney): the setup progress (useHelpProgress reads the gift
-// account and the share links) and the totals (the gallery summary and the wishbook count).
-// Each mirrors its hook's gate: the module readable on this event, none for the QR links.
+// The Overview's journey (OverviewJourney): the totals (the gallery summary and the wishbook count)
+// and the extension options that decide whether the plan stop links to Extend (useAfterJourney).
+// Its setup progress reads the gift account and the share links, which layout.tsx seeds.
+// Each mirrors its hook's gate: the module readable on this event, and canExtendCoverage for the
+// extension options.
 // Each seeds on its own; a failure leaves it to the client. Resolves to the seeding step, so the
 // reads can run alongside the others while the cache still fills in a fixed order.
-async function prefetchJourney(event: EventDetailResponseDto, eventId: string, accessToken: string) {
+async function prefetchJourney(event: EventDetailResponseDto, eventId: string, accessToken: string, primaryHost: boolean) {
     const readable = readableModuleKeys(event);
-    const [giftAccount, qrLinks, mediaSummary, wishbookCount] = await Promise.all([
-        readable.has('wishlist')
-            ? serverGetOrNull<EventGiftAccountResponseDto>(endpoints.events.giftAccount(eventId), accessToken).catch(() => undefined)
-            : undefined,
-        serverGet<QrLinkResponseDto[]>(endpoints.events.qrLinks(eventId), accessToken).catch(() => null),
+    const canExtend = canExtendCoverage({ isPrimaryHost: primaryHost, eventStatus: event.status, coverageEndsAt: event.schedule.coverageEndsAt });
+    const [mediaSummary, wishbookCount, extensionOptions] = await Promise.all([
         readable.has('gallery') ? serverGet<MediaSummaryDto>(endpoints.events.mediaSummary(eventId), accessToken).catch(() => null) : null,
         readable.has('wishbook') ? serverGet<number>(endpoints.events.wishbookCount(eventId), accessToken).catch(() => null) : null,
+        canExtend ? serverGet<ExtensionOptionResponseDto[]>(endpoints.events.extensionOptions(eventId), accessToken).catch(() => null) : null,
     ]);
     return (queryClient: ReturnType<typeof makeQueryClient>) => {
-        if (giftAccount !== undefined) queryClient.setQueryData(giftAccountKeys.event(eventId), giftAccount);
-        if (qrLinks) queryClient.setQueryData(qrLinkKeys.list(eventId), normalizeList(qrLinks).items);
         if (mediaSummary) queryClient.setQueryData(galleryArchiveKeys.summary(eventId), mediaSummary);
         if (wishbookCount !== null) queryClient.setQueryData(wishbookKeys.count(eventId), wishbookCount);
+        if (extensionOptions) queryClient.setQueryData(extensionOptionsKeys.event(eventId), extensionOptions);
     };
 }
 
@@ -81,6 +79,15 @@ async function prefetchBilling(event: EventDetailResponseDto, eventId: string, a
     };
 }
 
+// The Theme section with the feed editor on (useThemeGrid): the Save my date catalogue; layout.tsx
+// seeds the feed layout. Not the themes' designs: they are large, and the cards draw without them.
+async function prefetchThemeGrid(eventType: HostThemeEventType) {
+    const catalogue = await fetchHostThemes(eventType).catch(() => null);
+    return (queryClient: ReturnType<typeof makeQueryClient>) => {
+        if (catalogue) queryClient.setQueryData(invitationThemeKeys.hostThemes(eventType), catalogue);
+    };
+}
+
 type PageProps = { params: Promise<{ eventId: string }>; searchParams: Promise<{ tab?: string }> };
 
 // ManageScreen fires five host-only calls in parallel on mount (members,
@@ -88,8 +95,7 @@ type PageProps = { params: Promise<{ eventId: string }>; searchParams: Promise<{
 // the app. Mirrors ManageScreen's own gating (isHost, isDraft for everything
 // but usage, and the plan including RSVP for rsvps) so a prefetch is never wasted on data the client
 // wouldn't have requested anyway. A live event's Overview also prefetches its
-// journey's reads (gift account, QR links, media summary, wishbook count; see
-// prefetchJourney), alongside the rest.
+// journey's reads (media summary, wishbook count; see prefetchJourney), alongside the rest.
 // The RSVP page's STATISTICS report is prefetched when that page opens.
 export default async function Page({ params, searchParams }: PageProps) {
     const { eventId } = await params;
@@ -99,6 +105,7 @@ export default async function Page({ params, searchParams }: PageProps) {
     // The RSVP page shows the STATISTICS report's numbers and attendance (KAN-227: no sub-tabs).
     const opensRsvp = tab === 'rsvp';
     const queryClient = makeQueryClient();
+    const feedEditor = showsFeedEditor();
     // The event doesn't depend on the memberships, so both load at once.
     const [context, event] = await Promise.all([resolveServerEventContext(eventId), resolveServerEventDetail(eventId)]);
 
@@ -120,11 +127,16 @@ export default async function Page({ params, searchParams }: PageProps) {
             // The journey shows on a live event's Overview only (a draft's Overview is its plan panel).
             // It starts with the reads below, not after them, and seeds once they have.
             const opensOverview = !isDraft && (tab === undefined || tab === 'overview');
-            const journey = opensOverview ? prefetchJourney(event, eventId, accessToken) : null;
+            const membership = context.memberships.find((m) => m.eventId === eventId);
+            const primaryHost = isPrimaryHost(event.hosts, membership?.id);
+            const journey = opensOverview ? prefetchJourney(event, eventId, accessToken, primaryHost) : null;
             // Billing, and its older ?tab= names (parseManageSection), on a live event only.
             const opensBilling = !isDraft && parseManageSection(tab ?? null) === 'billing';
-            const membership = context.memberships.find((m) => m.eventId === eventId);
-            const billing = opensBilling ? prefetchBilling(event, eventId, accessToken, isPrimaryHost(event.hosts, membership?.id)) : null;
+            const billing = opensBilling ? prefetchBilling(event, eventId, accessToken, primaryHost) : null;
+            // Mirrors ThemeSection: the flag, an event type with Save my date themes, and the picker
+            // offered on a live event's Theme tab.
+            const opensThemeGrid = feedEditor && !isDraft && wantsThemePresets;
+            const themeGrid = opensThemeGrid && hasHostThemes(event.eventType) ? prefetchThemeGrid(event.eventType) : null;
             const [usage, gift, lists, themePresets] = await Promise.all([
                 serverGet<EventUsageResponseDto>(endpoints.events.usage(eventId), accessToken).catch(() => null),
                 isDraft ? undefined : serverGetOrNull<GiftHandoverResponseDto>(endpoints.events.gift(eventId), accessToken).catch(() => undefined),
@@ -155,6 +167,7 @@ export default async function Page({ params, searchParams }: PageProps) {
             }
             if (journey) (await journey)(queryClient);
             if (billing) (await billing)(queryClient);
+            if (themeGrid) (await themeGrid)(queryClient);
         } catch {
             // Best-effort — ManageScreen's own hooks fetch normally if this fails.
         }
@@ -162,7 +175,9 @@ export default async function Page({ params, searchParams }: PageProps) {
 
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
-            <ManagePage />
+            <FeedEditorFlagProvider enabled={feedEditor}>
+                <ManagePage />
+            </FeedEditorFlagProvider>
         </HydrationBoundary>
     );
 }

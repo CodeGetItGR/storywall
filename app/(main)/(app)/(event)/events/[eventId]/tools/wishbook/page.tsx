@@ -1,12 +1,12 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
-import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/hooks/useWishbook';
 import { endpoints } from '@/lib/api/endpoints';
 import type { Page } from '@/lib/api/pagination';
 import { serverGet, serverModuleReadable } from '@/lib/api/serverFetch';
 import type { WishbookEntryResponseDto } from '@/lib/api/types';
 import { resolveServerEventContext } from '@/lib/auth/serverEventContext';
 import { makeQueryClient } from '@/lib/queryClient';
+import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/lib/wishbook/queries';
 
 import WishbookPage from './PageClient';
 

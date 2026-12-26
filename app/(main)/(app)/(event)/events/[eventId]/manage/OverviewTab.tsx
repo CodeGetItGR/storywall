@@ -1,5 +1,6 @@
 import { InviartOverviewSection } from '@/components/inviart/InviartOverviewSection';
 import { ManageDraftOverviewSkeleton } from '@/components/manage/ManageSkeletons';
+import { FeedEditBannerSection } from '@/components/manage/overview/FeedEditBannerSection';
 import { OverviewJourney } from '@/components/manage/overview/OverviewJourney';
 import { OverviewDraftPanel } from '@/components/manage/OverviewDraftPanel';
 import { ThemePicker } from '@/components/manage/ThemePicker';
@@ -15,7 +16,7 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
-import { eventCapabilities } from '@/lib/eventCapabilities';
+import { offersDateAndPlace } from '@/lib/eventCapabilities';
 
 export default function OverviewTab({
     event,
@@ -58,6 +59,7 @@ export default function OverviewTab({
         durationOptions,
         durationUnavailable,
         selectedAddons,
+        sellsAddons,
         activationTotal,
         isBillingLoading,
         wishlistAvailable,
@@ -82,7 +84,7 @@ export default function OverviewTab({
                 eventType={eventType}
                 startAt={schedule.startAt}
                 endAt={schedule.endAt}
-                asksStartDate={eventCapabilities(event)?.showsDetailsSettings ?? true}
+                asksStartDate={offersDateAndPlace(event)}
                 projectedCoverage={schedule.projectedCoverage}
                 currentPlan={currentPlan}
                 currentOption={currentOption}
@@ -92,6 +94,7 @@ export default function OverviewTab({
                 canPurchase={canPurchase}
                 currency={currentPlan?.priceCurrency ?? 'EUR'}
                 selectedAddons={selectedAddons}
+                sellsAddons={sellsAddons}
                 activationTotal={currentPlan?.priceCurrency ? activationTotal : null}
                 wishlistAvailable={wishlistAvailable}
                 cancelledCheckout={cancelledCheckout}
@@ -108,6 +111,9 @@ export default function OverviewTab({
         <div className="flex flex-col gap-8">
             {/* Journey */}
             <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? null} counts={counts} />
+
+            {/* Customize the feed */}
+            <FeedEditBannerSection event={event} eventStatus={eventStatus} paidServices={paidServices} modules={modules} currentPlan={currentPlan} />
 
             {/* INVIART */}
             <InviartOverviewSection eventType={eventType} />

@@ -10,19 +10,20 @@ import { PublishNotice } from '@/components/saveMyDate/editor/publish/PublishNot
 import { PublishPlanDialog } from '@/components/saveMyDate/editor/publish/PublishPlanDialog';
 import { PublishSheet } from '@/components/saveMyDate/editor/publish/PublishSheet';
 import { PublishSignInDialog } from '@/components/saveMyDate/editor/publish/PublishSignInDialog';
-import { TextColorSetting } from '@/components/saveMyDate/editor/TextColorSetting';
 import { ThemeSwitchDialog } from '@/components/saveMyDate/editor/theme/ThemeSwitchDialog';
 import { ThemeSwitchPanel } from '@/components/saveMyDate/editor/theme/ThemeSwitchPanel';
 import { ThemeSwitchSheet } from '@/components/saveMyDate/editor/theme/ThemeSwitchSheet';
 import { ThemeAssetsPanel } from '@/components/saveMyDate/editor/ThemeAssetsPanel';
 import { EditorTour } from '@/components/saveMyDate/editor/tour/EditorTour';
+import { HostTypographySettings } from '@/components/saveMyDate/editor/typography/HostTypographySettings';
 import { useInvitationEditor } from '@/hooks/useInvitationEditor';
 import type { EditableDraft } from '@/lib/invitation/drafts';
-import { inviteHostFor } from '@/lib/invitation/publication';
+import { invitationLinkPrefix } from '@/lib/invitation/publication';
+import { themeColors } from '@/lib/invitation/textEditing';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 import { SITE_URL } from '@/lib/seo';
 
-const INVITE_HOST = inviteHostFor(SITE_URL);
+const LINK_PREFIX = invitationLinkPrefix(SITE_URL);
 
 type InvitationEditorProps = {
     draft: EditableDraft;
@@ -69,11 +70,17 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
             workspace={editor}
             leave={editor.leave}
             isBusy={editor.isBusy}
-            primary={{ action: 'publish', onClick: editor.publishing.start }}
+            primary={{ onClick: editor.publishing.start }}
             onTour={editor.tour.start}
-            subject="invitation"
             assets={assets}
-            settings={<TextColorSetting value={editor.textColor} onChange={editor.setTextColor} />}
+            settings={
+                <HostTypographySettings
+                    pairings={editor.typography}
+                    textColor={editor.textColor}
+                    themeColors={themeColors(editor.theme)}
+                    onTextColor={editor.setTextColor}
+                />
+            }
             uploadedFonts={uploadedFonts}
             onReload={onReload}
             isReloading={isReloading}
@@ -82,13 +89,14 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
             fieldLinks={editor.fieldLinks}
             joinUrl={editor.joinUrl}
             photoSlots={editor.photos.slots}
+            eventType={draft.eventType}
         >
             {/* Publishing */}
             <PublishSignInDialog signIn={editor.publishing.signIn} />
             <PublishSignInDialog signIn={editor.photos.signIn} title={t('photos.signInTitle')} />
             <PublishEventSheet step={editor.publishing.eventStep} draftId={draft.id} eventType={draft.eventType} document={editor.document} />
             <PublishAddonSheet step={editor.publishing.addonStep} draftId={draft.id} document={editor.document} />
-            <PublishSheet sheet={editor.publishing.sheet} inviteHost={INVITE_HOST} />
+            <PublishSheet sheet={editor.publishing.sheet} linkPrefix={LINK_PREFIX} />
             <PublishPlanDialog
                 prompt={editor.publishing.planPrompt}
                 onSeePlan={editor.publishing.seePlan}
@@ -104,7 +112,12 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
                 onRetryList={editor.themeSwitch.retryList}
                 onClose={editor.themeSwitch.close}
             />
-            <ThemeSwitchDialog step={editor.themeSwitch.step} onConfirm={editor.themeSwitch.confirm} onCancel={editor.themeSwitch.back} />
+            <ThemeSwitchDialog
+                step={editor.themeSwitch.step}
+                eventType={draft.eventType}
+                onConfirm={editor.themeSwitch.confirm}
+                onCancel={editor.themeSwitch.back}
+            />
 
             {/* Tour */}
             <EditorTour tour={editor.tour} />

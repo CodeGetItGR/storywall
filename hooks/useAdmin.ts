@@ -1,7 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { invalidatePublicConfig } from '@/hooks/useAppConfig';
-import { notificationKeys } from '@/hooks/useNotifications';
 import { auditLogKeys } from '@/lib/adminAuditLog';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -46,6 +45,7 @@ import type {
     PlatformModuleResponseDto,
     ReactionTypeResponseDto,
     SignupChannel,
+    TranslationMetricsResponseDto,
     UnprocessedWebhookDto,
     VisitorMetricsDto,
     VoidCollaborationRedemptionRequestDto,
@@ -53,7 +53,7 @@ import type {
     WithdrawalReleaseDto,
     WithdrawalResponseDto,
 } from '@/lib/api/types';
-import { withoutUnreleasedModules } from '@/lib/saveMyDateRelease';
+import { notificationKeys } from '@/lib/notifications';
 
 export const adminKeys = {
     all: ['admin'] as const,
@@ -78,6 +78,7 @@ export const adminKeys = {
     linkClicks: (since: string | null, until: string | null) => ['admin', 'metrics', 'link-clicks', since, until] as const,
     moduleUsage: (filters: AdminModuleUsageFilters) =>
         ['admin', 'metrics', 'module-usage', filters.since, filters.until, filters.eventTypeKey, filters.planCode] as const,
+    translations: (since: string | null, until: string | null) => ['admin', 'metrics', 'translations', since, until] as const,
     paidServices: (kind?: PaidServiceKind, includeArchived?: boolean) => ['admin', 'paid-services', kind ?? 'ALL', Boolean(includeArchived)] as const,
     collaborators: ['admin', 'collaborators'] as const,
     collaboratorCodes: (id: string) => ['admin', 'collaborators', id, 'codes'] as const,
@@ -326,6 +327,15 @@ export function useAdminModuleUsage(filters: AdminModuleUsageFilters, options: {
     return useQuery({
         queryKey: adminKeys.moduleUsage(filters),
         queryFn: () => api.get<ModuleUsageResponseDto>(endpoints.admin.metrics.moduleUsage(filters)),
+        placeholderData: keepPreviousData,
+        enabled: options.enabled ?? true,
+    });
+}
+
+export function useAdminTranslationUsage(range: { since: string | null; until: string | null }, options: { enabled?: boolean } = {}) {
+    return useQuery({
+        queryKey: adminKeys.translations(range.since, range.until),
+        queryFn: () => api.get<TranslationMetricsResponseDto>(endpoints.admin.metrics.translations(range)),
         placeholderData: keepPreviousData,
         enabled: options.enabled ?? true,
     });
@@ -586,7 +596,7 @@ export function useRemoveEventAddon() {
 export function useAdminPlatformModules() {
     return useQuery({
         queryKey: adminKeys.platformModules,
-        queryFn: async () => withoutUnreleasedModules(await api.get<PlatformModuleResponseDto[]>(endpoints.admin.platformModules.list)),
+        queryFn: () => api.get<PlatformModuleResponseDto[]>(endpoints.admin.platformModules.list),
     });
 }
 

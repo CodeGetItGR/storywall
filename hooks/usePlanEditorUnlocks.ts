@@ -9,7 +9,7 @@ import { useCallback, useMemo } from 'react';
 import { adminKeys } from '@/hooks/useAdmin';
 import { invalidatePublicConfig } from '@/hooks/useAppConfig';
 import { useLocalizedModuleLabel } from '@/hooks/useLocalizedModuleLabel';
-import type { UnlockDraft } from '@/lib/adminPlanEditor';
+import { type UnlockDraft, unlockDraftReady } from '@/lib/adminPlanEditor';
 import { codeFromName, defaultCurrency, priceInputToMinor } from '@/lib/adminPlanForm';
 import type { PaidServiceResponseDto, PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 
@@ -93,15 +93,14 @@ export function usePlanEditorUnlocks({
             moduleName: moduleLabel(moduleKey).name,
             name: t('plans.modules.defaultAddonName', { module: moduleLabel(moduleKey).name }),
             description: '',
-            price: '0',
+            price: '',
             priceCurrency: defaultCurrency(plan),
-            billingPeriod: 'MONTHLY',
         });
     }
 
     const closeUnlockEditor = useCallback(() => setUnlockDraftAction(null), [setUnlockDraftAction]);
 
-    function updateUnlockDraft(event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+    function updateUnlockDraft(event: React.ChangeEvent<HTMLInputElement>) {
         const field = event.currentTarget.dataset.field;
         const { value } = event.currentTarget;
         if (!field) return;
@@ -109,7 +108,7 @@ export function usePlanEditorUnlocks({
     }
 
     async function createUnlock() {
-        if (!unlockDraft) return;
+        if (!unlockDraft || !unlockDraftReady(unlockDraft)) return;
 
         await createPaidService.mutateAsync({
             resource: 'paid-services',
@@ -124,9 +123,9 @@ export function usePlanEditorUnlocks({
                 sortOrder: Math.max(-1, ...paidServices.map((service) => service.sortOrder)) + 1,
                 isAssignable: true,
                 isPublic: true,
-                priceAmountMinor: priceInputToMinor(unlockDraft.price) ?? 0,
+                priceAmountMinor: priceInputToMinor(unlockDraft.price),
                 priceCurrency: unlockDraft.priceCurrency.trim().toUpperCase(),
-                billingPeriod: unlockDraft.billingPeriod,
+                billingPeriod: 'ONE_TIME',
                 grantsStorageBytes: null,
                 grantsModuleKey: unlockDraft.moduleKey,
                 planTierIds: [plan.id],
@@ -135,7 +134,7 @@ export function usePlanEditorUnlocks({
         setUnlockDraftAction(null);
     }
 
-    const canCreateUnlock = Boolean(unlockDraft?.name.trim() && unlockDraft.priceCurrency.trim()) && !createPaidService.mutation.isPending;
+    const canCreateUnlock = unlockDraftReady(unlockDraft) && !createPaidService.mutation.isPending;
 
     function handleCreateUnlockClick() {
         void createUnlock();

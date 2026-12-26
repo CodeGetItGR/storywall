@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import type { InvitationDocument } from '@/lib/invitation/document';
 import {
+    addGraduateFact,
     addListItem,
     canAddListItem,
     deleteListItem,
     EDITABLE_LISTS,
     listItems,
     moveListItem,
+    removeGraduateFact,
+    setGraduateFact,
     updateListItem,
 } from '@/lib/invitation/listEdits';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -69,5 +72,58 @@ describe('list edits', () => {
     it('adds to the sponsors list', () => {
         const next = run(documentWith(SAMPLE_SECTIONS.weddingSponsors), addListItem(SAMPLE_SECTIONS.weddingSponsors.id, 'sponsors', 'k2'));
         expect(listItems(at(next), 'sponsors')).toEqual([{ id: 'k1', name: 'Κώστας' }, { id: 'k2', name: '' }]);
+    });
+});
+
+// KAN-306: the graduates list lives on the feed's cover block, which starts without one.
+describe("the cover's graduates", () => {
+    const cover = SAMPLE_SECTIONS.feedCover;
+    const bare = { ...cover, data: {} } as InvitationSection;
+    const graduate = { id: 'g1', name: 'Μαρία', degree: '', university: '' };
+    const withGraduate = (facts?: string[]) =>
+        documentWith({ ...cover, data: { graduates: [facts ? { ...graduate, facts } : graduate] } } as InvitationSection);
+    const facts = (document: InvitationDocument) => (listItems(at(document), 'coverGraduates') ?? [])[0]?.facts;
+
+    it('is an editable list of at most ten on the cover', () => {
+        expect(EDITABLE_LISTS.coverGraduates).toMatchObject({ type: 'feedCover', key: 'graduates', max: 10 });
+        expect(listItems(bare, 'coverGraduates')).toEqual([]);
+        expect(canAddListItem(bare, 'coverGraduates')).toBe(true);
+    });
+
+    it('starts the list with the first graduate added', () => {
+        const next = run(documentWith(bare), addListItem(cover.id, 'coverGraduates', 'g1'));
+        expect(at(next).data).toEqual({ graduates: [{ id: 'g1', name: '', degree: '', university: '' }] });
+    });
+
+    it('moves nothing on a cover without a list', () => {
+        const next = run(documentWith(bare), moveListItem(cover.id, 'coverGraduates', 'a', 'b'));
+        expect(listItems(at(next), 'coverGraduates')).toEqual([]);
+    });
+
+    it('adds fun facts up to three', () => {
+        let document = withGraduate();
+        for (let i = 0; i < 4; i++) document = run(document, addGraduateFact(cover.id, 'g1'));
+        expect(facts(document)).toEqual(['', '', '']);
+    });
+
+    it('sets a fun fact by its place', () => {
+        const next = run(withGraduate(['a', 'b']), setGraduateFact(cover.id, 'g1', 1, 'Παίζει κιθάρα'));
+        expect(facts(next)).toEqual(['a', 'Παίζει κιθάρα']);
+        const document = withGraduate(['a']);
+        expect(run(document, setGraduateFact(cover.id, 'g1', 3, 'x'))).toBe(document);
+    });
+
+    it('removes a fun fact by its place, and the list with the last one', () => {
+        const next = run(withGraduate(['a', 'b']), removeGraduateFact(cover.id, 'g1', 0));
+        expect(facts(next)).toEqual(['b']);
+        const emptied = run(next, removeGraduateFact(cover.id, 'g1', 0));
+        expect(listItems(at(emptied), 'coverGraduates')?.[0]).toEqual(graduate);
+        expect('facts' in (listItems(at(emptied), 'coverGraduates')?.[0] ?? {})).toBe(false);
+    });
+
+    it('leaves a graduate it cannot find alone', () => {
+        const document = withGraduate(['a']);
+        expect(run(document, addGraduateFact(cover.id, 'gone'))).toBe(document);
+        expect(run(document, removeGraduateFact(cover.id, 'gone', 0))).toBe(document);
     });
 });

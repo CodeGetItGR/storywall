@@ -10,10 +10,7 @@ import { useSeenOnce } from '@/hooks/useSeenOnce';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { GuestOfferAction, GuestOfferDto } from '@/lib/api/types';
-
-export const guestOfferKeys = {
-    card: (eventId: string) => ['events', eventId, 'guest-offer'] as const,
-};
+import { guestOfferKeys } from '@/lib/guestOffer';
 
 // The guest offer card on the feed. The backend decides who sees it (204 → null); hosts and demo
 // feeds are skipped here only to save the request.

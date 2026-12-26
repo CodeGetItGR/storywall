@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
 import { type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
-import { type InvitationEventData, resolveLinkedSections } from '@/lib/invitation/eventLinks';
+import { type InvitationEventData, isSessionlessProgram, resolveLinkedSections } from '@/lib/invitation/eventLinks';
+import { invitationLanguage } from '@/lib/invitation/labels';
 import type { MediaResolver } from '@/lib/invitation/render';
+import { type InvitationRsvpState, invitationRsvpState } from '@/lib/invitation/rsvpSessions';
 import { type ThemeDesign, themeDesignSchema } from '@/lib/invitation/theme';
 
 // What GET /api/public/invitations/{slug} sends (guestwall-be PublicInvitationDto): the published copy only.
@@ -18,6 +20,8 @@ export type PublicInvitationDto = {
     updatedAt: string;
     // What the invitation follows from its event (KAN-84). Missing from a backend older than it.
     event?: InvitationEventData | null;
+    // Whether the event takes RSVP replies now, through its plan or an add-on (KAN-82). Older backends leave it out.
+    rsvpOpen?: boolean;
 };
 
 // The event part of the read, checked before it is drawn. Extra fields from a newer backend are fine.
@@ -27,7 +31,12 @@ const invitationEventDataSchema: z.ZodType<InvitationEventData> = z.object({
     title: z.string(),
     timezone: z.string(),
     startAt: nullableString,
-    rsvp: z.object({ deadline: nullableString }).nullable(),
+    rsvp: z
+        .object({
+            deadline: nullableString,
+            sessions: z.array(z.object({ id: z.string(), title: z.string(), startAt: nullableString })).optional(),
+        })
+        .nullable(),
     cover: z.object({ mediaId: z.string(), width: z.number().nullable(), height: z.number().nullable() }).nullable(),
     location: z.object({ name: nullableString, address: nullableString, mapsUrl: nullableString }),
     sessions: z
@@ -59,11 +68,15 @@ export function readInvitationEventData(raw: unknown): InvitationEventData | nul
 export type PublishedInvitation = {
     document: InvitationDocument;
     theme: ThemeDesign;
+    // Names the font pairings the host could pick from (KAN-338). Missing from an older backend.
+    eventType?: string;
     media: MediaResolver;
     // The latest publish, so a republished invitation gets a new share picture link.
     publishedAt?: string;
     // The event's guest link, for the "Join the event" button.
     joinUrl?: string;
+    // Whether replies have closed, and the sessions the RSVP form asks about.
+    rsvp?: InvitationRsvpState;
 };
 
 export type PublishedInvitationState =
@@ -108,17 +121,33 @@ export function publicInvitationRsvpEndpoint(slug: string): string {
     return `${publicInvitationEndpoint(slug)}/rsvp`;
 }
 
-// Throws when the copy or theme isn't in the format the renderer draws. Linked sections show the event as it is now.
-export function readPublishedInvitation(dto: PublicInvitationDto): PublishedInvitation {
+// Throws when the copy or theme isn't in the format the renderer draws. Linked sections show the event as it is now,
+// and the RSVP closes at `now` once the deadline has passed.
+export function readPublishedInvitation(dto: PublicInvitationDto, now = Date.now()): PublishedInvitation {
     const imageUrls = dto.imageUrls ?? {};
     const event = readInvitationEventData(dto.event);
+    const document = withoutSessionlessProgram(resolveLinkedSections(upgradeInvitationDocument(dto.document), event), event);
     return {
-        document: resolveLinkedSections(upgradeInvitationDocument(dto.document), event),
+        document: dto.rsvpOpen === false ? withoutRsvp(document) : document,
         theme: themeDesignSchema.parse(dto.design),
+        eventType: dto.eventType,
         media: (mediaId) => imageUrls[mediaId],
         publishedAt: dto.updatedAt,
         joinUrl: event?.joinUrl ?? undefined,
+        rsvp: invitationRsvpState(event, invitationLanguage(document), now),
     };
+}
+
+// The copy with its RSVP section hidden, for an event that takes no replies.
+export function withoutRsvp(document: InvitationDocument): InvitationDocument {
+    return { ...document, sections: document.sections.map((section) => (section.type === 'rsvp' ? { ...section, visible: false } : section)) };
+}
+
+// The copy with its schedules hidden while the event has no session, or sent none (KAN-326): their rows are only
+// ever the event's sessions.
+export function withoutSessionlessProgram(document: InvitationDocument, event: InvitationEventData | null): InvitationDocument {
+    if (!document.sections.some((section) => isSessionlessProgram(section, event))) return document;
+    return { ...document, sections: document.sections.map((section) => (isSessionlessProgram(section, event) ? { ...section, visible: false } : section)) };
 }
 
 // The backend answers 404 for a link that isn't live and 410 (5221) once it has expired.

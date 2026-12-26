@@ -18,6 +18,7 @@ import { CanvasHandles } from '@/components/saveMyDate/editor/handles/CanvasHand
 import { SectionSettings } from '@/components/saveMyDate/editor/settings/SectionSettings';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import type { useEditorLeave } from '@/hooks/useEditorLeave';
+import { useEditorMode } from '@/hooks/useEditorMode';
 import type { EditorWorkspace } from '@/hooks/useEditorWorkspace';
 import type { PhotoUploadSlots } from '@/hooks/usePhotoUploads';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
@@ -29,11 +30,9 @@ type EditorFrameProps = {
     workspace: EditorWorkspace;
     leave: ReturnType<typeof useEditorLeave>;
     isBusy: boolean;
-    // Publish for a host, Save for an admin's live theme.
+    // Publish.
     primary?: ComponentProps<typeof EditorTopBar>['primary'];
     onTour?: () => void;
-    // What was saved elsewhere when a save is refused as stale.
-    subject: 'invitation' | 'theme';
     // Theme assets on the left, typography and settings on the right.
     assets: ReactNode;
     settings: ReactNode;
@@ -49,11 +48,13 @@ type EditorFrameProps = {
     joinUrl?: string;
     // The canvas's photo slots, which reach the canvas and the section settings alike. A theme has none.
     photoSlots?: PhotoUploadSlots | null;
+    // The draft's event type, which names the schedule (sectionNameKey). A theme has none.
+    eventType?: string | null;
     // Sheets and dialogs of its own, like the host's publishing and tour.
     children?: ReactNode;
 };
 
-// The editor's frame for a host's draft or an admin's theme: top bar, canvas in the middle,
+// The editor's frame for a host's draft: top bar, canvas in the middle,
 // theme assets on the left and typography and settings on the right. The panels dock on wide
 // screens and open as sheets on smaller ones.
 export function EditorFrame({
@@ -62,7 +63,6 @@ export function EditorFrame({
     isBusy,
     primary,
     onTour,
-    subject,
     assets,
     settings,
     uploadedFonts,
@@ -73,9 +73,11 @@ export function EditorFrame({
     fieldLinks = null,
     joinUrl,
     photoSlots = null,
+    eventType,
     children,
 }: EditorFrameProps) {
     const t = useTranslations('InvitationEditor');
+    const mode = useEditorMode();
     const { sectionSettings } = editor;
 
     return (
@@ -111,8 +113,10 @@ export function EditorFrame({
                     uploadedFonts={uploadedFonts}
                     event={event}
                     fieldLinks={fieldLinks}
+                    mode={mode}
+                    eventType={eventType}
                 >
-                    <CanvasHandles store={editor.store} frames={editor.theme.frames}>
+                    <CanvasHandles store={editor.store} frames={editor.theme.frames} event={event} fieldLinks={fieldLinks}>
                         <EditorCanvas
                             document={editor.document}
                             theme={editor.theme}
@@ -120,11 +124,12 @@ export function EditorFrame({
                             uploadedFonts={uploadedFonts}
                             sections={editor.sections}
                             sectionSettings={sectionSettings.opener}
+                            eventType={eventType}
                         />
                     </CanvasHandles>
                 </InlineTextEditing>
                 {sectionSettings.isDocked && sectionSettings.panel ? (
-                    <SectionSettings panel={sectionSettings.panel} isDocked onClose={sectionSettings.close} />
+                    <SectionSettings panel={sectionSettings.panel} isDocked eventType={eventType} onClose={sectionSettings.close} />
                 ) : (
                     <EditorDockedPanel title={t('settings')}>{settings}</EditorDockedPanel>
                 )}
@@ -140,7 +145,7 @@ export function EditorFrame({
             </EditorPanelSheet>
 
             {/* Section settings on small screens */}
-            {!sectionSettings.isDocked && <SectionSettings panel={sectionSettings.panel} isDocked={false} onClose={sectionSettings.close} />}
+            {!sectionSettings.isDocked && <SectionSettings panel={sectionSettings.panel} isDocked={false} eventType={eventType} onClose={sectionSettings.close} />}
 
             {/* Preview */}
             <EditorPreview
@@ -156,7 +161,7 @@ export function EditorFrame({
             {children}
 
             {/* Dialogs */}
-            <EditorConflictDialog open={editor.status === 'conflict'} isReloading={isReloading} onReload={onReload} subject={subject} />
+            <EditorConflictDialog open={editor.status === 'conflict'} isReloading={isReloading} onReload={onReload} />
             <EditorLeaveDialog open={leave.isConfirming} onLeave={leave.leave} onStay={leave.stay} />
         </div>
         </PhotoUploadsContext.Provider>

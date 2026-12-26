@@ -2,7 +2,6 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 
 import { rsvpKeys } from '@/hooks/useRsvps';
-import { vendorKeys } from '@/hooks/useVendors';
 import { getServerLocale } from '@/i18n/serverLocale';
 import { endpoints } from '@/lib/api/endpoints';
 import { serverGet, serverGetOrNull } from '@/lib/api/serverFetch';
@@ -11,7 +10,7 @@ import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/
 import { isEventDeleted, readableModuleKeys } from '@/lib/eventLifecycle';
 import { makeQueryClient } from '@/lib/queryClient';
 import { isRsvpReportType } from '@/lib/rsvpReport';
-import { hasVendorCapability } from '@/lib/vendors';
+import { hasVendorCapability, vendorKeys } from '@/lib/vendors';
 
 import RsvpReportPage from './PageClient';
 

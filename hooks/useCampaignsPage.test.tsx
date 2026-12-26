@@ -4,23 +4,16 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { useCampaignsPage } from '@/hooks/useCampaignsPage';
 import { registerOverlayHistory } from '@/lib/overlayHistory';
+import { trackHistoryTraversals } from '@/lib/testing/historyTraversal';
 
 function at(hash: string) {
     window.history.replaceState(null, '', `/admin${hash}`);
 }
 
-// jsdom fires popstate asynchronously after a traversal, and a skip starts another; settle until no
-// further popstate arrives.
+let traversals: ReturnType<typeof trackHistoryTraversals>;
+
 async function settle() {
-    let pops = 0;
-    const onPop = () => (pops += 1);
-    window.addEventListener('popstate', onPop);
-    let seen = -1;
-    while (seen !== pops) {
-        seen = pops;
-        await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    }
-    window.removeEventListener('popstate', onPop);
+    await act(() => traversals.settled());
 }
 
 async function goBack() {
@@ -54,11 +47,15 @@ function linkClick(id: string) {
 describe('useCampaignsPage', () => {
     beforeEach(() => {
         at('#campaigns');
+        traversals = trackHistoryTraversals();
     });
     beforeAll(() => {
         dropCustomStateOnHashChange();
     });
-    afterEach(cleanup);
+    afterEach(() => {
+        cleanup();
+        traversals.stop();
+    });
 
     it('opens on Current with the last 30 days', () => {
         const { result } = renderHook(() => useCampaignsPage());
@@ -104,13 +101,15 @@ describe('useCampaignsPage', () => {
         expect(result.current.campaignId).toBeNull();
     });
 
-    it('keeps one range for the list and the campaign page', () => {
+    it('keeps one range for the list and the campaign page', async () => {
         const { result } = renderHook(() => useCampaignsPage());
 
         act(() => result.current.range.setPreset('LAST_90'));
-        act(() => {
+        // jsdom fires a hash navigation's events later; left pending, they would land in the next test.
+        await act(async () => {
+            const changed = new Promise((resolve) => window.addEventListener('hashchange', resolve, { once: true }));
             window.location.hash = '#campaigns/7f1c';
-            window.dispatchEvent(new HashChangeEvent('hashchange'));
+            await changed;
         });
 
         expect(result.current.campaignId).toBe('7f1c');
