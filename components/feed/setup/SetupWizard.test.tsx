@@ -62,7 +62,6 @@ function setup({ event = wedding(), account = null, role = null, hasSwitch = tru
                     account={account}
                     canEditAccount
                     role={role}
-                    memberId="m-1"
                     hasSwitch={hasSwitch}
                     onClose={onClose}
                 />

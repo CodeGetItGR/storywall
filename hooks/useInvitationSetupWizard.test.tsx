@@ -65,9 +65,10 @@ function answer(event: EventDetailResponseDto, patch: EventPatchDto) {
     };
 }
 
-type SetupOptions = { event?: EventDetailResponseDto; sessions?: EventSessionResponseDto[]; role?: SetupRoleInput | null };
+// stored: the event's settings on the server, when another host has changed them since this device read the event.
+type SetupOptions = { event?: EventDetailResponseDto; stored?: object; sessions?: EventSessionResponseDto[]; role?: SetupRoleInput | null };
 
-function setup({ event = wedding(), sessions = [main], role = null }: SetupOptions = {}) {
+function setup({ event = wedding(), stored = event.brandingSettings, sessions = [main], role = null }: SetupOptions = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>
@@ -78,13 +79,17 @@ function setup({ event = wedding(), sessions = [main], role = null }: SetupOptio
     );
     const onClose = vi.fn();
     const layout = opened(event);
-    mocks.patch.mockImplementation(async (url: string, patch: never) =>
-        url === endpoints.events.byId(event.id) ? answer(event, patch) : { ...party, ...(patch as object) },
-    );
+    let settings = stored;
+    mocks.get.mockImplementation(async (url: string) => (url === endpoints.events.byId(event.id) ? { ...event, brandingSettings: settings } : {}));
+    mocks.patch.mockImplementation(async (url: string, patch: EventPatchDto) => {
+        if (url !== endpoints.events.byId(event.id)) return { ...party, ...patch };
+        settings = patch.brandingSettings ?? settings;
+        return answer(event, patch);
+    });
     mocks.post.mockImplementation(async (_url: string, input: object) => ({ ...party, id: 'ses-new', ...input }));
-    const { result, rerender } = renderHook(
+    const { result, rerender, unmount } = renderHook(
         (props: { event: EventDetailResponseDto; role: SetupRoleInput | null }) =>
-            useInvitationSetupWizard({ ...props, memberId: 'm-1', layout, sessions, account: null, canEditAccount: true, hasSwitch: true, onClose }),
+            useInvitationSetupWizard({ ...props, layout, sessions, account: null, canEditAccount: true, hasSwitch: true, onClose }),
         { wrapper, initialProps: { event, role } },
     );
     const wizard = () => result.current;
@@ -95,7 +100,7 @@ function setup({ event = wedding(), sessions = [main], role = null }: SetupOptio
     const skipTo = (index: number) => {
         for (let step = wizard().index; step < index; step++) act(() => wizard().skip());
     };
-    return { wizard, next, skipTo, reread, reask, onClose, event };
+    return { wizard, next, skipTo, reread, reask, unmount, onClose, event };
 }
 
 function deferred() {
@@ -106,6 +111,8 @@ function deferred() {
 
 const phoneBack = () => act(() => (mocks.overlay.mock.calls.at(-1) as [boolean, () => void])[1]());
 const patches = () => mocks.patch.mock.calls.map(([, body]) => body as EventPatchDto);
+const savedMarks = () => patches().flatMap(({ brandingSettings }) => brandingSettings ?? []);
+const saved = (settings: object) => vi.waitFor(() => expect(savedMarks()).toEqual([settings]));
 const sentLayouts = () => mocks.put.mock.calls.map(([, body]) => body as { revision: number; document: InvitationDocument });
 const text = (document: InvitationDocument) => document.sections.flatMap((section) => (section.type === 'invitation' ? [section.data.text] : []))[0];
 const visible = (document: InvitationDocument, type: string) => document.sections.find((section) => section.type === type)?.visible;
@@ -173,22 +180,24 @@ describe('the main button', () => {
     });
 });
 
+const option = (roleKey: string, over: Partial<MemberRoleOptionDto> = {}): MemberRoleOptionDto => ({
+    roleKey,
+    label: { en: roleKey, el: roleKey },
+    emoji: null,
+    maxHolders: 1,
+    holders: 0,
+    available: true,
+    ...over,
+});
+const askedRole = (over: Partial<SetupRoleInput['options'] & object> = {}, member = storyHostMember): SetupRoleInput => ({
+    member,
+    options: { allowCustom: true, customLocked: false, roles: [option('GROOM'), option('BRIDE')], ...over },
+    isLoading: false,
+    reload: vi.fn(),
+});
+
 describe("the host's role", () => {
-    const option = (roleKey: string, over: Partial<MemberRoleOptionDto> = {}): MemberRoleOptionDto => ({
-        roleKey,
-        label: { en: roleKey, el: roleKey },
-        emoji: null,
-        maxHolders: 1,
-        holders: 0,
-        available: true,
-        ...over,
-    });
-    const asked = (over: Partial<SetupRoleInput['options'] & object> = {}, member = storyHostMember): SetupRoleInput => ({
-        member,
-        options: { allowCustom: true, customLocked: false, roles: [option('GROOM'), option('BRIDE')], ...over },
-        isLoading: false,
-        reload: vi.fn(),
-    });
+    const asked = askedRole;
     const sentRoles = () => mocks.put.mock.calls.filter(([url]) => url === endpoints.eventMembers.role(storyHostMember.id)).map(([, body]) => body as object);
     const pick = (wizard: ReturnType<typeof setup>['wizard'], choice: string) => act(() => wizard().role.pick(choice));
 
@@ -506,7 +515,7 @@ describe('extras', () => {
         expect(visible(document, 'gallery')).toBe(false);
         expect(visible(document, 'dressCode')).toBe(true);
         expect(visible(document, 'feedRsvp')).toBe(true);
-        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'done', invitationSetupHosts: ['m-1'] } }]);
+        await saved({ invitationSetup: 'done' });
         expect(wizard().ready).toBe(true);
     });
 });
@@ -527,7 +536,7 @@ describe('the partner question', () => {
         expect(wizard()).toMatchObject({ step: 'extras', isLast: false });
         await next();
         expect(wizard()).toMatchObject({ step: 'partner', index: 5, isLast: true, ready: false, partner: { choice: null, notice: partnerBrandingPrompt } });
-        expect(patches().at(-1)).toMatchObject({ brandingSettings: { invitationSetup: 'done' } });
+        await saved({ invitationSetup: 'done' });
     });
 
     it.each([
@@ -615,7 +624,7 @@ describe('the partner question', () => {
         act(() => wizard().leave());
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(JSON.parse(window.localStorage.getItem('storywall.invitationSetup') ?? '{}')).toEqual({ [event.id]: 'done' });
-        expect(patches().filter(({ brandingSettings }) => brandingSettings)).toHaveLength(1);
+        await saved({ invitationSetup: 'done' });
     });
 });
 
@@ -645,6 +654,34 @@ describe('leaving', () => {
         expect(window.localStorage.getItem('storywall.invitationSetup')).toContain('closed');
     });
 
+    it.each([
+        ['a host who saw the roles', askedRole(), { invitationSetupAsked: [storyHostMember.id] }],
+        ['nobody when the role was not asked', null, {}],
+        ["nobody when the roles couldn't be loaded", { ...askedRole(), options: null }, {}],
+    ])('counts as asked for their role: %s', async (_name, role, asked) => {
+        const { wizard } = setup({ role });
+        act(() => wizard().close());
+        await saved({ invitationSetup: 'closed', ...asked });
+    });
+
+    it('keeps what another host has saved on the event since it was read', async () => {
+        const { wizard, unmount } = setup({ stored: { other: 1, invitationSetup: 'done', invitationSetupAsked: ['m-2'] }, role: askedRole() });
+        act(() => wizard().close());
+        // The feed takes the wizard away at once.
+        unmount();
+        await saved({ other: 1, invitationSetup: 'done', invitationSetupAsked: ['m-2', storyHostMember.id] });
+    });
+
+    it("saves nothing over an event it can't read, and this device remembers", async () => {
+        const { wizard, event } = setup();
+        mocks.get.mockRejectedValue(new ApiError(500, {}));
+        act(() => wizard().close());
+        await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith(endpoints.events.byId(event.id)));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(patches()).toEqual([]);
+        expect(window.localStorage.getItem('storywall.invitationSetup')).toContain('closed');
+    });
+
     it('asks when something typed is not saved', async () => {
         const { wizard, onClose } = setup();
         act(() => wizard().draft.change({ names: ['Maria', ''] }));
@@ -655,7 +692,7 @@ describe('leaving', () => {
         act(() => wizard().close());
         await act(async () => wizard().leave());
         expect(onClose).toHaveBeenCalledTimes(1);
-        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'closed', invitationSetupHosts: ['m-1'] } }]);
+        await saved({ invitationSetup: 'closed' });
     });
 
     it("goes a step back with the phone's Back, and closes from the first one", () => {

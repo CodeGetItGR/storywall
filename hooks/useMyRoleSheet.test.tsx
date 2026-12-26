@@ -96,7 +96,7 @@ describe('useMyRoleSheet and the invitation guide', () => {
         ['stays closed for the host who closed it', 'm1', false],
     ])('%s', (_name, memberId, asks) => {
         host.value = true;
-        active.event = guided({ brandingSettings: { invitationSetup: 'closed', invitationSetupHosts: [memberId] } });
+        active.event = guided({ brandingSettings: { invitationSetup: 'closed', invitationSetupAsked: [memberId] } });
         renderHook(() => useMyRoleSheet());
         expect(prompt.active).toHaveBeenLastCalledWith(asks);
     });

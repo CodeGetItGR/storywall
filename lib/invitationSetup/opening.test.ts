@@ -52,14 +52,14 @@ describe('guideAsksRole', () => {
     const closedBy = (memberId: string) => ({ brandingSettings: markedSettings(event(), 'closed', memberId) });
     const old = { createdAt: '2026-01-01T00:00:00Z' };
 
-    it('is true while the guide still opens, and afterwards for each host who got it', () => {
+    it('is true while the guide still opens, and afterwards for each host it asked', () => {
         expect(asked()).toBe(true);
         expect(asked(closedBy('m-1'))).toBe(true);
         expect(asked({ ...closedBy('m-1'), ...old })).toBe(true);
     });
 
     it.each([
-        ['a host who never got it, once another closed it', closedBy('m-2')],
+        ['a host it never asked, once another closed it', closedBy('m-2')],
         ['an older event', old],
         ['an event type without the guide', { eventType: 'PRIVATE_PARTY' }],
         ['an event without an invitation', { modules: storyModules(['rsvp']) }],
@@ -106,7 +106,7 @@ describe('opensByItself', () => {
 });
 
 describe('markedSettings', () => {
-    const marked = (invitationSetup: string, ...invitationSetupHosts: string[]) => ({ invitationSetup, invitationSetupHosts });
+    const marked = (invitationSetup: string, ...invitationSetupAsked: string[]) => ({ invitationSetup, invitationSetupAsked });
     const after = (brandingSettings: object, marker: 'closed' | 'done', memberId: string | null = 'm-1') =>
         markedSettings(event({ brandingSettings }), marker, memberId);
 
@@ -115,11 +115,16 @@ describe('markedSettings', () => {
         expect(after(marked('closed', 'm-1'), 'done')).toEqual(marked('done', 'm-1'));
     });
 
-    it('adds each host who gets it, without losing the ones before or a finish', () => {
+    it('adds each host asked for their role, without losing the ones before or a finish', () => {
         expect(after(marked('closed', 'm-1'), 'done', 'm-2')).toEqual(marked('done', 'm-1', 'm-2'));
         expect(after(marked('done', 'm-1'), 'closed', 'm-2')).toEqual(marked('done', 'm-1', 'm-2'));
         expect(after({ invitationSetup: 'closed' }, 'closed')).toEqual(marked('closed', 'm-1'));
-        expect(after({ invitationSetup: 'closed', invitationSetupHosts: 'nonsense' }, 'closed')).toEqual(marked('closed', 'm-1'));
+        expect(after({ invitationSetup: 'closed', invitationSetupAsked: 'nonsense' }, 'closed')).toEqual(marked('closed', 'm-1'));
+    });
+
+    it('is only the mark for a host who was not asked', () => {
+        expect(after({}, 'closed', null)).toEqual({ invitationSetup: 'closed' });
+        expect(after(marked('closed', 'm-1'), 'done', null)).toEqual(marked('done', 'm-1'));
     });
 
     it('changes nothing when already so', () => {

@@ -1,0 +1,33 @@
+'use client';
+
+import { useMutation } from '@tanstack/react-query';
+import { useCallback } from 'react';
+
+import { fetchEventDetail, useUpdateEvent } from '@/hooks/useEvent';
+import type { EventDetailResponseDto } from '@/lib/api/types';
+import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
+
+// Marks the event's setup wizard closed or finished, on this device at once and then on the event.
+// askedMemberId: the host the wizard asked for their role; null when it didn't.
+export function useInvitationSetupMark(event: EventDetailResponseDto, askedMemberId: string | null) {
+    const { mutateAsync: patchEvent } = useUpdateEvent(event.id);
+    const { mutate: save } = useMutation({
+        // One at a time: each starts from what the one before saved.
+        scope: { id: `invitation-setup-mark-${event.id}` },
+        mutationFn: async (marker: SetupMarker) => {
+            // The save replaces all the event's settings, and another host may have changed them since this device read the event.
+            const brandingSettings = markedSettings(await fetchEventDetail(event.id), marker, askedMemberId);
+            if (brandingSettings) await patchEvent({ brandingSettings });
+        },
+        // A failure isn't the host's concern: this device remembers.
+    });
+
+    return useCallback(
+        (marker: SetupMarker) => {
+            const next = setupMarker(event) === 'done' ? 'done' : marker;
+            rememberSetupOnDevice(event.id, next);
+            save(next);
+        },
+        [event, save],
+    );
+}

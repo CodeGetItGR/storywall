@@ -99,6 +99,8 @@ export function useInvitationSetupRole({ eventId, input, isBusy, onChange }: Set
 
     return {
         options,
+        // Only a host who was shown the roles counts as asked.
+        askedMemberId: options ? memberId : null,
         isLoading: input?.isLoading ?? false,
         reload: asked?.reload,
         savedKey: saved.relationshipRole,

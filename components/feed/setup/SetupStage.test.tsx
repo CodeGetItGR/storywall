@@ -61,7 +61,6 @@ function usePicture(event: ReturnType<typeof wedding>, themed = false) {
         account: null,
         canEditAccount: true,
         role: null,
-        memberId: null,
         hasSwitch: true,
         onClose: () => undefined,
     });

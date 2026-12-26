@@ -3,11 +3,11 @@
 import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
-import { useUpdateEvent } from '@/hooks/useEvent';
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
 import { useInvitationSetupCover } from '@/hooks/useInvitationSetupCover';
 import type { SetupLayout } from '@/hooks/useInvitationSetupDraft';
 import { useInvitationSetupDraft } from '@/hooks/useInvitationSetupDraft';
+import { useInvitationSetupMark } from '@/hooks/useInvitationSetupMark';
 import { useInvitationSetupPartner } from '@/hooks/useInvitationSetupPartner';
 import { type SetupRoleInput, useInvitationSetupRole } from '@/hooks/useInvitationSetupRole';
 import { useInvitationSetupSaves } from '@/hooks/useInvitationSetupSaves';
@@ -19,13 +19,10 @@ import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionR
 import { setupConfig, type SetupExtraId, type SetupStepId, setupSteps } from '@/lib/invitationSetup/config';
 import { newReceptionTime, receptionSession } from '@/lib/invitationSetup/eventValues';
 import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOnly, setPartnerNames, showExtra } from '@/lib/invitationSetup/extras';
-import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
 import { dropEmptyItems, dropEmptyPeople, type SetupListType } from '@/lib/invitationSetup/sectionEdits';
 
 export type SetupWizardInput = {
     event: EventDetailResponseDto;
-    // The host going through it.
-    memberId: string | null;
     layout: SetupLayout;
     sessions: EventSessionResponseDto[];
     account: EventGiftAccountResponseDto | null;
@@ -47,7 +44,7 @@ const PEOPLE = { sponsors: 'weddingSponsors', godparents: 'godparents' } as cons
 // Where the host is in the setup wizard, and what each button of its bar does there. The main button saves and moves
 // on; Back and the phone's Back go one level up, keeping what was typed; Skip puts the step back as saved.
 export function useInvitationSetupWizard(input: SetupWizardInput) {
-    const { event, memberId, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose } = input;
+    const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose } = input;
     const draft = useInvitationSetupDraft({ event, layout, sessions, account });
     const saves = useInvitationSetupSaves({ draft, account });
     const { store, context, ticked, setTicked, values, change, document } = draft;
@@ -59,7 +56,6 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover });
     const photosUploading = useStore(photos.uploads, (state) => Object.keys(state.uploads).length > 0);
     const uploading = cover.uploading || photosUploading;
-    const { mutate: patchEvent } = useUpdateEvent(event.id);
 
     const config = setupConfig(event.eventType);
     // As they were when the wizard opened: an answer empties its question, and the step stays.
@@ -80,16 +76,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const step: SetupStepId = steps[index];
     const isLast = index === steps.length - 1;
 
-    const mark = useCallback(
-        (marker: SetupMarker) => {
-            const next = setupMarker(event) === 'done' ? 'done' : marker;
-            rememberSetupOnDevice(event.id, next);
-            const brandingSettings = markedSettings(event, next, memberId);
-            // A failure isn't the host's concern: this device remembers.
-            if (brandingSettings) patchEvent({ brandingSettings });
-        },
-        [event, memberId, patchEvent],
-    );
+    const mark = useInvitationSetupMark(event, role.askedMemberId);
 
     const go = useCallback(
         (to: number) => {
