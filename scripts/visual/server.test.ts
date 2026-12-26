@@ -33,6 +33,11 @@ describe('serveStatic', () => {
         expect(await response.text()).toBe('self.x = 1;');
     });
 
+    it('lets the browser cache what it serves', async () => {
+        const response = await fetch(`${server.origin}/mockServiceWorker.js`);
+        expect(response.headers.get('cache-control')).toBe('max-age=3600');
+    });
+
     it('answers 404 for a missing file', async () => {
         expect((await fetch(`${server.origin}/nope.js`)).status).toBe(404);
     });
