@@ -37,6 +37,15 @@ type TourStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 // Storage can be missing or throw (private windows, blocked site data); the tour then just doesn't remember.
 // key: which tour; the feed editor's has its own (lib/feedEditTour).
+// This browser's storage, or null where it is blocked.
+export function browserStorage(): Storage | null {
+    try {
+        return window.localStorage;
+    } catch {
+        return null;
+    }
+}
+
 export function hasSeenEditorTour(storage: TourStorage | null | undefined, key = EDITOR_TOUR_SEEN_KEY): boolean {
     try {
         return storage?.getItem(key) === '1';

@@ -88,7 +88,7 @@ export function useInvitationSetupDraft({ event, layout, sessions, account }: Se
 
     // Puts a step back to what is saved.
     const restore = useCallback(
-        (step: SetupStepId) => {
+        (step: Exclude<SetupStepId, 'role' | 'partner'>) => {
             if (step === 'names') change({ names: savedValues.names });
             else if (step === 'place') change({ ...savedValues, names: values.names });
             else if (step === 'photo') setCover(saved.cover);

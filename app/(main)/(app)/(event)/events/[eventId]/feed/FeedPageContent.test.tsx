@@ -10,6 +10,8 @@ import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { saveFeedModePick } from '@/lib/feedModeStore';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
 import { createFeedModeSection } from '@/lib/feedSections';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
+import { EDITOR_TOUR_DELAY_MS } from '@/lib/invitation/editorTour';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -158,6 +160,14 @@ vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({ FeedQuickAct
 // The host's Share step reads the event's invite links; none here.
 vi.mock('@/hooks/useInviteShare', () => ({ useInviteShare: () => ({ available: false, copied: false, share: vi.fn() }) }));
 
+// The setup wizard has its own tests; here it only opens and closes.
+vi.mock('@/components/feed/setup/LazyInvitationSetup', () => ({
+    LazyInvitationSetup: ({ hasSwitch, onClose }: { hasSwitch: boolean; onClose: () => void }) => (
+        <button data-testid="setup" data-switch={hasSwitch} onClick={onClose} />
+    ),
+}));
+vi.mock('@/components/feed/partner/PartnerBrandingPromptModal', () => ({ PartnerBrandingPromptModal: () => <div data-testid="partner-question" /> }));
+
 // jsdom has no matchMedia; the edit sheet asks whether the screen is desktop-wide.
 window.matchMedia = ((query: string) => ({
     matches: false,
@@ -227,6 +237,7 @@ type FeedOptions = {
     hasNextPage?: boolean;
     takesGuests?: boolean;
     eventType?: string;
+    createdAt?: string;
 };
 
 function renderFeed(
@@ -245,6 +256,7 @@ function renderFeed(
         hasNextPage = false,
         takesGuests = true,
         eventType = 'WEDDING',
+        createdAt = '2020-01-01T10:00:00Z',
     }: FeedOptions = {},
 ) {
     // staleTime: the seeded layout counts as fresh, so nothing is fetched for real.
@@ -256,6 +268,7 @@ function renderFeed(
         title: 'Baptism',
         status: 'ACTIVE',
         eventType,
+        createdAt,
         hosts: [],
         partnerBrandingPrompt: null,
         modules,
@@ -313,6 +326,28 @@ describe('FeedPageContent theme illustration', () => {
         const { invalidate } = renderFeed(null);
         fireEvent.click(screen.getByTestId('banner'));
         expect(invalidate).not.toHaveBeenCalled();
+    });
+});
+
+describe("FeedPageContent's own questions around the setup wizard", { timeout: 15_000 }, () => {
+    const host = { flag: true, isHost: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' };
+    const TIP = 'modeSwitchTip.title';
+
+    it("asks nothing when the wizard closes: the switch's tip and the partner's question wait for the next visit", async () => {
+        renderFeed(null, { ...host, createdAt: EVERY_SECTION_SINCE });
+        const wizard = await screen.findByTestId('setup', {}, { timeout: 10_000 });
+        expect(wizard.dataset.switch).toBe('true');
+        fireEvent.click(wizard);
+        await waitFor(() => expect(screen.queryByTestId('setup')).toBeNull());
+        await act(() => new Promise((resolve) => setTimeout(resolve, EDITOR_TOUR_DELAY_MS + 100)));
+        expect(screen.queryByText(TIP)).toBeNull();
+        expect(screen.queryByTestId('partner-question')).toBeNull();
+    });
+
+    it('asks both as before on an event without the wizard', async () => {
+        renderFeed(null, host);
+        expect(await screen.findByText(TIP, {}, { timeout: 10_000 })).toBeTruthy();
+        expect(screen.getByTestId('partner-question')).toBeTruthy();
     });
 });
 

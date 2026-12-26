@@ -19,7 +19,7 @@ export function SetupWizard(input: SetupWizardInput) {
     const tEditor = useTranslations('InvitationEditor');
     const wizard = useInvitationSetupWizard(input);
     const picture = useInvitationSetupPicture(wizard);
-    const names = useInvitationSetupNames(input.event.eventType);
+    const names = useInvitationSetupNames(input.event.eventType, wizard.partner.notice?.displayName);
     const { form, step } = wizard;
     const Form = form && SETUP_EXTRAS[form].Form;
     const { Step } = SETUP_STEPS[step];

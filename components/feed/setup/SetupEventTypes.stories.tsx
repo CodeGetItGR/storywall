@@ -44,7 +44,7 @@ type StoryProps = { event: EventDetailResponseDto; theme: ReadyTheme | null; sec
 function SetupEventTypesStory({ event, theme, sections, onClose }: StoryProps) {
     return (
         <SavedInvitation event={event} theme={theme} sections={sections}>
-            <InvitationSetup event={event} onClose={onClose} />
+            <InvitationSetup event={event} hasSwitch onClose={onClose} />
         </SavedInvitation>
     );
 }
