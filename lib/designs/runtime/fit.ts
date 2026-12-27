@@ -15,7 +15,7 @@ function widthOf(text: HTMLElement, asked: 'word' | 'room'): number {
     const style = getComputedStyle(text);
     const around = style.boxSizing === 'border-box' ? AROUND.reduce((all, side) => all + px(style[side]), 0) : 0;
     const width = px(style.width) - around;
-    delete text.dataset.measure;
+    text.dataset.measure = '';
     return width;
 }
 
@@ -25,7 +25,7 @@ function leave(text: HTMLElement) {
     if (!text.getAttribute('style')) text.removeAttribute('style');
 }
 
-function fit(text: HTMLElement) {
+function shrink(text: HTMLElement) {
     leave(text);
     const own = px(getComputedStyle(text).fontSize);
     for (let step = 0, size = own; step < STEPS && size > own * SMALLEST; step += 1) {
@@ -35,6 +35,15 @@ function fit(text: HTMLElement) {
         text.style.setProperty('--dz-smaller', `${size}px`);
         text.dataset.smaller = '';
     }
+}
+
+// The design may move a text from one size to another, and a size on its way would pass for its own. So that is off
+// (design.css) from before the old size goes until the new one is there.
+function fit(text: HTMLElement) {
+    text.dataset.measure = '';
+    shrink(text);
+    void getComputedStyle(text).width;
+    delete text.dataset.measure;
 }
 
 const isFitted = (node: Node) => Boolean((node instanceof Element ? node : node.parentElement)?.closest('.dz_fit'));
@@ -52,13 +61,27 @@ export function fitTexts(root: HTMLElement): () => void {
         texts().forEach(fit);
         // What was just written here isn't news.
         changes.takeRecords();
+        awaitFonts();
     };
     // In the next frame: changed at once, what is watched would change size while it is being told of.
     let frame = 0;
-    const resized = new ResizeObserver(() => {
+    const fitSoon = () => {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(fitAll);
-    });
+    };
+    const resized = new ResizeObserver(fitSoon);
+    // Safari never says "loadingdone", so every font the page has asked for is waited for, once. While another stands in
+    // for it, Safari calls it an error, and it still comes.
+    const awaited = new Set<FontFace>();
+    const awaitFonts = () =>
+        document.fonts?.forEach((font) => {
+            if (font.status === 'loaded' || font.status === 'unloaded' || awaited.has(font)) return;
+            awaited.add(font);
+            font.loaded.then(
+                () => awaited.has(font) && fitSoon(),
+                () => {},
+            );
+        });
 
     fitAll();
     changes.observe(root, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
@@ -68,6 +91,7 @@ export function fitTexts(root: HTMLElement): () => void {
         changes.disconnect();
         resized.disconnect();
         cancelAnimationFrame(frame);
+        awaited.clear();
         document.fonts?.removeEventListener('loadingdone', fitAll);
         texts().forEach(leave);
     };

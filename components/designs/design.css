@@ -156,7 +156,8 @@
     font-size: var(--dz-smaller) !important;
 }
 /* While that is measured: as narrow as its longest word, and as wide as it may be */
-.dz_fit[data-measure] {
+.dz_fit[data-measure],
+.dz_fit[data-measure] * {
     transition: none !important;
 }
 .dz_fit[data-measure='word'] {

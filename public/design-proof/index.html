@@ -203,9 +203,10 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 .when { margin: 2px 0 0; padding: 0 12px; color: var(--red); font-size: 24px; font-weight: 800; line-height: 1.25; }
 .when .date:has(+ .time)::after { content: ","; }
 .when .time { display: inline-block; }
-.reply { margin-top: 16px; }
+.reply { width: fit-content; margin: 16px auto 0; }
+.reply:active { transform: translateY(4px); }
 .reply [data-part="button"] { padding: 16px 28px; background: var(--red); box-shadow: 0 5px 0 var(--deep); font: 800 18px/22px var(--body-font); }
-.reply [data-part="button"]:active { box-shadow: 0 2px 0 var(--deep); }
+.reply [data-part="button"]:active { box-shadow: 0 1px 0 var(--deep); }
 
 @keyframes fly { from { translate: 0 14px; rotate: -3deg; } to { translate: 34px -22px; rotate: 4deg; } }
 @keyframes flutter { from { transform: skewX(-2deg); } to { transform: skewX(2deg); } }

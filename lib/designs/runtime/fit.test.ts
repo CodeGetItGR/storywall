@@ -24,7 +24,11 @@ const resize = (width: number) => {
     return new Promise(requestAnimationFrame);
 };
 
-let fonts: EventTarget;
+class FakeFonts extends EventTarget {
+    all: Pick<FontFace, 'status' | 'loaded'>[] = [];
+    forEach = (each: (font: Pick<FontFace, 'status' | 'loaded'>) => void) => this.all.forEach(each);
+}
+let fonts: FakeFonts;
 let root: HTMLElement;
 let stop = () => {};
 const text = () => root.querySelector<HTMLElement>('.dz_fit')!;
@@ -34,21 +38,29 @@ const start = (inside: string) => {
     return text();
 };
 const changed = () => new Promise((done) => setTimeout(done));
+const nextFrame = async () => {
+    await changed();
+    await new Promise(requestAnimationFrame);
+};
 
 beforeEach(() => {
     column = 300;
     FakeResizeObserver.all = [];
-    fonts = new EventTarget();
+    fonts = new FakeFonts();
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
     // The two widths it asks for: the longest word's, and the room there is.
     const real = getComputedStyle;
+    const last = new WeakMap<Element, string>();
     vi.stubGlobal('getComputedStyle', (element: HTMLElement) => {
         const style = real(element);
         return new Proxy(style, {
             get(target, name) {
                 // What design.css says of it: jsdom reads no variable there, and lets an element's own style win.
-                const fontSize = element.dataset.smaller === undefined ? target.fontSize : element.style.getPropertyValue('--dz-smaller');
+                let fontSize = element.dataset.smaller === undefined ? target.fontSize : element.style.getPropertyValue('--dz-smaller');
+                // With a transition a new size is still the one before, unless it is being measured (design.css).
+                if (element.matches('.slow') && element.dataset.measure === undefined) fontSize = last.get(element) ?? fontSize;
+                last.set(element, fontSize);
                 if (name === 'fontSize') return fontSize;
                 if (name !== 'width') return Reflect.get(target, name) as unknown;
                 const longest = Math.max(...wordsOf(element).map((word) => word.length)) * LETTER * parseFloat(fontSize);
@@ -123,6 +135,46 @@ describe('a text that fits its place', () => {
         column = 240;
         fonts.dispatchEvent(new Event('loadingdone'));
         expect(size(name)).toBeCloseTo(40, 1);
+    });
+
+    // Safari has no such event, and says "error" of a font that is late.
+    it.each(['loading', 'error'] as const)('is measured again when a font arrives and nothing says so (%s)', async (status) => {
+        let arrive = () => {};
+        fonts.all = [
+            { status, loaded: new Promise((done) => (arrive = () => done({} as FontFace))) },
+            { status: 'error', loaded: Promise.reject(new Error('No such file')) },
+        ];
+        const name = start('<h1 class="name dz_fit">Κωνσταντίνος</h1>');
+        column = 240;
+        await nextFrame();
+        expect(size(name)).toBeCloseTo(50, 1);
+        arrive();
+        await nextFrame();
+        expect(size(name)).toBeCloseTo(40, 1);
+    });
+
+    it('is left alone by a font that arrives after it stopped', async () => {
+        let arrive = () => {};
+        fonts.all = [{ status: 'loading', loaded: new Promise((done) => (arrive = () => done({} as FontFace))) }];
+        const name = start('<h1 class="name dz_fit">Κωνσταντίνος</h1>');
+        stop();
+        arrive();
+        await nextFrame();
+        expect(size(name)).toBe(60);
+    });
+
+    // A size on its way would pass for the design's own, and the text would get smaller each time.
+    it('keeps its size when the design moves it from one size to another', async () => {
+        const name = start('<h1 class="name dz_fit slow">Κωνσταντίνος</h1>');
+        for (const width of [240, 300, 240, 300]) {
+            await resize(width);
+            expect(size(name)).toBeCloseTo(width / 6, 1);
+        }
+        name.firstChild!.nodeValue = 'Παπαδημητρακοπουλοπούλου';
+        await changed();
+        expect(size(name)).toBe(30);
+        await resize(800);
+        expect(name.outerHTML).toBe('<h1 class="name dz_fit slow">Παπαδημητρακοπουλοπούλου</h1>');
     });
 
     it('is found when it comes later', async () => {
