@@ -1,6 +1,7 @@
 import { type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 import { useIsHydrated } from '@/hooks/useIsHydrated';
+import { fitTexts } from '@/lib/designs/runtime/fit';
 import { play } from '@/lib/designs/runtime/play';
 import { watchDesign } from '@/lib/designs/runtime/watch';
 
@@ -17,6 +18,9 @@ const holdsWatched = (node: Node) => node instanceof Element && (node.matches(WA
 
 // A design's own interactions. One listener on the outer element is enough for every figure in it.
 export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions) {
+    // A long name fits also with movement off, and while it is typed.
+    useLayoutEffect(() => (root.current ? fitTexts(root.current) : undefined), [root]);
+
     // Only a page from the server is drawn before it is hydrated.
     const isHydrated = useIsHydrated();
     const [isServerDrawn] = useState(!isHydrated);

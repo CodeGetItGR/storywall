@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { DesignRoot } from '@/components/designs/DesignRoot';
 import { compileSmall } from '@/lib/designs/compile/testDesign';
@@ -7,6 +7,13 @@ import { compileSmall } from '@/lib/designs/compile/testDesign';
 it('gives a design its fonts, its colours and the pictures of its outer element', async () => {
     const { pack, files } = await compileSmall({ css: 'body { background: url(img/a.webp) }' });
     const urls = Object.fromEntries(Object.keys(files).map((id) => [id, '/a.webp']));
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe() {}
+            disconnect() {}
+        },
+    );
     render(
         <DesignRoot pack={pack!} urls={urls} titleFont="Georgia" bodyFont="Verdana" still editing={false}>
             {null}

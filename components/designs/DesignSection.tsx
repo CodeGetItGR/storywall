@@ -4,6 +4,7 @@ import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useNearScreen } from '@/hooks/useNearScreen';
 import type { DesignSectionName } from '@/lib/designs/contract';
 import type { DesignPack } from '@/lib/designs/format';
+import { REPLY_ID } from '@/lib/designs/runtime/reply';
 import { pictureVars } from '@/lib/designs/styles';
 import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
 import type { RenderContext } from '@/lib/invitation/render';
@@ -31,11 +32,13 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, section, lan
     const node = pack.sections[name];
     const { ref, near } = useNearScreen();
     if (!node) return null;
+    // Where the cover's button leads (RsvpLinkPart), unless the design's styles know the section by a name of their own.
+    const replyId = name === 'rsvp' && !node.id ? { id: REPLY_ID } : {};
     // Its pictures load when it is near. Nothing stands around it: styles such as "section + section" count on that.
     const extra = {
         ref,
         style: near ? pictureVars(pack, urls) : undefined,
-        attributes: { 'data-dz-section': name, 'data-section-id': id },
+        attributes: { 'data-dz-section': name, 'data-section-id': id, ...replyId },
     };
     const scene = { name, pack, urls, values, parts, section, lang, ctx, isTyping: Boolean(section && ctx.renderText) };
     // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.

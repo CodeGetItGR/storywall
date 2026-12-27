@@ -1,5 +1,6 @@
 import { type CSSProperties, Fragment, type RefCallback } from 'react';
 
+import { LetterText } from '@/components/designs/LetterText';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import { useTypedText } from '@/hooks/useTypedText';
 import type { DrawingTag } from '@/lib/designs/contract';
@@ -68,7 +69,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
         if (!text.shown.trim()) return null;
         return (
             <Tag className={classes} style={own} {...attributes}>
-                {text.shown}
+                {marks.letters === undefined ? text.shown : <LetterText text={text.shown} hasOwnColor={'color' in chosen} />}
             </Tag>
         );
     }

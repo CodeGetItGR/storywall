@@ -114,9 +114,14 @@
         white-space: pre-wrap;
         overflow-wrap: break-word;
     }
-    /* A text the host aligned or spaced has a line of its own: a <span> would show neither */
-    .dz_placed:not(button, li) {
+    /* A text the host aligned or spaced has a line of its own: a <span> would show neither. One that has to fit has the
+       room it fits in. */
+    :is(.dz_placed, .dz_fit):not(button, li) {
         display: block;
+    }
+    /* A word of a text drawn letter by letter: it only breaks when it is wider than the whole line */
+    .dz_word {
+        display: inline-block;
     }
 }
 
@@ -132,6 +137,46 @@
 }
 .dz_root button.dz {
     touch-action: manipulation !important;
+}
+
+/* Only for screen readers: the whole text beside its letters */
+.dz_sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    user-select: none;
+}
+
+/* A text whose longest word was wider than its room (runtime/fit.ts). The size the design or the host gave it stays under
+   this one. */
+.dz_fit[data-smaller] {
+    font-size: var(--dz-smaller) !important;
+}
+/* While that is measured: as narrow as its longest word, and as wide as it may be */
+.dz_fit[data-measure] {
+    transition: none !important;
+}
+.dz_fit[data-measure='word'] {
+    flex: none !important;
+    width: min-content !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+}
+.dz_fit[data-measure='word'] .dz_word {
+    white-space: nowrap;
+}
+.dz_fit[data-measure='room'] {
+    overflow-wrap: anywhere !important;
+}
+
+/* The focus comes here from the cover's button, to go on from here. Nothing in it is chosen yet. */
+.dz_root > [data-dz-section]:focus {
+    outline: none;
 }
 
 /* What appears waits unseen, once the page can show it (watch.ts). On paper all of it is there. */
