@@ -144,8 +144,8 @@ export function FeedPageContent() {
         startEditing,
         hasSocialFeed: feedMode.available,
     });
-    // The bar stays put; today's tab bar still slides away while scrolling down.
-    useHideMobileTabBarOnScroll(!phase.active);
+    // The bar slides away while scrolling down, and is back when editing starts or ends.
+    useHideMobileTabBarOnScroll(phase.active);
     // Drawn at each of its places; only the place being edited shows the text box.
     function promptPost(slot: string) {
         return (
