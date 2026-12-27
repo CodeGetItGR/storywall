@@ -14,7 +14,7 @@ export type DesignWords = z.infer<typeof words>;
 
 const nameSchema = z.string().regex(/^[a-zA-Z][\w-]{0,60}$/);
 const pictureIdSchema = z.string().regex(/^p-[0-9a-f]{20}$/);
-const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const classSchema = z.string().regex(/^dz-[\w-]{1,80}$/);
 // The class of a mark, such as dz_text-name. The app's other classes, such as dz_frame, are never in a pack.
 const markClassSchema = z.string().regex(new RegExp(`^dz_(${DESIGN_MARKS.join('|')})(-[a-zA-Z][\\w-]{0,60})?$`));

@@ -1,0 +1,26 @@
+import { render } from '@testing-library/react';
+import { expect, it } from 'vitest';
+
+import { DesignRoot } from '@/components/designs/DesignRoot';
+import { compileSmall } from '@/lib/designs/compile/testDesign';
+
+it('gives a design its fonts, its colours and the pictures of its outer element', async () => {
+    const { pack, files } = await compileSmall({ css: 'body { background: url(img/a.webp) }' });
+    const urls = Object.fromEntries(Object.keys(files).map((id) => [id, '/a.webp']));
+    render(
+        <DesignRoot pack={pack!} urls={urls} titleFont="Georgia" bodyFont="Verdana" still editing={false}>
+            {null}
+        </DesignRoot>,
+    );
+    const { style } = document.querySelector<HTMLElement>('.dz_root')!;
+    const given = ['--title-font', '--body-font', '--dz-text', '--dz-star-1', '--dz-star-2', '--dz-star-3', '--p1'];
+    expect(given.map((name) => style.getPropertyValue(name))).toEqual([
+        'Georgia',
+        'Verdana',
+        '#111111',
+        '#222222',
+        '#333333',
+        '#444444',
+        'url("/a.webp")',
+    ]);
+});

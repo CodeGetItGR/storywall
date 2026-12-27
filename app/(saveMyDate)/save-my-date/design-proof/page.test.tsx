@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -32,4 +34,10 @@ it('isn’t there on the production site, and never in a search', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     await expect(Page({ searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_NOT_FOUND');
     expect(metadata.robots).toEqual({ index: false, follow: false });
+});
+
+// The designer's own page lies in public/, so the production site serves it whatever the proof page answers.
+it('keeps the designer’s page out of a search too', () => {
+    const page = new DOMParser().parseFromString(readFileSync('public/design-proof/index.html', 'utf8'), 'text/html');
+    expect(page.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
 });

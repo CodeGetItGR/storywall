@@ -1,5 +1,6 @@
 import { lexer } from 'css-tree';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { designFileSchema, type DesignNode, type DesignPack, designPackSchema } from '@/lib/designs/format';
 
@@ -231,6 +232,13 @@ describe('designPackSchema', () => {
         { tag: 'br', children: [{ tag: 'b' }] },
     ])('refuses an element that can’t hold anything with something in it: %j', (node) => {
         expect(takesSection({ tag: 'section', children: [node] })).toBe(false);
+    });
+
+    // The server gets the pattern as JSON Schema, which leaves out what stands after it, such as "i".
+    it('takes a colour in capitals, on the server too', () => {
+        expect(takes({ colors: { ...pack.colors, primary: '#C43A2C' } })).toBe(true);
+        const { pattern } = z.toJSONSchema(designPackSchema.shape.colors.shape.primary);
+        expect('#C43A2C').toMatch(new RegExp(pattern!));
     });
 
     it('refuses a picture described with spaces', () => {

@@ -162,6 +162,14 @@ describe('a designed section', () => {
         expect(screen.getByAltText('Horse').getAttribute('src')).toBe('/design-proof/img/horse.webp');
     });
 
+    // A <button> without a type sends the form it stands in.
+    it('draws figures as buttons that send nothing', () => {
+        draw();
+        const figures = [...document.querySelectorAll('.dz_root button')];
+        expect(figures.length).toBeGreaterThan(1);
+        expect(figures.filter((figure) => figure.getAttribute('type') !== 'button')).toEqual([]);
+    });
+
     it('takes the looks in turns, and numbers the items', () => {
         const start = proofDocument();
         const godparents = start.sections[1];
@@ -428,6 +436,16 @@ describe('while a guest has the page open', () => {
         expect(isStill()).toBe(true);
     });
 
+    it('plays a tapped figure, and none with movement off', () => {
+        draw({ still: false });
+        fireEvent.click(document.querySelector('.dz_root button')!);
+        expect(play).toHaveBeenCalledOnce();
+        cleanup();
+        draw();
+        fireEvent.click(document.querySelector('.dz_root button')!);
+        expect(play).toHaveBeenCalledOnce();
+    });
+
     it('watches what comes later: one more person, and another design’s elements', async () => {
         const watched: Element[] = [];
         vi.stubGlobal(
@@ -459,6 +477,30 @@ describe('while a guest has the page open', () => {
         expect(cards()[0].tagName).toBe('DIV');
         await waitFor(() => expect(watched).toEqual(expect.arrayContaining(cards())));
         expect(document.querySelector<HTMLElement>('.dz_root')!.dataset.live).toBe('');
+    });
+
+    // Another design with the same elements only changes what is written on them.
+    it.each(['data-appear', 'data-on-seen'])('watches an element that is given %s later', async (mark) => {
+        const watched: Element[] = [];
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class extends QuietObserver {
+                observe(element?: Element) {
+                    if (element) watched.push(element);
+                }
+            },
+        );
+        const [first, second] = await Promise.all([
+            parentsDesign('<b data-text="name"></b>'),
+            parentsDesign(`<b data-text="name" ${mark}="pop"></b>`),
+        ]);
+        const parents = only(proofDocument(), 'parentsPhoto');
+        const { rerender } = render(guestPage(first, parents));
+        const name = screen.getByText('Σταύρος');
+        expect(watched).not.toContain(name);
+        rerender(guestPage(second, parents));
+        expect(screen.getByText('Σταύρος')).toBe(name);
+        await waitFor(() => expect(watched).toContain(name));
     });
 });
 

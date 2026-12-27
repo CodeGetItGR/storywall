@@ -80,6 +80,8 @@ describe('elements', () => {
         [{ body: people('<p data-item><b data-text="name"></b></p><p data-item></p>') }, 'placeMissing', 'name'],
         [{ body: people('') }, 'placeMissing', 'name'],
         [{ body: people('<p data-item></p>', '<p data-item><b data-text="name"></b></p>') }, 'placeMissing', 'name'],
+        // The looks take turns, so somebody would get this one.
+        [{ body: people('<p data-item><b data-text="name"></b></p><i></i>') }, 'itemOnly', 'people'],
         [{ head: '<link rel="stylesheet" href="https://example.com/a.css">' }, 'address', 'https://example.com/a.css'],
         [{ head: '<link rel="preconnect" href="//example.com">' }, 'address', '//example.com'],
         [{ head: '<link rel="stylesheet" href="style.css">' }, 'fileMissing', 'style.css'],
@@ -168,6 +170,14 @@ describe('elements', () => {
         expect(broken.problems).toEqual([{ code: 'pictureMissing', detail: 'img/a.webp' }]);
         const large = await compileDesign(smallDesign(used), { measure: async () => ({ width: 5000, height: 10 }) });
         expect(large.problems).toEqual([{ code: 'pictureSize', detail: 'img/a.webp' }]);
+    });
+
+    it('gives two copies of one picture the same number', async () => {
+        const word = { el: 'Λέξη', en: 'Word' };
+        const design = { css: '.a { background: url(img/b.webp) }', json: { pictures: { 'img/a.webp': word, 'img/b.webp': word } } };
+        const { pack } = await compileDesign(withFile('img/b.webp', 'a picture', design), { measure });
+        expect(Object.values(pack!.pictures).map(({ number }) => number)).toEqual([1]);
+        expect(pack!.rules).toEqual([{ selector: '.dz-a', style: [['background', 'var(--p1)']] }]);
     });
 
     it('says which file is missing', async () => {
