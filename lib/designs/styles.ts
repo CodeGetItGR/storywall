@@ -23,7 +23,8 @@ export function designCss({ rules, movements }: Pick<DesignPack, 'rules' | 'move
     return [...lines, ...steps].join('\n');
 }
 
-const cssUrl = (url: string) => `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")`;
+// Without the signs that change where a quoted address ends: the rest of it would count as styles.
+const cssUrl = (url: string) => `url("${url.replace(/["\\\n\r\f]/g, encodeURIComponent)}")`;
 
 // Each picture's address as the variable the styles read. A section gets them when it is near the screen, so its
 // pictures don't load before that; the outer element only gets the ones it draws itself.
@@ -38,5 +39,11 @@ const camel = (property: string) =>
     property.startsWith('--') ? property : property.replace(/^-ms-/, 'ms-').replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
 export function inlineStyle(style: DesignDeclarations | undefined): CSSProperties {
-    return Object.fromEntries((style ?? []).map(([property, value]) => [camel(property), value])) as CSSProperties;
+    const written = new Map<string, string>();
+    for (const [property, value] of style ?? []) {
+        // Set again, a name keeps its first place, and "margin: 1px; margin-top: 2px; margin: 3px" would lose its end.
+        written.delete(camel(property));
+        written.set(camel(property), value);
+    }
+    return Object.fromEntries(written) as CSSProperties;
 }

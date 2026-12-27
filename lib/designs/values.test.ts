@@ -23,6 +23,7 @@ describe('designValues', () => {
     it('shows the design’s heading while the app’s own starting words are saved, in the viewer’s language', () => {
         expect(designValues(section('parentsPhoto'), WORDS, 'el', false).texts.heading).toEqual({ shown: 'Ο θίασός μας', path: 'parentsTitle' });
         expect(designValues(section('parentsPhoto'), WORDS, 'en', false).texts.heading.shown).toBe('Our troupe');
+        expect(designValues(section('godparents'), WORDS, 'el', false).texts.heading).toEqual({ shown: 'Ο θίασός μας', path: 'godparentsTitle' });
     });
 
     it('shows what the host wrote, and nothing where they emptied it', () => {
@@ -41,9 +42,24 @@ describe('designValues', () => {
         expect(designValues(parents, WORDS, 'el', true).items.map(({ id }) => id)).toEqual(['parentA', 'parentB']);
     });
 
-    it('says where each name is saved', () => {
+    it('keeps a person with only a photo', () => {
+        const photo = { source: 'media', mediaId: 'photo-1' } as const;
+        const parents = section('parentsPhoto', (one) => one.type === 'parentsPhoto' && (one.data.parentB.photo = photo));
+        expect(designValues(parents, WORDS, 'el', false).items.map(({ id }) => id)).toEqual(['parentB']);
+    });
+
+    it('says where each text of a person is saved', () => {
         const [first] = designValues(section('godparents'), WORDS, 'el', true).items;
         expect(first.texts.name.path).toBe(`godparents.${first.id}.name`);
+        const parents = section('parentsPhoto', (one) => {
+            if (one.type === 'parentsPhoto') one.data.parentA = { name: 'Σταύρος', label: 'Μπαμπάς' };
+        });
+        expect(designValues(parents, WORDS, 'el', false).items).toEqual([
+            {
+                id: 'parentA',
+                texts: { name: { shown: 'Σταύρος', path: 'parentA.name' }, label: { shown: 'Μπαμπάς', path: 'parentA.label' } },
+            },
+        ]);
     });
 });
 

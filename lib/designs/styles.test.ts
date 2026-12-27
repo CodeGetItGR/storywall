@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
+import { selectorSchema } from '@/lib/designs/format';
 import { designCss, inlineStyle, pictureVars } from '@/lib/designs/styles';
 
 const cssOf = async (css: string) => designCss((await compileSmall({ css })).pack!);
@@ -22,11 +23,20 @@ describe('designCss', () => {
         );
     });
 
-    // Every selector names something only a design has, so none can reach the rest of the app.
+    it('keeps every rule and every style, in the order they were written', async () => {
+        expect(await cssOf('.b { color: red; margin: 1px } .a { margin: 2px; color: blue }')).toBe(
+            '.dz-b{color:red;margin:1px}\n.dz-a{margin:2px;color:blue}',
+        );
+    });
+
+    // Every selector ends on something only a design has, so none can reach the rest of the app.
     it('stays inside the design', async () => {
         const { pack } = await compileDesign(circusFiles(), { measure });
-        const selectors = pack!.rules.flatMap((rule) => rule.selector.split(', '));
-        expect(selectors.filter((selector) => !/dz[-_)]/.test(selector))).toEqual([]);
+        const lines = designCss(pack!).split('\n');
+        const rules = lines.filter((line) => !line.startsWith('@keyframes'));
+        const selectors = rules.map((rule) => rule.slice(0, rule.lastIndexOf('{')).replace(/^@[^{]*\{/, ''));
+        expect(selectors).toHaveLength(pack!.rules.length);
+        expect(selectors.filter((selector) => !selectorSchema.safeParse(selector).success)).toEqual([]);
     });
 });
 
@@ -37,6 +47,19 @@ describe('pictureVars', () => {
         expect(pictureVars(pack!, { [id]: 'https://media/a"b' })).toEqual({ '--p1': 'url("https://media/a%22b")' });
         expect(pictureVars(pack!, { [id]: 'https://media/a' }, 'root')).toEqual({});
         expect(pictureVars(pack!, {})).toEqual({});
+    });
+
+    it('gives the outer element the ones it draws itself', async () => {
+        const { pack } = await compileSmall({ css: 'body { background: url(img/a.webp) }' });
+        const [id] = Object.keys(pack!.pictures);
+        expect(pictureVars(pack!, { [id]: 'https://media/a' }, 'root')).toEqual({ '--p1': 'url("https://media/a")' });
+    });
+
+    // Each of these would end the quoted address, and the rest of it would count as styles.
+    it('keeps an address inside its quotes', async () => {
+        const { pack } = await compileSmall({ css: '.a { background: url(img/a.webp) }' });
+        const [id] = Object.keys(pack!.pictures);
+        expect(pictureVars(pack!, { [id]: 'https://media/"\\\n\r\f' })).toEqual({ '--p1': 'url("https://media/%22%5C%0A%0D%0C")' });
     });
 });
 
@@ -49,5 +72,18 @@ describe('inlineStyle', () => {
                 ['-webkit-mask', 'none'],
             ]),
         ).toEqual({ transformOrigin: '50% 0', '--ring': 'red', WebkitMask: 'none' });
+    });
+
+    // React writes them in this order, so a margin written last must also stand last.
+    it('puts a style written twice where it was written last', () => {
+        const style = inlineStyle([
+            ['margin', '1px'],
+            ['margin-top', '2px'],
+            ['margin', '3px'],
+        ]);
+        expect(Object.entries(style)).toEqual([
+            ['marginTop', '2px'],
+            ['margin', '3px'],
+        ]);
     });
 });
