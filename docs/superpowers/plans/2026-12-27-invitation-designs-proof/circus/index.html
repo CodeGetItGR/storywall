@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Το τσίρκο</title>
+<style>
+:root { --ink: #4a2a22; --red: #c43a2c; --heading: #a32a2c; }
+body { background: #bfe4f1; color: var(--ink); font: 17px/1.55 var(--body-font); text-align: center; }
+
+/* A painted sheet over the one before it, with a wet edge */
+.sheet { position: relative; padding: 64px 20px 110px; isolation: isolate; }
+.sheet::before {
+    content: ""; position: absolute; z-index: -1; inset: -62px 0 0;
+    background: url(img/w_who.webp) center / cover;
+    -webkit-mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
+    mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
+}
+h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: var(--title-font); font-size: clamp(34px, 8.4vw, 52px); font-weight: 800; line-height: 1.08; text-wrap: balance; }
+.hint { max-width: 30em; margin: 0 auto; color: #5c1f1c; font-size: 18px; font-weight: 600; text-wrap: balance; }
+
+/* The troupe */
+.cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 18px 14px; max-width: 480px; margin: 30px auto 0; }
+.card { margin-top: 34px; padding: 0 8px 16px; border-radius: 44px 58px 40px 54px / 52px 42px 58px 44px; background: #fffdf7ea; box-shadow: inset 0 0 26px #e9b98a55, 0 0 0 1px #d9b58f40, 0 10px 26px #6a3a5a22; line-height: 1.3; }
+.ring {
+    position: relative; display: flex; align-items: flex-end; justify-content: center; height: 170px; margin: -34px 0 10px;
+    background: radial-gradient(circle at 50% 104px, #0000 50px, #0001 63px, #0000 66px), radial-gradient(circle at 42% 92px, #fff9, #0000 46px), radial-gradient(circle at 50% 104px, var(--ring) 62px, #0000 65px);
+}
+.name { display: block; color: var(--red); font-size: 22px; font-weight: 800; }
+.figure { position: relative; display: block; }
+.figure img { position: absolute; height: auto; }
+.figure:focus-visible { outline: 4px solid #1d6f8f; outline-offset: 3px; }
+
+/* Always moving */
+.head { animation: nod 0.95s ease-in-out infinite alternate; }
+.trunk { animation: nod 1.1s ease-in-out infinite alternate; }
+.tail { animation: nod 0.5s ease-in-out infinite alternate; }
+.horse img { animation: trot 0.45s ease-in-out infinite alternate; }
+.lion .body { animation: breathe 0.9s ease-in-out infinite alternate; }
+.elephant { animation: sway 1.05s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+
+/* On tap, and once when they come on screen */
+.tiger[data-play="jump"] .body { animation: tiger-jump 0.8s; }
+.tiger[data-play="jump"] .head { animation: nod 0.95s ease-in-out infinite alternate, head-jump 0.8s; }
+.tiger[data-play="jump"] .drum { animation: drum-squash 0.85s; }
+.horse[data-play="rear"] img { animation: trot 0.45s ease-in-out infinite alternate, horse-rear 1.2s; }
+.elephant[data-play="jump"] .body { animation: elephant-jump 0.82s; }
+.elephant[data-play="jump"] .trunk { animation: nod 1.1s ease-in-out infinite alternate, trunk-up 0.82s; }
+.elephant[data-play="jump"] .ball { animation: ball-squash 0.9s; }
+.lion[data-play="toss"] .hat { animation: hat-toss 1.25s; }
+.lion[data-play="toss"] .body { animation: breathe 0.9s ease-in-out infinite alternate, lion-bounce 1.3s; }
+[data-appear="pop"][data-seen] { animation: pop 0.62s; }
+
+@keyframes nod { from { rotate: -7deg; } to { rotate: 7deg; } }
+@keyframes sway { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes breathe { from { scale: 1 1; } to { scale: 1.02 0.97; } }
+@keyframes trot { from { rotate: 0deg; translate: 0 0; } to { rotate: 4deg; translate: 0 -3%; } }
+@keyframes tiger-jump {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.384, 0, 0.707, 0.403); }
+    28.32% { transform: translateY(0%) rotate(0deg) scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.348, 0.294, 0.678, 0.636); }
+    40.09% { transform: translateY(-26%) rotate(0deg) scale(0.92, 1.12); animation-timing-function: cubic-bezier(0.338, 0.322, 0.669, 0.661); }
+    50% { transform: translateY(-25.48%) rotate(0deg) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.331, 0.339, 0.662, 0.678); }
+    59.91% { transform: translateY(0%) rotate(0deg) scale(1.16, 0.78); animation-timing-function: cubic-bezier(0.322, 0.364, 0.652, 0.706); }
+    71.68% { transform: translateY(-4.68%) rotate(0deg) scale(0.97, 1.06); animation-timing-function: cubic-bezier(0.293, 0.597, 0.616, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes head-jump {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.384, 0, 0.707, 0.403); }
+    28.32% { transform: translateY(0%) rotate(0deg) scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.348, 0.294, 0.678, 0.636); }
+    40.09% { transform: translateY(-53%) rotate(0deg) scale(0.92, 1.12); animation-timing-function: cubic-bezier(0.338, 0.322, 0.669, 0.661); }
+    50% { transform: translateY(-51.94%) rotate(0deg) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.331, 0.339, 0.662, 0.678); }
+    59.91% { transform: translateY(0%) rotate(0deg) scale(1.16, 0.78); animation-timing-function: cubic-bezier(0.322, 0.364, 0.652, 0.706); }
+    71.68% { transform: translateY(-9.54%) rotate(0deg) scale(0.97, 1.06); animation-timing-function: cubic-bezier(0.293, 0.597, 0.616, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes drum-squash {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.396, 0, 0.712, 0.426); }
+    34.62% { transform: translateY(0%) rotate(0deg) scale(1.05, 0.9); animation-timing-function: cubic-bezier(0.345, 0.305, 0.673, 0.653); }
+    50% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.327, 0.347, 0.655, 0.695); }
+    65.38% { transform: translateY(0%) rotate(0deg) scale(1.06, 0.88); animation-timing-function: cubic-bezier(0.288, 0.574, 0.604, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes horse-rear {
+    0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.396, 0, 0.712, 0.426); }
+    34.62% { transform: rotate(18deg); animation-timing-function: cubic-bezier(0.345, 0.305, 0.673, 0.653); }
+    50% { transform: rotate(11deg); animation-timing-function: cubic-bezier(0.327, 0.347, 0.655, 0.695); }
+    65.38% { transform: rotate(19deg); animation-timing-function: cubic-bezier(0.288, 0.574, 0.604, 1); }
+    100% { transform: rotate(0deg); }
+}
+@keyframes elephant-jump {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.384, 0, 0.707, 0.403); }
+    28.32% { transform: translateY(0%) rotate(0deg) scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.348, 0.294, 0.678, 0.636); }
+    40.09% { transform: translateY(-22%) rotate(0deg) scale(0.92, 1.12); animation-timing-function: cubic-bezier(0.338, 0.322, 0.669, 0.661); }
+    50% { transform: translateY(-21.56%) rotate(0deg) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.331, 0.339, 0.662, 0.678); }
+    59.91% { transform: translateY(0%) rotate(0deg) scale(1.16, 0.78); animation-timing-function: cubic-bezier(0.322, 0.364, 0.652, 0.706); }
+    71.68% { transform: translateY(-3.96%) rotate(0deg) scale(0.97, 1.06); animation-timing-function: cubic-bezier(0.293, 0.597, 0.616, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes trunk-up {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.405, 0, 0.714, 0.449); }
+    40.09% { transform: translateY(-105%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.338, 0.322, 0.662, 0.678); }
+    59.91% { transform: translateY(-105%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.286, 0.551, 0.595, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes ball-squash {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.396, 0, 0.712, 0.426); }
+    34.62% { transform: translateY(0%) rotate(0deg) scale(1.05, 0.9); animation-timing-function: cubic-bezier(0.345, 0.305, 0.673, 0.653); }
+    50% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.327, 0.347, 0.655, 0.695); }
+    65.38% { transform: translateY(0%) rotate(0deg) scale(1.07, 0.87); animation-timing-function: cubic-bezier(0.288, 0.574, 0.604, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes hat-toss {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.389, 0, 0.709, 0.412); }
+    30.98% { transform: translateY(6%) rotate(0deg) scale(1.06, 0.9); animation-timing-function: cubic-bezier(0.347, 0.298, 0.676, 0.642); }
+    44.15% { transform: translateY(-62%) rotate(380deg) scale(1, 1); animation-timing-function: cubic-bezier(0.335, 0.329, 0.665, 0.671); }
+    55.85% { transform: translateY(-62%) rotate(400deg) scale(1, 1); animation-timing-function: cubic-bezier(0.324, 0.358, 0.653, 0.702); }
+    69.02% { transform: translateY(0%) rotate(720deg) scale(1.1, 0.82); animation-timing-function: cubic-bezier(0.291, 0.588, 0.611, 1); }
+    100% { transform: translateY(0%) rotate(720deg) scale(1, 1); }
+}
+@keyframes lion-bounce {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.389, 0, 0.709, 0.412); }
+    30.98% { transform: translateY(0%) rotate(0deg) scale(1.06, 0.91); animation-timing-function: cubic-bezier(0.347, 0.298, 0.676, 0.642); }
+    44.15% { transform: translateY(0%) rotate(0deg) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.335, 0.329, 0.665, 0.671); }
+    55.85% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.324, 0.358, 0.653, 0.702); }
+    69.02% { transform: translateY(0%) rotate(0deg) scale(1.07, 0.9); animation-timing-function: cubic-bezier(0.291, 0.588, 0.611, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes pop {
+    0% { transform: scale(0.6) rotate(-5deg); animation-timing-function: cubic-bezier(0, 0, 0.439, 0.536); }
+    42.46% { transform: scale(1.08) rotate(2deg); animation-timing-function: cubic-bezier(0.316, 0.531, 0.684, 1); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+</style>
+</head>
+<body>
+
+<section data-section="parents" class="sheet">
+    <h2 data-text="heading" data-appear="pop"></h2>
+    <p class="hint" data-text="hint"></p>
+    <div class="cast" data-each="people">
+        <div class="card" data-item data-appear="pop">
+            <div class="ring" style="--ring: #ffd98a">
+                <button class="figure tiger" style="width: 86px; aspect-ratio: 191 / 367" data-on-tap="jump" data-on-seen="jump" data-label="tiger">
+                    <img class="drum" src="img/drum.webp" style="left: 0%; top: 65.4%; width: 100%; transform-origin: 50% 50%">
+                    <img class="body" src="img/tiger.webp" style="left: 0%; top: 18.26%; width: 77.49%; transform-origin: 52.7% 99.5%">
+                    <img class="head" src="img/thead.webp" style="left: 9.95%; top: 0%; width: 59.69%; transform-origin: 51.8% 83.8%">
+                </button>
+            </div>
+            <b class="name" data-text="name"></b>
+            <span data-text="label"></span>
+        </div>
+        <div class="card" data-item data-appear="pop">
+            <div class="ring" style="--ring: #bfe4f1">
+                <button class="figure horse" style="width: 102px; aspect-ratio: 242 / 404" data-on-tap="rear" data-on-seen="rear" data-label="horse">
+                    <img class="body" src="img/horse.webp" style="left: 0%; top: 0%; width: 100%; transform-origin: 80% 98%">
+                </button>
+            </div>
+            <b class="name" data-text="name"></b>
+            <span data-text="label"></span>
+        </div>
+    </div>
+</section>
+
+<section data-section="godparents" class="sheet">
+    <h2 data-text="heading" data-appear="pop"></h2>
+    <div class="cast" data-each="people">
+        <div class="card" data-item data-appear="pop">
+            <div class="ring" style="--ring: #c6e6b4">
+                <button class="figure elephant" style="width: 124px; aspect-ratio: 298 / 399" data-on-tap="jump" data-on-seen="jump" data-label="elephant">
+                    <img class="ball" src="img/ball.webp" style="left: 10.74%; top: 67.67%; width: 77.85%; transform-origin: 50% 50%">
+                    <img class="trunk" src="img/trunk.webp" style="left: 0%; top: 28.82%; width: 25.5%; transform-origin: 78.9% 56.4%">
+                    <img class="body" src="img/elephant.webp" style="left: 8.39%; top: 0%; width: 91.61%; transform-origin: 39.2% 100.4%">
+                </button>
+            </div>
+            <b class="name" data-text="name"></b>
+        </div>
+        <div class="card" data-item data-appear="pop">
+            <div class="ring" style="--ring: #e2c4ee">
+                <button class="figure lion" style="width: 112px; aspect-ratio: 424 / 600" data-on-tap="toss" data-on-seen="toss" data-label="lion" data-burst="stars">
+                    <img class="podium" src="img/podium.webp" style="left: 0%; top: 74.67%; width: 100%; transform-origin: 50% 50%">
+                    <img class="tail" src="img/tail.webp" style="left: 0.71%; top: 49.5%; width: 26.18%; transform-origin: 99.1% 92.3%">
+                    <img class="body" src="img/lion.webp" style="left: 19.81%; top: 17%; width: 69.58%; transform-origin: 43.7% 99.2%">
+                    <img class="hat" src="img/hat.webp" style="left: 36.32%; top: 0%; width: 29.48%; transform-origin: 47.2% 92.8%">
+                </button>
+            </div>
+            <b class="name" data-text="name"></b>
+        </div>
+    </div>
+</section>
+
+</body>
+</html>

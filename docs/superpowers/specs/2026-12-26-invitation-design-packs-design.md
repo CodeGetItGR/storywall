@@ -1,7 +1,8 @@
 # Invitation designs uploaded in admin
 
-Date: 2026-12-26, changed 2026-12-27. Status: the owner has answered the open choices and is checking this version. Nothing is built before it is approved.
+Date: 2026-12-26, changed 2026-12-27. Status: approved for planning on 27 December 2026 («Write the plan»). The words in [Copy](#copy-for-approval) are not approved yet. Corrected the same day where a trial build of the proof showed the code to be different.
 
+- Plans: `docs/superpowers/plans/2026-12-27-invitation-designs.md` (how the parts fit), `docs/superpowers/plans/2026-12-27-invitation-designs-proof.md` (the proof)
 - Plain-language report: https://claude.ai/artifact/N797SNTnkZgcpTMiEjNxvf
 - The file format, written for the designer's agent: https://claude.ai/artifact/RDQpxMNJQFivtUUMCLb1LP. It and this spec must always say the same. Where they differ, that is a bug.
 
@@ -94,7 +95,7 @@ Styles go in `<style>` blocks or in `.css` files next to `index.html`. Any other
 }
 ```
 
-- `fonts` are names from our Save my date font library. Admin already adds fonts there without a release. The circus's Playpen Sans has Greek letters and has to be added.
+- `fonts` are names from our Save my date font library. Admin already adds fonts there without a release. The circus's Playpen Sans has Greek letters and has to be added. As it comes it is over the library's 500 KB, so it is cut to Latin and Greek first. The library names one weight per font today, so a font with all its weights in one file needs a small change there (see [Storage](#storage)).
 - `colors` dress what the app draws itself: the RSVP form, buttons, the plain section and Social Feed's top.
 - `opening.text` is an optional short line on the curtain. Hosts can't edit it.
 - `card` is the square picture hosts see when they choose a theme, and the colour behind it.
@@ -203,7 +204,8 @@ What compiling does:
 |---|---|---|
 | Tags and attributes | A tree of allowed elements only | React draws it, so there is no raw HTML |
 | Classes, ids, keyframe names | The same names with a `dz-` prefix | `card` or `hidden` can't meet a class of the app |
-| `h2`, `*` and other selectors without a class | Match only elements marked `dz`, through `:where()`, which keeps their strength | The design's styles never touch the app's forms inside it |
+| A mark in a selector, such as `[data-text="name"]` | A class | A text keeps only its class while the host types in it |
+| `h2`, `*` and other selectors without a class | Match only elements with the class `dz`, through `:where()`, which keeps their strength | The design's styles never touch the app's forms inside it |
 | `:root`, `html`, `body` | The design's own outer element | |
 | `url(img/x.webp)` | `var(--p12)`, a picture number | No address is ever stored in styles, and a section's pictures load only when it is near |
 | `vw`, width in `@media` | Container units and container queries | Right on every page width and in admin's phone preview |
@@ -238,7 +240,7 @@ The feed's top already takes a set of drawing functions, `FeedTopParts` (plain f
 | `lib/designs/contract.ts` | The sections table above, where each text is stored, and which sheet groups pick a layout |
 | `lib/designs/values.ts` | The value of every place, from the event, the document and the design's texts |
 | `lib/designs/styles.ts` | Style rules to CSS text, checked again |
-| `components/designs/DesignRoot.tsx` | Outer element, styles, still and pause states |
+| `components/designs/DesignRoot.tsx` | Outer element, styles, still and pause states. It stands in a frame of its own, which is what widths are measured by |
 | `components/designs/DesignSection.tsx`, `DesignNode.tsx` | One section, one element |
 | `components/designs/parts/` | The app's parts |
 | `lib/designs/runtime/`, `hooks/useDesignRuntime.ts` | Interactions |
@@ -251,7 +253,8 @@ The feed's top already takes a set of drawing functions, `FeedTopParts` (plain f
 - **Order** comes from the host's document, never from the design's page.
 - **Empty sections** follow today's rules: hidden from guests, with hints for hosts.
 - **Other readers of a theme.** These take colours and fonts from a theme's `design` today and keep working, because a design fills it (see [Storage](#storage)): `feedPageTheme.ts`, `pageTone.ts`, `themeFeed.ts`, `wizardThemePreview.ts`, `EventThemeScope.tsx`, `useHeldSlotTones.ts`, `useInvitationSetupDraft.ts`, `useInvitationSetupPicture.ts`, `useThemePreviewInvitation.ts`. The small pictures in Add section (`feedSectionPreview.ts`) draw the design's own section. The admin's theme feed editor (`ThemeFeedSurface.tsx`) isn't offered for designs.
-- **The style reset** that made our circus test match goes into a layer of its own and applies only to elements marked `dz`. That marking is new since the test, so the test is run again.
+- **The style reset** that made our circus test match goes into a layer of its own and applies only to elements with the class `dz`.
+- **The app's own styles stay out.** The outer element doesn't carry `.smd-invitation`. The app's parts, added items and `plain` get it on a wrapper of their own. The app's rule that dims every button under the mouse leaves a design's buttons alone, because on a phone it stays after a tap.
 
 ### Texts and headings
 
@@ -278,7 +281,7 @@ What shows:
 
 [The same as today's themes](#the-same-as-todays-themes) says what hosts can do. How it works on a design:
 
-- A design's text is drawn through `SectionText`, so tapping, typing, hints and the text's bar come with it. `textStyles[path]` is an inline style on the design's element. That is why `!important` is refused.
+- A design's text is drawn on the design's own element, through the same `renderText` that `SectionText` uses, so tapping, typing, hints and the text's bar come with it. `SectionText` itself always adds the theme's font, colour and centring, which would overrule the design. `textStyles[path]`, only what the host set, is an inline style on that element. That is why `!important` is refused. `textStyles` also accepts the paths of `texts`.
 - The fonts of a pair (`overrides.typographyPresetId`) set `--title-font` and `--body-font` on the design's outer element, as on painted themes.
 - Added items are drawn with `InvitationElements`, in the `extras` place or after the section's last element.
 - The pencil's sheet keeps every group for a `plain` section. For one the design draws, the contract lists the groups that only pick a layout, and those are left out.
@@ -321,7 +324,7 @@ It uses the shared opening layer: tap, Skip, once per device, and straight to th
 ## Hosts
 
 - **Choosing.** Designs appear beside painted themes in the event wizard and in the Theme sheet, for the event types they suit. Their card has a picture, a name, and a title font and colour, all in the list's answer, so no pack is loaded until one is picked.
-- **Changing to a design** works like today's move to the plain wall (`planFeedWallSwitch`): every text, list and host photo stays, and the old theme's pictures, frames and text styles go. They have to: the server refuses a layout that holds another theme's pictures. Then the game is added, after the nearest section that precedes it in the design.
+- **Changing to a design** works like today's move to the plain wall (`planFeedWallSwitch`): every text, list and host photo stays, and the old theme's pictures, frames and text styles go. One difference: that move also drops a host's own photo from a theme's frame. Here it moves to a photo section in the same place. They have to: the server refuses a layout that holds another theme's pictures. Then the game is added, after the nearest section that precedes it in the design.
 - **Going back to a painted theme** works as today. A design leaves nothing of its own in the layout except the game. That is hidden (`hiddenByTheme`) and returns with the next design that has one.
 - **The game section.** Type `game`, no data of its own, one per event, offered under Add section only while the design has one. It needs Save my date, like the other invitation sections.
 
@@ -336,6 +339,7 @@ A design is an `invitation_themes` row of a new kind, so the picker, status, ord
 | `invitation_themes` | `kind` (`PAINTED` or `PACK`, default `PAINTED`) and `live_version_id` |
 | `invitation_theme_event_types` | New: theme and event type. Filled with today's one type per theme. Lists and checks read this table |
 | `invitation_design_versions` | New: id, theme, number, pack, report, key of the original zip, size, who and when, `published_at` |
+| `theme_fonts` | `variable`: the file holds every weight. Only then does the app offer it for all of them. False for fonts there today, so none changes its look |
 
 One migration, numbered when it is written (V244 is next on staging today).
 
@@ -348,19 +352,20 @@ Under `/api/admin/invitation-themes`, admins only, audited like today's.
 | Call | Does |
 |---|---|
 | `POST /designs` | Creates a draft design: name, slug, event types |
-| `POST /{id}/assets` (today's) | Uploads one picture. For a design the id must match the file's content. One it already has is skipped |
+| `POST /{id}/assets` (today's) | Uploads one picture. For a design the id must match the file as it arrives, before the server shrinks or rewrites it. One it already has is skipped |
 | `POST /{id}/versions` | Stores a version: pack, report, zip |
 | `GET /{id}/versions`, `GET /{id}/versions/{version}`, `GET …/file` | List, one pack with its pictures, the original zip |
 | `POST /{id}/versions/{version}/publish` | Makes it live, under the theme's lock and revision check. Going back is the same call with an earlier version |
 | `DELETE /{id}/versions/{version}` | Only a version that was never published. Its unshared pictures go too |
 
-The server doesn't trust the browser. It checks the pack against the JSON Schema, that every picture exists, that the fonts are in the library, and that no style value holds an address, `<`, `{`, `}`, `;`, `@` or a backslash. It refuses to publish a version whose report has errors. Today's save call for themes refuses changes to `design` and `document` on a design: only publishing writes them.
+The server doesn't trust the browser. It checks the pack against the JSON Schema, that every picture exists, that the fonts are in the library, and that no style value holds an address, `<`, `{`, `}`, `;`, `@` or a backslash. It refuses to publish a version whose report has errors. Today's calls that write `design` and `document` (save, the feed editor's save, duplicate) are refused on a design: only publishing writes them.
 
 ### Host and guest answers
 
 - `FeedLayoutDto` and `InvitationThemePublicDto` gain `pack`, read from the live version at every request. That is what makes an update, or going back, reach every event on its next load.
 - `imageUrls` also lists the live version's pictures.
-- `GET` of the theme list gains `designs=true`. Without it, designs are left out, so a page from before the release never offers one.
+- `GET` of the theme list, and of one theme, gain `designs=true`. Without it, designs are left out of the list and answer 404 alone, so a page from before the release never offers one.
+- The standalone editor's drafts can't start on a design or switch to one.
 - **Public pages** (`/invitations`, `/{slug}/prosklitiria`, each theme's own page and the sitemap) don't ask for designs, and a design's own address there answers 404 (KAN-358).
 - **Pictures in use:** every kept version's pictures count as used and can't be deleted.
 - **Pictures as stencils** (`mask`, the circus's wet edge) need our own address, because browsers refuse them from storage that doesn't allow it. They go through a small route like the fonts' (`app/api/theme-fonts/…`), cached for good. All other pictures load as today.
@@ -525,9 +530,9 @@ Report, worth checking:
 
 Each part is its own PR into `staging`, with its own plan where it is large.
 
-1. **Openings merged.** Built on `claude/kan-351-opening-choices`, 68 commits, with conflicts in `PublicFeedContent.tsx` and `useMyRoleSheet.ts`. The session that built it owns this.
-2. **Proof.** «Ο θίασός μας» as one section in a story: format, compiler and drawing for just that, everything moving, its text editable, the wet edge through our own address. The owner and the designer look at it on real phones. **The rest waits for their yes.** If something fails here, this spec changes first.
-3. **Format and drawing**, all sections, and the designer's checker (`design-kit.js`), which is the same code. He can then start on new designs while the rest is built.
+1. **Openings merged.** Built on `claude/kan-351-opening-choices`, 68 commits, with a small server branch, `claude/kan-348-invitation-opening`. On 27 December it conflicts with `staging` in `FeedPageContent.tsx`, `PublicFeedContent.tsx` and `useMyRoleSheet.ts`. The session that built it owns this. The proof doesn't wait for it.
+2. **Proof.** «Ο θίασός μας» with the godparents, in a story and on a page for phones that production doesn't show: format, compiler and drawing for just that, everything moving, its text editable, the wet edge from our own address. The page gets a link by a temporary setting for its branch, because pull requests have no site. The owner and the designer look at it on real phones. **The rest waits for their yes.** If something fails here, this spec changes first.
+3. **Format and drawing**, all sections (the stored shapes first, in a PR of their own, because the server checks against them), and the designer's checker (`design-kit.js`), which is the same code. He can then start on new designs while the rest is built.
 4. **Server.** Storage, versions, rules and the retired theme fix.
 5. **Interactions**, with the curtain.
 6. **Admin.** Upload, report, preview, versions.
