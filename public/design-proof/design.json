@@ -34,7 +34,8 @@
         "gift": {
             "heading": { "el": "Για το δώρο μου", "en": "For my gift" },
             "hint": { "el": "Πατήστε το κουτί για να ανοίξει.", "en": "Tap the box to open it." }
-        }
+        },
+        "rsvp": { "heading": { "el": "Σας κρατάμε θέση;", "en": "Shall we save you a seat?" } }
     },
     "labels": {
         "tiger": { "el": "Τίγρης, πηδάει", "en": "Tiger, jumps" },
@@ -71,10 +72,13 @@
         "img/hat.webp": { "el": "Καπέλο", "en": "Hat" },
         "img/horse.webp": { "el": "Άλογο", "en": "Horse" },
         "img/l_day.webp": { "el": "Λόφοι με σκηνές τσίρκου", "en": "Hills with circus tents" },
+        "img/l_night.webp": { "el": "Νυχτερινοί λόφοι με σκηνές", "en": "Hills with tents at night" },
         "img/l_rose.webp": { "el": "Ροζ λόφοι με σκηνές", "en": "Pink hills with tents" },
         "img/lid.webp": { "el": "Καπάκι με φιόγκο", "en": "Lid with a bow" },
+        "img/lights.webp": { "el": "Φωτάκια", "en": "String lights" },
         "img/lion.webp": { "el": "Λιοντάρι", "en": "Lion" },
         "img/loco.webp": { "el": "Τρενάκι", "en": "Little train" },
+        "img/moon.webp": { "el": "Φεγγάρι", "en": "Moon" },
         "img/party.webp": { "el": "Σκηνή με στρωμένο τραπέζι", "en": "Tent with a laid table" },
         "img/podium.webp": { "el": "Βάθρο", "en": "Podium" },
         "img/rays.webp": { "el": "Ακτίνες ήλιου", "en": "Sun rays" },
@@ -87,6 +91,7 @@
         "img/trunk.webp": { "el": "Προβοσκίδα", "en": "Elephant's trunk" },
         "img/w_album.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_gift.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_night.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_poem.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_time.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_top.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },

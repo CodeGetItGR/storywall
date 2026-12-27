@@ -6,6 +6,7 @@ import { GiftDetailsPart } from '@/components/designs/parts/GiftDetailsPart';
 import { MapPart } from '@/components/designs/parts/MapPart';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import { RsvpLinkPart } from '@/components/designs/parts/RsvpLinkPart';
+import { RsvpPart } from '@/components/designs/parts/RsvpPart';
 import { ScrollButtons } from '@/components/designs/parts/ScrollButtons';
 import { CountdownSheet, type SheetProps } from '@/components/designs/proof/CountdownSheet';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
@@ -30,6 +31,8 @@ import { galleryPhotoAlt } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import { GALLERY_MAX_PHOTOS } from '@/lib/invitation/photoSlots';
 import type { RenderContext } from '@/lib/invitation/render';
+import { rsvpSessionChoices } from '@/lib/invitation/rsvpSessions';
+import { rsvpDeadlineLine } from '@/lib/invitationRsvp';
 
 type Shown = {
     // The design's own words for the section.
@@ -78,6 +81,13 @@ function present({ words, lang, event: { gift } }: Shown): Filling | undefined {
     return { values: { texts: ownTexts(words, lang), items: [] }, parts: { 'gift-details': details } };
 }
 
+// The reply every invitation has. It gets nothing to send with, so it thanks and saves nothing.
+function answer({ words, lang, event }: Shown): Filling {
+    const deadline = rsvpDeadlineLine(event.rsvp?.deadline, event.timezone, lang);
+    const rsvp = () => <RsvpPart labels={INVITATION_LABELS[lang]} sessions={rsvpSessionChoices(event, lang)} deadline={deadline} />;
+    return { values: { texts: ownTexts(words, lang), items: [] }, parts: { rsvp } };
+}
+
 // What each section of the trial gets.
 const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | undefined>> = {
     cover: ({ words, lang, event }) => ({
@@ -90,6 +100,7 @@ const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | un
     places: whereabouts,
     photos: album,
     gift: present,
+    rsvp: answer,
 };
 
 // The sections that change by themselves while the page is open. Each is a component with a state of its own.

@@ -4,12 +4,13 @@
 const [, , playwright, address, out] = process.argv;
 const { chromium, webkit } = require(playwright);
 const checkAlbum = require('./check-album.cjs');
+const checkRsvp = require('./check-rsvp.cjs');
 const checkTrain = require('./check-train.cjs');
 const checkWishes = require('./check-wishes.cjs');
 require('fs').mkdirSync(out, { recursive: true });
 
 // Grows with the page, in the page's order.
-const SECTIONS = ['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'photos', 'wishes', 'gift'];
+const SECTIONS = ['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'photos', 'wishes', 'gift', 'rsvp'];
 const HEADINGS = {
     el: [
         'Ευάγγελος',
@@ -21,6 +22,7 @@ const HEADINGS = {
         'Το άλμπουμ μου',
         'Μια ευχή στον ουρανό',
         'Για το δώρο μου',
+        'Σας κρατάμε θέση;',
     ],
     en: [
         'Ευάγγελος',
@@ -32,6 +34,7 @@ const HEADINGS = {
         'My album',
         'A wish in the sky',
         'For my gift',
+        'Shall we save you a seat?',
     ],
 };
 const STARTS_AT = Date.parse('2027-05-09T20:00:00+03:00');
@@ -143,6 +146,7 @@ async function inBrowser(name, type, width) {
     await checkAlbum(page, say);
     await checkWishes(page, say);
     await checkAlbum.checkGift(page, say);
+    await checkRsvp(page, say);
 
     // The cover's tricks
     await page.evaluate(() => scrollTo(0, 0));
@@ -178,6 +182,7 @@ async function inBrowser(name, type, width) {
     say('with movement off nothing moves', (await english.page.evaluate(() => document.getAnimations().length)) === 0);
     await checkWishes.atRest(english.page, say);
     await checkAlbum.checkGiftAtRest(english.page, say);
+    await checkRsvp.atRest(english.page, say);
     await english.page.evaluate(() => scrollTo(0, 0));
     await english.page.screenshot({ path: `${out}/${name}-${width}-whole.png`, fullPage: true });
     await english.close();
@@ -186,6 +191,7 @@ async function inBrowser(name, type, width) {
     await host.page.locator('.dz-present').waitFor();
     await checkWishes.forHost(host.page, say);
     await checkAlbum.checkGiftForHost(host.page, say);
+    await checkRsvp.forHost(host.page, say);
     await host.close();
 
     await browser.close();

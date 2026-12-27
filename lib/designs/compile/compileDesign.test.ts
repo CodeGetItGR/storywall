@@ -29,6 +29,7 @@ describe('the circus', () => {
             'photos',
             'wishes',
             'gift',
+            'rsvp',
         ]);
         expect(Object.values(files)).toContain('img/tiger.webp');
         expect(JSON.stringify(pack)).not.toMatch(/url\(|https?:|<|javascript/i);

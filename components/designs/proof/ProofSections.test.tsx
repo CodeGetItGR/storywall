@@ -9,6 +9,7 @@ import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, measure } from '@/lib/designs/compile/testDesign';
 import { throwStars } from '@/lib/designs/runtime/stars';
 import { coverValues } from '@/lib/designs/values/cover';
+import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
@@ -48,7 +49,19 @@ const section = (name: string) => document.querySelector<HTMLElement>(`[data-dz-
 describe('the page of the circus', () => {
     it('has its sections in the order of the designer’s page', () => {
         draw();
-        expect(sections()).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'photos', 'wishes', 'gift']);
+        expect(sections()).toEqual([
+            'cover',
+            'invitation',
+            'countdown',
+            'parents',
+            'godparents',
+            'schedule',
+            'places',
+            'photos',
+            'wishes',
+            'gift',
+            'rsvp',
+        ]);
     });
 
     it('can draw some of them alone', () => {
@@ -372,6 +385,47 @@ describe('the wishes', () => {
         cleanup();
         draw({ editing: true, event: { ...PROOF_EVENT, wishes: [] } });
         expect(sections()).not.toContain('wishes');
+    });
+});
+
+describe('the reply', () => {
+    const labels = INVITATION_LABELS.el;
+    const reply = () => within(section('rsvp'));
+    const withRsvp = (rsvp: ProofEvent['rsvp']) => ({ ...PROOF_EVENT, rsvp });
+    const scrolled = vi.fn();
+    beforeEach(() => {
+        scrolled.mockClear();
+        HTMLElement.prototype.scrollIntoView = scrolled;
+    });
+    afterEach(() => delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView);
+
+    it('asks as every invitation does, thanks, and sends nothing', async () => {
+        const ask = vi.spyOn(globalThis, 'fetch');
+        draw({ sections: ['rsvp'] });
+        expect(reply().getByRole('heading', { name: 'Σας κρατάμε θέση;' })).toBeTruthy();
+        expect(reply().queryByText(/Απαντήστε έως/)).toBeNull();
+        fireEvent.change(reply().getByLabelText(labels.rsvpName), { target: { value: 'Μαρία' } });
+        fireEvent.change(reply().getByLabelText(labels.rsvpPhone), { target: { value: '6900000000' } });
+        await act(async () => void fireEvent.click(reply().getByRole('button', { name: labels.rsvpSubmit })));
+        expect(reply().getByRole('img', { name: labels.rsvpThanks })).toBe(document.activeElement);
+        expect(ask).not.toHaveBeenCalled();
+        ask.mockRestore();
+    });
+
+    it('says by when, and asks for each part of the day that has replies', () => {
+        const sessions = PROOF_EVENT.sessions!.slice(0, 3).map(({ id, title, startAt }) => ({ id, title, startAt }));
+        draw({ sections: ['rsvp'], event: withRsvp({ deadline: '2027-04-30T21:30:00Z', sessions }) });
+        // On the event's own clock it is past midnight.
+        expect(reply().getByText('Απαντήστε έως 1 Μαΐου')).toBeTruthy();
+        expect(reply().getAllByRole('radiogroup')).toHaveLength(4);
+        expect(reply().getByRole('radiogroup', { name: /Το μυστήριο της βάπτισης/ })).toHaveTextContent('20:00');
+    });
+
+    it('is where the cover’s button leads', () => {
+        draw({ sections: ['cover', 'rsvp'] });
+        fireEvent.click(within(section('cover')).getByRole('link'));
+        expect(document.activeElement).toBe(section('rsvp'));
+        expect(scrolled.mock.contexts).toEqual([section('rsvp')]);
     });
 });
 

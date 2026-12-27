@@ -213,6 +213,51 @@ export const GiftWithLongNames: Story = {
     play: openGift,
 };
 
+// The reply every invitation has, under the lion at night.
+export const Reply: Story = { args: { still: true, sections: ['rsvp'] } };
+
+// By when, and three parts of the day to answer for: one answered with a yes, one with a no. The hills stay at the end.
+const THREE_REPLIES: ProofEvent = {
+    ...PROOF_EVENT,
+    rsvp: {
+        deadline: '2027-04-30T20:59:00Z',
+        sessions: PROOF_EVENT.sessions!.slice(0, 3).map(({ id, title, startAt }) => ({ id, title, startAt })),
+    },
+};
+export const ReplyForThreeSessions: Story = {
+    args: { still: true, sections: ['rsvp'], event: THREE_REPLIES },
+    play: async ({ canvasElement }) => {
+        const answers = canvasElement.querySelectorAll<HTMLElement>('.rsvp-session [data-part="choice"]');
+        await userEvent.click(answers[0]);
+        await userEvent.click(answers[3]);
+        await waitFor(() => expect([...answers].map((one) => 'selected' in one.dataset)).toEqual([true, false, false, true, false, false]));
+    },
+};
+
+// Whoever can't come isn't asked how many they are. The phone's number is missing.
+export const ReplyThatCantBeSent: Story = {
+    args: { still: true, sections: ['rsvp'] },
+    play: async ({ canvasElement }) => {
+        const [, no] = canvasElement.querySelectorAll<HTMLElement>('[data-part="choice"]');
+        await userEvent.click(no);
+        await userEvent.type(canvasElement.querySelector('[name="guestName"]')!, 'Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου', { delay: null });
+        await userEvent.type(canvasElement.querySelector('[name="phone"]')!, '12', { delay: null });
+        await userEvent.click(canvasElement.querySelector('form [data-part="button"]')!);
+        await waitFor(() => expect(within(canvasElement).getByRole('status')).not.toBeEmptyDOMElement());
+    },
+};
+
+// The thanks in the place of the form.
+export const ReplySent: Story = {
+    args: { still: true, sections: ['rsvp'] },
+    play: async ({ canvasElement }) => {
+        await userEvent.type(canvasElement.querySelector('[name="guestName"]')!, 'Μαρία', { delay: null });
+        await userEvent.type(canvasElement.querySelector('[name="phone"]')!, '6900000000', { delay: null });
+        await userEvent.click(canvasElement.querySelector('form [data-part="button"]')!);
+        await waitFor(() => expect(canvasElement.querySelector('.rsvp-thanks')).toHaveFocus());
+    },
+};
+
 // The parents and the godparents. A part of it that is laid over the whole page stays in the design's own frame.
 export const Family: Story = {
     args: { still: true, sections: FAMILY },

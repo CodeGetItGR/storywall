@@ -444,6 +444,30 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
     50% { transform: scale(1.05); animation-timing-function: cubic-bezier(0.29, 0.5, 0.58, 1); }
     100% { transform: none; }
 }
+
+/* The reply */
+.night { --paint: linear-gradient(#0000 70%, #1f2658 96%), url(img/w_night.webp); --heading: #ffe08a; padding-top: 170px; padding-bottom: 360px; }
+.night h2 { text-shadow: 0 2px 12px #1b2050, 0 0 4px #1b2050; }
+/* However long the reply gets, the hills stay at the end. */
+.night .land { bottom: 34px; }
+.lights.bunting { top: 40px; background-image: url(img/lights.webp); }
+.moon { position: absolute; z-index: -1; top: 250px; right: 5%; width: 92px; animation: sway 2.8s ease-in-out infinite alternate; }
+.stars i {
+    position: absolute; z-index: -1; background: #ffe9a8; animation: twinkle 1.3s ease-in-out infinite alternate;
+    clip-path: polygon(50% 0, 63% 34%, 98% 35%, 70% 57%, 80% 91%, 50% 71%, 20% 91%, 30% 57%, 2% 35%, 37% 34%);
+}
+@keyframes twinkle { from { opacity: 0.25; scale: 0.7; } to { opacity: 1; scale: 1.1; } }
+/* The paper covers the foot of the stand. */
+.king { position: relative; width: min(72%, 300px); margin: 92px auto -8%; }
+.reply { position: relative; z-index: 1; max-width: 540px; margin: 26px auto 0; padding: 26px 22px; border-top: 12px solid var(--red); background: #fffdf7; text-align: left; }
+
+.reply [data-part="label"] { font-weight: 800; }
+.reply [data-part="field"], .reply [data-part="choice"] { border: 3px solid #f1d9b0; border-radius: 18px; color: var(--ink); }
+.reply [data-part="field"] { padding: 12px 14px; background: #fff; }
+.reply [data-part="choice"] { background: none; }
+.reply [data-part="field"]:focus-visible { box-shadow: 0 0 0 3px #fffdf7, 0 0 0 7px #1d6f8f; }
+.reply [data-part="choice"][data-selected] { border-color: var(--red); background: var(--red); color: #fff; }
+.reply [data-part="message"] { color: var(--red); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -767,6 +791,52 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
     <div class="inside paper" data-box-inside>
         <div class="buttons" data-app="gift-details"></div>
     </div>
+</section>
+
+<section data-section="rsvp" class="sheet night">
+    <div class="bunting lights" data-decor></div>
+    <div class="stars" data-decor>
+        <i style="top: 120px; left: 2.0%; width: 8px; height: 8px; animation-delay: -0.00s"></i>
+        <i style="top: 132px; left: 60.1%; width: 12px; height: 12px; animation-delay: -0.77s"></i>
+        <i style="top: 144px; left: 24.2%; width: 16px; height: 16px; animation-delay: -1.54s"></i>
+        <i style="top: 249px; left: 82.3%; width: 9px; height: 9px; animation-delay: -0.31s"></i>
+        <i style="top: 272px; left: 46.4%; width: 13px; height: 13px; animation-delay: -1.08s"></i>
+        <i style="top: 295px; left: 10.5%; width: 17px; height: 17px; animation-delay: -1.85s"></i>
+        <i style="top: 318px; left: 68.6%; width: 10px; height: 10px; animation-delay: -0.62s"></i>
+        <i style="top: 341px; left: 32.7%; width: 14px; height: 14px; animation-delay: -1.39s"></i>
+        <i style="top: 364px; left: 90.8%; width: 18px; height: 18px; animation-delay: -0.16s"></i>
+        <i style="top: 387px; left: 54.9%; width: 11px; height: 11px; animation-delay: -0.93s"></i>
+        <i style="top: 410px; left: 19.0%; width: 15px; height: 15px; animation-delay: -1.70s"></i>
+        <i style="top: 433px; left: 77.1%; width: 8px; height: 8px; animation-delay: -0.47s"></i>
+        <i style="top: 456px; left: 41.2%; width: 12px; height: 12px; animation-delay: -1.24s"></i>
+        <i style="top: 479px; left: 5.3%; width: 16px; height: 16px; animation-delay: -0.01s"></i>
+        <i style="top: 502px; left: 63.4%; width: 9px; height: 9px; animation-delay: -0.78s"></i>
+        <i style="top: 525px; left: 27.5%; width: 13px; height: 13px; animation-delay: -1.55s"></i>
+        <i style="top: 548px; left: 85.6%; width: 17px; height: 17px; animation-delay: -0.32s"></i>
+        <i style="top: 571px; left: 49.7%; width: 10px; height: 10px; animation-delay: -1.09s"></i>
+        <i style="top: 594px; left: 13.8%; width: 14px; height: 14px; animation-delay: -1.86s"></i>
+        <i style="top: 617px; left: 71.9%; width: 18px; height: 18px; animation-delay: -0.63s"></i>
+        <i style="top: 640px; left: 36.0%; width: 11px; height: 11px; animation-delay: -1.40s"></i>
+        <i style="top: 663px; left: 94.1%; width: 15px; height: 15px; animation-delay: -0.17s"></i>
+        <i style="top: 686px; left: 58.2%; width: 8px; height: 8px; animation-delay: -0.94s"></i>
+        <i style="top: 709px; left: 22.3%; width: 12px; height: 12px; animation-delay: -1.71s"></i>
+        <i style="top: 732px; left: 80.4%; width: 16px; height: 16px; animation-delay: -0.48s"></i>
+        <i style="top: 755px; left: 44.5%; width: 9px; height: 9px; animation-delay: -1.25s"></i>
+    </div>
+    <img class="moon" src="img/moon.webp" data-decor>
+    <h2 data-text="heading" data-appear="pop"></h2>
+    <div class="king">
+        <button class="figure lion" style="width: 100%; aspect-ratio: 424 / 600" data-on-tap="toss" data-on-seen="toss" data-label="lion" data-burst="stars">
+            <img class="podium" src="img/podium.webp" style="left: 0%; top: 74.67%; width: 100%; transform-origin: 50% 50%">
+            <img class="tail" src="img/tail.webp" style="left: 0.71%; top: 49.5%; width: 26.18%; transform-origin: 99.1% 92.3%">
+            <img class="body" src="img/lion.webp" style="left: 19.81%; top: 17%; width: 69.58%; transform-origin: 43.7% 99.2%">
+            <img class="hat" src="img/hat.webp" style="left: 36.32%; top: 0%; width: 29.48%; transform-origin: 47.2% 92.8%">
+        </button>
+    </div>
+    <div class="reply paper">
+        <div class="buttons" data-app="rsvp"></div>
+    </div>
+    <img class="land" src="img/l_night.webp" data-decor>
 </section>
 
 </body>
