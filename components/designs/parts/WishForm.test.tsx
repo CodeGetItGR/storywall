@@ -1,11 +1,29 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { WishForm } from '@/components/designs/parts/WishForm';
 import en from '@/messages/en.json';
 
-afterEach(cleanup);
+// jsdom lays nothing out and says nothing of a size that changes.
+let resize = () => {};
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            constructor(tell: () => void) {
+                resize = tell;
+            }
+            observe() {}
+            disconnect() {}
+        },
+    );
+    vi.stubGlobal('requestAnimationFrame', (draw: () => void) => (draw(), 1));
+});
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 const WORDS = { field: 'Your message', placeholder: 'Write your wish…', send: 'Add message', sent: 'On its way' };
 const draw = (onSend: (message: string) => Promise<void> = async () => {}, maxLength = 2000) =>
@@ -68,6 +86,33 @@ it('goes to the field when there is nothing to send', async () => {
     await send();
     expect(onSend).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(field());
+});
+
+// On a phone that is turned the same text takes more lines, or fewer.
+it('is as tall as its text also when its width changes', () => {
+    draw();
+    const [box, set] = [field(), vi.fn()];
+    let [width, lines] = [700, 120];
+    Object.defineProperties(box, {
+        clientWidth: { get: () => width },
+        scrollHeight: { get: () => lines },
+        style: {
+            value: {
+                set height(value: string) {
+                    set(value);
+                },
+            },
+        },
+    });
+    write('A long wish');
+    expect(set.mock.lastCall).toEqual(['120px']);
+    [width, lines] = [300, 187];
+    resize();
+    expect(set.mock.lastCall).toEqual(['187px']);
+    // It got taller, no wider: nothing to do.
+    set.mockClear();
+    resize();
+    expect(set).not.toHaveBeenCalled();
 });
 
 // A phone whose keyboard stayed open would hide where the wish goes.

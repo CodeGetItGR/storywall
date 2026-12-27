@@ -241,10 +241,17 @@
     -webkit-tap-highlight-color: transparent;
 }
 /* White, and black around it: one of the two shows on any background. A design may give a button a shadow. */
-.dz_part :is(.dz_button, .dz_field):focus-visible {
+.dz_part .dz_button:focus-visible {
     outline: 2px solid #000;
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #fff !important;
+}
+/* A field shows it with every tap, so a design may draw its own, as a shadow. Then this one is see-through (styles.ts), and
+   still there where the visitor's own colours leave no shadows. */
+.dz_part .dz_field:focus-visible {
+    outline: 2px solid var(--dz-ring, #000);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #fff;
 }
 
 /* One that is off doesn't answer a finger or a mouse, so a design's :active and :hover leave it alone */

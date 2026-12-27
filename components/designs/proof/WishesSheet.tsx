@@ -35,5 +35,16 @@ export function WishesSheet({ words, event, editing, ...section }: SheetProps) {
         'wish-form': () => !editing && <WishForm words={formWords} maxLength={MAX_LENGTH} onSend={send} />,
         'scroll-buttons': () => <ScrollButtons previous={PROOF_WORDS.previous[lang]} next={PROOF_WORDS.next[lang]} />,
     };
-    return <DesignSection {...section} values={wishesValues(wishes, sent[0]?.id ?? null, words, lang)} parts={parts} />;
+    return (
+        <DesignSection
+            {...section}
+            values={wishesValues(
+                wishes,
+                sent.map(({ id }) => id),
+                words,
+                lang,
+            )}
+            parts={parts}
+        />
+    );
 }

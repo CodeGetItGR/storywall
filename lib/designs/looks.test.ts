@@ -24,4 +24,7 @@ it('gives an item with a turn of its own the look of that turn', () => {
     const turns = [4, 3, 2, 1].map((turn) => ({ id: `${turn}`, texts: {}, turn }));
     expect(looksOf(turns, looks('', '', ''))).toEqual([1, 0, 2, 1]);
     expect(looksOf([{ id: 'x', texts: {}, turn: 1 }, ...items(undefined, 'party')], looks('party', '', ''))).toEqual([2, 1, 0]);
+    // What comes before the first one has the last look, and so on backwards.
+    const before = [-4, -3, -2, -1, 0].map((turn) => ({ id: `${turn}`, texts: {}, turn }));
+    expect(looksOf(before, looks('', '', ''))).toEqual([2, 0, 1, 2, 0]);
 });

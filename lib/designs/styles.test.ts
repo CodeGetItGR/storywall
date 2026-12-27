@@ -105,6 +105,22 @@ describe('the app’s own parts', () => {
         expect(found).toEqual([true, true, false, false]);
     });
 
+    // The app's ring around a field shows with every tap, not only for the keyboard (design.css).
+    it('lose the app’s ring where the design draws one', async () => {
+        const isGone = async (css: string) => (await cssOf(css)).includes(';--dz-ring:transparent}');
+        expect(await isGone('.write [data-part="field"]:focus-visible { color: red; box-shadow: 0 0 0 4px blue }')).toBe(true);
+        // With these alone nobody would see where the focus is.
+        for (const css of [
+            '[data-part="field"] { box-shadow: 0 2px 4px blue }',
+            '[data-part="field"], [data-part="field"]:focus-visible { box-shadow: 0 2px 4px blue }',
+            '[data-part="field"]:focus-visible { box-shadow: none }',
+            '[data-part="field"]:focus-visible { border-color: blue }',
+            '.figure:focus-visible { box-shadow: 0 0 0 4px blue }',
+        ])
+            expect(await isGone(css), css).toBe(false);
+        expect(readFileSync('components/designs/design.css', 'utf8')).toContain('var(--dz-ring, ');
+    });
+
     it('measure what the app’s styles set', async () => {
         const css = await cssOf('[data-part="button"] { padding: 2vw 3vh } .a { --gap: 2vw; margin: 2vh }');
         const names = new Set(css.match(/--dz-[\w-]+/g));

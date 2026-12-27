@@ -19,6 +19,8 @@ const balloons = (row) =>
             all.map((one) => ({ picture: one.querySelector('img').src.replace(/.*\/|\..*/g, ''), text: one.querySelector('p').textContent })),
         );
 const pictures = (all) => all.map(({ picture }) => picture).join();
+const LONG = 'Να ζήσεις μικρέ μου, να σε χαίρονται οι γονείς σου. '.repeat(6).slice(0, 300).trim();
+const NAMES = ['Ξάδερφος Άρης Παπαδόπουλος', 'Κωνσταντίνος Παπαδόπουλος', 'Αλεξάνδρα Παπαδημητρίου', 'Θείος Κώστας και θεία Ελένη'];
 
 module.exports = async function checkWishes(page, say) {
     const { section, row, first, field, button } = partsOf(page);
@@ -37,9 +39,10 @@ module.exports = async function checkWishes(page, say) {
     await button.click();
     const isInField = await field.evaluate((one) => one === document.activeElement);
     say('an empty wish isn’t sent, and the field gets the focus', isInField && (await row.locator('.dz-wish').count()) === 4);
+    const ring = await field.evaluate((one) => [getComputedStyle(one).boxShadow, getComputedStyle(one).outlineColor]);
+    say('the ring around the field is his blue one alone', ring[0].includes('rgb(29, 111, 143)') && ring[1] === 'rgba(0, 0, 0, 0)', ring);
 
-    const long = 'Να ζήσεις μικρέ μου, να σε χαίρονται οι γονείς σου. '.repeat(6).slice(0, 300).trim();
-    await field.fill(long);
+    await field.fill(LONG);
     // In the page, as looking at it from here takes a while.
     const flight = await section.evaluate(async (one) => {
         const button = one.querySelector('form button');
@@ -64,7 +67,7 @@ module.exports = async function checkWishes(page, say) {
     say('a wish starts small under the form', flight.isMarked && flight.below > 0 && flight.size < 0.5, flight);
     say('and is up in 1.7 seconds: the mark goes and stars fly', flight.took > 1_600 && flight.took < 2_100 && flight.stars > 0, flight);
     const after = await balloons(row);
-    say('it stands in front, and the others keep their colours', pictures(after) === 'b0,b2,b3,b4,b1' && after[0].text === long, pictures(after));
+    say('it stands in front, and the others keep their colours', pictures(after) === 'b0,b2,b3,b4,b1' && after[0].text === LONG, pictures(after));
     const place = await first.evaluate((one) => {
         const [box, text] = [one, one.querySelector('p')].map((each) => each.getBoundingClientRect());
         const { lineHeight } = getComputedStyle(one.querySelector('p'));
@@ -76,11 +79,35 @@ module.exports = async function checkWishes(page, say) {
     say('a fifth goes on sideways where it doesn’t fit', (isWide ? more[0] <= 0 : more[0] > 100) && more[1] <= 0, more);
     say('the field is empty and the note is there', (await field.inputValue()) === '' && (await section.getByRole('status').innerText()).trim() !== '');
 
+    // With the note there. Where the row ends before the section, a wide window shows the balloon cut on its way up.
+    const ends = await section.evaluate((one) => {
+        const next = [...one.parentElement.children].slice([...one.parentElement.children].indexOf(one) + 1);
+        const [rowEnd, end] = [one.querySelector('.dz-air'), one].map((each) => each.getBoundingClientRect().bottom + scrollY);
+        next.forEach((each) => (each.style.display = 'none'));
+        const page = document.documentElement.scrollHeight;
+        next.forEach((each) => (each.style.display = ''));
+        return { rowEnd, end, page };
+    });
+    say('it comes from behind the next section, and as the last one it makes the page no longer', ends.rowEnd > ends.end && ends.page <= ends.end + 1, ends);
+
     await field.fill('Χρόνια πολλά!');
     await button.click();
     await page.waitForFunction(() => !document.querySelector('.dz-wish[data-new]'), undefined, { timeout: 4_000 });
     const last = await balloons(row);
     say('a sixth comes in front and the oldest goes', pictures(last) === 'b1,b0,b2,b3,b4' && last[0].text === 'Χρόνια πολλά!', last);
+
+    await field.fill('Μία');
+    await button.evaluate((one) => one.click());
+    await page.waitForTimeout(300);
+    await field.fill('Δύο');
+    await button.evaluate((one) => one.click());
+    const rising = await row.evaluate(async (one) => {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        const isRising = (wish) => wish.getAnimations().some(({ animationName }) => /lift/.test(animationName));
+        return [...one.querySelectorAll('.dz-wish')].map((wish) => wish.hasAttribute('data-new') && isRising(wish));
+    });
+    say('one sent before the last has arrived doesn’t stop that one', rising.join() === 'true,true,false,false,false', rising);
+    await page.waitForFunction(() => !document.querySelector('.dz-wish[data-new]'), undefined, { timeout: 4_000 });
     page.off('request', hear);
     say('nothing was sent anywhere', asked.length === 0, asked);
     await page.waitForFunction(() => !document.querySelector('.dz_star'), undefined, { timeout: 8_000 });
@@ -104,7 +131,32 @@ module.exports.atRest = async function atRest(page, say) {
     await page.waitForTimeout(300);
     const pulled = await row.evaluate((one) => one.scrollLeft);
     say('“next” brings the fifth wish, where it isn’t there already', isWide ? !(await next.count()) : pulled > 100, pulled);
+    if (!isWide) await checkNames(page, say, row);
 };
+// Four lines and a whole name under them, on the smallest phone, where a fifth wish makes the balloons smaller still.
+async function checkNames(page, say, row) {
+    const { height, width } = page.viewportSize();
+    await page.setViewportSize({ width: 360, height });
+    await page.waitForTimeout(300);
+    const wrong = await row.evaluate(
+        (one, [text, names]) =>
+            [...one.querySelectorAll('.dz-wish')].slice(1).flatMap((wish, index) => {
+                const [said, name] = [wish.querySelector('p'), wish.querySelector('b')];
+                const before = [said.textContent, name.textContent];
+                [said.textContent, name.textContent] = [text, names[index]];
+                const [box, top, end] = [wish, said, name].map((each) => each.getBoundingClientRect());
+                const isInside = top.top > box.top + box.height * 0.08 && end.bottom < box.top + box.height * 0.83;
+                // A word that breaks takes a third line, which is cut away.
+                const isWhole = name.scrollHeight <= name.clientHeight + 1;
+                [said.textContent, name.textContent] = before;
+                return isInside && isWhole ? [] : [names[index]];
+            }),
+        [LONG, NAMES],
+    );
+    say('at 360 a long wish and a whole name stay inside the balloon', wrong.length === 0, wrong);
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+}
 module.exports.forHost = async function forHost(page, say) {
     const { row, field } = partsOf(page);
     say('a host sees the wishes and no form', (await balloons(row)).length === 4 && (await field.count()) === 0);

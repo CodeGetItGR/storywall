@@ -323,6 +323,32 @@ describe('the wishes', () => {
         marks.disconnect();
     });
 
+    it('each finish their own way up when a second is sent before the first has arrived', async () => {
+        vi.mocked(throwStars).mockClear();
+        // Every new one rises until it is told to end.
+        const ends = new Map<Element, () => void>();
+        HTMLElement.prototype.getAnimations = function rising() {
+            if (this.dataset.new === undefined) return [];
+            const finished = new Promise<void>((resolve) => ends.set(this, resolve));
+            return [{ effect: { getComputedTiming: () => ({ endTime: 1700 }) }, finished, finish() {} } as unknown as Animation];
+        };
+        draw({ sections: ['wishes'], still: false });
+        await send('Πρώτη');
+        const [first] = balloons();
+        await send('Δεύτερη');
+        const [second] = balloons();
+        expect(balloons()[1]).toBe(first);
+        expect([first, second].map((one) => one.hasAttribute('data-new'))).toEqual([true, true]);
+        await act(async () => ends.get(first)!());
+        expect(vi.mocked(throwStars).mock.calls).toEqual([[first]]);
+        expect([first, second].map((one) => one.hasAttribute('data-new'))).toEqual([false, true]);
+        await act(async () => ends.get(second)!());
+        // And one that has arrived doesn't rise again with the next.
+        await send('Τρίτη');
+        expect(balloons().map((one) => one.hasAttribute('data-new'))).toEqual([true, false, false, false, false]);
+        delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+    });
+
     it('go in whole, however long', async () => {
         const long = 'Να ζήσεις! '.repeat(28).trim();
         draw({ sections: ['wishes'] });

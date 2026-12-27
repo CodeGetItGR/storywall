@@ -28,6 +28,12 @@ function withOlderNames(style: DesignDeclarations): DesignDeclarations {
 // One of the app's buttons that is off may only say so, to keep the keyboard's focus (ScrollButtons).
 const partSelector = (selector: string) => selector.replace(':disabled', ':is(:disabled,[aria-disabled=true])');
 
+// The app's ring around one of its fields shows with every tap, and goes where the design draws its own (design.css). One
+// that only gives the field a shadow, or takes it away, would leave nobody to see where the focus is.
+const drawsRing = (selectors: readonly string[], style: DesignDeclarations) =>
+    selectors.every((one) => isPartSelector(one) && one.includes(':focus-visible')) &&
+    style.some(([property, value]) => property === 'box-shadow' && value !== 'none');
+
 export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rules' | 'movements'>): string {
     const block = (style: DesignDeclarations) =>
         withOlderNames(style)
@@ -40,11 +46,9 @@ export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rul
         // the frame counts three times.
         const frame = `:where(${own}${still ? '.dz_still' : ''})`;
         const strongFrame = `${own.repeat(3)}${still ? ':where(.dz_still)' : ''}`;
-        const target = selector
-            .split(', ')
-            .map((one) => (isPartSelector(one) ? `${strongFrame} ${partSelector(one)}` : `${frame} ${one}`))
-            .join(', ');
-        const rule = `${target}{${block(style)}}`;
+        const selectors = selector.split(', ');
+        const target = selectors.map((one) => (isPartSelector(one) ? `${strongFrame} ${partSelector(one)}` : `${frame} ${one}`)).join(', ');
+        const rule = `${target}{${block(style)}${drawsRing(selectors, style) ? ';--dz-ring:transparent' : ''}}`;
         if (width) return `@container dz ${width}{${rule}}`;
         return hover ? `@media (hover:hover){${rule}}` : rule;
     });
