@@ -58,8 +58,17 @@ export function inlineStyle(style: DesignDeclarations | undefined, id: string): 
     return Object.fromEntries(written) as CSSProperties;
 }
 
+// What a host can choose that is also a part of a "font" or a "margin" (textStyle.ts).
+const PARTS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'marginTop', 'marginBottom'];
+
 // One style on top of another. A name both have moves to the end, or a shorthand written after it would win over it.
 export function styleOver(under: CSSProperties, over: CSSProperties): CSSProperties {
     const rest = Object.entries(under).filter(([name]) => !(name in over));
-    return { ...Object.fromEntries(rest), ...over };
+    const style = { ...Object.fromEntries(rest), ...over };
+    if (!('font' in style) && !('margin' in style)) return style;
+    // One with a variable in it is still whole here (compile/shorthands.ts), and React writes only what changed: a part
+    // the host takes back would stay empty. So every value ends in spaces that say which parts are chosen. React then
+    // writes all of them again when those change, and leaves the spaces out.
+    const chosen = PARTS.map((part) => (part in over ? ' ' : '\t')).join('');
+    return Object.fromEntries(Object.entries(style).map(([name, value]) => [name, `${value}${chosen}`]));
 }

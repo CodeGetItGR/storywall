@@ -43,7 +43,7 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
             else if (name === 'src' && node.tag === 'img') {
                 const id = pictureIds.get(value);
                 if (id) node.picture = id;
-                else add('pictureMissing', value);
+                else add(value && !value.startsWith('img/') ? 'address' : 'pictureMissing', value);
             } else if (name.startsWith('data-') && isDesignMark(name.slice(5))) {
                 const mark = name.slice(5) as keyof typeof marks;
                 if (value && !NAME.test(value)) add('mark', `${name}="${value}"`);
@@ -126,7 +126,9 @@ export function readPage(body: Element, reader: PageReader): Partial<Record<Desi
         if (nodeType === 3 && textContent?.trim()) reader.problems.add('looseText', textContent.trim().slice(0, 40));
     for (const element of [...body.children]) {
         const name = element.getAttribute('data-section') ?? '';
-        if (element.tagName !== 'SECTION') reader.problems.add('outsideSection', element.tagName.toLowerCase());
+        const tag = element.tagName.toLowerCase();
+        // A script stands at the end of the page, and is no better inside a section.
+        if (tag !== 'section') reader.problems.add(isDesignTag(tag) ? 'outsideSection' : 'tag', tag);
         else if (!isDesignSection(name)) reader.problems.add('sectionUnknown', name || '<section>');
         else if (sections[name]) reader.problems.add('sectionTwice', name);
         else {

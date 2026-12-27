@@ -16,6 +16,7 @@ import type { DesignNode } from '@/lib/designs/format';
 import { play } from '@/lib/designs/runtime/play';
 import type { DesignedSection } from '@/lib/designs/values';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import type { TextStyle } from '@/lib/invitation/primitives';
 import en from '@/messages/en.json';
 
 vi.mock('@/components/designs/proof/proofFont', () => ({ proofFont: { style: { fontFamily: 'Playpen Sans' } } }));
@@ -197,6 +198,36 @@ describe('a designed section', () => {
         expect(look()).toEqual(['40px', '400', '1.2', '9px']);
         rerender(guestPage(design, [parents]));
         expect(look()).toEqual(['30px', '800', '1.2', '12px']);
+    });
+
+    // A variable may hold several parts, so these two stay whole, and one part taken back may not take the rest along.
+    it('gets a font and a margin with a variable in them back too', async () => {
+        const design = await parentsDesign('<b data-text="name" style="font: 800 var(--big)/1.2 var(--title-font); margin: var(--gap) auto"></b>');
+        const start = proofDocument();
+        const [parents] = only(start, 'parentsPhoto');
+        const page = (style?: TextStyle) => guestPage(design, [{ ...parents, textStyles: { 'parentA.name': style ?? {} } }]);
+        const drawn = () => screen.getByText('Σταύρος').getAttribute('style');
+        const drawnAnew = (style?: TextStyle) => {
+            cleanup();
+            render(page(style));
+            return drawn();
+        };
+        const choices = [
+            undefined,
+            { size: 40, bold: false, marginTop: 9 },
+            { size: 40, marginTop: 9 },
+            { size: 40 },
+            { bold: true, lineHeight: 2 },
+            undefined,
+        ];
+        const anew = choices.map(drawnAnew);
+        cleanup();
+        const { rerender } = render(page());
+        const changed = choices.map((style) => {
+            rerender(page(style));
+            return drawn();
+        });
+        expect(changed).toEqual(anew);
     });
 
     it('puts what the host chose after a style the design wrote on the text itself', async () => {

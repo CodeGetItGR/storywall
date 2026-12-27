@@ -23,7 +23,7 @@ const FUNCTIONS = new Set(
 const REFUSED =
     /^(container|container-.*|view-transition-.*|anchor-.*|position-.*|all|behavior|-moz-binding|-webkit-user-modify|-webkit-text-fill-color)$/;
 // No rem or rlh: they would follow the app's page, not the size the design gives its own.
-const UNITS = new Set('px em ch ex lh cap ic deg rad grad turn s ms fr % vw vh svh lvh dvh cqw cqi'.split(' '));
+export const UNITS = new Set('px em ch ex lh cap ic deg rad grad turn s ms fr % vw vh svh lvh dvh cqw cqi'.split(' '));
 const WIDTH_UNITS = new Set(['vw']);
 const HEIGHT_UNITS = new Set(['vh', 'svh', 'lvh', 'dvh']);
 const POSITIONS = new Set(['static', 'relative', 'absolute']);

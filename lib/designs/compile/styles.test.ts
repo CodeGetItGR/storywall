@@ -96,6 +96,18 @@ describe('styles', () => {
         ]);
     });
 
+    it.each([
+        ['only screen and (min-width: 700px)', { width: '(min-width:700px)' }],
+        ['screen and (min-width: 600px) and (max-width: 900px)', { width: '(min-width:600px) and (max-width:900px)' }],
+        ['screen and (hover: hover)', { hover: true }],
+        ['(600px <= width <= 900px)', { width: '(600px<=width<=900px)' }],
+        ['(900px > width)', { width: '(900px>width)' }],
+    ])('takes @media %s', (query, when) => {
+        const { rules, problems } = read(`@media ${query} { .a { color: red } }`);
+        expect(problems).toEqual([]);
+        expect(rules).toEqual([{ selector: '.dz-a', style: [['color', 'red']], ...when }]);
+    });
+
     it('names movements as the design’s own', () => {
         const { rules, movements } = read('@keyframes nod { from { rotate: 1deg } to { rotate: 2deg } } .a { animation: nod 1s, other 2s }');
         expect(movements.map(({ name }) => name)).toEqual(['dz-nod']);
@@ -163,6 +175,9 @@ describe('styles', () => {
         ['@font-face { font-family: X; src: url(x.woff2) }', 'atRule', '@font-face'],
         ['@layer x { .a { color: red } }', 'atRule', '@layer'],
         ['@media print { .a { color: red } }', 'atRule', '@media print'],
+        ['@media screen { .a { color: red } }', 'atRule', '@media screen'],
+        ['@media (min-width: 48rem) { .a { color: red } }', 'unit', '48rem'],
+        ['@media (20rem <= width <= 48em) { .a { color: red } }', 'unit', '20rem'],
         ['@media (min-width: 600px;) { .a { color: red } }', 'atRule', '@media (min-width: 600px;)'],
         ['@media (hover: hover) { @keyframes nod { to { rotate: 1deg } } }', 'atRule', '@media { @keyframes nod }'],
         ['@keyframes nod { -10% { rotate: 1deg } }', 'atRule', '@keyframes nod { -10% }'],

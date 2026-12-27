@@ -1,6 +1,6 @@
 import { type Atrule, type CssNode, generate, parse, walk } from 'css-tree';
 
-import { readDeclarations, type StyleReader } from '@/lib/designs/compile/declarations';
+import { readDeclarations, type StyleReader, UNITS } from '@/lib/designs/compile/declarations';
 import type { ProblemList } from '@/lib/designs/compile/problems';
 import { isRootSelector, selectorList } from '@/lib/designs/compile/selectors';
 import { longhands } from '@/lib/designs/compile/shorthands';
@@ -62,16 +62,29 @@ function readMovement(node: Atrule, reader: StyleReader): DesignMovement | null 
     return { name: `dz-${name}`, steps };
 }
 
+// "(max-width: 600px)", "(600px < width)" or "(600px <= width <= 900px)", without its spaces.
+const WIDTH = '\\(((min-|max-)?width[:<>=][^()]*|[\\d.]+[a-zA-Z]*[<>=]+width([<>=]+[^()]*)?)\\)';
+const WIDTHS = new RegExp(`^${WIDTH}(and${WIDTH})*$`);
+
 // "@media (max-width: 600px)" measures the page's own box, "(prefers-reduced-motion: reduce)" follows the app's own
 // still state, and "(hover: hover)" stays as it is.
 function readConditions(node: Atrule, reader: StyleReader): Conditions | null {
-    const query = node.prelude ? generate(node.prelude) : '';
+    const written = node.prelude ? generate(node.prelude) : '';
+    // An invitation is always on a screen, so saying it changes nothing.
+    const query = written.replace(/^(only )?screen and /i, '');
     if (query === '(hover:hover)') return { hover: true };
     if (query === '(prefers-reduced-motion:reduce)') return { still: true };
-    const onWidth = /^\((min-|max-)?width[:<>=][^()]*\)(and\((min-|max-)?width[:<>=][^()]*\))*$/.test(query.replace(/\s/g, ''));
-    if (onWidth && widthSchema.safeParse(query).success) return { width: query };
-    reader.problems.add('atRule', `@media ${query}`);
-    return null;
+    if (!node.prelude || !WIDTHS.test(query.replace(/\s/g, '')) || !widthSchema.safeParse(query).success) {
+        reader.problems.add('atRule', `@media ${written}`);
+        return null;
+    }
+    let fine = true;
+    walk(node.prelude, (part) => {
+        if (part.type !== 'Dimension' || UNITS.has(part.unit.toLowerCase())) return;
+        reader.problems.add('unit', `${part.value}${part.unit}`);
+        fine = false;
+    });
+    return fine ? { width: query } : null;
 }
 
 function readRules(nodes: CssNode[], conditions: Conditions, reader: StyleReader, out: ReadStyles) {

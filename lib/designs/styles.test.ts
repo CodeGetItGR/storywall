@@ -126,7 +126,8 @@ describe('inlineStyle', () => {
 describe('styleOver', () => {
     it('puts the one on top last, also after a shorthand', () => {
         const design = { marginTop: '2px', margin: '3px', color: 'red' };
-        expect(Object.entries(styleOver(design, { marginTop: '9px' }))).toEqual([
+        const style = Object.entries(styleOver(design, { marginTop: '9px' }));
+        expect(style.map(([name, value]) => [name, value.trim()])).toEqual([
             ['margin', '3px'],
             ['color', 'red'],
             ['marginTop', '9px'],
