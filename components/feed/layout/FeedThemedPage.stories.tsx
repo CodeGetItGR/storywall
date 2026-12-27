@@ -175,6 +175,7 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode, bar = false
                 coverRow={<FeedInvitationTopRow pencil={null} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} />} />}
                 stories={<Box label="Stories" />}
                 rsvp={<Box label="RSVP" />}
+                endLine={mode === 'invitation' && <InvitationFooter />}
                 dateRow={bar && <EventInfo date={Date.UTC(2026, 8, 12)} place="Santorini" className="w-full px-4" />}
                 bar={bar && <FeedTopBar event={barEvent} isHost countdown={<Countdown eventId={barEvent.id} time={Date.UTC(2026, 8, 12, 15)} />} />}
             />
@@ -230,7 +231,6 @@ function ThemedPage({ whole = false, ...props }: PageProps) {
                         <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', invitation && 'pb-8')}>
                             {!invitation && <Header modeSwitch={<FeedModeSwitch mode="feed" onSelect={noop} />} />}
                             <FeedColumn {...props} />
-                            {invitation && <InvitationFooter />}
                         </div>
                     </div>
                     {/* Right panel */}

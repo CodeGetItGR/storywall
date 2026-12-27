@@ -159,6 +159,13 @@ export function feedFrame(layout: InvitationDocument, { ended, rsvpMoves = false
     };
 }
 
+// The section the invitation ends with: the last one guests get, as edit mode's frame holds the hidden ones too. draws:
+// whether a section has anything to draw. Null when only the cover shows.
+export function lastDrawnSection({ middle, rsvp }: FeedFrame, draws: (section: InvitationSection) => boolean): InvitationSection | null {
+    const sections = rsvp ? [...middle, rsvp] : middle;
+    return sections.findLast((section) => section.visible && draws(section)) ?? null;
+}
+
 // What an event without Save my date shows of its layout: its Save my date sections, module blocks among them, stay
 // saved but don't draw.
 export function withoutSaveMyDateSections(layout: InvitationDocument): InvitationDocument {

@@ -4,6 +4,7 @@ import { FeedBlockShell } from '@/components/feed/layout/FeedBlockShell';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { FeedThemedCover } from '@/components/feed/layout/FeedThemedCover';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps } from '@/components/feed/layout/FeedTopFrame';
+import { PageEndLine } from '@/components/feed/layout/PageEndLine';
 import { InvitationSection } from '@/components/saveMyDate/invitation/InvitationSection';
 import { DefaultLookContext } from '@/hooks/useDefaultLookContext';
 import type { FeedTopView } from '@/hooks/useFeedTop';
@@ -14,15 +15,26 @@ import type { InvitationSection as Section } from '@/lib/invitation/sections';
 export function feedLookParts(view: FeedTopView): FeedTopParts {
     const { ctx, sections, themeId, defaultLook } = view;
     const native = (content: ReactNode) => <FeedNative>{content}</FeedNative>;
+    const closing = (endLine: ReactNode) => endLine && <FeedNative>{endLine}</FeedNative>;
     return {
-        block: (section: Section, content: ReactNode) =>
+        block: (section: Section, content: ReactNode, endLine?: ReactNode) =>
             defaultLook || shellsFeedBlock(themeId, section) ? (
                 // The default look's cover sits straight on the page.
-                <FeedBlockShell key={section.id} section={section} index={sections.indexOf(section)} ctx={ctx} bare={Boolean(defaultLook) && section.type === 'feedCover'}>
+                <FeedBlockShell
+                    key={section.id}
+                    section={section}
+                    index={sections.indexOf(section)}
+                    ctx={ctx}
+                    bare={Boolean(defaultLook) && section.type === 'feedCover'}
+                    endLine={closing(endLine)}
+                >
                     {native(content)}
                 </FeedBlockShell>
             ) : (
-                <Fragment key={section.id}>{native(content)}</Fragment>
+                <Fragment key={section.id}>
+                    {native(content)}
+                    {closing(endLine && <PageEndLine>{endLine}</PageEndLine>)}
+                </Fragment>
             ),
         cover: (section: Section, content: ReactNode) => (
             <DefaultLookContext.Provider value={defaultLook}>
@@ -32,7 +44,9 @@ export function feedLookParts(view: FeedTopView): FeedTopParts {
             </DefaultLookContext.Provider>
         ),
         native,
-        invitation: (section: Section) => <InvitationSection key={section.id} section={section} index={sections.indexOf(section)} ctx={ctx} />,
+        invitation: (section: Section, endLine?: ReactNode) => (
+            <InvitationSection key={section.id} section={section} index={sections.indexOf(section)} ctx={ctx} endLine={closing(endLine)} />
+        ),
         feed: (section: Section, content: ReactNode) => (
             <FeedNative key={section.id} sectionId={section.id}>
                 {content}

@@ -28,6 +28,11 @@ vi.mock('@/hooks/useVendors', () => ({
         return { data: id ? server.role : undefined };
     },
 }));
+// undefined: still on its way.
+const gift = vi.hoisted(() => ({ account: null as object | null | undefined }));
+vi.mock('@/hooks/useGiftAccount', () => ({
+    useGiftAccount: (id: string | null) => ({ data: id ? gift.account : undefined, isLoading: id !== null && gift.account === undefined }),
+}));
 vi.mock('@/providers/EventProvider', () => ({ useIsHost: () => viewer.isHost }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => ({ data: [] }) }));
 
@@ -614,6 +619,48 @@ describe("useFeedTop on a new event's invitation", () => {
             server.asked = [];
             expect(read(shown(), undefined, layout).ids).toEqual(['feed-feedRsvp', 'gallery', 'quiz_polls']);
             expect(server.asked.every((id) => id === null)).toBe(true);
+        });
+
+        describe('the gift account', () => {
+            const ACCOUNT = { iban: 'GR1601101250000000012300695', accountHolder: 'Eleni G.', bankName: 'Bank', note: null };
+            const withGift = { ...layout, document: { ...blocks, sections: [...blocks.sections, feedModuleSection('wishlist', () => 'gift')] } };
+            const top = (held?: FeedTopEditing, given?: FeedLayoutDto) => {
+                const event = shown([...all, 'wishlist']);
+                const { frame, ctx } = renderHook(() => useFeedTop(event, held, given), { wrapper: wrapperWith(withGift) }).result.current;
+                return { shown: frame.middle.some(({ id }) => id === 'gift'), turns: [...(ctx.themeLook?.autoSlots.keys() ?? [])].includes('gift') };
+            };
+            const asGuest = (typedGift?: FeedTopEditing['typedGift']) => top({ ...editing, document: withGift.document, asGuest: true, typedGift });
+            const IN = { shown: true, turns: true };
+            const OUT = { shown: false, turns: false };
+
+            afterEach(() => {
+                gift.account = null;
+            });
+
+            it('is on the page for guests once there is one; the host keeps the way to add it', () => {
+                expect(top()).toEqual(OUT);
+                expect(asHost(() => top())).toEqual(IN);
+                gift.account = ACCOUNT;
+                expect(top()).toEqual(IN);
+            });
+
+            it('keeps its place while it loads', () => {
+                gift.account = undefined;
+                expect(top()).toEqual(IN);
+            });
+
+            it('previews to the host as guests get it, with what the setup guide has typed so far', () => {
+                expect(asHost(() => asGuest())).toEqual(OUT);
+                expect(asHost(() => asGuest({ iban: ACCOUNT.iban, accountHolder: '', bankName: '' }))).toEqual(IN);
+                gift.account = ACCOUNT;
+                expect(asHost(() => asGuest())).toEqual(IN);
+                expect(asHost(() => asGuest({ iban: '', accountHolder: '', bankName: '' }))).toEqual(OUT);
+            });
+
+            it("stays a card on the signed-out page, which can't read the account", () => {
+                viewer.signedIn = false;
+                expect(top(undefined, withGift)).toEqual(IN);
+            });
         });
     });
 
