@@ -7,11 +7,14 @@ import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, measure } from '@/lib/designs/compile/testDesign';
+import { throwStars } from '@/lib/designs/runtime/stars';
 import { coverValues } from '@/lib/designs/values/cover';
+import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
 vi.mock('@/components/designs/proof/proofFont', () => ({ proofFont: { style: { fontFamily: 'Playpen Sans' } } }));
 vi.mock('@/lib/designs/values/cover', { spy: true });
+vi.mock('@/lib/designs/runtime/stars', () => ({ throwStars: vi.fn() }));
 
 let design: ProofDesign;
 beforeAll(async () => {
@@ -33,10 +36,10 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const draw = (props: Partial<Parameters<typeof DesignProof>[0]> = {}) =>
+const draw = ({ lang = 'el', ...props }: Partial<Parameters<typeof DesignProof>[0]> = {}) =>
     render(
-        <NextIntlClientProvider locale="en" messages={en}>
-            <DesignProof design={design} lang="el" still {...props} />
+        <NextIntlClientProvider locale={lang} messages={{ el, en }[lang]}>
+            <DesignProof design={design} lang={lang} still {...props} />
         </NextIntlClientProvider>,
     );
 const sections = () => [...document.querySelectorAll('[data-dz-section]')].map((section) => section.getAttribute('data-dz-section'));
@@ -45,7 +48,7 @@ const section = (name: string) => document.querySelector<HTMLElement>(`[data-dz-
 describe('the page of the circus', () => {
     it('has its sections in the order of the designer’s page', () => {
         draw();
-        expect(sections()).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'photos', 'gift']);
+        expect(sections()).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'photos', 'wishes', 'gift']);
     });
 
     it('can draw some of them alone', () => {
@@ -259,6 +262,90 @@ describe('the album', () => {
         }
         draw({ event: { ...PROOF_EVENT, photos: [] } });
         expect(sections()).not.toContain('photos');
+    });
+});
+
+describe('the wishes', () => {
+    const wishes = () => within(section('wishes'));
+    const balloons = () => [...section('wishes').querySelectorAll<HTMLElement>('.dz_item')];
+    const texts = () => balloons().map((one) => ['text', 'author'].map((name) => one.querySelector(`.dz_text-${name}`)?.textContent));
+    // Which of the five a wish floats on.
+    const colours = () => balloons().map((one) => one.querySelector('img')!.getAttribute('alt')!.split(' ')[0]);
+    const send = async (message: string) => {
+        fireEvent.change(wishes().getByRole('textbox'), { target: { value: message } });
+        await act(async () => void fireEvent.click(wishes().getByRole('button')));
+    };
+
+    it('float on his four balloons, in one row that is read by the heading', () => {
+        draw({ sections: ['wishes'] });
+        expect(texts()).toEqual(PROOF_EVENT.wishes.map(({ message, guestName }) => [message, guestName]));
+        expect(colours()).toEqual(['Μπλε', 'Πράσινο', 'Μοβ', 'Πορτοκαλί']);
+        expect(wishes().getByRole('group', { name: 'Μια ευχή στον ουρανό' }).querySelectorAll('.dz_item')).toHaveLength(4);
+    });
+
+    it('are written in the app’s own words, in the guest’s language', () => {
+        draw({ sections: ['wishes'] });
+        expect(wishes().getByRole<HTMLTextAreaElement>('textbox', { name: 'Το μήνυμά σας' }).placeholder).toBe('Γράψτε την ευχή σας…');
+        expect(wishes().getByRole('button', { name: 'Προσθήκη μηνύματος' })).toBeTruthy();
+        cleanup();
+        draw({ sections: ['wishes'], lang: 'en' });
+        expect(wishes().getByRole<HTMLTextAreaElement>('textbox', { name: 'Your message' }).placeholder).toBe('Write your wish…');
+    });
+
+    it('get one more in front, and the others keep their colours', async () => {
+        draw({ sections: ['wishes'] });
+        const before = colours();
+        await send('Να ζήσεις!');
+        expect(texts()[0]).toEqual(['Να ζήσεις!', undefined]);
+        expect(colours()).toEqual(['Κόκκινο', ...before]);
+        expect(wishes().getByRole('status')).toHaveTextContent('Το μήνυμά σας στάλθηκε');
+    });
+
+    it('are five at most: the oldest makes room for the sixth', async () => {
+        draw({ sections: ['wishes'] });
+        await send('Πρώτη');
+        await send('Δεύτερη');
+        expect(texts().map(([text]) => text)).toEqual(['Δεύτερη', 'Πρώτη', ...PROOF_EVENT.wishes.slice(0, 3).map(({ message }) => message)]);
+        expect(new Set(colours()).size).toBe(5);
+    });
+
+    // jsdom moves nothing, so the way up is over as soon as it begins (runtime/arrive.test.ts has the waiting).
+    it.each([true, false])('mark the new one only until it has arrived (movement off: %s)', async (still) => {
+        vi.mocked(throwStars).mockClear();
+        const lost: Node[] = [];
+        draw({ sections: ['wishes'], still });
+        const marks = new MutationObserver((all) => lost.push(...all.filter(({ oldValue }) => oldValue === '').map(({ target }) => target)));
+        marks.observe(section('wishes'), { subtree: true, attributeFilter: ['data-new'], attributeOldValue: true });
+        await send('Να ζήσεις!');
+        expect(section('wishes').querySelector('[data-new]')).toBeNull();
+        expect(new Set(lost)).toEqual(new Set([balloons()[0]]));
+        expect(vi.mocked(throwStars).mock.calls).toEqual(still ? [] : [[balloons()[0]]]);
+        marks.disconnect();
+    });
+
+    it('go in whole, however long', async () => {
+        const long = 'Να ζήσεις! '.repeat(28).trim();
+        draw({ sections: ['wishes'] });
+        await send(long);
+        expect(texts()[0][0]).toBe(long);
+    });
+
+    it('leave the form alone when there is none yet', async () => {
+        draw({ sections: ['wishes'], event: { ...PROOF_EVENT, wishes: [] } });
+        expect(balloons()).toEqual([]);
+        expect(section('wishes').querySelector('.dz_scroll')).toBeNull();
+        await send('Η πρώτη');
+        expect(texts()).toEqual([['Η πρώτη', undefined]]);
+        expect(section('wishes').querySelector('[data-new]')).toBeNull();
+    });
+
+    it('have no form for the hosts, and no section without a wish', () => {
+        draw({ sections: ['wishes'], editing: true });
+        expect(balloons()).toHaveLength(4);
+        expect(wishes().queryByRole('textbox')).toBeNull();
+        cleanup();
+        draw({ editing: true, event: { ...PROOF_EVENT, wishes: [] } });
+        expect(sections()).not.toContain('wishes');
     });
 });
 

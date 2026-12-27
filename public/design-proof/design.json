@@ -27,6 +27,10 @@
         },
         "places": { "heading": { "el": "Πού θα μας βρείτε", "en": "Where to find us" } },
         "photos": { "heading": { "el": "Το άλμπουμ μου", "en": "My album" } },
+        "wishes": {
+            "heading": { "el": "Μια ευχή στον ουρανό", "en": "A wish in the sky" },
+            "hint": { "el": "Γράψτε μια ευχή και θα γίνει μπαλόνι.", "en": "Write a wish and it becomes a balloon." }
+        },
         "gift": {
             "heading": { "el": "Για το δώρο μου", "en": "For my gift" },
             "hint": { "el": "Πατήστε το κουτί για να ανοίξει.", "en": "Tap the box to open it." }
@@ -89,6 +93,7 @@
         "img/w_train.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_where.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_who.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_wish.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/wag0.webp": { "el": "Κίτρινο βαγόνι", "en": "Yellow wagon" },
         "img/wag1.webp": { "el": "Γαλάζιο βαγόνι", "en": "Blue wagon" },
         "img/wag2.webp": { "el": "Πράσινο βαγόνι", "en": "Green wagon" },

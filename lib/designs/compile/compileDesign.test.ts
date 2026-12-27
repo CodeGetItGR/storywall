@@ -27,6 +27,7 @@ describe('the circus', () => {
             'schedule',
             'places',
             'photos',
+            'wishes',
             'gift',
         ]);
         expect(Object.values(files)).toContain('img/tiger.webp');

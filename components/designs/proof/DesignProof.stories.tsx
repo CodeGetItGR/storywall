@@ -163,6 +163,34 @@ export const AlbumOfTen: Story = {
     },
 };
 
+// The guests' wishes, each on a balloon, and the form for one more.
+export const Wishes: Story = { args: { still: true, sections: ['wishes'] } };
+
+// Long names, and a long wish just sent: it is in front, cut after four lines, and on a phone the last one goes on sideways.
+export const WishesWithLongOneSent: Story = {
+    args: {
+        still: true,
+        sections: ['wishes'],
+        event: {
+            ...PROOF_EVENT,
+            wishes: PROOF_EVENT.wishes.map((wish, index) => ({
+                ...wish,
+                guestName: index % 2 ? 'Θείος Κωνσταντίνος και θεία Κωνσταντίνα' : 'Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου',
+            })),
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const wishes = PROOF_EVENT.wishes.map(({ message }) => message).join(' ');
+        await userEvent.type(within(canvasElement).getByRole('textbox'), `${wishes} ${wishes}`, { delay: null });
+        await userEvent.click(canvasElement.querySelector('form button')!);
+        await waitFor(() => expect(canvasElement.querySelectorAll('.dz-wish')).toHaveLength(5));
+        await waitFor(() => expect(within(canvasElement).getByRole('status')).not.toBeEmptyDOMElement());
+    },
+};
+
+// Nobody has written one yet.
+export const WishesBeforeTheFirst: Story = { args: { still: true, sections: ['wishes'], event: { ...PROOF_EVENT, wishes: [] } } };
+
 // The box, closed as a guest finds it.
 export const Gift: Story = { args: { still: true, sections: ['gift'] } };
 

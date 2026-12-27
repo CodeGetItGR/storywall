@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { cleanup, render, screen } from '@testing-library/react';
+import { useLocale, useTranslations } from 'next-intl';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const notFound = vi.hoisted(() =>
@@ -9,9 +10,14 @@ const notFound = vi.hoisted(() =>
     }),
 );
 vi.mock('next/navigation', () => ({ notFound }));
-vi.mock('next-intl/server', () => ({ getLocale: async () => 'el', getMessages: async () => ({}) }));
+vi.mock('next-intl/server', () => ({
+    getMessages: async ({ locale }: { locale: string }) => ({ WishbookPage: { addToWishbook: `words in ${locale}` } }),
+}));
 vi.mock('@/components/designs/proof/DesignProofPage', () => ({
-    DesignProofPage: ({ editing, lang }: { editing: boolean; lang: string }) => <p>{`${lang} ${editing ? 'edit' : 'guest'}`}</p>,
+    DesignProofPage: function Shown({ editing, lang }: { editing: boolean; lang: string }) {
+        const own = useTranslations('WishbookPage')('addToWishbook');
+        return <p>{`${lang} ${editing ? 'edit' : 'guest'}, ${useLocale()}: ${own}`}</p>;
+    },
 }));
 
 import Page, { metadata } from './page';
@@ -22,9 +28,9 @@ afterEach(() => {
 });
 
 it.each([
-    [{}, 'el guest'],
-    [{ edit: '1', lang: 'en' }, 'en edit'],
-])('shows the troupe with %j', async (params, shown) => {
+    [{}, 'el guest, el: words in el'],
+    [{ edit: '1', lang: 'en' }, 'en edit, en: words in en'],
+])('shows the circus with %j, the app’s own words in the same language', async (params, shown) => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     render(await Page({ searchParams: Promise.resolve(params) }));
     expect(screen.getByText(shown)).toBeTruthy();

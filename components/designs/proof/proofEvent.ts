@@ -1,4 +1,4 @@
-import type { WishbookEntryResponseDto } from '@/lib/api/types';
+import type { DesignWish } from '@/lib/designs/values/wishes';
 import type { InvitationEventData, InvitationEventSession } from '@/lib/invitation/eventLinks';
 
 // The sample baptism the trial draws, as its hosts would have typed it: in Greek for both languages. The owner said yes to
@@ -8,7 +8,7 @@ export type ProofEvent = InvitationEventData & {
     poem: string;
     parents: readonly string[];
     godparents: readonly string[];
-    wishes: readonly Pick<WishbookEntryResponseDto, 'id' | 'guestName' | 'message'>[];
+    wishes: readonly DesignWish[];
     photos: readonly { id: string; url: string }[];
     gift: { holder: string; bank: string; iban: string };
 };

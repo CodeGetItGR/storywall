@@ -11,6 +11,8 @@ export type SheetProps = Omit<ComponentProps<typeof DesignSection>, 'values'> & 
     // The design's own words for the section.
     words: Record<string, DesignWords>;
     event: ProofEvent;
+    // Drawn for the hosts, while they edit.
+    editing: boolean;
 };
 
 // The countdown, with its own clock: a tick draws this section again and nothing else.
