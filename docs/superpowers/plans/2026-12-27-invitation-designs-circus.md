@@ -213,6 +213,33 @@ His line under the album («Εδώ μπαίνουν οι φωτογραφίες 
 
 ---
 
+## Found while building
+
+**For the tasks still to come** (tasks 1 to 4, 27 December 2026):
+
+- Every `data-app` element gets `dz_part` from `DesignNode`. A part itself needs only `data-part`, and `dz_button` when it is a button.
+- A part's function gives null when there is nothing to show. A component that draws nothing by itself leaves its empty element behind.
+- Values come from the version being drawn (`useDrawnVersion`), never from the newest pack, or an open text changes under the host's hands.
+- `vw` on a part is written as `calc(N*var(--dz-vw))`: a part inside `.smd-invitation` would measure `cqw` on that frame.
+- A section that changes by itself is a component in `SHEETS` of `ProofSections.tsx`, so only it draws again. The others fill `FILLINGS`.
+- `circus/shared.cjs` has `cloud`, `words`, `PAINTED`, his red button (`pill`) and the hot-air balloon. `figure` comes from `figures.cjs`, his easings and jumps from `moves.cjs`.
+- After running the maker, wait about 8 seconds before opening the dev page. Opened while the server compiles, it stays empty.
+- Playwright's WebKit on Windows draws this font without its bold, on his page too.
+- `check-page.cjs` checks the page as a whole. Each task that adds a section adds it to `SECTIONS` and `HEADINGS` there, with a check of what a tap does.
+
+**For the guide, all at once in Task 11** (the online one first, then the copy and the spec):
+
+- `data-app` never stands on or inside a `<p>`, a heading or a `button`. A place or a list stands inside the section, never on the `<section>` itself.
+- A `data-box` can't stand in the inside that only it opens.
+- `svg`: `xmlns`, `version`, `xml:space` and `clip-rule` are left out without a word, `stroke-miterlimit` passes, `aria-hidden` doesn't (`data-decor` does that). One path holds at most 4,000 signs.
+- Letters move only with `display: inline-block` on `[data-letter]`. `:nth-child` starts again at each word, `--i` counts through the whole text. `data-fit` makes a `<span>` a block.
+- An app part can't move. To make a button sink when pressed, move the element around it.
+- Stars take three colours and start at 0.45 of the height.
+- Many fonts have no figures of equal width. A countdown that must not jump needs `data-letters` and a smallest width per figure.
+- The guide promises a photo "with the crop the host chose". `DesignPhoto` holds only an address and words: part 3b adds the crop.
+
+---
+
 ## How every task that draws a section works
 
 1. Read his section in `src.html`: its styles, its markup, and every line of the script that touches it.

@@ -29,7 +29,8 @@ async function inBrowser(name, type) {
             window.plays = [];
             new MutationObserver((all) =>
                 all.forEach(({ target }) => {
-                    if (target.dataset?.play !== undefined && target.closest('.dz-cast')) window.plays.push(target.className.match(/dz-(tiger|horse|elephant|lion)/)?.[1]);
+                    if (target.dataset?.play !== undefined && target.closest('.dz-cast'))
+                        window.plays.push(target.className.match(/dz-(tiger|horse|elephant|lion)/)?.[1]);
                     if (document.querySelector('.dz_star')) window.stars = true;
                 }),
             ).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-play'], childList: true });
@@ -46,7 +47,15 @@ async function inBrowser(name, type) {
             await page.waitForTimeout(350);
         }
     };
-    const rest = (page) => page.waitForFunction(() => !document.querySelector('.dz-cast [data-play]'), undefined, { timeout: 8_000 });
+    // A figure that left the screen in the middle of its movement waits there, so the guest comes back to both.
+    const rest = async (page) => {
+        for (const section of ['parents', 'godparents']) {
+            await page.locator(`[data-dz-section="${section}"]`).evaluate((element) => element.scrollIntoView({ block: 'center' }));
+            await page.waitForFunction((name) => !document.querySelector(`[data-dz-section="${name}"] .dz-cast [data-play]`), section, {
+                timeout: 8_000,
+            });
+        }
+    };
 
     // A guest scrolls down and taps
     const guest = await open('');
@@ -74,7 +83,8 @@ async function inBrowser(name, type) {
     await guest.page.waitForTimeout(400);
     const moving = await guest.page.evaluate(
         () =>
-            document.getAnimations().filter((one) => one.playState === 'running' && one.effect.target.closest('[data-dz-section="godparents"]')).length,
+            document.getAnimations().filter((one) => one.playState === 'running' && one.effect.target.closest('[data-dz-section="godparents"]'))
+                .length,
     );
     say('a section off screen rests', moving === 0, moving);
     say('nothing sticks out at 390 px', (await wide(guest.page)) <= 0, await wide(guest.page));
