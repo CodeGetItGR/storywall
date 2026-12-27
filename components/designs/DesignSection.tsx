@@ -26,5 +26,6 @@ export function DesignSection({ pack, urls, section, lang, ctx }: DesignSectionP
         style: near ? pictureVars(pack, urls) : undefined,
         attributes: { 'data-dz-section': name, 'data-section-id': section.id },
     };
-    return <DesignNode node={node} scene={{ pack, urls, section, values, lang, ctx }} extra={extra} />;
+    // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.
+    return <DesignNode key={pack.id} node={node} scene={{ pack, urls, section, values, lang, ctx }} extra={extra} />;
 }

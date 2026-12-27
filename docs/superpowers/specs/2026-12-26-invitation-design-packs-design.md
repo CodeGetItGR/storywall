@@ -189,8 +189,11 @@ Refused:
 - `!important`, because a host's own text styles must win
 - a font's name
 - selectors that begin outside the design, and nested rules
+- `rem`, which would follow the app's page, and `-webkit-text-fill-color`, which would win over a colour the host picks
+- a grid whose plain numbers add up to more than 120, and variables that come to more than 50,000 characters where they are used: a phone never finishes them
+- a list inside a list, which would draw everybody again for everybody
 
-**Edges.** Each section lies over the one before it, and is cut at the sides of the page. Its background may reach up to 80 px above its own top, for painted edges like the circus's. So the lowest 80 px of every section hold no text and nothing to tap. Sections have no outer margin.
+**Edges.** Each section lies over the one before it, and is cut at the sides of the page. Its background may reach up to 80 px above its own top, for painted edges like the circus's. The whole design is cut at its sides, at its bottom and 80 px above its first section, so it can't cover the app's bars or what stands around it. `z-index` counts only inside a section. So the lowest 80 px of every section hold no text and nothing to tap. Sections have no outer margin.
 
 The app's parts are dressed through fixed names, for example `[data-part="button"]`: `form`, `label`, `field`, `choice`, `button`, `link`, `icon`, `photo` and `message`. The chosen `choice` has `data-selected`. Only colours, backgrounds, borders, corners, shadows, fonts and inner spacing can be set on them, so a design can't hide or cover a form.
 
@@ -203,7 +206,7 @@ What compiling does:
 | In the file | In the pack | Why |
 |---|---|---|
 | Tags and attributes | A tree of allowed elements only | React draws it, so there is no raw HTML |
-| Classes, ids, keyframe names | The same names with a `dz-` prefix | `card` or `hidden` can't meet a class of the app. The classes the app itself gives inside a design start with `dz_`, so a designer's `frame` or `star` can't meet those either |
+| Classes, ids, keyframe names | The same names with a `dz-` prefix | `card` or `hidden` can't meet a class of the app. The classes the app itself gives inside a design start with `dz_`, so a designer's `frame` or `star` can't meet those either. When it is drawn, every rule and movement also carries the pack's `id`, made from its content, so two designs on one page never mix |
 | A mark in a selector, such as `[data-text="name"]` | A class | A text keeps only its class while the host types in it |
 | `h2`, `*` and other selectors without a class | Match only elements with the class `dz`, through `:where()`, which keeps their strength | The design's styles never touch the app's forms inside it |
 | `:root`, `html`, `body` | The design's own outer element | |
@@ -295,7 +298,7 @@ Shared code, built once. A design chooses the pictures and the movement. Movemen
 |---|---|---|---|
 | `data-on-tap="jump"` | Sets `data-play="jump"` on the element until its movements end. The design's styles say what moves | A real button: Enter and Space | Nothing moves |
 | `data-on-seen="jump"` | Plays the same movement once by itself, the first time the element is nearly all on screen | Not needed | Nothing moves |
-| `data-appear="pop"` | Keeps the element unseen until a fifth of it is on screen, then shows it and sets `data-seen`. On the cover it waits for the opening. The app hides it, not the design, so nothing stays hidden if interactions don't load | Not needed | Visible from the start |
+| `data-appear="pop"` | Keeps the element unseen until a fifth of it is on screen, then shows it and sets `data-seen`. On the cover it waits for the opening. On a page the server drew, what is on screen already shows at once, as with today's themes. The app hides it, not the design, so nothing stays hidden if interactions don't load | Not needed | Visible from the start |
 | `data-scroll` | Side scroll by swipe, with the app's arrow buttons | Arrow keys | Jumps without gliding |
 | `data-letters` | Splits a text into `data-letter` elements, each with its number in `--i`. Words don't break | Screen readers read the whole text | Whole text |
 | `data-fit` | Makes a text smaller, down to half, until its longest word fits | Not needed | The same |

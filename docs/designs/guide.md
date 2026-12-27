@@ -228,8 +228,9 @@ A place is an empty element the app fills. Everything a guest reads or sees of t
 </div>
 ```
 
-- Only `data-item` elements sit directly inside `data-each`. Put everything else outside it.
+- Only `data-item` elements sit directly inside `data-each`. Put everything else outside it. A list can’t stand inside another list.
 - One `data-item` is the look of every item. With several looks, the first item gets the first look, the second gets the second, and after the last look it starts again. Every look needs all the Must places of its list. The app puts a space between two items.
+- Inside a `data-item` only the places of that list work. A text of your own from `texts` stands outside the list.
 - In `places`, `data-item="ceremony"`, `data-item="welcome"` and `data-item="reception"` are the looks for those places. Always add one plain `data-item` for any other place.
 - The app sets two numbers you can use in styles: `--i` on each item, from 0, and `--count` on the list.
 - A list can hold one item or its most: 20 people, 50 questions, 30 places to stay, 12 colours, 10 photos, 5 wishes. The schedule has no set limit. Try 12.
@@ -306,7 +307,7 @@ Everything else blocks publishing: scripts, `on…` attributes, `form`, `input`,
 
 Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions, masks, `clip-path`, filters, blend modes, shadows, transforms, transitions, `@keyframes`, variables, `calc()`, `min()`, `max()`, `clamp()`, `::before`, `::after`, `:has()`, `:is()`, `:not()`, `:nth-child()`.
 
-`@media` works with a width, `(hover: hover)` and `(prefers-reduced-motion: reduce)`.
+`@media` works with a width, such as `(max-width: 600px)` or `(600px <= width <= 900px)`, with `(hover: hover)` or with `(prefers-reduced-motion: reduce)`. Use one of the three at a time, without a comma.
 
 ### Styles that block publishing
 
@@ -324,15 +325,19 @@ Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions,
 | `url(…)` to anything but `img/…` | Put the picture in `img/` |
 | `attr()`, or words in `content`, `quotes`, `list-style` or a variable | A place. Quoted names for a grid go straight in `grid-template-areas`, not in a variable |
 | `cursor` pictures | The normal cursor |
+| A grid style whose plain numbers add up to more than 120 | Fewer lines. 24 columns are fine |
 
 ### How styles are read
 
 - Every rule applies only inside your design. `body`, `html` and `:root` mean the design’s outer box. Put your variables there.
 - `vw` and `@media` widths follow the width of the invitation, not of the window. `vh` and `svh` follow the height of the screen. Use heights only on the cover, and always as `min-height`.
-- Browser defaults are cleared: no margins on `p` and `h2`, no bullets, no border or background on `button`. Set what you need.
-- `z-index` counts only inside its own section.
+- Browser defaults are cleared. No tag brings a margin, padding, border, bullets, bold, italic or size of its own, so set what you need. The first five lines of the small design below do the same on your own page. Keep them first, and what you see is what the app draws.
+- `z-index` counts only inside its own section. A blend mode mixes only with what is in its own section.
 - Rules without a class, such as `h2 { … }`, work, but never reach inside the app’s own parts.
 - Inline `style="…"` follows the same rules. It is handy for a variable on one element.
+- Nothing shows outside your design. It is cut at its sides, at its bottom, and 80 px above its first section.
+- `:hover` on a picture does nothing, because the mouse goes through pictures. Put it on the button or box around the picture.
+- `touch-action` does nothing, and neither does `overscroll-behavior` up and down. A finger always scrolls the page.
 
 ### Text styles
 
@@ -341,6 +346,7 @@ Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions,
 - Line height as a number, such as `1.4`. Hosts change text sizes, and a height in `px` would cut the letters.
 - Never `white-space: nowrap`, a fixed `height`, or `overflow: hidden` on a text, except a line limit on wishes.
 - Text over a picture needs a contrast of 4.5 to 1 everywhere it can sit, or a panel behind it.
+- Anything that lies over a text needs `data-decor`. Without it, a host can’t tap the text to change it.
 
 ## Movement and interactions
 
@@ -393,7 +399,7 @@ Everything that moves together goes inside the button. To move something elsewhe
 }
 ```
 
-Never hide it yourself with `opacity: 0`. If the app’s scripts don’t load, it would stay hidden. To move a whole group in, such as a train, put `data-appear` on the group and animate its children from `[data-seen]`. On the cover, movements start when the guest opens the curtain.
+Never hide it yourself with `opacity: 0`. If the app’s scripts don’t load, it would stay hidden. To move a whole group in, such as a train, put `data-appear` on the group and animate its children from `[data-seen]`. On the cover, movements start when the guest opens the curtain. Without a curtain, what is already on the screen when the page loads shows at once.
 
 ### Opening a box
 
@@ -510,6 +516,13 @@ It has the three required sections and two more. It follows every rule here and 
 <meta name="viewport" content="width=device-width">
 <title>Ήλιος</title>
 <style>
+/* Keep these five lines first: the app starts from the same place. */
+*, ::before, ::after { box-sizing: border-box; border: 0 solid; }
+* { margin: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; list-style: none; }
+html { font: 16px/1.5 var(--body-font); }
+img { vertical-align: middle; }
+button { appearance: none; cursor: pointer; }
+
 :root { --sky: #cfeaf5; --paper: #fffdf7; --sun: #ffd257; }
 body { color: #4a2a22; font: 17px/1.5 var(--body-font); text-align: center; }
 h1, h2 { font-family: var(--title-font); line-height: 1.2; text-wrap: balance; }

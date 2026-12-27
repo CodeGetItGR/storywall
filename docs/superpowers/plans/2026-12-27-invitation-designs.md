@@ -76,6 +76,12 @@ The proof was built once as a throwaway, and the code around the later parts was
 | 24 | Two designs on one page, an invitation and a preview over it, mixed their rules and movements. A pack now carries an `id`, and its styles only count inside its own frame | 2; the server's shape in 4 |
 | 25 | A text box grows with its longest word, as in the designer's own browser. So `data-fit` must measure the room around the text, not the text's own box | 3b |
 | 26 | An invitation open on a phone can get another person or another version of its design. The movements follow whatever is added, so nothing has to tell them | 2 |
+| 27 | The JSON Schema can't express these checks of the pack either: a selector that starts with `>`, `+` or `~`, a grid's numbers together, the length of variables written out, a list in a list, the number and depth of elements. The server needs the same code for them, or a pack sent straight to it could crash a guest's page | 4 |
+| 28 | Some styles that no rule catches still take a browser minutes, for example columns one pixel high around something very tall. Only an admin could upload one, and only on purpose. Drawing the design before Publish finds them, so that drawing gets a time limit. Big grids are slow only in Safari | 6 |
+| 29 | On a page the server drew, what is on screen when the scripts start counts as seen, or it would flash and come in again. The cover's `data-appear` behind a closed opening must not be counted then | 5 |
+| 30 | A text under something the design paints over it couldn't be tapped by the host. While editing, taps go through what is only painted. An element with content of its own still takes the tap, so the guide asks for `data-decor` on it. The report could name such texts | 2; 6 |
+| 31 | On paper, sections the reader never scrolled to have no painted background: the browser prints before those pictures arrive. If the invitation gets a print button, it has to load them all first | not planned |
+| 32 | The frame's cut (`clip-path` in `design.css`) is measured in Chromium only. If scrolling is not smooth on a real iPhone, use `overflow: clip` with 80 px of padding and as much negative margin | 2, phone trial |
 
 ## The shapes the parts share
 

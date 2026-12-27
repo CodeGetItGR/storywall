@@ -26,11 +26,11 @@ export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions)
         let stop = watchDesign(element, { isEditing: editing, isShown: isServerDrawn });
         // What comes while the page is open (a person added, another design) is watched too, or it would never appear.
         const changes = new MutationObserver((all) => {
-            if (!all.some(({ type, addedNodes }) => type === 'attributes' || [...addedNodes].some(holdsWatched))) return;
+            if (!all.some(({ addedNodes }) => [...addedNodes].some(holdsWatched))) return;
             stop();
             stop = watchDesign(element, { isEditing: editing });
         });
-        changes.observe(element, { childList: true, subtree: true, attributeFilter: ['data-appear', 'data-on-seen'] });
+        changes.observe(element, { childList: true, subtree: true });
         return () => {
             changes.disconnect();
             stop();

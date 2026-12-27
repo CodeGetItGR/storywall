@@ -479,8 +479,8 @@ describe('while a guest has the page open', () => {
         expect(document.querySelector<HTMLElement>('.dz_root')!.dataset.live).toBe('');
     });
 
-    // Another design with the same elements only changes what is written on them.
-    it.each(['data-appear', 'data-on-seen'])('watches an element that is given %s later', async (mark) => {
+    // React writes only what differs, so a new "font" would take the host's size along, and a figure would keep its old marks.
+    it('draws another version of the design from the start, with what the host chose', async () => {
         const watched: Element[] = [];
         vi.stubGlobal(
             'IntersectionObserver',
@@ -491,16 +491,19 @@ describe('while a guest has the page open', () => {
             },
         );
         const [first, second] = await Promise.all([
-            parentsDesign('<b data-text="name"></b>'),
-            parentsDesign(`<b data-text="name" ${mark}="pop"></b>`),
+            parentsDesign('<b data-text="name" style="font: 800 var(--big)/1.2 var(--title-font)"></b>'),
+            parentsDesign('<b data-text="name" data-appear="pop" style="font: 600 var(--small)/1.4 var(--title-font)"></b>'),
         ]);
-        const parents = only(proofDocument(), 'parentsPhoto');
-        const { rerender } = render(guestPage(first, parents));
-        const name = screen.getByText('Σταύρος');
-        expect(watched).not.toContain(name);
-        rerender(guestPage(second, parents));
-        expect(screen.getByText('Σταύρος')).toBe(name);
-        await waitFor(() => expect(watched).toContain(name));
+        const [parents] = only(proofDocument(), 'parentsPhoto');
+        const chosen = [{ ...parents, textStyles: { 'parentA.name': { size: 40 } } }];
+        const drawn = () => screen.getByText('Σταύρος').getAttribute('style');
+        render(guestPage(second, chosen));
+        const anew = drawn();
+        cleanup();
+        const { rerender } = render(guestPage(first, chosen));
+        rerender(guestPage(second, chosen));
+        expect(drawn()).toBe(anew);
+        await waitFor(() => expect(watched).toContain(screen.getByText('Σταύρος')));
     });
 });
 

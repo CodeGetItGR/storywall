@@ -1467,7 +1467,7 @@ git commit -m "Turn a designer's files into a pack" -m "Co-Authored-By: Claude O
 
 ### Task 6: What shows, and the styles as CSS
 
-**After the review:** the branch keeps an element’s own styles in the order they were written, closes picture addresses against line ends, and has `styleOver`, which puts the host’s choices after the design’s.
+**After the review:** the branch keeps an element’s own styles in the order they were written, closes picture addresses against line ends, and has `styleOver`, which puts the host’s choices after the design’s. It also writes the `-webkit-` names that Chrome up to 119 needs for masks and letters filled with a gradient.
 
 **Files:**
 - Create: `lib/designs/styles.ts`, `lib/designs/values.ts`, `lib/designs/textStyle.ts`
@@ -1757,7 +1757,7 @@ git commit -m "Fill a design's places from the event" -m "Co-Authored-By: Claude
 
 ### Task 7: Movement
 
-**After the review:** the branch also shows groups much larger than the screen, waits for movements the tap starts elsewhere in the section, reads the stars’ colours from the figure, cuts the stars at the design’s edges, and leaves no section paused when it stops.
+**After the review:** the branch also shows groups much larger than the screen, waits for movements the tap starts elsewhere in the section, reads the stars’ colours from the figure, cuts the stars at the design’s edges, and leaves no section paused when it stops. What the server drew on the first screen stays as it is, a figure counts as played only once it starts, and sections off screen rest while the host edits too.
 
 **Files:**
 - Create: `lib/designs/runtime/play.ts`, `lib/designs/runtime/stars.ts`, `lib/designs/runtime/watch.ts`
@@ -2107,7 +2107,7 @@ git commit -m "Start a design's movements on tap and on screen" -m "Co-Authored-
 
 ### Task 8: Drawing
 
-**After the review:** the branch is right where it differs from the code below. There is no `contents`: `useDesignRuntime` notices new elements by itself. A heading stays as it is typed until it is closed (`useTypedText`). The clean start no longer sets `min-width: 0` or `max-width: 100%`, so pictures and figures keep the design’s size. Each pack has an `id`, and its rules and movements only count inside its own frame. Stars fly in the frame and not among the sections. A text keeps its `id` while the host edits. `font` and `margin` written on an element are split when the file is read (`compile/shorthands.ts`).
+**After the review:** the branch is right where it differs from the code below. There is no `contents`: `useDesignRuntime` notices new elements by itself. A heading stays as it is typed until it is closed (`useTypedText`). The clean start no longer sets `min-width: 0` or `max-width: 100%`, so pictures and figures keep the design’s size. Each pack has an `id`, and its rules and movements only count inside its own frame. Stars fly in the frame and not among the sections. The frame cuts the design at its sides, its bottom and 80 px above it. Another version of a design is drawn from the start. A text keeps its `id` while the host edits. `font` and `margin` written on an element are split when the file is read (`compile/shorthands.ts`).
 
 **Files:**
 - Create: `hooks/useNearScreen.ts`, `hooks/useDesignRuntime.ts`, `components/designs/design.css`, `components/designs/DesignNode.tsx`, `components/designs/DesignSection.tsx`, `components/designs/DesignRoot.tsx`
@@ -3208,11 +3208,11 @@ Tell them first what is known to differ from the designer's page:
 
 | # | Do | You should see |
 |---|---|---|
-| 1 | Open the link and scroll down slowly | Sky, then a painted sheet with a ragged wet edge over it. The second sheet lies over the first. No gap and no straight line |
+| 1 | Open the link and scroll down slowly | Sky, then a painted sheet with a ragged wet edge over it. The second sheet lies over the first. No gap and no straight line. The headings and names are clearly bold |
 | 2 | Keep scrolling | The cards pop in. Each animal moves once by itself |
 | 3 | Tap each animal | The tiger and the elephant jump, the horse rears up, the lion throws its hat and stars fly |
 | 4 | Tap one many times, fast | It finishes, then starts again. It never sticks |
-| 5 | Scroll up and down fast | It stays smooth |
+| 5 | Scroll up and down fast, also with the finger starting on an animal | It stays smooth, and the page always follows the finger |
 | 6 | Add `?edit=1` to the address. Tap «Σταύρος» and type a longer name | The letters keep the design's look, and the keyboard doesn't hide them |
 | 7 | Turn on Reduce Motion (iPhone) or Remove animations (Android), and reload | Nothing moves and nothing is missing |
 | 8 | The designer: open his own page next to it | The same picture, apart from the four points above |
