@@ -398,7 +398,7 @@ describe('useFeedEditSession', () => {
         const openColoured = (theme: EventThemeDto | null = null) => {
             client.setQueryData(feedLayoutKeys.detail('e-1'), {
                 ...saved,
-                document: { ...saved.document, overrides: { backgroundColor: '#F5E6D3' } },
+                document: { ...defaultFeedLayout(), overrides: { backgroundColor: '#F5E6D3' } },
             });
             return renderHook(() => useFeedEditSession({ ...event, theme } as EventDetailResponseDto, vi.fn()), { wrapper }).result;
         };
