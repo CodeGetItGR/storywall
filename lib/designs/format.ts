@@ -1,6 +1,17 @@
 import { z } from 'zod';
 
-import { DESIGN_MARKS, DESIGN_SECTIONS, HTML_TAGS } from '@/lib/designs/contract';
+import {
+    DESIGN_MARKS,
+    DESIGN_SECTIONS,
+    type DesignTag,
+    DRAWING_ATTRIBUTES,
+    DRAWING_TAGS,
+    type DrawingAttribute,
+    HTML_TAGS,
+    isDrawingTag,
+    PART_NAMES,
+    PART_STATES,
+} from '@/lib/designs/contract';
 
 // A compiled design: what the page draws. It holds no HTML, no script and no address, only allowed elements, styles
 // split into rules, and picture numbers (docs/superpowers/specs/2026-12-26-invitation-design-packs-design.md).
@@ -69,13 +80,25 @@ export const declarationSchema = z
 const declarationsSchema = z.array(declarationSchema).max(200);
 export type DesignDeclarations = z.infer<typeof declarationsSchema>;
 
+// The app's own parts, such as a form or a button, and nothing else inside them.
+export const IN_PART = ':where(.dz_part *)';
+export const isPartSelector = (selector: string) => selector.endsWith(IN_PART);
+const escaped = (text: string) => text.replace(/[[\]().*]/g, '\\$&');
+const PART = new RegExp(`(^|[\\s>+~])\\[data-part="(${PART_NAMES.join('|')})"\\](${PART_STATES.map(escaped).join('|')})*${escaped(IN_PART)}$`);
+// What a design may change on them: their look, never where they stand or whether they show.
+const PART_STYLES =
+    /^(color|background(-.+)?|border(-.+)?|box-shadow|font(-.+)?|letter-spacing|line-height|text-transform|text-shadow|text-decoration(-.+)?|padding(-.+)?)$/;
+export const isPartStyle = (property: string) => PART_STYLES.test(property);
+
 // Whether the element a selector ends on is one only a design has: it has a dz- or dz_ name, or is held by :where(.dz)
 // or :where(.dz_root). A name anywhere else, as in "nav:not(.dz-a)" or ".dz-a button", says nothing about that element.
+// Or it is one of the app's own parts, by its name.
 function endsInDesign(selector: string): boolean {
     // The design's frame is written before it (styles.ts), and "~ .dz_frame" would be another design beside that one.
     if (/^\s*[>+~|]/.test(selector)) return false;
     const outside = outsideBrackets(selector.replace(/:where\(\.dz(_root)?\)/g, '.dz-'));
-    return outside !== null && !outside.includes(',') && /[.#]dz[-_][^\s>+~|]*$/.test(outside);
+    if (outside === null || outside.includes(',')) return false;
+    return isPartSelector(selector) ? PART.test(selector) : /[.#]dz[-_][^\s>+~|]*$/.test(outside);
 }
 
 // Selectors are parted by ", " and nothing else in them is. Each ends on an element of the design, so none can reach
@@ -100,7 +123,12 @@ const ruleSchema = z
         hover: z.literal(true).optional(),
         still: z.literal(true).optional(),
     })
-    .strict();
+    .strict()
+    // A rule for the app's parts is written stronger than the app's own (styles.ts), so it holds nothing else.
+    .refine(({ selector, style }) => {
+        const targets = selector.split(', ').map(isPartSelector);
+        return !targets.includes(true) || (!targets.includes(false) && style.every(([property]) => isPartStyle(property)));
+    }, 'Style not for a part');
 export type DesignRule = z.infer<typeof ruleSchema>;
 
 const movementSchema = z
@@ -111,25 +139,36 @@ const movementSchema = z
     .strict();
 export type DesignMovement = z.infer<typeof movementSchema>;
 
+// A drawing's points, colours and sizes. Without a quote, a colon or a bracket of any other kind, it can't be more.
+export const drawingValueSchema = z
+    .string()
+    .max(4000)
+    .regex(/^[a-zA-Z\d.,()#%+\s-]*$/)
+    .refine((value) => !/url\(/i.test(value), 'Address in a drawing');
+
 export type DesignNode = {
-    tag: (typeof HTML_TAGS)[number];
+    tag: DesignTag;
     classes?: string[];
     id?: string;
     style?: DesignDeclarations;
     marks?: Partial<Record<(typeof DESIGN_MARKS)[number], string>>;
     // An <img>'s picture.
     picture?: string;
+    // What an <svg> or one of its shapes says about itself.
+    draw?: Partial<Record<DrawingAttribute, string>>;
     // A space stands before it in the page: without one, two texts on the same line would run together.
     space?: true;
     children?: DesignNode[];
 };
 
+// Whether the app puts something in the element: a text, a photo, a part of its own or a list.
+const isFilled = (marks: DesignNode['marks'] = {}) => (['text', 'photo', 'app', 'each'] as const).some((mark) => marks[mark] !== undefined);
 const holdsList = (nodes: DesignNode[] = []): boolean => nodes.some(({ marks, children }) => marks?.each !== undefined || holdsList(children));
 
 const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
     z
         .object({
-            tag: z.enum(HTML_TAGS),
+            tag: z.enum([...HTML_TAGS, ...DRAWING_TAGS]),
             classes: z
                 .array(z.union([classSchema, markClassSchema]))
                 .max(30)
@@ -138,14 +177,20 @@ const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
             style: declarationsSchema.optional(),
             marks: z.partialRecord(z.enum(DESIGN_MARKS), z.union([z.literal(''), nameSchema])).optional(),
             picture: pictureIdSchema.optional(),
+            draw: z.partialRecord(z.enum(DRAWING_ATTRIBUTES), drawingValueSchema).optional(),
             space: z.literal(true).optional(),
             children: z.array(nodeSchema).max(500).optional(),
         })
         .strict()
-        // React throws on a <br> or an <img> with something in it.
+        // React throws on a <br> or an <img> with something in it, and a drawing shows nothing but its shapes.
+        .refine(({ tag, marks, children }) => {
+            if (tag === 'br' || tag === 'img') return !children && !isFilled(marks);
+            return !isDrawingTag(tag) || !isFilled(marks);
+        }, 'Something in an element that holds nothing')
         .refine(
-            ({ tag, marks, children }) => (tag !== 'br' && tag !== 'img') || (!children && marks?.text === undefined && marks?.each === undefined),
-            'Something in an element that holds nothing',
+            ({ tag, draw, children = [] }) =>
+                (!draw || isDrawingTag(tag)) && children.every((child) => child.tag === 'svg' || isDrawingTag(child.tag) === isDrawingTag(tag)),
+            'Drawing out of place',
         )
         // Everybody would be drawn again for everybody, at every level.
         .refine(({ marks, children }) => marks?.each === undefined || !holdsList(children), 'List inside a list'),
@@ -182,7 +227,12 @@ export type DesignPicture = z.infer<typeof pictureSchema>;
 const MAX_WRITTEN_OUT = 300_000;
 const MAX_IN_ONE_STYLE = 10_000;
 const longest = (lengths: Map<string, number>) => [...lengths].reduce((most, one) => (one[1] > most[1] ? one : most), ['', 0])[0];
-const stylesIn = ({ style = [], children = [] }: DesignNode): DesignDeclarations => [...style, ...children.flatMap(stylesIn)];
+// A drawing's attributes are styles too: fill="var(--red)".
+const stylesIn = ({ style = [], draw = {}, children = [] }: DesignNode): DesignDeclarations => [
+    ...style,
+    ...Object.entries(draw),
+    ...children.flatMap(stylesIn),
+];
 // The browser writes a variable out wherever it is used. A few that each hold ten of the one before come to more text
 // than a phone gets through. Gives the one that takes too much, or null when all of them fit.
 function tooLongVariable({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): string | null {

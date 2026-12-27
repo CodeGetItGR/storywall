@@ -1,6 +1,7 @@
 import { type CSSProperties, Fragment, type RefCallback } from 'react';
 
 import { useTypedText } from '@/hooks/useTypedText';
+import { isDrawingTag } from '@/lib/designs/contract';
 import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
 import { inlineStyle, styleOver } from '@/lib/designs/styles';
 import { hostTextStyle } from '@/lib/designs/textStyle';
@@ -66,6 +67,8 @@ function HostText({ section, ctx, path, shown, ...look }: HostTextProps) {
 export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     const { pack, urls, values, section, ctx, lang } = scene;
     const Tag = node.tag;
+    // Drawings are read into the pack already, and not drawn yet.
+    if (isDrawingTag(Tag)) return null;
     const className = cn('dz', node.classes);
     const style = { ...inlineStyle(node.style, pack.id), ...extra?.style };
     const texts = item ? item.texts : values.texts;

@@ -27,6 +27,11 @@ describe('selectors', () => {
         ['.card:nth-child(2n+1):not(.big)', '.dz-card:nth-child(2n+1):not(.dz-big)'],
         ['.card:nth-child(odd of .card, h2)', '.dz-card:nth-child(odd of .dz-card,h2:where(.dz))'],
         ['.a, h2', '.dz-a, h2:where(.dz)'],
+        ['.box[data-open] .lid', '.dz-box[data-open] .dz-lid'],
+        ['[data-item="ceremony"][data-now]', '.dz_item-ceremony[data-now]:where(.dz)'],
+        ['.wish[data-new]', '.dz-wish[data-new]'],
+        ['.name [data-letter]:nth-child(5n + 1)', '.dz-name [data-letter]:nth-child(5n+1):where(.dz)'],
+        ['[data-box-inside]', '.dz_box-inside:where(.dz)'],
         ['.a:is(.b, h2), .c', '.dz-a:is(.dz-b,h2:where(.dz)), .dz-c'],
     ])('%s', (written, compiled) => {
         expect(rulesOf(`${written} { color: red }`)).toEqual([{ selector: compiled, style: [['color', 'red']] }]);
@@ -49,6 +54,81 @@ describe('selectors', () => {
         '.a[data-play="<"]',
     ])('refuses %s', (written) => {
         expect(problemsOf(`${written} { color: red }`).map(([code]) => code)).toContain('selector');
+    });
+});
+
+describe('styles for the app’s own parts', () => {
+    it.each([
+        ['[data-part="button"]', '[data-part="button"]:where(.dz_part *)'],
+        ['.reply [data-part=form]', '.dz-reply [data-part="form"]:where(.dz_part *)'],
+        ['body [data-part="link"]:hover', 'div:where(.dz_root) [data-part="link"]:hover:where(.dz_part *)'],
+        ['.reply > [data-part="choice"][data-selected]:active', '.dz-reply > [data-part="choice"][data-selected]:active:where(.dz_part *)'],
+        [
+            '[data-part="field"]:focus-visible, [data-part="button"]:disabled',
+            '[data-part="field"]:focus-visible:where(.dz_part *), [data-part="button"]:disabled:where(.dz_part *)',
+        ],
+    ])('%s reaches only the app’s parts', (written, compiled) => {
+        const { rules, problems } = read(`${written} { color: red }`);
+        expect(problems).toEqual([]);
+        expect(rules).toEqual([{ selector: compiled, style: [['color', 'red']] }]);
+    });
+
+    it.each(['form', 'label', 'field', 'choice', 'button', 'link', 'icon', 'photo', 'message'])('knows the part "%s"', (name) => {
+        expect(problemsOf(`[data-part="${name}"] { color: red }`)).toEqual([]);
+    });
+
+    it.each([
+        ['[data-part="map"]', '[data-part="map"]'],
+        ['[data-part]', '[data-part]'],
+        ['[data-part^="b"]', '[data-part^="b"]'],
+        ['[data-part="button" i]', '[data-part="button"i]'],
+        // It would be about something inside the part, or beside it.
+        ['[data-part="form"] h2', '[data-part="form"]'],
+        ['[data-part="form"] [data-part="field"]', '[data-part="form"]'],
+        ['[data-part="button"]::before', '[data-part="button"]::before'],
+        ['[data-part="button"]:first-child', '[data-part="button"]:first-child'],
+        ['[data-part="choice"][data-selected="yes"]', '[data-part="choice"][data-selected="yes"]'],
+        ['[data-part="button"].big', '[data-part="button"].big'],
+        ['button[data-part="button"]', 'button[data-part="button"]'],
+        ['.a:is([data-part="button"])', '[data-part="button"]'],
+        ['.a:has([data-part="button"])', '[data-part="button"]'],
+        // Only an answer of the reply is ever chosen.
+        ['.a[data-selected]', '[data-selected]'],
+    ])('refuses %s', (written, detail) => {
+        expect(problemsOf(`${written} { color: red }`)).toEqual([['selector', detail]]);
+    });
+
+    it('makes two rules of a list with the design’s own elements in it', () => {
+        const css = '@media (hover: hover) { .btn, [data-part="button"], h2, [data-part="link"] { color: red } }';
+        const style = [['color', 'red']];
+        expect(rulesOf(css)).toEqual([
+            { selector: '.dz-btn, h2:where(.dz)', style, hover: true },
+            { selector: '[data-part="button"]:where(.dz_part *), [data-part="link"]:where(.dz_part *)', style, hover: true },
+        ]);
+    });
+
+    it.each([
+        ...['color: red', 'background: red', 'background-color: red', 'border: 1px solid red', 'border-top-left-radius: 9px'],
+        ...['box-shadow: 0 0 9px red', 'font: 700 17px/1.5 var(--body-font)', 'font-size: 17px', 'letter-spacing: 1px', 'line-height: 1.4'],
+        ...['text-transform: uppercase', 'text-shadow: 0 0 1px red', 'text-decoration: none', 'text-decoration-color: red'],
+        ...['padding: 9px', 'padding-inline: 9px'],
+    ])('takes %s on a part', (style) => {
+        expect(problemsOf(`[data-part="button"] { ${style} }`)).toEqual([]);
+    });
+
+    // These could hide a form, move it or cover it.
+    it.each([
+        ['position', 'absolute'],
+        ...[
+            ...['width', 'height', 'margin', 'display', 'opacity', 'transform', 'translate', 'z-index', 'visibility', 'filter', 'clip-path'],
+            ...['mask', 'animation', 'transition', 'overflow', 'outline', 'pointer-events', 'cursor', 'fontish', 'colors', '--red'],
+        ].map((property) => [property, 'inherit']),
+    ])('refuses %s: %s on a part', (property, value) => {
+        expect(problemsOf(`[data-part="button"] { color: red; ${property}: ${value} }`)).toEqual([['partStyle', property]]);
+    });
+
+    it('says so in a list with the design’s own elements too', () => {
+        expect(problemsOf('.btn, [data-part="button"] { display: flex; color: red }')).toEqual([['partStyle', 'display']]);
     });
 });
 

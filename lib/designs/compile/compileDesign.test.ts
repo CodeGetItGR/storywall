@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
@@ -28,6 +30,92 @@ describe('the circus', () => {
     });
 });
 
+// The example every designer starts from.
+it('compiles the guide’s own small design', async () => {
+    const guide = readFileSync('docs/designs/guide.md', 'utf8');
+    const [, page] = guide.match(/### index\.html\s+```html\s([\s\S]*?)```/)!;
+    const [, json] = guide.match(/### design\.json\s+```json\s([\s\S]*?)```/)!;
+    // The one section of it that can't be read yet
+    const withoutPlain = page.replace(/<section data-section="plain"[\s\S]*?<\/section>/, '');
+    const bytes = (text: string) => new TextEncoder().encode(text) as Uint8Array<ArrayBuffer>;
+    const pictures = Object.keys((JSON.parse(json) as { pictures: object }).pictures);
+    const files = new Map([
+        ['index.html', bytes(withoutPlain)],
+        ['design.json', bytes(json)],
+        ...pictures.map((path) => [path, bytes(path)] as const),
+    ]);
+    const { pack, problems } = await compileDesign(files, { measure });
+    expect(problems).toEqual([]);
+    expect(Object.keys(pack!.sections)).toEqual(['cover', 'invitation', 'parents', 'rsvp']);
+});
+
+// An event's saved design must not change because the compiler learns something new.
+it('reads the family’s sections as it did when they were the only two', async () => {
+    const css =
+        '.ring { background: url(img/a.webp) } .tiger[data-play="jump"] img { rotate: 1deg } [data-appear="pop"][data-seen], h2 { color: red }';
+    const body =
+        '<section data-section="parents" class="sheet"><h2 data-text="heading" data-appear="pop"></h2><p data-text="hint"></p>' +
+        '<div class="cast" data-each="people"><div class="card" data-item><div class="ring" style="--ring: #ffd98a">' +
+        '<button class="tiger" data-on-tap="jump" data-on-seen="jump" data-label="tiger" data-burst="stars"><img src="img/a.webp" data-decor></button></div>' +
+        ' <b data-text="name"></b> <span data-text="label"></span></div></div></section>';
+    const { pack, problems } = await compileSmall({ css, body });
+    expect(problems).toEqual([]);
+    const [picture] = Object.keys(pack!.pictures);
+    expect(pack!.sections).toEqual({
+        parents: {
+            tag: 'section',
+            classes: ['dz_section', 'dz_section-parents', 'dz-sheet'],
+            marks: { section: 'parents' },
+            children: [
+                {
+                    tag: 'h2',
+                    classes: ['dz_text', 'dz_text-heading', 'dz_appear', 'dz_appear-pop'],
+                    marks: { text: 'heading', appear: 'pop' },
+                },
+                { tag: 'p', classes: ['dz_text', 'dz_text-hint'], marks: { text: 'hint' } },
+                {
+                    tag: 'div',
+                    classes: ['dz-cast', 'dz_each', 'dz_each-people'],
+                    marks: { each: 'people' },
+                    children: [
+                        {
+                            tag: 'div',
+                            classes: ['dz-card', 'dz_item'],
+                            marks: { item: '' },
+                            children: [
+                                {
+                                    tag: 'div',
+                                    classes: ['dz-ring'],
+                                    style: [['--ring', '#ffd98a']],
+                                    children: [
+                                        {
+                                            tag: 'button',
+                                            classes: [
+                                                'dz-tiger',
+                                                ...['dz_on-tap', 'dz_on-tap-jump', 'dz_on-seen', 'dz_on-seen-jump'],
+                                                ...['dz_label', 'dz_label-tiger', 'dz_burst', 'dz_burst-stars'],
+                                            ],
+                                            marks: { 'on-tap': 'jump', 'on-seen': 'jump', label: 'tiger', burst: 'stars' },
+                                            children: [{ tag: 'img', picture, classes: ['dz_decor'], marks: { decor: '' } }],
+                                        },
+                                    ],
+                                },
+                                { tag: 'b', classes: ['dz_text', 'dz_text-name'], marks: { text: 'name' }, space: true },
+                                { tag: 'span', classes: ['dz_text', 'dz_text-label'], marks: { text: 'label' }, space: true },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    });
+    expect(pack!.rules).toEqual([
+        { selector: '.dz-ring', style: [['background', 'var(--p1)']] },
+        { selector: '.dz-tiger[data-play="jump"] img:where(.dz)', style: [['rotate', '1deg']] },
+        { selector: '.dz_appear-pop[data-seen]:where(.dz), h2:where(.dz)', style: [['color', 'red']] },
+    ]);
+});
+
 describe('elements', () => {
     it.each([
         [{ body: section('<script>alert(1)</script>') }, 'tag', 'script'],
@@ -35,7 +123,6 @@ describe('elements', () => {
         [{ body: section('<iframe src="https://example.com"></iframe>') }, 'tag', 'iframe'],
         [{ body: section('<a href="https://example.com"></a>') }, 'tag', 'a'],
         [{ body: section('<form></form>') }, 'tag', 'form'],
-        [{ body: section('<svg onload="alert(1)"></svg>') }, 'tag', 'svg'],
         [{ body: section('<img src="img/a.webp" onerror="alert(1)">') }, 'attribute', 'onerror (img)'],
         [{ body: section('<div onclick="alert(1)"></div>') }, 'attribute', 'onclick (div)'],
         [{ body: section('<img src="https://example.com/a.png">') }, 'address', 'https://example.com/a.png'],
@@ -69,7 +156,7 @@ describe('elements', () => {
         [{ body: section('<div style="length: 40px"></div>') }, 'value', 'length: 40px'],
         [{ css: '.a { grid-column: 1 / 1000000 }' }, 'value', 'grid-column: 1/1000000'],
         [{ css: '> .a { color: red }' }, 'selector', '> .dz-a'],
-        [{ body: section('<div data-scroll></div>') }, 'mark', 'data-scroll'],
+        [{ body: section('<div data-fly></div>') }, 'mark', 'data-fly'],
         [{ body: section('<div id="a b"></div>') }, 'attribute', 'id="a b"'],
         [{ body: '<div></div>' }, 'outsideSection', 'div'],
         [{ body: `${PLAIN_SECTION}<script src="app.js"></script>` }, 'tag', 'script'],

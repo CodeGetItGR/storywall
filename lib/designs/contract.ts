@@ -1,19 +1,95 @@
 // What a design may hold: its sections, the places the app fills, the marks and the elements. The compiler checks a
 // file against this list and the page draws from it, so both always agree (docs/designs/guide.md).
 
-export const DESIGN_SECTIONS = ['parents', 'godparents'] as const;
+export const DESIGN_SECTIONS = [
+    'cover',
+    'invitation',
+    'countdown',
+    'parents',
+    'godparents',
+    'schedule',
+    'places',
+    'game',
+    'photos',
+    'wishes',
+    'gift',
+    'rsvp',
+] as const;
 export type DesignSectionName = (typeof DESIGN_SECTIONS)[number];
 
-type SectionRule = {
-    // The section's list, and the texts inside each of its items.
-    list: string;
-    must: readonly string[];
-    may: readonly string[];
+// What the app draws itself: anything that saves, sends or opens something.
+export const APP_PARTS = [
+    'rsvp',
+    'rsvp-link',
+    'session-reply',
+    'calendar',
+    'map',
+    'gift-details',
+    'wish-form',
+    'wish-links',
+    'game-start',
+    'scroll-buttons',
+    'extras',
+] as const;
+export type AppPart = (typeof APP_PARTS)[number];
+
+export type Place = { kind: 'text' | 'app'; name: string } | { kind: 'photo'; name: 'photo' };
+export type SectionRule = {
+    // Outside the list. Besides these, every section may have a heading, texts of its own and the app's extras.
+    must: readonly Place[];
+    may: readonly Place[];
+    // The section's list, and the places inside each of its items.
+    list?: {
+        name: 'people' | 'items';
+        must: readonly Place[];
+        may: readonly Place[];
+        // The kinds a look can be for, as in data-item="ceremony".
+        looks?: readonly string[];
+    };
+    // What data-if and data-unless may ask besides the section's places.
+    flags?: readonly string[];
+    // Texts of the design's own that the section can't do without.
+    words?: readonly string[];
 };
 
+const texts = (...names: string[]): Place[] => names.map((name) => ({ kind: 'text', name }));
+const apps = (...names: AppPart[]): Place[] => names.map((name) => ({ kind: 'app', name }));
+const PHOTO: Place = { kind: 'photo', name: 'photo' };
+
 export const SECTION_RULES: Record<DesignSectionName, SectionRule> = {
-    parents: { list: 'people', must: ['name'], may: ['label'] },
-    godparents: { list: 'people', must: ['name'], may: [] },
+    cover: { must: texts('title', 'date'), may: [...texts('time', 'place'), PHOTO, ...apps('rsvp-link')] },
+    invitation: { must: texts('text'), may: [] },
+    countdown: {
+        must: texts('days'),
+        may: texts('hours', 'minutes', 'seconds', 'daysLabel', 'hoursLabel', 'minutesLabel', 'secondsLabel'),
+    },
+    parents: { must: [], may: [], list: { name: 'people', must: texts('name'), may: [...texts('label'), PHOTO] } },
+    godparents: { must: [], may: [], list: { name: 'people', must: texts('name'), may: [PHOTO] } },
+    schedule: {
+        must: apps('calendar'),
+        may: [],
+        list: { name: 'items', must: [...texts('title'), ...apps('session-reply')], may: texts('time', 'place', 'day') },
+    },
+    places: {
+        must: [],
+        may: [],
+        list: {
+            name: 'items',
+            must: [...texts('name', 'sessions'), ...apps('map')],
+            may: texts('address'),
+            looks: ['ceremony', 'welcome', 'reception'],
+        },
+    },
+    game: {
+        must: [...apps('game-start'), ...texts('result')],
+        may: texts('score', 'seconds'),
+        flags: ['playing'],
+        words: ['start', 'again', 'result', 'resultOne', 'record'],
+    },
+    photos: { must: [], may: [], list: { name: 'items', must: [PHOTO], may: [] } },
+    wishes: { must: apps('wish-form', 'wish-links'), may: [], list: { name: 'items', must: texts('text'), may: texts('author') } },
+    gift: { must: apps('gift-details'), may: [] },
+    rsvp: { must: apps('rsvp'), may: [] },
 };
 
 export const HTML_TAGS = [
@@ -39,16 +115,78 @@ export const HTML_TAGS = [
     'button',
     'img',
 ] as const;
-export type DesignTag = (typeof HTML_TAGS)[number];
+// A drawing inside the page: an <svg> and its shapes.
+export const DRAWING_TAGS = ['svg', 'g', 'path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect'] as const;
+export type DrawingTag = (typeof DRAWING_TAGS)[number];
+export type DesignTag = (typeof HTML_TAGS)[number] | DrawingTag;
+// By React's names. In the page it is stroke-width (compile/svg.ts).
+export const DRAWING_ATTRIBUTES = [
+    'viewBox',
+    'preserveAspectRatio',
+    'd',
+    'points',
+    'x',
+    'y',
+    'x1',
+    'y1',
+    'x2',
+    'y2',
+    'cx',
+    'cy',
+    'r',
+    'rx',
+    'ry',
+    'width',
+    'height',
+    'transform',
+    'opacity',
+    'fill',
+    'fillOpacity',
+    'fillRule',
+    'stroke',
+    'strokeWidth',
+    'strokeOpacity',
+    'strokeLinecap',
+    'strokeLinejoin',
+    'strokeDasharray',
+    'strokeDashoffset',
+] as const;
+export type DrawingAttribute = (typeof DRAWING_ATTRIBUTES)[number];
 
 // Marks the designer writes. A style can pick an element by one of these, or by one the app sets.
-export const DESIGN_MARKS = ['section', 'text', 'each', 'item', 'on-tap', 'on-seen', 'appear', 'burst', 'label', 'decor'] as const;
+export const DESIGN_MARKS = [
+    'section',
+    'text',
+    'photo',
+    'app',
+    'each',
+    'item',
+    'if',
+    'unless',
+    'on-tap',
+    'on-seen',
+    'appear',
+    'burst',
+    'scroll',
+    'letters',
+    'fit',
+    'box',
+    'box-inside',
+    'label',
+    'decor',
+] as const;
 export type DesignMark = (typeof DESIGN_MARKS)[number];
-export const APP_MARKS = ['data-play', 'data-seen'] as const;
+// The last two are only on the app's own parts.
+export const APP_MARKS = ['data-play', 'data-seen', 'data-open', 'data-now', 'data-new', 'data-letter', 'data-part', 'data-selected'] as const;
+
+// What a style may dress in the app's own parts, by data-part, and the states it may name after it.
+export const PART_NAMES = ['form', 'label', 'field', 'choice', 'button', 'link', 'icon', 'photo', 'message'] as const;
+export const PART_STATES = ['[data-selected]', ':hover', ':active', ':focus-visible', ':disabled'] as const;
 
 export const isDesignMark = (name: string): name is DesignMark => (DESIGN_MARKS as readonly string[]).includes(name);
 export const isDesignSection = (name: string): name is DesignSectionName => (DESIGN_SECTIONS as readonly string[]).includes(name);
-export const isDesignTag = (name: string): name is DesignTag => (HTML_TAGS as readonly string[]).includes(name);
+export const isDrawingTag = (name: string): name is DrawingTag => (DRAWING_TAGS as readonly string[]).includes(name);
+export const isDesignTag = (name: string): name is DesignTag => isDrawingTag(name) || (HTML_TAGS as readonly string[]).includes(name);
 
 // The class a mark gives its element. A designer's own classes start with dz-, the app's with dz_, so the two never
 // meet. A text loses every attribute but its class while the host types in it, so a

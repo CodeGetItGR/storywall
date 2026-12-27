@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
@@ -73,6 +75,43 @@ describe('designCss', () => {
         const selectors = rules.map((rule) => rule.slice(0, rule.lastIndexOf('{')).replace(/^@[^{]*\{/, ''));
         expect(selectors).toHaveLength(pack!.rules.length);
         expect(selectors.filter((selector) => !selectorSchema.safeParse(selector).success)).toEqual([]);
+    });
+});
+
+describe('the app’s own parts', () => {
+    const FRAME = '.dz_frame-0a.dz_frame-0a.dz_frame-0a';
+
+    it('have rules of their own, stronger than the app’s', async () => {
+        expect(await cssOf('.reply [data-part="form"] { color: red }')).toBe(`${FRAME} .dz-reply [data-part="form"]:where(.dz_part *){color:red}`);
+        expect(await cssOf('.btn, [data-part="button"] { color: red }')).toBe(
+            `:where(.dz_frame-0a) .dz-btn{color:red}\n${FRAME} [data-part="button"]:where(.dz_part *){color:red}`,
+        );
+        // No stronger with movement off than without it, so the order they were written in still counts.
+        expect(await cssOf('@media (prefers-reduced-motion: reduce) { [data-part="link"], [data-part="icon"] { color: red } }')).toBe(
+            `${FRAME}:where(.dz_still) [data-part="link"]:where(.dz_part *), ${FRAME}:where(.dz_still) [data-part="icon"]:where(.dz_part *){color:red}`,
+        );
+    });
+
+    describe('on a page with the reply form', () => {
+        afterEach(() => {
+            document.head.replaceChildren();
+            document.body.replaceChildren();
+        });
+
+        it('take the design’s look over the app’s, inside this design only', async () => {
+            const css = '[data-part="field"] { padding: 3px 9px } .btn, [data-part="button"] { padding: 5px } .btn { padding: 7px }';
+            const { pack } = await compileSmall({ css });
+            const form = '<div class="smd-invitation dz_part"><form class="rsvp-form"><input data-part="field"></form></div>';
+            document.body.innerHTML =
+                `<div class="dz_frame dz_frame-${pack!.id}"><i class="dz dz-btn"></i>${form}</div>` +
+                `<div class="dz_frame dz_frame-0123456789">${form}</div>${form}`;
+            for (const text of [designCss(pack!), readFileSync('components/saveMyDate/invitation/invitation.css', 'utf8')])
+                document.head.appendChild(document.createElement('style')).textContent = text;
+            const paddingOf = (element: Element) => getComputedStyle(element).padding;
+            expect([...document.querySelectorAll('input')].map(paddingOf)).toEqual(['3px 9px', '11px', '11px']);
+            // Beside a part in one list, the design's own element is no stronger than it was alone.
+            expect(paddingOf(document.querySelector('.dz-btn')!)).toBe('7px');
+        });
     });
 });
 

@@ -1,7 +1,8 @@
 import { type CssNode, generate, parse, type Selector } from 'css-tree';
 
 import type { ProblemList } from '@/lib/designs/compile/problems';
-import { APP_MARKS, isDesignMark, markClass } from '@/lib/designs/contract';
+import { APP_MARKS, isDesignMark, markClass, PART_NAMES, PART_STATES } from '@/lib/designs/contract';
+import { IN_PART } from '@/lib/designs/format';
 
 // A designer's selector as the page uses it. Names get the design's own prefix, and a part without a name only
 // matches the design's elements, so its styles can't reach the app. :where() adds no strength.
@@ -32,11 +33,16 @@ const NAME = /^[\w-]{1,60}$/;
 const TYPE = /^(\*|[a-z][a-z0-9]*)$/i;
 
 type Part = { text: string; root: boolean };
+type ReadPart = (nodes: CssNode[], problems: ProblemList) => Part | null;
+
+const isPartName = (node: CssNode | undefined) => node?.type === 'AttributeSelector' && node.name.name === 'data-part';
 
 function attribute(node: Extract<CssNode, { type: 'AttributeSelector' }>, problems: ProblemList): string | null {
     const name = node.name.name;
     const value = node.value && (node.value.type === 'String' ? node.value.value : node.value.name);
-    if ((APP_MARKS as readonly string[]).includes(name) && (!node.matcher || node.matcher === '=')) return generate(node);
+    // These two are only on the app's own parts, which a selector can end on (appPart) and never pass through.
+    const isOfPart = name === 'data-part' || name === 'data-selected';
+    if (!isOfPart && (APP_MARKS as readonly string[]).includes(name) && (!node.matcher || node.matcher === '=')) return generate(node);
     const mark = name.replace(/^data-/, '');
     if (name.startsWith('data-') && isDesignMark(mark) && (!node.matcher || (node.matcher === '=' && NAME.test(value ?? ''))))
         return `.${markClass(mark, value ?? '')}`;
@@ -82,14 +88,14 @@ function compound(nodes: CssNode[], problems: ProblemList): Part | null {
                     root = true;
                     rest += ROOT;
                 } else if (WITH_LIST.has(node.name) && node.children) {
-                    const inner = node.children.toArray().map((list) => selectorList(list, problems));
+                    const inner = node.children.toArray().map((list) => selectorList(list, problems, compound));
                     if (inner.some((text) => text === null)) return null;
                     rest += `:${node.name}(${inner.join().replaceAll(', ', ',')})`;
                 } else if (PLAIN.has(node.name)) {
                     const nth = node.children?.first;
                     if (nth?.type === 'Nth' && nth.selector) {
                         // :nth-child(2 of .card)
-                        const of = selectorList(nth.selector, problems);
+                        const of = selectorList(nth.selector, problems, compound);
                         if (of === null) return null;
                         rest += `:${node.name}(${generate(nth.nth)} of ${of.replaceAll(', ', ',')})`;
                     } else rest += generate(node);
@@ -112,12 +118,25 @@ function compound(nodes: CssNode[], problems: ProblemList): Part | null {
     return { text: `${type}${rest}${where}${pseudoElement}`, root };
 }
 
-function oneSelector(selector: Selector, problems: ProblemList): string | null {
+// One of the app's own parts: its name, and the states it can be in.
+function appPart(nodes: CssNode[], problems: ProblemList): Part | null {
+    const [name, ...states] = nodes.map((node) => generate(node));
+    const part = PART_NAMES.find((one) => [`[data-part="${one}"]`, `[data-part=${one}]`].includes(name));
+    if (part && states.every((state) => (PART_STATES as readonly string[]).includes(state)))
+        return { text: `[data-part="${part}"]${states.join('')}${IN_PART}`, root: false };
+    problems.add('selector', [name, ...states].join(''));
+    return null;
+}
+
+// What a rule is about: an element of the design's own, or one of the app's parts.
+const target: ReadPart = (nodes, problems) => (nodes.some(isPartName) ? appPart : compound)(nodes, problems);
+
+function oneSelector(selector: Selector, problems: ProblemList, readLast: ReadPart): string | null {
     const parts: Part[] = [];
     const joins: string[] = [];
     let current: CssNode[] = [];
-    const close = () => {
-        const part = compound(current, problems);
+    const close = (read: ReadPart = compound) => {
+        const part = read(current, problems);
         current = [];
         if (part) parts.push(part);
         return part !== null;
@@ -132,7 +151,7 @@ function oneSelector(selector: Selector, problems: ProblemList): string | null {
         else if (!close()) return null;
         joins.push(node.name.trim() ? ` ${node.name} ` : ' ');
     }
-    if (!close()) return null;
+    if (!close(readLast)) return null;
     // "html body .card": both names are the same element here, so only the last one stays.
     const from = parts.findLastIndex((part) => part.root);
     const first = Math.max(from, 0);
@@ -146,12 +165,13 @@ function oneSelector(selector: Selector, problems: ProblemList): string | null {
         .trim();
 }
 
-export function selectorList(node: CssNode, problems: ProblemList): string | null {
+// The selectors inside :has(), :is(), :where() and :not() are read with "compound": only a rule's own can end on a part.
+export function selectorList(node: CssNode, problems: ProblemList, readLast: ReadPart = target): string | null {
     if (node.type !== 'SelectorList') {
         problems.add('selector', generate(node));
         return null;
     }
-    const all = node.children.toArray().map((selector) => (selector.type === 'Selector' ? oneSelector(selector, problems) : null));
+    const all = node.children.toArray().map((selector) => (selector.type === 'Selector' ? oneSelector(selector, problems, readLast) : null));
     return all.includes(null) ? null : all.join(', ');
 }
 

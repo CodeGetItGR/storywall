@@ -2,6 +2,7 @@ import { lexer } from 'css-tree';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import type { DrawingAttribute } from '@/lib/designs/contract';
 import { designFileSchema, type DesignNode, type DesignPack, designPackSchema } from '@/lib/designs/format';
 
 const words = { el: 'Λέξη', en: 'Word' };
@@ -121,6 +122,16 @@ describe('designPackSchema', () => {
         '+ .dz-a',
         '> .dz-a',
         '.dz-a, ~ .dz-b',
+        // The app's parts, but not only those inside the design, or by a name that is none.
+        '[data-part="form"]',
+        'form:where(.dz_part *)',
+        '.dz-a .rsvp-form:where(.dz_part *)',
+        '[data-part="map"]:where(.dz_part *)',
+        '[data-part="form"] *:where(.dz_part *)',
+        '[data-part="form"]::before:where(.dz_part *)',
+        '[data-part="form"]:where(.dz_part *) input',
+        '~ [data-part="form"]:where(.dz_part *)',
+        '.dz-a[data-play="] [data-part="form"]:where(.dz_part *)',
     ])('refuses the selector %s', (selector) => {
         expect(takesSelector(selector)).toBe(false);
     });
@@ -136,8 +147,21 @@ describe('designPackSchema', () => {
         '.dz-ring:has(> .dz-tiger[data-play="jump"])',
         '.dz-card:nth-child(2n+1):not(.dz-big)',
         '.dz-a:is(.dz-b,h2:where(.dz)), .dz-c',
+        '[data-part="form"]:where(.dz_part *)',
+        '.dz-a > [data-part="choice"][data-selected]:hover:where(.dz_part *), [data-part="link"]:where(.dz_part *)',
     ])('takes the selector %s', (selector) => {
         expect(takesSelector(selector)).toBe(true);
+    });
+
+    // Only such a rule is written stronger than the app's own, and only with what is about its look.
+    it('takes a rule for the app’s parts alone, with their styles alone', () => {
+        const part = '[data-part="form"]:where(.dz_part *)';
+        const takesRule = (selector: string, property: string) => takes({ rules: [{ selector, style: [[property, 'inherit']] }] });
+        expect(takesRule(part, 'color')).toBe(true);
+        expect(takesRule(part, 'display')).toBe(false);
+        expect(takesRule(part, '--red')).toBe(false);
+        expect(takesRule(`.dz-a, ${part}`, 'color')).toBe(false);
+        expect(takesRule('.dz-a', 'display')).toBe(true);
     });
 
     it('refuses a width left open', () => {
@@ -237,8 +261,60 @@ describe('designPackSchema', () => {
         expect(takesSection({ tag: 'section', children: [list([{ tag: 'i', children: [list([])] }])] })).toBe(false);
     });
 
+    describe('drawings', () => {
+        const drawing = (inside: DesignNode, draw?: DesignNode['draw']): DesignNode => ({
+            tag: 'section',
+            children: [{ tag: 'svg', draw, children: [inside] }],
+        });
+
+        it('takes shapes in an <svg>', () => {
+            const path: DesignNode = { tag: 'path', draw: { d: 'M38 12Q60 90 124 128', strokeWidth: '2', fill: '#7a4a36' } };
+            expect(takesSection(drawing({ tag: 'g', children: [path] }, { viewBox: '0 0 132 150' }))).toBe(true);
+            expect(takesSection(drawing({ tag: 'svg', children: [path] }))).toBe(true);
+        });
+
+        it.each<[string, DesignNode]>([
+            ['a shape outside one', { tag: 'section', children: [{ tag: 'path' }] }],
+            ['anything else inside one', drawing({ tag: 'div' })],
+            ['something else in a shape', drawing({ tag: 'g', children: [{ tag: 'img' }] })],
+            ['a text in a shape', drawing({ tag: 'path', marks: { text: 'heading' } })],
+            ['a part of the app’s in an <svg>', { tag: 'section', children: [{ tag: 'svg', marks: { app: 'extras' } }] }],
+            ['a drawing’s attributes on another element', { tag: 'section', draw: { width: '9' } }],
+        ])('refuses %s', (_, node) => {
+            expect(takesSection(node)).toBe(false);
+        });
+
+        it.each<[DrawingAttribute, string]>([
+            ['fill', 'url(#a)'],
+            ['fill', 'URL(a)'],
+            ['fill', 'javascript:alert(1)'],
+            ['d', 'M0 0"'],
+            ['d', '<b>'],
+            ['d', 'M'.repeat(4001)],
+        ])('refuses the attribute %s="%s"', (name, value) => {
+            expect(takesSection(drawing({ tag: 'path', draw: { [name]: value } }))).toBe(false);
+        });
+
+        it('refuses an attribute it doesn’t know, by whichever name', () => {
+            for (const name of ['onLoad', 'href', 'stroke-width', 'dangerouslySetInnerHTML', 'style', 'className'])
+                expect(takesSection(drawing({ tag: 'path', draw: { [name]: '1' } as DesignNode['draw'] }))).toBe(false);
+        });
+
+        // The browser writes these out too.
+        it('counts the variables in its attributes', () => {
+            const ten = (name: string) => Array(10).fill(`var(${name})`).join(' ');
+            const style: [string, string][] = [1, 2].map((step) => [`--a${step}`, ten(`--a${step - 1}`)]);
+            const sections = (fill: string) => ({ godparents: drawing({ tag: 'path', draw: { fill } }) });
+            const rules = [{ selector: '.dz_root', style: [['--a0', 'x'], ...style] }];
+            expect(takes({ rules, sections: sections('var(--a1)') })).toBe(true);
+            expect(takes({ rules, sections: sections(ten('--a2')) })).toBe(false);
+        });
+    });
+
     // React throws on a <br> or an <img> with something in it.
     it.each<DesignNode>([
+        { tag: 'img', marks: { photo: 'photo' } },
+        { tag: 'br', marks: { app: 'extras' } },
         { tag: 'img', marks: { text: 'heading' } },
         { tag: 'br', marks: { text: 'heading' } },
         { tag: 'img', marks: { each: 'people' } },

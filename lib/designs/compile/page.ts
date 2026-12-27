@@ -1,6 +1,8 @@
 import type { StyleReader } from '@/lib/designs/compile/declarations';
+import { checkSection, knownPlaces } from '@/lib/designs/compile/places';
 import { readInlineStyle } from '@/lib/designs/compile/styles';
-import { type DesignSectionName, isDesignMark, isDesignSection, isDesignTag, markClass, SECTION_RULES } from '@/lib/designs/contract';
+import { isOutOfPlace, readDrawingAttribute } from '@/lib/designs/compile/svg';
+import { type DesignSectionName, isDesignMark, isDesignSection, isDesignTag, isDrawingTag, markClass, SECTION_RULES } from '@/lib/designs/contract';
 import type { DesignFile, DesignNode } from '@/lib/designs/format';
 
 type PageReader = StyleReader & {
@@ -10,20 +12,19 @@ type PageReader = StyleReader & {
 };
 
 const NAME = /^[a-zA-Z][\w-]{0,60}$/;
+// What the app fills. An element is one of these at the most.
+const PLACES = ['text', 'photo', 'app'] as const;
+
+// Where an element stands: somewhere in an item, straight inside a list, inside a drawing.
+type Where = { inItem: boolean; inList: boolean; inDrawing: boolean };
 
 // Reads one section's elements into the pack's own tree. Whatever isn't on the lists is left out and reported.
 function readSection(section: DesignSectionName, element: Element, reader: PageReader): DesignNode | null {
     const { problems, design, pictureIds } = reader;
     const rule = SECTION_RULES[section];
-    const own = Object.keys(design.texts[section] ?? {});
+    const places = knownPlaces(rule, Object.keys(design.texts[section] ?? {}), element.querySelector('[data-scroll]') !== null);
     const add: typeof problems.add = (code, detail) => problems.add(code, detail, section);
     const styleReader: StyleReader = { ...reader, problems: { all: problems.all, add } };
-
-    const readPlace = (place: string, inItem: boolean) => {
-        const known = inItem ? [...rule.must, ...rule.may] : own;
-        if (place === 'heading' && !own.includes(place)) return add('headingWords', place);
-        if (!known.includes(place)) add('placeUnknown', place);
-    };
 
     const readMarks = (source: Element, node: DesignNode) => {
         const classes: string[] = [];
@@ -52,6 +53,7 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
                     classes.push(markClass(mark), ...(value ? [markClass(mark, value)] : []));
                 }
             } else if (name.startsWith('data-')) add('mark', name);
+            else if (isDrawingTag(node.tag)) readDrawingAttribute(node, name, value, add);
             else add('attribute', `${name} (${node.tag})`);
         }
         const bad = classes.filter((one) => !/^dz[-_][\w-]{1,80}$/.test(one));
@@ -61,42 +63,64 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         return marks;
     };
 
-    const read = (source: Element, inItem: boolean): DesignNode | null => {
+    // Whether each mark can stand on this element, and here.
+    const checkMarks = ({ tag, marks = {} }: DesignNode, { inItem, inList }: Where) => {
+        const isDrawing = isDrawingTag(tag);
+        // Nothing can stand in a picture or a line break, and in a drawing only its shapes.
+        if (tag === 'img' || tag === 'br' || isDrawing)
+            for (const mark of [...PLACES, 'each'] as const)
+                if (marks[mark] !== undefined) add(isDrawing ? 'drawing' : 'attribute', `data-${mark} (${tag})`);
+        // In an item, everybody would be drawn again for everybody.
+        if (marks.each !== undefined && (marks.each !== rule.list?.name || inItem)) add('list', marks.each);
+        if (marks.item !== undefined && !inList) add('mark', 'data-item');
+        if ((marks['on-tap'] !== undefined || marks.box !== undefined) && tag !== 'button') add('tapButton', tag);
+        if (marks.label && !Object.hasOwn(design.labels, marks.label)) add('label', marks.label);
+        if (tag === 'svg' && !marks.label && marks.decor === undefined) add('label', '<svg>');
+        for (const mark of ['letters', 'fit'] as const) if (marks[mark] !== undefined && marks.text === undefined) add('mark', `data-${mark}`);
+        for (const asked of [marks.if, marks.unless]) if (asked !== undefined && !places.canAsk(asked, inItem)) add('placeUnknown', asked);
+    };
+
+    const read = (source: Element, where: Where): DesignNode | null => {
         const tag = source.tagName.toLowerCase();
+        if (isOutOfPlace(tag, where.inDrawing)) {
+            add('drawing', tag);
+            return null;
+        }
         if (!isDesignTag(tag) || (tag === 'section' && source !== element)) {
             add('tag', tag);
             return null;
         }
         const node: DesignNode = { tag };
         const marks = readMarks(source, node);
-        const insideItem = inItem || marks.item !== undefined;
+        const inItem = where.inItem || marks.item !== undefined;
+        checkMarks(node, { ...where, inItem });
 
-        // Nothing can stand in a picture or a line break.
-        if (tag === 'img' || tag === 'br')
-            for (const mark of ['text', 'each'] as const) if (marks[mark] !== undefined) add('attribute', `data-${mark} (${tag})`);
-        // In an item, everybody would be drawn again for everybody.
-        if (marks.each !== undefined && (marks.each !== rule.list || insideItem)) add('list', marks.each);
-        if (marks['on-tap'] !== undefined && tag !== 'button') add('tapButton', tag);
-        if (marks.label && !Object.hasOwn(design.labels, marks.label)) add('label', marks.label);
+        const hasText = marks.text !== undefined || source.querySelector('[data-text]') !== null;
+        if (tag === 'button' && !marks.label && !hasText) add('buttonName', source.className || tag);
 
-        if (marks.text !== undefined) {
-            readPlace(marks.text, insideItem);
-            if (source.children.length > 0 || source.textContent?.trim()) add('placeNotEmpty', marks.text);
+        const [kind, ...others] = PLACES.filter((one) => marks[one] !== undefined);
+        if (kind) {
+            const place = marks[kind] ?? '';
+            // A heading is a text of the design's own that every section may have, so only its words can be missing.
+            if (!places.has(kind, place, inItem)) add(kind === 'text' && place === 'heading' && !inItem ? 'headingWords' : 'placeUnknown', place);
+            others.forEach((other) => add('mark', `data-${other}`));
+            if (source.children.length > 0 || source.textContent?.trim()) add('placeNotEmpty', place);
             return node;
         }
         if (tag === 'img' && !node.picture && !source.hasAttribute('src')) add('pictureMissing', '<img>');
-        if (tag === 'button' && !marks.label && !source.querySelector('[data-text]')) add('buttonName', source.className || tag);
 
+        const inside: Where = { inItem, inList: marks.each !== undefined, inDrawing: isDrawingTag(tag) };
         const children: DesignNode[] = [];
         let space = false;
         for (const child of [...source.childNodes]) {
             if (child.nodeType === 3) {
                 const loose = child.textContent?.trim();
                 if (loose) add('looseText', loose.slice(0, 40));
-                space = children.length > 0;
+                // Between two shapes it shows nothing.
+                space = children.length > 0 && !inside.inDrawing;
             } else if (child.nodeType === 1) {
                 if (marks.each !== undefined && !(child as Element).hasAttribute('data-item')) add('itemOnly', marks.each);
-                const next = read(child as Element, insideItem);
+                const next = read(child as Element, inside);
                 if (next) children.push(space ? { ...next, space } : next);
                 space = false;
             }
@@ -105,18 +129,8 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         return node;
     };
 
-    const node = read(element, false);
-    const lists = [...element.querySelectorAll(`[data-each="${rule.list}"]`)];
-    if (!lists.length) add('list', rule.list);
-    for (const place of rule.must) {
-        // The looks take turns, so whoever gets one without the place would lose it.
-        const mark = `[data-text="${place}"]`;
-        const inEveryLook = (list: Element) => {
-            const looks = [...list.children].filter((child) => child.hasAttribute('data-item'));
-            return looks.length > 0 && looks.every((look) => look.matches(mark) || look.querySelector(mark));
-        };
-        if (!lists.some(inEveryLook)) add('placeMissing', place);
-    }
+    const node = read(element, { inItem: false, inList: false, inDrawing: false });
+    checkSection(element, rule, add);
     return node;
 }
 

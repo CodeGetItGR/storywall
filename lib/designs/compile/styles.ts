@@ -4,7 +4,15 @@ import { readDeclarations, type StyleReader, UNITS } from '@/lib/designs/compile
 import type { ProblemList } from '@/lib/designs/compile/problems';
 import { isRootSelector, selectorList } from '@/lib/designs/compile/selectors';
 import { longhands } from '@/lib/designs/compile/shorthands';
-import { type DesignDeclarations, type DesignMovement, designPackSchema, type DesignRule, selectorSchema } from '@/lib/designs/format';
+import {
+    type DesignDeclarations,
+    type DesignMovement,
+    designPackSchema,
+    type DesignRule,
+    isPartSelector,
+    isPartStyle,
+    selectorSchema,
+} from '@/lib/designs/format';
 
 // The pack's own checks, said here so the report names the line and not only the pack.
 const { width: widthSchema } = designPackSchema.shape.rules.element.shape;
@@ -97,6 +105,16 @@ function readConditions(node: Atrule, reader: StyleReader): Conditions | null {
     return fine ? { width: query } : null;
 }
 
+// One rule, or two when its list has the app's parts and the design's own elements: only a part's is written stronger
+// (lib/designs/styles.ts), and only a few styles may stand in it.
+function rulesFor(selector: string, style: DesignDeclarations, problems: ProblemList): Pick<DesignRule, 'selector' | 'style'>[] {
+    const all = selector.split(', ');
+    const parts = all.filter(isPartSelector);
+    if (parts.length) for (const [property] of style) if (!isPartStyle(property)) problems.add('partStyle', property);
+    const own = all.filter((one) => !isPartSelector(one));
+    return [own, parts].filter(({ length }) => length > 0).map((some) => ({ selector: some.join(', '), style }));
+}
+
 function readRules(nodes: CssNode[], conditions: Conditions, reader: StyleReader, out: ReadStyles) {
     for (const node of nodes) {
         if (node.type === 'Comment') continue;
@@ -104,7 +122,8 @@ function readRules(nodes: CssNode[], conditions: Conditions, reader: StyleReader
             const selector = selectorList(node.prelude, reader.problems);
             const style = readDeclarations(node.block, reader);
             if (selector && !selectorSchema.safeParse(selector).success) reader.problems.add('selector', selector.slice(0, 80));
-            else if (selector && style.length) out.rules.push({ selector, style, ...conditions });
+            else if (selector && style.length)
+                out.rules.push(...rulesFor(selector, style, reader.problems).map((rule) => ({ ...rule, ...conditions })));
             continue;
         }
         if (node.type !== 'Atrule') {

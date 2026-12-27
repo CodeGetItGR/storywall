@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import type { DesignDeclarations, DesignPack } from '@/lib/designs/format';
+import { type DesignDeclarations, type DesignPack, isPartSelector } from '@/lib/designs/format';
 
 // A pack's rules as CSS text. The schema already refused anything that could end a rule or load an address.
 
@@ -30,12 +30,16 @@ export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rul
         withOlderNames(style)
             .map((one) => `${one[0]}:${valueOf(one, id)}`)
             .join(';');
+    const own = `.${frameClass(id)}`;
     const lines = rules.map(({ selector, style, width, hover, still }) => {
-        // The frame, which also holds the still state, stands before any selector. :where() adds no strength.
-        const frame = `:where(.${frameClass(id)}${still ? '.dz_still' : ''})`;
+        // The frame, which also holds the still state, stands before any selector. :where() adds no strength. One of the
+        // app's parts has a look of its own already, by selectors such as ".smd-invitation .rsvp-form input", so there
+        // the frame counts three times.
+        const frame = `:where(${own}${still ? '.dz_still' : ''})`;
+        const strongFrame = `${own.repeat(3)}${still ? ':where(.dz_still)' : ''}`;
         const target = selector
             .split(', ')
-            .map((one) => `${frame} ${one}`)
+            .map((one) => `${isPartSelector(one) ? strongFrame : frame} ${one}`)
             .join(', ');
         const rule = `${target}{${block(style)}}`;
         if (width) return `@container dz ${width}{${rule}}`;
