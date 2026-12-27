@@ -7,7 +7,9 @@ import { DESIGN_MARKS, DESIGN_SECTIONS, HTML_TAGS } from '@/lib/designs/contract
 
 export const DESIGN_FORMAT = 1;
 
-const words = z.object({ el: z.string().min(1).max(500), en: z.string().min(1).max(500) }).strict();
+// Not only spaces: a picture's description and a heading must say something.
+const wordSchema = z.string().min(1).max(500).regex(/\S/);
+const words = z.object({ el: wordSchema, en: wordSchema }).strict();
 export type DesignWords = z.infer<typeof words>;
 
 const nameSchema = z.string().regex(/^[a-zA-Z][\w-]{0,60}$/);
@@ -15,29 +17,60 @@ const pictureIdSchema = z.string().regex(/^p-[0-9a-f]{20}$/);
 const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
 const classSchema = z.string().regex(/^dz-[\w-]{1,80}$/);
 
-// No character that could end a rule or the style element, and no address. A picture is always var(--p1).
+// A quoted part may hold any sign, so it is taken out before anything is looked for.
+const withoutQuotes = (text: string) => text.replace(/"[^"\n\r\f]*"|'[^'\n\r\f]*'/g, '');
+
+// What stands outside a text's quotes and brackets, or null when one of them isn't closed.
+function outsideBrackets(text: string): string | null {
+    const open: string[] = [];
+    let outside = '';
+    for (const sign of withoutQuotes(text)) {
+        if (sign === '"' || sign === "'") return null;
+        if (sign === '(' || sign === '[') open.push(sign === '(' ? ')' : ']');
+        else if (sign === ')' || sign === ']') {
+            if (open.pop() !== sign) return null;
+        } else if (!open.length) outside += sign;
+    }
+    return open.length ? null : outside;
+}
+
+// No character that could end a rule or the style element, nothing left open that would swallow the rules after it, and
+// no address. A picture is always var(--p1).
 const cssValueSchema = z
     .string()
     .max(4000)
     .regex(/^[^<>{};@\\]*$/)
-    .refine((value) => !/url\(|image-set|expression\(/i.test(value), 'Address in a style');
+    .refine((value) => !/url\(|image-set|expression\(/i.test(value), 'Address in a style')
+    .refine((value) => outsideBrackets(value) !== null && !withoutQuotes(value).includes('/*'), 'Style left open');
 const cssPropertySchema = z.string().regex(/^(--[\w-]{1,60}|-?[a-z][a-z-]{1,60})$/);
-// Property and value, in the order they were written: a later one wins.
-export const declarationSchema = z.tuple([cssPropertySchema, cssValueSchema]);
+const POSITIONS = ['static', 'relative', 'absolute'];
+// Property and value, in the order they were written: a later one wins. What the host chose for a text wins over all of
+// them, and nothing leaves its section.
+export const declarationSchema = z
+    .tuple([cssPropertySchema, cssValueSchema])
+    .refine(([property, value]) => !/!\s*important/i.test(value) && (property !== 'position' || POSITIONS.includes(value)), 'Style not allowed');
 const declarationsSchema = z.array(declarationSchema).max(200);
 export type DesignDeclarations = z.infer<typeof declarationsSchema>;
 
-// Selectors are parted by ", " and nothing else in them is. Each names something only a design has, so none can reach
+// Whether the element a selector ends on is one only a design has: it has a dz- name, or is held by :where(.dz) or
+// :where(.dz-root). A name anywhere else, as in "nav:not(.dz-a)" or ".dz-a button", says nothing about that element.
+function endsInDesign(selector: string): boolean {
+    const outside = outsideBrackets(selector.replace(/:where\(\.dz(-root)?\)/g, '.dz-'));
+    return outside !== null && !outside.includes(',') && /[.#]dz-[^\s>+~|]*$/.test(outside);
+}
+
+// Selectors are parted by ", " and nothing else in them is. Each ends on an element of the design, so none can reach
 // the rest of the app.
 export const selectorSchema = z
     .string()
     .max(1000)
     .regex(/^[^<{};@\\/]*$/)
-    .refine((all) => all.split(', ').every((one) => /[.#]dz[-)]/.test(one)), 'Selector outside the design');
+    .refine((all) => all.split(', ').every(endsInDesign), 'Selector outside the design');
 const widthSchema = z
     .string()
     .max(120)
-    .regex(/^[\w\s().:<>=-]*$/);
+    .regex(/^[\w\s().:<>=-]*$/)
+    .refine((width) => outsideBrackets(width) !== null, 'Width left open');
 
 const ruleSchema = z
     .object({
@@ -81,8 +114,27 @@ const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
             picture: pictureIdSchema.optional(),
             children: z.array(nodeSchema).max(500).optional(),
         })
-        .strict(),
+        .strict()
+        // React throws on a <br> or an <img> with something in it.
+        .refine(
+            ({ tag, marks, children }) => (tag !== 'br' && tag !== 'img') || (!children && marks?.text === undefined && marks?.each === undefined),
+            'Something in an element that holds nothing',
+        ),
 );
+
+const MAX_ELEMENTS = 2000;
+const MAX_DEPTH = 100;
+// Counted in a loop before nodeSchema reads the tree: that one calls itself, and throws on a tree that is deep enough.
+function treeFits(sections: unknown): boolean {
+    let level: unknown[] = Object.values(sections ?? {});
+    let count = 0;
+    for (let depth = 0; level.length; depth += 1) {
+        count += level.length;
+        if (count > MAX_ELEMENTS || depth === MAX_DEPTH) return false;
+        level = level.flatMap((node) => (node as Partial<DesignNode> | null)?.children ?? []);
+    }
+    return true;
+}
 
 const pictureSchema = z
     .object({
@@ -115,7 +167,10 @@ export const designPackSchema = z
         texts: z.partialRecord(z.enum(DESIGN_SECTIONS), z.record(nameSchema, words)),
         labels: z.record(nameSchema, words),
         pictures: z.record(pictureIdSchema, pictureSchema),
-        sections: z.partialRecord(z.enum(DESIGN_SECTIONS), nodeSchema),
+        sections: z
+            .unknown()
+            .refine(treeFits, 'Too many elements')
+            .pipe(z.partialRecord(z.enum(DESIGN_SECTIONS), nodeSchema)),
         rules: z.array(ruleSchema).max(1500),
         movements: z.array(movementSchema).max(300),
     })
