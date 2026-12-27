@@ -3195,6 +3195,8 @@ Expected: `all pass`.
 
 ### Task 13: On real phones
 
+> **Changed on 27 December 2026.** The owner wants the whole circus on this link before the phone trial. Do `2026-12-27-invitation-designs-circus.md` first. Tasks 13 and 14 follow it, with its list of what differs.
+
 An iPhone and an older Android phone, in the owner's and the designer's hands. Computers can't answer whether it is smooth there.
 
 - [ ] **Step 1: Send the owner the link and this list, for them and the designer**

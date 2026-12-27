@@ -222,7 +222,9 @@ The session «Envelope opening invitation animation» owns it: 68 commits here a
 
 ### What the phones said
 
-Task 13 of that plan writes one row per phone here. No row yet: it hasn't been on a phone.
+The owner opened the link on 27 December 2026: "it looks nothing like the one we gave you. It only has a couple sections." The trial held one of the page's eleven sections. Their decision: build the whole circus on the trial page first, with sample details (`2026-12-27-invitation-designs-circus.md`). That plan pulls the drawing halves of parts 3b and 5 forward. What stays in those parts: reading a real event, saving, the checker, and the shared openings layer.
+
+One row per phone goes here, first after the circus's Task 4, then after its last. No row yet.
 
 | Date | Phone | Who | Result |
 |---|---|---|---|
