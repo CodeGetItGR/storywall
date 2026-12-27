@@ -76,7 +76,7 @@ describe('which extras there are', () => {
     it('hides the ones that need a tool the event has not got', () => {
         const at = context(['save_my_date']);
         const shown = extras.filter((id) => isExtraAvailable(fresh(at), id, at));
-        expect(extras.filter((id) => !shown.includes(id))).toEqual(['rsvp', 'program', 'wishbook', 'playlist', 'quizPolls']);
+        expect(extras.filter((id) => !shown.includes(id))).toEqual(['rsvp', 'program', 'wishbook', 'quizPolls']);
         expect(extras.every((id) => isExtraAvailable(fresh(), id, context()))).toBe(true);
     });
 

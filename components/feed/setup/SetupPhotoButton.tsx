@@ -4,6 +4,7 @@ import { type ChangeEvent, useCallback } from 'react';
 
 import { SetupIcon } from '@/components/feed/setup/SetupIcon';
 import { ERROR_TEXT, PHOTO_BUTTON } from '@/components/feed/setup/setupStyles';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
 import { cn } from '@/lib/utils';
 
@@ -48,7 +49,7 @@ export function SetupPhotoButton({
                         : PHOTO_BUTTON
                 }
             >
-                <input type="file" accept={PHOTO_ACCEPT} onChange={change} disabled={disabled} aria-label={label ?? text} className="sr-only" />
+                <MediaFileInput accept={PHOTO_ACCEPT} onChange={change} disabled={disabled} aria-label={label ?? text} className="sr-only" />
                 {!plain && <SetupIcon src={icon} alt={text} className="size-7.5" />}
                 <span className="wrap-anywhere">{text}</span>
             </label>

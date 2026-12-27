@@ -79,7 +79,6 @@ const READY_ORDER: readonly ReadyStep[] = [
     'gift',
     { module: 'wishlist' },
     { module: 'wishbook' },
-    { module: 'playlist' },
     { module: 'he_or_she' },
     { module: 'quiz_polls' },
     'coupleContact',

@@ -17,7 +17,6 @@ export function feedModuleSection(module: FeedModuleKey, newId: () => string = n
 // The tool each module block's button opens.
 const TOOL: Record<FeedModuleKey, (eventId: string) => string> = {
     wishbook: routes.events.tools.wishbook,
-    playlist: routes.events.tools.playlist,
     he_or_she: routes.events.tools.heOrShe,
     quiz_polls: routes.events.tools.quiz,
     schedule: (eventId) => routes.events.tools.schedule(eventId),

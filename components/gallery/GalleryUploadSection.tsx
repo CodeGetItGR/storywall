@@ -6,6 +6,7 @@ import type { ChangeEvent } from 'react';
 
 import { UploadFrameSwitch } from '@/components/gallery/UploadFrameSwitch';
 import { IncidentPausedNote } from '@/components/incident/IncidentPausedNote';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useUploadAccept } from '@/hooks/useUploadAccept';
 import { formatBytes } from '@/lib/format';
 import type { UploadFrameControl } from '@/lib/uploadFrame';
@@ -61,7 +62,7 @@ export function GalleryUploadSection({
                 >
                     <UploadCloud className="h-4 w-4" />
                     {t('chooseFiles')}
-                    <input type="file" accept={uploadAccept.media} multiple disabled={!pickerEnabled} onChange={onFilesChange} className="sr-only" />
+                    <MediaFileInput accept={uploadAccept.media} multiple disabled={!pickerEnabled} onChange={onFilesChange} className="sr-only" />
                 </label>
             </div>
 

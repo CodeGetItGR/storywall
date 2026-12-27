@@ -14,6 +14,7 @@ import Avatar from '@/components/ui/avatar';
 import { BackButton } from '@/components/ui/BackButton';
 import { Button } from '@/components/ui/button';
 import { FormFieldLabel } from '@/components/ui/FormFieldLabel';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useContentLimits } from '@/hooks/useContentLimits';
 import { useProfileForm } from '@/hooks/useProfileForm';
 import { useProfilePictureUpload } from '@/hooks/useProfilePictureUpload';
@@ -71,9 +72,8 @@ export function ProfileContent() {
                                 {t('picture.change')}
                             </span>
                         </label>
-                        <input
+                        <MediaFileInput
                             id="profile-picture-input"
-                            type="file"
                             accept={uploadAccept.profilePicture}
                             className="sr-only"
                             disabled={INCIDENT_MODE}

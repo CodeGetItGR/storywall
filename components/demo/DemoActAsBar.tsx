@@ -7,6 +7,7 @@ import { useCallback, useId, useRef } from 'react';
 import { DemoAddGuestModal } from '@/components/demo/DemoAddGuestModal';
 import { DemoPersonaDetails } from '@/components/demo/DemoPersonaDetails';
 import Avatar from '@/components/ui/avatar';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useDemoActAs } from '@/hooks/useDemoActAs';
 import { useUploadAccept } from '@/hooks/useUploadAccept';
@@ -63,9 +64,8 @@ export function DemoActAsBar({ eventId }: { eventId: string }) {
                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                         )}
-                        <input
+                        <MediaFileInput
                             ref={photoInputRef}
-                            type="file"
                             accept={uploadAccept.profilePicture}
                             onChange={actAs.handlePhotoChange}
                             className="hidden"

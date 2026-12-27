@@ -6,6 +6,7 @@ import { type ReactNode, useCallback } from 'react';
 
 import { FeedPhotoIssue } from '@/components/feed/edit/FeedPhotoIssue';
 import { PhotoToolButton } from '@/components/saveMyDate/editor/photos/PhotoToolButton';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { usePhotoSlot } from '@/hooks/usePhotoSlot';
 import { type PhotoFieldSlot, photoSlotKey } from '@/lib/invitation/photoSlots';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
@@ -39,7 +40,7 @@ export function FeedPersonPhotoTools({ slot, hasPhoto, onRemove, children }: Fee
                         <PhotoToolButton label={t('gallery.delete')} onClick={remove}>
                             <Trash2 className="h-5 w-5" aria-hidden="true" />
                         </PhotoToolButton>
-                        <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} hidden onChange={onFile} data-testid="person-photo-input" />
+                        <MediaFileInput ref={inputRef} accept={PHOTO_ACCEPT} hidden onChange={onFile} data-testid="person-photo-input" />
                     </div>
                 )}
             </div>

@@ -28,14 +28,16 @@ function middleOf(kind: MiddleKind): FeedBarMiddle {
     return kind === 'compose' ? { kind } : { kind, run: fn() };
 }
 
-type FeedBarOnTabBarProps = { step: FeedNextStep | null; middle?: MiddleKind; overPosts?: boolean };
+type FeedBarOnTabBarProps = { step: FeedNextStep | null; middle?: MiddleKind; overPosts?: boolean; sections?: readonly InvitationSection[] };
 
 // overPosts: cards fill the page behind the bar, as on the feed.
-function FeedBarOnTabBar({ step, middle = 'compose', overPosts = false }: FeedBarOnTabBarProps) {
+function FeedBarOnTabBar({ step, middle = 'compose', overPosts = false, sections = SECTIONS }: FeedBarOnTabBarProps) {
     const bar = useMemo(() => {
         const main: FeedBarMain | null = step && { step, href: step === 'rsvp' || step === 'wish' ? '/events/evt-story/tools/rsvp' : null, run: fn() };
-        return { eventId: STORY_EVENT_ID, eventType: 'WEDDING' as const, main, middle: middleOf(middle), sections: SECTIONS, onSelectSection: fn() };
-    }, [step, middle]);
+        // As the page does: no Playlist row on the Invitation.
+        const showsPlaylist = middle === 'compose';
+        return { eventId: STORY_EVENT_ID, eventType: 'WEDDING' as const, main, middle: middleOf(middle), sections, showsPlaylist, onSelectSection: fn() };
+    }, [step, middle, sections]);
     usePublishFeedBar(bar);
     return (
         <div className="h-screen bg-background">
@@ -131,5 +133,20 @@ export const SectionsSheet: Story = {
         const bar = within(canvasElement).getByTestId('feed-phase-bar');
         await userEvent.click(within(bar).getByRole('button', { name: copyFor(globals).MobileTabBar.menu }));
         await waitForOpen('dialog');
+    },
+};
+
+const LONG_LIST = [...SECTIONS, ...(['countdown', 'coupleProfiles', 'weddingSponsors', 'ourStoryProposal', 'accommodation', 'gallery', 'contact'] as const).map((type) => sample(type))];
+
+// A guest on the Invitation with every section on: the rows scroll under the title, down to the last one.
+export const SectionsSheetLong: Story = {
+    args: { middle: 'socialFeed', sections: LONG_LIST },
+    tags: ['visual-mobile-only'],
+    globals: { viewport: { value: 'mobile' } },
+    async play({ canvasElement, globals }) {
+        const bar = within(canvasElement).getByTestId('feed-phase-bar');
+        await userEvent.click(within(bar).getByRole('button', { name: copyFor(globals).MobileTabBar.menu }));
+        const sheet = await waitForOpen('dialog');
+        within(sheet).getAllByRole('listitem').at(-1)?.scrollIntoView({ block: 'end' });
     },
 };

@@ -4,6 +4,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { VendorLogo } from '@/components/vendors/VendorLogo';
 import { useVendorImagePicker } from '@/hooks/useVendorImagePicker';
 
@@ -63,7 +64,7 @@ export function VendorLogoField({
                         <X className="h-4 w-4" aria-hidden="true" />
                     </Button>
                 )}
-                <input ref={inputRef} type="file" accept={VENDOR_IMAGE_ACCEPT} onChange={handleChange} className="hidden" />
+                <MediaFileInput ref={inputRef} accept={VENDOR_IMAGE_ACCEPT} onChange={handleChange} className="hidden" />
             </div>
         </div>
     );

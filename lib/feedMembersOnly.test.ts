@@ -14,7 +14,7 @@ describe('members-only blocks', () => {
     it('can be any invitation section but the cover, details, RSVP and module blocks', () => {
         const [cover, details, rsvp] = layout.sections;
         expect(canBeMembersOnly(dressCode)).toBe(true);
-        expect([cover, details, rsvp, feedModuleSection('playlist', () => 'm')].some(canBeMembersOnly)).toBe(false);
+        expect([cover, details, rsvp, feedModuleSection('quiz_polls', () => 'm')].some(canBeMembersOnly)).toBe(false);
     });
 
     it('is never offered on a feed section', () => {

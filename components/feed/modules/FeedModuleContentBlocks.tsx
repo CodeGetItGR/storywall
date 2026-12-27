@@ -13,7 +13,7 @@ export function FeedGalleryModule({ event, available, underTools }: Props) {
     return <FeedGalleryBlock {...useFeedGalleryBlock(event, available)} underTools={underTools} />;
 }
 
-// The feed's Wishbook block with the event's wishes (KAN-299).
-export function FeedWishbookModule({ event, available, underTools }: Props) {
-    return <FeedWishbookBlock {...useFeedWishbookBlock(event, available)} underTools={underTools} />;
+// The feed's Wishbook block with the event's wishes (KAN-299). asGuest: drawn for a host as a guest will see it.
+export function FeedWishbookModule({ event, available, underTools, asGuest = false }: Props & { asGuest?: boolean }) {
+    return <FeedWishbookBlock {...useFeedWishbookBlock(event, available, asGuest)} underTools={underTools} />;
 }

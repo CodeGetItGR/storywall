@@ -328,15 +328,17 @@ describe('the setup wizard', () => {
         setup({ event: { ...wedding(['save_my_date', 'rsvp', 'wishbook', 'playlist', 'quiz_polls']), ...NEW_EVENT } });
         skip(4);
         const tile = (name: string) => screen.getByRole('checkbox', { name });
-        for (const name of ['Wishbook', 'Playlist', 'Quiz & Polls']) {
+        // The invitation has no Playlist section, though the event has the tool.
+        expect(screen.queryByRole('checkbox', { name: 'Playlist' })).toBeNull();
+        for (const name of ['Wishbook', 'Quiz & Polls']) {
             expect(tile(name).getAttribute('aria-checked')).toBe('false');
             expect(within(tile(name)).getByAltText(name).getAttribute('src')).toMatch(/^\/icons\/modules\//);
         }
         press('Wishbook', 'checkbox');
-        press('Playlist', 'checkbox');
-        press('Playlist', 'checkbox');
+        press('Quiz & Polls', 'checkbox');
+        press('Quiz & Polls', 'checkbox');
         expect(tile('Wishbook').getAttribute('aria-checked')).toBe('true');
-        expect(tile('Playlist').getAttribute('aria-checked')).toBe('false');
+        expect(tile('Quiz & Polls').getAttribute('aria-checked')).toBe('false');
         press('Continue');
         await waitFor(() => expect(mocks.put).toHaveBeenCalled());
         const tools = sent().sections.flatMap((item) => (item.type === 'feedModule' ? [item.data.module] : []));

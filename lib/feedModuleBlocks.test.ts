@@ -30,9 +30,9 @@ describe('module blocks', () => {
     it('know which modules a layout already holds', () => {
         const layout = defaultFeedLayout();
         expect(layoutHasModule(layout, 'rsvp')).toBe(true);
-        expect(layoutHasModule(layout, 'playlist')).toBe(false);
-        const withPlaylist = { ...layout, sections: [...layout.sections, feedModuleSection('playlist', () => 'p')] };
-        expect(layoutHasModule(withPlaylist, 'playlist')).toBe(true);
+        expect(layoutHasModule(layout, 'quiz_polls')).toBe(false);
+        const withQuiz = { ...layout, sections: [...layout.sections, feedModuleSection('quiz_polls', () => 'p')] };
+        expect(layoutHasModule(withQuiz, 'quiz_polls')).toBe(true);
     });
 });
 

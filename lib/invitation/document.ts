@@ -84,9 +84,9 @@ type Upgrade = (document: Record<string, unknown>) => Record<string, unknown>;
 export const INVITATION_UPGRADES: Record<number, Upgrade> = {};
 
 // Sections no longer drawn anywhere. A stored document may still hold them, so they are dropped when it is read: the
-// feed's Description block (KAN-324), and the Vendors tool's block (owner, 2026-12-27).
+// feed's Description block (KAN-324), and the blocks of the Vendors and Playlist tools (owner, 2026-12-27).
 const RETIRED_SECTION_TYPES: readonly unknown[] = ['feedDescription'];
-const RETIRED_MODULES: readonly unknown[] = ['vendors'];
+const RETIRED_MODULES: readonly unknown[] = ['vendors', 'playlist'];
 
 // Whether a stored section, read as it came, is a retired one.
 export function isRetiredSection(section: unknown): boolean {

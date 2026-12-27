@@ -19,6 +19,8 @@ export type FeedBar = {
     middle: FeedBarMiddle;
     // The invitation's sections in the host's order, for ☰.
     sections: readonly InvitationSection[];
+    // The Playlist page's row in ☰. Off on the Invitation (owner, 2026-12-27).
+    showsPlaylist: boolean;
     onSelectSection: (section: InvitationSection) => void;
 };
 

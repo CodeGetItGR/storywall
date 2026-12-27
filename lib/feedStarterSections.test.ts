@@ -121,7 +121,6 @@ describe('everySection', () => {
             'faq',
             'gift',
             'wishbook',
-            'playlist',
             'coupleContact',
         ]);
     });

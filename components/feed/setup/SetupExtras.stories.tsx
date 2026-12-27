@@ -72,7 +72,7 @@ export const Program: Story = {
 export const Tools: Story = {
     args: { event: WITH_TOOLS },
     parameters: { app: { event: WITH_TOOLS, member: storyHostMember } },
-    play: open((copy) => copy.Modules.playlist.name),
+    play: open((copy) => copy.Modules.wishbook.name),
 };
 
 export const Contact: Story = { play: open((copy) => sectionNames(copy).contact) };

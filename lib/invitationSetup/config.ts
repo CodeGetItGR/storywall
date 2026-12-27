@@ -19,7 +19,6 @@ export type SetupExtraId =
     | 'gallery'
     | 'faq'
     | 'wishbook'
-    | 'playlist'
     | 'heOrShe'
     | 'quizPolls';
 
@@ -40,29 +39,14 @@ const STEPS = ['names', 'place', 'photo', 'text', 'extras'] as const;
 
 const WEDDING: SetupConfig = {
     steps: STEPS,
-    extras: [
-        'rsvp',
-        'program',
-        'contact',
-        'couple',
-        'sponsors',
-        'stay',
-        'gift',
-        'dressCode',
-        'story',
-        'gallery',
-        'faq',
-        'wishbook',
-        'playlist',
-        'quizPolls',
-    ],
+    extras: ['rsvp', 'program', 'contact', 'couple', 'sponsors', 'stay', 'gift', 'dressCode', 'story', 'gallery', 'faq', 'wishbook', 'quizPolls'],
     couple: true,
     receptionTime: '21:00',
 };
 
 const BAPTISM: SetupConfig = {
     steps: STEPS,
-    extras: ['rsvp', 'program', 'contact', 'parents', 'godparents', 'stay', 'gift', 'gallery', 'faq', 'wishbook', 'playlist', 'quizPolls'],
+    extras: ['rsvp', 'program', 'contact', 'parents', 'godparents', 'stay', 'gift', 'gallery', 'faq', 'wishbook', 'quizPolls'],
     couple: false,
     receptionTime: '14:00',
 };
@@ -70,7 +54,7 @@ const BAPTISM: SetupConfig = {
 // And baby showers.
 const BIRTHDAY: SetupConfig = {
     steps: STEPS,
-    extras: ['rsvp', 'program', 'contact', 'stay', 'gift', 'gallery', 'faq', 'wishbook', 'playlist'],
+    extras: ['rsvp', 'program', 'contact', 'stay', 'gift', 'gallery', 'faq', 'wishbook'],
     couple: false,
     receptionTime: null,
 };

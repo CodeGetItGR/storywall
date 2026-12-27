@@ -123,10 +123,10 @@ describe('useFeedBlockActions', () => {
     it("adds a module's block from its tile, and RSVP's own block", () => {
         const { store, result } = setup();
         act(() => result.current.openAdd({ after: 'dress' }));
-        act(() => result.current.addModule('playlist'));
+        act(() => result.current.addModule('quiz_polls'));
         const sections = store.getState().document.sections;
         const at = sections.findIndex((section) => section.id === 'dress');
-        expect(sections[at + 1]).toMatchObject({ type: 'feedModule', data: { module: 'playlist' } });
+        expect(sections[at + 1]).toMatchObject({ type: 'feedModule', data: { module: 'quiz_polls' } });
         expect(result.current.adding).toBeNull();
     });
 
