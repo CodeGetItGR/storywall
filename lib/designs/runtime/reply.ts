@@ -18,8 +18,9 @@ export function goToReply(link: HTMLElement): boolean {
 }
 
 // Takes a guest to the thanks for the reply just sent. The form that was there is much taller, so they can be far above
-// what is on screen, and the button that was tapped is gone with it.
+// what is on screen, and the button that was tapped is gone with it. They come in at the bottom (design.css says how far
+// from it), so what the design has over them is seen as well.
 export function goToThanks(around: HTMLElement): void {
     const thanks = around.querySelector<HTMLElement>('.rsvp-thanks');
-    if (thanks) goTo(thanks, thanks, 'center');
+    if (thanks) goTo(thanks, thanks, 'end');
 }

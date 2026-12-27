@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
-import { circusFiles, compileSmall, measure, PLAIN_SECTION, smallDesign } from '@/lib/designs/compile/testDesign';
+import { circusFiles, compileSmall, guideFiles, measure, PLAIN_SECTION, smallDesign } from '@/lib/designs/compile/testDesign';
 
 const section = (inside: string) => PLAIN_SECTION.replace('</section>', `${inside}</section>`);
 const people = (looks: string, after = '') =>
@@ -61,19 +59,7 @@ describe('the circus', () => {
 
 // The example every designer starts from.
 it('compiles the guide’s own small design', async () => {
-    const guide = readFileSync('docs/designs/guide.md', 'utf8');
-    const [, page] = guide.match(/### index\.html\s+```html\s([\s\S]*?)```/)!;
-    const [, json] = guide.match(/### design\.json\s+```json\s([\s\S]*?)```/)!;
-    // The one section of it that can't be read yet
-    const withoutPlain = page.replace(/<section data-section="plain"[\s\S]*?<\/section>/, '');
-    const bytes = (text: string) => new TextEncoder().encode(text) as Uint8Array<ArrayBuffer>;
-    const pictures = Object.keys((JSON.parse(json) as { pictures: object }).pictures);
-    const files = new Map([
-        ['index.html', bytes(withoutPlain)],
-        ['design.json', bytes(json)],
-        ...pictures.map((path) => [path, bytes(path)] as const),
-    ]);
-    const { pack, problems } = await compileDesign(files, { measure });
+    const { pack, problems } = await compileDesign(guideFiles(), { measure });
     expect(problems).toEqual([]);
     expect(Object.keys(pack!.sections)).toEqual(['cover', 'invitation', 'parents', 'rsvp']);
 });

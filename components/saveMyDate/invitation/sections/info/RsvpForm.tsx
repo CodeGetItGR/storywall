@@ -68,7 +68,7 @@ export function RsvpForm({
     if (sent) return <RsvpThanks label={labels.rsvpThanks} />;
 
     return (
-        <form data-part="form" className="rsvp-form" onSubmit={submit}>
+        <form className="rsvp-form" onSubmit={submit}>
             {/* Contact */}
             {contact && <RsvpContactFields id={id} labels={labels} />}
             {/* Attendance */}

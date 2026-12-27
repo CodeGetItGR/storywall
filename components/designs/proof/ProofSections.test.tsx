@@ -425,6 +425,8 @@ describe('the reply', () => {
         draw({ sections: ['cover', 'rsvp'] });
         fireEvent.click(within(section('cover')).getByRole('link'));
         expect(document.activeElement).toBe(section('rsvp'));
+        // Without a name of its own a screen reader says every word in it.
+        expect(section('rsvp')).toHaveAccessibleName('Σας κρατάμε θέση;');
         expect(scrolled.mock.contexts).toEqual([section('rsvp')]);
     });
 });

@@ -22,14 +22,15 @@ export function RsvpPart({ labels, send, sessions, deadline }: RsvpPartProps) {
     const { reply, isSent, onSent } = useReplyThanks();
     return (
         <PartFrame>
-            {/* By when. Whoever has replied isn't asked any more. */}
-            {deadline && !isSent && (
-                <p data-part="message" className="dz_message dz_deadline">
-                    {deadline}
-                </p>
-            )}
-            {/* The form, and then the thanks */}
-            <div ref={reply}>
+            {/* The box around all of it. A design has one colour for what the reply says, so nothing of that stands outside. */}
+            <div ref={reply} data-part="form">
+                {/* By when. Whoever has replied isn't asked any more. */}
+                {deadline && !isSent && (
+                    <p data-part="message" className="dz_message dz_deadline">
+                        {deadline}
+                    </p>
+                )}
+                {/* The form, and then the thanks */}
                 <RsvpForm labels={labels} send={send} sessions={sessions} onSent={onSent} />
             </div>
         </PartFrame>

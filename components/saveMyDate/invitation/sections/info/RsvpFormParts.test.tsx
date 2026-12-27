@@ -22,10 +22,10 @@ const chosen = () => named('choice').map((one) => one.hasAttribute('data-selecte
 const answer = (name: string) => screen.getByRole('radio', { name });
 
 describe('the parts of the reply form', () => {
-    it('are the form, its words, its fields, its answers and its button', () => {
+    it('are its words, its fields, its answers and its button', () => {
         render(<RsvpForm labels={labels} />);
         const field = ['label', 'field'];
-        expect(parts()).toEqual(['form', ...field, ...field, ...field, 'label', 'choice', 'choice', ...field, ...field, ...field, 'button']);
+        expect(parts()).toEqual([...field, ...field, ...field, 'label', 'choice', 'choice', ...field, ...field, ...field, 'button']);
         expect(named('field').map((one) => one.tagName)).toEqual(['INPUT', 'INPUT', 'INPUT', 'SELECT', 'SELECT', 'TEXTAREA']);
         // A design would show a guest the field only a bot fills.
         expect(document.querySelector(`[name="${RSVP_HONEYPOT_FIELD}"]`)!.hasAttribute('data-part')).toBe(false);
@@ -77,14 +77,14 @@ describe('the parts of the reply form', () => {
     it('are also what the form tells the guest, once it tells something', async () => {
         render(<RsvpForm labels={labels} contact={false} note="A note" />);
         expect(named('message').map((one) => one.textContent)).toEqual(['A note']);
-        fireEvent.submit(named('form')[0]);
+        fireEvent.submit(document.querySelector('form')!);
         expect(await screen.findByText(labels.rsvpThanks)).toHaveAttribute('data-part', 'message');
         expect(parts()).toEqual(['message']);
         cleanup();
 
         render(<RsvpForm labels={labels} />);
         expect(named('message')).toEqual([]);
-        fireEvent.submit(named('form')[0]);
+        fireEvent.submit(document.querySelector('form')!);
         expect(screen.getByRole('status')).toHaveTextContent(labels.rsvpNameMissing);
         expect(screen.getByRole('status')).toHaveAttribute('data-part', 'message');
     });

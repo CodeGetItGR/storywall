@@ -219,6 +219,10 @@
     -webkit-text-size-adjust: inherit;
     text-size-adjust: inherit;
 }
+/* What is written on a box a design gave a colour has that colour */
+.smd-invitation.dz_part p {
+    color: inherit;
+}
 
 /* The reply's form (RsvpPart) keeps the classes it has on every invitation, so it is named beside each kind of piece it has.
    With those names a rule is stronger than the form's own in invitation.css, whichever file comes last, and still weaker
@@ -304,7 +308,7 @@
     text-align: inherit;
     resize: none;
 }
-.dz_part .dz_field::placeholder {
+.dz_part :is(.dz_field, .rsvp-form [data-part='field'])::placeholder {
     color: inherit;
     opacity: 0.7;
 }
@@ -348,8 +352,10 @@
     bottom: 24px;
     width: 8px;
     height: 8px;
-    border: solid #757575;
+    border: solid #222;
     border-width: 0 2px 2px 0;
+    /* White under it: one of the two shows on any background a design gives the field */
+    box-shadow: 2px 2px 0 #fff;
     rotate: 45deg;
     pointer-events: none;
 }
@@ -357,8 +363,7 @@
     min-height: 74px;
     resize: vertical;
 }
-/* Each answer is a box a design can dress, a yes and a no next to each other. All of it answers to a finger, and its colour
-   says which one is chosen: also where the visitor's own colours would leave it none. */
+/* Each answer is a box a design can dress, a yes and a no next to each other. All of it answers to a finger. */
 .dz_part .rsvp-form .rsvp-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -386,10 +391,12 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
+/* The chosen one has a thicker border and a light tint, also where the visitor's own colours would leave it none. Its words
+   stay dark: a design may give it another background and nothing else, and white ones would be lost on a light one. */
 .dz_part form.rsvp-form label[data-part='choice']:where([data-selected]) {
+    border-width: 4px;
     border-color: var(--dz-button-bg);
-    background: var(--dz-button-bg);
-    color: var(--dz-button-text);
+    background: color-mix(in srgb, var(--dz-button-bg) 25%, #fff);
     forced-color-adjust: none;
 }
 .dz_part form.rsvp-form label[data-part='choice']:has(:focus-visible) {
@@ -447,7 +454,7 @@
     min-height: 48px;
 }
 /* What the form tells the guest. The place for it takes no room before there is something to tell. */
-.dz_part .rsvp-form .rsvp-status {
+.dz_part form.rsvp-form .rsvp-status {
     min-height: 0;
     margin: 0;
     color: inherit;
@@ -458,6 +465,8 @@
 }
 .dz_part .rsvp-thanks {
     outline: none;
+    /* From the bottom of the screen: the app's bar on phones, and then the edge of the box they are in */
+    scroll-margin-bottom: 90px;
 }
 .dz_part .rsvp-thanks p.rsvp-thanks-text {
     font-size: 1.7em;

@@ -32,13 +32,14 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, section, lan
     const node = pack.sections[name];
     const { ref, near } = useNearScreen();
     if (!node) return null;
-    // Where the cover's button leads (RsvpLinkPart), unless the design's styles know the section by a name of their own.
-    const replyId = name === 'rsvp' && !node.id ? { id: REPLY_ID } : {};
+    // Where the cover's button leads (RsvpLinkPart), unless the design's styles know the section by a name of their own. The
+    // focus goes there too, and a screen reader says its heading: without a name it would say every word in it.
+    const reply = name === 'rsvp' ? { ...(!node.id && { id: REPLY_ID }), 'aria-label': values.texts.heading?.shown.trim() || undefined } : {};
     // Its pictures load when it is near. Nothing stands around it: styles such as "section + section" count on that.
     const extra = {
         ref,
         style: near ? pictureVars(pack, urls) : undefined,
-        attributes: { 'data-dz-section': name, 'data-section-id': id, ...replyId },
+        attributes: { 'data-dz-section': name, 'data-section-id': id, ...reply },
     };
     const scene = { name, pack, urls, values, parts, section, lang, ctx, isTyping: Boolean(section && ctx.renderText), isNear: near };
     // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.

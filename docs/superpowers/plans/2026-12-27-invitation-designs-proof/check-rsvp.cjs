@@ -12,7 +12,8 @@ const partsOf = (page) => {
         thanks: section.locator('.rsvp-thanks'),
     };
 };
-// The words that don't stand out 4.5 to 1 from the first colour behind them.
+// The words that don't stand out 4.5 to 1 from the first colour behind them, and the lists whose arrow doesn't. An arrow has
+// two colours, for one of them to show.
 const tooFaint = (section) =>
     section.locator('.dz-reply').evaluate((paper) => {
         const numbers = (color) => color.match(/[\d.]+/g).map(Number);
@@ -24,19 +25,40 @@ const tooFaint = (section) =>
             const color = getComputedStyle(one).backgroundColor;
             return (numbers(color)[3] ?? 1) === 0 ? behind(one.parentElement) : color;
         };
-        const check = (one, color, says) => {
+        const stands = (one, color) => {
             const [low, high] = [light(color), light(behind(one))].sort((a, b) => a - b);
-            const ratio = (high + 0.05) / (low + 0.05);
+            return (high + 0.05) / (low + 0.05);
+        };
+        const check = (one, color, says) => {
+            const ratio = stands(one, color);
             return ratio >= 4.5 && !(numbers(color)[3] < 1) ? [] : [`${says} ${ratio.toFixed(2)} ${color}`];
+        };
+        // The words of an empty field are see-through
+        const over = (one, { color, opacity }) => {
+            const under = numbers(behind(one));
+            return `rgb(${numbers(color).slice(0, 3).map((part, place) => part * opacity + under[place] * (1 - opacity)).join(', ')})`;
+        };
+        const arrow = (one) => {
+            const { borderRightColor, boxShadow } = getComputedStyle(one.parentElement, '::after');
+            const best = Math.max(...[borderRightColor, boxShadow.match(/rgba?\([^)]*\)/)?.[0] ?? borderRightColor].map((color) => stands(one, color)));
+            return best >= 4.5 ? [] : [`${one.name}, arrow ${best.toFixed(2)}`];
         };
         const shown = [...paper.querySelectorAll('*')].filter((one) => one.checkVisibility() && !one.closest('[aria-hidden="true"], svg, option'));
         return shown.flatMap((one) => {
             const isField = one.matches('input:not([type="radio"]), select, textarea');
             const isText = isField || [...one.childNodes].some((node) => node.nodeType === 3 && node.data.trim());
             const own = isText ? check(one, getComputedStyle(one).color, one.name ?? one.textContent) : [];
-            return one.placeholder ? [...own, ...check(one, getComputedStyle(one, '::placeholder').color, `${one.name}, empty`)] : own;
+            const empty = one.placeholder ? check(one, over(one, getComputedStyle(one, '::placeholder')), `${one.name}, empty`) : [];
+            return [...own, ...empty, ...(one.matches('select') ? arrow(one) : [])];
         });
     });
+
+// A design may make the box and its fields dark, with white words.
+const FRAME = '.dz_frame'.repeat(5);
+const DARK = `${FRAME} [data-part="form"] { background: #24366b; color: #fff; }
+${FRAME} :is([data-part="field"], [data-part="choice"]) { background: #1a2856; color: #fff; }
+${FRAME} [data-part="choice"][data-selected] { background: #ffd257; color: #24366b; }
+${FRAME} [data-part="message"] { color: inherit; }`;
 
 module.exports = async function checkRsvp(page, say) {
     const { section, name, phone, choices, send, thanks } = partsOf(page);
@@ -48,6 +70,8 @@ module.exports = async function checkRsvp(page, say) {
     await page.waitForFunction(() => Math.abs(document.querySelector('[data-dz-section="rsvp"]').getBoundingClientRect().top) < 2, undefined, { timeout: 8_000 }).catch(() => undefined);
     const isThere = await section.evaluate((one) => one === document.activeElement);
     say('the cover’s button leads to the reply, and the focus with it', Math.abs(await top()) < 2 && isThere, [await top(), isThere]);
+    const names = await section.evaluate((one) => [one.ariaLabel, one.querySelector('h2').textContent]);
+    say('a screen reader says its heading, and not every word in it', Boolean(names[0]) && names[0] === names[1], names);
     await page.keyboard.press('Tab');
     say('the keyboard goes on from there', await section.evaluate((one) => one !== document.activeElement && one.contains(document.activeElement)));
 
@@ -97,6 +121,12 @@ module.exports = async function checkRsvp(page, say) {
     const says = await wrong.evaluate((one) => ({ text: one.textContent.trim(), color: getComputedStyle(one).color }));
     const faintNow = await tooFaint(section);
     say('what is wrong is said in red', says.text !== '' && says.color === 'rgb(196, 58, 44)' && faintNow.length === 0, [says, faintNow]);
+    const dark = await page.addStyleTag({ content: DARK });
+    await name.fill('');
+    const faintOnDark = await tooFaint(section);
+    say('on a dark box in a design’s white words all of it can be read', faintOnDark.length === 0, faintOnDark);
+    await dark.evaluate((one) => one.remove());
+    await name.fill('Μαρία');
 
     // Where the night ends, however tall the form is
     const ends = () => section.evaluate((one) => Math.round(one.getBoundingClientRect().bottom - one.querySelector('.dz-land').getBoundingClientRect().bottom));
@@ -111,6 +141,8 @@ module.exports = async function checkRsvp(page, say) {
         return { isInView: from >= 0 && bottom <= innerHeight, hasFocus: one === document.activeElement };
     });
     say('a reply is thanked for, in view and with the focus', seen.isInView && seen.hasFocus, seen);
+    const hat = await lion.evaluate((one) => Math.round(one.getBoundingClientRect().top));
+    say('the lion over the thanks is seen whole, hat and all', hat >= 0, hat);
     say('the thanks stand out too', (await tooFaint(section)).length === 0, await tooFaint(section));
     const short = [await ends(), await clear()];
     say('the hills stay at the end', tall.join() === short.join() && tall[0] === 34 && tall[1] === 360, [tall, short]);
