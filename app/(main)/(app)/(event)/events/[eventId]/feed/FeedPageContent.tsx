@@ -271,8 +271,8 @@ export function FeedPageContent() {
     if (pageMode === null) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
 
     return (
-        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
-        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
+        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar, which the preview hides with its tools.
+        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:has-[.smd-editor]:pb-20')}>
             {/* Header: the invitation has its switch over the cover instead */}
             {!invitation && <Header modeSwitch={modeSwitch} countdown={headerCountdown ? countdown : null} />}
             {/* What the switch does, once */}
