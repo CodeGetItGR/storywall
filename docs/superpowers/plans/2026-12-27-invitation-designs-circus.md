@@ -110,7 +110,7 @@ The overview planned `lists: Record<string, DesignItem[]>`. No section has two l
 
 ## Words
 
-Yes in a popup, 27 December 2026: *(filled in at Task 0)*. The designer's Greek is his own, unchanged. The English and the lines marked • are new.
+The owner said yes to every line below in a popup on 27 December 2026, the sample bank details included. The designer's Greek is his own, unchanged. The English and the lines marked • are new.
 
 | Where | Greek | English |
 |---|---|---|
