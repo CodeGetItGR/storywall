@@ -110,6 +110,8 @@ git commit -m "Add css-tree, which reads a designer's styles" -m "Co-Authored-By
 
 ### Task 2: The pack's format
 
+**After the review:** `format.ts` and its test on the branch are stricter than the code below. They check the element each selector ends on, open quotes and brackets, `position`, `!important`, the number and depth of elements, blank words, and anything inside `img` or `br`. The branch is right.
+
 **Files:**
 - Create: `lib/designs/contract.ts`, `lib/designs/format.ts`
 - Test: `lib/designs/format.test.ts`
@@ -233,7 +235,7 @@ export const isDesignTag = (name: string): name is DesignTag => (HTML_TAGS as re
 
 // The class a mark gives its element. A text loses every attribute but its class while the host types in it, so a
 // design's styles look for the class, never the attribute.
-export const markClass = (mark: string, value = '') => (value ? `dz--${mark}-${value}` : `dz--${mark}`);
+export const markClass = (mark: string, value = '') => (value ? `dz_${mark}-${value}` : `dz_${mark}`);
 ```
 
 - [ ] **Step 4: Write the schemas**
@@ -469,10 +471,10 @@ describe('selectors', () => {
         ['.card h2', '.dz-card h2:where(.dz)'],
         ['.card > .name::before', '.dz-card > .dz-name::before'],
         ['::before', ':where(.dz)::before'],
-        [':root', '.dz-root'],
-        ['body', 'div:where(.dz-root)'],
-        ['html body .card', 'div:where(.dz-root) .dz-card'],
-        ['[data-text="name"]', '.dz--text-name:where(.dz)'],
+        [':root', '.dz_root'],
+        ['body', 'div:where(.dz_root)'],
+        ['html body .card', 'div:where(.dz_root) .dz-card'],
+        ['[data-text="name"]', '.dz_text-name:where(.dz)'],
         ['.tiger[data-play="jump"] .head', '.dz-tiger[data-play="jump"] .dz-head'],
         ['.ring:has(.tiger[data-play="jump"])', '.dz-ring:has(.dz-tiger[data-play="jump"])'],
         ['.card:nth-child(2n+1):not(.big)', '.dz-card:nth-child(2n+1):not(.dz-big)'],
@@ -655,7 +657,7 @@ import { APP_MARKS, isDesignMark, markClass } from '@/lib/designs/contract';
 // A designer's selector as the page uses it. Names get the design's own prefix, and a part without a name only
 // matches the design's elements, so its styles can't reach the app. :where() adds no strength.
 
-const ROOT = '.dz-root';
+const ROOT = '.dz_root';
 const WITH_LIST = new Set(['has', 'is', 'where', 'not']);
 const PLAIN = new Set([
     'first-child',
@@ -711,7 +713,7 @@ function compound(nodes: CssNode[], problems: ProblemList): Part | null {
                 if (node.name === 'html' || node.name === 'body') {
                     root = true;
                     // As strong as the element's name was.
-                    type = 'div:where(.dz-root)';
+                    type = 'div:where(.dz_root)';
                 } else type = node.name;
                 break;
             case 'ClassSelector':
@@ -798,7 +800,7 @@ export function selectorList(node: CssNode, problems: ProblemList): string | nul
 }
 
 // Whether a rule is about the design's outer element itself.
-export const isRootSelector = (selector: string) => selector.split(', ').some((one) => one === ROOT || one === 'div:where(.dz-root)');
+export const isRootSelector = (selector: string) => selector.split(', ').some((one) => one === ROOT || one === 'div:where(.dz_root)');
 ```
 
 - [ ] **Step 5: Write one style at a time**
@@ -1482,10 +1484,10 @@ describe('designCss', () => {
         expect(await cssOf('@media (min-width: 600px) { .a { color: red } }')).toBe('@container dz (min-width:600px){.dz-a{color:red}}');
         expect(await cssOf('@media (hover: hover) { .a:hover { color: red } }')).toBe('@media (hover:hover){.dz-a:hover{color:red}}');
         expect(await cssOf('@media (prefers-reduced-motion: reduce) { .a, .b { color: red } }')).toBe(
-            ':where(.dz-still) .dz-a, :where(.dz-still) .dz-b{color:red}',
+            ':where(.dz_still) .dz-a, :where(.dz_still) .dz-b{color:red}',
         );
         expect(await cssOf('@media (prefers-reduced-motion: reduce) { .a:is(.b, .c) { color: red } }')).toBe(
-            ':where(.dz-still) .dz-a:is(.dz-b,.dz-c){color:red}',
+            ':where(.dz_still) .dz-a:is(.dz-b,.dz-c){color:red}',
         );
         expect(await cssOf('@keyframes nod { from { rotate: 1deg } 50%, to { rotate: 2deg } }')).toBe(
             '@keyframes dz-nod{from{rotate:1deg}50%,to{rotate:2deg}}',
@@ -1608,7 +1610,7 @@ export function designCss({ rules, movements }: Pick<DesignPack, 'rules' | 'move
         const target = still
             ? selector
                   .split(', ')
-                  .map((one) => `:where(.dz-still) ${one}`)
+                  .map((one) => `:where(.dz_still) ${one}`)
                   .join(', ')
             : selector;
         const rule = `${target}{${block(style)}}`;
@@ -1952,7 +1954,7 @@ const between = (from: number, to: number) => from + Math.random() * (to - from)
 // Small stars that fly out of an element and fall. They sit in the design's own outer element, so they are cut and
 // cleaned up with it, and nothing on them can be tapped.
 export function throwStars(element: HTMLElement): void {
-    const root = element.closest<HTMLElement>('.dz-root');
+    const root = element.closest<HTMLElement>('.dz_root');
     if (!root) return;
     const box = element.getBoundingClientRect();
     const frame = root.getBoundingClientRect();
@@ -1965,7 +1967,7 @@ export function throwStars(element: HTMLElement): void {
         const reach = between(70, 240);
         const toX = x + Math.cos(angle) * reach;
         const toY = y + Math.sin(angle) * reach * 0.8 - 60;
-        star.className = 'dz-star';
+        star.className = 'dz_star';
         star.setAttribute('aria-hidden', 'true');
         star.style.cssText = `width:${size}px;height:${size}px;background:var(${COLORS[index % COLORS.length]})`;
         root.append(star);
@@ -2292,19 +2294,19 @@ export function useDesignRuntime({ root, still, editing, contents }: DesignRunti
 
 - [ ] **Step 4: Write the drawing styles**
 
-`.dz-frame` is the box that widths are measured by, so it has to stand around the design's own outer element.
+`.dz_frame` is the box that widths are measured by, so it has to stand around the design's own outer element.
 
 `components/designs/design.css`:
 
 ```css
 /* A design's page. Its own styles come with the design (lib/designs/styles.ts) and stand outside every layer, so they
    win over the clean start below, which wins over the app's. */
-.dz-frame {
+.dz_frame {
     container: dz / inline-size;
     --dz-vh: 1svh;
 }
 
-.dz-root {
+.dz_root {
     position: relative;
     isolation: isolate;
     /* Full-width sheets and flying stars never make the page scroll sideways */
@@ -2338,7 +2340,7 @@ export function useDesignRuntime({ root, still, editing, contents }: DesignRunti
         -webkit-user-drag: none;
         pointer-events: none;
     }
-    .dz-root {
+    .dz_root {
         color: var(--dz-text);
         font-family: var(--body-font);
     }
@@ -2349,37 +2351,37 @@ export function useDesignRuntime({ root, still, editing, contents }: DesignRunti
         -webkit-tap-highlight-color: transparent;
     }
     /* A host's line breaks stay */
-    .dz--text {
+    .dz_text {
         white-space: pre-wrap;
         overflow-wrap: break-word;
     }
 }
 
 /* What appears waits unseen, once the page can show it (watch.ts) */
-.dz-root[data-live] [data-appear]:not([data-seen]) {
+.dz_root[data-live] [data-appear]:not([data-seen]) {
     opacity: 0;
 }
 
 /* A section off screen rests */
-.dz-root [data-away],
-.dz-root [data-away] *,
-.dz-root [data-away]::before,
-.dz-root [data-away]::after,
-.dz-root [data-away] *::before,
-.dz-root [data-away] *::after {
+.dz_root [data-away],
+.dz_root [data-away] *,
+.dz_root [data-away]::before,
+.dz_root [data-away]::after,
+.dz_root [data-away] *::before,
+.dz_root [data-away] *::after {
     animation-play-state: paused !important;
 }
 
 /* No movement at all */
-.dz-still .dz-root,
-.dz-still .dz-root *,
-.dz-still .dz-root *::before,
-.dz-still .dz-root *::after {
+.dz_still .dz_root,
+.dz_still .dz_root *,
+.dz_still .dz_root *::before,
+.dz_still .dz_root *::after {
     animation: none !important;
     transition: none !important;
 }
 
-.dz-star {
+.dz_star {
     position: absolute;
     top: 0;
     left: 0;
@@ -2587,10 +2589,10 @@ export function DesignRoot({ pack, urls, titleFont, bodyFont, still, editing, co
     } as CSSProperties;
 
     return (
-        <div className={cn('dz-frame', still && 'dz-still')}>
+        <div className={cn('dz_frame', still && 'dz_still')}>
             <style>{css}</style>
             {/* Taps on figures; each one is a button of its own */}
-            <div ref={root} className="dz dz-root" style={style} onClick={onClick}>
+            <div ref={root} className="dz dz_root" style={style} onClick={onClick}>
                 {children}
             </div>
         </div>
@@ -2772,7 +2774,7 @@ const swap = (file, from, to, times) => {
     fs.writeFileSync(file, text.split(from).join(to));
 };
 swap('app/globals.css', 'button:not(:disabled):hover {', '/* A design\'s figures (components/designs) keep their own look: on a phone the hover stays after a tap. */\r\nbutton:not(:disabled):not(:where(.dz)):hover {', 1);
-swap('components/saveMyDate/editor/text/textEditing.css', '.smd-text-editing .smd-invitation ', '.smd-text-editing :is(.smd-invitation, .dz-root) ', 9);
+swap('components/saveMyDate/editor/text/textEditing.css', '.smd-text-editing .smd-invitation ', '.smd-text-editing :is(.smd-invitation, .dz_root) ', 9);
 "
 git diff --stat
 ```

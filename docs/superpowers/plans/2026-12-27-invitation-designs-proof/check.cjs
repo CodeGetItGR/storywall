@@ -26,12 +26,12 @@ async function inBrowser(name, type) {
             new MutationObserver((all) =>
                 all.forEach(({ target }) => {
                     if (target.dataset?.play !== undefined) window.plays.push(target.className.match(/dz-(tiger|horse|elephant|lion)/)?.[1]);
-                    if (document.querySelector('.dz-star')) window.stars = true;
+                    if (document.querySelector('.dz_star')) window.stars = true;
                 }),
             ).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-play'], childList: true });
         });
         await page.goto(address + query);
-        await page.waitForSelector('.dz-root section', { timeout: 60_000 });
+        await page.waitForSelector('.dz_root section', { timeout: 60_000 });
         return { page, errors, close: () => context.close() };
     };
     const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

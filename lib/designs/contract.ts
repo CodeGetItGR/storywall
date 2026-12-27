@@ -50,6 +50,7 @@ export const isDesignMark = (name: string): name is DesignMark => (DESIGN_MARKS 
 export const isDesignSection = (name: string): name is DesignSectionName => (DESIGN_SECTIONS as readonly string[]).includes(name);
 export const isDesignTag = (name: string): name is DesignTag => (HTML_TAGS as readonly string[]).includes(name);
 
-// The class a mark gives its element. A text loses every attribute but its class while the host types in it, so a
+// The class a mark gives its element. A designer's own classes start with dz-, the app's with dz_, so the two never
+// meet. A text loses every attribute but its class while the host types in it, so a
 // design's styles look for the class, never the attribute.
-export const markClass = (mark: string, value = '') => (value ? `dz--${mark}-${value}` : `dz--${mark}`);
+export const markClass = (mark: string, value = '') => (value ? `dz_${mark}-${value}` : `dz_${mark}`);

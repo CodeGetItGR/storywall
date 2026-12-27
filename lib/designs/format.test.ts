@@ -58,6 +58,12 @@ describe('designPackSchema', () => {
         expect(takesStyle(property, value)).toBe(false);
     });
 
+    // A designer's class always starts with dz-, so none of them can be the app's own dz_frame or a mark's dz_text.
+    it('refuses a class only the app gives', () => {
+        expect(takesSection({ tag: 'div', classes: ['dz-frame'] })).toBe(true);
+        expect(takesSection({ tag: 'div', classes: ['dz_frame'] })).toBe(false);
+    });
+
     it.each([
         ['content', '"/*("'],
         ['content', '"\'"'],
@@ -76,8 +82,8 @@ describe('designPackSchema', () => {
         'body,.dz-a',
         'nav:not(.dz-x)',
         'nav:not(:where(.dz))',
-        'body:has(.dz-root)',
-        '.dz-root ~ *',
+        'body:has(.dz_root)',
+        '.dz_root ~ *',
         '.dz-a button',
         '.dz-a>button',
         '.dz-a\tbutton',
@@ -89,12 +95,12 @@ describe('designPackSchema', () => {
     });
 
     it.each([
-        '.dz-root',
-        'div:where(.dz-root) .dz-card',
+        '.dz_root',
+        'div:where(.dz_root) .dz-card',
         ':where(.dz)::before',
         '.dz-card > .dz-name::before',
         '#dz-a + *:where(.dz)',
-        '.dz--text-name:where(.dz)',
+        '.dz_text-name:where(.dz)',
         '.dz-tiger[data-play="jump"] .dz-head',
         '.dz-ring:has(> .dz-tiger[data-play="jump"])',
         '.dz-card:nth-child(2n+1):not(.dz-big)',

@@ -54,7 +54,7 @@ The proof was built once as a throwaway, and the code around the later parts was
 | 2 | A text loses every attribute but its class while the host types in it. So a style's `[data-text="name"]`, and the `dz` marking itself, become classes | 2 |
 | 3 | The design's outer element must not carry `.smd-invitation`, whose styles would reach the design. The app's own parts inside a design get that class on a wrapper of their own | 2, 3b |
 | 4 | The app dims every button under the mouse, and on a phone that stays after a tap | 2 |
-| 5 | Width units need a container around the design's outer element (`.dz-frame`) | 2 |
+| 5 | Width units need a container around the design's outer element (`.dz_frame`) | 2 |
 | 6 | The storage bucket doesn't let a page read pictures as masks. The wet edge needs a route of our own, like the fonts' | 4 |
 | 7 | Our font library writes one weight per font. A font that holds all weights in one file (Playpen Sans does) is then thickened by the browser instead of drawn bold | 4 |
 | 8 | A font file may be 500 KB at most. Playpen Sans as it comes is larger, so it is cut to Latin and Greek before upload | 9 |
@@ -67,6 +67,9 @@ The proof was built once as a throwaway, and the code around the later parts was
 | 15 | A pull request gets no site of its own: `vercel.json` allows only `main` and `staging`. The proof switches it on for its own branch and takes it back | 2 |
 | 16 | css-tree builds and runs under Turbopack with Next 16.4.5 (tried in a small separate app). The app's own build is still to be tried | 2 |
 | 17 | The two proof sections compile to 20 KB, 4 KB compressed. The whole circus has eight times the style rules, so expect about 30 KB compressed in every answer that carries it | 3b measures |
+| 18 | A selector is safe only if the element it **ends** on is the design's. `body,.dz-a` and `nav:not(.dz-x)` name a design's class and still reach the app. The app checks this in `selectorSchema`, but the exported JSON Schema can't express it, so the server needs the same check in code | 2, 4 |
+| 19 | The guide lets a design style the app's own parts (`.reply [data-part="form"]`). `selectorSchema` refuses those on purpose. They need a list of their own in the pack, with only the styles the guide allows on them | 3b |
+| 20 | The pack's check stops at 2,000 elements and at 100 inside each other: a deeper tree crashes the check itself. The 300 KB is checked where the bytes are read | 2; bytes in 3b and 4 |
 
 ## The shapes the parts share
 

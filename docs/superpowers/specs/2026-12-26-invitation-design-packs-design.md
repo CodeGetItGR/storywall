@@ -203,7 +203,7 @@ What compiling does:
 | In the file | In the pack | Why |
 |---|---|---|
 | Tags and attributes | A tree of allowed elements only | React draws it, so there is no raw HTML |
-| Classes, ids, keyframe names | The same names with a `dz-` prefix | `card` or `hidden` can't meet a class of the app |
+| Classes, ids, keyframe names | The same names with a `dz-` prefix | `card` or `hidden` can't meet a class of the app. The classes the app itself gives inside a design start with `dz_`, so a designer's `frame` or `star` can't meet those either |
 | A mark in a selector, such as `[data-text="name"]` | A class | A text keeps only its class while the host types in it |
 | `h2`, `*` and other selectors without a class | Match only elements with the class `dz`, through `:where()`, which keeps their strength | The design's styles never touch the app's forms inside it |
 | `:root`, `html`, `body` | The design's own outer element | |

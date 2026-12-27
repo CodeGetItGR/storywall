@@ -52,11 +52,11 @@ export const declarationSchema = z
 const declarationsSchema = z.array(declarationSchema).max(200);
 export type DesignDeclarations = z.infer<typeof declarationsSchema>;
 
-// Whether the element a selector ends on is one only a design has: it has a dz- name, or is held by :where(.dz) or
-// :where(.dz-root). A name anywhere else, as in "nav:not(.dz-a)" or ".dz-a button", says nothing about that element.
+// Whether the element a selector ends on is one only a design has: it has a dz- or dz_ name, or is held by :where(.dz)
+// or :where(.dz_root). A name anywhere else, as in "nav:not(.dz-a)" or ".dz-a button", says nothing about that element.
 function endsInDesign(selector: string): boolean {
-    const outside = outsideBrackets(selector.replace(/:where\(\.dz(-root)?\)/g, '.dz-'));
-    return outside !== null && !outside.includes(',') && /[.#]dz-[^\s>+~|]*$/.test(outside);
+    const outside = outsideBrackets(selector.replace(/:where\(\.dz(_root)?\)/g, '.dz-'));
+    return outside !== null && !outside.includes(',') && /[.#]dz[-_][^\s>+~|]*$/.test(outside);
 }
 
 // Selectors are parted by ", " and nothing else in them is. Each ends on an element of the design, so none can reach
