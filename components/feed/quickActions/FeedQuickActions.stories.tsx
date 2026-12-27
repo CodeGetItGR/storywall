@@ -7,8 +7,10 @@ import { ComposerCard } from '@/components/feed/ComposerCard';
 import { FeedQuickActions } from '@/components/feed/quickActions/FeedQuickActions';
 import type { VendorMeDto, VendorRowDto } from '@/lib/api/types';
 import { useActiveEvent, useIsHost } from '@/providers/EventProvider';
+import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
-// A live event whose plan has every quick action: its invitation is online and its upload code takes photos.
+// A live event whose plan has every quick action: its upload code takes photos. Its standalone invitation is online too,
+// but the feed is the invitation now, so it gets no tile.
 const fullEvent = storyEvent({
     invitationSlug: 'eleni-nikos',
     uploadToken: 'up-story',
@@ -52,7 +54,14 @@ const meta = {
     component: UnderComposer,
     globals: { viewport: { value: 'mobile' } },
     parameters: { layout: 'fullscreen', app: { event: fullEvent } },
-    decorators: [withAppContext],
+    decorators: [
+        (Story) => (
+            <FeedEditorFlagProvider enabled>
+                <Story />
+            </FeedEditorFlagProvider>
+        ),
+        withAppContext,
+    ],
     beforeEach({ msw }) {
         msw.use(
             http.get('*/api/events/:eventId/vendors', () => HttpResponse.json(vendorRows)),
@@ -64,7 +73,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// A guest: invitation, photos, wishbook and vendors. Share is the host's.
+// A guest: photos, wishbook and vendors. Share is the host's.
 export const Guest: Story = {};
 
 // The host also gets Share once the invite link exists.
@@ -82,7 +91,13 @@ export const Vendor: Story = {
     },
 };
 
-// No invitation online, no upload code and no vendors listed: only the wishbook is left.
+// Without a wishbook the two longest Greek labels are next to each other: they must not touch.
+export const VendorNoWishbook: Story = {
+    ...Vendor,
+    parameters: { app: { event: { ...fullEvent, modules: storyModules(['posts', 'rsvp', 'gallery', 'schedule', 'vendors']) } } },
+};
+
+// No upload code and no vendors listed: only the wishbook is left.
 export const GuestWishbookOnly: Story = {
     parameters: { app: { event: storyEvent() } },
     beforeEach({ msw }) {
