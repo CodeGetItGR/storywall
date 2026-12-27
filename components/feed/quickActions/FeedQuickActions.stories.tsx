@@ -99,7 +99,7 @@ export const VendorNoWishbook: Story = {
 
 // No upload code and no vendors listed: only the wishbook is left.
 export const GuestWishbookOnly: Story = {
-    parameters: { app: { event: storyEvent() } },
+    parameters: { app: { event: storyEvent({ uploadToken: null }) } },
     beforeEach({ msw }) {
         msw.use(http.get('*/api/events/:eventId/vendors', () => HttpResponse.json([])));
     },

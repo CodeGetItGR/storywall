@@ -11,6 +11,7 @@ import { useVendorQuickActions } from '@/hooks/useVendorQuickActions';
 import { handleAnnouncementLinkClick } from '@/lib/announcementComposer';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { edgeFadeMask } from '@/lib/feedQuickActions';
+import { cn } from '@/lib/utils';
 
 // The feed's quick actions, under the composer. A vendor gets their own tools first, in the same row.
 export function FeedQuickActions({ event, isHost }: { event: EventDetailResponseDto; isHost: boolean }) {
@@ -37,7 +38,7 @@ export function FeedQuickActions({ event, isHost }: { event: EventDetailResponse
         // A vendor's row is longer than a phone screen: it scrolls sideways, and an edge with more tiles past it fades out.
         <ul
             ref={track}
-            className="on-page mt-3 no-scrollbar flex items-start gap-3 overflow-x-auto px-2"
+            className="on-page mt-3 no-scrollbar flex items-start gap-1 overflow-x-auto px-2"
             style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
         >
             {/* Vendor tools: the feed's tile says just RSVP */}
@@ -56,17 +57,17 @@ export function FeedQuickActions({ event, isHost }: { event: EventDetailResponse
             {/* Divider */}
             {actions.length > 0 && <li aria-hidden="true" className="mx-1.5 mt-3 h-10 w-px shrink-0 bg-border" />}
 
-            {/* Quick actions */}
+            {/* Quick actions. The Greek Vendors label is wider than its tile: without a wishbook it would touch the Photos one. */}
             {actions.map((action) => (
-                <FeedActionItem key={action.key} action={action} />
+                <FeedActionItem key={action.key} action={action} className={action.key === 'vendors' ? 'ml-2' : undefined} />
             ))}
         </ul>
     );
 }
 
-function FeedActionItem({ action }: { action: FeedQuickAction }) {
+function FeedActionItem({ action, className }: { action: FeedQuickAction; className?: string }) {
     return (
-        <li className="shrink-0">
+        <li className={cn('shrink-0', className)}>
             <QuickActionTile
                 icon={<FeedActionIcon action={action.key} done={action.done} />}
                 label={action.label}
