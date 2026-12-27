@@ -125,7 +125,12 @@ vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => <
 vi.mock('@/components/feed/FeedPageSkeleton', () => ({ FeedPageSkeleton: () => <div data-testid="skeleton" /> }));
 vi.mock('@/components/feed/FeedPostRenderer', () => ({ FeedPostRenderer: () => null }));
 vi.mock('@/components/feed/Header', () => ({
-    Header: ({ modeSwitch }: { modeSwitch?: React.ReactNode }) => <div data-testid="header">{modeSwitch}</div>,
+    Header: ({ modeSwitch, countdown }: { modeSwitch?: React.ReactNode; countdown?: React.ReactNode }) => (
+        <div data-testid="header">
+            {modeSwitch}
+            {countdown}
+        </div>
+    ),
 }));
 vi.mock('@/components/feed/InvitationFooter', () => ({ InvitationFooter: () => <div data-testid="footer" /> }));
 vi.mock('@/components/feed/PostModal', () => ({ PostModal: () => null }));
@@ -156,7 +161,9 @@ vi.mock('@/providers/composer/ComposerContext', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/providers/composer/ComposerContext')>()),
     useComposer: () => ({ openPostComposer: vi.fn(), openPostWithFiles: vi.fn(), canComposePost: true }),
 }));
-vi.mock('@/components/feed/quickActions/FeedQuickActions', () => ({ FeedQuickActions: () => null }));
+vi.mock('@/components/feed/topBar/FeedTopBar', () => ({
+    FeedTopBar: ({ countdown }: { countdown: React.ReactNode }) => <div data-testid="top-bar">{countdown}</div>,
+}));
 // The host's Share step reads the event's invite links; none here.
 vi.mock('@/hooks/useInviteShare', () => ({ useInviteShare: () => ({ available: false, copied: false, share: vi.fn() }) }));
 
@@ -504,6 +511,26 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         dated.unmount();
         renderFeed(null, { stories: true });
         expect(screen.queryByText('started')).toBeNull();
+    });
+
+    it('keeps the countdown in the header without an invitation, and the bar above the stories', () => {
+        renderFeed(null, { stories: true, startAt: '2020-06-01T15:00:00Z' });
+        expect(within(screen.getByTestId('header')).getByText('started')).toBeTruthy();
+        const bar = screen.getByTestId('top-bar');
+        expect(within(bar).queryByText('started')).toBeNull();
+        expect(follows(bar, document.querySelector('#stories') as HTMLElement)).toBe(true);
+    });
+
+    it('puts the countdown in the bar when the header has the switch', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true });
+        expect(within(await screen.findByTestId('top-bar')).getByText('started')).toBeTruthy();
+        expect(within(screen.getByTestId('header')).queryByText('started')).toBeNull();
+        expect(screen.getAllByTestId('top-bar')).toHaveLength(1);
+    });
+
+    it('keeps the bar when the plan has no posts', () => {
+        renderFeed(null, { stories: true, posts: false, startAt: '2020-06-01T15:00:00Z' });
+        expect(screen.getAllByTestId('top-bar')).toHaveLength(1);
     });
 
     it('draws one page without Save my date: no switch, nothing folded', () => {
