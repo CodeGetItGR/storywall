@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,7 +45,7 @@ const section = (name: string) => document.querySelector<HTMLElement>(`[data-dz-
 describe('the page of the circus', () => {
     it('has its sections in the order of the designer’s page', () => {
         draw();
-        expect(sections()).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places']);
+        expect(sections()).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'photos', 'gift']);
     });
 
     it('can draw some of them alone', () => {
@@ -224,5 +224,59 @@ describe('the map cards', () => {
         const event = { ...at(null, null), location: { name: null, address: null, mapsUrl: null } };
         draw({ event });
         expect(sections()).not.toContain('places');
+    });
+});
+
+describe('the album', () => {
+    const album = () => within(section('photos'));
+    const photos = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `photo-${index}`, url: `/photo-${index}.webp` }));
+
+    it('pegs the hosts’ photos in one row, each with its number, read by the heading', () => {
+        draw({ sections: ['photos'] });
+        const row = album().getByRole('group', { name: 'Το άλμπουμ μου' });
+        const shown = within(row).getAllByRole<HTMLImageElement>('img');
+        expect(shown.map(({ alt }) => alt)).toEqual([1, 2, 3, 4].map((number) => `Φωτογραφία ${number} από 4`));
+        expect(shown.map((one) => one.getAttribute('src'))).toEqual(PROOF_EVENT.photos.map(({ url }) => url));
+    });
+
+    it('has a carousel that hurries, by its name in the guest’s language', () => {
+        draw({ sections: ['photos'], lang: 'en' });
+        expect(album().getByRole('button', { name: 'Carousel, spins faster' }).dataset.onTap).toBe('faster');
+        expect(album().getAllByRole('img')[0].getAttribute('alt')).toBe('Photo 1 of 4');
+    });
+
+    it('shows one photo as well as ten, and isn’t there without any', () => {
+        for (const count of [1, 10]) {
+            draw({ sections: ['photos'], event: { ...PROOF_EVENT, photos: photos(count) } });
+            expect(section('photos').querySelectorAll('.dz_item')).toHaveLength(count);
+            cleanup();
+        }
+        draw({ event: { ...PROOF_EVENT, photos: [] } });
+        expect(sections()).not.toContain('photos');
+    });
+});
+
+describe('the gift', () => {
+    const box = () => within(section('gift')).getByRole('button', { name: 'Άνοιγμα δώρου' });
+    const details = () => document.getElementById(box().getAttribute('aria-controls')!)!;
+
+    it('opens on a tap and shows where to send a gift', () => {
+        draw({ sections: ['gift'] });
+        expect([box().getAttribute('aria-expanded'), details().hasAttribute('data-open')]).toEqual(['false', false]);
+        fireEvent.click(box());
+        expect([box().getAttribute('aria-expanded'), details().hasAttribute('data-open')]).toEqual(['true', true]);
+        const { holder, bank, iban } = PROOF_EVENT.gift;
+        for (const line of [holder, bank, iban]) expect(within(details()).getByText(line)).toBeTruthy();
+        expect(within(details()).getByRole('button', { name: 'Αντιγραφή' })).toBeTruthy();
+    });
+
+    it('is open for the hosts while they edit', () => {
+        draw({ sections: ['gift'], editing: true });
+        expect(details().hasAttribute('data-open')).toBe(true);
+    });
+
+    it('isn’t there without an account', () => {
+        draw({ event: { ...PROOF_EVENT, gift: { ...PROOF_EVENT.gift, iban: ' ' } } });
+        expect(sections()).not.toContain('gift');
     });
 });

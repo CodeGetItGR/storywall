@@ -9,6 +9,7 @@ export type ProofEvent = InvitationEventData & {
     parents: readonly string[];
     godparents: readonly string[];
     wishes: readonly Pick<WishbookEntryResponseDto, 'id' | 'guestName' | 'message'>[];
+    photos: readonly { id: string; url: string }[];
     gift: { holder: string; bank: string; iban: string };
 };
 
@@ -28,6 +29,8 @@ const session = (order: number, clock: string, title: string, more: Partial<Invi
     isSecondary: false,
     ...more,
 });
+// His four animals as they pose in his page's album
+const photo = (id: string) => ({ id, url: `/design-proof/photos/${id}.webp` });
 const wish = (guestName: string, message: string) => ({ id: guestName, guestName, message });
 
 export const PROOF_EVENT: ProofEvent = {
@@ -54,6 +57,7 @@ export const PROOF_EVENT: ProofEvent = {
         wish('Ξάδερφος Άρης', 'Θα σου μάθω ποδήλατο!'),
         wish('Παππούς Νίκος', 'Να κάνεις πολλές σκανταλιές!'),
     ],
+    photos: ['clown', 'elephant', 'tiger', 'horse'].map(photo),
     // Zeros, so nobody can send money to it
     gift: { holder: 'Σταύρος και Σέβη', bank: 'Τράπεζα', iban: 'GR00 0000 0000 0000 0000 0000 000' },
 };

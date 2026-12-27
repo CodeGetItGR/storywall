@@ -12,7 +12,7 @@ const cloud = (file, { top, width, seconds, ahead }) =>
 const css = `:root { --ink: #4a2a22; --red: #c43a2c; --deep: #8f281d; --heading: #a32a2c; --burst-1: #d5432f; --burst-2: #f6ab3b; --burst-3: #3d93b5; }
 body { background: #bfe4f1; color: var(--ink); font: 17px/1.55 var(--body-font); text-align: center; }
 h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: var(--title-font); font-size: clamp(34px, 8.4vw, 52px); font-weight: 800; line-height: 1.08; text-wrap: balance; }
-.hint { max-width: 30em; margin: 0 auto; color: #5c1f1c; font-size: 18px; font-weight: 600; text-wrap: balance; }
+.hint { max-width: 30em; margin: 0 auto; font-size: 18px; text-wrap: balance; }
 
 /* A painted sheet over the one before it, with a wet edge. --paint is its own picture. */
 .sheet { position: relative; padding: 64px 20px 110px; isolation: isolate; }
@@ -29,6 +29,12 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 .cloud { position: absolute; z-index: -1; left: 0; translate: 20vw 0; animation: drift linear infinite; }
 .balloon { position: absolute; z-index: -1; width: clamp(74px, 12vw, 130px); animation: fly 9s ease-in-out infinite alternate; }
 
+/* Little flags along the top of a sheet */
+.bunting {
+    position: absolute; z-index: -1; inset: 16px -20px auto; height: 128px; background: url(img/flags.webp) top center / 860px auto repeat-x;
+    pointer-events: none; transform-origin: 50% 0; animation: flutter 3s ease-in-out infinite alternate;
+}
+
 /* His red button. It sinks when it is pressed: the app's part can't be moved, so what holds it is. */
 .pill { width: fit-content; margin: 16px auto 0; }
 .pill:active { transform: translateY(4px); }
@@ -42,6 +48,7 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 
 @keyframes nod { from { rotate: -7deg; } to { rotate: 7deg; } }
 @keyframes sway { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes flutter { from { transform: skewX(-2deg); } to { transform: skewX(2deg); } }
 @keyframes breathe { from { scale: 1 1; } to { scale: 1.02 0.97; } }
 @keyframes float { from { translate: 0 -10px; } to { translate: 0 12px; } }
 @keyframes spin { to { rotate: 360deg; } }
@@ -49,6 +56,10 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 @keyframes fly { from { translate: 0 14px; rotate: -3deg; } to { translate: 34px -22px; rotate: 4deg; } }
 ${frames('pop', ['scale(0.6) rotate(-5deg)', 'scale(1.08) rotate(2deg)', 'scale(1) rotate(0deg)'], EASE_OUT, [0, 0.6, 1])}`;
 
-const pictures = { aero: words('Αερόστατο', 'Hot-air balloon'), edge: words('Άκρη νερομπογιάς', 'Watercolour edge') };
+const pictures = {
+    aero: words('Αερόστατο', 'Hot-air balloon'),
+    edge: words('Άκρη νερομπογιάς', 'Watercolour edge'),
+    flags: words('Σημαιάκια', 'Bunting'),
+};
 
 module.exports = { words, PAINTED, cloud, css, pictures };

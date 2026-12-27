@@ -2,9 +2,11 @@ import type { ReactNode } from 'react';
 
 import { DesignRoot } from '@/components/designs/DesignRoot';
 import { DesignSection } from '@/components/designs/DesignSection';
+import { GiftDetailsPart } from '@/components/designs/parts/GiftDetailsPart';
 import { MapPart } from '@/components/designs/parts/MapPart';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import { RsvpLinkPart } from '@/components/designs/parts/RsvpLinkPart';
+import { ScrollButtons } from '@/components/designs/parts/ScrollButtons';
 import { CountdownSheet, type SheetProps } from '@/components/designs/proof/CountdownSheet';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import type { ProofEvent } from '@/components/designs/proof/proofEvent';
@@ -17,11 +19,13 @@ import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract'
 import type { DesignWords } from '@/lib/designs/format';
 import { coverValues } from '@/lib/designs/values/cover';
 import { peopleValues } from '@/lib/designs/values/people';
+import { photosValues } from '@/lib/designs/values/photos';
 import { placesValues } from '@/lib/designs/values/places';
 import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
 import { ownTexts } from '@/lib/designs/values/words';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventPlaces } from '@/lib/invitation/eventPlaces';
+import { galleryPhotoAlt } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { RenderContext } from '@/lib/invitation/render';
 
@@ -55,6 +59,21 @@ function whereabouts({ words, lang, event }: Shown): Filling | undefined {
     return { values: placesValues(places, words, lang), parts: { map } };
 }
 
+// The hosts' photos, with buttons for whoever has no finger to pull them with.
+function album({ words, lang, event: { photos } }: Shown): Filling | undefined {
+    if (!photos.length) return undefined;
+    const shown = photos.map((photo, index) => ({ ...photo, alt: galleryPhotoAlt(index + 1, photos.length, INVITATION_LABELS[lang]) }));
+    const buttons = () => <ScrollButtons previous={PROOF_WORDS.previous[lang]} next={PROOF_WORDS.next[lang]} />;
+    return { values: photosValues(shown, words, lang), parts: { 'scroll-buttons': buttons } };
+}
+
+// Where to send a gift, for hosts who gave an account.
+function present({ words, lang, event: { gift } }: Shown): Filling | undefined {
+    if (!gift.iban.trim()) return undefined;
+    const details = () => <GiftDetailsPart {...gift} labels={INVITATION_LABELS[lang]} />;
+    return { values: { texts: ownTexts(words, lang), items: [] }, parts: { 'gift-details': details } };
+}
+
 // What each section of the trial gets.
 const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | undefined>> = {
     cover: ({ words, lang, event }) => ({
@@ -65,6 +84,8 @@ const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | un
     parents: family('parentsPhoto'),
     godparents: family('godparents'),
     places: whereabouts,
+    photos: album,
+    gift: present,
 };
 
 // The sections that change by themselves while the page is open. Each is a component with a state of its own.

@@ -4,6 +4,7 @@ const { words, PAINTED } = require('./shared.cjs');
 
 const css = `/* The parents and the godparents */
 .troupe { --paint: url(img/w_who.webp); }
+.troupe .hint { color: #5c1f1c; font-weight: 600; }
 .cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 18px 14px; max-width: 480px; margin: 30px auto 0; }
 .card { margin-top: 34px; padding: 0 8px 16px; line-height: 1.3; }
 .ring {

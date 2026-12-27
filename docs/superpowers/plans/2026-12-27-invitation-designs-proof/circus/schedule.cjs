@@ -4,7 +4,6 @@ const { figure } = require('./figures.cjs');
 
 const css = `/* The schedule */
 .train { --paint: url(img/w_train.webp); padding: 64px 0 0; }
-.train .hint { color: var(--ink); font-weight: 400; }
 /* The hills reach a little under the rails, however much stands below them. */
 .line { position: relative; }
 .line .land { bottom: -76px; opacity: 0.75; }

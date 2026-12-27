@@ -3,7 +3,7 @@
 const fs = require('fs');
 const prettier = require('prettier');
 
-const SECTIONS = ['cover', 'poem', 'countdown', 'family', 'schedule', 'places'];
+const SECTIONS = ['cover', 'poem', 'countdown', 'family', 'schedule', 'places', 'photos', 'gift'];
 
 const [, , out] = process.argv;
 const sections = SECTIONS.map((name) => require(`./circus/${name}.cjs`));

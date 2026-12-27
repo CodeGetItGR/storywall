@@ -58,7 +58,16 @@ function DesignProofStory({ design, ...props }: StoryProps & { design?: ProofDes
 // The whole page moving, as guests see it. Not pictured: no two moments are the same.
 export const Moving: Story = { tags: ['visual-skip'] };
 
-// The stories below have movement off.
+// The stories below have movement off. They open in either language, so their steps look for no words of the design's.
+
+// The row a finger pulls, with its two buttons once they are there.
+async function rowOf(canvasElement: HTMLElement) {
+    const row = canvasElement.querySelector<HTMLElement>('.dz_scroll')!;
+    const buttons = () => canvasElement.querySelectorAll<HTMLButtonElement>('.dz_app-scroll-buttons button');
+    await waitFor(() => expect(buttons()).toHaveLength(2));
+    const [previous, next] = buttons();
+    return { row, previous, next };
+}
 
 // The first screen, with the name in letters of its own colours.
 export const Cover: Story = { args: { still: true, sections: ['cover'] } };
@@ -95,10 +104,9 @@ export const ScheduleOfTwelve: Story = {
     args: { still: true, sections: ['schedule'], event: TWELVE },
     // To the second day, whose first wagon says so. The colours have started again by then.
     play: async ({ canvasElement }) => {
-        const row = canvasElement.querySelector<HTMLElement>('.dz_scroll')!;
-        const wagon = within(row).getByText('Κυριακή 9 Μαΐου').closest<HTMLElement>('.dz_item')!;
+        const { row, next } = await rowOf(canvasElement);
+        const wagon = row.querySelectorAll<HTMLElement>('.dz_item')[7];
         row.scrollTo({ left: wagon.offsetLeft - row.clientWidth / 2 + wagon.offsetWidth / 2, behavior: 'instant' });
-        const next = within(canvasElement).getByRole('button', { name: 'Επόμενο' });
         await waitFor(() => expect(next).toBeEnabled());
     },
 };
@@ -131,6 +139,50 @@ export const OnePlace: Story = {
             location: { name: 'Κτήμα Μεγάλη Σκηνή', address: 'Λεωφόρος Κωνσταντινουπόλεως 128, Παλαιό Φάληρο', mapsUrl: null },
         },
     },
+};
+
+// The hosts' photos on their pegs, and the carousel under them.
+export const Album: Story = { args: { still: true, sections: ['photos'] } };
+
+// One photo hangs in the middle.
+export const AlbumOfOne: Story = {
+    args: { still: true, sections: ['photos'], event: { ...PROOF_EVENT, photos: PROOF_EVENT.photos.slice(0, 1) } },
+};
+
+// Ten, pulled to the last one.
+const TEN: ProofEvent = {
+    ...PROOF_EVENT,
+    photos: Array.from({ length: 10 }, (_, index) => ({ ...PROOF_EVENT.photos[index % 4], id: `photo-${index}` })),
+};
+export const AlbumOfTen: Story = {
+    args: { still: true, sections: ['photos'], event: TEN },
+    play: async ({ canvasElement }) => {
+        const { row, previous } = await rowOf(canvasElement);
+        row.scrollTo({ left: row.scrollWidth, behavior: 'instant' });
+        await waitFor(() => expect(previous).toBeEnabled());
+    },
+};
+
+// The box, closed as a guest finds it.
+export const Gift: Story = { args: { still: true, sections: ['gift'] } };
+
+// A tap takes the lid off and shows the account. Its number stays inside the panel.
+const openGift: Story['play'] = async ({ canvasElement }) => {
+    await userEvent.click(canvasElement.querySelector('.dz_box')!);
+    const number = within(canvasElement).getByText(PROOF_EVENT.gift.iban);
+    await expect(number).toBeVisible();
+    await waitFor(() => expect(number.scrollWidth).toBeLessThanOrEqual(number.parentElement!.clientWidth));
+};
+export const GiftOpened: Story = { args: { still: true, sections: ['gift'] }, play: openGift };
+
+// Long names go onto a second line.
+export const GiftWithLongNames: Story = {
+    args: {
+        still: true,
+        sections: ['gift'],
+        event: { ...PROOF_EVENT, gift: { ...PROOF_EVENT.gift, holder: 'Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου', bank: 'Συνεταιριστική Τράπεζα' } },
+    },
+    play: openGift,
 };
 
 // The parents and the godparents. A part of it that is laid over the whole page stays in the design's own frame.

@@ -12,10 +12,7 @@ const css = `/* The cover */
 .sun .rays { inset: 0; width: 100%; animation: spin 26s linear infinite; }
 .sun .face { inset: 20%; width: 60%; animation: sway 1.6s ease-in-out infinite alternate; }
 .cover .balloon { top: 96px; left: 5%; }
-.bunting {
-    position: absolute; z-index: 6; inset: -6px -20px auto; height: 128px; background: url(img/flags.webp) top center / 860px auto repeat-x;
-    pointer-events: none; transform-origin: 50% 0; animation: flutter 3s ease-in-out infinite alternate;
-}
+.cover .bunting { z-index: 6; top: -6px; }
 
 /* The tent, with the clown and the elephant in front of it */
 .stage { position: relative; width: min(100%, 600px); aspect-ratio: 1 / 0.92; margin-top: 96px; }
@@ -40,7 +37,6 @@ const css = `/* The cover */
 .when .date:has(+ .time)::after { content: ","; }
 .when .time { display: inline-block; }
 
-@keyframes flutter { from { transform: skewX(-2deg); } to { transform: skewX(2deg); } }
 ${frames('letter-hop', [T(), T(-55, -8), T(8, 4, 1.12, 0.86), T()])}`;
 
 const html = `<section data-section="cover" class="sheet cover">
@@ -69,7 +65,6 @@ const texts = { cover: { invite: words('Σας προσκαλώ στη βάπτ�
 const pictures = {
     cloud1: words('Σύννεφο', 'Cloud'),
     cloud2: words('Σύννεφο', 'Cloud'),
-    flags: words('Σημαιάκια', 'Bunting'),
     l_day: words('Λόφοι με σκηνές τσίρκου', 'Hills with circus tents'),
     rays: words('Ακτίνες ήλιου', 'Sun rays'),
     sun: words('Ήλιος', 'Sun'),
