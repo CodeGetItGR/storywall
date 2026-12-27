@@ -18,7 +18,7 @@ describe('the circus', () => {
     it('compiles without a problem', async () => {
         const { pack, problems, files } = await compileDesign(circusFiles(), { measure });
         expect(problems).toEqual([]);
-        expect(Object.keys(pack?.sections ?? {})).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'places']);
+        expect(Object.keys(pack?.sections ?? {})).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places']);
         expect(Object.values(files)).toContain('img/tiger.webp');
         expect(JSON.stringify(pack)).not.toMatch(/url\(|https?:|<|javascript/i);
     });

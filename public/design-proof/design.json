@@ -18,6 +18,13 @@
             "hint": { "el": "Οι πρωταγωνιστές της ημέρας. Πατήστε τους!", "en": "The stars of the day. Tap them!" }
         },
         "godparents": { "heading": { "el": "Οι νονοί", "en": "Godparents" } },
+        "schedule": {
+            "heading": { "el": "Το πρόγραμμα", "en": "The schedule" },
+            "hint": {
+                "el": "Τραβήξτε το τρενάκι για να δείτε τι έρχεται. Οι ώρες είναι ενδεικτικές.",
+                "en": "Pull the train to see what comes next. Times are approximate."
+            }
+        },
         "places": { "heading": { "el": "Πού θα μας βρείτε", "en": "Where to find us" } }
     },
     "labels": {
@@ -53,6 +60,7 @@
         "img/l_day.webp": { "el": "Λόφοι με σκηνές τσίρκου", "en": "Hills with circus tents" },
         "img/l_rose.webp": { "el": "Ροζ λόφοι με σκηνές", "en": "Pink hills with tents" },
         "img/lion.webp": { "el": "Λιοντάρι", "en": "Lion" },
+        "img/loco.webp": { "el": "Τρενάκι", "en": "Little train" },
         "img/party.webp": { "el": "Σκηνή με στρωμένο τραπέζι", "en": "Tent with a laid table" },
         "img/podium.webp": { "el": "Βάθρο", "en": "Podium" },
         "img/rays.webp": { "el": "Ακτίνες ήλιου", "en": "Sun rays" },
@@ -66,8 +74,14 @@
         "img/w_poem.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_time.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_top.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_train.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_where.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_who.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/wag0.webp": { "el": "Κίτρινο βαγόνι", "en": "Yellow wagon" },
+        "img/wag1.webp": { "el": "Γαλάζιο βαγόνι", "en": "Blue wagon" },
+        "img/wag2.webp": { "el": "Πράσινο βαγόνι", "en": "Green wagon" },
+        "img/wag3.webp": { "el": "Ροζ βαγόνι", "en": "Pink wagon" },
+        "img/wheel.webp": { "el": "Ρόδα τρένου", "en": "Train wheel" },
         "img/wrays.webp": { "el": "Ακτίνες φωτός", "en": "Rays of light" }
     }
 }

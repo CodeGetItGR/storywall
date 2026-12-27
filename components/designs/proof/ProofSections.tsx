@@ -10,6 +10,7 @@ import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import type { ProofEvent } from '@/components/designs/proof/proofEvent';
 import { proofFont } from '@/components/designs/proof/proofFont';
 import { PROOF_WORDS } from '@/components/designs/proof/proofWords';
+import { ScheduleSheet } from '@/components/designs/proof/ScheduleSheet';
 import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
 import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract';
@@ -67,7 +68,10 @@ const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | un
 };
 
 // The sections that change by themselves while the page is open. Each is a component with a state of its own.
-const SHEETS: Partial<Record<DesignSectionName, (props: SheetProps) => ReactNode>> = { countdown: CountdownSheet };
+const SHEETS: Partial<Record<DesignSectionName, (props: SheetProps) => ReactNode>> = {
+    countdown: CountdownSheet,
+    schedule: ScheduleSheet,
+};
 
 type ProofSectionsProps = {
     design: ProofDesign;

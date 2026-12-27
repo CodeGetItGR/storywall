@@ -74,6 +74,38 @@ export const Poem: Story = { args: { still: true, sections: ['invitation'] } };
 // The days, hours, minutes and seconds left, each on a balloon.
 export const Countdown: Story = { args: { still: true, sections: ['countdown'] } };
 
+// The train: its locomotive and the first wagon at the edge, the buttons that pull it and the four calendars.
+export const Schedule: Story = { args: { still: true, sections: ['schedule'] } };
+
+const [CEREMONY, ...PARTY] = PROOF_EVENT.sessions!;
+// Twelve things on two days, one with a long name.
+const TWELVE: ProofEvent = {
+    ...PROOF_EVENT,
+    sessions: Array.from({ length: 12 }, (_, index) => {
+        const session = PROOF_EVENT.sessions![index % 4];
+        return {
+            ...session,
+            id: `session-${index}`,
+            title: index === 1 ? PARTY.map(({ title }) => title).join(', ') : session.title,
+            startAt: `2027-05-${index < 7 ? '08' : '09'}T${index + 10}:00:00+03:00`,
+        };
+    }),
+};
+export const ScheduleOfTwelve: Story = {
+    args: { still: true, sections: ['schedule'], event: TWELVE },
+    // To the second day, whose first wagon says so. The colours have started again by then.
+    play: async ({ canvasElement }) => {
+        const row = canvasElement.querySelector<HTMLElement>('.dz_scroll')!;
+        const wagon = within(row).getByText('Κυριακή 9 Μαΐου').closest<HTMLElement>('.dz_item')!;
+        row.scrollTo({ left: wagon.offsetLeft - row.clientWidth / 2 + wagon.offsetWidth / 2, behavior: 'instant' });
+        const next = within(canvasElement).getByRole('button', { name: 'Επόμενο' });
+        await waitFor(() => expect(next).toBeEnabled());
+    },
+};
+
+// One thing to come. On a wide page all of the train shows, in the middle, and there are no buttons.
+export const ScheduleOfOne: Story = { args: { still: true, sections: ['schedule'], event: { ...PROOF_EVENT, sessions: [CEREMONY] } } };
+
 // A card for each place: the chapel for the ceremony, the party tent for the other.
 export const Places: Story = { args: { still: true, sections: ['places'] } };
 

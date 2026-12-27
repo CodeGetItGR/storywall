@@ -45,7 +45,7 @@ const section = (name: string) => document.querySelector<HTMLElement>(`[data-dz-
 describe('the page of the circus', () => {
     it('has its sections in the order of the designer’s page', () => {
         draw();
-        expect(sections()).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'places']);
+        expect(sections()).toEqual(['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places']);
     });
 
     it('can draw some of them alone', () => {
@@ -116,6 +116,67 @@ describe('the countdown', () => {
     it('isn’t there while the event has no date', () => {
         draw({ event: { ...PROOF_EVENT, startAt: null } });
         expect(sections()).not.toContain('countdown');
+    });
+});
+
+describe('the train', () => {
+    const wagons = () => [...section('schedule').querySelectorAll<HTMLElement>('.dz_item')];
+    const texts = (wagon: HTMLElement) => ['day', 'time', 'title'].map((name) => wagon.querySelector(`.dz_text-${name}`)?.textContent);
+    // Figures by name: which of the four looks a wagon has.
+    const riders = () => wagons().map((wagon) => within(wagon).getByRole('button').getAttribute('aria-label')?.split(',')[0]);
+    const twelve: ProofEvent = {
+        ...PROOF_EVENT,
+        sessions: Array.from({ length: 12 }, (_, index) => ({
+            ...PROOF_EVENT.sessions![0],
+            id: `session-${index}`,
+            startAt: `2027-05-${index < 7 ? '08' : '09'}T${index + 10}:00:00+03:00`,
+        })),
+    };
+
+    it('has a wagon for each part of the day, with its hour', () => {
+        draw({ sections: ['schedule'] });
+        expect(wagons().map(texts)).toEqual([
+            [undefined, '20:00', 'Το μυστήριο της βάπτισης'],
+            [undefined, '21:00', 'Καλωσόρισμα και φωτογραφίες'],
+            [undefined, '21:30', 'Φαγητό και παιχνίδια για παιδιά'],
+            [undefined, '23:00', 'Τούρτα, μπαλόνια και χορός'],
+        ]);
+        expect(riders()).toEqual(['Τίγρης', 'Κλόουν', 'Ελέφαντας', 'Λιοντάρι']);
+    });
+
+    it('starts its colours again after the fourth, and says each day once', () => {
+        draw({ sections: ['schedule'], event: twelve });
+        expect(riders()).toEqual(Array.from({ length: 3 }, () => ['Τίγρης', 'Κλόουν', 'Ελέφαντας', 'Λιοντάρι']).flat());
+        const days = wagons().map((wagon) => texts(wagon)[0]);
+        expect([days[0], days[7]]).toEqual(['Σάββατο 8 Μαΐου', 'Κυριακή 9 Μαΐου']);
+        expect(days.filter(Boolean)).toHaveLength(2);
+    });
+
+    it('is one row with its locomotive, read by the heading, with the calendars under it', () => {
+        draw({ sections: ['schedule'], lang: 'en' });
+        const row = within(section('schedule')).getByRole('group', { name: 'The schedule' });
+        expect(within(row).getByRole('img', { name: 'Little train' })).toBeTruthy();
+        expect([...row.querySelectorAll('.dz_item')]).toHaveLength(4);
+        const calendars = within(section('schedule')).getByRole('group', { name: 'Add to calendar' });
+        expect(within(calendars).getAllByRole('link')).toHaveLength(3);
+        expect(within(calendars).getAllByRole<HTMLAnchorElement>('link')[0].href).toContain('20270509T200000');
+    });
+
+    it('marks what is under way, and goes on by itself', () => {
+        vi.useFakeTimers({ now: Date.parse('2027-05-09T21:29:30+03:00') });
+        draw({ sections: ['schedule'] });
+        const under = () => wagons().map((wagon) => wagon.hasAttribute('data-now'));
+        expect(under()).toEqual([false, true, false, false]);
+        act(() => vi.advanceTimersByTime(60_000));
+        expect(under()).toEqual([false, false, true, false]);
+    });
+
+    it('isn’t there without a date or a part of the day that has an hour', () => {
+        draw({ event: { ...PROOF_EVENT, startAt: null } });
+        expect(sections()).not.toContain('schedule');
+        cleanup();
+        draw({ event: { ...PROOF_EVENT, sessions: PROOF_EVENT.sessions!.map((one) => ({ ...one, startAt: null })) } });
+        expect(sections()).not.toContain('schedule');
     });
 });
 

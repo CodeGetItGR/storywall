@@ -32,8 +32,11 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 /* His red button. It sinks when it is pressed: the app's part can't be moved, so what holds it is. */
 .pill { width: fit-content; margin: 16px auto 0; }
 .pill:active { transform: translateY(4px); }
-.pill [data-part="button"] { padding: 16px 28px; background: var(--red); box-shadow: 0 5px 0 var(--deep); font: 800 18px/22px var(--body-font); }
+:is(.pill, .buttons) [data-part="button"] { padding: 16px 28px; background: var(--red); box-shadow: 0 5px 0 var(--deep); font: 800 18px/22px var(--body-font); }
 .pill [data-part="button"]:active { box-shadow: 0 1px 0 var(--deep); }
+/* Of several in one part each sinks alone: its top goes down inside it, its shadow is painted on as its foot, and with 4px
+   less padding below, its word goes down too. */
+.buttons [data-part="button"]:active { border-top: 4px solid #0000; background-clip: padding-box; box-shadow: 0 4px 0 var(--red), 0 5px 0 var(--deep); }
 
 [data-appear="pop"][data-seen] { animation: pop 0.62s; }
 

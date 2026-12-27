@@ -3,4 +3,6 @@ import type { DesignWords } from '@/lib/designs/format';
 // The app's own new words on the trial page. They move to the messages when real invitations use them.
 export const PROOF_WORDS = {
     reply: { el: 'Θα έρθετε;', en: 'Will you come?' },
+    previous: { el: 'Προηγούμενο', en: 'Previous' },
+    next: { el: 'Επόμενο', en: 'Next' },
 } satisfies Record<string, DesignWords>;
