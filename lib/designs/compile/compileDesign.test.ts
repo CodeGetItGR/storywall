@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
-import { circusFiles, compileSmall, measure, PLAIN_SECTION } from '@/lib/designs/compile/testDesign';
+import { circusFiles, compileSmall, measure, PLAIN_SECTION, smallDesign } from '@/lib/designs/compile/testDesign';
 
 const section = (inside: string) => PLAIN_SECTION.replace('</section>', `${inside}</section>`);
+const people = (looks: string, after = '') =>
+    `<section data-section="godparents"><h2 data-text="heading"></h2><div data-each="people">${looks}</div>${after}</section>`;
 const problemsOf = async (design: Parameters<typeof compileSmall>[0]) =>
     (await compileSmall(design)).problems.map(({ code, detail }) => [code, detail]);
+const withFile = (path: string, text: string, design?: Parameters<typeof compileSmall>[0]) =>
+    new Map(smallDesign(design)).set(path, new Uint8Array(new TextEncoder().encode(text)));
 
 describe('the circus', () => {
     it('compiles without a problem', async () => {
@@ -37,16 +41,34 @@ describe('elements', () => {
         [{ body: section('<img srcset="https://example.com/a.png 2x" src="img/a.webp">') }, 'attribute', 'srcset (img)'],
         [{ body: section('<div style="position: fixed"></div>') }, 'position', 'fixed'],
         [{ body: section('<p>Hello</p>') }, 'looseText', 'Hello'],
+        [{ body: `Hello${PLAIN_SECTION}` }, 'looseText', 'Hello'],
         [{ body: section('<p data-text="nothing"></p>') }, 'placeUnknown', 'nothing'],
+        [{ body: section('<h2 data-text="heading"><img src="img/a.webp"></h2>') }, 'placeNotEmpty', 'heading'],
+        [{ body: section('<h2 data-text="heading"><iframe src="https://example.com"></iframe></h2>') }, 'placeNotEmpty', 'heading'],
+        [{ body: section('<h2 data-text="heading">♥</h2>') }, 'placeNotEmpty', 'heading'],
+        [{ body: section('<img src="img/a.webp" data-text="heading">') }, 'attribute', 'data-text (img)'],
+        [{ body: section('<img src="img/a.webp" data-each="people">') }, 'attribute', 'data-each (img)'],
+        [{ body: section('<br data-text="heading">') }, 'attribute', 'data-text (br)'],
+        [{ body: section('<br data-each="people">') }, 'attribute', 'data-each (br)'],
         [{ body: section('<div data-on-tap="jump"></div>') }, 'tapButton', 'div'],
+        [{ body: section('<h2 data-text="heading" data-on-tap="jump"></h2>') }, 'tapButton', 'h2'],
+        [{ body: section('<h2 data-text="heading" data-each="friends"></h2>') }, 'list', 'friends'],
         [{ body: section('<button></button>') }, 'buttonName', 'button'],
         [{ body: section('<button data-label="horse"></button>') }, 'label', 'horse'],
+        [{ body: section('<button data-text="heading" data-label="horse"></button>') }, 'label', 'horse'],
         [{ body: section('<div data-scroll></div>') }, 'mark', 'data-scroll'],
         [{ body: section('<div id="a b"></div>') }, 'attribute', 'id="a b"'],
         [{ body: '<div></div>' }, 'outsideSection', 'div'],
         [{ body: '<section data-section="party"></section>' }, 'sectionUnknown', 'party'],
         [{ body: PLAIN_SECTION + PLAIN_SECTION }, 'sectionTwice', 'godparents'],
         [{ body: '<section data-section="godparents"></section>' }, 'placeMissing', 'name'],
+        [{ body: people('<p data-item><b data-text="name"></b></p><p data-item></p>') }, 'placeMissing', 'name'],
+        [{ body: people('') }, 'placeMissing', 'name'],
+        [{ body: people('<p data-item></p>', '<p data-item><b data-text="name"></b></p>') }, 'placeMissing', 'name'],
+        [{ head: '<link rel="stylesheet" href="https://example.com/a.css">' }, 'address', 'https://example.com/a.css'],
+        [{ head: '<link rel="preconnect" href="//example.com">' }, 'address', '//example.com'],
+        [{ head: '<link rel="stylesheet" href="style.css">' }, 'fileMissing', 'style.css'],
+        [{ head: '<link rel="icon" href="img/a.webp">' }, 'tag', 'link'],
         [{ json: { texts: {} } }, 'headingWords', 'heading'],
         [{ json: { pictures: {} } }, 'pictureWords', 'img/a.webp'],
         [{ json: { colors: {} } }, 'designFile', 'colors.text'],
@@ -56,6 +78,53 @@ describe('elements', () => {
 
     it('leaves out the designer’s own checker', async () => {
         expect((await compileSmall({ body: `${PLAIN_SECTION}<script src="design-kit.js"></script>` })).problems).toEqual([]);
+    });
+
+    it('takes a list whose every look has the name, also on the look itself', async () => {
+        expect(await problemsOf({ body: people('<b data-item data-text="name"></b><p data-item><b data-text="name"></b></p>') })).toEqual([]);
+    });
+
+    it('names the section of what is wrong in an element’s own style', async () => {
+        const style = 'color: red !important; background: url(https://example.com/a.png)';
+        expect((await compileSmall({ body: section(`<div style="${style}"></div>`) })).problems).toEqual([
+            { code: 'important', section: 'godparents', detail: 'color' },
+            { code: 'address', section: 'godparents', detail: 'https://example.com/a.png' },
+        ]);
+    });
+
+    it('takes nothing on html and body but their language', async () => {
+        const page = (html: string, body: string) => `<!doctype html><html ${html}><body ${body}>${PLAIN_SECTION}</body></html>`;
+        const compile = (text: string) => compileDesign(withFile('index.html', text), { measure });
+        expect((await compile(page('lang="el"', ''))).problems).toEqual([]);
+        expect((await compile(page('lang="el" id="top"', 'class="night" style="color: red" onload="alert(1)"'))).problems).toEqual(
+            ['id (html)', 'class (body)', 'style (body)', 'onload (body)'].map((detail) => ({ code: 'attribute', detail })),
+        );
+    });
+
+    it('reads the .css files the page links to, in the page’s order', async () => {
+        const head = '<style>.a { color: red }</style><link rel="stylesheet" href="style.css">';
+        const files = withFile('style.css', '.b { background: url(img/a.webp) }', { head, css: '.c { color: red }' });
+        const { pack, problems } = await compileDesign(files, { measure });
+        expect(problems).toEqual([]);
+        expect(pack?.rules.map(({ selector }) => selector)).toEqual(['.dz-a', '.dz-b', '.dz-c']);
+    });
+
+    it('reports what is wrong in a .css file, and a link that says more than where it is', async () => {
+        const head = '<link rel="stylesheet" href="style.css" media="print">';
+        const { problems } = await compileDesign(withFile('style.css', 'h2 { position: fixed }', { head }), { measure });
+        expect(problems).toEqual([
+            { code: 'attribute', detail: 'media (link)' },
+            { code: 'position', detail: 'fixed' },
+        ]);
+    });
+
+    it('says once what is wrong with a picture, however often it is used', async () => {
+        const used = { css: '.a { background: url(img/a.webp) }', body: section('<img src="img/a.webp">') };
+        expect(await problemsOf({ ...used, json: { pictures: {} } })).toEqual([['pictureWords', 'img/a.webp']]);
+        const broken = await compileDesign(smallDesign(used), { measure: () => Promise.reject(new Error('Not a picture')) });
+        expect(broken.problems).toEqual([{ code: 'pictureMissing', detail: 'img/a.webp' }]);
+        const large = await compileDesign(smallDesign(used), { measure: async () => ({ width: 5000, height: 10 }) });
+        expect(large.problems).toEqual([{ code: 'pictureSize', detail: 'img/a.webp' }]);
     });
 
     it('says which file is missing', async () => {

@@ -1,6 +1,6 @@
 import type { StyleReader } from '@/lib/designs/compile/declarations';
 import { readPage } from '@/lib/designs/compile/page';
-import { type DesignProblem, problemList } from '@/lib/designs/compile/problems';
+import { type DesignProblem, type ProblemList, problemList } from '@/lib/designs/compile/problems';
 import { movementNames, readStyles, rootPictures } from '@/lib/designs/compile/styles';
 import { DESIGN_FORMAT, designFileSchema, type DesignPack, designPackSchema } from '@/lib/designs/format';
 
@@ -36,6 +36,22 @@ function readJson(bytes: Uint8Array): unknown {
     }
 }
 
+// The styles of a <style>, or of the .css file next to the page that a <link> names.
+function readSheet(element: Element, files: DesignFiles, problems: ProblemList): string {
+    if (element.localName === 'style') return element.textContent ?? '';
+    const href = element.getAttribute('href') ?? '';
+    if (/^(\w+:|\/\/)/.test(href)) problems.add('address', href);
+    else if (element.getAttribute('rel') !== 'stylesheet' || !/^[\w-]+\.css$/.test(href)) problems.add('tag', 'link');
+    else {
+        const more = [...element.attributes].filter(({ name }) => !['rel', 'href', 'type'].includes(name));
+        more.forEach(({ name }) => problems.add('attribute', `${name} (link)`));
+        const file = files.get(href);
+        if (file) return decode(file);
+        problems.add('fileMissing', href);
+    }
+    return '';
+}
+
 // Turns a designer's files into a pack the page can draw. It reads them and never runs them: the page goes through
 // DOMParser, which loads and executes nothing.
 export async function compileDesign(files: DesignFiles, { measure }: CompileOptions): Promise<CompiledDesign> {
@@ -68,24 +84,28 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     for (const { path, id, size } of measured) {
         const alt = design.pictures[path];
         if (!alt) problems.add('pictureWords', path);
-        if (!size || size.width > 4096 || size.height > 4096) problems.add('pictureSize', path);
-        if (!alt || !size) continue;
+        if (!size) problems.add('pictureMissing', path);
+        else if (size.width > 4096 || size.height > 4096) problems.add('pictureSize', path);
+        // Two copies of one picture share a number. One with something wrong gets one too, so its uses aren't reported.
+        const number = pictures[id]?.number ?? Object.keys(pictures).length + 1;
         pictureIds.set(path, id);
-        // Two copies of one picture share a number.
-        pictures[id] ??= { number: Object.keys(pictures).length + 1, width: size.width, height: size.height, alt };
-        numbers.set(path, pictures[id].number);
+        numbers.set(path, number);
+        if (alt && size) pictures[id] ??= { number, width: size.width, height: size.height, alt };
     }
 
     // Styles and elements
     const document = new DOMParser().parseFromString(decode(page), 'text/html');
-    const styleElements = [...document.querySelectorAll('style')];
-    const css = styleElements.map((element) => element.textContent ?? '').join('\n');
-    styleElements.forEach((element) => element.remove());
+    const sheets = [...document.querySelectorAll('style, link')];
+    const css = sheets.map((element) => readSheet(element, files, problems)).join('\n');
+    sheets.forEach((element) => element.remove());
     // design-kit.js is the designer's own checker: left out, like any script.
     document.querySelectorAll('script[src="design-kit.js"]').forEach((element) => element.remove());
     document
         .querySelectorAll('head script, head base, head meta[http-equiv]')
         .forEach((element) => problems.add('tag', element.tagName.toLowerCase()));
+    // Neither element is in the pack, so what stands on them would be lost.
+    for (const { localName, attributes } of [document.documentElement, document.body])
+        for (const { name } of [...attributes]) if (name !== 'lang') problems.add('attribute', `${name} (${localName})`);
     const reader: StyleReader = { problems, pictures: numbers, movements: movementNames(css) };
     const { rules, movements } = readStyles(css, reader);
     const sections = readPage(document.body, { ...reader, design, pictureIds });

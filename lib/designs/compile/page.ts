@@ -17,14 +17,13 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
     const { problems, design, pictureIds } = reader;
     const rule = SECTION_RULES[section];
     const own = Object.keys(design.texts[section] ?? {});
-    const placed = new Set<string>();
     const add: typeof problems.add = (code, detail) => problems.add(code, detail, section);
+    const styleReader: StyleReader = { ...reader, problems: { all: problems.all, add } };
 
     const readPlace = (place: string, inItem: boolean) => {
         const known = inItem ? [...rule.must, ...rule.may] : own;
         if (place === 'heading' && !own.includes(place)) return add('headingWords', place);
-        if (!known.includes(place)) return add('placeUnknown', place);
-        placed.add(place);
+        if (!known.includes(place)) add('placeUnknown', place);
     };
 
     const readMarks = (source: Element, node: DesignNode) => {
@@ -41,7 +40,7 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
             else if (name === 'id') {
                 if (NAME.test(value)) node.id = `dz-${value}`;
                 else add('attribute', `id="${value}"`);
-            } else if (name === 'style') node.style = readInlineStyle(value, reader);
+            } else if (name === 'style') node.style = readInlineStyle(value, styleReader);
             else if (name === 'src' && node.tag === 'img') {
                 const id = pictureIds.get(value);
                 if (id) node.picture = id;
@@ -73,16 +72,20 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         const marks = readMarks(source, node);
         const insideItem = inItem || marks.item !== undefined;
 
+        // Nothing can stand in a picture or a line break.
+        if (tag === 'img' || tag === 'br')
+            for (const mark of ['text', 'each'] as const) if (marks[mark] !== undefined) add('attribute', `data-${mark} (${tag})`);
+        if (marks.each !== undefined && marks.each !== rule.list) add('list', marks.each);
+        if (marks['on-tap'] !== undefined && tag !== 'button') add('tapButton', tag);
+        if (marks.label && !design.labels[marks.label]) add('label', marks.label);
+
         if (marks.text !== undefined) {
             readPlace(marks.text, insideItem);
-            if (source.childNodes.length > 0 && HAS_LETTERS.test(source.textContent ?? '')) add('placeNotEmpty', marks.text);
+            if (source.children.length > 0 || source.textContent?.trim()) add('placeNotEmpty', marks.text);
             return node;
         }
         if (tag === 'img' && !node.picture && !source.hasAttribute('src')) add('pictureMissing', '<img>');
-        if (marks.each !== undefined && marks.each !== rule.list) add('list', marks.each);
-        if (marks['on-tap'] !== undefined && tag !== 'button') add('tapButton', tag);
         if (tag === 'button' && !marks.label && !source.querySelector('[data-text]')) add('buttonName', source.className || tag);
-        if (marks.label && !design.labels[marks.label]) add('label', marks.label);
 
         const children: DesignNode[] = [];
         for (const child of [...source.childNodes]) {
@@ -99,13 +102,24 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
     };
 
     const node = read(element, false);
-    if (!element.querySelector(`[data-each="${rule.list}"]`)) add('list', rule.list);
-    for (const place of rule.must) if (!placed.has(place)) add('placeMissing', place);
+    const lists = [...element.querySelectorAll(`[data-each="${rule.list}"]`)];
+    if (!lists.length) add('list', rule.list);
+    for (const place of rule.must) {
+        // The looks take turns, so whoever gets one without the place would lose it.
+        const mark = `[data-text="${place}"]`;
+        const inEveryLook = (list: Element) => {
+            const looks = [...list.children].filter((child) => child.hasAttribute('data-item'));
+            return looks.length > 0 && looks.every((look) => look.matches(mark) || look.querySelector(mark));
+        };
+        if (!lists.some(inEveryLook)) add('placeMissing', place);
+    }
     return node;
 }
 
 export function readPage(body: Element, reader: PageReader): Partial<Record<DesignSectionName, DesignNode>> {
     const sections: Partial<Record<DesignSectionName, DesignNode>> = {};
+    for (const { nodeType, textContent } of [...body.childNodes])
+        if (nodeType === 3 && HAS_LETTERS.test(textContent ?? '')) reader.problems.add('looseText', textContent?.trim().slice(0, 40));
     for (const element of [...body.children]) {
         const name = element.getAttribute('data-section') ?? '';
         if (element.tagName !== 'SECTION') reader.problems.add('outsideSection', element.tagName.toLowerCase());
