@@ -33,7 +33,7 @@ const SECTIONS = [
     'spacer',
     'link',
 ];
-const MODULES = ['rsvp', 'wishbook', 'playlist', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery'];
+const MODULES = ['rsvp', 'wishbook', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery'];
 const GROUPS: [string, string[]][] = [
     ['sections', SECTIONS],
     ['modules', MODULES],

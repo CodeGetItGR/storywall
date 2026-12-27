@@ -39,7 +39,6 @@ export const SETUP_EXTRAS: Record<SetupExtraId, SetupExtra> = {
     gallery: { icon: section('gallery'), Form: GalleryForm },
     faq: { icon: section('faq'), Form: FaqForm },
     wishbook: { icon: tool('wishbook'), Form: null },
-    playlist: { icon: tool('playlist'), Form: null },
     heOrShe: { icon: tool('he_or_she'), Form: null },
     quizPolls: { icon: tool('quiz_polls'), Form: null },
 };

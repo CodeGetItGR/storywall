@@ -108,7 +108,7 @@ const actions = { onSelect: fn(), onToggleVisible: fn(), onDelete: fn() };
 
 // The block alone under its tools; edit mode's whole page is in FeedEditTop's stories.
 function EditBlocks({ event }: PageArgs) {
-    const moduleBlock = useFeedModuleBlockPart(event, true);
+    const moduleBlock = useFeedModuleBlockPart(event, { underTools: true });
     const section = block;
     const onCard = drawsCard(section, event);
     const content = moduleBlock(section);

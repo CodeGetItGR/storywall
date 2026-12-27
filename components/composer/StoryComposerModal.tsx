@@ -9,6 +9,7 @@ import { FilterNameOverlay } from '@/components/composer/FilterNameOverlay';
 import { PostImageFilterPicker } from '@/components/composer/PostImageFilterPicker';
 import { IncidentPausedNote } from '@/components/incident/IncidentPausedNote';
 import { StoryVideo } from '@/components/story/StoryVideo';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { Modal } from '@/components/ui/modal';
 import { useStoryCameraController } from '@/hooks/useStoryCameraController';
 import type { StoryComposerController } from '@/hooks/useStoryComposerController';
@@ -445,9 +446,8 @@ export function StoryComposerModal({ controller }: { controller: StoryComposerCo
                             )}
                         </>
                     )}
-                    <input
+                    <MediaFileInput
                         ref={libraryInputRef}
-                        type="file"
                         accept={uploadAccept.media}
                         multiple
                         className="sr-only"

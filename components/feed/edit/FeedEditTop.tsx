@@ -168,7 +168,7 @@ export function FeedEditTop({
         if (historyOn) redoEdit();
     }, [historyOn, redoEdit]);
     useUndoShortcuts(undo, redo);
-    const moduleBlock = useFeedModuleBlockPart(event, !previewing);
+    const moduleBlock = useFeedModuleBlockPart(event, { underTools: !previewing, asGuest: true });
     const slotTones = useHeldSlotTones(session.storedLook, session.theme, uploads.media);
     const view = useFeedTop(event, {
         document: session.document,

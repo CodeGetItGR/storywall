@@ -27,7 +27,6 @@ const PLACES: Record<SetupExtraId, ExtraPlace> = {
     gallery: { types: ['gallery'] },
     faq: { types: ['faq'] },
     wishbook: { types: [], module: 'wishbook' },
-    playlist: { types: [], module: 'playlist' },
     heOrShe: { types: [], module: 'he_or_she' },
     quizPolls: { types: [], module: 'quiz_polls' },
 };

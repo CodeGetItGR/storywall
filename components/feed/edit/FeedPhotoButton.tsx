@@ -4,6 +4,7 @@ import { ImagePlus } from 'lucide-react';
 import { type ChangeEvent, useCallback } from 'react';
 
 import { SECONDARY_BUTTON_CLASS } from '@/components/saveMyDate/editor/settings/SettingsControls';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
 import { cn } from '@/lib/utils';
 
@@ -31,7 +32,7 @@ export function FeedPhotoButton({ label, uploading, onPick }: FeedPhotoButtonPro
         >
             <ImagePlus aria-hidden="true" />
             {label}
-            <input type="file" accept={PHOTO_ACCEPT} disabled={uploading} onChange={pick} className="sr-only" />
+            <MediaFileInput accept={PHOTO_ACCEPT} disabled={uploading} onChange={pick} className="sr-only" />
         </label>
     );
 }

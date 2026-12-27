@@ -159,7 +159,7 @@ describe('FeedTopFrame', () => {
 
     it('draws a module block with its part, and nothing without one', () => {
         const document = defaultFeedLayout();
-        const block = { id: 'm', type: 'feedModule', visible: true, props: { module: 'playlist' } } as unknown as InvitationSection;
+        const block = { id: 'm', type: 'feedModule', visible: true, props: { module: 'quiz_polls' } } as unknown as InvitationSection;
         document.sections.splice(2, 0, block);
         const frame = feedFrame(document, { ended: false });
         const view = { frame, sections: document.sections } as unknown as FeedTopView;

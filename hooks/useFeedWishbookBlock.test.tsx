@@ -18,11 +18,11 @@ vi.mock('@/hooks/useModuleCopy', () => ({ useModuleCopy: () => () => ({ name: 'W
 vi.mock('@/hooks/useWishbook', () => ({
     useWishbook: (eventId: string | null) => {
         calls.all.push(eventId);
-        return page(['a', 'b', 'c', 'd', 'e', 'f'], 18);
+        return eventId ? page(['a', 'b', 'c', 'd', 'e', 'f'], 18) : { data: undefined, isLoading: false };
     },
     useMyWishes: (eventId: string | null) => {
         calls.mine.push(eventId);
-        return page(['m'], 1);
+        return eventId ? page(['m'], 1) : { data: undefined, isLoading: false };
     },
 }));
 
@@ -71,5 +71,27 @@ describe('useFeedWishbookBlock', () => {
         const { result } = renderHook(() => useFeedWishbookBlock(event(), false));
         expect(calls.mine.at(-1)).toBeNull();
         expect(result.current.writeHref).toBeNull();
+    });
+
+    // The last argument, asGuest: the setup guide, edit mode and preview, where a host sees what a guest will.
+    it('shows a host the section as a guest gets it: no wishes yet, and the Write button', () => {
+        state.isHost = true;
+        const { result } = renderHook(() => useFeedWishbookBlock(event(), true, true));
+        expect(calls.all.at(-1)).toBeNull();
+        expect(calls.mine.at(-1)).toBeNull();
+        expect(result.current).toMatchObject({
+            isHost: false,
+            wishes: [],
+            total: 0,
+            listHref: null,
+            loading: false,
+            writeHref: '/events/e1/tools/wishbook',
+        });
+    });
+
+    it('shows that Write button before the event is live, but not without the wishbook', () => {
+        state.isHost = true;
+        expect(renderHook(() => useFeedWishbookBlock(event('DRAFT'), true, true)).result.current.writeHref).toBe('/events/e1/tools/wishbook');
+        expect(renderHook(() => useFeedWishbookBlock(event(), false, true)).result.current.writeHref).toBeNull();
     });
 });

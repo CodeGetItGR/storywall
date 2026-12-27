@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { AdminField } from '@/components/admin/AdminField';
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { EVENT_TYPE_IMAGE_ACCEPT, type EventTypeCardImage } from '@/hooks/useEventTypeCardImage';
 
@@ -33,8 +34,7 @@ export function EventTypeImageField({ image }: { image: EventTypeCardImage }) {
                                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
                             )}
                             {image.imageUrl ? t('eventTypes.imageReplace') : t('eventTypes.imageChoose')}
-                            <input
-                                type="file"
+                            <MediaFileInput
                                 accept={EVENT_TYPE_IMAGE_ACCEPT}
                                 onChange={image.handleFileChange}
                                 disabled={isBusy}

@@ -20,7 +20,7 @@ export function useFeedPhaseBar(bar: FeedBar, items: MobileTabBarItems, canCompo
     const steps = useTranslations('FeedBar.steps');
     const { user } = useAuth();
     const { open: accountOpen, openAccount } = useAccountPanel();
-    const sheetLinks = useFeedSheetLinks(items);
+    const sheetLinks = useFeedSheetLinks(items, bar.showsPlaylist);
     const [sheetOpen, setSheetOpen] = useState(false);
     const openSheet = useCallback(() => setSheetOpen(true), []);
     const closeSheet = useCallback(() => setSheetOpen(false), []);

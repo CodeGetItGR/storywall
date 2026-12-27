@@ -46,6 +46,7 @@ export function useEventPageBar(event: EventDetailResponseDto) {
             main,
             middle: { kind: 'compose' },
             sections: [...frame.middle, ...(frame.rsvp ? [frame.rsvp] : [])],
+            showsPlaylist: true,
             onSelectSection,
         }),
         [event.eventType, event.id, frame.middle, frame.rsvp, main, onSelectSection],

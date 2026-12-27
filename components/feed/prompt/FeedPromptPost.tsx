@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { HostPostMarker } from '@/components/feed/post/PostAuthorAvatar';
 import { FeedPromptEditForm } from '@/components/feed/prompt/FeedPromptEditForm';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useFeedPhotoPrompt } from '@/hooks/useFeedPhotoPrompt';
 import type { FeedPromptEdit } from '@/hooks/useFeedPromptEdit';
 import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
@@ -93,7 +94,7 @@ export function FeedPromptPost({ author, text, edit, pencilRef, slot = PROMPT_ON
             )}
 
             {/* Photo picker: opened by the slot's button only */}
-            <input ref={inputRef} type="file" accept={accept} multiple className="sr-only" onChange={onFiles} aria-hidden="true" tabIndex={-1} />
+            <MediaFileInput ref={inputRef} accept={accept} multiple className="sr-only" onChange={onFiles} aria-hidden="true" tabIndex={-1} />
         </article>
     );
 }

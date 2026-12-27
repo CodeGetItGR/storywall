@@ -34,7 +34,6 @@ export function useInvitationSetupNames(eventType: string, partner = '') {
         gallery: tSections('gallery'),
         faq: tSections('faq'),
         wishbook: tool('wishbook').name,
-        playlist: tool('playlist').name,
         heOrShe: tool('he_or_she').name,
         quizPolls: tool('quiz_polls').name,
     };
