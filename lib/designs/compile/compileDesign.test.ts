@@ -18,10 +18,27 @@ describe('the circus', () => {
     it('compiles without a problem', async () => {
         const { pack, problems, files } = await compileDesign(circusFiles(), { measure });
         expect(problems).toEqual([]);
-        expect(Object.keys(pack?.sections ?? {})).toEqual(['parents', 'godparents']);
-        expect(Object.keys(pack?.pictures ?? {})).toHaveLength(13);
+        expect(Object.keys(pack?.sections ?? {})).toEqual(['cover', 'invitation', 'parents', 'godparents']);
         expect(Object.values(files)).toContain('img/tiger.webp');
         expect(JSON.stringify(pack)).not.toMatch(/url\(|https?:|<|javascript/i);
+    });
+
+    it('says in both languages what each of its pictures shows, and draws them all', async () => {
+        const files = circusFiles();
+        const { pack } = await compileDesign(files, { measure });
+        const pictures = Object.values(pack!.pictures);
+        expect(pictures).toHaveLength([...files.keys()].filter((path) => path.startsWith('img/')).length);
+        expect(pictures.filter(({ alt }) => !alt.el.trim() || !alt.en.trim())).toEqual([]);
+        const drawn = JSON.stringify([pack!.sections, pack!.rules]);
+        const unused = Object.entries(pack!.pictures).filter(([id, { number }]) => !drawn.includes(id) && !drawn.includes(`var(--p${number})`));
+        expect(unused).toEqual([]);
+    });
+
+    // A guest's screen reader says what the page is about once.
+    it('has one first heading, the name on the cover', async () => {
+        const { pack } = await compileDesign(circusFiles(), { measure });
+        expect(JSON.stringify(pack!.sections).split('"tag":"h1"')).toHaveLength(2);
+        expect(JSON.stringify(pack!.sections.cover)).toContain('"tag":"h1"');
     });
 
     it('gives the same pack every time', async () => {

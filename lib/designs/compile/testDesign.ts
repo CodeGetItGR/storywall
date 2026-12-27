@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { compileDesign, type DesignFiles } from '@/lib/designs/compile/compileDesign';
 
-// For tests: the circus's troupe from public/design-proof, and small designs made of a page and its styles.
+// For tests: the circus from public/design-proof, and small designs made of a page and its styles.
 
 const FOLDER = join(process.cwd(), 'public/design-proof');
 const bytes = (text: string) => new TextEncoder().encode(text) as Uint8Array<ArrayBuffer>;

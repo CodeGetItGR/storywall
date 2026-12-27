@@ -11,7 +11,7 @@ async function read(path: string): Promise<Uint8Array<ArrayBuffer>> {
     return new Uint8Array(await response.arrayBuffer());
 }
 
-// The circus's troupe, read and compiled in the browser as admin will do it with an uploaded file.
+// The circus, read and compiled in the browser as admin will do it with an uploaded file.
 export async function loadProofDesign(): Promise<ProofDesign> {
     const json = await read('design.json');
     const pictures = Object.keys((JSON.parse(new TextDecoder().decode(json)) as { pictures: object }).pictures);

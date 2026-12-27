@@ -6,41 +6,55 @@
 <meta name="robots" content="noindex">
 <title>Το τσίρκο</title>
 <style>
-:root { --ink: #4a2a22; --red: #c43a2c; --heading: #a32a2c; }
+:root { --ink: #4a2a22; --red: #c43a2c; --deep: #8f281d; --heading: #a32a2c; --burst-1: #d5432f; --burst-2: #f6ab3b; --burst-3: #3d93b5; }
 body { background: #bfe4f1; color: var(--ink); font: 17px/1.55 var(--body-font); text-align: center; }
-
-/* A painted sheet over the one before it, with a wet edge */
-.sheet { position: relative; padding: 64px 20px 110px; isolation: isolate; }
-.sheet::before {
-    content: ""; position: absolute; z-index: -1; inset: -70px 0 0;
-    background: url(img/w_who.webp) center / cover;
-    -webkit-mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
-    mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
-}
 h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: var(--title-font); font-size: clamp(34px, 8.4vw, 52px); font-weight: 800; line-height: 1.08; text-wrap: balance; }
 .hint { max-width: 30em; margin: 0 auto; color: #5c1f1c; font-size: 18px; font-weight: 600; text-wrap: balance; }
 
-/* The troupe */
-.cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 18px 14px; max-width: 480px; margin: 30px auto 0; }
-.card { margin-top: 34px; padding: 0 8px 16px; border-radius: 44px 58px 40px 54px / 52px 42px 58px 44px; background: #fffdf7ea; box-shadow: inset 0 0 26px #e9b98a55, 0 0 0 1px #d9b58f40, 0 10px 26px #6a3a5a22; line-height: 1.3; }
-.ring {
-    position: relative; display: flex; align-items: flex-end; justify-content: center; height: 170px; margin: -34px 0 10px;
-    background: radial-gradient(circle at 50% 104px, #0000 50px, #0001 63px, #0000 66px), radial-gradient(circle at 42% 92px, #fff9, #0000 46px), radial-gradient(circle at 50% 104px, var(--ring) 62px, #0000 65px);
+/* A painted sheet over the one before it, with a wet edge. --paint is its own picture. */
+.sheet { position: relative; padding: 64px 20px 110px; isolation: isolate; }
+.sheet::before {
+    content: ""; position: absolute; z-index: -3; inset: -62px 0 0;
+    background: var(--paint) center / cover;
+    -webkit-mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
+    mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
 }
-.name { display: block; color: var(--red); font-size: 22px; font-weight: 800; }
+.paper { border-radius: 44px 58px 40px 54px / 52px 42px 58px 44px; background: #fffdf7ea; box-shadow: inset 0 0 26px #e9b98a55, 0 0 0 1px #d9b58f40, 0 10px 26px #6a3a5a22; }
+
+/* Hills along the bottom of a sheet, and clouds over it. At rest a cloud stands a little in. */
+.land { position: absolute; z-index: -2; left: 50%; width: max(100%, 1120px); translate: -50% 0; }
+.cloud { position: absolute; z-index: -1; left: 0; translate: 20vw 0; animation: drift linear infinite; }
+
+[data-appear="pop"][data-seen] { animation: pop 0.62s; }
+
+@keyframes nod { from { rotate: -7deg; } to { rotate: 7deg; } }
+@keyframes sway { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes breathe { from { scale: 1 1; } to { scale: 1.02 0.97; } }
+@keyframes float { from { translate: 0 -10px; } to { translate: 0 12px; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes drift { from { translate: -30vw 0; } to { translate: 115vw 0; } }
+@keyframes pop {
+    0% { transform: scale(0.6) rotate(-5deg); animation-timing-function: cubic-bezier(0, 0, 0.439, 0.536); }
+    42.46% { transform: scale(1.08) rotate(2deg); animation-timing-function: cubic-bezier(0.316, 0.531, 0.684, 1); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+
+/* The troupe */
 .figure { position: relative; display: block; }
-.figure img { position: absolute; height: auto; }
+.figure img { position: absolute; }
 .figure:focus-visible { outline: 4px solid #1d6f8f; outline-offset: 3px; }
 
 /* Always moving */
 .head { animation: nod 0.95s ease-in-out infinite alternate; }
 .trunk { animation: nod 1.1s ease-in-out infinite alternate; }
 .tail { animation: nod 0.5s ease-in-out infinite alternate; }
+.flag { animation: nod 0.4s ease-in-out infinite alternate; }
+.arm { animation: wave 0.32s ease-in-out infinite alternate; }
 .horse img { animation: trot 0.45s ease-in-out infinite alternate; }
-.lion .body { animation: breathe 0.9s ease-in-out infinite alternate; }
-.elephant { animation: sway 1.05s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+:is(.lion, .tent) .body { animation: breathe 0.9s ease-in-out infinite alternate; }
+.elephant, .clown { animation: sway 1.05s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 
-/* On tap, and once when they come on screen */
+/* On a tap, and once when they come on screen */
 .tiger[data-play="jump"] .body { animation: tiger-jump 0.8s; }
 .tiger[data-play="jump"] .head { animation: nod 0.95s ease-in-out infinite alternate, head-jump 0.8s; }
 .tiger[data-play="jump"] .drum { animation: drum-squash 0.85s; }
@@ -50,12 +64,12 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 .elephant[data-play="jump"] .ball { animation: ball-squash 0.9s; }
 .lion[data-play="toss"] .hat { animation: hat-toss 1.25s; }
 .lion[data-play="toss"] .body { animation: breathe 0.9s ease-in-out infinite alternate, lion-bounce 1.3s; }
-[data-appear="pop"][data-seen] { animation: pop 0.62s; }
+.clown[data-play="flip"] { animation: sway 1.05s ease-in-out infinite alternate, clown-flip 1.05s; }
+.tent[data-play="jump"] .body { animation: breathe 0.9s ease-in-out infinite alternate, tent-jump 0.75s; }
+.tent[data-play="jump"] .flag { animation: nod 0.4s ease-in-out infinite alternate, flag-jump 0.75s; }
 
-@keyframes nod { from { rotate: -7deg; } to { rotate: 7deg; } }
-@keyframes sway { from { rotate: -4deg; } to { rotate: 4deg; } }
-@keyframes breathe { from { scale: 1 1; } to { scale: 1.02 0.97; } }
 @keyframes trot { from { rotate: 0deg; translate: 0 0; } to { rotate: 4deg; translate: 0 -3%; } }
+@keyframes wave { from { rotate: -10deg; } to { rotate: -54deg; } }
 @keyframes tiger-jump {
     0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.384, 0, 0.707, 0.403); }
     28.32% { transform: translateY(0%) rotate(0deg) scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.348, 0.294, 0.678, 0.636); }
@@ -126,20 +140,165 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
     69.02% { transform: translateY(0%) rotate(0deg) scale(1.07, 0.9); animation-timing-function: cubic-bezier(0.291, 0.588, 0.611, 1); }
     100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
 }
-@keyframes pop {
-    0% { transform: scale(0.6) rotate(-5deg); animation-timing-function: cubic-bezier(0, 0, 0.439, 0.536); }
-    42.46% { transform: scale(1.08) rotate(2deg); animation-timing-function: cubic-bezier(0.316, 0.531, 0.684, 1); }
-    100% { transform: scale(1) rotate(0deg); }
+@keyframes clown-flip {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.389, 0, 0.709, 0.412); }
+    30.98% { transform: translateY(6%) rotate(0deg) scale(1.1, 0.84); animation-timing-function: cubic-bezier(0.347, 0.298, 0.676, 0.642); }
+    44.15% { transform: translateY(-50%) rotate(-180deg) scale(1, 1); animation-timing-function: cubic-bezier(0.335, 0.329, 0.665, 0.671); }
+    55.85% { transform: translateY(-10%) rotate(-352deg) scale(1, 1); animation-timing-function: cubic-bezier(0.324, 0.358, 0.653, 0.702); }
+    69.02% { transform: translateY(0%) rotate(-360deg) scale(1.14, 0.82); animation-timing-function: cubic-bezier(0.291, 0.588, 0.611, 1); }
+    100% { transform: translateY(0%) rotate(-360deg) scale(1, 1); }
 }
+@keyframes tent-jump {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.384, 0, 0.707, 0.403); }
+    28.32% { transform: translateY(0%) rotate(0deg) scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.348, 0.294, 0.678, 0.636); }
+    40.09% { transform: translateY(-12%) rotate(0deg) scale(0.92, 1.12); animation-timing-function: cubic-bezier(0.338, 0.322, 0.669, 0.661); }
+    50% { transform: translateY(-11.76%) rotate(0deg) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.331, 0.339, 0.662, 0.678); }
+    59.91% { transform: translateY(0%) rotate(0deg) scale(1.16, 0.78); animation-timing-function: cubic-bezier(0.322, 0.364, 0.652, 0.706); }
+    71.68% { transform: translateY(-2.16%) rotate(0deg) scale(0.97, 1.06); animation-timing-function: cubic-bezier(0.293, 0.597, 0.616, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+@keyframes flag-jump {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.384, 0, 0.707, 0.403); }
+    28.32% { transform: translateY(0%) rotate(0deg) scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.348, 0.294, 0.678, 0.636); }
+    40.09% { transform: translateY(-240%) rotate(0deg) scale(0.92, 1.12); animation-timing-function: cubic-bezier(0.338, 0.322, 0.669, 0.661); }
+    50% { transform: translateY(-235.2%) rotate(0deg) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.331, 0.339, 0.662, 0.678); }
+    59.91% { transform: translateY(0%) rotate(0deg) scale(1.16, 0.78); animation-timing-function: cubic-bezier(0.322, 0.364, 0.652, 0.706); }
+    71.68% { transform: translateY(-43.2%) rotate(0deg) scale(0.97, 1.06); animation-timing-function: cubic-bezier(0.293, 0.597, 0.616, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+
+/* The cover */
+.cover { --paint: url(img/w_top.webp); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: min(100svh, 900px); padding: 0 0 74px; }
+.cover::before { inset: 0; -webkit-mask: none; mask: none; }
+.cover .land { bottom: 21%; }
+.sun { position: absolute; z-index: -1; top: 62px; right: -18px; width: min(38vw, 210px); aspect-ratio: 1; }
+.sun img { position: absolute; }
+.sun .rays { inset: 0; width: 100%; animation: spin 26s linear infinite; }
+.sun .face { inset: 20%; width: 60%; animation: sway 1.6s ease-in-out infinite alternate; }
+.balloon { position: absolute; z-index: -1; top: 96px; left: 5%; width: clamp(74px, 12vw, 130px); animation: fly 9s ease-in-out infinite alternate; }
+.bunting {
+    position: absolute; z-index: 6; inset: -6px -20px auto; height: 128px; background: url(img/flags.webp) top center / 860px auto repeat-x;
+    pointer-events: none; transform-origin: 50% 0; animation: flutter 3s ease-in-out infinite alternate;
+}
+
+/* The tent, with the clown and the elephant in front of it */
+.stage { position: relative; width: min(100%, 600px); aspect-ratio: 1 / 0.92; margin-top: 96px; }
+.stage .figure { position: absolute; }
+.stage .tent { top: 4%; left: 21%; width: 58%; }
+.stage .clown { top: 41%; left: 1%; width: 32%; }
+.stage .elephant { top: 34%; right: -1%; width: 41%; }
+
+.ticket { position: relative; width: min(92%, 560px); margin-top: 6px; padding: 14px 6px 26px; }
+.title { width: min(88%, 520px); margin: 8px auto 0; padding: 0.08em 0 0.22em; font-family: var(--title-font); font-size: clamp(44px, 14.3vw, 88px); font-weight: 800; line-height: 1.2; }
+.title [data-letter] { display: inline-block; }
+.title [data-letter]:nth-child(4n + 1) { color: #d0412d; }
+.title [data-letter]:nth-child(4n + 2) { color: #e89129; }
+.title [data-letter]:nth-child(4n + 3) { color: #3c91b2; }
+.title [data-letter]:nth-child(4n) { color: #5ba056; }
+/* The name waves when the tent is tapped, letter by letter. From the tenth on they go together: a long name would
+   keep the tent waiting. */
+.cover:has(.tent[data-play="jump"]) .title [data-letter] { animation: letter-hop 0.56s calc(0.2s + min(var(--i), 9) * 0.08s); }
+
+.invite { padding: 6px 12px 0; font-size: 19px; }
+.when { margin: 2px 0 0; padding: 0 12px; color: var(--red); font-size: 24px; font-weight: 800; line-height: 1.25; }
+.when .date:has(+ .time)::after { content: ","; }
+.when .time { display: inline-block; }
+.reply { margin-top: 16px; }
+.reply [data-part="button"] { padding: 16px 28px; background: var(--red); box-shadow: 0 5px 0 var(--deep); font: 800 18px/22px var(--body-font); }
+.reply [data-part="button"]:active { box-shadow: 0 2px 0 var(--deep); }
+
+@keyframes fly { from { translate: 0 14px; rotate: -3deg; } to { translate: 34px -22px; rotate: 4deg; } }
+@keyframes flutter { from { transform: skewX(-2deg); } to { transform: skewX(2deg); } }
+@keyframes letter-hop {
+    0% { transform: translateY(0%) rotate(0deg) scale(1, 1); animation-timing-function: cubic-bezier(0.405, 0, 0.714, 0.449); }
+    40.09% { transform: translateY(-55%) rotate(-8deg) scale(1, 1); animation-timing-function: cubic-bezier(0.338, 0.322, 0.662, 0.678); }
+    59.91% { transform: translateY(8%) rotate(4deg) scale(1.12, 0.86); animation-timing-function: cubic-bezier(0.286, 0.551, 0.595, 1); }
+    100% { transform: translateY(0%) rotate(0deg) scale(1, 1); }
+}
+
+/* The poem */
+.poem { --paint: url(img/w_poem.webp); padding: 84px 20px 120px; }
+.puff { position: relative; max-width: 520px; margin: auto; padding: 38px 16px 34px; border-radius: 46px; background: #fff; }
+.puff::before, .puff::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; background: #fff; }
+.puff::before { top: -46px; left: 8%; width: 46%; aspect-ratio: 1.3; }
+.puff::after { top: -30px; right: 10%; width: 38%; aspect-ratio: 1.4; }
+.puff p { font-size: clamp(20px, 5.5vw, 27px); font-weight: 600; line-height: 1.6; }
+.hanging { position: relative; width: 132px; margin: 34px auto 0; padding-top: 150px; animation: float 2.1s ease-in-out infinite alternate; }
+.hanging > img { position: absolute; top: 0; width: 76px; }
+.hanging > .left { top: 14px; left: 0; rotate: -14deg; }
+.hanging > .right { top: 14px; right: 0; rotate: 14deg; }
+.hanging > .middle { left: 28px; }
+.strings { position: absolute; top: 96px; left: 0; width: 100%; height: 150px; overflow: visible; }
+
+/* The parents and the godparents */
+.troupe { --paint: url(img/w_who.webp); }
+.cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 18px 14px; max-width: 480px; margin: 30px auto 0; }
+.card { margin-top: 34px; padding: 0 8px 16px; line-height: 1.3; }
+.ring {
+    position: relative; display: flex; align-items: flex-end; justify-content: center; height: 170px; margin: -34px 0 10px;
+    background: radial-gradient(circle at 50% 104px, #0000 50px, #0001 63px, #0000 66px), radial-gradient(circle at 42% 92px, #fff9, #0000 46px), radial-gradient(circle at 50% 104px, var(--ring) 62px, #0000 65px);
+}
+.name { display: block; color: var(--red); font-size: 22px; font-weight: 800; }
 </style>
 </head>
 <body>
 
-<section data-section="parents" class="sheet">
+<section data-section="cover" class="sheet cover">
+    <div class="sun">
+        <img class="rays" src="img/rays.webp" data-decor>
+        <img class="face" src="img/sun.webp" data-decor>
+    </div>
+    <img class="cloud" src="img/cloud1.webp" data-decor style="top: 9%; width: 190px; animation-duration: 46s; animation-delay: -16s">
+    <img class="cloud" src="img/cloud2.webp" data-decor style="top: 25%; width: 140px; animation-duration: 60s; animation-delay: -41s">
+    <img class="land" src="img/l_day.webp" data-decor>
+    <img class="balloon" src="img/aero.webp" data-decor>
+    <div class="stage">
+        <button class="figure tent" style="aspect-ratio: 311 / 297" data-on-tap="jump" data-label="tent" data-burst="stars">
+            <img class="body" src="img/tent.webp" style="left: 0%; top: 5.05%; width: 100%; transform-origin: 49.5% 99.6%">
+            <img class="flag" src="img/flag.webp" style="left: 39.55%; top: 0%; width: 11.25%; transform-origin: 91.4% 47.1%">
+        </button>
+        <button class="figure clown" style="aspect-ratio: 202 / 331" data-on-tap="flip" data-label="clown">
+            <img class="arm" src="img/arm.webp" style="left: 61.39%; top: 44.11%; width: 38.61%; transform-origin: 12.8% 40%">
+            <img class="arm-down" src="img/armL.webp" style="left: 0%; top: 46.83%; width: 33.66%; transform-origin: 85.3% 31.3%">
+            <img class="body" src="img/clown.webp" style="left: 7.92%; top: 0%; width: 81.68%; transform-origin: 50% 50%">
+        </button>
+        <button class="figure elephant" style="aspect-ratio: 298 / 399" data-on-tap="jump" data-label="elephant">
+            <img class="ball" src="img/ball.webp" style="left: 10.74%; top: 67.67%; width: 77.85%; transform-origin: 50% 50%">
+            <img class="trunk" src="img/trunk.webp" style="left: 0%; top: 28.82%; width: 25.5%; transform-origin: 78.9% 56.4%">
+            <img class="body" src="img/elephant.webp" style="left: 8.39%; top: 0%; width: 91.61%; transform-origin: 39.2% 100.4%">
+        </button>
+    </div>
+    <div class="ticket paper">
+        <h1 class="title" data-text="title" data-letters data-fit></h1>
+        <p class="invite" data-text="invite"></p>
+        <p class="when" data-if="date"><span class="date" data-text="date"></span> <span class="time" data-text="time"></span></p>
+        <div class="reply" data-app="rsvp-link"></div>
+    </div>
+    <div class="bunting" data-decor></div>
+</section>
+
+<section data-section="invitation" class="sheet poem">
+    <img class="cloud" src="img/cloud2.webp" data-decor style="top: 64%; width: 150px; animation-duration: 46s; animation-delay: -8s">
+    <img class="cloud" src="img/cloud1.webp" data-decor style="top: 82%; width: 210px; animation-duration: 70s; animation-delay: -50s">
+    <div class="puff" data-if="text" data-appear="pop"><p data-text="text"></p></div>
+    <div class="hanging">
+        <img class="left" src="img/b2.webp" data-decor>
+        <img class="right" src="img/b1.webp" data-decor>
+        <img class="middle" src="img/b0.webp" data-decor>
+        <svg class="strings" viewBox="0 0 132 150" data-decor><path d="M38 12Q60 90 124 128M66 0Q84 80 124 128M96 12Q106 80 124 128" fill="none" stroke="#7a4a36" stroke-width="2"></path></svg>
+        <button class="figure clown" style="width: 100%; aspect-ratio: 202 / 331" data-on-tap="flip" data-on-seen="flip" data-label="clown">
+            <img class="arm" src="img/arm.webp" style="left: 61.39%; top: 44.11%; width: 38.61%; transform-origin: 12.8% 40%">
+            <img class="arm-down" src="img/armL.webp" style="left: 0%; top: 46.83%; width: 33.66%; transform-origin: 85.3% 31.3%">
+            <img class="body" src="img/clown.webp" style="left: 7.92%; top: 0%; width: 81.68%; transform-origin: 50% 50%">
+        </button>
+    </div>
+</section>
+
+<section data-section="parents" class="sheet troupe">
     <h2 data-text="heading" data-appear="pop"></h2>
     <p class="hint" data-text="hint"></p>
     <div class="cast" data-each="people">
-        <div class="card" data-item data-appear="pop">
+        <div class="card paper" data-item data-appear="pop">
             <div class="ring" style="--ring: #ffd98a">
                 <button class="figure tiger" style="width: 86px; aspect-ratio: 191 / 367" data-on-tap="jump" data-on-seen="jump" data-label="tiger">
                     <img class="drum" src="img/drum.webp" style="left: 0%; top: 65.4%; width: 100%; transform-origin: 50% 50%">
@@ -150,7 +309,7 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
             <b class="name" data-text="name"></b>
             <span data-text="label"></span>
         </div>
-        <div class="card" data-item data-appear="pop">
+        <div class="card paper" data-item data-appear="pop">
             <div class="ring" style="--ring: #bfe4f1">
                 <button class="figure horse" style="width: 102px; aspect-ratio: 242 / 404" data-on-tap="rear" data-on-seen="rear" data-label="horse">
                     <img class="body" src="img/horse.webp" style="left: 0%; top: 0%; width: 100%; transform-origin: 80% 98%">
@@ -162,10 +321,10 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
     </div>
 </section>
 
-<section data-section="godparents" class="sheet">
+<section data-section="godparents" class="sheet troupe">
     <h2 data-text="heading" data-appear="pop"></h2>
     <div class="cast" data-each="people">
-        <div class="card" data-item data-appear="pop">
+        <div class="card paper" data-item data-appear="pop">
             <div class="ring" style="--ring: #c6e6b4">
                 <button class="figure elephant" style="width: 124px; aspect-ratio: 298 / 399" data-on-tap="jump" data-on-seen="jump" data-label="elephant">
                     <img class="ball" src="img/ball.webp" style="left: 10.74%; top: 67.67%; width: 77.85%; transform-origin: 50% 50%">
@@ -175,7 +334,7 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
             </div>
             <b class="name" data-text="name"></b>
         </div>
-        <div class="card" data-item data-appear="pop">
+        <div class="card paper" data-item data-appear="pop">
             <div class="ring" style="--ring: #e2c4ee">
                 <button class="figure lion" style="width: 112px; aspect-ratio: 424 / 600" data-on-tap="toss" data-on-seen="toss" data-label="lion" data-burst="stars">
                     <img class="podium" src="img/podium.webp" style="left: 0%; top: 74.67%; width: 100%; transform-origin: 50% 50%">

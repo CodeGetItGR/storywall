@@ -1,4 +1,5 @@
-// Opens the proof's page in Chromium and WebKit and says pass or fail for everything a guest and a host do on it.
+// Opens the proof's page in Chromium and WebKit and says pass or fail for everything a guest and a host do on the parents
+// and the godparents. Other sections have figures of the same names, so everything is looked for in these two (.dz-cast).
 // node check.cjs <folder of playwright-core> <address of the page> <folder for pictures>
 const [, , playwright, address, out] = process.argv;
 const { chromium, webkit } = require(playwright);
@@ -28,7 +29,7 @@ async function inBrowser(name, type) {
             window.plays = [];
             new MutationObserver((all) =>
                 all.forEach(({ target }) => {
-                    if (target.dataset?.play !== undefined) window.plays.push(target.className.match(/dz-(tiger|horse|elephant|lion)/)?.[1]);
+                    if (target.dataset?.play !== undefined && target.closest('.dz-cast')) window.plays.push(target.className.match(/dz-(tiger|horse|elephant|lion)/)?.[1]);
                     if (document.querySelector('.dz_star')) window.stars = true;
                 }),
             ).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-play'], childList: true });
@@ -45,7 +46,7 @@ async function inBrowser(name, type) {
             await page.waitForTimeout(350);
         }
     };
-    const rest = (page) => page.waitForFunction(() => !document.querySelector('[data-play]'), undefined, { timeout: 8_000 });
+    const rest = (page) => page.waitForFunction(() => !document.querySelector('.dz-cast [data-play]'), undefined, { timeout: 8_000 });
 
     // A guest scrolls down and taps
     const guest = await open('');
@@ -55,7 +56,7 @@ async function inBrowser(name, type) {
     say('each figure plays once by itself', JSON.stringify(alone) === JSON.stringify([...FIGURES].sort()), alone);
     say('everything has appeared', (await guest.page.locator('[data-appear]:not([data-seen])').count()) === 0);
     for (const figure of FIGURES) {
-        const button = guest.page.locator(`.dz-${figure}`);
+        const button = guest.page.locator(`.dz-cast .dz-${figure}`);
         // Not scrollIntoViewIfNeeded: it waits for the figure to hold still, and the elephant never does.
         await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         await button.tap({ force: true });
@@ -67,7 +68,7 @@ async function inBrowser(name, type) {
     const tapped = await guest.page.evaluate(() => window.plays.splice(0));
     say('a tap plays a figure, and a second one meanwhile does nothing', JSON.stringify(tapped) === JSON.stringify(FIGURES), tapped);
     say('the lion throws stars', await guest.page.evaluate(() => window.stars === true));
-    await guest.page.locator('.dz-lion').press('Enter');
+    await guest.page.locator('.dz-cast .dz-lion').press('Enter');
     say('Enter plays a figure', (await guest.page.evaluate(() => window.plays.splice(0)))[0] === 'lion');
     await guest.page.evaluate(() => scrollTo(0, 0));
     await guest.page.waitForTimeout(400);
@@ -118,7 +119,7 @@ async function inBrowser(name, type) {
     await host.close();
 
     const english = await open('?lang=en');
-    say('English', (await english.page.locator('h2').first().textContent()) === 'Our troupe');
+    say('English', (await english.page.locator('[data-dz-section="parents"] h2').textContent()) === 'Our troupe');
     await english.close();
     await browser.close();
     return lines;

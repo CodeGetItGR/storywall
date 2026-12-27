@@ -47,7 +47,7 @@ type DrawProps = { lang?: 'el' | 'en'; editing?: boolean; still?: boolean; start
 const draw = (props: DrawProps = {}, container?: HTMLElement) =>
     render(
         <NextIntlClientProvider locale="en" messages={en}>
-            <DesignProof design={design} lang="el" still {...props} />
+            <DesignProof design={design} lang="el" still sections={['parents', 'godparents']} {...props} />
         </NextIntlClientProvider>,
         { container },
     );

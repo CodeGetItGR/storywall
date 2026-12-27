@@ -1,0 +1,41 @@
+// What every section of the circus uses. A section's file gives { css, html, texts, labels, pictures }, and so do this
+// file and figures.cjs, without html. Pictures are named without "img/" and ".webp".
+const { EASE_OUT, frames } = require('./moves.cjs');
+
+const words = (el, en) => ({ el, en });
+const PAINTED = words('Ζωγραφισμένο φόντο', 'Painted background');
+
+// A cloud that crosses the sky. seconds: how long it takes. ahead: how far it is on its way at the start.
+const cloud = (file, { top, width, seconds, ahead }) =>
+    `    <img class="cloud" src="img/${file}.webp" data-decor style="top: ${top}%; width: ${width}px; animation-duration: ${seconds}s; animation-delay: -${ahead}s">`;
+
+const css = `:root { --ink: #4a2a22; --red: #c43a2c; --deep: #8f281d; --heading: #a32a2c; --burst-1: #d5432f; --burst-2: #f6ab3b; --burst-3: #3d93b5; }
+body { background: #bfe4f1; color: var(--ink); font: 17px/1.55 var(--body-font); text-align: center; }
+h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: var(--title-font); font-size: clamp(34px, 8.4vw, 52px); font-weight: 800; line-height: 1.08; text-wrap: balance; }
+.hint { max-width: 30em; margin: 0 auto; color: #5c1f1c; font-size: 18px; font-weight: 600; text-wrap: balance; }
+
+/* A painted sheet over the one before it, with a wet edge. --paint is its own picture. */
+.sheet { position: relative; padding: 64px 20px 110px; isolation: isolate; }
+.sheet::before {
+    content: ""; position: absolute; z-index: -3; inset: -62px 0 0;
+    background: var(--paint) center / cover;
+    -webkit-mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
+    mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
+}
+.paper { border-radius: 44px 58px 40px 54px / 52px 42px 58px 44px; background: #fffdf7ea; box-shadow: inset 0 0 26px #e9b98a55, 0 0 0 1px #d9b58f40, 0 10px 26px #6a3a5a22; }
+
+/* Hills along the bottom of a sheet, and clouds over it. At rest a cloud stands a little in. */
+.land { position: absolute; z-index: -2; left: 50%; width: max(100%, 1120px); translate: -50% 0; }
+.cloud { position: absolute; z-index: -1; left: 0; translate: 20vw 0; animation: drift linear infinite; }
+
+[data-appear="pop"][data-seen] { animation: pop 0.62s; }
+
+@keyframes nod { from { rotate: -7deg; } to { rotate: 7deg; } }
+@keyframes sway { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes breathe { from { scale: 1 1; } to { scale: 1.02 0.97; } }
+@keyframes float { from { translate: 0 -10px; } to { translate: 0 12px; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes drift { from { translate: -30vw 0; } to { translate: 115vw 0; } }
+${frames('pop', ['scale(0.6) rotate(-5deg)', 'scale(1.08) rotate(2deg)', 'scale(1) rotate(0deg)'], EASE_OUT, [0, 0.6, 1])}`;
+
+module.exports = { words, PAINTED, cloud, css, pictures: { edge: words('Άκρη νερομπογιάς', 'Watercolour edge') } };

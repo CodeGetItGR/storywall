@@ -2,106 +2,54 @@
     "format": 1,
     "name": "Το τσίρκο",
     "eventTypes": ["BAPTISM"],
-    "fonts": {
-        "title": "Playpen Sans",
-        "body": "Playpen Sans"
-    },
-    "colors": {
-        "text": "#4a2a22",
-        "primary": "#c43a2c",
-        "secondary": "#ffd257",
-        "buttonBg": "#c43a2c",
-        "buttonText": "#ffffff",
-        "page": "#bfe4f1"
-    },
+    "fonts": { "title": "Playpen Sans", "body": "Playpen Sans" },
+    "colors": { "text": "#4a2a22", "primary": "#c43a2c", "secondary": "#ffd257", "buttonBg": "#c43a2c", "buttonText": "#ffffff", "page": "#bfe4f1" },
     "texts": {
+        "cover": { "invite": { "el": "Σας προσκαλώ στη βάπτισή μου", "en": "You are invited to my baptism" } },
         "parents": {
-            "heading": {
-                "el": "Ο θίασός μας",
-                "en": "Our troupe"
-            },
-            "hint": {
-                "el": "Οι πρωταγωνιστές της ημέρας. Πατήστε τους!",
-                "en": "The stars of the day. Tap them!"
-            }
+            "heading": { "el": "Ο θίασός μας", "en": "Our troupe" },
+            "hint": { "el": "Οι πρωταγωνιστές της ημέρας. Πατήστε τους!", "en": "The stars of the day. Tap them!" }
         },
-        "godparents": {
-            "heading": {
-                "el": "Οι νονοί",
-                "en": "Godparents"
-            }
-        }
+        "godparents": { "heading": { "el": "Οι νονοί", "en": "Godparents" } }
     },
     "labels": {
-        "tiger": {
-            "el": "Τίγρης, πηδάει",
-            "en": "Tiger, jumps"
-        },
-        "horse": {
-            "el": "Άλογο, σηκώνεται όρθιο",
-            "en": "Horse, rears up"
-        },
-        "elephant": {
-            "el": "Ελέφαντας, πηδάει",
-            "en": "Elephant, jumps"
-        },
-        "lion": {
-            "el": "Λιοντάρι, πετάει το καπέλο",
-            "en": "Lion, tosses its hat"
-        }
+        "tiger": { "el": "Τίγρης, πηδάει", "en": "Tiger, jumps" },
+        "horse": { "el": "Άλογο, σηκώνεται όρθιο", "en": "Horse, rears up" },
+        "elephant": { "el": "Ελέφαντας, πηδάει", "en": "Elephant, jumps" },
+        "lion": { "el": "Λιοντάρι, πετάει το καπέλο", "en": "Lion, tosses its hat" },
+        "clown": { "el": "Κλόουν, κάνει τούμπα", "en": "Clown, does a somersault" },
+        "tent": { "el": "Σκηνή τσίρκου", "en": "Circus tent" }
     },
     "pictures": {
-        "img/ball.webp": {
-            "el": "Μπάλα",
-            "en": "Ball"
-        },
-        "img/drum.webp": {
-            "el": "Τύμπανο",
-            "en": "Drum"
-        },
-        "img/edge.webp": {
-            "el": "Άκρη νερομπογιάς",
-            "en": "Watercolour edge"
-        },
-        "img/elephant.webp": {
-            "el": "Ελέφαντας",
-            "en": "Elephant"
-        },
-        "img/hat.webp": {
-            "el": "Καπέλο",
-            "en": "Hat"
-        },
-        "img/horse.webp": {
-            "el": "Άλογο",
-            "en": "Horse"
-        },
-        "img/lion.webp": {
-            "el": "Λιοντάρι",
-            "en": "Lion"
-        },
-        "img/podium.webp": {
-            "el": "Βάθρο",
-            "en": "Podium"
-        },
-        "img/tail.webp": {
-            "el": "Ουρά λιονταριού",
-            "en": "Lion's tail"
-        },
-        "img/thead.webp": {
-            "el": "Κεφάλι τίγρη",
-            "en": "Tiger's head"
-        },
-        "img/tiger.webp": {
-            "el": "Σώμα τίγρη",
-            "en": "Tiger's body"
-        },
-        "img/trunk.webp": {
-            "el": "Προβοσκίδα",
-            "en": "Elephant's trunk"
-        },
-        "img/w_who.webp": {
-            "el": "Ζωγραφισμένο φόντο",
-            "en": "Painted background"
-        }
+        "img/aero.webp": { "el": "Αερόστατο", "en": "Hot-air balloon" },
+        "img/arm.webp": { "el": "Χέρι κλόουν", "en": "Clown's arm" },
+        "img/armL.webp": { "el": "Χέρι κλόουν", "en": "Clown's arm" },
+        "img/b0.webp": { "el": "Κόκκινο μπαλόνι", "en": "Red balloon" },
+        "img/b1.webp": { "el": "Πορτοκαλί μπαλόνι", "en": "Orange balloon" },
+        "img/b2.webp": { "el": "Μπλε μπαλόνι", "en": "Blue balloon" },
+        "img/ball.webp": { "el": "Μπάλα", "en": "Ball" },
+        "img/cloud1.webp": { "el": "Σύννεφο", "en": "Cloud" },
+        "img/cloud2.webp": { "el": "Σύννεφο", "en": "Cloud" },
+        "img/clown.webp": { "el": "Κλόουν", "en": "Clown" },
+        "img/drum.webp": { "el": "Τύμπανο", "en": "Drum" },
+        "img/edge.webp": { "el": "Άκρη νερομπογιάς", "en": "Watercolour edge" },
+        "img/elephant.webp": { "el": "Ελέφαντας", "en": "Elephant" },
+        "img/flag.webp": { "el": "Σημαία", "en": "Flag" },
+        "img/flags.webp": { "el": "Σημαιάκια", "en": "Bunting" },
+        "img/hat.webp": { "el": "Καπέλο", "en": "Hat" },
+        "img/horse.webp": { "el": "Άλογο", "en": "Horse" },
+        "img/l_day.webp": { "el": "Λόφοι με σκηνές τσίρκου", "en": "Hills with circus tents" },
+        "img/lion.webp": { "el": "Λιοντάρι", "en": "Lion" },
+        "img/podium.webp": { "el": "Βάθρο", "en": "Podium" },
+        "img/rays.webp": { "el": "Ακτίνες ήλιου", "en": "Sun rays" },
+        "img/sun.webp": { "el": "Ήλιος", "en": "Sun" },
+        "img/tail.webp": { "el": "Ουρά λιονταριού", "en": "Lion's tail" },
+        "img/tent.webp": { "el": "Σκηνή τσίρκου", "en": "Circus tent" },
+        "img/thead.webp": { "el": "Κεφάλι τίγρη", "en": "Tiger's head" },
+        "img/tiger.webp": { "el": "Σώμα τίγρη", "en": "Tiger's body" },
+        "img/trunk.webp": { "el": "Προβοσκίδα", "en": "Elephant's trunk" },
+        "img/w_poem.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_top.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_who.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" }
     }
 }

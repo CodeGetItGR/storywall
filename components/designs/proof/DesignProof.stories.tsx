@@ -5,9 +5,19 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DesignProof } from '@/components/designs/proof/DesignProof';
 import { loadProofDesign, type ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
+import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
+import type { DesignSectionName } from '@/lib/designs/contract';
 import type { InvitationDocument } from '@/lib/invitation/document';
 
-type StoryProps = { editing?: boolean; still?: boolean; start?: InvitationDocument };
+type StoryProps = {
+    editing?: boolean;
+    still?: boolean;
+    event?: ProofEvent;
+    start?: InvitationDocument;
+    sections?: readonly DesignSectionName[];
+};
+
+const FAMILY: readonly DesignSectionName[] = ['parents', 'godparents'];
 
 // The sheets' painted edges and backgrounds are CSS pictures, which Storybook doesn't wait for, so they are fetched first.
 async function loadDesign(): Promise<{ design: ProofDesign }> {
@@ -23,7 +33,7 @@ async function loadDesign(): Promise<{ design: ProofDesign }> {
 }
 
 const meta = {
-    title: 'Designs/Circus troupe',
+    title: 'Designs/Circus',
     component: DesignProofStory,
     parameters: { layout: 'fullscreen' },
     loaders: [loadDesign],
@@ -35,21 +45,35 @@ type Story = StoryObj<typeof meta>;
 
 function DesignProofStory({ design, ...props }: StoryProps & { design?: ProofDesign }) {
     const lang = useLocale() === 'el' ? 'el' : 'en';
+    // Sky above a sheet's wet edge. The cover has none.
+    const hasEdge = props.sections !== undefined && !props.sections.includes('cover');
     if (!design) return null;
     return (
-        // The sky above, which the first sheet's wet edge lies over
-        <div style={{ paddingTop: 120, background: '#bfe4f1' }}>
+        <div style={{ paddingTop: hasEdge ? 120 : 0, background: '#bfe4f1' }}>
             <DesignProof design={design} lang={lang} {...props} />
         </div>
     );
 }
 
-// Everything moving, as guests see it. Not pictured: no two moments are the same.
+// The whole page moving, as guests see it. Not pictured: no two moments are the same.
 export const Moving: Story = { tags: ['visual-skip'] };
 
-// The same with movement off. A part of it that is laid over the whole page stays in the design's own frame.
-export const Still: Story = {
-    args: { still: true },
+// The stories below have movement off.
+
+// The first screen, with the name in letters of its own colours.
+export const Cover: Story = { args: { still: true, sections: ['cover'] } };
+
+// A name of two long words gets smaller until each fits in a line.
+export const CoverWithLongName: Story = {
+    args: { still: true, sections: ['cover'], event: { ...PROOF_EVENT, title: 'Κωνσταντίνος-Αλέξανδρος' } },
+};
+
+// The hosts' own words on a cloud.
+export const Poem: Story = { args: { still: true, sections: ['invitation'] } };
+
+// The parents and the godparents. A part of it that is laid over the whole page stays in the design's own frame.
+export const Family: Story = {
+    args: { still: true, sections: FAMILY },
     play: async ({ canvasElement }) => {
         const root = canvasElement.querySelector<HTMLElement>('.dz_root')!;
         const cover = root.appendChild(document.createElement('i'));
@@ -73,11 +97,11 @@ function longNames(): InvitationDocument {
 }
 
 // A long name and a third godparent, whose card takes the first look again.
-export const LongNamesAndThree: Story = { args: { still: true, start: longNames() } };
+export const FamilyWithLongNamesAndThree: Story = { args: { still: true, sections: FAMILY, start: longNames() } };
 
 // The host types over a parent's name. A tap on it lands there whatever the design paints over it.
 export const Typing: Story = {
-    args: { editing: true, still: true },
+    args: { editing: true, still: true, sections: FAMILY },
     play: async ({ canvasElement }) => {
         const name = within(canvasElement).getByRole('button', { name: 'Σταύρος' });
         const paint = document.head.appendChild(document.createElement('style'));

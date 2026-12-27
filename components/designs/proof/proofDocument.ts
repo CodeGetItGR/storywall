@@ -1,3 +1,4 @@
+import { PROOF_EVENT } from '@/components/designs/proof/proofEvent';
 import { type InvitationDocument } from '@/lib/invitation/document';
 import { createSection } from '@/lib/invitation/newSection';
 
@@ -11,14 +12,10 @@ export function proofDocument(): InvitationDocument {
     const parents = createSection('parentsPhoto', 'BAPTISM', newId, text);
     const godparents = createSection('godparents', 'BAPTISM', newId, text);
     if (parents.type === 'parentsPhoto') {
-        parents.data.parentA.name = 'Σταύρος';
-        parents.data.parentB.name = 'Σέβη';
+        [parents.data.parentA.name, parents.data.parentB.name] = PROOF_EVENT.parents;
     }
     if (godparents.type === 'godparents') {
-        godparents.data.godparents = [
-            { id: newId(), name: 'Ελένη' },
-            { id: newId(), name: 'Νίκος' },
-        ];
+        godparents.data.godparents = PROOF_EVENT.godparents.map((name) => ({ id: newId(), name }));
     }
     return { schemaVersion: 1, themeId: 'proof', overrides: {}, sections: [parents, godparents] };
 }
