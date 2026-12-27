@@ -1,4 +1,4 @@
-import { type CssNode, generate, type Selector } from 'css-tree';
+import { type CssNode, generate, parse, type Selector } from 'css-tree';
 
 import type { ProblemList } from '@/lib/designs/compile/problems';
 import { APP_MARKS, isDesignMark, markClass } from '@/lib/designs/contract';
@@ -85,8 +85,15 @@ function compound(nodes: CssNode[], problems: ProblemList): Part | null {
                     const inner = node.children.toArray().map((list) => selectorList(list, problems));
                     if (inner.some((text) => text === null)) return null;
                     rest += `:${node.name}(${inner.join().replaceAll(', ', ',')})`;
-                } else if (PLAIN.has(node.name)) rest += generate(node);
-                else return refuse(node);
+                } else if (PLAIN.has(node.name)) {
+                    const nth = node.children?.first;
+                    if (nth?.type === 'Nth' && nth.selector) {
+                        // :nth-child(2 of .card)
+                        const of = selectorList(nth.selector, problems);
+                        if (of === null) return null;
+                        rest += `:${node.name}(${generate(nth.nth)} of ${of.replaceAll(', ', ',')})`;
+                    } else rest += generate(node);
+                } else return refuse(node);
                 break;
             case 'PseudoElementSelector':
                 if (!PSEUDO_ELEMENTS.has(node.name)) return refuse(node);
@@ -148,5 +155,13 @@ export function selectorList(node: CssNode, problems: ProblemList): string | nul
     return all.includes(null) ? null : all.join(', ');
 }
 
-// Whether a rule is about the design's outer element itself.
-export const isRootSelector = (selector: string) => selector.split(', ').some((one) => one === ROOT || one === 'div:where(.dz_root)');
+// Whether a rule is about the design's outer element itself, or a part of it such as body::before.
+export function isRootSelector(selector: string): boolean {
+    const all = parse(selector, { context: 'selectorList' });
+    if (all.type !== 'SelectorList') return false;
+    return all.children.some((one) => {
+        const nodes = one.type === 'Selector' ? one.children.toArray() : [];
+        const last = nodes.slice(nodes.findLastIndex((node) => node.type === 'Combinator') + 1);
+        return last.some((node) => generate(node).includes(ROOT));
+    });
+}

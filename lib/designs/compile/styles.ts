@@ -2,7 +2,12 @@ import { type Atrule, type CssNode, generate, parse, walk } from 'css-tree';
 
 import { readDeclarations, type StyleReader } from '@/lib/designs/compile/declarations';
 import { isRootSelector, selectorList } from '@/lib/designs/compile/selectors';
-import { type DesignDeclarations, type DesignMovement, type DesignRule, selectorSchema } from '@/lib/designs/format';
+import { type DesignDeclarations, type DesignMovement, designPackSchema, type DesignRule, selectorSchema } from '@/lib/designs/format';
+
+// The pack's own checks, said here so the report names the line and not only the pack.
+const { width: widthSchema } = designPackSchema.shape.rules.element.shape;
+const { name: movementNameSchema, steps: stepsSchema } = designPackSchema.shape.movements.element.shape;
+const { at: stepSchema } = stepsSchema.element.shape;
 
 type Conditions = Pick<DesignRule, 'width' | 'hover' | 'still'>;
 
@@ -21,13 +26,20 @@ export function movementNames(css: string): Set<string> {
 
 function readMovement(node: Atrule, reader: StyleReader): DesignMovement | null {
     const name = node.prelude && generate(node.prelude);
-    if (!name || !/^[a-zA-Z][\w-]*$/.test(name) || !node.block) {
-        reader.problems.add('atRule', `@keyframes ${name ?? ''}`);
+    if (!name || !/^[a-zA-Z]/.test(name) || !movementNameSchema.safeParse(`dz-${name}`).success || !node.block) {
+        reader.problems.add('atRule', `@keyframes ${name?.slice(0, 80) ?? ''}`);
         return null;
     }
-    const steps = node.block.children
-        .toArray()
-        .flatMap((rule) => (rule.type === 'Rule' ? [{ at: generate(rule.prelude).toLowerCase(), style: readDeclarations(rule.block, reader) }] : []));
+    const steps: DesignMovement['steps'] = [];
+    for (const rule of node.block.children.toArray()) {
+        if (rule.type !== 'Rule') {
+            reader.problems.add('cssSyntax', generate(rule).slice(0, 80));
+            continue;
+        }
+        const at = generate(rule.prelude).toLowerCase();
+        if (!stepSchema.safeParse(at).success) reader.problems.add('atRule', `@keyframes ${name} { ${at.slice(0, 80)} }`);
+        steps.push({ at, style: readDeclarations(rule.block, reader) });
+    }
     return { name: `dz-${name}`, steps };
 }
 
@@ -37,7 +49,8 @@ function readConditions(node: Atrule, reader: StyleReader): Conditions | null {
     const query = node.prelude ? generate(node.prelude) : '';
     if (query === '(hover:hover)') return { hover: true };
     if (query === '(prefers-reduced-motion:reduce)') return { still: true };
-    if (/^\((min-|max-)?width[:<>=][^()]*\)(and\((min-|max-)?width[:<>=][^()]*\))*$/.test(query.replace(/\s/g, ''))) return { width: query };
+    const onWidth = /^\((min-|max-)?width[:<>=][^()]*\)(and\((min-|max-)?width[:<>=][^()]*\))*$/.test(query.replace(/\s/g, ''));
+    if (onWidth && widthSchema.safeParse(query).success) return { width: query };
     reader.problems.add('atRule', `@media ${query}`);
     return null;
 }
@@ -57,10 +70,14 @@ function readRules(nodes: CssNode[], conditions: Conditions, reader: StyleReader
             continue;
         }
         const name = node.name.toLowerCase();
-        if (name === 'keyframes') {
+        const always = Object.keys(conditions).length === 0;
+        if (name === 'keyframes' && !always) {
+            // A pack's movement counts for everybody, so this one would replace the usual one of the same name.
+            reader.problems.add('atRule', `@media { @keyframes ${node.prelude ? generate(node.prelude) : ''} }`);
+        } else if (name === 'keyframes') {
             const movement = readMovement(node, reader);
             if (movement) out.movements.push(movement);
-        } else if (name === 'media' && node.block && Object.keys(conditions).length === 0) {
+        } else if (name === 'media' && node.block && always) {
             const inner = readConditions(node, reader);
             if (inner) readRules(node.block.children.toArray(), inner, reader, out);
         } else reader.problems.add('atRule', `@${node.name}`);

@@ -26,10 +26,18 @@ const WIDTH_UNITS = new Set(['vw']);
 const HEIGHT_UNITS = new Set(['vh', 'svh', 'lvh', 'dvh']);
 const POSITIONS = new Set(['static', 'relative', 'absolute']);
 const FONT_WORDS = /^var\(--(title|body)-font\)$/;
+// The app sets these itself: a picture's address, the screen's height, the host's pair of fonts.
+const APP_VARIABLES = /^--(dz-|p\d|(title|body)-font$)/;
+// Where a style draws a quoted text, or can: a variable may end up in any of them.
+const DRAWS_TEXT = /^(--.*|content|quotes|list-style(-type)?|(-webkit-)?(text-emphasis(-style)?|hyphenate-character))$/;
+const NAMES_MOVEMENT = /^(--.*|(-webkit-)?animation(-name)?)$/;
 
-function fontProblem(property: string, value: string) {
+function fontProblem(property: string, value: string, node: CssNode) {
     if (property === 'font-family') return !FONT_WORDS.test(value) && value !== 'inherit';
-    return property === 'font' && value !== 'inherit' && !/\s?var\(--(title|body)-font\)$/.test(value);
+    if (property !== 'font' || value === 'inherit') return false;
+    // "17px Arial, var(--body-font)" ends well and still names a font.
+    const list = node.type === 'Value' && node.children.some((part) => part.type === 'String' || (part.type === 'Operator' && part.value === ','));
+    return list || !/\s?var\(--(title|body)-font\)$/.test(value);
 }
 
 const listOf = (...nodes: CssNode[]) => new List<CssNode>().fromArray(nodes);
@@ -41,12 +49,12 @@ function readValue(property: string, value: CssNode, { problems, pictures, movem
         problems.add(code, detail);
         fine = false;
     };
-    walk(value, (node, item, list) => {
+    walk(value, function (node, item, list) {
         if (node.type === 'Raw') refuse('value', `${property}: ${node.value}`);
         if (node.type === 'Function' && !FUNCTIONS.has(node.name.toLowerCase())) refuse('value', `${node.name}()`);
         if (node.type === 'Url') {
             const number = pictures.get(node.value);
-            if (!number) refuse('address', node.value);
+            if (!number) refuse(node.value.startsWith('img/') ? 'pictureMissing' : 'address', node.value);
             else if (list)
                 list.replace(
                     item,
@@ -67,8 +75,10 @@ function readValue(property: string, value: CssNode, { problems, pictures, movem
                 );
             }
         }
-        if (node.type === 'Identifier' && /^animation(-name)?$/.test(property) && movements.has(node.name)) node.name = `dz-${node.name}`;
-        if (node.type === 'String' && property === 'content' && /[\p{L}\p{N}]/u.test(node.value)) refuse('contentWords', node.value);
+        if (node.type === 'Identifier' && NAMES_MOVEMENT.test(property) && movements.has(node.name)) node.name = `dz-${node.name}`;
+        // A drawing's points are letters and digits too: path("M0 0h9").
+        const drawn = node.type === 'String' && DRAWS_TEXT.test(property) && this.function?.name.toLowerCase() !== 'path';
+        if (drawn && /[\p{L}\p{N}]/u.test(node.value)) refuse('contentWords', node.value);
     });
     return fine;
 }
@@ -77,12 +87,23 @@ function readDeclaration(node: Declaration, reader: StyleReader): DesignDeclarat
     const { problems } = reader;
     const custom = node.property.startsWith('--');
     const property = custom ? node.property : node.property.toLowerCase();
+    // css-tree takes "h2:hover { … }" for a style called h2.
+    if (!custom && node.value.type === 'Raw' && node.value.value.includes('{')) {
+        problems.add('nested', generate(node).slice(0, 80));
+        return null;
+    }
     if (node.important) {
         problems.add('important', property);
         return null;
     }
-    if (REFUSED.test(property) || /^--(dz-|p\d)/.test(property)) {
+    if (REFUSED.test(property) || APP_VARIABLES.test(property)) {
         problems.add('property', property);
+        return null;
+    }
+    // No picture as a cursor, and a variable may hold one.
+    const written = generate(node.value);
+    if (property === 'cursor' && /(url|var)\(/i.test(written)) {
+        problems.add('value', `cursor: ${written.slice(0, 80)}`);
         return null;
     }
     if (!readValue(property, node.value, reader)) return null;
@@ -91,7 +112,7 @@ function readDeclaration(node: Declaration, reader: StyleReader): DesignDeclarat
         problems.add('position', value);
         return null;
     }
-    if (fontProblem(property, value)) {
+    if (fontProblem(property, value, node.value)) {
         problems.add('font', value);
         return null;
     }
@@ -111,8 +132,9 @@ export function readDeclarations(list: DeclarationList | { children: Declaration
             if (read) out.push(read);
             continue;
         }
-        // css-tree keeps what it can't read as it was written.
+        // css-tree keeps what it can't read as it was written, a semicolon too many included.
         const text = generate(node);
+        if (/^[;\s]*$/.test(text)) continue;
         reader.problems.add(text.includes('{') ? 'nested' : 'cssSyntax', text.slice(0, 80));
     }
     return out;
