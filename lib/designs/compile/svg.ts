@@ -9,12 +9,23 @@ import { type DesignNode, drawingValueSchema } from '@/lib/designs/format';
 const inPage = (name: string) => name.replace(/^(stroke|fill)([A-Z])/, (_, of: string, first: string) => `${of}-${first.toLowerCase()}`);
 const NAMES: ReadonlyMap<string, DrawingAttribute> = new Map(DRAWING_ATTRIBUTES.map((name) => [inPage(name), name]));
 
+// What drawing programs add and a page doesn't read: names of formats, and clip-rule, which only counts in a clipPath.
+const SAYS_NOTHING = new Set(['xmlns', 'xmlns:xlink', 'xml:space', 'version', 'clip-rule']);
+
 // Shapes stand inside an <svg>, and nothing else does.
 export const isOutOfPlace = (tag: string, inDrawing: boolean) => (inDrawing ? !isDrawingTag(tag) : isDrawingTag(tag) && tag !== 'svg');
 
 export function readDrawingAttribute(node: DesignNode, name: string, value: string, add: ProblemList['add']) {
+    if (SAYS_NOTHING.has(name)) return;
     const known = NAMES.get(name);
-    if (!known) add('drawing', `${name} (${node.tag})`);
-    else if (!drawingValueSchema.safeParse(value).success) add('drawing', `${name}="${value.slice(0, 80)}"`);
-    else node.draw = { ...node.draw, [known]: value };
+    if (!known) {
+        add('drawing', `${name} (${node.tag})`);
+        return;
+    }
+    const wrong = drawingValueSchema.safeParse(value).error?.issues.map(({ code }) => code) ?? [];
+    const start = `${name}="${value.slice(0, 80)}"`;
+    // The start of a path that is only too long looks right.
+    if (wrong.includes('too_big')) add('tooBig', `${start} (${node.tag})`);
+    if (wrong.some((code) => code !== 'too_big')) add('drawing', start);
+    if (!wrong.length) node.draw = { ...node.draw, [known]: value };
 }

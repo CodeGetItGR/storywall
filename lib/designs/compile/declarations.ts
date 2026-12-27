@@ -34,6 +34,10 @@ const APP_VARIABLES = /^--(dz-|p\d|(title|body)-font$)/;
 const DRAWS_TEXT = /^(--.*|content|quotes|list-style(-type)?|(-webkit-)?(text-emphasis(-style)?|hyphenate-character))$/;
 const NAMES_MOVEMENT = /^(--.*|(-webkit-)?animation(-name)?)$/;
 
+// Some of the app's own parts stand in a box that is measured too, and in there cqw is that box's width. --dz-vw is the
+// invitation's everywhere (design.css). A variable may end up on a part.
+export const byInvitation = (value: string) => value.replace(/(^|[\s,(*/])([+-]?[\d.]+(?:e[+-]?\d+)?)cq[wi]\b/gi, '$1calc($2*var(--dz-vw))');
+
 function fontProblem(property: string, value: string, node: CssNode) {
     if (property === 'font-family') return !FONT_WORDS.test(value) && value !== 'inherit';
     if (property !== 'font' || value === 'inherit') return false;
@@ -109,7 +113,8 @@ function readDeclaration(node: Declaration, reader: StyleReader): DesignDeclarat
         return null;
     }
     if (!readValue(property, node.value, reader)) return null;
-    const value = generate(node.value).trim();
+    const read = generate(node.value).trim();
+    const value = custom ? byInvitation(read) : read;
     if (property === 'position' && !POSITIONS.has(value)) {
         problems.add('position', value);
         return null;

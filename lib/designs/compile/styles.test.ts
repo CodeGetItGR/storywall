@@ -107,6 +107,23 @@ describe('styles for the app’s own parts', () => {
         ]);
     });
 
+    // A part may stand in a box of the app's own, and cqw would be that box's width there.
+    it('measure the invitation, as the design’s own elements do', () => {
+        const css = '.btn, [data-part="button"] { font: 700 clamp(16px, 2vw, 24px)/1.4 var(--body-font); padding: 2vw 3cqi; letter-spacing: -.1vw }';
+        expect(rulesOf(css).map(({ style }) => Object.fromEntries(style))).toEqual([
+            { font: '700 clamp(16px,2cqw,24px)/1.4 var(--body-font)', padding: '2cqw 3cqi', 'letter-spacing': '-.1cqw' },
+            {
+                font: '700 clamp(16px,calc(2*var(--dz-vw)),24px)/1.4 var(--body-font)',
+                padding: 'calc(2*var(--dz-vw)) calc(3*var(--dz-vw))',
+                'letter-spacing': 'calc(-.1*var(--dz-vw))',
+            },
+        ]);
+        // A variable may end up on one. Its name may look like a width.
+        expect(
+            rulesOf(':root { --gap: calc(1px + 5vw) } [data-part="button"] { padding: var(--gap) var(--a2cqw) }').map(({ style }) => style),
+        ).toEqual([[['--gap', 'calc(1px + calc(5*var(--dz-vw)))']], [['padding', 'var(--gap) var(--a2cqw)']]]);
+    });
+
     it.each([
         ...['color: red', 'background: red', 'background-color: red', 'border: 1px solid red', 'border-top-left-radius: 9px'],
         ...['box-shadow: 0 0 9px red', 'font: 700 17px/1.5 var(--body-font)', 'font-size: 17px', 'letter-spacing: 1px', 'line-height: 1.4'],
@@ -124,11 +141,24 @@ describe('styles for the app’s own parts', () => {
             ...['mask', 'animation', 'transition', 'overflow', 'outline', 'pointer-events', 'cursor', 'fontish', 'colors', '--red'],
         ].map((property) => [property, 'inherit']),
     ])('refuses %s: %s on a part', (property, value) => {
-        expect(problemsOf(`[data-part="button"] { color: red; ${property}: ${value} }`)).toEqual([['partStyle', property]]);
+        expect(problemsOf(`[data-part="button"] { color: red; ${property}: ${value} }`)).toEqual([
+            ['partStyle', `[data-part="button"] { ${property} }`],
+        ]);
     });
 
     it('says so in a list with the design’s own elements too', () => {
-        expect(problemsOf('.btn, [data-part="button"] { display: flex; color: red }')).toEqual([['partStyle', 'display']]);
+        expect(problemsOf('.btn, [data-part="button"] { display: flex; color: red }')).toEqual([
+            ['partStyle', '.btn,[data-part="button"] { display }'],
+        ]);
+    });
+
+    // An opacity is fine everywhere else in the file.
+    it('names every rule that is wrong, and no other', () => {
+        const css = '.a { opacity: 0.9 } .b [data-part="button"] { opacity: 1 } .c > [data-part="link"]:hover { opacity: 1 }';
+        expect(problemsOf(css)).toEqual([
+            ['partStyle', '.b [data-part="button"] { opacity }'],
+            ['partStyle', '.c>[data-part="link"]:hover { opacity }'],
+        ]);
     });
 });
 

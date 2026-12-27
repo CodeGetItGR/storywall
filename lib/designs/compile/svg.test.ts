@@ -50,10 +50,39 @@ describe('a drawing in the page', () => {
     it('takes every shape, and every attribute the guide knows', async () => {
         const shapes = ['g', 'path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect'].map((tag) => `<${tag}/>`).join('');
         const attributes =
-            'viewBox d points x y x1 y1 x2 y2 cx cy r rx ry width height transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset stroke-opacity fill-opacity fill-rule opacity preserveAspectRatio'.split(
+            'viewBox d points x y x1 y1 x2 y2 cx cy r rx ry width height transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset stroke-opacity fill-opacity fill-rule opacity preserveAspectRatio'.split(
                 ' ',
             );
         expect(await problemsOf(`<svg data-label="tiger">${shapes}<path ${attributes.map((name) => `${name}="1"`).join(' ')}/></svg>`)).toEqual([]);
+    });
+
+    // As each program saves it, apart from the mark every drawing needs.
+    it.each([
+        [
+            'Figma',
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" data-decor><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.5 2 2 6.5 2 12Z" fill="#C43A2C"/><path d="M4 4L20 20" stroke="#4A2A22" stroke-width="2" stroke-miterlimit="10" stroke-linecap="round"/></svg>',
+            { width: '24', height: '24', viewBox: '0 0 24 24', fill: 'none' },
+            { fillRule: 'evenodd', d: 'M12 2C6.5 2 2 6.5 2 12Z', fill: '#C43A2C' },
+            { d: 'M4 4L20 20', stroke: '#4A2A22', strokeWidth: '2', strokeMiterlimit: '10', strokeLinecap: 'round' },
+        ],
+        [
+            'SVGO',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" data-decor><path d="M12 2a10 10 0 1 0 0 20"/><path fill="#c43a2c" d="m4 4 16 16"/></svg>',
+            { viewBox: '0 0 24 24' },
+            { d: 'M12 2a10 10 0 1 0 0 20' },
+            { fill: '#c43a2c', d: 'm4 4 16 16' },
+        ],
+        [
+            'Illustrator',
+            '<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 9 9" xml:space="preserve" data-decor><path d="M0 0h9"/><path d="M0 9h9"/></svg>',
+            { x: '0px', y: '0px', viewBox: '0 0 9 9' },
+            { d: 'M0 0h9' },
+            { d: 'M0 9h9' },
+        ],
+    ])('takes what %s saves, without what says nothing in a page', async (_, svg, ...draws) => {
+        expect(await problemsOf(svg)).toEqual([]);
+        const node = await drawn(svg);
+        expect([node, ...node!.children!].map((one) => one!.draw)).toEqual(draws);
     });
 
     it('can be styled and move like the rest of the design', async () => {
@@ -105,7 +134,12 @@ describe('a drawing in the page', () => {
     it('refuses a value of more than 4,000 signs', async () => {
         const path = (length: number) => `<svg data-decor><path d="${'M'.repeat(length)}"/></svg>`;
         expect(await problemsOf(path(4000))).toEqual([]);
-        expect(await problemsOf(path(4001))).toEqual([['drawing', `d="${'M'.repeat(80)}"`]]);
+        expect(await problemsOf(path(4001))).toEqual([['tooBig', `d="${'M'.repeat(80)}" (path)`]]);
+        // A sign that can't stand in it is said too.
+        expect(await problemsOf(`<svg data-decor><path d="${';'.repeat(4001)}"/></svg>`)).toEqual([
+            ['tooBig', `d="${';'.repeat(80)}" (path)`],
+            ['drawing', `d="${';'.repeat(80)}"`],
+        ]);
     });
 
     it('refuses loose words in it', async () => {

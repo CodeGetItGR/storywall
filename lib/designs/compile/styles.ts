@@ -1,6 +1,6 @@
 import { type Atrule, type CssNode, generate, parse, walk } from 'css-tree';
 
-import { readDeclarations, type StyleReader, UNITS } from '@/lib/designs/compile/declarations';
+import { byInvitation, readDeclarations, type StyleReader, UNITS } from '@/lib/designs/compile/declarations';
 import type { ProblemList } from '@/lib/designs/compile/problems';
 import { isRootSelector, selectorList } from '@/lib/designs/compile/selectors';
 import { longhands } from '@/lib/designs/compile/shorthands';
@@ -107,12 +107,17 @@ function readConditions(node: Atrule, reader: StyleReader): Conditions | null {
 
 // One rule, or two when its list has the app's parts and the design's own elements: only a part's is written stronger
 // (lib/designs/styles.ts), and only a few styles may stand in it.
-function rulesFor(selector: string, style: DesignDeclarations, problems: ProblemList): Pick<DesignRule, 'selector' | 'style'>[] {
+function rulesFor(selector: string, style: DesignDeclarations, written: string, problems: ProblemList): Pick<DesignRule, 'selector' | 'style'>[] {
     const all = selector.split(', ');
     const parts = all.filter(isPartSelector);
-    if (parts.length) for (const [property] of style) if (!isPartStyle(property)) problems.add('partStyle', property);
+    // With the rule: such a style is fine everywhere else.
+    if (parts.length) for (const [property] of style) if (!isPartStyle(property)) problems.add('partStyle', `${written} { ${property} }`);
     const own = all.filter((one) => !isPartSelector(one));
-    return [own, parts].filter(({ length }) => length > 0).map((some) => ({ selector: some.join(', '), style }));
+    const onParts = style.map(([property, value]): DesignDeclarations[number] => [property, byInvitation(value)]);
+    return [
+        { selector: own.join(', '), style },
+        { selector: parts.join(', '), style: onParts },
+    ].filter((rule) => rule.selector);
 }
 
 function readRules(nodes: CssNode[], conditions: Conditions, reader: StyleReader, out: ReadStyles) {
@@ -123,7 +128,9 @@ function readRules(nodes: CssNode[], conditions: Conditions, reader: StyleReader
             const style = readDeclarations(node.block, reader);
             if (selector && !selectorSchema.safeParse(selector).success) reader.problems.add('selector', selector.slice(0, 80));
             else if (selector && style.length)
-                out.rules.push(...rulesFor(selector, style, reader.problems).map((rule) => ({ ...rule, ...conditions })));
+                out.rules.push(
+                    ...rulesFor(selector, style, generate(node.prelude).slice(0, 80), reader.problems).map((rule) => ({ ...rule, ...conditions })),
+                );
             continue;
         }
         if (node.type !== 'Atrule') {

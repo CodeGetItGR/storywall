@@ -148,6 +148,7 @@ export const DRAWING_ATTRIBUTES = [
     'strokeOpacity',
     'strokeLinecap',
     'strokeLinejoin',
+    'strokeMiterlimit',
     'strokeDasharray',
     'strokeDashoffset',
 ] as const;

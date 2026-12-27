@@ -11,7 +11,16 @@
     clip-path: inset(-80px 0 0);
 }
 
+/* A hundredth of the invitation's width. As a length it is worked out once, on the root, and everything inside gets that
+   many px: also the app's own parts in a box that is measured too, where cqw would be a hundredth of that box. */
+@property --dz-vw {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
 .dz_root {
+    --dz-vw: 1cqw;
     position: relative;
     isolation: isolate;
     /* Full-width sheets never make the page scroll sideways */

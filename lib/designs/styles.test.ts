@@ -92,6 +92,16 @@ describe('the app’s own parts', () => {
         );
     });
 
+    it('measure what the app’s styles set', async () => {
+        const css = await cssOf('[data-part="button"] { padding: 2vw 3vh } .a { --gap: 2vw; margin: 2vh }');
+        const names = new Set(css.match(/--dz-[\w-]+/g));
+        const app = readFileSync('components/designs/design.css', 'utf8');
+        expect([...names]).toEqual(['--dz-vw', '--dz-vh']);
+        expect([...names].filter((name) => !app.includes(` ${name}: 1`))).toEqual([]);
+        // Without it, the width would be worked out again on every element, by the box around that one.
+        expect(app).toContain('@property --dz-vw');
+    });
+
     describe('on a page with the reply form', () => {
         afterEach(() => {
             document.head.replaceChildren();

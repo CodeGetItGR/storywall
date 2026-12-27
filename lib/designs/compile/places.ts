@@ -24,11 +24,11 @@ export function knownPlaces({ must, may, list, flags = [] }: SectionRule, ownTex
 
 const markOf = ({ kind, name }: Place) => `[data-${kind}="${name}"]`;
 const itemOf = (element: Element) => element.closest('[data-item]');
+// The section's own element too: what can't stand on it is reported there (page.ts), and not as missing.
+const allIn = (section: Element, mark: string) => [section, ...section.querySelectorAll(mark)].filter((one) => one.matches(mark));
 
 function checkList(section: Element, { name, must, looks: kinds = [] }: NonNullable<SectionRule['list']>, add: ProblemList['add']) {
-    const lists = [...section.querySelectorAll(`[data-each="${name}"]`)].map((list) =>
-        [...list.children].filter((child) => child.hasAttribute('data-item')),
-    );
+    const lists = allIn(section, `[data-each="${name}"]`).map((list) => [...list.children].filter((child) => child.hasAttribute('data-item')));
     if (!lists.length) add('list', name);
     for (const place of must) {
         // The looks take turns, so whoever gets one without the place would lose it.
@@ -47,13 +47,21 @@ function checkList(section: Element, { name, must, looks: kinds = [] }: NonNulla
 // A box opens what stands in its own item, or else in the section outside the list.
 function checkBoxes(section: Element, add: ProblemList['add']) {
     const insides = new Set([...section.querySelectorAll('[data-box-inside]')].map(itemOf));
-    const opened = new Set([...section.querySelectorAll('[data-box]')].map(itemOf).map((item) => (insides.has(item) ? item : null)));
+    const boxes = [...section.querySelectorAll('[data-box]')].map((box) => {
+        const item = insides.has(itemOf(box)) ? itemOf(box) : null;
+        const around = box.closest('[data-box-inside]');
+        return { item, isInIt: around !== null && itemOf(around) === item };
+    });
+    const opened = new Set(boxes.map(({ item }) => item));
+    // Closed, an inside takes no space, and a box in it is gone too. That one can close it, and another has to open it.
+    const opening = new Set(boxes.filter(({ isInIt }) => !isInIt).map(({ item }) => item));
     if ([...opened].some((item) => !insides.has(item))) add('mark', 'data-box');
     if ([...insides].some((item) => !opened.has(item))) add('mark', 'data-box-inside');
+    if ([...insides].some((item) => opened.has(item) && !opening.has(item))) add('mark', 'data-box (data-box-inside)');
 }
 
 export function checkSection(section: Element, { must, list }: SectionRule, add: ProblemList['add']) {
-    for (const place of must) if (![...section.querySelectorAll(markOf(place))].some((one) => !itemOf(one))) add('placeMissing', place.name);
+    for (const place of must) if (!allIn(section, markOf(place)).some((one) => !itemOf(one))) add('placeMissing', place.name);
     if (list) checkList(section, list, add);
     checkBoxes(section, add);
 }

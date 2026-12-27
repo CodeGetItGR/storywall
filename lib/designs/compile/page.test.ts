@@ -132,6 +132,48 @@ describe('the places of a section', () => {
         expect(await problemsWith('cover', '<button data-text="hint"></button>')).toEqual([]);
     });
 
+    // It is a link, a button or a form: a tap would count for both, and a browser takes a button out of a button.
+    it.each<[DesignSectionName, string, string]>([
+        ['gift', '<button data-label="tiger"><i><b data-app="gift-details"></b></i></button>', 'data-app="gift-details" (button)'],
+        ['gift', '<button data-label="tiger" data-app="gift-details"></button>', 'data-app="gift-details" (button)'],
+        [
+            'schedule',
+            app('calendar') + list('items', `<button data-item>${text('title')}<i data-app="session-reply"></i></button>`),
+            'data-app="session-reply" (button)',
+        ],
+    ])('refuses in "%s" a part of the app in a button', async (name, body, detail) => {
+        expect(await problemsOf(name, body)).toEqual([['mark', detail]]);
+    });
+
+    it.each([
+        ['<div data-photo></div>', 'data-photo'],
+        ['<p data-text></p>', 'data-text'],
+        ['<div data-app></div>', 'data-app'],
+        ['<i data-if></i>', 'data-if'],
+        ['<i data-unless=""></i>', 'data-unless'],
+    ])('names the mark that says nothing: %s', async (more, detail) => {
+        expect(await problemsWith('cover', more)).toEqual([['placeUnknown', detail]]);
+    });
+
+    it('names a filled place and a list that say nothing', async () => {
+        expect(await problemsWith('cover', '<div data-app>♥</div>')).toEqual([
+            ['placeUnknown', 'data-app'],
+            ['placeNotEmpty', 'data-app'],
+        ]);
+        expect(await problemsWith('gift', '<div data-each></div>')).toEqual([['list', 'data-each']]);
+    });
+
+    // What the host adds goes into the section, and a place holds nothing else. It is there, so it isn't missing.
+    it.each<[DesignSectionName, string, string]>([
+        ['rsvp', 'data-app="rsvp"', ''],
+        ['invitation', 'data-text="text"', ''],
+        ['photos', 'data-each="items"', '<div data-item data-photo="photo"></div>'],
+    ])('refuses "%s" as a place itself: %s', async (name, mark, inside) => {
+        const body = `<section data-section="${name}" ${mark}>${inside}</section>`;
+        const { problems } = await compileSmall({ body, json: { texts } });
+        expect(problems).toEqual([{ code: 'attribute', section: name, detail: `${mark.split('=')[0]} (section)` }]);
+    });
+
     it('refuses a list in a section that has none', async () => {
         expect(await problemsWith('gift', list('items', look('')))).toEqual([['list', 'items']]);
     });
@@ -226,6 +268,8 @@ describe('letters, sizes and boxes', () => {
         ['in the same item', 'parents', people(box + inside, box + inside)],
         ['one for every item', 'parents', people(box) + inside],
         ['in its item, and another in the section', 'parents', people(box + inside) + box + inside],
+        ['one that opens it, and one in it that closes it', 'gift', `${box}<div data-box-inside>${box}${app('gift-details')}</div>`],
+        ['in an item that another one opens', 'parents', `${box}<div data-box-inside>${people(box + inside)}</div>`],
     ])('takes a box with what it opens: %s', async (_, name, body) => {
         expect(await problemsOf(name, body)).toEqual([]);
     });
@@ -237,6 +281,15 @@ describe('letters, sizes and boxes', () => {
         ['a box outside the list and its inside in an item', 'parents', people(inside) + box, ['data-box', 'data-box-inside']],
         ['a box in one look and its inside in another', 'parents', people(box, inside), ['data-box', 'data-box-inside']],
         ['the section’s inside when every item has its own', 'parents', people(box + inside) + inside, ['data-box-inside']],
+        // Closed, it takes no space, and the button is gone with it.
+        ['a box in what it opens', 'gift', `<div data-box-inside>${box}${app('gift-details')}</div>`, ['data-box (data-box-inside)']],
+        ['a box in what it opens, in an item', 'parents', people(`<div data-box-inside>${box}</div>`), ['data-box (data-box-inside)']],
+        [
+            'a box that is what it opens',
+            'gift',
+            `${app('gift-details')}<button data-box data-box-inside data-label="tiger"></button>`,
+            ['data-box (data-box-inside)'],
+        ],
     ])('refuses %s', async (_, name, body, details) => {
         expect(await problemsOf(name, body)).toEqual(details.map((detail) => ['mark', detail]));
     });
