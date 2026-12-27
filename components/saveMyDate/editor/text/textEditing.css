@@ -1,29 +1,29 @@
 /* Texts on the editor canvas, as the old Save my date editor drew them: a faint dashed
    outline on every text, a green one on the text being edited. */
-.smd-text-editing .smd-invitation .smd-text {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text {
     cursor: text;
     outline: 1px dashed rgb(0 0 0 / 0.18);
     outline-offset: 4px;
 }
 
-.smd-text-editing .smd-invitation .smd-text:focus-visible {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text:focus-visible {
     outline: 2px solid #78b6a4;
 }
 
-.smd-text-editing .smd-invitation .smd-text-active {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text-active {
     outline: 1px dashed #78b6a4;
     outline-offset: 7px;
     white-space: pre-wrap;
     word-wrap: break-word;
 }
 
-.smd-text-editing .smd-invitation .smd-text-active:focus,
-.smd-text-editing .smd-invitation .smd-text-active:focus-visible {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text-active:focus,
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text-active:focus-visible {
     outline: 1px dashed #78b6a4;
 }
 
 /* An empty text stays as a small box to tap; guests don't see it. */
-.smd-text-editing .smd-invitation .smd-text.smd-text-empty {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text.smd-text-empty {
     display: block;
     margin-top: 6px !important;
     margin-bottom: 6px !important;
@@ -34,12 +34,12 @@
 }
 
 /* An empty text being typed in shows its hint until the first letter (KAN-294). */
-.smd-text-editing .smd-invitation .smd-text-active.smd-text-hinted {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text-active.smd-text-hinted {
     position: relative;
     min-height: 1lh;
 }
 
-.smd-text-editing .smd-invitation .smd-text-active.smd-text-hinted::before {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text-active.smd-text-hinted::before {
     content: var(--smd-hint);
     position: absolute;
     inset: 0;
@@ -55,7 +55,7 @@
 /* An unseen copy of the hint gives the empty box its size: a text box fits its content, and the
    empty one would shrink to the caret and stack the hint one letter per line (KAN-325). It sits
    over the caret's line, so the box is as tall as the hint, not a line more. */
-.smd-text-editing .smd-invitation .smd-text-active.smd-text-hinted::after {
+.smd-text-editing :is(.smd-invitation, .dz_root) .smd-text-active.smd-text-hinted::after {
     content: var(--smd-hint);
     display: block;
     margin-top: -1lh;

@@ -1,0 +1,87 @@
+'use client';
+
+import { useReducedMotion } from 'framer-motion';
+import { useMemo, useState } from 'react';
+import { useStore } from 'zustand';
+
+import { DesignRoot } from '@/components/designs/DesignRoot';
+import { DesignSection } from '@/components/designs/DesignSection';
+import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
+import { proofDocument } from '@/components/designs/proof/proofDocument';
+import { proofFont } from '@/components/designs/proof/proofFont';
+import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
+import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
+import type { DesignedSection } from '@/lib/designs/values';
+import type { InvitationDocument } from '@/lib/invitation/document';
+import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
+import { buildRenderContext, type RenderContext } from '@/lib/invitation/render';
+import type { ThemeDesign } from '@/lib/invitation/theme';
+
+type DesignProofProps = {
+    design: ProofDesign;
+    lang: 'el' | 'en';
+    editing?: boolean;
+    // A story is pictured without movement.
+    still?: boolean;
+    // The event to draw instead of the usual one.
+    start?: InvitationDocument;
+};
+
+const noMedia = () => undefined;
+
+function themeOf({ pack }: ProofDesign): ThemeDesign {
+    const plain = { mode: 'cover' as const, stableRepeat: false };
+    const { text, primary, secondary, buttonBg, buttonText } = pack!.colors;
+    return {
+        backgrounds: { top: plain, content: plain, extra: plain },
+        art: {},
+        colors: { text, primary, secondary, buttonBg, buttonText },
+        fonts: pack!.fonts,
+        autoTextContrast: true,
+        photoShape: 'rounded',
+        textAnimation: 'none',
+        elements: [],
+        frames: [],
+        transitions: [],
+    };
+}
+
+type SheetsProps = { design: ProofDesign; document: InvitationDocument; ctx: RenderContext; lang: 'el' | 'en'; editing: boolean; still: boolean };
+
+function Sheets({ design, document, ctx: plain, lang, editing, still }: SheetsProps) {
+    const ctx = useEditableRenderContext(plain);
+    const sections = document.sections.filter(
+        (section): section is DesignedSection => section.type === 'parentsPhoto' || section.type === 'godparents',
+    );
+    return (
+        <DesignRoot
+            pack={design.pack!}
+            urls={design.urls}
+            titleFont={proofFont.style.fontFamily}
+            bodyFont={proofFont.style.fontFamily}
+            still={still}
+            editing={editing}
+            contents={sections.map((section) => section.id).join()}
+        >
+            {sections.map((section) => (
+                <DesignSection key={section.id} pack={design.pack!} urls={design.urls} section={section} lang={lang} ctx={ctx} />
+            ))}
+        </DesignRoot>
+    );
+}
+
+// The circus's troupe drawn by its design, for guests or while the host types. Only for the proof's story and page.
+export function DesignProof({ design, lang, editing = false, still = false, start }: DesignProofProps) {
+    const [store] = useState(() => createInvitationEditorStore(start ?? proofDocument()));
+    const document = useStore(store, (state) => state.document);
+    const calm = Boolean(useReducedMotion()) || still;
+    const theme = useMemo(() => themeOf(design), [design]);
+    const ctx = useMemo(() => buildRenderContext(document, theme, noMedia), [document, theme]);
+    const sheets = <Sheets design={design} document={document} ctx={ctx} lang={lang} editing={editing} still={calm} />;
+    if (!editing) return sheets;
+    return (
+        <InlineTextEditing store={store} document={document} theme={theme} eventType="BAPTISM" variant="feed">
+            {sheets}
+        </InlineTextEditing>
+    );
+}

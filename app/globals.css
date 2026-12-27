@@ -1032,7 +1032,8 @@ button:not(:disabled) {
     cursor: pointer;
 }
 
-button:not(:disabled):hover {
+/* A design's figures (components/designs) keep their own look: on a phone the hover stays after a tap. */
+button:not(:disabled):not(:where(.dz)):hover {
     opacity: 0.85;
 }
 

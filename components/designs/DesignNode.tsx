@@ -1,0 +1,120 @@
+import { type CSSProperties, Fragment, type RefCallback } from 'react';
+
+import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
+import { inlineStyle, styleOver } from '@/lib/designs/styles';
+import { hostTextStyle } from '@/lib/designs/textStyle';
+import type { DesignedSection, DesignItem, DesignValues } from '@/lib/designs/values';
+import type { RenderContext } from '@/lib/invitation/render';
+import { cn } from '@/lib/utils';
+
+export type DesignScene = {
+    pack: DesignPack;
+    // Each picture's address, by its id in the pack.
+    urls: Readonly<Record<string, string>>;
+    section: DesignedSection;
+    values: DesignValues;
+    lang: 'el' | 'en';
+    ctx: Pick<RenderContext, 'renderText' | 'hint'>;
+};
+
+type DesignNodeProps = {
+    node: Node;
+    scene: DesignScene;
+    // The item it is drawn for, inside a list.
+    item?: DesignItem;
+    // What the app adds to this element: an item's number, a section's name.
+    extra?: { ref?: RefCallback<HTMLElement>; style?: CSSProperties; attributes?: Record<string, string> };
+};
+
+// The marks a movement or a style reads while the page runs. The rest are only for the compiler and the classes.
+const LIVE_MARKS = ['on-tap', 'on-seen', 'appear', 'burst'] as const;
+
+function attributesOf(node: Node, scene: DesignScene): Record<string, string | undefined> {
+    const attributes: Record<string, string | undefined> = { id: node.id };
+    for (const mark of LIVE_MARKS) if (node.marks?.[mark] !== undefined) attributes[`data-${mark}`] = node.marks[mark];
+    if (node.marks?.label) attributes['aria-label'] = scene.pack.labels[node.marks.label]?.[scene.lang];
+    if (node.marks?.decor !== undefined) attributes['aria-hidden'] = 'true';
+    if (node.tag === 'button') attributes.type = 'button';
+    return attributes;
+}
+
+// One element of a design, and everything in it.
+export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
+    const { pack, urls, values, section, ctx, lang } = scene;
+    const Tag = node.tag;
+    const className = cn('dz', node.classes);
+    const style = { ...inlineStyle(node.style), ...extra?.style };
+    const attributes = { ...attributesOf(node, scene), ...extra?.attributes };
+
+    // A text of the event, typed in place while the host edits
+    const place = node.marks?.text;
+    if (place) {
+        const text = (item ? item.texts : values.texts)[place];
+        if (!text) return null;
+        const own = text.path ? styleOver(style, hostTextStyle(section.textStyles[text.path])) : style;
+        if (ctx.renderText && text.path) {
+            const target = { kind: 'field' as const, sectionId: section.id, path: text.path };
+            return ctx.renderText({ target, value: text.shown, hint: ctx.hint?.(section, text.path), tag: Tag, className, style: own });
+        }
+        if (!text.shown.trim()) return null;
+        return (
+            <Tag className={className} style={own} {...attributes}>
+                {text.shown}
+            </Tag>
+        );
+    }
+
+    // A picture
+    if (node.tag === 'img') {
+        const picture = node.picture ? pack.pictures[node.picture] : undefined;
+        if (!node.picture || !picture) return null;
+        return (
+            // eslint-disable-next-line @next/next/no-img-element -- drawn at the size the design gives it, from files already small
+            <img
+                src={urls[node.picture]}
+                alt={picture.alt[lang]}
+                width={picture.width}
+                height={picture.height}
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                className={className}
+                style={style}
+                {...attributes}
+            />
+        );
+    }
+    if (node.tag === 'br') return <br />;
+
+    // A list: its looks take turns, with a space between two items as between any two elements of a page
+    if (node.marks?.each !== undefined) {
+        const looks = node.children ?? [];
+        if (!looks.length || !values.items.length) return null;
+        return (
+            <Tag ref={extra?.ref} className={className} style={{ ...style, '--count': values.items.length } as CSSProperties} {...attributes}>
+                {values.items.map((one, index) => (
+                    <Fragment key={one.id}>
+                        {index > 0 && ' '}
+                        <DesignNode
+                            node={looks[index % looks.length]}
+                            scene={scene}
+                            item={one}
+                            extra={{ style: { '--i': index } as CSSProperties }}
+                        />
+                    </Fragment>
+                ))}
+            </Tag>
+        );
+    }
+
+    return (
+        <Tag ref={extra?.ref} className={className} style={style} {...attributes}>
+            {node.children?.map((child, index) => (
+                <Fragment key={index}>
+                    {child.space && ' '}
+                    <DesignNode node={child} scene={scene} item={item} />
+                </Fragment>
+            ))}
+        </Tag>
+    );
+}

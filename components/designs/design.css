@@ -1,0 +1,95 @@
+/* A design's page. Its own styles come with the design (lib/designs/styles.ts) and stand outside every layer, so they
+   win over the clean start below, which wins over the app's. */
+.dz_frame {
+    container: dz / inline-size;
+    --dz-vh: 1svh;
+}
+
+.dz_root {
+    position: relative;
+    isolation: isolate;
+    /* Full-width sheets and flying stars never make the page scroll sideways */
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+@layer base, dz-start;
+@layer dz-start {
+    /* A clean start: what a browser and the app give an element is gone */
+    .dz,
+    .dz_root {
+        box-sizing: border-box;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-align: inherit;
+        list-style: none;
+    }
+    img.dz {
+        display: inline-block;
+        max-width: 100%;
+        height: auto;
+        vertical-align: middle;
+        user-select: none;
+        -webkit-user-drag: none;
+        pointer-events: none;
+    }
+    .dz_root {
+        color: var(--dz-text);
+        font-family: var(--body-font);
+        /* The stars' colours, unless the design's own styles set them */
+        --burst-1: var(--dz-star-1);
+        --burst-2: var(--dz-star-2);
+        --burst-3: var(--dz-star-3);
+    }
+    button.dz {
+        appearance: none;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    /* A host's line breaks stay */
+    .dz_text {
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+    }
+}
+
+/* What appears waits unseen, once the page can show it (watch.ts) */
+.dz_root[data-live] [data-appear]:not([data-seen]) {
+    opacity: 0;
+}
+
+/* A section off screen rests */
+.dz_root [data-away],
+.dz_root [data-away] *,
+.dz_root [data-away]::before,
+.dz_root [data-away]::after,
+.dz_root [data-away] *::before,
+.dz_root [data-away] *::after {
+    animation-play-state: paused !important;
+}
+
+/* No movement at all */
+.dz_still .dz_root,
+.dz_still .dz_root *,
+.dz_still .dz_root *::before,
+.dz_still .dz_root *::after {
+    animation: none !important;
+    transition: none !important;
+}
+
+.dz_star {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+    clip-path: polygon(50% 0, 63% 34%, 98% 35%, 70% 57%, 80% 91%, 50% 71%, 20% 91%, 30% 57%, 2% 35%, 37% 34%);
+}
