@@ -440,6 +440,8 @@ git commit -m "Add the circus's troupe as a design's files" -m "Co-Authored-By: 
 
 ### Task 4: Reading styles
 
+**After the review:** the branch is stricter than the code below here too. Words in variables, quotes and list marks, fonts named in the `font` shorthand, `@keyframes` inside `@media`, a picture as a cursor, and movements named in variables are now read or refused with the right reason.
+
 What css-tree can't read comes back as a `Raw` node, and every reader below refuses those. So nothing is let through because it wasn't understood.
 
 **Files:**
@@ -1243,7 +1245,7 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
             } else if (name.startsWith('data-')) add('mark', name);
             else add('attribute', `${name} (${node.tag})`);
         }
-        const bad = classes.filter((one) => !/^dz-[\w-]{1,80}$/.test(one));
+        const bad = classes.filter((one) => !/^dz[-_][\w-]{1,80}$/.test(one));
         bad.forEach((one) => add('attribute', one.slice(3)));
         if (classes.length) node.classes = classes.filter((one) => !bad.includes(one));
         if (Object.keys(marks).length) node.marks = marks;
@@ -1498,7 +1500,7 @@ describe('designCss', () => {
     it('stays inside the design', async () => {
         const { pack } = await compileDesign(circusFiles(), { measure });
         const selectors = pack!.rules.flatMap((rule) => rule.selector.split(', '));
-        expect(selectors.filter((selector) => !/dz[-)]/.test(selector))).toEqual([]);
+        expect(selectors.filter((selector) => !/dz[-_)]/.test(selector))).toEqual([]);
     });
 });
 

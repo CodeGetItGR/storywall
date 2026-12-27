@@ -59,8 +59,8 @@ describe('designPackSchema', () => {
     });
 
     // A designer's class always starts with dz-, so none of them can be the app's own dz_frame or a mark's dz_text.
-    it('refuses a class only the app gives', () => {
-        expect(takesSection({ tag: 'div', classes: ['dz-frame'] })).toBe(true);
+    it('takes a mark’s class and refuses the others only the app gives', () => {
+        expect(takesSection({ tag: 'div', classes: ['dz-frame', 'dz_text-name', 'dz_on-tap'] })).toBe(true);
         expect(takesSection({ tag: 'div', classes: ['dz_frame'] })).toBe(false);
     });
 

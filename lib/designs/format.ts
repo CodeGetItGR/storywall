@@ -16,6 +16,8 @@ const nameSchema = z.string().regex(/^[a-zA-Z][\w-]{0,60}$/);
 const pictureIdSchema = z.string().regex(/^p-[0-9a-f]{20}$/);
 const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
 const classSchema = z.string().regex(/^dz-[\w-]{1,80}$/);
+// The class of a mark, such as dz_text-name. The app's other classes, such as dz_frame, are never in a pack.
+const markClassSchema = z.string().regex(new RegExp(`^dz_(${DESIGN_MARKS.join('|')})(-[a-zA-Z][\\w-]{0,60})?$`));
 
 // A quoted part may hold any sign, so it is taken out before anything is looked for.
 const withoutQuotes = (text: string) => text.replace(/"[^"\n\r\f]*"|'[^'\n\r\f]*'/g, '');
@@ -107,7 +109,10 @@ const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
     z
         .object({
             tag: z.enum(HTML_TAGS),
-            classes: z.array(classSchema).max(30).optional(),
+            classes: z
+                .array(z.union([classSchema, markClassSchema]))
+                .max(30)
+                .optional(),
             id: classSchema.optional(),
             style: declarationsSchema.optional(),
             marks: z.partialRecord(z.enum(DESIGN_MARKS), z.union([z.literal(''), nameSchema])).optional(),
