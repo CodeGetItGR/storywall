@@ -3,7 +3,7 @@
 import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
 
-import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
+import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingList';
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import type { FeedEditSession } from '@/hooks/useFeedEditSession';
 import { useHostTypography } from '@/hooks/useHostTypography';

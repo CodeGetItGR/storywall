@@ -6,7 +6,7 @@ import { useStore } from 'zustand';
 
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { feedHeld, holdWallPick, replaceFeedDocument, setFeedBackground, type WallPick } from '@/lib/feedEditTheme';
+import { clearFeedBackground, feedHeld, holdWallPick, replaceFeedDocument, type WallPick } from '@/lib/feedEditTheme';
 import { type FeedLayoutView, wallThemeDesign } from '@/lib/feedLayout';
 import { hasThemeDesign } from '@/lib/feedThemeLook';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
@@ -22,8 +22,8 @@ type ThemeLook = { theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone
 
 // The theme edit mode shows, held until Save. A Save my date theme lives in the editor store (its slug and the
 // planned document); its design and images are kept here per theme, like the old editor's. A wall preset is held
-// with the layout in the store's held values (with undo, KAN-329) and previewed in place of event.theme. A theme pick clears the solid colour; a solid colour goes on
-// the plain look ("No theme").
+// with the layout in the store's held values (with undo, KAN-329) and previewed in place of event.theme. Any pick
+// clears the page colour of a feed saved while the sheet still had colours.
 // saveInFlight: set while Save is on its way; a pick then is ignored, so Save writes what was on screen when tapped.
 export function useFeedEditThemes(
     event: Pick<EventDetailResponseDto, 'eventType' | 'theme' | 'modules' | 'createdAt'>,
@@ -38,9 +38,6 @@ export function useFeedEditThemes(
     );
     const heldWall = useStore(store, (state) => feedHeld(state.held).wall);
     const [switching, setSwitching] = useState(false);
-    // The plain look is loading for a solid colour, which goes on being mixed meanwhile.
-    const [pickingSolid, setPickingSolid] = useState(false);
-    const solid = useRef<string | undefined>(undefined);
     // Set synchronously: two taps in one tick both see switching false.
     const busy = useRef(false);
 
@@ -79,8 +76,8 @@ export function useFeedEditThemes(
     const isSwitching = useCallback(() => busy.current, []);
 
     // Any card takes the feed's background colour off, its own card too.
-    const clearSolid = useCallback(() => {
-        if (store.getState().document.overrides.backgroundColor !== undefined) store.getState().edit(setFeedBackground(undefined));
+    const clearColor = useCallback(() => {
+        if (store.getState().document.overrides.backgroundColor !== undefined) store.getState().edit(clearFeedBackground);
     }, [store]);
 
     const pickInvitation = useCallback(
@@ -89,7 +86,7 @@ export function useFeedEditThemes(
                 const current = store.getState();
                 const again = slug === current.themeSlug;
                 if (again && hasThemeDesign(current.document)) {
-                    clearSolid();
+                    clearColor();
                     return;
                 }
                 const [target, oldIds] = await Promise.all([loadTheme(slug), leavingImageIds()]);
@@ -106,7 +103,7 @@ export function useFeedEditThemes(
                 if (again) store.getState().edit(replaceFeedDocument(document));
                 else store.getState().switchTheme(slug, replaceFeedDocument(document), holdWallPick(undefined));
             }),
-        [clearSolid, leavingImageIds, loadTheme, opened, run, store],
+        [clearColor, leavingImageIds, loadTheme, opened, run, store],
     );
 
     // The plan back to a wall look, from the Save my date theme on screen.
@@ -127,37 +124,11 @@ export function useFeedEditThemes(
                     return;
                 }
                 store.getState().editHeld((held, document) => {
-                    setFeedBackground(undefined)(document);
+                    clearFeedBackground(document);
                     holdWallPick(pick)(held);
                 });
             }),
         [planWall, run, store],
-    );
-
-    // plain: "No theme". The colour shows live while it's mixed; while the plain look loads, the last one mixed counts.
-    const pickSolid = useCallback(
-        (color: string, plain: WallPick) => {
-            if (saveInFlight.current) return;
-            solid.current = color;
-            if (!store.getState().themeSlug) {
-                store.getState().editHeld((held, document) => {
-                    setFeedBackground(color)(document);
-                    holdWallPick(plain)(held);
-                }, 'backgroundColor');
-                return;
-            }
-            void run(async () => {
-                setPickingSolid(true);
-                try {
-                    const document = await planWall(plain);
-                    const overrides = { ...document.overrides, backgroundColor: solid.current };
-                    store.getState().switchTheme('', replaceFeedDocument({ ...document, overrides }), holdWallPick(plain));
-                } finally {
-                    setPickingSolid(false);
-                }
-            });
-        },
-        [planWall, run, saveInFlight, store],
     );
 
     const wallTheme = heldWall ? heldWall.theme : event.theme;
@@ -166,5 +137,5 @@ export function useFeedEditThemes(
         ? (looks[themeSlug] ?? { theme: opened.theme, media: opened.media, pageTone: opened.pageTone, slotTones: opened.slotTones })
         : { theme: wallLook, media: opened.media, pageTone: null, slotTones: null };
 
-    return { ...look, look, heldWall, wallTheme, switching, pickingSolid, isSwitching, pickInvitation, pickWall, pickSolid };
+    return { ...look, look, heldWall, wallTheme, switching, isSwitching, pickInvitation, pickWall };
 }
