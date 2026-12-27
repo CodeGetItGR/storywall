@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { useCallback } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useScrollEdges } from '@/hooks/useScrollEdges';
@@ -14,13 +15,16 @@ vi.stubGlobal(
 // jsdom has no layout: each item is 50px wide in a row that shows 100px.
 function Row({ items }: { items: number }) {
     const { track, before, after } = useScrollEdges<HTMLUListElement>();
-    const measured = (element: HTMLUListElement | null) => {
-        if (element) {
-            Object.defineProperty(element, 'clientWidth', { configurable: true, get: () => 100 });
-            Object.defineProperty(element, 'scrollWidth', { configurable: true, get: () => Math.max(100, element.children.length * 50) });
-        }
-        track(element);
-    };
+    const measured = useCallback(
+        (element: HTMLUListElement | null) => {
+            if (element) {
+                Object.defineProperty(element, 'clientWidth', { configurable: true, get: () => 100 });
+                Object.defineProperty(element, 'scrollWidth', { configurable: true, get: () => Math.max(100, element.children.length * 50) });
+            }
+            track(element);
+        },
+        [track],
+    );
     return (
         <ul ref={measured} data-before={before} data-after={after}>
             {Array.from({ length: items }, (_, index) => (
