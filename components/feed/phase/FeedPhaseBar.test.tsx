@@ -227,6 +227,14 @@ describe('FeedPhaseBar', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
+    // Owner, 2026-12-27: Social Feed's ☰ lists no sections, so its title doesn't say it does.
+    it('titles ☰ "Menu" when it lists no sections', async () => {
+        render(<FeedPhaseBar bar={{ ...bar(null), sections: [] }} items={items} hidden={false} canCompose />);
+        fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
+        expect(await screen.findByRole('dialog', { name: 'MobileTabBar.menu' })).toBeTruthy();
+        expect(screen.queryByText('LiteHome.tabsLabel')).toBeNull();
+    });
+
     it('runs a tab bar action from ☰', async () => {
         renderBar(null);
         fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));

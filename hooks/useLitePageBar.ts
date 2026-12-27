@@ -94,6 +94,7 @@ export function useLitePageBar(event: EventDetailResponseDto, items: MobileTabBa
             upgrade: t('actions.upgrade'),
             home: tBar('items.home'),
             menu: tBar('menu'),
+            sheetTitle: t('tabsLabel'),
             account: tBar('openAccount'),
             qr: t('actions.qr'),
             share: shareLabel,

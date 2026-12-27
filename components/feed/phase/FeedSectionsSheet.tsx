@@ -16,6 +16,7 @@ import { FeedSectionList } from './FeedSectionList';
 type FeedSectionsSheetProps = {
     open: boolean;
     onClose: () => void;
+    title: string;
     sections: readonly InvitationSection[];
     eventType: EventTypeConvention;
     onSelect: (section: InvitationSection) => void;
@@ -26,7 +27,7 @@ type FeedSectionsSheetProps = {
 };
 
 // KAN-320: ☰ lists every section in the host's order, then the tab bar's items the bar has no room for.
-export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect, links, tools, toolsLabel }: FeedSectionsSheetProps) {
+export function FeedSectionsSheet({ open, onClose, title, sections, eventType, onSelect, links, tools, toolsLabel }: FeedSectionsSheetProps) {
     const t = useTranslations();
     const titleId = useId();
     const toolsId = useId();
@@ -38,7 +39,7 @@ export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect
             {/* Header: stays while the rows scroll */}
             <div className="flex shrink-0 items-center justify-between gap-3 pt-5 pr-3 pb-1 pl-5 font-sans">
                 <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-base font-semibold text-ink outline-none">
-                    {t('LiteHome.tabsLabel')}
+                    {title}
                 </h2>
                 <button
                     type="button"
