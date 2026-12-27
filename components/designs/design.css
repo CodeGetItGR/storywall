@@ -1,6 +1,7 @@
 /* A design's page. Its own styles come with the design (lib/designs/styles.ts) and stand outside every layer, so they
    win over the clean start below, which wins over the app's. */
 .dz_frame {
+    position: relative;
     container: dz / inline-size;
     --dz-vh: 1svh;
 }
@@ -8,7 +9,7 @@
 .dz_root {
     position: relative;
     isolation: isolate;
-    /* Full-width sheets and flying stars never make the page scroll sideways */
+    /* Full-width sheets never make the page scroll sideways */
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -96,7 +97,5 @@
     position: absolute;
     top: 0;
     left: 0;
-    z-index: 1;
-    pointer-events: none;
     clip-path: polygon(50% 0, 63% 34%, 98% 35%, 70% 57%, 80% 91%, 50% 71%, 20% 91%, 30% 57%, 2% 35%, 37% 34%);
 }

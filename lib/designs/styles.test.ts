@@ -5,27 +5,39 @@ import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDe
 import { selectorSchema } from '@/lib/designs/format';
 import { designCss, inlineStyle, pictureVars, styleOver } from '@/lib/designs/styles';
 
-const cssOf = async (css: string) => designCss((await compileSmall({ css })).pack!);
+const cssOf = async (css: string) => designCss({ ...(await compileSmall({ css })).pack!, id: '0a' });
 
 describe('designCss', () => {
     it('writes a rule for when it counts', async () => {
-        expect(await cssOf('.a { color: red }')).toBe('.dz-a{color:red}');
-        expect(await cssOf('@media (min-width: 600px) { .a { color: red } }')).toBe('@container dz (min-width:600px){.dz-a{color:red}}');
-        expect(await cssOf('@media (hover: hover) { .a:hover { color: red } }')).toBe('@media (hover:hover){.dz-a:hover{color:red}}');
+        expect(await cssOf('.a { color: red }')).toBe(':where(.dz_frame-0a) .dz-a{color:red}');
+        expect(await cssOf('@media (min-width: 600px) { .a { color: red } }')).toBe(
+            '@container dz (min-width:600px){:where(.dz_frame-0a) .dz-a{color:red}}',
+        );
+        expect(await cssOf('@media (hover: hover) { .a:hover { color: red } }')).toBe(
+            '@media (hover:hover){:where(.dz_frame-0a) .dz-a:hover{color:red}}',
+        );
         expect(await cssOf('@media (prefers-reduced-motion: reduce) { .a, .b { color: red } }')).toBe(
-            ':where(.dz_still) .dz-a, :where(.dz_still) .dz-b{color:red}',
+            ':where(.dz_frame-0a.dz_still) .dz-a, :where(.dz_frame-0a.dz_still) .dz-b{color:red}',
         );
         expect(await cssOf('@media (prefers-reduced-motion: reduce) { .a:is(.b, .c) { color: red } }')).toBe(
-            ':where(.dz_still) .dz-a:is(.dz-b,.dz-c){color:red}',
+            ':where(.dz_frame-0a.dz_still) .dz-a:is(.dz-b,.dz-c){color:red}',
         );
         expect(await cssOf('@keyframes nod { from { rotate: 1deg } 50%, to { rotate: 2deg } }')).toBe(
-            '@keyframes dz-nod{from{rotate:1deg}50%,to{rotate:2deg}}',
+            '@keyframes dz-nod_0a{from{rotate:1deg}50%,to{rotate:2deg}}',
         );
     });
 
     it('keeps every rule and every style, in the order they were written', async () => {
         expect(await cssOf('.b { color: red; margin: 1px } .a { margin: 2px; color: blue }')).toBe(
-            '.dz-b{color:red;margin:1px}\n.dz-a{margin:2px;color:blue}',
+            ':where(.dz_frame-0a) .dz-b{color:red;margin:1px}\n:where(.dz_frame-0a) .dz-a{margin:2px;color:blue}',
+        );
+    });
+
+    // Keyframes have no selector that could tie them to a design, so their names do.
+    it('uses its own movements, not the ones of another design on the page', async () => {
+        const css = '@keyframes nod { to { rotate: 1deg } } @keyframes pop { to { scale: 2 } }';
+        expect(await cssOf(`${css} .a { animation: 1s nod, pop 2s; --dance: nod; color: red }`)).toContain(
+            '.dz-a{animation:1s dz-nod_0a,dz-pop_0a 2s;--dance:dz-nod_0a;color:red}',
         );
     });
 
@@ -66,25 +78,48 @@ describe('pictureVars', () => {
 describe('inlineStyle', () => {
     it('uses React’s names, and leaves variables alone', () => {
         expect(
-            inlineStyle([
-                ['transform-origin', '50% 0'],
-                ['--ring', 'red'],
-                ['-webkit-mask', 'none'],
-            ]),
+            inlineStyle(
+                [
+                    ['transform-origin', '50% 0'],
+                    ['--ring', 'red'],
+                    ['-webkit-mask', 'none'],
+                ],
+                '0a',
+            ),
         ).toEqual({ transformOrigin: '50% 0', '--ring': 'red', WebkitMask: 'none' });
     });
 
     // React writes them in this order, so a margin written last must also stand last.
     it('puts a style written twice where it was written last', () => {
-        const style = inlineStyle([
-            ['margin', '1px'],
-            ['margin-top', '2px'],
-            ['margin', '3px'],
-        ]);
+        const style = inlineStyle(
+            [
+                ['margin', '1px'],
+                ['margin-top', '2px'],
+                ['margin', '3px'],
+            ],
+            '0a',
+        );
         expect(Object.entries(style)).toEqual([
             ['marginTop', '2px'],
             ['margin', '3px'],
         ]);
+    });
+
+    it('names the design’s own movements', () => {
+        expect(
+            inlineStyle(
+                [
+                    ['animation', 'dz-nod 1s'],
+                    ['--ring', 'var(--dance,dz-pop)'],
+                    ['color', 'red'],
+                ],
+                '0a',
+            ),
+        ).toEqual({
+            animation: 'dz-nod_0a 1s',
+            '--ring': 'var(--dance,dz-pop_0a)',
+            color: 'red',
+        });
     });
 });
 

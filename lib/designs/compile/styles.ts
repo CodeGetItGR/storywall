@@ -2,6 +2,7 @@ import { type Atrule, type CssNode, generate, parse, walk } from 'css-tree';
 
 import { readDeclarations, type StyleReader } from '@/lib/designs/compile/declarations';
 import { isRootSelector, selectorList } from '@/lib/designs/compile/selectors';
+import { longhands } from '@/lib/designs/compile/shorthands';
 import { type DesignDeclarations, type DesignMovement, designPackSchema, type DesignRule, selectorSchema } from '@/lib/designs/format';
 
 // The pack's own checks, said here so the report names the line and not only the pack.
@@ -94,7 +95,7 @@ export function readStyles(css: string, reader: StyleReader): ReadStyles {
 // An element's own style="…".
 export function readInlineStyle(css: string, reader: StyleReader): DesignDeclarations {
     const list = parseCss(css, 'declarationList');
-    return list.type === 'DeclarationList' ? readDeclarations(list, reader) : [];
+    return list.type === 'DeclarationList' ? readDeclarations(list, reader).flatMap(longhands) : [];
 }
 
 // The pictures the outer element draws, which load with the page.

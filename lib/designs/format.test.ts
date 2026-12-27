@@ -5,6 +5,7 @@ import { designFileSchema, type DesignNode, type DesignPack, designPackSchema } 
 const words = { el: 'Λέξη', en: 'Word' };
 const pack: DesignPack = {
     format: 1,
+    id: '0123456789',
     name: 'Small',
     fonts: { title: 'Playpen Sans', body: 'Playpen Sans' },
     colors: { text: '#111111', primary: '#222222', secondary: '#333333', buttonBg: '#444444', buttonText: '#ffffff', page: '#eeeeee' },
@@ -34,6 +35,11 @@ const wide = (count: number): DesignNode => ({
 describe('designPackSchema', () => {
     it('takes a pack the compiler could make', () => {
         expect(takes({})).toBe(true);
+    });
+
+    // It becomes a class name in the page's styles.
+    it.each(['', '012345678', '01234567890', '01234 6789', 'x){}body{}'])('refuses the id "%s"', (id) => {
+        expect(takes({ id })).toBe(false);
     });
 
     it.each([

@@ -27,6 +27,8 @@ export type InvitationTextProps = {
     // The grey hint the host sees while the text is empty (KAN-294). Guests never see it.
     hint?: string;
     tag: ElementType;
+    // The element's name in a design's own styles.
+    id?: string;
     className: string;
     style: CSSProperties;
 };

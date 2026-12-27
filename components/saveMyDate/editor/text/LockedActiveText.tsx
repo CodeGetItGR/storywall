@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 type LockedActiveTextProps = {
     textKey: string;
     tag: ElementType;
+    id?: string;
     className: string;
     style: CSSProperties;
     value: string;
@@ -16,12 +17,13 @@ type LockedActiveTextProps = {
 };
 
 // An open text whose words come from the event (KAN-84): the toolbar changes its look, nothing types into it.
-export function LockedActiveText({ textKey, tag: Tag, className, style, value, onElement, onDone }: LockedActiveTextProps) {
+export function LockedActiveText({ textKey, tag: Tag, id, className, style, value, onElement, onDone }: LockedActiveTextProps) {
     const { setHost, onKeyDown } = useLockedActiveText(onElement, onDone);
 
     return (
         <Tag
             ref={setHost}
+            id={id}
             data-smd-text={textKey}
             data-smd-locked=""
             tabIndex={-1}

@@ -12,6 +12,7 @@ type ActiveTextProps = {
     textKey: string;
     label: string;
     tag: ElementType;
+    id?: string;
     className: string;
     style: CSSProperties;
     value: string;
@@ -27,7 +28,23 @@ type ActiveTextProps = {
 };
 
 // The text being typed into. Tiptap owns what is inside the element; React only sets its look.
-export function ActiveText({ textKey, label, tag: Tag, className, style, value, hint, caret, onElement, onChange, onUndo, onRedo, onDone, onToolbar }: ActiveTextProps) {
+export function ActiveText({
+    textKey,
+    label,
+    tag: Tag,
+    id,
+    className,
+    style,
+    value,
+    hint,
+    caret,
+    onElement,
+    onChange,
+    onUndo,
+    onRedo,
+    onDone,
+    onToolbar,
+}: ActiveTextProps) {
     const host = useRef<HTMLElement | null>(null);
     const [element, setElement] = useState<HTMLElement | null>(null);
     const setHost = useCallback(
@@ -46,6 +63,7 @@ export function ActiveText({ textKey, label, tag: Tag, className, style, value, 
     return (
         <Tag
             ref={setHost}
+            id={id}
             data-smd-text={textKey}
             // Tiptap adds this class too; React sets the class list, so keep it here.
             className={cn(className, 'ProseMirror smd-text smd-text-active', value === '' && (hinted ? 'smd-text-hinted' : 'smd-text-empty'))}

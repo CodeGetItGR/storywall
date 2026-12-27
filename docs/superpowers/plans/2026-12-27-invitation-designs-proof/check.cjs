@@ -19,8 +19,11 @@ async function inBrowser(name, type) {
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', (error) => errors.push(String(error)));
-        // WebKit doesn't know a viewport setting every page of the app has.
-        page.on('console', (message) => message.type() === 'error' && !/interactive-widget/.test(message.text()) && errors.push(message.text()));
+        // WebKit doesn't know a viewport setting every page of the app has, and only Vercel serves its own scripts.
+        page.on('console', (message) => {
+            const text = `${message.text()} ${message.location().url}`;
+            if (message.type() === 'error' && !/interactive-widget|\/_vercel\//.test(text)) errors.push(text);
+        });
         await page.addInitScript(() => {
             window.plays = [];
             new MutationObserver((all) =>

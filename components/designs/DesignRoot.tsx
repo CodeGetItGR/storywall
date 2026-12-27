@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useMemo, useRef } from 'react';
 
 import { useDesignRuntime } from '@/hooks/useDesignRuntime';
 import type { DesignPack } from '@/lib/designs/format';
-import { designCss, pictureVars } from '@/lib/designs/styles';
+import { designCss, frameClass, pictureVars } from '@/lib/designs/styles';
 import { cn } from '@/lib/utils';
 
 type DesignRootProps = {
@@ -37,7 +37,7 @@ export function DesignRoot({ pack, urls, titleFont, bodyFont, still, editing, ch
     } as CSSProperties;
 
     return (
-        <div className={cn('dz_frame', still && 'dz_still')}>
+        <div className={cn('dz_frame', frameClass(pack.id), still && 'dz_still')}>
             <style>{css}</style>
             {/* Taps on figures; each one is a button of its own */}
             <div ref={root} className="dz_root" style={style} onClick={onClick}>

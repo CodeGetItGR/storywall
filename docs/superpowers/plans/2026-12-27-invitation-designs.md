@@ -73,6 +73,9 @@ The proof was built once as a throwaway, and the code around the later parts was
 | 21 | Two texts on one line lost the space between them. An element with a space before it carries `space: true`, and the app draws one there and between the items of a list | 2; the server's shape in 4 |
 | 22 | `rem` followed the app's page, and `-webkit-text-fill-color` would win over a colour the host picks. Both are refused. Letters filled with a gradient use `color: transparent` | 2 |
 | 23 | A design's sections stand right inside its outer element, with nothing around each one, or `section + section` and `:nth-of-type()` stop meaning what the designer wrote. The editor's frame around a section has to keep to that too | 2, 3b |
+| 24 | Two designs on one page, an invitation and a preview over it, mixed their rules and movements. A pack now carries an `id`, and its styles only count inside its own frame | 2; the server's shape in 4 |
+| 25 | A text box grows with its longest word, as in the designer's own browser. So `data-fit` must measure the room around the text, not the text's own box | 3b |
+| 26 | An invitation open on a phone can get another person or another version of its design. The movements follow whatever is added, so nothing has to tell them | 2 |
 
 ## The shapes the parts share
 
@@ -83,6 +86,7 @@ Later plans use these names. A part that must change one changes it here first.
 ```ts
 export type DesignPack = {
     format: 1;
+    id: string; // 10 hex characters, made from the rest of the pack. Ties its styles to its own frame
     name: string;
     fonts: { title: string; body: string };
     colors: Record<'text' | 'primary' | 'secondary' | 'buttonBg' | 'buttonText' | 'page', string>;

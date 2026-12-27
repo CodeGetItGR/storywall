@@ -2,21 +2,21 @@ const COUNT = 20;
 const COLORS = ['--burst-1', '--burst-2', '--burst-3'];
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 
-// Small stars that fly out of an element and fall. They sit in the design's own outer element, so they are cut and
-// cleaned up with it, and nothing on them can be tapped.
+// Small stars that fly out of an element and fall. They sit in the design's frame, over its own elements and not among
+// them: one more there, and its "section:last-child" would mean another. Nothing on them can be tapped.
 export function throwStars(element: HTMLElement): void {
-    const root = element.closest<HTMLElement>('.dz_root');
-    if (!root) return;
+    const frame = element.closest<HTMLElement>('.dz_frame');
+    if (!frame) return;
     const box = element.getBoundingClientRect();
-    const frame = root.getBoundingClientRect();
-    const x = box.left - frame.left + box.width / 2;
-    const y = box.top - frame.top + box.height * 0.45;
+    const edges = frame.getBoundingClientRect();
+    const x = box.left - edges.left + box.width / 2;
+    const y = box.top - edges.top + box.height * 0.45;
     const styles = getComputedStyle(element);
     const colors = COLORS.map((name) => styles.getPropertyValue(name));
     // Cuts them at the design's edges: one that falls past its end would make the page longer.
     const sky = document.createElement('div');
-    sky.style.cssText = 'position:absolute;inset:0;overflow:clip;pointer-events:none';
-    root.append(sky);
+    sky.style.cssText = 'position:absolute;inset:0;isolation:isolate;overflow:clip;pointer-events:none';
+    frame.append(sky);
     for (let index = 0; index < COUNT; index += 1) {
         const star = document.createElement('i');
         const size = between(10, 24);

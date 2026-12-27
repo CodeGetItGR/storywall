@@ -160,6 +160,8 @@ export type DesignPicture = z.infer<typeof pictureSchema>;
 export const designPackSchema = z
     .object({
         format: z.literal(DESIGN_FORMAT),
+        // Made from everything else in the pack. It ties the styles to their own design (styles.ts).
+        id: z.string().regex(/^[0-9a-f]{10}$/),
         name: z.string().min(1).max(80),
         fonts: z.object({ title: z.string().min(1).max(80), body: z.string().min(1).max(80) }).strict(),
         colors: z

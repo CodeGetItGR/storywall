@@ -16,7 +16,7 @@ export function EditableText(props: InvitationTextProps) {
     const t = useTranslations('InvitationEditor');
     const edit = useTextEditing();
     const text = useEditableText(edit, props.target);
-    const { tag: Tag, className, style, value, display, hint } = props;
+    const { tag: Tag, id, className, style, value, display, hint } = props;
     // A date part left empty still shows the date's own text, so it is not an empty box.
     const shown = display ?? value;
     const isEmpty = shown.trim() === '';
@@ -33,6 +33,7 @@ export function EditableText(props: InvitationTextProps) {
                 key="locked"
                 textKey={text.key}
                 tag={Tag}
+                id={id}
                 className={className}
                 style={style}
                 value={shown}
@@ -49,6 +50,7 @@ export function EditableText(props: InvitationTextProps) {
                 textKey={text.key}
                 label={t('textBox')}
                 tag={Tag}
+                id={id}
                 className={className}
                 style={style}
                 value={value}
@@ -68,6 +70,7 @@ export function EditableText(props: InvitationTextProps) {
         <Tag
             key="idle"
             ref={setIdle}
+            id={id}
             data-smd-text={text.key}
             role="button"
             tabIndex={0}

@@ -22,11 +22,13 @@ export type CompiledDesign = {
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
-// The same picture has the same id in every version of a design.
-async function pictureId(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+async function fingerprint(bytes: Uint8Array<ArrayBuffer>, length: number): Promise<string> {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    return `p-${[...hash.slice(0, 10)].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+    return [...hash.slice(0, length)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+// The same picture has the same id in every version of a design.
+const pictureId = async (bytes: Uint8Array<ArrayBuffer>) => `p-${await fingerprint(bytes, 10)}`;
 
 function readJson(bytes: Uint8Array): unknown {
     try {
@@ -116,7 +118,7 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     for (const picture of Object.values(pictures)) if (root.has(picture.number)) picture.root = true;
 
     if (problems.all.length) return { pack: null, problems: problems.all, files: {} };
-    const pack = designPackSchema.safeParse({
+    const content = {
         format: DESIGN_FORMAT,
         name: design.name,
         fonts: design.fonts,
@@ -127,7 +129,9 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
         sections,
         rules,
         movements,
-    });
+    };
+    const id = await fingerprint(new Uint8Array(new TextEncoder().encode(JSON.stringify(content))), 5);
+    const pack = designPackSchema.safeParse({ ...content, id });
     if (!pack.success) {
         pack.error.issues.forEach((issue) => problems.add('tooBig', issue.path.join('.')));
         return { pack: null, problems: problems.all, files: {} };

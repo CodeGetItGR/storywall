@@ -91,9 +91,10 @@ it('waits for what it moves elsewhere in its section, and for nothing else there
 
 describe('stars', () => {
     let flights: FakeAnimation[] = [];
+    let frame: HTMLElement;
     let root: HTMLElement;
     let lion: HTMLElement;
-    const stars = () => [...root.querySelectorAll<HTMLElement>('.dz_star')];
+    const stars = () => [...frame.querySelectorAll<HTMLElement>('.dz_star')];
 
     beforeEach(() => {
         flights = [];
@@ -101,13 +102,16 @@ describe('stars', () => {
             flights.push(animation(1300));
             return flights.at(-1) as unknown as Animation;
         };
+        frame = document.createElement('div');
+        frame.className = 'dz_frame';
         root = document.createElement('div');
         root.className = 'dz_root';
         root.style.cssText = '--burst-1:rgb(1,1,1);--burst-2:rgb(2,2,2);--burst-3:rgb(3,3,3)';
         lion = figure([], []);
         lion.dataset.burst = 'stars';
         root.append(lion);
-        document.body.append(root);
+        frame.append(root);
+        document.body.append(frame);
     });
     afterEach(() => {
         Reflect.deleteProperty(HTMLElement.prototype, 'animate');
@@ -129,6 +133,13 @@ describe('stars', () => {
         expect(stars()).toHaveLength(19);
         others.forEach((flight) => flight.stop());
         await new Promise((resolve) => setTimeout(resolve));
+        expect([...frame.children]).toEqual([root]);
+    });
+
+    // Among the sections, their box would be the last one: "section:last-child" would let go of its style while they fly.
+    it('fly outside the design’s own elements', async () => {
+        await play(lion, 'toss');
         expect([...root.children]).toEqual([lion]);
+        expect(stars()).toHaveLength(20);
     });
 });

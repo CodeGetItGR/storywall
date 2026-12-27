@@ -4,22 +4,31 @@ import type { DesignDeclarations, DesignPack } from '@/lib/designs/format';
 
 // A pack's rules as CSS text. The schema already refused anything that could end a rule or load an address.
 
-const block = (style: DesignDeclarations) => style.map(([property, value]) => `${property}:${value}`).join(';');
+// Two designs can be on one page, an invitation and the preview of another over it, and both may have a .card and a
+// movement called pop. So a rule only counts inside its own design's frame, and a movement's name ends in the pack's id.
+export const frameClass = (id: string) => `dz_frame-${id}`;
 
-export function designCss({ rules, movements }: Pick<DesignPack, 'rules' | 'movements'>): string {
+const MAY_NAME_MOVEMENT = /^(--|(-webkit-)?animation)/;
+// The compiler gave every movement's name its "dz-", and nothing else in a value starts so.
+const valueOf = ([property, value]: DesignDeclarations[number], id: string) =>
+    MAY_NAME_MOVEMENT.test(property) ? value.replace(/(^|[\s,(])(dz-[\w-]+)/g, `$1$2_${id}`) : value;
+
+export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rules' | 'movements'>): string {
+    const block = (style: DesignDeclarations) => style.map((one) => `${one[0]}:${valueOf(one, id)}`).join(';');
     const lines = rules.map(({ selector, style, width, hover, still }) => {
-        // The still state sits on the element around the design's own, so it can stand before any selector.
-        const target = still
-            ? selector
-                  .split(', ')
-                  .map((one) => `:where(.dz_still) ${one}`)
-                  .join(', ')
-            : selector;
+        // The frame, which also holds the still state, stands before any selector. :where() adds no strength.
+        const frame = `:where(.${frameClass(id)}${still ? '.dz_still' : ''})`;
+        const target = selector
+            .split(', ')
+            .map((one) => `${frame} ${one}`)
+            .join(', ');
         const rule = `${target}{${block(style)}}`;
         if (width) return `@container dz ${width}{${rule}}`;
         return hover ? `@media (hover:hover){${rule}}` : rule;
     });
-    const steps = movements.map(({ name, steps: all }) => `@keyframes ${name}{${all.map(({ at, style }) => `${at}{${block(style)}}`).join('')}}`);
+    const steps = movements.map(
+        ({ name, steps: all }) => `@keyframes ${name}_${id}{${all.map(({ at, style }) => `${at}{${block(style)}}`).join('')}}`,
+    );
     return [...lines, ...steps].join('\n');
 }
 
@@ -38,12 +47,13 @@ export function pictureVars(pack: DesignPack, urls: Readonly<Record<string, stri
 const camel = (property: string) =>
     property.startsWith('--') ? property : property.replace(/^-ms-/, 'ms-').replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-export function inlineStyle(style: DesignDeclarations | undefined): CSSProperties {
+export function inlineStyle(style: DesignDeclarations | undefined, id: string): CSSProperties {
     const written = new Map<string, string>();
-    for (const [property, value] of style ?? []) {
+    for (const one of style ?? []) {
+        const name = camel(one[0]);
         // Set again, a name keeps its first place, and "margin: 1px; margin-top: 2px; margin: 3px" would lose its end.
-        written.delete(camel(property));
-        written.set(camel(property), value);
+        written.delete(name);
+        written.set(name, valueOf(one, id));
     }
     return Object.fromEntries(written) as CSSProperties;
 }

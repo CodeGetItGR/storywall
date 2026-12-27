@@ -176,6 +176,22 @@ describe('a designed section', () => {
         expect(screen.getByText('Σέβη').getAttribute('style')).toBeNull();
     });
 
+    // React empties the property a choice had, and with it that part of a "font" or "margin" beside it.
+    it('gets its own style back when the host takes a choice back', async () => {
+        const design = await parentsDesign('<b data-text="name" style="font: 800 30px/1.2 var(--title-font); margin: 12px"></b>');
+        const start = proofDocument();
+        const [parents] = only(start, 'parentsPhoto');
+        const chosen = { ...parents, textStyles: { 'parentA.name': { size: 40, bold: false, marginTop: 9 } } };
+        const look = () => {
+            const { fontSize, fontWeight, lineHeight, marginTop } = screen.getByText('Σταύρος').style;
+            return [fontSize, fontWeight, lineHeight, marginTop];
+        };
+        const { rerender } = render(guestPage(design, [chosen]));
+        expect(look()).toEqual(['40px', '400', '1.2', '9px']);
+        rerender(guestPage(design, [parents]));
+        expect(look()).toEqual(['30px', '800', '1.2', '12px']);
+    });
+
     it('puts what the host chose after a style the design wrote on the text itself', async () => {
         const start = proofDocument();
         start.sections[0].textStyles = { 'parentA.name': { marginTop: 9 } };
@@ -191,6 +207,17 @@ describe('a designed section', () => {
         draw({ start });
         expect(cleanStart(screen.getByText('Ο μπαμπάς')).display).toBe('block');
         expect(cleanStart(screen.getByText('Η μαμά')).display).toBe('');
+    });
+
+    it('is drawn by its own design when another one is on the page', async () => {
+        const css = (color: string) => `@keyframes nod { to { color: ${color} } } h2 { color: ${color} } .list { animation: nod 1s }`;
+        const compiled = await Promise.all(['red', 'blue'].map((color) => compileSmall({ css: css(color) })));
+        const start = proofDocument();
+        render(compiled.map((one, index) => <div key={index}>{guestPage({ ...one, urls: {} }, only(start, 'godparents'))}</div>));
+        const [red, blue] = screen.getAllByRole('heading').map((heading) => getComputedStyle(heading).color);
+        expect([red, blue]).toEqual(['rgb(255, 0, 0)', 'rgb(0, 0, 255)']);
+        const names = [...document.querySelectorAll('.dz_frame style')].map((style) => style.textContent?.match(/@keyframes (\S+?)\{/)?.[1]);
+        expect(new Set(names).size).toBe(2);
     });
 
     it('keeps a line break’s own classes', async () => {
@@ -365,6 +392,15 @@ describe('while the host edits', () => {
         const box = await screen.findByRole('textbox');
         expect(box.textContent).toBe('Σταύρος');
         expect(box.closest('.dz-name')).not.toBeNull();
+    });
+
+    it('keeps the name a design’s styles know a text by, idle and typed in', async () => {
+        draw({ editing: true, design: await parentsDesign('<b data-text="name" id="star"></b>') });
+        const names = () => [...document.querySelectorAll('.dz-list b')].map(({ id }) => id);
+        expect(names()).toEqual(['dz-star', 'dz-star']);
+        fireEvent.click(screen.getByText('Σταύρος'));
+        expect((await screen.findByRole('textbox')).id).toBe('dz-star');
+        expect(names()).toEqual(['dz-star', 'dz-star']);
     });
 
     it('keeps a text only the design has out of reach', () => {

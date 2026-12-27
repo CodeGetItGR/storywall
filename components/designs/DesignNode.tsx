@@ -41,7 +41,7 @@ function attributesOf(node: Node, scene: DesignScene): Record<string, string | u
 }
 
 type HostTextProps = Pick<DesignScene, 'section' | 'ctx'> &
-    Pick<InvitationTextProps, 'tag' | 'className' | 'style'> & { path: string; shown: string };
+    Pick<InvitationTextProps, 'tag' | 'id' | 'className' | 'style'> & { path: string; shown: string };
 
 // A text of the event while the host edits it: the editor's own typing, on the design's element.
 function HostText({ section, ctx, path, shown, ...look }: HostTextProps) {
@@ -55,7 +55,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     const { pack, urls, values, section, ctx, lang } = scene;
     const Tag = node.tag;
     const className = cn('dz', node.classes);
-    const style = { ...inlineStyle(node.style), ...extra?.style };
+    const style = { ...inlineStyle(node.style, pack.id), ...extra?.style };
     const attributes = { ...attributesOf(node, scene), ...extra?.attributes };
 
     // A text of the event, typed in place while the host edits
@@ -68,7 +68,9 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
         const isPlaced = 'textAlign' in chosen || 'marginTop' in chosen || 'marginBottom' in chosen;
         const classes = cn(className, isPlaced && 'dz_placed');
         if (ctx.renderText && text.path)
-            return <HostText section={section} ctx={ctx} path={text.path} shown={text.shown} tag={Tag} className={classes} style={own} />;
+            return (
+                <HostText section={section} ctx={ctx} path={text.path} shown={text.shown} tag={Tag} id={node.id} className={classes} style={own} />
+            );
         if (!text.shown.trim()) return null;
         return (
             <Tag className={classes} style={own} {...attributes}>

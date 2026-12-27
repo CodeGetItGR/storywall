@@ -396,6 +396,8 @@ git commit -m "Say what an invitation design may hold" -m "Co-Authored-By: Claud
 
 ### Task 3: The troupe's files
 
+**After the review:** `.sheet::before` starts at `-70px`, not `-62px`. The edge picture is see-through down to 68 px at its left end, so on a computer a strip of sky showed between the two sheets. The designer’s own page has the same strip.
+
 They wait next to this plan, in `docs/superpowers/plans/2026-12-27-invitation-designs-proof/circus/`: 13 pictures (152 KB), `index.html` and `design.json`. `make-circus.cjs` there made them from the designer's page: it turns the page's lists of poses into `@keyframes` that move as before. It is kept for part 9 and isn't run here.
 
 **Files:**
@@ -2105,6 +2107,8 @@ git commit -m "Start a design's movements on tap and on screen" -m "Co-Authored-
 
 ### Task 8: Drawing
 
+**After the review:** the branch is right where it differs from the code below. There is no `contents`: `useDesignRuntime` notices new elements by itself. A heading stays as it is typed until it is closed (`useTypedText`). The clean start no longer sets `min-width: 0` or `max-width: 100%`, so pictures and figures keep the design’s size. Each pack has an `id`, and its rules and movements only count inside its own frame. Stars fly in the frame and not among the sections. A text keeps its `id` while the host edits. `font` and `margin` written on an element are split when the file is read (`compile/shorthands.ts`).
+
 **Files:**
 - Create: `hooks/useNearScreen.ts`, `hooks/useDesignRuntime.ts`, `components/designs/design.css`, `components/designs/DesignNode.tsx`, `components/designs/DesignSection.tsx`, `components/designs/DesignRoot.tsx`
 - Create: `components/designs/proof/proofDocument.ts`, `proofFont.ts`, `loadProofDesign.ts`, `DesignProof.tsx`
@@ -2968,6 +2972,8 @@ git commit -m "Show the circus's troupe in Storybook" -m "Co-Authored-By: Claude
 ---
 
 ### Task 10: The page for phones
+
+**After the review:** the check leaves out errors about `/_vercel/` addresses. Only Vercel serves those two scripts, so on this computer they are always missing.
 
 **Files:**
 - Create: `components/designs/proof/DesignProofPage.tsx`, `app/(saveMyDate)/save-my-date/design-proof/page.tsx`

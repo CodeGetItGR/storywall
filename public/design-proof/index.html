@@ -11,7 +11,7 @@ body { background: #bfe4f1; color: var(--ink); font: 17px/1.55 var(--body-font);
 /* A painted sheet over the one before it, with a wet edge */
 .sheet { position: relative; padding: 64px 20px 110px; isolation: isolate; }
 .sheet::before {
-    content: ""; position: absolute; z-index: -1; inset: -62px 0 0;
+    content: ""; position: absolute; z-index: -1; inset: -70px 0 0;
     background: url(img/w_who.webp) center / cover;
     -webkit-mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
     mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 0 0) 0 89px / 100% 100% no-repeat;
