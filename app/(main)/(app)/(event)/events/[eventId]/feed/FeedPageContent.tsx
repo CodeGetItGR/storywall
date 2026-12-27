@@ -22,6 +22,7 @@ import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedModeSwitchTip } from '@/components/feed/layout/FeedModeSwitchTip';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
+import { PageEndLine } from '@/components/feed/layout/PageEndLine';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
 import { PendingThemeNotice } from '@/components/feed/PendingThemeNotice';
 import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
@@ -235,6 +236,8 @@ export function FeedPageContent() {
         // The phase card asks for RSVP where it shows.
         rsvp: phase.card !== 'rsvp' ? rsvp : null,
         moduleBlock,
+        // Part of the last section. An empty invitation has it at the page's end, under the card that asks for sections.
+        endLine: emptyInvitation ? null : <InvitationFooter />,
     };
 
     // What guests see differently from the host editing, for edit mode's preview.
@@ -304,7 +307,14 @@ export function FeedPageContent() {
             )}
 
             {/* Empty invitation: hosts only */}
-            {emptyInvitation && <EmptyInvitationCard onEdit={startEditing} />}
+            {emptyInvitation && (
+                <>
+                    <EmptyInvitationCard onEdit={startEditing} />
+                    <PageEndLine>
+                        <InvitationFooter />
+                    </PageEndLine>
+                </>
+            )}
 
             {/* Posts: Feed mode and the one page */}
             {pageMode !== 'invitation' && (
@@ -352,9 +362,6 @@ export function FeedPageContent() {
                     {!moduleFlags.posts && <div className="pb-24 md:pb-10">{phaseCard}</div>}
                 </section>
             )}
-
-            {/* Footer */}
-            {invitation && <InvitationFooter />}
 
             {/* Add to calendar, from the bar's Save date */}
             {phase.active && phase.calendar.available && (

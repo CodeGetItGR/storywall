@@ -6,6 +6,7 @@ import { useCallback, useMemo } from 'react';
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import { useFeedBlockIsEmpty } from '@/hooks/useFeedBlockIsEmpty';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
+import type { TypedGiftAccount } from '@/hooks/useInvitationGift';
 import { useInvitationTypographyPresets } from '@/hooks/useInvitationTypographyPresets';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useReadyInvitation } from '@/hooks/useReadyInvitation';
@@ -70,6 +71,7 @@ export type FeedTopView = {
 
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
 // blocks guests will see. wallTheme: the app's own theme edit mode shows, when it isn't the event's (a held pick).
+// typedGift: the gift account as typed in the setup guide.
 export type FeedTopEditing = {
     document: InvitationDocument;
     theme: ThemeDesign;
@@ -78,6 +80,7 @@ export type FeedTopEditing = {
     slotTones?: SlotTones | null;
     asGuest?: boolean;
     wallTheme?: EventThemeDto | null;
+    typedGift?: TypedGiftAccount;
 };
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
@@ -125,7 +128,12 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const now = useMinuteClock();
 
     // Edit mode draws every block; everyone else, only those with something in them.
-    const isEmptyBlock = useFeedBlockIsEmpty(event, { enabled: saveMyDate && !isEditing, signedOut, preview: editing !== undefined });
+    const isEmptyBlock = useFeedBlockIsEmpty(event, {
+        enabled: saveMyDate && !isEditing,
+        signedOut,
+        preview: editing !== undefined,
+        typedGift: editing?.typedGift,
+    });
 
     const backdrop = useMemo(() => feedPageBackdrop(document, theme, media, pageTone), [document, theme, media, pageTone]);
 

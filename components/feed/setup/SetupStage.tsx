@@ -52,8 +52,8 @@ type SetupStageProps = { picture: InvitationSetupPicture; typing?: SetupTyping |
 
 function StageContent({ picture, typing = null }: SetupStageProps) {
     const t = useTranslations('InvitationEditor');
-    const { coverEvent, event, view, content, part, rsvpClosed } = picture;
-    const moduleBlock = useFeedModuleBlockPart(event, { asGuest: true });
+    const { coverEvent, event, view, content, part, giftAccount, rsvpClosed } = picture;
+    const moduleBlock = useFeedModuleBlockPart(event, { asGuest: true, typedGift: giftAccount });
     const cover = useCallback(
         (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
             <FeedCoverBlock

@@ -23,7 +23,7 @@ function shrinkUntil(text: HTMLElement, start: number, fits: (size: number) => b
 }
 
 function fit(wrap: HTMLElement) {
-    const text = wrap.querySelector<HTMLElement>('.text-block');
+    const text = wrap.querySelector<HTMLElement>('.text-block, [data-fit-text]');
     if (!text) return;
     // With reduced motion on, the app gives everything a short transition, and
     // the loops below would measure the old size each time and shrink too far.
@@ -46,7 +46,8 @@ function fit(wrap: HTMLElement) {
 
 // Shrinks a line of text just enough to fit its box on one line, on any
 // screen width. When that would make it too small to read, it goes onto two
-// lines instead, breaking at a space. Returns the ref for the box around the text.
+// lines instead, breaking at a space. Returns the ref for the box around the text
+// (an invitation's text block, or an element marked data-fit-text).
 export function useFitTextWidth<T extends HTMLElement>() {
     const ref = useRef<T>(null);
 

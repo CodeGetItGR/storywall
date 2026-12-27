@@ -4,16 +4,16 @@ import type { FeedTopParts } from '@/components/feed/layout/FeedTopFrame';
 // unsaved changes).
 export function feedPreviewParts(base: FeedTopParts): FeedTopParts {
     return {
-        block: (section, content) => (
+        block: (section, content, endLine) => (
             <div key={section.id} inert>
-                {base.block(section, content)}
+                {base.block(section, content, endLine)}
             </div>
         ),
         cover: base.cover,
         native: base.native,
-        invitation: (section) => (
+        invitation: (section, endLine) => (
             <div key={section.id} inert>
-                {base.invitation(section)}
+                {base.invitation(section, endLine)}
             </div>
         ),
         feed: (section, content) => (

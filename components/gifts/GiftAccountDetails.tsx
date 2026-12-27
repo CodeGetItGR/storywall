@@ -1,10 +1,10 @@
 'use client';
 
-import { Check, Copy, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
-import { useCopyText } from '@/hooks/useCopyText';
+import { GiftCopyIbanButton, GiftField } from '@/components/gifts/GiftAccountParts';
 import type { EventGiftAccountResponseDto } from '@/lib/api/types';
 import { formatIban } from '@/lib/giftAccount';
 
@@ -16,8 +16,6 @@ interface GiftAccountDetailsProps {
 export function GiftAccountDetails({ account, onEditAction }: GiftAccountDetailsProps) {
     const t = useTranslations('GiftsPage');
     const tAlt = useTranslations('ImageAlt');
-    const formattedIban = formatIban(account.iban);
-    const { copied, copy } = useCopyText(formattedIban);
     const note = account.note?.trim() || t('accountSubtitle');
 
     return (
@@ -42,26 +40,16 @@ export function GiftAccountDetails({ account, onEditAction }: GiftAccountDetails
                     </button>
                 )}
                 <div className="space-y-3">
-                    <div>
-                        <p className="text-xs font-semibold tracking-[0.16em] text-ink-faint uppercase">{t('fields.bankName')}</p>
+                    <GiftField label={t('fields.bankName')}>
                         <p className="mt-1 text-xl leading-6 font-semibold text-ink">{account.bankName}</p>
-                    </div>
-                    <div>
-                        <p className="text-xs font-semibold tracking-[0.16em] text-ink-faint uppercase">{t('fields.accountHolder')}</p>
+                    </GiftField>
+                    <GiftField label={t('fields.accountHolder')}>
                         <p className="mt-1 text-base leading-6 font-semibold text-ink">{account.accountHolder}</p>
-                    </div>
-                    <div>
-                        <p className="text-xs font-semibold tracking-[0.12em] text-ink-faint uppercase">{t('fields.iban')}</p>
-                        <p className="text-md mt-1.5 font-mono leading-7 font-semibold tracking-widest break-all text-ink">{formattedIban}</p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={copy}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface-muted px-4 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-muted/80"
-                    >
-                        {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-                        {copied ? t('copied') : t('copyIban')}
-                    </button>
+                    </GiftField>
+                    <GiftField label={t('fields.iban')} labelClassName="tracking-[0.12em]">
+                        <p className="text-md mt-1.5 font-mono leading-7 font-semibold tracking-widest break-all text-ink">{formatIban(account.iban)}</p>
+                    </GiftField>
+                    <GiftCopyIbanButton iban={account.iban} />
                 </div>
             </section>
         </div>

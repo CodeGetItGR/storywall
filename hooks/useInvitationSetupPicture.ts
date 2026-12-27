@@ -15,7 +15,7 @@ import { namedPlaces, stageContent, stageDocument } from '@/lib/invitationSetup/
 // The setup wizard's live picture: the feed's own drawing of the event and the invitation as typed so far. A step's
 // sections have grey hints where nothing is filled in yet; the whole invitation is what a guest would see.
 export function useInvitationSetupPicture({ draft, step, part, current, preview, ready }: InvitationSetupWizard) {
-    const { saved, document, values, cover, deadline, media, ticked, context } = draft;
+    const { saved, document, values, cover, deadline, media, ticked, context, giftAccount } = draft;
     const { theme, pageTone, slotTones } = saved.layout;
     const receptionTitle = useTranslations('InvitationEditor.sectionSettings.places')('reception');
     const { place: placeTitle } = useInvitationSetupNames(context.eventType);
@@ -31,7 +31,7 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
     }, [cover, deadline, placeTitle, receptionTitle, saved.event, saved.sessions, values, whole]);
 
     const drawn = useMemo(() => (whole ? document : stageDocument(document, step, values.names, context)), [context, document, step, values.names, whole]);
-    const view = useFeedTop(event, { document: drawn, theme, media, pageTone, slotTones, asGuest: true });
+    const view = useFeedTop(event, { document: drawn, theme, media, pageTone, slotTones, asGuest: true, typedGift: giftAccount });
     const hint = useSectionHinter(event.eventType);
     const content = useMemo(
         () => stageContent({ sections: view.sections, document, step, current, ticked, whole, context }),
@@ -46,7 +46,7 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
         [content.kind, hint, view],
     );
 
-    return { event, coverEvent, view: shownView, page, content, part, rsvpClosed: isRsvpClosed(event.schedule.rsvpDeadline, openedAt) };
+    return { event, coverEvent, view: shownView, page, content, part, giftAccount, rsvpClosed: isRsvpClosed(event.schedule.rsvpDeadline, openedAt) };
 }
 
 export type InvitationSetupPicture = ReturnType<typeof useInvitationSetupPicture>;
