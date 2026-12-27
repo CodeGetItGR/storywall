@@ -9,6 +9,7 @@ import { coverFrame } from '@/lib/feedThemeFrame';
 import { type FeedTopArt, feedTopArt } from '@/lib/feedTopArt';
 import type { RenderContext } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { cn } from '@/lib/utils';
 
 // What edit mode adds to a Graduation event's cover (KAN-306): the first graduate's add and the photo tools on the top.
 export type FeedCoverTools = {
@@ -36,6 +37,8 @@ export type FeedTopProps = {
     // A function is given the theme's top illustration in the invitation (null elsewhere), the layout's cover block
     // and the top's context.
     cover: ReactNode | ((topArt: FeedTopArt | null, coverSection: InvitationSection, top: FeedCoverTop) => ReactNode);
+    // Over the top of the invitation's cover: the Edit pencil and the switch (FeedInvitationTopRow).
+    coverRow?: ReactNode;
     // Edit mode's tools on the cover, passed to a cover drawn by a function.
     coverTools?: FeedCoverTools;
     stories: ReactNode;
@@ -90,6 +93,7 @@ export function FeedTopFrame({
     bar,
     graduatesRow,
     cover,
+    coverRow,
     coverTools,
     stories,
     rsvp,
@@ -134,9 +138,14 @@ export function FeedTopFrame({
             {/* Cover */}
             {parts.block(
                 frame.cover,
-                <FeedCoverFrameContext.Provider value={framed}>
-                    {parts.cover(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
-                </FeedCoverFrameContext.Provider>,
+                // The invitation's cover keeps its own top margin inside, so no strip of the page shows above it.
+                <div className={cn(mode === 'invitation' && 'group/cover relative flow-root')}>
+                    {/* Edit pencil and mode switch */}
+                    {mode === 'invitation' && coverRow}
+                    <FeedCoverFrameContext.Provider value={framed}>
+                        {parts.cover(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
+                    </FeedCoverFrameContext.Provider>
+                </div>,
             )}
 
             {/* Countdown and quick actions */}

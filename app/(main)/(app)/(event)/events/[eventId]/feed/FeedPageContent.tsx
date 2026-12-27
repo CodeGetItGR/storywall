@@ -170,12 +170,12 @@ export function FeedPageContent() {
     useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
     // A new event's setup wizard, over the Invitation.
     const setup = useInvitationSetup({ event, editMode, feedMode, themeFailed: pendingTheme.showNotice, member });
-    // KAN-344: the switch sits in the header on Social Feed and in the Invitation's top row; not while the host edits.
+    // KAN-344: the switch sits in the header on Social Feed and over the Invitation's cover; not while the host edits.
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
     // The first time this browser shows the switch, a tip lights it up and says what it does. Not right after the wizard, whose
     // last screen says it.
     const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.quiet);
-    // The Edit pencil: desktop only, in the Invitation's top row (phones have it in the bar).
+    // The Edit pencil: desktop only, over the Invitation's cover (phones have it in the bar).
     const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
     const emptyInvitation = showsEmptyInvitation({
@@ -184,8 +184,8 @@ export function FeedPageContent() {
         editing: editMode.editing,
         drawsBlocks: drawsInvitationBlocks(top.frame, shouldShowRSVP),
     });
-    // The invitation's cover never has the round place buttons, with or without a Places section (owner, 2026-12-22).
-    const coverPlaces = !invitation;
+    // The invitation's cover never has the round place and gift buttons (owner, 2026-12-22 and 2026-12-27).
+    const coverButtons = !invitation;
     // A Graduation event's empty top starts edit mode on the cover's settings, which hold the graduates (KAN-306).
     const { startOn, startEditingOn } = useFeedEditStartOn(startOnInvitation, editMode.editing);
     const startOnCover = useCallback(() => startEditingOn('cover'), [startEditingOn]);
@@ -209,7 +209,7 @@ export function FeedPageContent() {
                 isHost={isHost}
                 wishlist={moduleFlags.wishlist}
                 editing={editMode.editing}
-                places={coverPlaces}
+                buttons={coverButtons}
                 // With edit mode's photo tools, a graduate just added shows before it has a name or a photo.
                 graduates={coverGraduates(coverSection, { withBlanks: Boolean(coverTop.graduatePhotoTool) })}
                 graduatesCtx={coverTop.ctx}
@@ -217,6 +217,7 @@ export function FeedPageContent() {
                 graduatePhotoTool={coverTop.graduatePhotoTool}
             />
         ),
+        coverRow: <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />,
         // Under the stories, which bring their own space (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-1 w-full px-4" />,
         bar: <FeedTopBar event={event} isHost={isHost} countdown={headerCountdown ? null : countdown} />,
@@ -244,7 +245,7 @@ export function FeedPageContent() {
                 topArt={topArt}
                 isHost={false}
                 wishlist={moduleFlags.wishlist}
-                places={coverPlaces}
+                buttons={coverButtons}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
             />
@@ -269,10 +270,8 @@ export function FeedPageContent() {
     return (
         // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
         <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
-            {/* Header: the invitation has a top row instead */}
+            {/* Header: the invitation has its switch over the cover instead */}
             {!invitation && <Header modeSwitch={modeSwitch} countdown={headerCountdown ? countdown : null} />}
-            {/* Invitation top row */}
-            {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
             {/* What the switch does, once */}
             <FeedModeSwitchTip tip={switchTip} />
             {/* Theme notice */}

@@ -61,7 +61,7 @@ function StageContent({ picture, typing = null }: SetupStageProps) {
                 topArt={topArt}
                 isHost={false}
                 wishlist={false}
-                places={false}
+                buttons={false}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
             />

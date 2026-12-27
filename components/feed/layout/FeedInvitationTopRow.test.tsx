@@ -13,6 +13,11 @@ describe('FeedInvitationTopRow', () => {
         expect(screen.getByText('switch').parentElement).toHaveClass('ml-auto');
     });
 
+    it('lies over the cover, taking no room, and lets taps between its controls through', () => {
+        const { container } = render(<FeedInvitationTopRow pencil={<button type="button">pencil</button>} modeSwitch={<div>switch</div>} />);
+        expect(container.firstChild).toHaveClass('absolute', 'pointer-events-none', '*:pointer-events-auto');
+    });
+
     it('draws only the switch without a pencil', () => {
         render(<FeedInvitationTopRow pencil={null} modeSwitch={<div>switch</div>} />);
         expect(screen.queryByText('pencil')).toBeNull();

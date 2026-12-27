@@ -13,7 +13,8 @@ const meta = {
     parameters: { layout: 'fullscreen' },
     decorators: [
         (Story) => (
-            <div className="mx-auto max-w-2xl bg-event">
+            // Stands in for the cover the row lies over.
+            <div className="relative mx-auto h-64 max-w-2xl bg-surface-muted">
                 <Story />
             </div>
         ),
