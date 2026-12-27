@@ -48,7 +48,7 @@ circus.zip
 - File names: small Latin letters, digits, `-` and `_`.
 - The only script tag allowed is `<script src="design-kit.js"></script>`, as the last line of the page.
 
-**design-kit.js** is our checker and preview. We will send it as soon as the first part of the system is built. Until then, write a small one of your own that fills the places with the sample event from *Real content* and sets the marks the app sets. It never ships, so it can be rough.
+**design-kit.js** is our checker and preview. We will send it as soon as the first part of the system is built. Until then, write a small one of your own that fills the places with the sample event from *Real content* and sets the marks and the two font variables the app sets. It never ships, so it can be rough.
 
 ### Pictures
 
@@ -62,7 +62,7 @@ circus.zip
 | Movement inside the file | None. Animated pictures can’t be paused |
 | Words inside the picture | None. They can’t be translated, edited or read aloud |
 
-The circus has 66 pictures and weighs 1.4 MB. Its page has 323 elements and 222 style rules. The limits are 2,000 elements, 1,500 rules, and 300 KB for the page and its styles together. Long drawings inside the page use that up first.
+The circus has 66 pictures and weighs 1.4 MB. Its page has 323 elements and 222 style rules. The limits are 2,000 elements, 100 levels deep, 1,500 rules, and 300 KB for the page and its styles together. Long drawings inside the page use that up first.
 
 ## design.json
 
@@ -201,7 +201,7 @@ A place is an empty element the app fills. Everything a guest reads or sees of t
 <p class="hint" data-text="hint"></p>
 ```
 
-- Leave the element empty. Letters or digits in the page itself block publishing, and so do letters or digits in a style’s `content`.
+- Leave the element empty. Letters, digits or signs in the page itself block publishing, and so do letters or digits in a style’s `content`. For a sign such as ♥, use `content` on `::before` or `::after`.
 - **An empty text isn’t drawn, and neither is its element.** If there is a frame around it, put `data-if` on the frame.
 - Line breaks the host types are kept.
 - Use `h2` for section headings and one `h1`, the cover’s `title`.
@@ -229,7 +229,7 @@ A place is an empty element the app fills. Everything a guest reads or sees of t
 ```
 
 - Only `data-item` elements sit directly inside `data-each`. Put everything else outside it.
-- One `data-item` is the look of every item. With several looks, the first item gets the first look, the second gets the second, and after the last look it starts again.
+- One `data-item` is the look of every item. With several looks, the first item gets the first look, the second gets the second, and after the last look it starts again. Every look needs all the Must places of its list. The app puts a space between two items.
 - In `places`, `data-item="ceremony"`, `data-item="welcome"` and `data-item="reception"` are the looks for those places. Always add one plain `data-item` for any other place.
 - The app sets two numbers you can use in styles: `--i` on each item, from 0, and `--count` on the list.
 - A list can hold one item or its most: 20 people, 50 questions, 30 places to stay, 12 colours, 10 photos, 5 wishes. The schedule has no set limit. Try 12.
@@ -299,7 +299,7 @@ On these you may set colours, background, border, corners, shadow, fonts and pad
 Everything else blocks publishing: scripts, `on…` attributes, `form`, `input`, `a`, `iframe`, `video`, `audio`, `canvas`, `link` to another address, and any `data-` mark that isn’t in this document. For your own variants use a class.
 
 - Leave out `alt`, `width`, `height`, `role` and `aria-…`. The app adds them from `design.json` and from the pictures.
-- Everything sits inside a `<section>`. Nothing is drawn from outside one.
+- Everything sits inside a `<section>`. Nothing is drawn from outside one. The html and body tags take only lang.
 - A picture that is only decoration gets `data-decor`. It still needs its description in `design.json`. Every `svg` gets either `data-decor` or `data-label`.
 
 ### Styles that work
@@ -315,10 +315,14 @@ Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions,
 | `position: fixed` or `sticky` | `absolute` inside the section |
 | `!important` | A stronger selector. The host’s own text styles must win |
 | A font’s name | `var(--title-font)` or `var(--body-font)`. Hosts can change the pair |
+| A value for `--title-font` or `--body-font` | Set the two in `design-kit.js` for your preview. In the app, the app sets them |
+| `rem` | `px`, `em` or `vw`. In the app, `rem` would follow the app’s page |
+| `-webkit-text-fill-color` | `color: transparent` with `background-clip: text`, so a colour the host picks still wins |
 | `@font-face`, `@import`, `@layer`, `@container`, `@supports`, `@property` | Leave them out |
+| `@keyframes` inside `@media` | Two movements with different names, chosen by the `animation` rule inside `@media` |
 | Rules nested inside other rules | Flat rules |
 | `url(…)` to anything but `img/…` | Put the picture in `img/` |
-| `attr()`, or words in `content` | A place |
+| `attr()`, or words in `content`, `quotes`, `list-style` or a variable | A place. Quoted names for a grid go straight in `grid-template-areas`, not in a variable |
 | `cursor` pictures | The normal cursor |
 
 ### How styles are read
@@ -351,7 +355,7 @@ You write the movement as `@keyframes`. The app decides when it plays, by settin
 | `data-letters` with `data-text` | A `data-letter` element per letter, each with `--i` | Always |
 | `data-fit` with `data-text` | A smaller size, down to half, until the longest word fits | Always |
 | `data-scroll` | Swipe, arrow keys and `scroll-buttons` | Always |
-| `data-burst="stars"` | Small stars fly out | When the element plays, opens, arrives or is tapped in the game |
+| `data-burst="stars"` | Small stars fly out, in the design’s colours. Set `--burst-1`, `--burst-2` and `--burst-3` for others | When the element plays, opens, arrives or is tapped in the game |
 | `data-burst="dust"` on a `section` | Specks drift over it | While it is on screen |
 | `data-game="tap"` | The game | See below |
 

@@ -135,7 +135,7 @@ Styles go in `<style>` blocks or in `.css` files next to `index.html`. Any other
 | `data-on-tap`, `data-on-seen`, `data-appear`, `data-scroll`, `data-box`, `data-game`, `data-letters`, `data-fit`, `data-burst` | Interactions. See [Interactions](#interactions) |
 | `data-label="…"`, `data-decor` | Name for screen readers, or decoration |
 
-All words come from places. Loose text with letters or digits in the page, or in a style's `content`, blocks publishing: it could be neither translated nor edited.
+All words come from places. Loose text in the page, or letters or digits in a style's `content`, blocks publishing: it could be neither translated nor edited. A sign such as ♥ goes in `content`.
 
 An element with an empty text or photo isn't drawn for guests. `data-if` removes what is around it. The host's line breaks are kept. The only script tag allowed is `<script src="design-kit.js"></script>`, and it is thrown away.
 

@@ -70,6 +70,9 @@ The proof was built once as a throwaway, and the code around the later parts was
 | 18 | A selector is safe only if the element it **ends** on is the design's. `body,.dz-a` and `nav:not(.dz-x)` name a design's class and still reach the app. The app checks this in `selectorSchema`, but the exported JSON Schema can't express it, so the server needs the same check in code | 2, 4 |
 | 19 | The guide lets a design style the app's own parts (`.reply [data-part="form"]`). `selectorSchema` refuses those on purpose. They need a list of their own in the pack, with only the styles the guide allows on them | 3b |
 | 20 | The pack's check stops at 2,000 elements and at 100 inside each other: a deeper tree crashes the check itself. The 300 KB is checked where the bytes are read | 2; bytes in 3b and 4 |
+| 21 | Two texts on one line lost the space between them. An element with a space before it carries `space: true`, and the app draws one there and between the items of a list | 2; the server's shape in 4 |
+| 22 | `rem` followed the app's page, and `-webkit-text-fill-color` would win over a colour the host picks. Both are refused. Letters filled with a gradient use `color: transparent` | 2 |
+| 23 | A design's sections stand right inside its outer element, with nothing around each one, or `section + section` and `:nth-of-type()` stop meaning what the designer wrote. The editor's frame around a section has to keep to that too | 2, 3b |
 
 ## The shapes the parts share
 

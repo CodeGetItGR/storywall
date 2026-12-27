@@ -1044,6 +1044,8 @@ git commit -m "Read a design's styles and hold them inside the design" -m "Co-Au
 
 ### Task 5: Reading the page
 
+**After the review:** the branch reports what the code below left out in silence: elements inside a text place, signs such as ♥, links and `.css` files, anything on `html` and `body`, and a look without its Must place. A space between two elements is kept as `space` on the second one. `rem` and `-webkit-text-fill-color` are refused.
+
 **Files:**
 - Create: `lib/designs/compile/page.ts`, `lib/designs/compile/compileDesign.ts`, `lib/designs/compile/measurePicture.ts`, `lib/designs/compile/testDesign.ts`
 - Test: `lib/designs/compile/compileDesign.test.ts`
@@ -1463,6 +1465,8 @@ git commit -m "Turn a designer's files into a pack" -m "Co-Authored-By: Claude O
 
 ### Task 6: What shows, and the styles as CSS
 
+**After the review:** the branch keeps an element’s own styles in the order they were written, closes picture addresses against line ends, and has `styleOver`, which puts the host’s choices after the design’s.
+
 **Files:**
 - Create: `lib/designs/styles.ts`, `lib/designs/values.ts`, `lib/designs/textStyle.ts`
 - Test: `lib/designs/styles.test.ts`, `lib/designs/values.test.ts`
@@ -1750,6 +1754,8 @@ git commit -m "Fill a design's places from the event" -m "Co-Authored-By: Claude
 ---
 
 ### Task 7: Movement
+
+**After the review:** the branch also shows groups much larger than the screen, waits for movements the tap starts elsewhere in the section, reads the stars’ colours from the figure, cuts the stars at the design’s edges, and leaves no section paused when it stops.
 
 **Files:**
 - Create: `lib/designs/runtime/play.ts`, `lib/designs/runtime/stars.ts`, `lib/designs/runtime/watch.ts`
@@ -2110,7 +2116,7 @@ git commit -m "Start a design's movements on tap and on screen" -m "Co-Authored-
 `components/designs/DesignSection.test.tsx`:
 
 ```tsx
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -2150,12 +2156,43 @@ const draw = (props: { lang?: 'el' | 'en'; editing?: boolean; start?: Invitation
         </NextIntlClientProvider>,
     );
 
+// A small design of the parents, with one look for both.
+async function parentsDesign(look: string): Promise<ProofDesign> {
+    const body = `<section data-section="parents"><div class="list" data-each="people"><p data-item>${look}</p></div></section>`;
+    return { ...(await compileSmall({ body })), urls: {} };
+}
+
 describe('a designed section', () => {
     it('shows the event’s own names and the design’s heading', () => {
         draw();
         expect(screen.getByRole('heading', { name: 'Ο θίασός μας' })).toBeTruthy();
         expect(screen.getByText('Σταύρος').className).toContain('dz-name');
         expect(screen.getByText('Ο μπαμπάς')).toBeTruthy();
+    });
+
+    // So "section + section" and "body > section" mean what they do in the designer's page, and "div" isn't the outer element.
+    it('stands right inside the outer element, which is none of the design’s own', () => {
+        draw();
+        expect(document.querySelectorAll('.dz_root > section.dz')).toHaveLength(2);
+        expect(document.querySelector('.dz_root')?.classList.contains('dz')).toBe(false);
+    });
+
+    it('gets its pictures once it is near the screen', () => {
+        const near: IntersectionObserverCallback[] = [];
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class extends QuietObserver {
+                constructor(tell: IntersectionObserverCallback) {
+                    super();
+                    near.push(tell);
+                }
+            },
+        );
+        draw();
+        const picture = () => document.querySelector<HTMLElement>('[data-dz-section="parents"]')!.style.getPropertyValue('--p1');
+        expect(picture()).toBe('');
+        act(() => near.forEach((tell) => tell([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)));
+        expect(picture()).toContain('/design-proof/img/');
     });
 
     it('speaks the viewer’s language where the words are the design’s', () => {
@@ -2186,6 +2223,19 @@ describe('a designed section', () => {
         draw({ start });
         expect(screen.getByText('Σταύρος').getAttribute('style')).toBe('font-size: 40px; color: rgb(18, 52, 86);');
         expect(screen.getByText('Σέβη').getAttribute('style')).toBeNull();
+    });
+
+    it('puts what the host chose after a style the design wrote on the text itself', async () => {
+        const start = proofDocument();
+        start.sections[0].textStyles = { 'parentA.name': { marginTop: 9 } };
+        draw({ start, design: await parentsDesign('<b data-text="name" style="margin-top: 2px; margin: 3px"></b>') });
+        expect(screen.getByText('Σταύρος').style.marginTop).toBe('9px');
+        expect(screen.getByText('Σέβη').style.marginTop).toBe('3px');
+    });
+
+    it('keeps the space between two texts, and between two items', async () => {
+        draw({ design: await parentsDesign('<b data-text="name"></b> <i data-text="label"></i>') });
+        expect(document.querySelector('.dz-list')?.textContent).toBe('Σταύρος Ο μπαμπάς Σέβη Η μαμά');
     });
 
     it('draws no list and no text with nothing in it', () => {
@@ -2239,21 +2289,20 @@ Expected: FAIL, `Failed to resolve import "@/components/designs/proof/DesignProo
 `hooks/useNearScreen.ts`:
 
 ```ts
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // Whether an element is on screen or about a screen away from it. Once near, it stays so.
 export function useNearScreen() {
-    const ref = useRef<HTMLDivElement>(null);
+    const [element, ref] = useState<HTMLElement | null>(null);
     const [near, setNear] = useState(false);
     useEffect(() => {
-        const element = ref.current;
         if (!element || near) return;
         const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && setNear(true), {
             rootMargin: '100% 0px',
         });
         observer.observe(element);
         return () => observer.disconnect();
-    }, [near]);
+    }, [element, near]);
     return { ref, near };
 }
 ```
@@ -2320,7 +2369,8 @@ export function useDesignRuntime({ root, still, editing, contents }: DesignRunti
 @layer base, dz-start;
 @layer dz-start {
     /* A clean start: what a browser and the app give an element is gone */
-    .dz {
+    .dz,
+    .dz_root {
         box-sizing: border-box;
         min-width: 0;
         margin: 0;
@@ -2345,6 +2395,10 @@ export function useDesignRuntime({ root, still, editing, contents }: DesignRunti
     .dz_root {
         color: var(--dz-text);
         font-family: var(--body-font);
+        /* The stars' colours, unless the design's own styles set them */
+        --burst-1: var(--dz-star-1);
+        --burst-2: var(--dz-star-2);
+        --burst-3: var(--dz-star-3);
     }
     button.dz {
         appearance: none;
@@ -2398,10 +2452,10 @@ export function useDesignRuntime({ root, still, editing, contents }: DesignRunti
 `components/designs/DesignNode.tsx`:
 
 ```tsx
-import type { CSSProperties } from 'react';
+import { type CSSProperties, Fragment, type Ref } from 'react';
 
 import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
-import { inlineStyle } from '@/lib/designs/styles';
+import { inlineStyle, styleOver } from '@/lib/designs/styles';
 import { hostTextStyle } from '@/lib/designs/textStyle';
 import type { DesignedSection, DesignItem, DesignValues } from '@/lib/designs/values';
 import type { RenderContext } from '@/lib/invitation/render';
@@ -2423,7 +2477,7 @@ type DesignNodeProps = {
     // The item it is drawn for, inside a list.
     item?: DesignItem;
     // What the app adds to this element: an item's number, a section's name.
-    extra?: { style?: CSSProperties; attributes?: Record<string, string> };
+    extra?: { ref?: Ref<HTMLElement>; style?: CSSProperties; attributes?: Record<string, string> };
 };
 
 // The marks a movement or a style reads while the page runs. The rest are only for the compiler and the classes.
@@ -2451,7 +2505,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     if (place) {
         const text = (item ? item.texts : values.texts)[place];
         if (!text) return null;
-        const own = text.path ? { ...style, ...hostTextStyle(section.textStyles[text.path]) } : style;
+        const own = text.path ? styleOver(style, hostTextStyle(section.textStyles[text.path])) : style;
         if (ctx.renderText && text.path) {
             const target = { kind: 'field' as const, sectionId: section.id, path: text.path };
             return ctx.renderText({ target, value: text.shown, hint: ctx.hint?.(section, text.path), tag: Tag, className, style: own });
@@ -2486,29 +2540,34 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     }
     if (node.tag === 'br') return <br />;
 
-    // A list: its looks take turns
+    // A list: its looks take turns, with a space between two items as between any two elements of a page
     if (node.marks?.each !== undefined) {
         const looks = node.children ?? [];
         if (!looks.length || !values.items.length) return null;
         return (
-            <Tag className={className} style={{ ...style, '--count': values.items.length } as CSSProperties} {...attributes}>
+            <Tag ref={extra?.ref} className={className} style={{ ...style, '--count': values.items.length } as CSSProperties} {...attributes}>
                 {values.items.map((one, index) => (
-                    <DesignNode
-                        key={one.id}
-                        node={looks[index % looks.length]}
-                        scene={scene}
-                        item={one}
-                        extra={{ style: { '--i': index } as CSSProperties }}
-                    />
+                    <Fragment key={one.id}>
+                        {index > 0 && ' '}
+                        <DesignNode
+                            node={looks[index % looks.length]}
+                            scene={scene}
+                            item={one}
+                            extra={{ style: { '--i': index } as CSSProperties }}
+                        />
+                    </Fragment>
                 ))}
             </Tag>
         );
     }
 
     return (
-        <Tag className={className} style={style} {...attributes}>
+        <Tag ref={extra?.ref} className={className} style={style} {...attributes}>
             {node.children?.map((child, index) => (
-                <DesignNode key={index} node={child} scene={scene} item={item} />
+                <Fragment key={index}>
+                    {child.space && ' '}
+                    <DesignNode node={child} scene={scene} item={item} />
+                </Fragment>
             ))}
         </Tag>
     );
@@ -2540,12 +2599,13 @@ export function DesignSection({ pack, urls, section, lang, ctx }: DesignSectionP
     const { ref, near } = useNearScreen();
     if (!node) return null;
     const values = designValues(section, pack.texts[name] ?? {}, lang, Boolean(ctx.renderText));
-    return (
-        // Its pictures load when it is near
-        <div ref={ref} data-dz-section={name} data-section-id={section.id} style={near ? pictureVars(pack, urls) : undefined}>
-            <DesignNode node={node} scene={{ pack, urls, section, values, lang, ctx }} />
-        </div>
-    );
+    // Its pictures load when it is near. Nothing stands around it: styles such as "section + section" count on that.
+    const extra = {
+        ref,
+        style: near ? pictureVars(pack, urls) : undefined,
+        attributes: { 'data-dz-section': name, 'data-section-id': section.id },
+    };
+    return <DesignNode node={node} scene={{ pack, urls, section, values, lang, ctx }} extra={extra} />;
 }
 ```
 
@@ -2584,17 +2644,17 @@ export function DesignRoot({ pack, urls, titleFont, bodyFont, still, editing, co
         ...pictureVars(pack, urls, 'root'),
         '--title-font': titleFont,
         '--body-font': bodyFont,
-        '--burst-1': colors.primary,
-        '--burst-2': colors.secondary,
-        '--burst-3': colors.buttonBg,
         '--dz-text': colors.text,
+        '--dz-star-1': colors.primary,
+        '--dz-star-2': colors.secondary,
+        '--dz-star-3': colors.buttonBg,
     } as CSSProperties;
 
     return (
         <div className={cn('dz_frame', still && 'dz_still')}>
             <style>{css}</style>
             {/* Taps on figures; each one is a button of its own */}
-            <div ref={root} className="dz dz_root" style={style} onClick={onClick}>
+            <div ref={root} className="dz_root" style={style} onClick={onClick}>
                 {children}
             </div>
         </div>
@@ -2786,7 +2846,7 @@ Expected: `app/globals.css | 3 ++-` and `textEditing.css | 18 +++++++++---------
 - [ ] **Step 8: Run the test again**
 
 Run: `npx vitest run components/designs`
-Expected: PASS, 8 tests.
+Expected: PASS, 12 tests.
 
 - [ ] **Step 9: Commit**
 
