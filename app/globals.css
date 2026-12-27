@@ -1030,11 +1030,11 @@
 
 /* A design's figures and the buttons it dresses (components/designs) keep their own look: on a phone the hover stays after
    a tap. */
-button:not(:disabled):not(:where(.dz, .dz_button)) {
+button:not(:disabled):not(:where(.dz, .dz_part *)) {
     cursor: pointer;
 }
 
-button:not(:disabled):not(:where(.dz, .dz_button)):hover {
+button:not(:disabled):not(:where(.dz, .dz_part *)):hover {
     opacity: 0.85;
 }
 

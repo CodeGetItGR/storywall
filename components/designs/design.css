@@ -220,8 +220,12 @@
     text-size-adjust: inherit;
 }
 
+/* The reply's form (RsvpPart) keeps the classes it has on every invitation, so it is named beside each kind of piece it has.
+   With those names a rule is stronger than the form's own in invitation.css, whichever file comes last, and still weaker
+   than what a design says. */
+
 /* A button or a link that looks like one */
-.dz_part .dz_button {
+.dz_part :is(.dz_button, .rsvp-form .rsvp-btn) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -243,21 +247,21 @@
     -webkit-tap-highlight-color: transparent;
 }
 /* White, and black around it: one of the two shows on any background. A design may give a button a shadow. */
-.dz_part .dz_button:focus-visible {
+.dz_part :is(.dz_button, .rsvp-btn):focus-visible {
     outline: 2px solid #000;
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #fff !important;
 }
 /* A field shows it with every tap, so a design may draw its own, as a shadow. Then this one is see-through (styles.ts), and
    still there where the visitor's own colours leave no shadows. */
-.dz_part .dz_field:focus-visible {
+.dz_part :is(.dz_field, [data-part='field']):focus-visible {
     outline: 2px solid var(--dz-ring, #000);
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #fff;
 }
 
 /* One that is off doesn't answer a finger or a mouse, so a design's :active and :hover leave it alone */
-.dz_part .dz_button:is(:disabled, [aria-disabled='true']) {
+.dz_part :is(.dz_button, .rsvp-btn):is(:disabled, [aria-disabled='true']) {
     opacity: 0.4;
     pointer-events: none;
 }
@@ -284,7 +288,7 @@
     display: block;
     margin-bottom: 6px;
 }
-.dz_part .dz_field {
+.dz_part :is(.dz_field, .rsvp-form [data-part='field']) {
     display: block;
     box-sizing: border-box;
     width: 100%;
@@ -311,6 +315,154 @@
 .dz_part .dz_form .dz_message {
     margin: 14px 0 0;
     text-align: center;
+}
+/* The reply (RsvpPart). What is written in it is larger than elsewhere, so its pieces stand further apart. */
+.dz_part .dz_deadline {
+    margin-bottom: 20px;
+    text-align: center;
+}
+.dz_part form.rsvp-form {
+    gap: 20px;
+}
+.dz_part .rsvp-form [data-part='label'] {
+    margin-bottom: 6px;
+    color: inherit;
+    font: 600 1em/1.55 var(--body-font);
+    text-align: inherit;
+}
+/* How many come. A list to choose from is a field like the others in every browser, with an arrow over its end. */
+.dz_part .rsvp-form .rsvp-counts {
+    text-align: inherit;
+}
+.dz_part .rsvp-form .rsvp-counts > div {
+    position: relative;
+}
+.dz_part .rsvp-form select[data-part='field'] {
+    appearance: none;
+    cursor: pointer;
+}
+.dz_part .rsvp-form .rsvp-counts > div::after {
+    content: '';
+    position: absolute;
+    right: 20px;
+    bottom: 24px;
+    width: 8px;
+    height: 8px;
+    border: solid #757575;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    pointer-events: none;
+}
+.dz_part .rsvp-form textarea[data-part='field'] {
+    min-height: 74px;
+    resize: vertical;
+}
+/* Each answer is a box a design can dress, a yes and a no next to each other. All of it answers to a finger, and its colour
+   says which one is chosen: also where the visitor's own colours would leave it none. */
+.dz_part .rsvp-form .rsvp-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+}
+.dz_part form.rsvp-form label[data-part='choice'] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 58px;
+    margin: 0;
+    padding: 6px 8px;
+    border: 2px solid var(--dz-primary);
+    border-radius: 14px;
+    background: #fff;
+    color: #222;
+    font: 600 1em/1.25 var(--body-font);
+    text-align: center;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+.dz_part form.rsvp-form label[data-part='choice']:where([data-selected]) {
+    border-color: var(--dz-button-bg);
+    background: var(--dz-button-bg);
+    color: var(--dz-button-text);
+    forced-color-adjust: none;
+}
+.dz_part form.rsvp-form label[data-part='choice']:has(:focus-visible) {
+    outline: 2px solid #000;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #fff !important;
+}
+.dz_part form.rsvp-form [data-part='choice'] input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.dz_part form.rsvp-form label[data-part='choice'] > span {
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+}
+/* A session: its name, and a smaller yes and no beside it */
+.dz_part .rsvp-form .rsvp-sessions {
+    gap: 12px;
+    text-align: inherit;
+}
+.dz_part .rsvp-form .rsvp-sessions-hint {
+    margin: -14px 0 0;
+    font-size: 0.85em;
+    line-height: 1.4;
+}
+.dz_part .rsvp-form .rsvp-session {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+}
+.dz_part .rsvp-form .rsvp-session-name {
+    margin: 0;
+    line-height: 1.3;
+}
+.dz_part .rsvp-form .rsvp-session-when {
+    font-size: 0.85em;
+    opacity: 1;
+}
+.dz_part form.rsvp-form label.rsvp-session-answer[data-part='choice'] {
+    min-width: 58px;
+    min-height: 48px;
+}
+/* What the form tells the guest. The place for it takes no room before there is something to tell. */
+.dz_part .rsvp-form .rsvp-status {
+    min-height: 0;
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+}
+.dz_part .rsvp-form .rsvp-status:empty {
+    position: absolute;
+}
+.dz_part .rsvp-thanks {
+    outline: none;
+}
+.dz_part .rsvp-thanks p.rsvp-thanks-text {
+    font-size: 1.7em;
+    line-height: 1.15;
+    text-wrap: balance;
 }
 /* An account's number gets smaller to stay on one line, or goes onto two when it would be too small (useFitTextWidth) */
 .dz_part .dz_iban .text-block {
