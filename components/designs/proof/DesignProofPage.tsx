@@ -1,0 +1,21 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+import { DesignProof } from '@/components/designs/proof/DesignProof';
+import { loadProofDesign, type ProofDesign } from '@/components/designs/proof/loadProofDesign';
+
+// The proof on a page of its own, with sky above and below so the sheets come in by scrolling.
+export function DesignProofPage({ editing, lang }: { editing: boolean; lang: 'el' | 'en' }) {
+    const [design, setDesign] = useState<ProofDesign | null>(null);
+    useEffect(() => {
+        loadProofDesign().then(setDesign, console.error);
+    }, []);
+    return (
+        <main style={{ padding: '70vh 0 40vh', background: '#bfe4f1' }}>
+            {design?.pack && <DesignProof design={design} lang={lang} editing={editing} />}
+            {/* What is wrong with the file, for whoever changes it */}
+            {design && !design.pack && <pre>{JSON.stringify(design.problems, null, 2)}</pre>}
+        </main>
+    );
+}
