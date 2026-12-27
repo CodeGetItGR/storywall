@@ -21,7 +21,7 @@ type EventInfoSectionProps = {
     below?: ReactNode;
 };
 
-// The date + place row under the pill in Social Feed mode, and under the cover for a signed-out visitor (KAN-246).
+// The date + place row under the stories in Social Feed mode, and under the cover for a signed-out visitor (KAN-246).
 // Tapping the date opens Add to calendar while the event has something to add.
 export function EventInfoSection({ event, placeHref, className = 'w-full px-4', middle, below }: EventInfoSectionProps) {
     const t = useTranslations('FeedPage');

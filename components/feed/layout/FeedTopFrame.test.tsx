@@ -40,15 +40,15 @@ describe('FeedTopFrame', () => {
         expect(renderFrame('invitation')).toEqual(['cover', 'rsvp']);
     });
 
-    it('draws the feed: cover, the date row, stories, then the feed sections, with no switch under the cover', () => {
-        expect(renderFrame('feed')).toEqual(['cover', 'date', 'stories', 'prompt']);
+    it('draws the feed: cover, stories, the date row, then the feed sections, with no switch under the cover', () => {
+        expect(renderFrame('feed')).toEqual(['cover', 'stories', 'date', 'prompt']);
     });
 
     it("draws one page with the date row, in today's order, the feed sections right above the posts", () => {
-        expect(renderFrame('single')).toEqual(['cover', 'date', 'stories', 'rsvp', 'prompt']);
+        expect(renderFrame('single')).toEqual(['cover', 'stories', 'date', 'rsvp', 'prompt']);
     });
 
-    it.each(['feed', 'single'] as const)('draws the date row and then the bar under the cover, above the stories, in %s mode', (mode) => {
+    it.each(['feed', 'single'] as const)('draws the bar under the cover, then the stories, then the date row, in %s mode', (mode) => {
         const layout = defaultFeedLayout();
         const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
         render(
@@ -64,9 +64,7 @@ describe('FeedTopFrame', () => {
             />,
         );
         const text = document.body.textContent ?? '';
-        expect(text.indexOf('date-row')).toBeGreaterThan(-1);
-        expect(text.indexOf('date-row')).toBeLessThan(text.indexOf('top-bar'));
-        expect(text.indexOf('top-bar')).toBeLessThan(text.indexOf('stories'));
+        expect(text).toBe('covertop-barstoriesdate-row');
     });
 
     it('draws no bar and no date row on the Invitation', () => {
@@ -110,8 +108,8 @@ describe('FeedTopFrame', () => {
         };
         const graduates = () => <span>graduates row</span>;
         expect(draw('invitation', graduates)).toEqual(['cover', 'graduates row']);
-        expect(draw('feed', graduates)).toEqual(['cover', 'graduates row', 'stories']);
-        expect(draw('feed', () => null)).toEqual(['cover', 'date', 'stories']);
+        expect(draw('feed', graduates)).toEqual(['cover', 'stories', 'graduates row']);
+        expect(draw('feed', () => null)).toEqual(['cover', 'stories', 'date']);
         expect(draw('invitation', () => null)).toEqual(['cover']);
     });
 

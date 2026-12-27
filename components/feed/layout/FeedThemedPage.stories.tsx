@@ -136,7 +136,7 @@ type PageProps = {
     children?: ReactNode;
     whole?: boolean;
     mode?: FeedPageMode;
-    // The date and place row, with the countdown and quick actions under it.
+    // The countdown and quick actions above the stories, and the date and place row under them.
     bar?: boolean;
 };
 

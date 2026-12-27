@@ -29,11 +29,6 @@ export function FeedPageSkeleton({ header = 'unknown' }: FeedPageSkeletonProps) 
                 <Skeleton className="aspect-[3/2] w-full rounded-lg" />
             </section>
 
-            <section className="mt-3 flex items-center justify-between px-4">
-                <Skeleton className="h-3 w-24 rounded-full" />
-                <Skeleton className="h-3 w-36 rounded-full" />
-            </section>
-
             {/* Countdown and quick actions: the Invitation has none */}
             {header !== 'hidden' && (
                 <section className="mt-1 flex h-15 items-center justify-between px-4">
@@ -52,6 +47,12 @@ export function FeedPageSkeleton({ header = 'unknown' }: FeedPageSkeletonProps) 
                         <StorySkeleton key={index} />
                     ))}
                 </div>
+            </section>
+
+            {/* Date and place */}
+            <section className="mt-1 flex items-center justify-between px-4">
+                <Skeleton className="h-3 w-24 rounded-full" />
+                <Skeleton className="h-3 w-36 rounded-full" />
             </section>
 
             <section className="mt-5">
