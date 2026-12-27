@@ -19,7 +19,7 @@ import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { feedPreviewParts } from '@/components/feed/edit/feedPreviewParts';
 import { FeedSectionHeightHandle } from '@/components/feed/edit/FeedSectionHeightHandle';
 import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
-import { FeedLook } from '@/components/feed/layout/FeedLook';
+import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
@@ -141,6 +141,7 @@ export function FeedEditTop({
     graduatesRow,
     cover,
     rsvp,
+    endLine,
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
     // An admin's theme: its invitation blocks only, no theme to pick, no event fields, no feed sections or module blocks.
@@ -317,9 +318,9 @@ export function FeedEditTop({
     const editParts: FeedTopParts = {
         // The feed's own blocks are set on the event, not typed here: their content takes no taps, but for the empty schedule's
         // button to its editor (leaving with changes asks first) and a Graduation event's graduates on the cover.
-        block: (section, content) => {
+        block: (section, content, line) => {
             const takesTaps = drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType) || typesEventText(section);
-            const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
+            const block = base.block(section, <div inert={!takesTaps}>{content}</div>, line);
             return wrap(section, block);
         },
         cover: base.cover,
@@ -328,14 +329,19 @@ export function FeedEditTop({
         feed: base.feed,
         // Save my date blocks read the text editor's drawing from inside InlineTextEditing, so their text is typed in place.
         // Each has a height bar on its bottom edge (KAN-340).
-        invitation: (section) =>
+        invitation: (section, line) =>
             inLook
                 ? wrap(
                       section,
-                      <FeedEditInvitationSection section={section} index={view.sections.indexOf(section)} ctx={blockTools.ctx} />,
+                      <FeedEditInvitationSection
+                          section={section}
+                          index={view.sections.indexOf(section)}
+                          ctx={blockTools.ctx}
+                          endLine={line && <FeedNative>{line}</FeedNative>}
+                      />,
                       hasFeedHeightHandle(section) && <FeedSectionHeightHandle section={section} edit={session.store.getState().edit} />,
                   )
-                : wrap(section, base.invitation(section)),
+                : wrap(section, base.invitation(section, line)),
     };
 
     // A placeholder starts 12 px down: the rest is room for its tools (FEED_TOOLS_ROOM).
@@ -364,6 +370,8 @@ export function FeedEditTop({
                 coverTools={coverTools}
                 rsvp={rsvpBlock}
                 moduleBlock={moduleBlock}
+                // Its link would leave edit mode, so it takes no taps.
+                endLine={endLine && <div inert>{endLine}</div>}
                 {...(previewing ? guestPieces : undefined)}
             />
         </FeedEventTitleContext.Provider>

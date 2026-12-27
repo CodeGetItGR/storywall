@@ -1,9 +1,11 @@
 import { Fragment, type ReactNode } from 'react';
 
 import { FeedTextColor } from '@/components/feed/layout/FeedTextColor';
+import { PageEndLine } from '@/components/feed/layout/PageEndLine';
 import { FeedCoverFrameContext, type FeedCoverFrameTools } from '@/hooks/useFeedCoverFrameContext';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import type { GraduatePhotoTool } from '@/lib/feedGraduates';
+import { lastDrawnSection } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
 import { coverFrame } from '@/lib/feedThemeFrame';
 import { type FeedTopArt, feedTopArt } from '@/lib/feedTopArt';
@@ -46,6 +48,8 @@ export type FeedTopProps = {
     rsvp: ReactNode | null;
     // What a feed module block draws (plan 7c). Without it, module blocks draw nothing.
     moduleBlock?: (section: InvitationSection) => ReactNode;
+    // The line the invitation ends with (InvitationFooter): part of its last section, on that section's own background.
+    endLine?: ReactNode;
     // Draws one of Feed mode's sections (FeedModeSection). Nothing passes it since KAN-344: Social Feed draws the photo
     // prompt between the posts, and Pinned photos are off (kept for business events).
     feedSection?: (section: InvitationSection) => ReactNode;
@@ -57,21 +61,26 @@ export type FeedTopProps = {
 
 // How the frame draws its pieces: plainly, or in the invitation look (FeedLookTop).
 export type FeedTopParts = {
-    // One of the feed's own blocks.
-    block: (section: InvitationSection, content: ReactNode) => ReactNode;
+    // One of the feed's own blocks. endLine: the invitation's closing line, on its last section.
+    block: (section: InvitationSection, content: ReactNode, endLine?: ReactNode) => ReactNode;
     // What the cover block holds.
     cover: (section: InvitationSection, content: ReactNode) => ReactNode;
     // Today's markup that is not a block: stories.
     native: (content: ReactNode) => ReactNode;
     // A Save my date block.
-    invitation: (section: InvitationSection) => ReactNode;
+    invitation: (section: InvitationSection, endLine?: ReactNode) => ReactNode;
     // One of Feed mode's sections: the app's own look, on the page.
     feed: (section: InvitationSection, content: ReactNode) => ReactNode;
 };
 
 // The plain feed: today's markup with nothing around it. Its layout holds only the feed's own blocks.
 export const PLAIN_PARTS: FeedTopParts = {
-    block: (section, content) => <Fragment key={section.id}>{content}</Fragment>,
+    block: (section, content, endLine) => (
+        <Fragment key={section.id}>
+            {content}
+            {endLine && <PageEndLine>{endLine}</PageEndLine>}
+        </Fragment>
+    ),
     cover: (_, content) => content,
     native: (content) => content,
     invitation: () => null,
@@ -98,6 +107,7 @@ export function FeedTopFrame({
     stories,
     rsvp,
     moduleBlock,
+    endLine,
     feedSection,
     signedOut = false,
     locked,
@@ -113,11 +123,20 @@ export function FeedTopFrame({
     // The theme's frame takes the banner's place in Invitation mode (KAN-329).
     const coverFrameElement = mode === 'invitation' ? coverFrame(frame.cover, view.ctx) : null;
     const framed = coverFrameElement && { element: coverFrameElement, cover: frame.cover, ctx: view.ctx, tools: coverTools?.frame };
+    // The closing line goes in the last section that draws something; in the cover when none does, unless the graduates
+    // follow it.
+    const drawsBlock = (section: InvitationSection) => {
+        if (section.type === 'feedRsvp') return Boolean(rsvp);
+        return section.type !== 'feedModule' || Boolean(moduleBlock?.(section));
+    };
+    const closing = mode === 'invitation' ? endLine : null;
+    const endsWith = closing ? (lastDrawnSection(frame, drawsBlock) ?? (graduatesDateRow ? null : frame.cover)) : null;
+    const endLineOf = (section: InvitationSection) => (section === endsWith ? closing : null);
     // RSVP is in the middle on Save my date (lib/feedLayout feedFrame); it draws only while today's rules ask.
     const drawMiddle = (section: InvitationSection) => {
-        if (section.type === 'feedRsvp') return rsvp ? parts.block(section, rsvp) : null;
-        if (section.type === 'feedModule') return moduleBlock ? parts.block(section, moduleBlock(section)) : null;
-        return parts.invitation(section);
+        if (section.type === 'feedRsvp') return rsvp ? parts.block(section, rsvp, endLineOf(section)) : null;
+        if (section.type === 'feedModule') return moduleBlock ? parts.block(section, moduleBlock(section), endLineOf(section)) : null;
+        return parts.invitation(section, endLineOf(section));
     };
     // A lock is the app's own markup, drawn on the page like the switch.
     const lockAt = (after: string | null) => {
@@ -146,6 +165,7 @@ export function FeedTopFrame({
                         {parts.cover(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
                     </FeedCoverFrameContext.Provider>
                 </div>,
+                endLineOf(frame.cover),
             )}
 
             {/* Countdown and quick actions */}
@@ -159,6 +179,15 @@ export function FeedTopFrame({
                 ? parts.native(<FeedTextColor section={frame.cover}>{graduatesDateRow}</FeedTextColor>)
                 : (mode !== 'invitation' || signedOut) && dateRow && parts.native(<FeedTextColor section={frame.cover}>{dateRow}</FeedTextColor>)}
 
+            {/* Closing line, under the graduates with no section after them */}
+            {closing &&
+                !endsWith &&
+                parts.native(
+                    <FeedTextColor section={frame.cover}>
+                        <PageEndLine>{closing}</PageEndLine>
+                    </FeedTextColor>,
+                )}
+
             {/* Feed sections: under the date row in Feed mode */}
             {mode === 'feed' && feed}
 
@@ -167,7 +196,7 @@ export function FeedTopFrame({
             {invitation && middle}
 
             {/* RSVP */}
-            {invitation && frame.rsvp && rsvp && parts.block(frame.rsvp, rsvp)}
+            {invitation && frame.rsvp && rsvp && parts.block(frame.rsvp, rsvp, endLineOf(frame.rsvp))}
 
             {/* Feed sections: right above the posts on the one page */}
             {mode === 'single' && feed}

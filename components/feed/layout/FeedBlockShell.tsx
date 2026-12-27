@@ -9,11 +9,11 @@ import { type RenderContext, sectionPhotoTint, sectionShell } from '@/lib/invita
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
 
-// bare: no background of its own, so the page shows behind it.
-type FeedBlockShellProps = { section: InvitationSection; index: number; ctx: RenderContext; bare?: boolean; children: ReactNode };
+// bare: no background of its own, so the page shows behind it. endLine: the invitation's closing line, on its last section.
+type FeedBlockShellProps = { section: InvitationSection; index: number; ctx: RenderContext; bare?: boolean; endLine?: ReactNode; children: ReactNode };
 
 // A feed block in its invitation style: background, effect and transition art around today's block.
-export function FeedBlockShell({ section, index, ctx, bare = false, children }: FeedBlockShellProps) {
+export function FeedBlockShell({ section, index, ctx, bare = false, endLine, children }: FeedBlockShellProps) {
     // A block can still draw nothing: an RSVP that failed to load, or one whose code is on its way.
     const hidesEmpty = section.type !== 'feedCover';
     const shell = sectionShell(section, index, ctx);
@@ -37,6 +37,9 @@ export function FeedBlockShell({ section, index, ctx, bare = false, children }: 
             <div className={cn('relative', photoTint && 'z-2', ctx.themeLook && 'mx-auto w-full max-w-[760px]')}>
                 <FeedScheduleLookContext.Provider value={scheduleLook}>{children}</FeedScheduleLookContext.Provider>
             </div>
+
+            {/* Closing line */}
+            {endLine && <div className="section-end-line">{endLine}</div>}
 
             {/* Transition art */}
             {shell.transition && <SectionTransition art={shell.transition} />}

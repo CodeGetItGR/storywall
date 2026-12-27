@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { SectionEffectLayer } from '@/components/saveMyDate/invitation/effects/SectionEffectLayer';
 import { SectionTransition } from '@/components/saveMyDate/invitation/effects/SectionTransition';
 import { InvitationElements } from '@/components/saveMyDate/invitation/InvitationElements';
@@ -41,6 +43,8 @@ type InvitationSectionProps = {
     // Position among all sections, hidden ones included.
     index: number;
     ctx: RenderContext;
+    // The line the feed's invitation closes with, on its last section.
+    endLine?: ReactNode;
 };
 
 // Section types not listed here are not built yet and render nothing.
@@ -78,7 +82,7 @@ const BUILT_SECTION_TYPES: ReadonlySet<SectionType> = new Set([
     'gallery',
 ]);
 
-export function InvitationSection({ section, index, ctx }: InvitationSectionProps) {
+export function InvitationSection({ section, index, ctx, endLine }: InvitationSectionProps) {
     if (!BUILT_SECTION_TYPES.has(section.type) || isEmptyForGuests(section, ctx)) return null;
     const shell = sectionShell(section, index, ctx);
     const photoTint = sectionPhotoTint(section, index, ctx);
@@ -93,6 +97,9 @@ export function InvitationSection({ section, index, ctx }: InvitationSectionProp
 
             {/* Content */}
             <SectionContent section={section} contrast={shell.contrast} ctx={sectionTextCtx(section, index, ctx)} />
+
+            {/* Closing line */}
+            {endLine && <div className="section-end-line">{endLine}</div>}
 
             {/* Transition art */}
             {shell.transition && <SectionTransition art={shell.transition} />}
