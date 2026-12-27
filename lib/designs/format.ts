@@ -178,10 +178,13 @@ const pictureSchema = z
     .strict();
 export type DesignPicture = z.infer<typeof pictureSchema>;
 
-const MAX_WRITTEN_OUT = 50_000;
+// Measured on 2,000 elements that all differ and all use them: 2 to 4 seconds on a computer at the most.
+const MAX_WRITTEN_OUT = 300_000;
+const MAX_IN_ONE_STYLE = 10_000;
+const longest = (lengths: Map<string, number>) => [...lengths].reduce((most, one) => (one[1] > most[1] ? one : most), ['', 0])[0];
 const stylesIn = ({ style = [], children = [] }: DesignNode): DesignDeclarations => [...style, ...children.flatMap(stylesIn)];
 // The browser writes a variable out wherever it is used. A few that each hold ten of the one before come to more text
-// than a phone gets through. Gives the one that takes the most of it, or null when all of them fit.
+// than a phone gets through. Gives the one that takes too much, or null when all of them fit.
 function tooLongVariable({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): string | null {
     const written = [...rules, ...movements.flatMap(({ steps }) => steps)].flatMap(({ style }) => style);
     const uses = [...written, ...Object.values(sections).flatMap(stylesIn)].map(([name, value]) => ({
@@ -197,13 +200,14 @@ function tooLongVariable({ rules, movements, sections }: { rules: DesignRule[]; 
         const writtenOut = new Map<string, number>();
         for (const { name, length, used } of uses) {
             const added = used.reduce((sum, one) => sum + (lengths.get(one) ?? 0), 0);
+            if (added > MAX_IN_ONE_STYLE) return name.startsWith('--') ? name : longest(new Map(used.map((one) => [one, lengths.get(one) ?? 0])));
             total += added;
             for (const one of used) writtenOut.set(one, (writtenOut.get(one) ?? 0) + (lengths.get(one) ?? 0));
             if (!name.startsWith('--') || length + added <= (lengths.get(name) ?? 0)) continue;
             lengths.set(name, length + added);
             hasGrown = true;
         }
-        if (total > MAX_WRITTEN_OUT) return [...writtenOut].reduce((most, one) => (one[1] > most[1] ? one : most))[0];
+        if (total > MAX_WRITTEN_OUT) return longest(writtenOut);
         if (!hasGrown) return null;
     }
     return null;

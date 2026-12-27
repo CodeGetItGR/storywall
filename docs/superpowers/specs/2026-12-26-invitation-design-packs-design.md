@@ -190,7 +190,7 @@ Refused:
 - a font's name
 - selectors that begin outside the design, and nested rules
 - `rem`, which would follow the app's page, and `-webkit-text-fill-color`, which would win over a colour the host picks
-- a grid whose plain numbers add up to more than 120, and variables that come to more than 50,000 characters where they are used: a phone never finishes them
+- a grid whose plain numbers add up to more than 120, and variables that come to more than 10,000 characters in one style or 300,000 in all once they are written out: a phone never finishes them. The report names the variable
 - a list inside a list, which would draw everybody again for everybody
 
 **Edges.** Each section lies over the one before it, and is cut at the sides of the page. Its background may reach up to 80 px above its own top, for painted edges like the circus's. The whole design is cut at its sides, at its bottom and 80 px above its first section, so it can't cover the app's bars or what stands around it. `z-index` counts only inside a section. So the lowest 80 px of every section hold no text and nothing to tap. Sections have no outer margin.

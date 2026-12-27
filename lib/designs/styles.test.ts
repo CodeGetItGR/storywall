@@ -41,8 +41,10 @@ describe('designCss', () => {
                 ':where(.dz_frame-0a) .dz-a{-webkit-mask:var(--p1) center;mask:var(--p1) center}',
             ].join('\n'),
         );
-        const rest = '.a { mask-size: 9px; user-select: none; backdrop-filter: blur(2px); box-decoration-break: clone; hyphens: auto }';
+        const rest =
+            '.a { text-decoration: underline red; mask-size: 9px; user-select: none; backdrop-filter: blur(2px); box-decoration-break: clone; hyphens: auto }';
         expect((await cssOf(rest)).match(/-webkit-[\w-]+/g)).toEqual([
+            '-webkit-text-decoration',
             '-webkit-mask-size',
             '-webkit-user-select',
             '-webkit-backdrop-filter',
@@ -166,4 +168,15 @@ describe('styleOver', () => {
             ['marginTop', '9px'],
         ]);
     });
+
+    // React writes a style again only when its value differs, and a part taken back needs the whole "font" again.
+    it.each(['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'marginTop', 'marginBottom'])(
+        'gives a whole font and margin another value when %s is chosen',
+        (part) => {
+            const design = { font: '800 var(--big) serif', margin: 'var(--gap)' };
+            const [before, after] = [styleOver(design, {}), styleOver(design, { [part]: '1px' })];
+            expect(after.font).not.toBe(before.font);
+            expect(after.margin).not.toBe(before.margin);
+        },
+    );
 });

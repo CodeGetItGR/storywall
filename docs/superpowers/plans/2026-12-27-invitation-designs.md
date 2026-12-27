@@ -82,6 +82,7 @@ The proof was built once as a throwaway, and the code around the later parts was
 | 30 | A text under something the design paints over it couldn't be tapped by the host. While editing, taps go through what is only painted. An element with content of its own still takes the tap, so the guide asks for `data-decor` on it. The report could name such texts | 2; 6 |
 | 31 | On paper, sections the reader never scrolled to have no painted background: the browser prints before those pictures arrive. If the invitation gets a print button, it has to load them all first | not planned |
 | 32 | The frame's cut (`clip-path` in `design.css`) is measured in Chromium only. If scrolling is not smooth on a real iPhone, use `overflow: clip` with 80 px of padding and as much negative margin | 2, phone trial |
+| 33 | A new version of a design waits until the host closes the text they are typing in, or their caret would jump. The code knows a new version from another design by the pack's name (`useDrawnVersion`). If two designs may have the same name, give `DesignRoot` the theme's id as its key | 3b |
 
 ## The shapes the parts share
 

@@ -326,6 +326,7 @@ Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions,
 | `attr()`, or words in `content`, `quotes`, `list-style` or a variable | A place. Quoted names for a grid go straight in `grid-template-areas`, not in a variable |
 | `cursor` pictures | The normal cursor |
 | A grid style whose plain numbers add up to more than 120 | Fewer lines. 24 columns are fine |
+| Variables that hold other variables, until one style comes to more than 10,000 characters or all of them to more than 300,000 | Shorter values. A shadow of five layers may be used hundreds of times |
 
 ### How styles are read
 

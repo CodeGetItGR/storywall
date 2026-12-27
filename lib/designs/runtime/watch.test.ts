@@ -163,6 +163,24 @@ it('only rests what is off screen while the host edits', () => {
     expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(false);
 });
 
+// jsdom has no layout and no movements either, so both are made up here.
+it('keeps what a page from the server already shows, and touches no other movement', () => {
+    const at = (selector: string, left: number) => {
+        find(selector).getBoundingClientRect = () => ({ top: 10, bottom: 110, left, right: left + 100 }) as DOMRect;
+    };
+    root.innerHTML = '<h2 data-appear="pop"></h2><p data-appear="pop"></p><b data-appear="pop"></b>';
+    at('h2', 10);
+    at('p', window.innerWidth + 10);
+    at('b', -110);
+    const movement = () => ({ finish: vi.fn(), effect: { getComputedTiming: () => ({ endTime: 600 }) } });
+    const [running, entrance] = [movement(), movement()];
+    root.getAnimations = () => (find('h2').dataset.seen === undefined ? [running] : [running, entrance]) as unknown as Animation[];
+    watchDesign(root, { isShown: true });
+    expect([...root.children].map((element) => (element as HTMLElement).dataset.seen)).toEqual(['', undefined, undefined]);
+    expect(entrance.finish).toHaveBeenCalledOnce();
+    expect(running.finish).not.toHaveBeenCalled();
+});
+
 it('leaves no section resting when it stops', () => {
     const stop = watchDesign(root);
     show(find('[data-dz-section]'), 0);

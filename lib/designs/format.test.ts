@@ -68,12 +68,12 @@ describe('designPackSchema', () => {
 
     // React writes a style's name on the browser's own object, which has these names too. "css-text" would set any style,
     // position: fixed among them, and most of the others stop the page.
-    it.each(['css-text', 'css-rules', 'length', 'parent-rule', 'item', 'set-property', 'get-property-value', 'remove-property', 'has-own-property'])(
-        'refuses the style %s, which is none',
-        (property) => {
-            expect(takesStyle(property, '1px')).toBe(false);
-        },
-    );
+    it.each([
+        ...['css-text', 'css-rules', 'length', 'parent-rule', 'item', 'set-property', 'get-property-value', 'remove-property'],
+        ...['has-own-property', 'is-prototype-of', 'property-is-enumerable', 'to-string', 'to-locale-string', 'value-of'],
+    ])('refuses the style %s, which is none', (property) => {
+        expect(takesStyle(property, '1px')).toBe(false);
+    });
 
     it('takes the name of every style there is', () => {
         // A drawing's x, y, r and d have one letter, and a style of a scrollbar in old Windows has a digit.
@@ -172,6 +172,7 @@ describe('designPackSchema', () => {
         ['grid-template-columns', 'repeat(auto-fit,minmax(145px,1fr))'],
         ['grid-template-columns', 'repeat(var(--count),1fr)'],
         ['grid-template-areas', '"area1000 area2000"'],
+        ['grid-template-columns', '[a] 1fr [b] 1fr'],
         // What the compiler makes of 70svh and 60svh: heights, not lines.
         ['grid-template-rows', 'minmax(calc(70*var(--dz-vh)),auto) calc(60*var(--dz-vh))'],
         ['grid-template-rows', 'calc(calc(100*var(--dz-vh)) - 80px) minmax(calc(40.5*var(--dz-vh)),auto)'],
@@ -194,6 +195,10 @@ describe('designPackSchema', () => {
         expect(uses([...chain, ['--a0', 'x']])).toBe(false);
         const style: [string, string][] = [['--a0', 'x'], ...chain, ['color', ten('--a4')]];
         expect(takesSection({ tag: 'section', children: [{ tag: 'i', style }] })).toBe(false);
+        // In a movement.
+        expect(takes({ rules: [{ selector: '.dz_root', style: style.slice(0, 3) }] })).toBe(true);
+        const steps = Array(90).fill({ at: 'to', style: Array(40).fill(['color', 'var(--a2)']) });
+        expect(takes({ rules: [{ selector: '.dz_root', style: style.slice(0, 3) }], movements: [{ name: 'dz-nod', steps }] })).toBe(false);
         // Each inside the other, over and over: every element would double what the one around it has.
         expect(
             uses([
@@ -202,6 +207,9 @@ describe('designPackSchema', () => {
             ]),
         ).toBe(false);
 
+        // A shadow of many layers, on many rules.
+        const shadow = Array(5).fill('0 12px 24px -8px rgba(74,42,34,.18)').join();
+        expect(uses([['--a4', shadow]], 1400)).toBe(true);
         expect(
             uses(
                 [

@@ -145,9 +145,14 @@ describe('elements', () => {
 
     it('names the variable that comes to too much text', async () => {
         const ten = (name: string) => Array(10).fill(`var(${name})`).join();
-        const night = `:root { --dot: 1px 1px red; --row: ${ten('--dot')}; --field: ${ten('--row')}; --sky: ${ten('--field')}; --night: ${ten('--sky')} }`;
-        const css = `${night} ${'.a { box-shadow: var(--night) }'.repeat(9)} .b { box-shadow: var(--dot) }`;
-        expect(await problemsOf({ css })).toEqual([['tooBig', 'rules.--night']]);
+        const field = `--dot: 1px 1px red; --row: ${ten('--dot')}; --field: ${ten('--row')}`;
+        // Too long for one style, and short enough for one but used too often.
+        expect(await problemsOf({ css: `:root { ${field}; --sky: ${ten('--field')} }` })).toEqual([['tooBig', 'rules.--sky']]);
+        const often = `:root { ${field} } ${'.a { box-shadow: var(--field) }'.repeat(200)} .b { box-shadow: var(--dot) }`;
+        expect(await problemsOf({ css: often })).toEqual([['tooBig', 'rules.--field']]);
+        expect(await problemsOf({ css: `:root { ${field} } .a { box-shadow: ${Array(5).fill('var(--field)').join()}, var(--dot) }` })).toEqual([
+            ['tooBig', 'rules.--field'],
+        ]);
     });
 
     it('takes nothing on html and body but their language', async () => {
