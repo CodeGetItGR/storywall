@@ -244,7 +244,7 @@
 }
 
 /* One that is off doesn't answer a finger or a mouse, so a design's :active and :hover leave it alone */
-.dz_part .dz_button:disabled {
+.dz_part .dz_button:is(:disabled, [aria-disabled='true']) {
     opacity: 0.4;
     pointer-events: none;
 }

@@ -8,7 +8,6 @@ import { PROOF_WORDS } from '@/components/designs/proof/proofWords';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { scheduleValues } from '@/lib/designs/values/schedule';
 import { feedScheduleDays } from '@/lib/feedSchedule';
-import { localDateTime } from '@/lib/invitation/eventLinks';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 
 // The sample as the server would send it. What it lacks isn't on the page.
@@ -27,9 +26,9 @@ export function ScheduleSheet({ words, event, ...section }: SheetProps) {
     if (!days.length) return null;
 
     const labels = INVITATION_LABELS[lang];
-    const start = event.startAt && localDateTime(event.startAt, event.timezone);
+    const { startAt } = event;
     const parts: DesignParts = {
-        calendar: () => (start ? <CalendarPart iso={start} title={labels.calendarEventTitle} labels={labels} /> : null),
+        calendar: () => (startAt ? <CalendarPart startAt={startAt} title={labels.calendarEventTitle} labels={labels} /> : null),
         'scroll-buttons': () => <ScrollButtons previous={PROOF_WORDS.previous[lang]} next={PROOF_WORDS.next[lang]} />,
     };
     return <DesignSection {...section} values={scheduleValues(days, words, lang)} parts={parts} />;

@@ -92,6 +92,19 @@ describe('the app’s own parts', () => {
         );
     });
 
+    // Of the app's buttons, one that is off may still have the keyboard's focus. It only says that it is off.
+    it('are off when they say so, too', async () => {
+        const { pack } = await compileSmall({ css: '[data-part="button"]:disabled { color: red }' });
+        document.body.innerHTML =
+            `<div class="dz_frame dz_frame-${pack!.id}"><div class="dz_part">` +
+            '<button data-part="button" disabled></button><button data-part="button" aria-disabled="true"></button>' +
+            '<button data-part="button" aria-disabled="false"></button><button data-part="button"></button></div></div>';
+        const [selector] = designCss(pack!).split('{');
+        const found = [...document.querySelectorAll('button')].map((one) => one.matches(selector));
+        document.body.replaceChildren();
+        expect(found).toEqual([true, true, false, false]);
+    });
+
     it('measure what the app’s styles set', async () => {
         const css = await cssOf('[data-part="button"] { padding: 2vw 3vh } .a { --gap: 2vw; margin: 2vh }');
         const names = new Set(css.match(/--dz-[\w-]+/g));

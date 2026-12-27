@@ -30,7 +30,7 @@ function draw(row: Partial<Parameters<typeof layRow>[1]> = {}) {
     return { ...laid, move };
 }
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
-const off = () => screen.getAllByRole<HTMLButtonElement>('button').map(({ disabled }) => disabled);
+const off = () => screen.getAllByRole('button').map((one) => one.getAttribute('aria-disabled') === 'true');
 
 it('has two buttons a design can dress, each off at its end', () => {
     const { move, max } = draw();
@@ -51,6 +51,19 @@ it('moves the row by one', () => {
     fireEvent.click(button('Προηγούμενο'));
     expect(vi.mocked(scroller.scrollTo)).toHaveBeenLastCalledWith(expect.objectContaining({ left: expect.any(Number) as number }));
     expect(scroller.scrollLeft).toBeLessThan(900);
+});
+
+// A browser takes the focus from a button that gets disabled, and on an iPhone the next Tab starts at the top of the page.
+it('keeps the keyboard’s focus at its end, where it does nothing', () => {
+    const { scroller, move, max } = draw();
+    const next = button('Επόμενο');
+    next.focus();
+    move(max);
+    expect(off()).toEqual([false, true]);
+    expect(next.disabled).toBe(false);
+    expect(document.activeElement).toBe(next);
+    fireEvent.click(next);
+    expect(vi.mocked(scroller.scrollTo)).not.toHaveBeenCalled();
 });
 
 it('is there at once with movement off', () => {

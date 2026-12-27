@@ -159,7 +159,7 @@ describe('the train', () => {
         expect([...row.querySelectorAll('.dz_item')]).toHaveLength(4);
         const calendars = within(section('schedule')).getByRole('group', { name: 'Add to calendar' });
         expect(within(calendars).getAllByRole('link')).toHaveLength(3);
-        expect(within(calendars).getAllByRole<HTMLAnchorElement>('link')[0].href).toContain('20270509T200000');
+        expect(within(calendars).getAllByRole<HTMLAnchorElement>('link')[0].href).toContain('20270509T170000Z');
     });
 
     it('marks what is under way, and goes on by itself', () => {

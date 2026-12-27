@@ -6,17 +6,17 @@ import { useInvitationCalendar } from '@/hooks/useInvitationCalendar';
 import type { InvitationLabels } from '@/lib/invitation/labels';
 
 type CalendarPartProps = {
-    // The start as the clock at the event's place shows it (localDateTime), so a guest abroad gets the same hour.
-    iso: string;
+    // The moment it starts, with its time zone, so a guest abroad gets the hour it is there then.
+    startAt: string;
     // What the calendar calls it.
     title: string;
     labels: InvitationLabels;
 };
 
 // The event in the guest's own calendar: three links and, for Apple's, a file. Each is a button of the design's.
-export function CalendarPart({ iso, title, labels }: CalendarPartProps) {
+export function CalendarPart({ startAt, title, labels }: CalendarPartProps) {
     const id = useId();
-    const { links, downloadIcs } = useInvitationCalendar(iso, title);
+    const { links, downloadIcs } = useInvitationCalendar(startAt, title);
     if (!links) return null;
     const calendars = [
         { href: links.google, label: labels.googleCalendar },

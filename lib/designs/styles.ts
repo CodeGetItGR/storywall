@@ -25,6 +25,9 @@ function withOlderNames(style: DesignDeclarations): DesignDeclarations {
     });
 }
 
+// One of the app's buttons that is off may only say so, to keep the keyboard's focus (ScrollButtons).
+const partSelector = (selector: string) => selector.replace(':disabled', ':is(:disabled,[aria-disabled=true])');
+
 export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rules' | 'movements'>): string {
     const block = (style: DesignDeclarations) =>
         withOlderNames(style)
@@ -39,7 +42,7 @@ export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rul
         const strongFrame = `${own.repeat(3)}${still ? ':where(.dz_still)' : ''}`;
         const target = selector
             .split(', ')
-            .map((one) => `${isPartSelector(one) ? strongFrame : frame} ${one}`)
+            .map((one) => (isPartSelector(one) ? `${strongFrame} ${partSelector(one)}` : `${frame} ${one}`))
             .join(', ');
         const rule = `${target}{${block(style)}}`;
         if (width) return `@container dz ${width}{${rule}}`;

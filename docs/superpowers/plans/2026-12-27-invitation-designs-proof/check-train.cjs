@@ -65,13 +65,25 @@ module.exports = async function checkTrain(page, say) {
     await settled();
     say('after the last wagon only “previous” answers', (await previous.isEnabled()) && (await next.isDisabled()));
 
+    // A button the browser itself turns off loses the focus, and in WebKit the next Tab then starts at the top of the page.
+    const hasFocus = (button) => button.evaluate((it) => it === document.activeElement);
+    for (const [name, button, stop] of [['previous', previous, 0], ['next', next, end]]) {
+        await button.focus();
+        for (let press = 0; press < 6; press += 1) {
+            await page.keyboard.press('Enter');
+            await settled();
+        }
+        const at = await pulled();
+        say(`“${name}” keeps the keyboard’s focus at its end`, at === stop && (await button.isDisabled()) && (await hasFocus(button)), at);
+    }
+
     const calendars = await section
         .locator('.dz-calendar a')
         .evaluateAll((all) => all.map(({ host, target, rel, href }) => ({ host, isApart: target === '_blank' && rel.includes('noopener'), href })));
     say(
-        'three calendars open in a tab of their own, at eight in the evening, and Apple’s is a button',
+        'three calendars open in a tab of their own, at the moment it is eight in the evening in Athens, and Apple’s is a button',
         JSON.stringify(calendars.map(({ host }) => host)) === JSON.stringify(CALENDARS) &&
-            calendars.every(({ isApart, href }) => isApart && /20270509T200000|2027-05-09T20%3A00%3A00/.test(href)) &&
+            calendars.every(({ isApart, href }) => isApart && /20270509T170000Z|2027-05-09T17%3A00%3A00Z/.test(href)) &&
             (await section.getByRole('button', { name: 'Apple Calendar' }).count()) === 1,
         calendars,
     );

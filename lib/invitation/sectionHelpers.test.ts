@@ -3,14 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { calendarIcs, calendarLinks } from '@/lib/invitation/calendarLinks';
 import { contactLinks } from '@/lib/invitation/contactLinks';
 import { COUNTDOWN_ZERO, countdownParts } from '@/lib/invitation/countdown';
-import {
-    calendarMonth,
-    dateDisplayModel,
-    dateFieldIsTitle,
-    dateFieldIsUpper,
-    isoParts,
-    upperWithoutAccents,
-} from '@/lib/invitation/dateDisplay';
+import { calendarMonth, dateDisplayModel, dateFieldIsTitle, dateFieldIsUpper, isoParts, upperWithoutAccents } from '@/lib/invitation/dateDisplay';
 import { buildRenderContext } from '@/lib/invitation/render';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { contactVars, countdownVars, faqVars, fieldTextRole, footerTextCss } from '@/lib/invitation/sectionCss';
@@ -72,7 +65,11 @@ describe('calendarMonth', () => {
         expect(headings[0]).toBe('ΔΕΥ');
         expect(cells).toHaveLength(42);
         // 1 July 2026 is a Wednesday: two days of June come first.
-        expect(cells.slice(0, 3).map((cell) => [cell.value, cell.adjacent])).toEqual([[29, true], [30, true], [1, false]]);
+        expect(cells.slice(0, 3).map((cell) => [cell.value, cell.adjacent])).toEqual([
+            [29, true],
+            [30, true],
+            [1, false],
+        ]);
         expect(cells.filter((cell) => cell.event).map((cell) => cell.value)).toEqual([12]);
     });
 
@@ -103,9 +100,23 @@ describe('calendarLinks', () => {
         expect(calendarLinks('2026-12-31T23:30', 'x')?.google).toContain('dates=20261231T233000/20270101T013000');
     });
 
+    // Without its time zone, a guest in Berlin would get eight in the evening there, an hour after it begins in Athens.
+    it.each(['2027-05-09T20:00:00+03:00', '2027-05-09T17:00:00Z', '2027-05-09T17:00:00.000Z'])(
+        'gives %s to every calendar as the same moment',
+        (iso) => {
+            const links = calendarLinks(iso, 'x');
+            expect(links?.google).toContain('dates=20270509T170000Z/20270509T190000Z');
+            expect(links?.outlook).toContain('startdt=2027-05-09T17%3A00%3A00Z&enddt=2027-05-09T19%3A00%3A00Z');
+            expect(links?.yahoo).toContain('st=20270509T170000Z&dur=0200');
+            expect(calendarIcs(iso, 'x')).toContain('DTSTART:20270509T170000Z\r\nDTEND:20270509T190000Z\r\n');
+        },
+    );
+
     it('has no links without a valid date', () => {
-        expect(calendarLinks('', 'x')).toBeUndefined();
-        expect(calendarIcs('', 'x')).toBeUndefined();
+        for (const iso of ['', '2027-13-09T20:00:00Z']) {
+            expect(calendarLinks(iso, 'x')).toBeUndefined();
+            expect(calendarIcs(iso, 'x')).toBeUndefined();
+        }
     });
 
     it('escapes the ics summary', () => {
@@ -134,7 +145,14 @@ describe('countdownParts', () => {
 
 describe('contactLinks', () => {
     it('returns only filled-in links, ready to open', () => {
-        const fields = { phone: '+30 690 000 0000', sms: '', email: ' a@b.gr ', facebook: '', instagram: 'instagram.com/x', tiktok: 'https://tiktok.com/@x' };
+        const fields = {
+            phone: '+30 690 000 0000',
+            sms: '',
+            email: ' a@b.gr ',
+            facebook: '',
+            instagram: 'instagram.com/x',
+            tiktok: 'https://tiktok.com/@x',
+        };
         expect(contactLinks(fields)).toEqual([
             { key: 'phone', href: 'tel:+306900000000' },
             { key: 'email', href: 'mailto:a@b.gr' },
