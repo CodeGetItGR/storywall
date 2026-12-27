@@ -56,7 +56,9 @@ async function inBrowser(name, type, width) {
         });
         page.on('request', (request) => {
             const url = new URL(request.url());
-            if (/^https?:$/.test(url.protocol) && url.origin !== new URL(address).origin) away.add(url.origin);
+            // Vercel puts its own toolbar on every preview: it isn't ours, and a real page has none.
+            const toolbar = url.hostname === 'vercel.live' && address.includes('.vercel.app');
+            if (/^https?:$/.test(url.protocol) && url.origin !== new URL(address).origin && !toolbar) away.add(url.origin);
         });
         const answer = await page.goto(address + query);
         await page.waitForSelector('.dz_root section', { timeout: 60_000 });
@@ -160,6 +162,8 @@ async function inBrowser(name, type, width) {
         await page.waitForFunction(() => !document.querySelector('[data-dz-section="cover"] [data-play]'), undefined, { timeout: 8_000 });
     }
     say('nothing sticks out', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    const zooming = await page.locator('.dz_root button, .dz_root a').evaluateAll((all) => all.filter((one) => getComputedStyle(one).touchAction !== 'manipulation').map((one) => one.textContent));
+    say('two quick taps on a button never zoom the page', zooming.length === 0, zooming);
     say('nothing is asked of another address', guest.away.size === 0, [...guest.away]);
     say('no errors', guest.errors.length === 0, guest.errors);
     const robots = `${guest.answer.headers()['x-robots-tag'] ?? ''} ${await page.locator('meta[name="robots"]').first().getAttribute('content')}`;

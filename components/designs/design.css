@@ -238,6 +238,8 @@
     text-align: center;
     text-decoration: none;
     cursor: pointer;
+    /* Two quick taps are two taps, and never make the page larger */
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
 /* White, and black around it: one of the two shows on any background. A design may give a button a shadow. */

@@ -227,7 +227,28 @@ His line under the album («Εδώ μπαίνουν οι φωτογραφίες 
 - Playwright's WebKit on Windows draws this font without its bold, on his page too.
 - `check-page.cjs` checks the page as a whole. Each task that adds a section adds it to `SECTIONS` and `HEADINGS` there, with a check of what a tap does.
 
+**From tasks 5 to 7** (28 December 2026):
+
+- Each section's own checks are a file: `check-train.cjs`, `check-album.cjs`, `check-wishes.cjs`, called by `check-page.cjs`. A new section with much to try gets its own.
+- A class name in a section's styles must not be one the figures use (`.body` clashed). A figure now stands in more than one section, so a check looks for it inside its own.
+- A button that is off keeps `aria-disabled`, never `disabled`: that takes the keyboard's focus away, and Safari then starts at the top of the page.
+- Whatever goes to a calendar says the exact moment (UTC), never only the hour.
+- Photos are cut to ten before their descriptions are written, or they count too many. Part 3b does the same with a real event's photos.
+- Wishes keep their look when one comes in front: looks count from the first wish that was there (`turn`). Part 3b must count wishes from other guests that arrive while the page is open the same way, or not show them live.
+- A wish's message can be null in the API. Part 3b decides what such a balloon shows.
+- Safari: a row that scrolls covers what comes after it unless that has `position: relative`. A box with `aspect-ratio` needs `min-height: 0`. `:has(:nth-child(5))` isn't looked at again when a fifth item comes.
+- A field shows its focus ring at every tap, so a design may draw its own (`:focus-visible` with a `box-shadow`).
+- The app fades hovered buttons to 0.85 (`globals.css`). `.dz` and `.dz_button` are left out of that.
+- A picture of a section taller than the screen makes Chromium turn hover on: the album's arrows appear and push what follows down by 47 px. It isn't on the page.
+
 **For the guide, all at once in Task 11** (the online one first, then the copy and the spec):
+
+- Rule 5 (a movement after a tap ends within 1.5 s, an arrival within 1 s) is stricter than his own page: the train arrives in 1.9 s, a wish rises for 1.7 s, the carousel goes 2.6 s after a tap. The rule becomes 3 s after a tap and 2 s for an arrival, and the carousel goes back to his 4 times for 2.6 s.
+- `data-appear` stands on the `data-scroll` element, never on the items that stop in it: scrolling follows items that move, and nothing is seen to arrive. The element says `overflow-x: auto`, never `overflow: auto`.
+- What the parts draw: `scroll-buttons` two `button`; `calendar` one `label` and four `button`; `wish-form` `form`, `label`, `field`, `button`, `message`; the gift's details and the reply form as built. A button that is off is faded to 0.4 and answers neither `:hover` nor `:active`.
+- One of several buttons in a part sinks with a see-through 4 px border on top, `background-clip: padding-box` and 4 px less padding below, because a part can't be moved.
+- A `data-box` opens every `data-box-inside` of its item, or of its section when it is in no item: two boxes in one section open together, so each stands in its own item. It throws stars only when it opens. Before the page's scripts run its inside is open.
+- A wish that was just sent has `data-new` until its movement ends, then throws its stars, and doesn't also appear. It gets the last look. It needs room inside its row, reaching behind the form, because a row cuts what leaves it.
 
 - `data-app` never stands on or inside a `<p>`, a heading or a `button`. A place or a list stands inside the section, never on the `<section>` itself.
 - A `data-box` can't stand in the inside that only it opens.
@@ -416,7 +437,7 @@ export function GiftDetailsPart({ holder, bank, iban, labels }: { holder: string
 **Interfaces**
 
 ```ts
-export function wishesValues(wishes: readonly { id: string; guestName: string | null; message: string }[], fresh: string | null, words: Record<string, DesignWords>, lang: 'el' | 'en'): DesignValues; // 5 at most, newest first
+export function wishesValues(wishes: readonly { id: string; guestName: string | null; message: string }[], sent: readonly string[], words: Record<string, DesignWords>, lang: 'el' | 'en'): DesignValues; // 5 at most, newest first. `sent` are the wishes sent since the page opened
 type WishFormProps = { words: { field: string; placeholder: string; send: string; sent: string }; maxLength: number; onSend: (message: string) => Promise<void> };
 ```
 
