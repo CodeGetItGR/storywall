@@ -12,7 +12,8 @@ export async function play(element: HTMLElement, name: string): Promise<void> {
     element.dataset.play = name;
     // Asking for the animations also makes the browser apply the new styles, so the new ones are in the list.
     const started = scope.getAnimations({ subtree: true }).filter((animation) => !before.has(animation) && ends(animation));
-    if (element.dataset.burst === 'stars') throwStars(element);
+    // A box throws its own, when it opens (box.ts).
+    if (element.dataset.burst === 'stars' && !element.matches('.dz_box')) throwStars(element);
     // One that is stopped halfway (the element leaves the page) rejects, and counts as ended.
     await Promise.allSettled(started.map((animation) => animation.finished));
     delete element.dataset.play;

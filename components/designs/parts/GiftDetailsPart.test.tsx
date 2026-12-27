@@ -1,0 +1,62 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { GiftDetailsPart } from '@/components/designs/parts/GiftDetailsPart';
+import { INVITATION_LABELS } from '@/lib/invitation/labels';
+
+// Zeros: nobody's account.
+const IBAN = 'GR00 0000 0000 0000 0000 0000 000';
+const writeText = vi.fn(async () => {});
+
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe() {}
+            disconnect() {}
+        },
+    );
+    writeText.mockClear();
+    Object.assign(navigator, { clipboard: { writeText } });
+});
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+const draw = (more: Partial<Parameters<typeof GiftDetailsPart>[0]> = {}, lang: 'el' | 'en' = 'el') =>
+    render(<GiftDetailsPart holder="Σταύρος και Σέβη" bank="Τράπεζα" iban={IBAN} labels={INVITATION_LABELS[lang]} {...more} />);
+const parts = () => [...document.querySelectorAll('[data-part]')].map((one) => [one.getAttribute('data-part'), one.textContent]);
+
+it('is made of parts a design can dress: who, which bank, the number and a button that copies it', () => {
+    draw();
+    expect(parts()).toEqual([
+        ['message', 'Σταύρος και Σέβη'],
+        ['message', 'Τράπεζα'],
+        ['message', IBAN],
+        ['button', 'Αντιγραφή'],
+    ]);
+});
+
+it('copies the number and says so', async () => {
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: 'Αντιγραφή' }));
+    expect(await screen.findByRole('button', { name: 'Αντιγράφηκε ✓' })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(IBAN);
+});
+
+it('says it in the guest’s language', async () => {
+    draw({}, 'en');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByRole('button', { name: 'Copied ✓' })).toBeTruthy();
+});
+
+it('writes a number in fours, however the host typed it', () => {
+    draw({ iban: 'GR0000000000000000000000000' });
+    expect(parts()[2]).toEqual(['message', IBAN]);
+});
+
+it('leaves out what the host didn’t write', () => {
+    draw({ holder: ' ', bank: '' });
+    expect(parts().map(([, text]) => text)).toEqual([IBAN, 'Αντιγραφή']);
+});

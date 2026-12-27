@@ -194,10 +194,14 @@
     outline: none;
 }
 
-/* What appears waits unseen, once the page can show it (watch.ts). On paper all of it is there. */
+/* What appears waits unseen, once the page can show it (watch.ts), and what a box holds takes no space until it is opened
+   (box.ts). On paper all of it is there. */
 @media not print {
-    .dz_root[data-live] [data-appear]:not([data-seen]) {
+    .dz_frame:not(.dz_still) > .dz_root[data-live] [data-appear]:not([data-seen]) {
         opacity: 0;
+    }
+    .dz_root[data-live] .dz_box-inside:not([data-open]) {
+        display: none !important;
     }
 }
 
@@ -258,6 +262,19 @@
 .dz_part .dz_label {
     margin: 0 0 12px;
     font-weight: 600;
+}
+.dz_part .dz_message {
+    margin: 0 0 4px;
+    overflow-wrap: break-word;
+}
+.dz_part .dz_message + .dz_button {
+    margin-top: 12px;
+}
+/* An account's number gets smaller to stay on one line, or goes onto two when it would be too small (useFitTextWidth) */
+.dz_part .dz_iban .text-block {
+    display: inline-block;
+    max-width: 100%;
+    white-space: nowrap;
 }
 
 /* A section off screen rests */

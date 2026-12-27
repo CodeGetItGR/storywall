@@ -1,0 +1,41 @@
+'use client';
+
+import { useCopyText } from '@/hooks/useCopyText';
+import { useFitTextWidth } from '@/hooks/useFitTextWidth';
+import { formatIban } from '@/lib/giftAccount';
+import type { InvitationLabels } from '@/lib/invitation/labels';
+
+type GiftDetailsPartProps = {
+    // Whose account it is.
+    holder: string;
+    bank: string;
+    iban: string;
+    labels: InvitationLabels;
+};
+
+// Where a guest sends a gift of money. Whoever draws it says so only when there is a number to send it to.
+export function GiftDetailsPart({ holder, bank, iban, labels }: GiftDetailsPartProps) {
+    const number = formatIban(iban);
+    const { copied, copy } = useCopyText(number);
+    const numberRef = useFitTextWidth<HTMLParagraphElement>();
+    return (
+        <>
+            {/* Who and which bank */}
+            {[holder, bank].map(
+                (text, index) =>
+                    text.trim() && (
+                        <p key={index} data-part="message" className="dz_message">
+                            {text}
+                        </p>
+                    ),
+            )}
+            {/* The number, on one line as long as that can be read */}
+            <p ref={numberRef} data-part="message" className="dz_message dz_iban">
+                <span className="text-block">{number}</span>
+            </p>
+            <button type="button" onClick={copy} data-part="button" className="dz_button">
+                {copied ? labels.copied : labels.copy}
+            </button>
+        </>
+    );
+}

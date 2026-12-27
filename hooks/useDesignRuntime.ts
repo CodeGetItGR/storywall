@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 import { useIsHydrated } from '@/hooks/useIsHydrated';
+import { readyBoxes, toggleBox } from '@/lib/designs/runtime/box';
 import { fitTexts } from '@/lib/designs/runtime/fit';
 import { play } from '@/lib/designs/runtime/play';
 import { scrollByKey } from '@/lib/designs/runtime/scroll';
@@ -14,7 +15,7 @@ type DesignRuntimeOptions = {
     editing: boolean;
 };
 
-const WATCHED = '[data-appear], [data-on-seen], [data-dz-section]';
+const WATCHED = '[data-appear], [data-on-seen], [data-dz-section], .dz_box, .dz_box-inside';
 // Where the arrow keys move the caret, or choose.
 const TYPED_IN = 'input, textarea, select, [contenteditable]';
 const holdsWatched = (node: Node) => node instanceof Element && (node.matches(WATCHED) || node.querySelector(WATCHED) !== null);
@@ -29,13 +30,21 @@ export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions)
     const [isServerDrawn] = useState(!isHydrated);
     useLayoutEffect(() => {
         const element = root.current;
-        if (!element || still) return;
-        let stop = watchDesign(element, { isEditing: editing, isShown: isServerDrawn });
+        if (!element) return;
+        const start = (isShown: boolean) => {
+            const closeBoxes = readyBoxes(element, editing);
+            const stopWatching = watchDesign(element, { isEditing: editing, isShown, isStill: still });
+            return () => {
+                stopWatching();
+                closeBoxes();
+            };
+        };
+        let stop = start(isServerDrawn);
         // What comes while the page is open (a person added, another design) is watched too, or it would never appear.
         const changes = new MutationObserver((all) => {
             if (!all.some(({ addedNodes }) => [...addedNodes].some(holdsWatched))) return;
             stop();
-            stop = watchDesign(element, { isEditing: editing });
+            stop = start(false);
         });
         changes.observe(element, { childList: true, subtree: true });
         return () => {
@@ -46,12 +55,16 @@ export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions)
 
     const onClick = useCallback(
         (event: MouseEvent<HTMLElement>) => {
-            const figure = (event.target as Element).closest<HTMLElement>('[data-on-tap]');
+            const target = event.target as Element;
+            const box = target.closest<HTMLElement>('.dz_box');
+            // While the host edits every one is open.
+            if (box && !editing) toggleBox(box, still);
+            const figure = target.closest<HTMLElement>('[data-on-tap]');
             // Not while a text in it is typed: moving the caret is a click, and in a <button> so is a space.
             if (!figure || still || figure.querySelector('.smd-text-active')) return;
             void play(figure, figure.dataset.onTap ?? '');
         },
-        [still],
+        [still, editing],
     );
 
     // The arrow keys, Home and End in a row that goes sideways. With another key held they are the browser's.

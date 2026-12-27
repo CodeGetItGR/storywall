@@ -34,11 +34,18 @@ type WatchOptions = {
     isEditing?: boolean;
     // The page showed before its scripts ran, because the server drew it.
     isShown?: boolean;
+    // Movement is off: all of it shows and nothing starts.
+    isStill?: boolean;
 };
 
 // Everything that starts by itself in a design: what appears, what plays once when it is seen, and what rests while
 // its section is off screen. Returns the way to stop.
-export function watchDesign(root: HTMLElement, { isEditing = false, isShown = false }: WatchOptions = {}): () => void {
+export function watchDesign(root: HTMLElement, { isEditing = false, isShown = false, isStill = false }: WatchOptions = {}): () => void {
+    if (isStill) {
+        // Only what a box holds is closed (design.css).
+        if (!isEditing) root.dataset.live = '';
+        return () => delete root.dataset.live;
+    }
     const timers = new Set<ReturnType<typeof setTimeout>>();
 
     const appearing = new IntersectionObserver(
@@ -79,7 +86,8 @@ export function watchDesign(root: HTMLElement, { isEditing = false, isShown = fa
         root.querySelectorAll('[data-on-seen]').forEach((element) => {
             if (!played.has(element)) playing.observe(element);
         });
-        // From here on what hasn't appeared is hidden (design.css). Before this line runs, or without scripts, all shows.
+        // From here on what hasn't appeared is hidden, and what a box holds (design.css). Before this line runs, or without
+        // scripts, all shows.
         root.dataset.live = '';
     }
 

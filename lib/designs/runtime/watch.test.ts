@@ -163,6 +163,16 @@ it('only rests what is off screen while the host edits', () => {
     expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(false);
 });
 
+it('starts nothing with movement off, and says that the scripts run', () => {
+    const stop = watchDesign(root, { isStill: true });
+    expect(observers).toHaveLength(0);
+    expect(root.dataset.live).toBe('');
+    stop();
+    expect(root.dataset.live).toBeUndefined();
+    watchDesign(root, { isStill: true, isEditing: true });
+    expect(root.dataset.live).toBeUndefined();
+});
+
 // jsdom has no layout and no movements either, so both are made up here.
 it('keeps what a page from the server already shows, and touches no other movement', () => {
     const at = (selector: string, left: number) => {
