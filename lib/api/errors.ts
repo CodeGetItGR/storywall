@@ -519,6 +519,13 @@ export function getBusyRetryAfterSeconds(error: unknown): number | undefined {
     return undefined;
 }
 
+// The answer is final: it isn't there, or isn't this caller's. A 401, a 429 and a server error pass, so they aren't.
+const GONE_STATUSES: ReadonlySet<number> = new Set([400, 403, 404, 410]);
+
+export function isGoneError(error: unknown): boolean {
+    return error instanceof ApiError && GONE_STATUSES.has(error.status);
+}
+
 export function isRateLimitedError(error: unknown): boolean {
     return error instanceof ApiError && (error.status === 429 || getErrorCode(error) === ERROR_CODES.RATE_LIMITED);
 }
