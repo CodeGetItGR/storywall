@@ -2,15 +2,15 @@
 
 import { useTranslations } from 'next-intl';
 
-import { QuickActionTile } from '@/components/feed/quickActions/QuickActionTile';
 import { GuestCodeSheet } from '@/components/liteHome/GuestCodeSheet';
 import { LiteActionIcon } from '@/components/liteHome/LiteActionIcon';
 import { LiteActionRow } from '@/components/liteHome/LiteActionRow';
+import { QuickActionTile } from '@/components/liteHome/QuickActionTile';
 import type { LiteHomeState, LiteQuickActionKey } from '@/hooks/useLiteHome';
 import { useLiteQuickActions } from '@/hooks/useLiteQuickActions';
 import { cn } from '@/lib/utils';
 
-// The host's quick actions on a lite event's home. Desktop draws them all as the feed's tiles. On phones the bar
+// The host's quick actions on a lite event's home. Desktop draws them all as tiles. On phones the bar
 // carries the guest code and the upgrade, so only what has no slot there shows, as full-width rows: Download all, and
 // Share link on the Bundle.
 export function LiteQuickActions({ home }: { home: LiteHomeState }) {
@@ -32,7 +32,7 @@ export function LiteQuickActions({ home }: { home: LiteHomeState }) {
                 </ul>
             )}
 
-            {/* Desktop: at most four tiles, spread evenly like the feed's */}
+            {/* Desktop: at most four tiles, spread evenly */}
             <ul data-testid="lite-actions-desktop" className="hidden justify-evenly px-2 md:flex">
                 {home.actions.map((action) => (
                     <li key={action} className="shrink-0">

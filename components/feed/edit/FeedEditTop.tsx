@@ -104,8 +104,8 @@ export type FeedEditAside = {
 
 // scope: what may change (useFeedEditMode). guest: for the preview. cancelRef: the Cancel pill, which takes focus as
 // edit mode opens. startOn: what edit mode opens on, the cover's settings or the Theme sheet (useFeedEditStartOn).
-// Edit mode is the Invitation's (KAN-344): no date row, countdown, stories or Feed mode sections, which it doesn't draw.
-type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'countdown' | 'stories' | 'feedSection'> & {
+// Edit mode is the Invitation's (KAN-344): no date row, bar, stories or Feed mode sections, which it doesn't draw.
+type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'bar' | 'stories' | 'feedSection'> & {
     event: EventDetailResponseDto;
     scope: FeedEditScope;
     guest: FeedGuestParts;

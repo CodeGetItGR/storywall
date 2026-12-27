@@ -28,8 +28,8 @@ export type FeedTopProps = {
     mode?: FeedPageMode;
     // The date + place row: Social Feed and the plain feed (KAN-344), and every mode signed out.
     dateRow?: ReactNode;
-    // The countdown, centred under the date row on Social Feed and the plain feed (KAN-344).
-    countdown?: ReactNode;
+    // The countdown and quick actions, under the date row on Social Feed and the plain feed (FeedTopBar).
+    bar?: ReactNode;
     // A Graduation event's date + place row with its buttons (KAN-306), given the layout's cover block and the top's
     // context; null when the graduates don't take the top. It takes the date row's place, in both modes.
     graduatesRow?: (coverSection: InvitationSection, ctx: RenderContext) => ReactNode;
@@ -81,13 +81,13 @@ export const PLAIN_PARTS: FeedTopParts = {
 };
 
 // The top of the feed in its fixed frame. Invitation: cover, the host's blocks (RSVP among them on Save my
-// date), RSVP last otherwise. Social Feed: cover, the date row, stories, feed sections (posts follow on the
+// date), RSVP last otherwise. Social Feed: cover, the date row, the bar, stories, feed sections (posts follow on the
 // page). One page: everything, nothing folded, the feed sections last.
 export function FeedTopFrame({
     view,
     mode = 'single',
     dateRow,
-    countdown,
+    bar,
     graduatesRow,
     cover,
     coverTools,
@@ -144,8 +144,8 @@ export function FeedTopFrame({
                 ? parts.native(<FeedTextColor section={frame.cover}>{graduatesDateRow}</FeedTextColor>)
                 : (mode !== 'invitation' || signedOut) && dateRow && parts.native(<FeedTextColor section={frame.cover}>{dateRow}</FeedTextColor>)}
 
-            {/* Countdown */}
-            {mode !== 'invitation' && countdown && parts.native(<FeedTextColor section={frame.cover}>{countdown}</FeedTextColor>)}
+            {/* Countdown and quick actions */}
+            {mode !== 'invitation' && bar && parts.native(<FeedTextColor section={frame.cover}>{bar}</FeedTextColor>)}
 
             {/* Stories */}
             {mode !== 'invitation' && stories && parts.native(stories)}
