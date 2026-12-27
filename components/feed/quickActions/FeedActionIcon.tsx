@@ -1,13 +1,13 @@
 import { BookHeart, Camera, Check, type LucideIcon, MailOpen, Share2, Store } from 'lucide-react';
 
-import { WashCardIcon } from '@/components/ui/WashCardIcon';
+import { WashIcon } from '@/components/ui/WashIcon';
 import type { FeedQuickActionKey } from '@/lib/feedQuickActions';
 
-// A quick action's icon, drawn like VendorToolIcon. Decoration only: the label under it names the action.
+// A quick action's icon, drawn like a vendor's tools in the same bar. Decoration only: its button names the action.
 // done swaps the sign for a check (the link was copied).
 export function FeedActionIcon({ action, done = false }: { action: FeedQuickActionKey; done?: boolean }) {
     const { icon, wash, ink } = ICONS[action];
-    return <WashCardIcon icon={done ? Check : icon} wash={wash} ink={ink} />;
+    return <WashIcon icon={done ? Check : icon} wash={wash} ink={ink} />;
 }
 
 const ICONS: Record<FeedQuickActionKey, { icon: LucideIcon; wash: string; ink: string }> = {

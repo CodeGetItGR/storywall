@@ -213,6 +213,8 @@ export function isVendorPageSection(value: string | null | undefined): value is 
 
 export type VendorActionKey = VendorToolKey | VendorPageSection;
 
+export type VendorQuickAction = { key: VendorActionKey; href: string };
+
 // The vendor's quick actions on the feed: the photo work that lives on the vendor page, then the tool links.
 // Mirrors the vendor page's own gates, so an action never opens a section the page hides.
 export function vendorQuickActions(
@@ -221,7 +223,7 @@ export function vendorQuickActions(
     readableModules: ReadonlySet<string>,
     eventStartAt: string | null | undefined,
     now: Date = new Date(),
-): { key: VendorActionKey; href: string }[] {
+): VendorQuickAction[] {
     const proAlbumOn = capabilitiesOfType(me.vendorType).includes('PRO_ALBUM') && readableModules.has('vendors') && readableModules.has('gallery');
     const peek = me.sneakPeek;
     const started = !eventStartAt || now >= new Date(eventStartAt);

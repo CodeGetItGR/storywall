@@ -8504,7 +8504,7 @@
             "recipientLabelPlaceholder": "Anna & Nikos",
             "giverDisplayName": "From",
             "giverDisplayNamePlaceholder": "Aunt Maria",
-            "recipientEmail": "Their email (optional)",
+            "recipientEmail": "Their email",
             "recipientEmailHint": "If they sign in with this email, they won't need the PIN."
         },
         "manage": {

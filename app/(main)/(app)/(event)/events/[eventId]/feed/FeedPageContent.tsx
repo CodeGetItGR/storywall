@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { ComposerCard } from '@/components/feed/ComposerCard';
+import { Countdown } from '@/components/feed/Countdown';
 import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
 import { EmptyInvitationCard } from '@/components/feed/EmptyInvitationCard';
@@ -15,7 +16,6 @@ import { GuestOfferCard } from '@/components/feed/guestOffer/GuestOfferCard';
 import { Header } from '@/components/feed/Header';
 import { HeOrShePromptCard } from '@/components/feed/HeOrShePromptCard';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
-import { FeedCountdownRow } from '@/components/feed/layout/FeedCountdownRow';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
@@ -28,9 +28,9 @@ import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
 import { PostModal } from '@/components/feed/PostModal';
 import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
 import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
-import { FeedQuickActions } from '@/components/feed/quickActions/FeedQuickActions';
 import { LazyInvitationSetup } from '@/components/feed/setup/LazyInvitationSetup';
 import { StoriesRow } from '@/components/feed/StoriesRow';
+import { FeedTopBar } from '@/components/feed/topBar/FeedTopBar';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
@@ -198,6 +198,9 @@ export function FeedPageContent() {
     }, [dismissThemeNotice, startEditingOn]);
     // A Graduation event's date and place row, with its buttons, under the graduates (KAN-306).
     const graduatesRow = useFeedGraduatesRowPart(coverEvent, moduleFlags.wishlist, editMode.editing);
+    // The countdown leads the bar above the stories. An event without an invitation has no switch, so the header has room for it.
+    const countdown = event.schedule.startAt ? <Countdown eventId={eventId} time={new Date(event.schedule.startAt).getTime()} /> : null;
+    const headerCountdown = pageMode === 'single';
     const topParts = {
         cover: (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
             <FeedCoverBlock
@@ -216,7 +219,7 @@ export function FeedPageContent() {
         ),
         // Social Feed and the plain feed (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-3 w-full px-4" />,
-        countdown: event.schedule.startAt && <FeedCountdownRow eventId={eventId} time={new Date(event.schedule.startAt).getTime()} />,
+        bar: <FeedTopBar event={event} isHost={isHost} countdown={headerCountdown ? null : countdown} />,
         graduatesRow,
         stories: moduleFlags.stories && (
             // On a Save my date theme the row sits on the page's own background: inside the scope that draws
@@ -267,7 +270,7 @@ export function FeedPageContent() {
         // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
         <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
             {/* Header: the invitation has a top row instead */}
-            {!invitation && <Header modeSwitch={modeSwitch} />}
+            {!invitation && <Header modeSwitch={modeSwitch} countdown={headerCountdown ? countdown : null} />}
             {/* Invitation top row */}
             {invitation && !editMode.editing && <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />}
             {/* What the switch does, once */}
@@ -319,8 +322,6 @@ export function FeedPageContent() {
                             })}
                         >
                             <ComposerCard />
-                            {/* Quick actions, with a vendor's own tools first */}
-                            <FeedQuickActions event={event} isHost={isHost} />
                             <PublishQueueCards />
                             {/* Guest offer */}
                             <GuestOfferCard eventId={eventId} isHost={isHost} />
@@ -348,14 +349,8 @@ export function FeedPageContent() {
                             </div>
                         </div>
                     )}
-                    {/* Quick actions and vendor tools, when the plan has no posts */}
-                    {!moduleFlags.posts && (
-                        <div className="pb-24 md:pb-10">
-                            <FeedQuickActions event={event} isHost={isHost} />
-                            {/* Phase card */}
-                            {phaseCard}
-                        </div>
-                    )}
+                    {/* Phase card, when the plan has no posts */}
+                    {!moduleFlags.posts && <div className="pb-24 md:pb-10">{phaseCard}</div>}
                 </section>
             )}
 

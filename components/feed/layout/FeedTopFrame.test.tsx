@@ -48,7 +48,7 @@ describe('FeedTopFrame', () => {
         expect(renderFrame('single')).toEqual(['cover', 'date', 'stories', 'rsvp', 'prompt']);
     });
 
-    it.each(['feed', 'single'] as const)('draws the date row and then the countdown under the cover in %s mode (KAN-344)', (mode) => {
+    it.each(['feed', 'single'] as const)('draws the date row and then the bar under the cover, above the stories, in %s mode', (mode) => {
         const layout = defaultFeedLayout();
         const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
         render(
@@ -60,16 +60,16 @@ describe('FeedTopFrame', () => {
                 stories={<span>stories</span>}
                 rsvp={null}
                 dateRow={<p>date-row</p>}
-                countdown={<p>countdown</p>}
+                bar={<p>top-bar</p>}
             />,
         );
         const text = document.body.textContent ?? '';
         expect(text.indexOf('date-row')).toBeGreaterThan(-1);
-        expect(text.indexOf('date-row')).toBeLessThan(text.indexOf('countdown'));
-        expect(text.indexOf('countdown')).toBeLessThan(text.indexOf('stories'));
+        expect(text.indexOf('date-row')).toBeLessThan(text.indexOf('top-bar'));
+        expect(text.indexOf('top-bar')).toBeLessThan(text.indexOf('stories'));
     });
 
-    it('draws no countdown and no date row on the Invitation', () => {
+    it('draws no bar and no date row on the Invitation', () => {
         const layout = defaultFeedLayout();
         const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
         render(
@@ -81,10 +81,10 @@ describe('FeedTopFrame', () => {
                 stories={null}
                 rsvp={null}
                 dateRow={<p>date-row</p>}
-                countdown={<p>countdown</p>}
+                bar={<p>top-bar</p>}
             />,
         );
-        expect(screen.queryByText('countdown')).toBeNull();
+        expect(screen.queryByText('top-bar')).toBeNull();
         expect(screen.queryByText('date-row')).toBeNull();
     });
 
