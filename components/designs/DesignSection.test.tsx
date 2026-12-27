@@ -555,7 +555,8 @@ describe('while a guest has the page open', () => {
     });
 });
 
-describe('while the host edits', () => {
+// The styles of the whole design are on the page, and jsdom reads them all again for every letter typed.
+describe('while the host edits', { timeout: 30_000 }, () => {
     const editorOf = (box: HTMLElement) => (box as HTMLElement & { editor: Editor }).editor;
     const typeInto = (box: HTMLElement, words: string) => {
         for (const letter of words) act(() => editorOf(box).view.dispatch(editorOf(box).state.tr.insertText(letter)));
