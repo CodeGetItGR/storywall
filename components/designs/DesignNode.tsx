@@ -34,7 +34,8 @@ const LIVE_MARKS = ['on-tap', 'on-seen', 'appear', 'burst'] as const;
 function attributesOf(node: Node, scene: DesignScene): Record<string, string | undefined> {
     const attributes: Record<string, string | undefined> = { id: node.id };
     for (const mark of LIVE_MARKS) if (node.marks?.[mark] !== undefined) attributes[`data-${mark}`] = node.marks[mark];
-    if (node.marks?.label) attributes['aria-label'] = scene.pack.labels[node.marks.label]?.[scene.lang];
+    const label = node.marks?.label;
+    if (label && Object.hasOwn(scene.pack.labels, label)) attributes['aria-label'] = scene.pack.labels[label][scene.lang];
     if (node.marks?.decor !== undefined) attributes['aria-hidden'] = 'true';
     if (node.tag === 'button') attributes.type = 'button';
     return attributes;
@@ -61,7 +62,9 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     // A text of the event, typed in place while the host edits
     const place = node.marks?.text;
     if (place) {
-        const text = (item ? item.texts : values.texts)[place];
+        const texts = item ? item.texts : values.texts;
+        // Every object has a "constructor" of its own.
+        const text = Object.hasOwn(texts, place) ? texts[place] : undefined;
         if (!text) return null;
         const chosen = text.path ? hostTextStyle(section.textStyles[text.path]) : {};
         const own = styleOver(style, chosen);
@@ -104,7 +107,8 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     // A list: its looks take turns, with a space between two items as between any two elements of a page
     if (node.marks?.each !== undefined) {
         const looks = node.children ?? [];
-        if (!looks.length || !values.items.length) return null;
+        // Never a list inside a list: everybody would be drawn again for everybody.
+        if (item || !looks.length || !values.items.length) return null;
         return (
             <Tag ref={extra?.ref} className={className} style={{ ...style, '--count': values.items.length } as CSSProperties} {...attributes}>
                 {values.items.map((one, index) => (

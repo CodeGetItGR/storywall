@@ -190,3 +190,10 @@ it('reads an element’s own style by the same rules', () => {
     expect(readInlineStyle('width: 50vw; position: fixed; } body { color: red', reader)).toEqual([['width', '50cqw']]);
     expect(problems.all.map(({ code }) => code)).toEqual(['position', 'nested']);
 });
+
+it('reports sums in sums that go too deep in an element’s own style', () => {
+    const problems = problemList();
+    const reader = { problems, pictures: new Map(), movements: new Set<string>() };
+    expect(readInlineStyle(`width: ${'calc('.repeat(3000)}1px${')'.repeat(3000)}`, reader)).toEqual([]);
+    expect(problems.all).toEqual([{ code: 'cssSyntax', detail: expect.stringContaining('calc('.repeat(10)) }]);
+});

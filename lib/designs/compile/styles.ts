@@ -1,6 +1,7 @@
 import { type Atrule, type CssNode, generate, parse, walk } from 'css-tree';
 
 import { readDeclarations, type StyleReader } from '@/lib/designs/compile/declarations';
+import type { ProblemList } from '@/lib/designs/compile/problems';
 import { isRootSelector, selectorList } from '@/lib/designs/compile/selectors';
 import { longhands } from '@/lib/designs/compile/shorthands';
 import { type DesignDeclarations, type DesignMovement, designPackSchema, type DesignRule, selectorSchema } from '@/lib/designs/format';
@@ -13,6 +14,23 @@ const { at: stepSchema } = stepsSchema.element.shape;
 type Conditions = Pick<DesignRule, 'width' | 'hover' | 'still'>;
 
 export type ReadStyles = { rules: DesignRule[]; movements: DesignMovement[] };
+
+const MAX_OPEN = 100;
+const CLOSES: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
+// css-tree calls itself for every open bracket, and so does a browser that parses a page: thousands of them take the tab
+// with them. So they are counted in a loop first, and what goes too deep is reported and left out.
+export function notTooDeep(css: string, problems: ProblemList): string {
+    const open: string[] = [];
+    for (let at = 0; at < css.length; at += 1) {
+        const sign = css[at];
+        if (sign === open.at(-1)) open.pop();
+        else if (CLOSES[sign]) open.push(CLOSES[sign]);
+        if (open.length <= MAX_OPEN) continue;
+        problems.add('cssSyntax', css.slice(Math.max(0, at - 79), at + 1));
+        return '';
+    }
+    return css;
+}
 
 // What can't be read comes back as a Raw node, which every reader below refuses.
 const parseCss = (css: string, context: string) => parse(css, { context, parseCustomProperty: true });
@@ -94,7 +112,7 @@ export function readStyles(css: string, reader: StyleReader): ReadStyles {
 
 // An element's own style="…".
 export function readInlineStyle(css: string, reader: StyleReader): DesignDeclarations {
-    const list = parseCss(css, 'declarationList');
+    const list = parseCss(notTooDeep(css, reader.problems), 'declarationList');
     return list.type === 'DeclarationList' ? readDeclarations(list, reader).flatMap(longhands) : [];
 }
 

@@ -47,8 +47,22 @@ function DesignProofStory({ design, ...props }: StoryProps & { design?: ProofDes
 // Everything moving, as guests see it. Not pictured: no two moments are the same.
 export const Moving: Story = { tags: ['visual-skip'] };
 
-// The same with movement off.
-export const Still: Story = { args: { still: true } };
+// The same with movement off. A part of it that is laid over the whole page stays in the design's own frame.
+export const Still: Story = {
+    args: { still: true },
+    play: async ({ canvasElement }) => {
+        const root = canvasElement.querySelector<HTMLElement>('.dz_root')!;
+        const cover = root.appendChild(document.createElement('i'));
+        cover.style.cssText = 'position: absolute; inset: -3000px 0; z-index: 1';
+        root.style.zIndex = '9999';
+        const { left, top } = root.getBoundingClientRect();
+        const isCovered = (y: number) => document.elementFromPoint(left + 20, y) === cover;
+        // On the design, on its painted edge, and in the sky above that.
+        expect([isCovered(top + 20), isCovered(top - 60), isCovered(top - 100)]).toEqual([true, true, false]);
+        cover.remove();
+        root.style.zIndex = '';
+    },
+};
 
 function longNames(): InvitationDocument {
     const document = proofDocument();

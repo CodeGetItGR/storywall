@@ -1,7 +1,7 @@
 import type { StyleReader } from '@/lib/designs/compile/declarations';
 import { readPage } from '@/lib/designs/compile/page';
 import { type DesignProblem, type ProblemList, problemList } from '@/lib/designs/compile/problems';
-import { movementNames, readStyles, rootPictures } from '@/lib/designs/compile/styles';
+import { movementNames, notTooDeep, readStyles, rootPictures } from '@/lib/designs/compile/styles';
 import { DESIGN_FORMAT, designFileSchema, type DesignPack, designPackSchema } from '@/lib/designs/format';
 
 export type DesignFiles = ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
@@ -99,9 +99,9 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     }
 
     // Styles and elements
-    const document = new DOMParser().parseFromString(decode(page), 'text/html');
+    const document = new DOMParser().parseFromString(notTooDeep(decode(page), problems), 'text/html');
     const sheets = [...document.querySelectorAll('style, link')];
-    const css = sheets.map((element) => readSheet(element, files, problems)).join('\n');
+    const css = notTooDeep(sheets.map((element) => readSheet(element, files, problems)).join('\n'), problems);
     sheets.forEach((element) => element.remove());
     // design-kit.js is the designer's own checker: left out, like any script.
     document.querySelectorAll('script[src="design-kit.js"]').forEach((element) => element.remove());

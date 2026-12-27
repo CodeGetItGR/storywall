@@ -44,19 +44,33 @@ const cssValueSchema = z
     .regex(/^[^<>{};@\\]*$/)
     .refine((value) => !/url\(|image-set|expression\(/i.test(value), 'Address in a style')
     .refine((value) => outsideBrackets(value) !== null && !withoutQuotes(value).includes('/*'), 'Style left open');
-const cssPropertySchema = z.string().regex(/^(--[\w-]{1,60}|-?[a-z][a-z-]{1,60})$/);
+// React writes an element's own styles as fields of the browser's style object. That one has more fields than styles:
+// "css-text" would set any style at all, and "length" stops the page.
+const cssPropertySchema = z
+    .string()
+    .regex(/^(?!(css|get|set|remove|has|is|to|property)-|(length|item|constructor|parent-rule|value-of)$)(--[\w-]{1,60}|-?[a-z][a-z-]{1,60})$/);
+// A grid of a million lines is one short word, and an iPhone never finishes it.
+const MAX_GRID_LINES = 120;
+function gridFits(property: string, value: string): boolean {
+    if (!property.startsWith('grid')) return true;
+    const numbers = (withoutQuotes(value).match(/[\w.%-]+/g) ?? []).map(Number).filter((number) => !Number.isNaN(number));
+    return numbers.reduce((sum, number) => sum + Math.abs(number), 0) <= MAX_GRID_LINES;
+}
 const POSITIONS = ['static', 'relative', 'absolute'];
 // Property and value, in the order they were written: a later one wins. What the host chose for a text wins over all of
 // them, and nothing leaves its section.
 export const declarationSchema = z
     .tuple([cssPropertySchema, cssValueSchema])
-    .refine(([property, value]) => !/!\s*important/i.test(value) && (property !== 'position' || POSITIONS.includes(value)), 'Style not allowed');
+    .refine(([property, value]) => !/!\s*important/i.test(value) && (property !== 'position' || POSITIONS.includes(value)), 'Style not allowed')
+    .refine(([property, value]) => gridFits(property, value), 'Grid too big');
 const declarationsSchema = z.array(declarationSchema).max(200);
 export type DesignDeclarations = z.infer<typeof declarationsSchema>;
 
 // Whether the element a selector ends on is one only a design has: it has a dz- or dz_ name, or is held by :where(.dz)
 // or :where(.dz_root). A name anywhere else, as in "nav:not(.dz-a)" or ".dz-a button", says nothing about that element.
 function endsInDesign(selector: string): boolean {
+    // The design's frame is written before it (styles.ts), and "~ .dz_frame" would be another design beside that one.
+    if (/^\s*[>+~|]/.test(selector)) return false;
     const outside = outsideBrackets(selector.replace(/:where\(\.dz(_root)?\)/g, '.dz-'));
     return outside !== null && !outside.includes(',') && /[.#]dz[-_][^\s>+~|]*$/.test(outside);
 }
@@ -107,6 +121,8 @@ export type DesignNode = {
     children?: DesignNode[];
 };
 
+const holdsList = (nodes: DesignNode[] = []): boolean => nodes.some(({ marks, children }) => marks?.each !== undefined || holdsList(children));
+
 const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
     z
         .object({
@@ -127,7 +143,9 @@ const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
         .refine(
             ({ tag, marks, children }) => (tag !== 'br' && tag !== 'img') || (!children && marks?.text === undefined && marks?.each === undefined),
             'Something in an element that holds nothing',
-        ),
+        )
+        // Everybody would be drawn again for everybody, at every level.
+        .refine(({ marks, children }) => marks?.each === undefined || !holdsList(children), 'List inside a list'),
 );
 
 const MAX_ELEMENTS = 2000;
@@ -157,6 +175,35 @@ const pictureSchema = z
     .strict();
 export type DesignPicture = z.infer<typeof pictureSchema>;
 
+const MAX_WRITTEN_OUT = 50_000;
+const stylesIn = ({ style = [], children = [] }: DesignNode): DesignDeclarations => [...style, ...children.flatMap(stylesIn)];
+// The browser writes a variable out wherever it is used. A few that each hold ten of the one before come to more text
+// than a phone gets through.
+function variablesFit({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): boolean {
+    const written = [...rules, ...movements.flatMap(({ steps }) => steps)].flatMap(({ style }) => style);
+    const uses = [...written, ...Object.values(sections).flatMap(stylesIn)].map(([name, value]) => ({
+        name,
+        length: value.length,
+        used: [...value.matchAll(/var\(\s*(--[\w-]+)/gi)].map((match) => match[1]).filter((one) => one !== name),
+    }));
+    const lengths = new Map<string, number>();
+    // Every round goes one variable further. Text that only doubles is a million times as long after twenty.
+    for (let round = 0; round < 20; round += 1) {
+        let total = 0;
+        let hasGrown = false;
+        for (const { name, length, used } of uses) {
+            const added = used.reduce((sum, one) => sum + (lengths.get(one) ?? 0), 0);
+            total += added;
+            if (!name.startsWith('--') || length + added <= (lengths.get(name) ?? 0)) continue;
+            lengths.set(name, length + added);
+            hasGrown = true;
+        }
+        if (total > MAX_WRITTEN_OUT) return false;
+        if (!hasGrown) return true;
+    }
+    return true;
+}
+
 export const designPackSchema = z
     .object({
         format: z.literal(DESIGN_FORMAT),
@@ -179,12 +226,14 @@ export const designPackSchema = z
         pictures: z.record(pictureIdSchema, pictureSchema),
         sections: z
             .unknown()
-            .refine(treeFits, 'Too many elements')
+            // The checks after it call themselves, so they never see such a tree.
+            .refine(treeFits, { error: 'Too many elements', abort: true })
             .pipe(z.partialRecord(z.enum(DESIGN_SECTIONS), nodeSchema)),
         rules: z.array(ruleSchema).max(1500),
         movements: z.array(movementSchema).max(300),
     })
-    .strict();
+    .strict()
+    .refine(variablesFit, { error: 'Variables too long', path: ['rules'] });
 export type DesignPack = z.infer<typeof designPackSchema>;
 
 // design.json, as the designer writes it. Names of fields the proof doesn't read yet are let through.

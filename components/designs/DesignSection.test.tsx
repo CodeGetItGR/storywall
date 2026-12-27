@@ -12,6 +12,7 @@ import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
+import type { DesignNode } from '@/lib/designs/format';
 import { play } from '@/lib/designs/runtime/play';
 import type { DesignedSection } from '@/lib/designs/values';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -52,6 +53,12 @@ const draw = (props: DrawProps = {}, container?: HTMLElement) =>
 async function parentsDesign(look: string): Promise<ProofDesign> {
     const body = `<section data-section="parents"><div class="list" data-each="people"><p data-item>${look}</p></div></section>`;
     return { ...(await compileSmall({ body })), urls: {} };
+}
+
+// The same with its parents' section drawn from these elements, as a pack that never went through the compiler could be.
+async function packOf(children: DesignNode[]): Promise<ProofDesign> {
+    const design = await parentsDesign('<b data-text="name"></b>');
+    return { ...design, pack: { ...design.pack!, sections: { parents: { tag: 'section', children } } } };
 }
 
 const only = ({ sections }: InvitationDocument, type: DesignedSection['type']) =>
@@ -209,6 +216,33 @@ describe('a designed section', () => {
         expect(cleanStart(screen.getByText('Η μαμά')).display).toBe('');
     });
 
+    // jsdom draws nothing, so these only say that the limits stand. The story tries them in a browser.
+    it('keeps to its own frame, and each section to its own layers', () => {
+        addSheet('components/designs/design.css');
+        draw();
+        const frame = getComputedStyle(document.querySelector('.dz_frame')!);
+        expect([frame.isolation, frame.overflowX, frame.clipPath]).toEqual(['isolate', 'clip', 'inset(-80px 0 0)']);
+        const sections = [...document.querySelectorAll('.dz_root > section')];
+        expect(sections.map((section) => getComputedStyle(section).isolation)).toEqual(['isolate', 'isolate']);
+    });
+
+    it('lets a finger move the page wherever it lands', async () => {
+        const css = `body, .list, b, button { touch-action: none; overscroll-behavior: contain }`;
+        const body = `<section data-section="parents"><div class="list" data-each="people"><p data-item><b data-text="name"></b></p></div>
+            <button data-label="tiger"></button></section>`;
+        draw({ design: { ...(await compileSmall({ css, body })), urls: {} } });
+        // jsdom lets a later style win over an important one, so it is looked up here.
+        const rules = [...addSheet('components/designs/design.css').cssRules].filter((rule) => rule instanceof CSSStyleRule);
+        const kept = (part: string, name: string) => {
+            const own = rules.filter((rule) => document.querySelector(part)!.matches(rule.selectorText) && rule.style.getPropertyPriority(name));
+            return own.at(-1)?.style.getPropertyValue(name);
+        };
+        for (const part of ['.dz_root', '.dz-list', '.dz_root b', '.dz_root button']) {
+            expect(kept(part, 'touch-action')).toBe(part.endsWith('button') ? 'manipulation' : 'auto');
+            expect(kept(part, 'overscroll-behavior-y')).toBe('auto');
+        }
+    });
+
     it('is drawn by its own design when another one is on the page', async () => {
         const css = (color: string) => `@keyframes nod { to { color: ${color} } } h2 { color: ${color} } .list { animation: nod 1s }`;
         const compiled = await Promise.all(['red', 'blue'].map((color) => compileSmall({ css: css(color) })));
@@ -228,6 +262,28 @@ describe('a designed section', () => {
     it('keeps the space between two texts, and between two items', async () => {
         draw({ design: await parentsDesign('<b data-text="name"></b> <i data-text="label"></i>') });
         expect(document.querySelector('.dz-list')?.textContent).toBe('Σταύρος Ο μπαμπάς Σέβη Η μαμά');
+    });
+
+    // Every object has something called so.
+    it('draws no text called "constructor", and gives no name by it', async () => {
+        const nobody: DesignNode = { tag: 'b', marks: { text: 'constructor' } };
+        draw({
+            design: await packOf([
+                nobody,
+                { tag: 'div', marks: { each: 'people' }, children: [nobody] },
+                { tag: 'button', marks: { label: 'constructor' } },
+            ]),
+        });
+        expect(document.querySelector('.dz_root b')).toBeNull();
+        expect(document.querySelector('.dz_root button')!.hasAttribute('aria-label')).toBe(false);
+    });
+
+    // Twenty people would be drawn 400 times, and 8,000 one level further.
+    it('draws no list inside a list', async () => {
+        const list = (children: DesignNode[]): DesignNode => ({ tag: 'div', marks: { each: 'people' }, children });
+        const name: DesignNode = { tag: 'b', marks: { text: 'name' } };
+        draw({ design: await packOf([list([{ tag: 'p', children: [name, list([name])] }])]) });
+        expect(screen.getAllByText('Σταύρος')).toHaveLength(1);
     });
 
     it('draws no list and no text with nothing in it', () => {

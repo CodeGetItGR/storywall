@@ -74,9 +74,10 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         // Nothing can stand in a picture or a line break.
         if (tag === 'img' || tag === 'br')
             for (const mark of ['text', 'each'] as const) if (marks[mark] !== undefined) add('attribute', `data-${mark} (${tag})`);
-        if (marks.each !== undefined && marks.each !== rule.list) add('list', marks.each);
+        // In an item, everybody would be drawn again for everybody.
+        if (marks.each !== undefined && (marks.each !== rule.list || insideItem)) add('list', marks.each);
         if (marks['on-tap'] !== undefined && tag !== 'button') add('tapButton', tag);
-        if (marks.label && !design.labels[marks.label]) add('label', marks.label);
+        if (marks.label && !Object.hasOwn(design.labels, marks.label)) add('label', marks.label);
 
         if (marks.text !== undefined) {
             readPlace(marks.text, insideItem);

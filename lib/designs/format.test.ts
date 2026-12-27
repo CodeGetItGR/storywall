@@ -1,3 +1,4 @@
+import { lexer } from 'css-tree';
 import { describe, expect, it } from 'vitest';
 
 import { designFileSchema, type DesignNode, type DesignPack, designPackSchema } from '@/lib/designs/format';
@@ -64,6 +65,24 @@ describe('designPackSchema', () => {
         expect(takesStyle(property, value)).toBe(false);
     });
 
+    // React writes a style's name on the browser's own object, which has these names too. "css-text" would set any style,
+    // position: fixed among them, and most of the others stop the page.
+    it.each(['css-text', 'css-rules', 'length', 'parent-rule', 'item', 'set-property', 'get-property-value', 'remove-property', 'has-own-property'])(
+        'refuses the style %s, which is none',
+        (property) => {
+            expect(takesStyle(property, '1px')).toBe(false);
+        },
+    );
+
+    it('takes the name of every style there is', () => {
+        // A drawing's x, y, r and d have one letter, and a style of a scrollbar in old Windows has a digit.
+        const names = Object.keys((lexer as unknown as { properties: object }).properties).filter(
+            (name) => /^[a-z-]{2,}$/.test(name) && name !== '--*',
+        );
+        expect(names.length).toBeGreaterThan(600);
+        expect(names.filter((name) => !takesStyle(name, name === 'position' ? 'static' : 'inherit'))).toEqual([]);
+    });
+
     // A designer's class always starts with dz-, so none of them can be the app's own dz_frame or a mark's dz_text.
     it('takes a mark’s class and refuses the others only the app gives', () => {
         expect(takesSection({ tag: 'div', classes: ['dz-frame', 'dz_text-name', 'dz_on-tap'] })).toBe(true);
@@ -96,6 +115,11 @@ describe('designPackSchema', () => {
         '.dz-a .smd-invitation button',
         // A bracket inside a quoted text isn't a bracket.
         '.dz-a[data-play="["],nav,.dz-b[data-play="]"]',
+        // The design's frame is written before each: these would be about what stands beside it, such as another design.
+        '~ .dz_frame',
+        '+ .dz-a',
+        '> .dz-a',
+        '.dz-a, ~ .dz-b',
     ])('refuses the selector %s', (selector) => {
         expect(takesSelector(selector)).toBe(false);
     });
@@ -128,6 +152,75 @@ describe('designPackSchema', () => {
         expect(takesSection(nested(100))).toBe(true);
         expect(takesSection(nested(101))).toBe(false);
         expect(takesSection(nested(5000))).toBe(false);
+    });
+
+    // An iPhone never finishes the first two.
+    it.each([
+        ['grid-template-columns', 'repeat(1000000,minmax(auto,1fr))'],
+        ['grid-column', '1/1000000'],
+        ['grid-row', '1/span calc(1e6)'],
+        ['grid-area', '1/1/-9999/2'],
+    ])('refuses the grid %s: %s', (property, value) => {
+        expect(takesStyle(property, value)).toBe(false);
+    });
+
+    it.each([
+        ['grid-template-columns', '[row-200] repeat(12,minmax(0,1fr)) 240px'],
+        ['grid-template-columns', 'repeat(auto-fit,minmax(145px,1fr))'],
+        ['grid-template-columns', 'repeat(var(--count),1fr)'],
+        ['grid-template-areas', '"area1000 area2000"'],
+        ['grid-column', '1/-1'],
+        ['grid-row', '1/span 100'],
+        ['z-index', '9999'],
+        ['width', '9999px'],
+    ])('takes the style %s: %s', (property, value) => {
+        expect(takesStyle(property, value)).toBe(true);
+    });
+
+    // The browser writes a variable out wherever it is used, and here ten times as much for every one of them.
+    it('refuses variables that come to too much text, and takes the usual ones', () => {
+        const uses = (style: [string, string][], count = 100) =>
+            takes({ rules: [{ selector: '.dz_root', style }, ...Array(count).fill({ selector: '.dz-a', style: [['--b', 'var(--a4)']] })] });
+        const ten = (name: string) => Array(10).fill(`var(${name})`).join(' ');
+        const chain: [string, string][] = [1, 2, 3, 4].map((step) => [`--a${step}`, ten(`--a${step - 1}`)]);
+        expect(uses([['--a0', 'x'], ...chain])).toBe(false);
+        // Written the other way round, and on the elements themselves.
+        expect(uses([...chain, ['--a0', 'x']])).toBe(false);
+        const style: [string, string][] = [['--a0', 'x'], ...chain, ['color', ten('--a4')]];
+        expect(takesSection({ tag: 'section', children: [{ tag: 'i', style }] })).toBe(false);
+        // Each inside the other, over and over: every element would double what the one around it has.
+        expect(
+            uses([
+                ['--a4', 'var(--c) var(--c)'],
+                ['--c', 'var(--a4) var(--a4)'],
+            ]),
+        ).toBe(false);
+
+        expect(
+            uses(
+                [
+                    ['--a4', '0 2px 8px rgba(0,0,0,.2),0 0 1px var(--c)'],
+                    ['--c', 'var(--c,#4a2a22)'],
+                ],
+                800,
+            ),
+        ).toBe(true);
+        expect(
+            uses([
+                ['--a4', 'var(--c)'],
+                ['--c', 'calc(var(--a4)*2)'],
+            ]),
+        ).toBe(true);
+    });
+
+    it('takes one list beside another, and none inside another', () => {
+        const list = (inside: DesignNode[]): DesignNode => ({
+            tag: 'div',
+            marks: { each: 'people' },
+            children: [{ tag: 'p', marks: { item: '' }, children: inside }],
+        });
+        expect(takesSection({ tag: 'section', children: [list([]), list([])] })).toBe(true);
+        expect(takesSection({ tag: 'section', children: [list([{ tag: 'i', children: [list([])] }])] })).toBe(false);
     });
 
     // React throws on a <br> or an <img> with something in it.

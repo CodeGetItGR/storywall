@@ -4,6 +4,11 @@
     position: relative;
     container: dz / inline-size;
     --dz-vh: 1svh;
+    /* A design can style everything inside this box and never the box, so the app's limits stand here: nothing of a
+       design covers the app's bars, or what comes before and after it. The 80 px are its first section's painted edge. */
+    isolation: isolate;
+    overflow-x: clip;
+    clip-path: inset(-80px 0 0);
 }
 
 .dz_root {
@@ -13,6 +18,11 @@
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+}
+
+/* A z-index counts only inside its own section */
+.dz_root > [data-dz-section] {
+    isolation: isolate;
 }
 
 @layer base, dz-start;
@@ -53,7 +63,6 @@
     button.dz {
         appearance: none;
         cursor: pointer;
-        touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
     }
     /* A host's line breaks stay */
@@ -65,6 +74,20 @@
     .dz_placed:not(button, li) {
         display: block;
     }
+}
+
+/* A finger moves the page wherever it lands, whatever the design's own styles say. A row still keeps a swipe along it. */
+.dz_root,
+.dz_root::before,
+.dz_root::after,
+.dz_root .dz,
+.dz_root .dz::before,
+.dz_root .dz::after {
+    touch-action: auto !important;
+    overscroll-behavior-y: auto !important;
+}
+.dz_root button.dz {
+    touch-action: manipulation !important;
 }
 
 /* What appears waits unseen, once the page can show it (watch.ts). On paper all of it is there. */

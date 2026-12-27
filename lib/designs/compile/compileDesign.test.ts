@@ -6,6 +6,7 @@ import { circusFiles, compileSmall, measure, PLAIN_SECTION, smallDesign } from '
 const section = (inside: string) => PLAIN_SECTION.replace('</section>', `${inside}</section>`);
 const people = (looks: string, after = '') =>
     `<section data-section="godparents"><h2 data-text="heading"></h2><div data-each="people">${looks}</div>${after}</section>`;
+const LIST = '<div data-each="people"><p data-item><b data-text="name"></b></p></div>';
 const problemsOf = async (design: Parameters<typeof compileSmall>[0]) =>
     (await compileSmall(design)).problems.map(({ code, detail }) => [code, detail]);
 const withFile = (path: string, text: string, design?: Parameters<typeof compileSmall>[0]) =>
@@ -58,6 +59,13 @@ describe('elements', () => {
         [{ body: section('<button></button>') }, 'buttonName', 'button'],
         [{ body: section('<button data-label="horse"></button>') }, 'label', 'horse'],
         [{ body: section('<button data-text="heading" data-label="horse"></button>') }, 'label', 'horse'],
+        // Every object has one of these, and no design a label called so.
+        [{ body: section('<button data-label="constructor"></button>') }, 'label', 'constructor'],
+        // Everybody would be drawn again for everybody, at every level.
+        [{ body: people(`<div data-item><b data-text="name"></b><i>${LIST}</i></div>`) }, 'list', 'people'],
+        [{ body: section('<div style="length: 40px"></div>') }, 'value', 'length: 40px'],
+        [{ css: '.a { grid-column: 1 / 1000000 }' }, 'value', 'grid-column: 1/1000000'],
+        [{ css: '> .a { color: red }' }, 'selector', '> .dz-a'],
         [{ body: section('<div data-scroll></div>') }, 'mark', 'data-scroll'],
         [{ body: section('<div id="a b"></div>') }, 'attribute', 'id="a b"'],
         [{ body: '<div></div>' }, 'outsideSection', 'div'],
@@ -104,6 +112,22 @@ describe('elements', () => {
             { code: 'important', section: 'godparents', detail: 'color' },
             { code: 'address', section: 'godparents', detail: 'https://example.com/a.png' },
         ]);
+    });
+
+    // The browser reads the styles of a page it only parses, and a few thousand open brackets take its tab with them.
+    const DEEP = `${':is('.repeat(3000)}.a${')'.repeat(3000)} { color: red }`;
+    it.each([
+        ['rules in rules', smallDesign({ css: '.a{'.repeat(3000) }), '.a{'],
+        ['selectors in selectors', smallDesign({ css: DEEP }), ':is('],
+        ['selectors in a file', withFile('style.css', DEEP, { head: '<link rel="stylesheet" href="style.css">' }), ':is('],
+        [
+            'sums in an element’s own style',
+            smallDesign({ body: section(`<i style="width: ${'calc('.repeat(3000)}1px${')'.repeat(3000)}"></i>`) }),
+            'calc(',
+        ],
+    ])('reports %s that go too deep', async (_, files, part) => {
+        const { problems } = await compileDesign(files, { measure });
+        expect(problems).toEqual([{ code: 'cssSyntax', detail: expect.stringContaining(part.repeat(10)) }]);
     });
 
     it('takes nothing on html and body but their language', async () => {
