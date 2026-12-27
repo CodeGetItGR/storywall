@@ -9,21 +9,36 @@ type DesignRuntimeOptions = {
     still: boolean;
     // The host is editing: everything shows at once and nothing starts by itself. A tapped figure still plays.
     editing: boolean;
-    // Changes when other elements are on the page, so they are watched too.
-    contents: string;
 };
 
+const WATCHED = '[data-appear], [data-on-seen], [data-dz-section]';
+const holdsWatched = (node: Node) => node instanceof Element && (node.matches(WATCHED) || node.querySelector(WATCHED) !== null);
+
 // A design's own interactions. One listener on the outer element is enough for every figure in it.
-export function useDesignRuntime({ root, still, editing, contents }: DesignRuntimeOptions) {
+export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions) {
     useLayoutEffect(() => {
         const element = root.current;
-        return element && !still && !editing ? watchDesign(element) : undefined;
-    }, [root, still, editing, contents]);
+        if (!element || still || editing) return;
+        let stop = watchDesign(element);
+        // What comes while the page is open (a person added, another design) is watched too, or it would never appear.
+        const changes = new MutationObserver((all) => {
+            if (!all.some(({ type, addedNodes }) => type === 'attributes' || [...addedNodes].some(holdsWatched))) return;
+            stop();
+            stop = watchDesign(element);
+        });
+        changes.observe(element, { childList: true, subtree: true, attributeFilter: ['data-appear', 'data-on-seen'] });
+        return () => {
+            changes.disconnect();
+            stop();
+        };
+    }, [root, still, editing]);
 
     const onClick = useCallback(
         (event: MouseEvent<HTMLElement>) => {
             const figure = (event.target as Element).closest<HTMLElement>('[data-on-tap]');
-            if (figure && !still) void play(figure, figure.dataset.onTap ?? '');
+            // Not while a text in it is typed: moving the caret is a click, and in a <button> so is a space.
+            if (!figure || still || figure.querySelector('.smd-text-active')) return;
+            void play(figure, figure.dataset.onTap ?? '');
         },
         [still],
     );

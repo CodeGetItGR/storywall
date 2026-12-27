@@ -1,16 +1,24 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { Editor } from '@tiptap/core';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DesignRoot } from '@/components/designs/DesignRoot';
+import { DesignSection } from '@/components/designs/DesignSection';
 import { DesignProof } from '@/components/designs/proof/DesignProof';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
+import { play } from '@/lib/designs/runtime/play';
+import type { DesignedSection } from '@/lib/designs/values';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import en from '@/messages/en.json';
 
 vi.mock('@/components/designs/proof/proofFont', () => ({ proofFont: { style: { fontFamily: 'Playpen Sans' } } }));
+vi.mock('@/lib/designs/runtime/play', () => ({ play: vi.fn(async () => {}) }));
 
 let design: ProofDesign;
 beforeAll(async () => {
@@ -31,11 +39,13 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-const draw = (props: { lang?: 'el' | 'en'; editing?: boolean; start?: InvitationDocument; design?: ProofDesign } = {}) =>
+type DrawProps = { lang?: 'el' | 'en'; editing?: boolean; still?: boolean; start?: InvitationDocument; design?: ProofDesign };
+const draw = (props: DrawProps = {}, container?: HTMLElement) =>
     render(
         <NextIntlClientProvider locale="en" messages={en}>
             <DesignProof design={design} lang="el" still {...props} />
         </NextIntlClientProvider>,
+        { container },
     );
 
 // A small design of the parents, with one look for both.
@@ -43,6 +53,34 @@ async function parentsDesign(look: string): Promise<ProofDesign> {
     const body = `<section data-section="parents"><div class="list" data-each="people"><p data-item>${look}</p></div></section>`;
     return { ...(await compileSmall({ body })), urls: {} };
 }
+
+const only = ({ sections }: InvitationDocument, type: DesignedSection['type']) =>
+    sections.filter((section): section is DesignedSection => section.type === type);
+
+// A guest's page that is given its sections anew, as one fed by the event is.
+const guestPage = ({ pack, urls }: ProofDesign, sections: DesignedSection[]) => (
+    <DesignRoot pack={pack!} urls={urls} titleFont="Georgia" bodyFont="Georgia" still={false} editing={false}>
+        {sections.map((section) => (
+            <DesignSection key={section.id} pack={pack!} urls={urls} section={section} lang="el" ctx={{}} />
+        ))}
+    </DesignRoot>
+);
+
+function addSheet(path: string): CSSStyleSheet {
+    const element = document.head.appendChild(document.createElement('style'));
+    element.textContent = readFileSync(path, 'utf8');
+    return element.sheet!;
+}
+
+// What the clean start in design.css gives an element. jsdom knows no layers, so it is looked up here.
+function cleanStart(element: Element): CSSStyleDeclaration {
+    const { style } = document.createElement('i');
+    const [layer] = [...addSheet('components/designs/design.css').cssRules].filter((rule) => rule instanceof CSSLayerBlockRule);
+    for (const rule of [...layer.cssRules] as CSSStyleRule[])
+        if (element.matches(rule.selectorText)) for (const name of [...rule.style]) style.setProperty(name, rule.style.getPropertyValue(name));
+    return style;
+}
+afterEach(() => document.head.replaceChildren());
 
 describe('a designed section', () => {
     it('shows the event’s own names and the design’s heading', () => {
@@ -75,6 +113,37 @@ describe('a designed section', () => {
         expect(picture()).toBe('');
         act(() => near.forEach((tell) => tell([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)));
         expect(picture()).toContain('/design-proof/img/');
+    });
+
+    // The app's pages scroll inside <main>, which cuts the section off before the window's own margin counts.
+    it('is near by what scrolls it, not by the window', () => {
+        const roots: IntersectionObserverInit['root'][] = [];
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class extends QuietObserver {
+                constructor(_: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+                    super();
+                    roots.push(options?.root ?? null);
+                }
+            },
+        );
+        draw();
+        expect(roots).toEqual([null, null]);
+        cleanup();
+        const main = document.body.appendChild(document.createElement('main'));
+        main.style.overflowY = 'auto';
+        Object.defineProperty(main, 'scrollHeight', { value: 5000 });
+        draw({}, main);
+        expect(roots.slice(2)).toEqual([main, main]);
+    });
+
+    // A style with a missing variable is dropped whole: the plain colour written beside the picture too.
+    it('has "none" for a picture that isn’t there yet', async () => {
+        const css = '.night { background: #10204a url(img/a.webp) center / cover }';
+        const body = '<section data-section="parents" class="night"><div data-each="people"><p data-item data-text="name"></p></div></section>';
+        const compiled = await compileSmall({ css, body });
+        draw({ design: { ...compiled, urls: {} } });
+        expect(document.querySelector<HTMLElement>('.dz_root')!.style.getPropertyValue('--p1')).toBe('none');
     });
 
     it('speaks the viewer’s language where the words are the design’s', () => {
@@ -115,6 +184,20 @@ describe('a designed section', () => {
         expect(screen.getByText('Σέβη').style.marginTop).toBe('3px');
     });
 
+    // On a <span> neither would show: it has no line of its own.
+    it('gives a text the host aligned or spaced a line of its own', () => {
+        const start = proofDocument();
+        start.sections[0].textStyles = { 'parentA.label': { align: 'right', marginTop: 40 }, 'parentB.label': { bold: true } };
+        draw({ start });
+        expect(cleanStart(screen.getByText('Ο μπαμπάς')).display).toBe('block');
+        expect(cleanStart(screen.getByText('Η μαμά')).display).toBe('');
+    });
+
+    it('keeps a line break’s own classes', async () => {
+        draw({ design: await parentsDesign('<b data-text="name"></b><br class="phone"><i data-text="label"></i>') });
+        expect(document.querySelector('br')?.className).toBe('dz dz-phone');
+    });
+
     it('keeps the space between two texts, and between two items', async () => {
         draw({ design: await parentsDesign('<b data-text="name"></b> <i data-text="label"></i>') });
         expect(document.querySelector('.dz-list')?.textContent).toBe('Σταύρος Ο μπαμπάς Σέβη Η μαμά');
@@ -145,7 +228,137 @@ it('keeps a decoration away from screen readers, with its description', async ()
     expect(screen.getByAltText('Λέξη').getAttribute('aria-hidden')).toBe('true');
 });
 
+describe('the styles around a design', () => {
+    // The app writes a picture's own width and height on it, so the page keeps its place while it loads.
+    it('leave a picture and a figure the size the design gives them', () => {
+        draw();
+        const picture = cleanStart(document.querySelector('img')!);
+        expect([picture.width, picture.height]).toEqual(['auto', 'auto']);
+        // Wider than its box where the design says so, over Tailwind's own 100%, and not squeezed beside a long text.
+        expect(picture.maxWidth).toBe('none');
+        expect(picture.minWidth).toBe('');
+        expect(cleanStart(document.querySelector('button')!).minWidth).toBe('');
+    });
+
+    it('show on paper what hasn’t been scrolled to', () => {
+        const rules = [...addSheet('components/designs/design.css').cssRules].flatMap((rule) =>
+            rule instanceof CSSMediaRule ? [...rule.cssRules] : [rule],
+        ) as CSSStyleRule[];
+        const waits = rules.find(({ selectorText }) => selectorText?.includes('[data-appear]:not([data-seen])'));
+        expect((waits?.parentRule as CSSMediaRule | null)?.media.mediaText).toBe('not print');
+    });
+
+    it('leave a design’s buttons out of the app’s own rules for buttons', () => {
+        draw();
+        const selectors = [...readFileSync('app/globals.css', 'utf8').matchAll(/^(button[^{]*?)\s*\{/gm)].map(([, selector]) => selector);
+        expect(selectors.length).toBeGreaterThan(1);
+        const figure = document.querySelector('.dz_root button')!;
+        expect(selectors.filter((selector) => figure.matches(selector.replace(':hover', '')))).toEqual([]);
+    });
+});
+
+describe('while a guest has the page open', () => {
+    it('watches what comes later: one more person, and another design’s elements', async () => {
+        const watched: Element[] = [];
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class {
+                observe(element: Element) {
+                    watched.push(element);
+                }
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+        const body = (tag: string) =>
+            `<section data-section="godparents"><div data-each="people"><${tag} class="card" data-item data-appear="pop"><b data-text="name"></b></${tag}></div></section>`;
+        const [first, second] = await Promise.all(['p', 'div'].map(async (tag) => ({ ...(await compileSmall({ body: body(tag) })), urls: {} })));
+        const start = proofDocument();
+        const cards = () => [...document.querySelectorAll('.dz-card')];
+        const { rerender } = render(guestPage(first, only(start, 'godparents')));
+        expect(watched).toEqual(expect.arrayContaining(cards()));
+
+        const more = structuredClone(start);
+        const [godparents] = only(more, 'godparents');
+        if (godparents.type === 'godparents') godparents.data.godparents.push({ id: 'third', name: 'Γιώργος' });
+        rerender(guestPage(first, [godparents]));
+        expect(cards()).toHaveLength(3);
+        await waitFor(() => expect(watched).toContain(cards()[2]));
+
+        rerender(guestPage(second, [godparents]));
+        expect(cards()[0].tagName).toBe('DIV');
+        await waitFor(() => expect(watched).toEqual(expect.arrayContaining(cards())));
+        expect(document.querySelector<HTMLElement>('.dz_root')!.dataset.live).toBe('');
+    });
+});
+
 describe('while the host edits', () => {
+    const editorOf = (box: HTMLElement) => (box as HTMLElement & { editor: Editor }).editor;
+    const typeInto = (box: HTMLElement, words: string) => {
+        for (const letter of words) act(() => editorOf(box).view.dispatch(editorOf(box).state.tr.insertText(letter)));
+    };
+    const openHeading = async (name: string) => {
+        fireEvent.click(screen.getByRole('button', { name }));
+        const box = await screen.findByRole('textbox');
+        act(() => void editorOf(box).commands.clearContent(true));
+        return box;
+    };
+
+    // «Οι γονείς» and "Parents" are also what a new event starts with, where the design's own heading shows.
+    it.each([
+        ['el', 'Ο θίασός μας', 'Οι γονείς της Μαρίας'],
+        ['el', 'Ο θίασός μας', 'Οι γονείς μου, η Μαρία και ο Γιάννης'],
+        ['en', 'Our troupe', 'Parents of Maria'],
+    ] as const)('lets a heading start with the app’s own words (%s, over «%s»)', async (lang, own, typed) => {
+        draw({ editing: true, lang });
+        const box = await openHeading(own);
+        typeInto(box, typed);
+        expect(box.textContent).toBe(typed);
+        fireEvent.keyDown(box, { key: 'Escape' });
+        expect(screen.getByRole('button', { name: typed })).toBeTruthy();
+    });
+
+    it('brings the design’s heading back when the typing is undone, or ends on the app’s own words', async () => {
+        draw({ editing: true });
+        const box = await openHeading('Ο θίασός μας');
+        typeInto(box, 'Οι γονείς');
+        expect(box.textContent).toBe('Οι γονείς');
+        fireEvent.keyDown(box, { key: 'Escape' });
+        const again = await openHeading('Ο θίασός μας');
+        typeInto(again, 'Μαμά');
+        fireEvent.keyDown(again, { key: 'z', ctrlKey: true });
+        expect(again.textContent).toBe('Ο θίασός μας');
+    });
+
+    it('shows the hint of an empty name grey, not as a name', () => {
+        addSheet('components/saveMyDate/editor/text/textEditing.css');
+        const start = proofDocument();
+        const [parents] = start.sections;
+        if (parents.type === 'parentsPhoto') parents.data.parentA.name = '';
+        draw({ editing: true, start });
+        const hint = document.querySelector('.dz-name .smd-text-hint')!;
+        expect(getComputedStyle(hint).opacity).toBe('0.45');
+        expect(getComputedStyle(hint).fontSize).toContain('--smd-hint-fit');
+    });
+
+    // In a browser a space typed inside a <button> also clicks the button.
+    it('plays no figure while a name in it is typed', async () => {
+        const body =
+            '<section data-section="parents"><div data-each="people"><button data-item data-on-tap="jump"><b data-text="name"></b></button></div></section>';
+        draw({ editing: true, still: false, design: { ...(await compileSmall({ body })), urls: {} } });
+        const figure = screen.getByText('Σταύρος').closest('button')!;
+        fireEvent.click(figure);
+        expect(play).toHaveBeenCalledExactlyOnceWith(figure, 'jump');
+        fireEvent.click(screen.getByText('Σταύρος'));
+        const box = await screen.findByRole('textbox');
+        fireEvent.click(box);
+        fireEvent.click(figure);
+        expect(play).toHaveBeenCalledOnce();
+        fireEvent.keyDown(box, { key: 'Escape' });
+        fireEvent.click(figure);
+        expect(play).toHaveBeenCalledTimes(2);
+    });
+
     it('opens a name for typing with the design’s look', async () => {
         draw({ editing: true });
         fireEvent.click(screen.getByText('Σταύρος'));

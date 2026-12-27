@@ -15,18 +15,18 @@ type DesignRootProps = {
     bodyFont: string;
     still: boolean;
     editing: boolean;
-    // The sections drawn, so new ones are watched too.
-    contents: string;
     children: ReactNode;
 };
 
 // The outer element of a design: its styles, its fonts and everything in it that moves.
-export function DesignRoot({ pack, urls, titleFont, bodyFont, still, editing, contents, children }: DesignRootProps) {
+export function DesignRoot({ pack, urls, titleFont, bodyFont, still, editing, children }: DesignRootProps) {
     const root = useRef<HTMLDivElement>(null);
-    const { onClick } = useDesignRuntime({ root, still, editing, contents });
+    const { onClick } = useDesignRuntime({ root, still, editing });
     const css = useMemo(() => designCss(pack), [pack]);
     const { colors } = pack;
     const style = {
+        // A picture that isn't there yet is "none": a style with a missing variable is dropped whole, its plain colour too
+        ...Object.fromEntries(Object.values(pack.pictures).map(({ number }) => [`--p${number}`, 'none'])),
         ...pictureVars(pack, urls, 'root'),
         '--title-font': titleFont,
         '--body-font': bodyFont,

@@ -1,10 +1,12 @@
 import { type CSSProperties, Fragment, type RefCallback } from 'react';
 
+import { useTypedText } from '@/hooks/useTypedText';
 import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
 import { inlineStyle, styleOver } from '@/lib/designs/styles';
 import { hostTextStyle } from '@/lib/designs/textStyle';
 import type { DesignedSection, DesignItem, DesignValues } from '@/lib/designs/values';
 import type { RenderContext } from '@/lib/invitation/render';
+import { type InvitationTextProps, readTextField } from '@/lib/invitation/textEditing';
 import { cn } from '@/lib/utils';
 
 export type DesignScene = {
@@ -38,6 +40,16 @@ function attributesOf(node: Node, scene: DesignScene): Record<string, string | u
     return attributes;
 }
 
+type HostTextProps = Pick<DesignScene, 'section' | 'ctx'> &
+    Pick<InvitationTextProps, 'tag' | 'className' | 'style'> & { path: string; shown: string };
+
+// A text of the event while the host edits it: the editor's own typing, on the design's element.
+function HostText({ section, ctx, path, shown, ...look }: HostTextProps) {
+    const target = { kind: 'field' as const, sectionId: section.id, path };
+    const value = useTypedText(target, readTextField(section, path) ?? shown, shown);
+    return ctx.renderText?.({ target, value, hint: ctx.hint?.(section, path), ...look });
+}
+
 // One element of a design, and everything in it.
 export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     const { pack, urls, values, section, ctx, lang } = scene;
@@ -51,14 +63,15 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     if (place) {
         const text = (item ? item.texts : values.texts)[place];
         if (!text) return null;
-        const own = text.path ? styleOver(style, hostTextStyle(section.textStyles[text.path])) : style;
-        if (ctx.renderText && text.path) {
-            const target = { kind: 'field' as const, sectionId: section.id, path: text.path };
-            return ctx.renderText({ target, value: text.shown, hint: ctx.hint?.(section, text.path), tag: Tag, className, style: own });
-        }
+        const chosen = text.path ? hostTextStyle(section.textStyles[text.path]) : {};
+        const own = styleOver(style, chosen);
+        const isPlaced = 'textAlign' in chosen || 'marginTop' in chosen || 'marginBottom' in chosen;
+        const classes = cn(className, isPlaced && 'dz_placed');
+        if (ctx.renderText && text.path)
+            return <HostText section={section} ctx={ctx} path={text.path} shown={text.shown} tag={Tag} className={classes} style={own} />;
         if (!text.shown.trim()) return null;
         return (
-            <Tag className={className} style={own} {...attributes}>
+            <Tag className={classes} style={own} {...attributes}>
                 {text.shown}
             </Tag>
         );
@@ -84,7 +97,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
             />
         );
     }
-    if (node.tag === 'br') return <br />;
+    if (node.tag === 'br') return <br className={className} style={style} {...attributes} />;
 
     // A list: its looks take turns, with a space between two items as between any two elements of a page
     if (node.marks?.each !== undefined) {

@@ -61,7 +61,6 @@ function Sheets({ design, document, ctx: plain, lang, editing, still }: SheetsPr
             bodyFont={proofFont.style.fontFamily}
             still={still}
             editing={editing}
-            contents={sections.map((section) => section.id).join()}
         >
             {sections.map((section) => (
                 <DesignSection key={section.id} pack={design.pack!} urls={design.urls} section={section} lang={lang} ctx={ctx} />

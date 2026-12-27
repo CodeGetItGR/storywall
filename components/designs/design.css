@@ -20,7 +20,6 @@
     .dz,
     .dz_root {
         box-sizing: border-box;
-        min-width: 0;
         margin: 0;
         padding: 0;
         border: 0;
@@ -33,7 +32,9 @@
     }
     img.dz {
         display: inline-block;
-        max-width: 100%;
+        /* The design's own size: not the numbers written on it, which only keep its place while it loads */
+        width: auto;
+        max-width: none;
         height: auto;
         vertical-align: middle;
         user-select: none;
@@ -59,11 +60,17 @@
         white-space: pre-wrap;
         overflow-wrap: break-word;
     }
+    /* A text the host aligned or spaced has a line of its own: a <span> would show neither */
+    .dz_placed:not(button, li) {
+        display: block;
+    }
 }
 
-/* What appears waits unseen, once the page can show it (watch.ts) */
-.dz_root[data-live] [data-appear]:not([data-seen]) {
-    opacity: 0;
+/* What appears waits unseen, once the page can show it (watch.ts). On paper all of it is there. */
+@media not print {
+    .dz_root[data-live] [data-appear]:not([data-seen]) {
+        opacity: 0;
+    }
 }
 
 /* A section off screen rests */
