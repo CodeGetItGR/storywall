@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react';
+
 import { DesignRoot } from '@/components/designs/DesignRoot';
 import { DesignSection } from '@/components/designs/DesignSection';
+import { MapPart } from '@/components/designs/parts/MapPart';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import { RsvpLinkPart } from '@/components/designs/parts/RsvpLinkPart';
+import { CountdownSheet, type SheetProps } from '@/components/designs/proof/CountdownSheet';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import type { ProofEvent } from '@/components/designs/proof/proofEvent';
 import { proofFont } from '@/components/designs/proof/proofFont';
@@ -12,9 +16,12 @@ import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract'
 import type { DesignWords } from '@/lib/designs/format';
 import { coverValues } from '@/lib/designs/values/cover';
 import { peopleValues } from '@/lib/designs/values/people';
+import { placesValues } from '@/lib/designs/values/places';
 import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
 import { ownTexts } from '@/lib/designs/values/words';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { eventPlaces } from '@/lib/invitation/eventPlaces';
+import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { RenderContext } from '@/lib/invitation/render';
 
 type Shown = {
@@ -36,7 +43,18 @@ const family =
         return section && { values: peopleValues(section, words, lang, editing), section };
     };
 
-// One line for each section the trial can draw.
+// A card for each place, with a map button where there is a map.
+function whereabouts({ words, lang, event }: Shown): Filling | undefined {
+    const places = eventPlaces(event);
+    if (!places.length) return undefined;
+    const map: DesignParts['map'] = (item) => {
+        const place = places.find(({ key }) => key === item?.id);
+        return place?.mapUrl ? <MapPart href={place.mapUrl} label={INVITATION_LABELS[lang].map} place={place.name || place.address} /> : null;
+    };
+    return { values: placesValues(places, words, lang), parts: { map } };
+}
+
+// What each section of the trial gets.
 const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | undefined>> = {
     cover: ({ words, lang, event }) => ({
         values: coverValues({ ...event, timeZone: event.timezone, place: event.location.name }, words, lang),
@@ -45,7 +63,11 @@ const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | un
     invitation: ({ words, lang, event }) => ({ values: { texts: { ...ownTexts(words, lang), text: { shown: event.poem } }, items: [] } }),
     parents: family('parentsPhoto'),
     godparents: family('godparents'),
+    places: whereabouts,
 };
+
+// The sections that change by themselves while the page is open. Each is a component with a state of its own.
+const SHEETS: Partial<Record<DesignSectionName, (props: SheetProps) => ReactNode>> = { countdown: CountdownSheet };
 
 type ProofSectionsProps = {
     design: ProofDesign;
@@ -67,10 +89,14 @@ export function ProofSections({ design, event, document, ctx: plain, lang, editi
     return (
         <DesignRoot pack={pack} urls={urls} titleFont={fontFamily} bodyFont={fontFamily} still={still} editing={editing}>
             {DESIGN_SECTIONS.filter((name) => only.includes(name)).map((name) => {
-                const filling = FILLINGS[name]?.({ words: pack.texts[name] ?? {}, lang, event, document, editing });
+                const words = pack.texts[name] ?? {};
+                const drawing = { pack, urls, name, lang, ctx };
+                const Sheet = SHEETS[name];
+                if (Sheet) return <Sheet key={name} id={name} words={words} event={event} {...drawing} />;
+                const filling = FILLINGS[name]?.({ words, lang, event, document, editing });
                 if (!filling) return null;
                 const id = filling.section?.id ?? name;
-                return <DesignSection key={id} pack={pack} urls={urls} name={name} id={id} lang={lang} ctx={ctx} {...filling} />;
+                return <DesignSection key={id} id={id} {...drawing} {...filling} />;
             })}
         </DesignRoot>
     );

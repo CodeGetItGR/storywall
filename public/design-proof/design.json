@@ -6,11 +6,19 @@
     "colors": { "text": "#4a2a22", "primary": "#c43a2c", "secondary": "#ffd257", "buttonBg": "#c43a2c", "buttonText": "#ffffff", "page": "#bfe4f1" },
     "texts": {
         "cover": { "invite": { "el": "Σας προσκαλώ στη βάπτισή μου", "en": "You are invited to my baptism" } },
+        "countdown": {
+            "heading": { "el": "Η παράσταση αρχίζει σε", "en": "The show starts in" },
+            "daysWord": { "el": "ημέρες", "en": "days" },
+            "hoursWord": { "el": "ώρες", "en": "hours" },
+            "minutesWord": { "el": "λεπτά", "en": "minutes" },
+            "secondsWord": { "el": "δεύτερα", "en": "seconds" }
+        },
         "parents": {
             "heading": { "el": "Ο θίασός μας", "en": "Our troupe" },
             "hint": { "el": "Οι πρωταγωνιστές της ημέρας. Πατήστε τους!", "en": "The stars of the day. Tap them!" }
         },
-        "godparents": { "heading": { "el": "Οι νονοί", "en": "Godparents" } }
+        "godparents": { "heading": { "el": "Οι νονοί", "en": "Godparents" } },
+        "places": { "heading": { "el": "Πού θα μας βρείτε", "en": "Where to find us" } }
     },
     "labels": {
         "tiger": { "el": "Τίγρης, πηδάει", "en": "Tiger, jumps" },
@@ -27,21 +35,28 @@
         "img/b0.webp": { "el": "Κόκκινο μπαλόνι", "en": "Red balloon" },
         "img/b1.webp": { "el": "Πορτοκαλί μπαλόνι", "en": "Orange balloon" },
         "img/b2.webp": { "el": "Μπλε μπαλόνι", "en": "Blue balloon" },
+        "img/b3.webp": { "el": "Πράσινο μπαλόνι", "en": "Green balloon" },
+        "img/b4.webp": { "el": "Μοβ μπαλόνι", "en": "Purple balloon" },
         "img/ball.webp": { "el": "Μπάλα", "en": "Ball" },
+        "img/chapel.webp": { "el": "Ξωκλήσι με μπλε τρούλο", "en": "Chapel with a blue dome" },
         "img/cloud1.webp": { "el": "Σύννεφο", "en": "Cloud" },
         "img/cloud2.webp": { "el": "Σύννεφο", "en": "Cloud" },
         "img/clown.webp": { "el": "Κλόουν", "en": "Clown" },
         "img/drum.webp": { "el": "Τύμπανο", "en": "Drum" },
         "img/edge.webp": { "el": "Άκρη νερομπογιάς", "en": "Watercolour edge" },
         "img/elephant.webp": { "el": "Ελέφαντας", "en": "Elephant" },
+        "img/ferris.webp": { "el": "Ρόδα λούνα παρκ", "en": "Ferris wheel" },
         "img/flag.webp": { "el": "Σημαία", "en": "Flag" },
         "img/flags.webp": { "el": "Σημαιάκια", "en": "Bunting" },
         "img/hat.webp": { "el": "Καπέλο", "en": "Hat" },
         "img/horse.webp": { "el": "Άλογο", "en": "Horse" },
         "img/l_day.webp": { "el": "Λόφοι με σκηνές τσίρκου", "en": "Hills with circus tents" },
+        "img/l_rose.webp": { "el": "Ροζ λόφοι με σκηνές", "en": "Pink hills with tents" },
         "img/lion.webp": { "el": "Λιοντάρι", "en": "Lion" },
+        "img/party.webp": { "el": "Σκηνή με στρωμένο τραπέζι", "en": "Tent with a laid table" },
         "img/podium.webp": { "el": "Βάθρο", "en": "Podium" },
         "img/rays.webp": { "el": "Ακτίνες ήλιου", "en": "Sun rays" },
+        "img/stand.webp": { "el": "Βάση της ρόδας", "en": "Ferris wheel stand" },
         "img/sun.webp": { "el": "Ήλιος", "en": "Sun" },
         "img/tail.webp": { "el": "Ουρά λιονταριού", "en": "Lion's tail" },
         "img/tent.webp": { "el": "Σκηνή τσίρκου", "en": "Circus tent" },
@@ -49,7 +64,10 @@
         "img/tiger.webp": { "el": "Σώμα τίγρη", "en": "Tiger's body" },
         "img/trunk.webp": { "el": "Προβοσκίδα", "en": "Elephant's trunk" },
         "img/w_poem.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_time.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_top.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
-        "img/w_who.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" }
+        "img/w_where.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_who.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/wrays.webp": { "el": "Ακτίνες φωτός", "en": "Rays of light" }
     }
 }

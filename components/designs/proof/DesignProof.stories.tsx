@@ -71,6 +71,36 @@ export const CoverWithLongName: Story = {
 // The hosts' own words on a cloud.
 export const Poem: Story = { args: { still: true, sections: ['invitation'] } };
 
+// The days, hours, minutes and seconds left, each on a balloon.
+export const Countdown: Story = { args: { still: true, sections: ['countdown'] } };
+
+// A card for each place: the chapel for the ceremony, the party tent for the other.
+export const Places: Story = { args: { still: true, sections: ['places'] } };
+
+// Three places: one with a long name, one with two things held there, one with nothing but its name.
+const THREE_PLACES: ProofEvent = {
+    ...PROOF_EVENT,
+    sessions: PROOF_EVENT.sessions!.map((session, index) => ({
+        ...session,
+        title: index === 3 ? '' : session.title,
+        locationName: ['Ιερός Ναός Κωνσταντίνου και Ελένης Παλαιού Φαλήρου', 'Κτήμα Μεγάλη Σκηνή', 'Κτήμα Μεγάλη Σκηνή', 'Παραλία'][index],
+    })),
+};
+export const ThreePlaces: Story = { args: { still: true, sections: ['places'], event: THREE_PLACES } };
+
+// The event's own place, with its address, before there is a schedule.
+export const OnePlace: Story = {
+    args: {
+        still: true,
+        sections: ['places'],
+        event: {
+            ...PROOF_EVENT,
+            sessions: null,
+            location: { name: 'Κτήμα Μεγάλη Σκηνή', address: 'Λεωφόρος Κωνσταντινουπόλεως 128, Παλαιό Φάληρο', mapsUrl: null },
+        },
+    },
+};
+
 // The parents and the godparents. A part of it that is laid over the whole page stays in the design's own frame.
 export const Family: Story = {
     args: { still: true, sections: FAMILY },

@@ -11,7 +11,7 @@ const css = `/* The cover */
 .sun img { position: absolute; }
 .sun .rays { inset: 0; width: 100%; animation: spin 26s linear infinite; }
 .sun .face { inset: 20%; width: 60%; animation: sway 1.6s ease-in-out infinite alternate; }
-.balloon { position: absolute; z-index: -1; top: 96px; left: 5%; width: clamp(74px, 12vw, 130px); animation: fly 9s ease-in-out infinite alternate; }
+.cover .balloon { top: 96px; left: 5%; }
 .bunting {
     position: absolute; z-index: 6; inset: -6px -20px auto; height: 128px; background: url(img/flags.webp) top center / 860px auto repeat-x;
     pointer-events: none; transform-origin: 50% 0; animation: flutter 3s ease-in-out infinite alternate;
@@ -39,12 +39,7 @@ const css = `/* The cover */
 .when { margin: 2px 0 0; padding: 0 12px; color: var(--red); font-size: 24px; font-weight: 800; line-height: 1.25; }
 .when .date:has(+ .time)::after { content: ","; }
 .when .time { display: inline-block; }
-.reply { width: fit-content; margin: 16px auto 0; }
-.reply:active { transform: translateY(4px); }
-.reply [data-part="button"] { padding: 16px 28px; background: var(--red); box-shadow: 0 5px 0 var(--deep); font: 800 18px/22px var(--body-font); }
-.reply [data-part="button"]:active { box-shadow: 0 1px 0 var(--deep); }
 
-@keyframes fly { from { translate: 0 14px; rotate: -3deg; } to { translate: 34px -22px; rotate: 4deg; } }
 @keyframes flutter { from { transform: skewX(-2deg); } to { transform: skewX(2deg); } }
 ${frames('letter-hop', [T(), T(-55, -8), T(8, 4, 1.12, 0.86), T()])}`;
 
@@ -64,7 +59,7 @@ ${cloud('cloud2', { top: 25, width: 140, seconds: 60, ahead: 41 })}
         <h1 class="title" data-text="title" data-letters data-fit></h1>
         <p class="invite" data-text="invite"></p>
         <p class="when" data-if="date"><span class="date" data-text="date"></span> <span class="time" data-text="time"></span></p>
-        <div class="reply" data-app="rsvp-link"></div>
+        <div class="pill" data-app="rsvp-link"></div>
     </div>
     <div class="bunting" data-decor></div>
 </section>`;
@@ -72,7 +67,6 @@ ${cloud('cloud2', { top: 25, width: 140, seconds: 60, ahead: 41 })}
 const texts = { cover: { invite: words('Σας προσκαλώ στη βάπτισή μου', 'You are invited to my baptism') } };
 
 const pictures = {
-    aero: words('Αερόστατο', 'Hot-air balloon'),
     cloud1: words('Σύννεφο', 'Cloud'),
     cloud2: words('Σύννεφο', 'Cloud'),
     flags: words('Σημαιάκια', 'Bunting'),

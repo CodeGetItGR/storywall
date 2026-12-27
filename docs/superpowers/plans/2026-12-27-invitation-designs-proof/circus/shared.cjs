@@ -24,9 +24,16 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 }
 .paper { border-radius: 44px 58px 40px 54px / 52px 42px 58px 44px; background: #fffdf7ea; box-shadow: inset 0 0 26px #e9b98a55, 0 0 0 1px #d9b58f40, 0 10px 26px #6a3a5a22; }
 
-/* Hills along the bottom of a sheet, and clouds over it. At rest a cloud stands a little in. */
-.land { position: absolute; z-index: -2; left: 50%; width: max(100%, 1120px); translate: -50% 0; }
+/* Hills along the bottom of a sheet, and clouds and a hot-air balloon over them. At rest a cloud stands a little in. */
+.land { position: absolute; z-index: -2; bottom: 0; left: 50%; width: max(100%, 1120px); translate: -50% 0; }
 .cloud { position: absolute; z-index: -1; left: 0; translate: 20vw 0; animation: drift linear infinite; }
+.balloon { position: absolute; z-index: -1; width: clamp(74px, 12vw, 130px); animation: fly 9s ease-in-out infinite alternate; }
+
+/* His red button. It sinks when it is pressed: the app's part can't be moved, so what holds it is. */
+.pill { width: fit-content; margin: 16px auto 0; }
+.pill:active { transform: translateY(4px); }
+.pill [data-part="button"] { padding: 16px 28px; background: var(--red); box-shadow: 0 5px 0 var(--deep); font: 800 18px/22px var(--body-font); }
+.pill [data-part="button"]:active { box-shadow: 0 1px 0 var(--deep); }
 
 [data-appear="pop"][data-seen] { animation: pop 0.62s; }
 
@@ -36,6 +43,9 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 @keyframes float { from { translate: 0 -10px; } to { translate: 0 12px; } }
 @keyframes spin { to { rotate: 360deg; } }
 @keyframes drift { from { translate: -30vw 0; } to { translate: 115vw 0; } }
+@keyframes fly { from { translate: 0 14px; rotate: -3deg; } to { translate: 34px -22px; rotate: 4deg; } }
 ${frames('pop', ['scale(0.6) rotate(-5deg)', 'scale(1.08) rotate(2deg)', 'scale(1) rotate(0deg)'], EASE_OUT, [0, 0.6, 1])}`;
 
-module.exports = { words, PAINTED, cloud, css, pictures: { edge: words('Άκρη νερομπογιάς', 'Watercolour edge') } };
+const pictures = { aero: words('Αερόστατο', 'Hot-air balloon'), edge: words('Άκρη νερομπογιάς', 'Watercolour edge') };
+
+module.exports = { words, PAINTED, cloud, css, pictures };
