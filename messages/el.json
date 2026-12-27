@@ -7074,7 +7074,7 @@
         "rsvpReport": "RSVP",
         "share": "Κοινοποίηση",
         "shareCopied": "Αντιγράφηκε",
-        "vendors": "Πάροχοι"
+        "vendors": "Επαγγελματίες"
     },
     "FeedQuickAccessBar": {
         "ariaLabel": "Γρήγορη πρόσβαση",
@@ -8514,7 +8514,7 @@
             "recipientLabelPlaceholder": "Άννα & Νίκος",
             "giverDisplayName": "Από",
             "giverDisplayNamePlaceholder": "Θεία Μαρία",
-            "recipientEmail": "Email παραλήπτη (προαιρετικό)",
+            "recipientEmail": "Email παραλήπτη",
             "recipientEmailHint": "Αν συνδεθούν με αυτό το email, δεν θα χρειαστούν PIN."
         },
         "manage": {

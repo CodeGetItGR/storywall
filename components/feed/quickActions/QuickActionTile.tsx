@@ -3,7 +3,8 @@ import type { MouseEventHandler, ReactNode } from 'react';
 import { AppLink } from '@/components/ui/AppLink';
 
 const TILE_CLASS = 'flex w-[4.5rem] flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 focus-ring transition-colors hover:bg-surface-muted';
-const LABEL_CLASS = 'line-clamp-2 text-center text-xs leading-tight font-medium text-ink';
+// Smaller on the narrowest phones, where two long Greek labels next to each other would touch.
+const LABEL_CLASS = 'line-clamp-2 text-center text-xs leading-tight font-medium text-ink max-[359px]:text-[11px]';
 
 interface QuickActionTileProps {
     icon: ReactNode;
