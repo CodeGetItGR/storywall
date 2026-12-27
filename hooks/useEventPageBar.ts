@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
+import { useExpectedFeedMode } from '@/hooks/useFeedMode';
 import { useFeedNextStep } from '@/hooks/useFeedNextStep';
 import { useFeedPhase } from '@/hooks/useFeedPhase';
 import { useFeedTop } from '@/hooks/useFeedTop';
@@ -16,7 +17,8 @@ import { routes } from '@/lib/routes';
 import { useActiveMember, useIsHost } from '@/providers/EventProvider';
 
 // KAN-320: the phone bar on an event's other pages (host pages, tools), where the feed page isn't there to publish it.
-// The next step follows the feed's rules; a section picked in ☰ opens the feed's Invitation at that section.
+// The next step follows the feed's rules. ☰ is the one of the view the viewer is on: Social Feed's has no sections, and
+// elsewhere a picked section opens the feed's Invitation at it.
 export function useEventPageBar(event: EventDetailResponseDto) {
     const router = useRouter();
     const isHost = useIsHost();
@@ -33,6 +35,7 @@ export function useEventPageBar(event: EventDetailResponseDto) {
     const { phase } = useFeedPhase(event);
     const { main, calendar } = useFeedNextStep({ event, phase, isHost, rsvpPending });
     const { frame } = useFeedTop(event);
+    const onSocialFeed = useExpectedFeedMode(event) === 'feed';
 
     const onSelectSection = useCallback(
         (section: InvitationSection) => router.push(routes.events.feed(event.id, { view: 'invitation', section: section.id })),
@@ -45,11 +48,11 @@ export function useEventPageBar(event: EventDetailResponseDto) {
             eventType: event.eventType,
             main,
             middle: { kind: 'compose' },
-            sections: [...frame.middle, ...(frame.rsvp ? [frame.rsvp] : [])],
+            sections: onSocialFeed ? [] : [...frame.middle, ...(frame.rsvp ? [frame.rsvp] : [])],
             showsPlaylist: true,
             onSelectSection,
         }),
-        [event.eventType, event.id, frame.middle, frame.rsvp, main, onSelectSection],
+        [event.eventType, event.id, frame.middle, frame.rsvp, main, onSelectSection, onSocialFeed],
     );
 
     return { bar, calendar };

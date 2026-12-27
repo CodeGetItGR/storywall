@@ -2,15 +2,15 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useExpectedFeedMode, useFeedMode } from '@/hooks/useFeedMode';
+import { useExpectedFeedMode, useFeedMode, useInvitationViewOpen } from '@/hooks/useFeedMode';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { storedFeedModePick } from '@/lib/feedModeStore';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
-const nav = vi.hoisted(() => ({ search: '' }));
+const nav = vi.hoisted(() => ({ search: '', pathname: '/events/e-1/feed' }));
 const history = vi.hoisted(() => ({ replacePageUrl: vi.fn() }));
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/events/e-1/feed',
+    usePathname: () => nav.pathname,
     useSearchParams: () => new URLSearchParams(nav.search),
 }));
 vi.mock('@/lib/overlayHistory', () => history);
@@ -28,6 +28,7 @@ afterEach(() => {
     vi.useRealTimers();
     window.localStorage.clear();
     nav.search = '';
+    nav.pathname = '/events/e-1/feed';
     history.replacePageUrl.mockReset();
 });
 
@@ -80,5 +81,26 @@ describe('useExpectedFeedMode', () => {
     it('answers the one page without Save my date, and nothing without an event', () => {
         expect(renderHook(() => useExpectedFeedMode(event([])), { wrapper }).result.current).toBe('single');
         expect(renderHook(() => useExpectedFeedMode(null), { wrapper }).result.current).toBeNull();
+    });
+});
+
+describe('useInvitationViewOpen', () => {
+    const open = (value: EventDetailResponseDto | null) => renderHook(() => useInvitationViewOpen(value), { wrapper }).result.current;
+
+    it('follows the switch', () => {
+        const mode = renderHook(() => useFeedMode(event()), { wrapper });
+        const { result } = renderHook(() => useInvitationViewOpen(event()), { wrapper });
+        expect(result.current).toBe(true);
+        act(() => mode.result.current.select('feed'));
+        expect(result.current).toBe(false);
+        act(() => mode.result.current.select('invitation'));
+        expect(result.current).toBe(true);
+    });
+
+    it('is off away from the feed page, without the switch, and with no event', () => {
+        expect(open(event([]))).toBe(false);
+        expect(open(null)).toBe(false);
+        nav.pathname = '/events/e-1/manage';
+        expect(open(event())).toBe(false);
     });
 });

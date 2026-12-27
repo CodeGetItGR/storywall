@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     activeEvent: null as Record<string, unknown> | null,
     hostItems: [] as { key: string }[],
     toolItems: [] as { key: string }[],
+    invitationOpen: false,
 }));
 
 vi.mock('@/providers/EventProvider', () => ({
@@ -17,6 +18,7 @@ vi.mock('@/providers/EventProvider', () => ({
 }));
 vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: undefined }) }));
 vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: [] }) }));
+vi.mock('@/hooks/useFeedMode', () => ({ useInvitationViewOpen: () => mocks.invitationOpen }));
 vi.mock('@/hooks/useGalleryArchive', () => ({ useGallerySummary: () => ({ data: null }) }));
 vi.mock('@/hooks/useIsPrimaryHost', () => ({ useIsPrimaryHost: () => true }));
 vi.mock('@/hooks/useModuleCopy', () => ({ useModuleCopy: () => (moduleKey: string) => ({ name: moduleKey, description: '' }) }));
@@ -73,5 +75,26 @@ describe('useRightContextPanel beside a lite home', () => {
         expect(result.current.actionItems.map((item) => item.key)).toEqual(['manage', 'gallery', 'wishbook']);
         expect(result.current.showMediaSummary).toBe(true);
         expect(result.current.showWishbookSummary).toBe(true);
+    });
+});
+
+describe('useRightContextPanel music', () => {
+    const keys = () => renderHook(() => useRightContextPanel()).result.current.actionItems.map((item) => item.key);
+
+    beforeEach(() => {
+        mocks.activeEvent = event([
+            { moduleKey: 'posts', isEnabled: true, isAvailable: true },
+            { moduleKey: 'playlist', isEnabled: true, isAvailable: true },
+        ]);
+        mocks.hostItems = [{ key: 'manage' }];
+        mocks.toolItems = [];
+        mocks.invitationOpen = false;
+    });
+
+    // Owner, 2026-12-27: no music on the Invitation, on a computer too.
+    it('is a link of its own, but not while the Invitation is open', () => {
+        expect(keys()).toEqual(['manage', 'playlist']);
+        mocks.invitationOpen = true;
+        expect(keys()).toEqual(['manage']);
     });
 });

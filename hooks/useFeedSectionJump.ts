@@ -25,8 +25,8 @@ function withoutSectionParam(): string {
     return `${url.pathname}${url.search}${url.hash}`;
 }
 
-// A section picked in ☰ (KAN-320): Social Feed switches to the Invitation and scrolls to it once it is drawn; the
-// one page scrolls to it where it is. A link with ?section= does the same when the page opens.
+// A section picked in ☰ (KAN-320): the page scrolls to it where it is. A link with ?section= does the same when the page
+// opens, switching Social Feed to the Invitation first.
 export function useFeedSectionJump(pageMode: FeedPageMode | null, selectMode: (mode: FeedMode) => void) {
     const linked = useSearchParams().get(SECTION_PARAM);
     const [pending, setPending] = useState<string | null>(linked);
