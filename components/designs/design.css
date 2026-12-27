@@ -61,13 +61,32 @@
         -webkit-user-drag: none;
         pointer-events: none;
     }
+    svg.dz {
+        display: inline;
+        vertical-align: baseline;
+    }
+    /* A photo of the event takes the size and the corners of its element, and a tall one never makes that taller. In a
+       plain box it does: Chrome in a column, and Safari inside a border, forget the element's aspect-ratio. */
+    .dz_photo:not(img) {
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        min-width: 0;
+        min-height: 0;
+    }
+    img.dz_photo {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        border-radius: inherit;
+        object-fit: cover;
+    }
     .dz_root {
         color: var(--dz-text);
         font-family: var(--body-font);
         /* The stars' colours, unless the design's own styles set them */
-        --burst-1: var(--dz-star-1);
-        --burst-2: var(--dz-star-2);
-        --burst-3: var(--dz-star-3);
+        --burst-1: var(--dz-primary);
+        --burst-2: var(--dz-secondary);
+        --burst-3: var(--dz-button-bg);
     }
     button.dz {
         appearance: none;
@@ -104,6 +123,49 @@
     .dz_root[data-live] [data-appear]:not([data-seen]) {
         opacity: 0;
     }
+}
+
+/* The app's own parts. What a design says about [data-part] is stronger than all of this (lib/designs/styles.ts). */
+
+/* Around one that has the invitation's styles (PartFrame): no page of its own, and the design's colours. Its width stays,
+   all there is: a box that is measured has none of its own, and in a row it would be gone. */
+.smd-invitation.dz_part {
+    --site-text: var(--dz-text);
+    --site-muted: var(--dz-text);
+    --primary: var(--dz-primary);
+    --btn-bg: var(--dz-button-bg);
+    --btn-text: var(--dz-button-text);
+    background: none;
+    text-align: inherit;
+    -webkit-text-size-adjust: inherit;
+    text-size-adjust: inherit;
+}
+
+/* A button or a link that looks like one */
+.dz_part .dz_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 48px;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--dz-button-bg);
+    color: var(--dz-button-text);
+    font: 600 16px/1.3 var(--body-font);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+/* White, and black around it: one of the two shows on any background. A design may give a button a shadow. */
+.dz_part .dz_button:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #fff !important;
 }
 
 /* A section off screen rests */

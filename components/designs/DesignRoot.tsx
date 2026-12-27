@@ -33,9 +33,10 @@ export function DesignRoot({ titleFont, bodyFont, still, editing, children, ...l
         '--title-font': titleFont,
         '--body-font': bodyFont,
         '--dz-text': colors.text,
-        '--dz-star-1': colors.primary,
-        '--dz-star-2': colors.secondary,
-        '--dz-star-3': colors.buttonBg,
+        '--dz-primary': colors.primary,
+        '--dz-secondary': colors.secondary,
+        '--dz-button-bg': colors.buttonBg,
+        '--dz-button-text': colors.buttonText,
     } as CSSProperties;
 
     return (

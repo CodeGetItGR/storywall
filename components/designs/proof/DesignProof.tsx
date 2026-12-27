@@ -11,7 +11,8 @@ import { proofFont } from '@/components/designs/proof/proofFont';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import type { DesignedSection } from '@/lib/designs/values';
+import { DESIGN_SECTION_OF, peopleValues } from '@/lib/designs/values/people';
+import type { DesignedSection } from '@/lib/designs/values/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { buildRenderContext, type RenderContext } from '@/lib/invitation/render';
@@ -50,21 +51,35 @@ type SheetsProps = { design: ProofDesign; document: InvitationDocument; ctx: Ren
 
 function Sheets({ design, document, ctx: plain, lang, editing, still }: SheetsProps) {
     const ctx = useEditableRenderContext(plain);
+    const pack = design.pack!;
     const sections = document.sections.filter(
         (section): section is DesignedSection => section.type === 'parentsPhoto' || section.type === 'godparents',
     );
     return (
         <DesignRoot
-            pack={design.pack!}
+            pack={pack}
             urls={design.urls}
             titleFont={proofFont.style.fontFamily}
             bodyFont={proofFont.style.fontFamily}
             still={still}
             editing={editing}
         >
-            {sections.map((section) => (
-                <DesignSection key={section.id} pack={design.pack!} urls={design.urls} section={section} lang={lang} ctx={ctx} />
-            ))}
+            {sections.map((section) => {
+                const name = DESIGN_SECTION_OF[section.type];
+                return (
+                    <DesignSection
+                        key={section.id}
+                        pack={pack}
+                        urls={design.urls}
+                        name={name}
+                        id={section.id}
+                        values={peopleValues(section, pack.texts[name] ?? {}, lang, editing)}
+                        section={section}
+                        lang={lang}
+                        ctx={ctx}
+                    />
+                );
+            })}
         </DesignRoot>
     );
 }

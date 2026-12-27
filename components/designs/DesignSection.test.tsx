@@ -15,7 +15,8 @@ import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
 import type { DesignNode } from '@/lib/designs/format';
 import { play } from '@/lib/designs/runtime/play';
-import type { DesignedSection } from '@/lib/designs/values';
+import { DESIGN_SECTION_OF, peopleValues } from '@/lib/designs/values/people';
+import type { DesignedSection } from '@/lib/designs/values/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { TextStyle } from '@/lib/invitation/primitives';
 import en from '@/messages/en.json';
@@ -69,9 +70,23 @@ const only = ({ sections }: InvitationDocument, type: DesignedSection['type']) =
 // A guest's page that is given its sections anew, as one fed by the event is.
 const guestPage = ({ pack, urls }: ProofDesign, sections: DesignedSection[]) => (
     <DesignRoot pack={pack!} urls={urls} titleFont="Georgia" bodyFont="Georgia" still={false} editing={false}>
-        {sections.map((section) => (
-            <DesignSection key={section.id} pack={pack!} urls={urls} section={section} lang="el" ctx={{}} />
-        ))}
+        {sections.map((section) => {
+            const name = DESIGN_SECTION_OF[section.type];
+            const values = peopleValues(section, pack!.texts[name] ?? {}, 'el', false);
+            return (
+                <DesignSection
+                    key={section.id}
+                    pack={pack!}
+                    urls={urls}
+                    name={name}
+                    id={section.id}
+                    values={values}
+                    section={section}
+                    lang="el"
+                    ctx={{}}
+                />
+            );
+        })}
     </DesignRoot>
 );
 

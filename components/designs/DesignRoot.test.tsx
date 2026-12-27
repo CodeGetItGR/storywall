@@ -13,7 +13,7 @@ it('gives a design its fonts, its colours and the pictures of its outer element'
         </DesignRoot>,
     );
     const { style } = document.querySelector<HTMLElement>('.dz_root')!;
-    const given = ['--title-font', '--body-font', '--dz-text', '--dz-star-1', '--dz-star-2', '--dz-star-3', '--p1'];
+    const given = ['--title-font', '--body-font', ...['--dz-text', '--dz-primary', '--dz-secondary', '--dz-button-bg', '--dz-button-text'], '--p1'];
     expect(given.map((name) => style.getPropertyValue(name))).toEqual([
         'Georgia',
         'Verdana',
@@ -21,6 +21,7 @@ it('gives a design its fonts, its colours and the pictures of its outer element'
         '#222222',
         '#333333',
         '#444444',
+        '#ffffff',
         'url("/a.webp")',
     ]);
 });

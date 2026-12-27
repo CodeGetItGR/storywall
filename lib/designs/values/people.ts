@@ -1,25 +1,15 @@
 import type { DesignSectionName } from '@/lib/designs/contract';
 import type { DesignWords } from '@/lib/designs/format';
+import type { DesignedSection, DesignText, DesignValues } from '@/lib/designs/values/types';
+import { ownTexts } from '@/lib/designs/values/words';
 import { personHasContent } from '@/lib/invitation/listContent';
-import type { InvitationSection } from '@/lib/invitation/sections';
 
-// What each place of a designed section shows, from the event's saved section and the design's own words.
-
-type SectionOf<T extends InvitationSection['type']> = Extract<InvitationSection, { type: T }>;
-export type DesignedSection = SectionOf<'parentsPhoto'> | SectionOf<'godparents'>;
+// The parents and the godparents, from the event's saved section and the design's own words.
 
 export const DESIGN_SECTION_OF: Record<DesignedSection['type'], DesignSectionName> = { parentsPhoto: 'parents', godparents: 'godparents' };
 
-export type DesignText = {
-    shown: string;
-    // Where it is saved. None for a text only the design has, which nobody can edit yet.
-    path?: string;
-};
-export type DesignItem = { id: string; texts: Record<string, DesignText> };
-export type DesignValues = { texts: Record<string, DesignText>; items: DesignItem[] };
-
 // The words a new section starts with, in both languages: a heading still saying them was never touched by the host,
-// so the design's own shows (SectionStart.text in messages; values.test.ts keeps them equal).
+// so the design's own shows (SectionStart.text in messages; people.test.ts keeps them equal).
 export const STARTING_WORDS: Record<DesignedSection['type'], readonly string[]> = {
     parentsPhoto: ['Οι γονείς μου', 'My parents', 'Οι γονείς', 'Parents'],
     godparents: ['Οι νονοί', 'Godparents'],
@@ -45,8 +35,8 @@ function peopleOf(section: DesignedSection): { id: string; person: { name: strin
     });
 }
 
-export function designValues(section: DesignedSection, words: Record<string, DesignWords>, lang: 'el' | 'en', editing: boolean): DesignValues {
-    const texts: Record<string, DesignText> = Object.fromEntries(Object.entries(words).map(([name, text]) => [name, { shown: text[lang] }]));
+export function peopleValues(section: DesignedSection, words: Record<string, DesignWords>, lang: 'el' | 'en', editing: boolean): DesignValues {
+    const texts = ownTexts(words, lang);
     const { path, saved } = headingOf(section);
     texts.heading = { shown: STARTING_WORDS[section.type].includes(saved.trim()) ? (words.heading?.[lang] ?? saved) : saved, path };
     // The host sees every person, so a new one can be typed in; guests see the ones with something in them.
