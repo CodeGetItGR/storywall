@@ -12,6 +12,7 @@ import { EVERY_SECTION_SINCE, everySection, isNewEvent, starterSections } from '
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { joinParents } from '@/lib/invitationSetup/parentNames';
 import en from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), del: vi.fn() }));
@@ -470,7 +471,21 @@ describe('the setup wizard', () => {
         press('Done');
         fireEvent.click(await screen.findByRole('checkbox', { name: 'The couple' }));
         expect(values()).toEqual(['', 'Anna']);
-        expect(section('coupleProfiles').data.partnerA.familyNames).toBe('Anna');
+        expect(section('coupleProfiles').data.partnerA.familyNames.trim()).toBe('Anna');
+    });
+
+    it("finds a lone second parent in the second field when the guide opens again", () => {
+        setup({
+            written: (sections) =>
+                sections.map((item) =>
+                    item.type === 'coupleProfiles'
+                        ? { ...item, data: { ...item.data, partnerA: { ...item.data.partnerA, familyNames: joinParents(['', 'Anna']) } } }
+                        : item,
+                ),
+        });
+        openExtra('The couple');
+        const field = (name: string) => within(screen.getByRole('group', { name: 'Eleni' })).getByRole('textbox', { name }) as HTMLInputElement;
+        expect([field('Dad').value, field('Mom').value]).toEqual(['', 'Anna']);
     });
 
     it('says a photo can be changed once there is one', () => {
