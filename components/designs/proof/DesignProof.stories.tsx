@@ -75,11 +75,20 @@ function longNames(): InvitationDocument {
 // A long name and a third godparent, whose card takes the first look again.
 export const LongNamesAndThree: Story = { args: { still: true, start: longNames() } };
 
-// The host types over a parent's name.
+// The host types over a parent's name. A tap on it lands there whatever the design paints over it.
 export const Typing: Story = {
     args: { editing: true, still: true },
     play: async ({ canvasElement }) => {
-        await userEvent.click(within(canvasElement).getByRole('button', { name: 'Σταύρος' }));
+        const name = within(canvasElement).getByRole('button', { name: 'Σταύρος' });
+        const paint = document.head.appendChild(document.createElement('style'));
+        paint.textContent = `.dz-card, .dz-name { pointer-events: none }
+            .dz-card { position: relative }
+            .dz-card::after, .dz-sheet::after { content: ''; position: absolute; inset: 0 }`;
+        name.scrollIntoView({ block: 'center' });
+        const { left, top, width, height } = name.getBoundingClientRect();
+        expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(name);
+        paint.remove();
+        await userEvent.click(name);
         const box = await within(canvasElement).findByRole('textbox');
         await userEvent.type(box, ' Μ.');
         await waitFor(() => expect(box).toHaveTextContent('Σταύρος Μ.'));

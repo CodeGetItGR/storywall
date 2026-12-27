@@ -13,8 +13,23 @@ const MAY_NAME_MOVEMENT = /^(--|(-webkit-)?animation)/;
 const valueOf = ([property, value]: DesignDeclarations[number], id: string) =>
     MAY_NAME_MOVEMENT.test(property) ? value.replace(/(^|[\s,(])(dz-[\w-]+)/g, `$1$2_${id}`) : value;
 
+// Styles some browsers still know only as -webkit-…: a mask, and letters filled with a gradient, in Chrome up to 119,
+// the rest on iPhones. The app's own get that name when they are built, and a design's never go through that.
+const HAS_OLDER_NAME =
+    /^(background-clip|mask(-(image|size|position|repeat|origin|clip))?|user-select|backdrop-filter|box-decoration-break|hyphens|text-decoration)$/;
+function withOlderNames(style: DesignDeclarations): DesignDeclarations {
+    const names = new Set(style.map(([property]) => property));
+    return style.flatMap((one): DesignDeclarations => {
+        const older = `-webkit-${one[0]}`;
+        return HAS_OLDER_NAME.test(one[0]) && !names.has(older) ? [[older, one[1]], one] : [one];
+    });
+}
+
 export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rules' | 'movements'>): string {
-    const block = (style: DesignDeclarations) => style.map((one) => `${one[0]}:${valueOf(one, id)}`).join(';');
+    const block = (style: DesignDeclarations) =>
+        withOlderNames(style)
+            .map((one) => `${one[0]}:${valueOf(one, id)}`)
+            .join(';');
     const lines = rules.map(({ selector, style, width, hover, still }) => {
         // The frame, which also holds the still state, stands before any selector. :where() adds no strength.
         const frame = `:where(.${frameClass(id)}${still ? '.dz_still' : ''})`;
@@ -49,7 +64,7 @@ const camel = (property: string) =>
 
 export function inlineStyle(style: DesignDeclarations | undefined, id: string): CSSProperties {
     const written = new Map<string, string>();
-    for (const one of style ?? []) {
+    for (const one of withOlderNames(style ?? [])) {
         const name = camel(one[0]);
         // Set again, a name keeps its first place, and "margin: 1px; margin-top: 2px; margin: 3px" would lose its end.
         written.delete(name);

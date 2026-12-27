@@ -1,5 +1,6 @@
-import { type MouseEvent, type RefObject, useCallback, useLayoutEffect } from 'react';
+import { type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
+import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { play } from '@/lib/designs/runtime/play';
 import { watchDesign } from '@/lib/designs/runtime/watch';
 
@@ -16,22 +17,25 @@ const holdsWatched = (node: Node) => node instanceof Element && (node.matches(WA
 
 // A design's own interactions. One listener on the outer element is enough for every figure in it.
 export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions) {
+    // Only a page from the server is drawn before it is hydrated.
+    const isHydrated = useIsHydrated();
+    const [isServerDrawn] = useState(!isHydrated);
     useLayoutEffect(() => {
         const element = root.current;
-        if (!element || still || editing) return;
-        let stop = watchDesign(element);
+        if (!element || still) return;
+        let stop = watchDesign(element, { isEditing: editing, isShown: isServerDrawn });
         // What comes while the page is open (a person added, another design) is watched too, or it would never appear.
         const changes = new MutationObserver((all) => {
             if (!all.some(({ type, addedNodes }) => type === 'attributes' || [...addedNodes].some(holdsWatched))) return;
             stop();
-            stop = watchDesign(element);
+            stop = watchDesign(element, { isEditing: editing });
         });
         changes.observe(element, { childList: true, subtree: true, attributeFilter: ['data-appear', 'data-on-seen'] });
         return () => {
             changes.disconnect();
             stop();
         };
-    }, [root, still, editing]);
+    }, [root, still, editing, isServerDrawn]);
 
     const onClick = useCallback(
         (event: MouseEvent<HTMLElement>) => {

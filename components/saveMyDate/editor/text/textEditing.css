@@ -33,6 +33,21 @@
     line-height: 1.3 !important;
 }
 
+/* A design may paint over its texts, a frame over a card or grain over a whole section, and a tap there would open
+   nothing. So a tap goes through what is only painted, and a text always takes it. */
+.smd-text-editing .dz_root::before,
+.smd-text-editing .dz_root::after,
+.smd-text-editing .dz_root .dz::before,
+.smd-text-editing .dz_root .dz::after,
+.smd-text-editing .dz_root .dz[aria-hidden]:not(button),
+.smd-text-editing .dz_root .dz:empty:not(button):not(.smd-text) {
+    pointer-events: none !important;
+}
+
+.smd-text-editing .dz_root .smd-text {
+    pointer-events: auto !important;
+}
+
 /* The hint of an empty text in a design, faded as in the invitation (.smd-text-hint in invitation.css). */
 .dz_root .smd-text-hint {
     opacity: 0.45;

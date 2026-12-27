@@ -1,4 +1,4 @@
-import { play } from '@/lib/designs/runtime/play';
+import { ends, play } from '@/lib/designs/runtime/play';
 
 // Every hundredth, because a fifth of the screen can be a small part of something much larger than the screen.
 const STEPS = Array.from({ length: 101 }, (_, step) => step / 100);
@@ -16,9 +16,29 @@ const shownPart = ({ intersectionRatio, intersectionRect: shown, boundingClientR
     return most > 0 ? (shown.width * shown.height) / most : intersectionRatio;
 };
 
+const isOnScreen = (element: Element) => {
+    const { top, bottom, left, right } = element.getBoundingClientRect();
+    return bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth;
+};
+
+// What is on screen has appeared, its movement over: hidden now, it would flash and come in a second time.
+function keepWhatShows(root: HTMLElement) {
+    const before = new Set(root.getAnimations({ subtree: true }));
+    const shown = [...root.querySelectorAll<HTMLElement>('[data-appear]')].filter(isOnScreen);
+    for (const element of shown) element.dataset.seen = '';
+    for (const animation of root.getAnimations({ subtree: true })) if (!before.has(animation) && ends(animation)) animation.finish();
+}
+
+type WatchOptions = {
+    // The host is editing: everything shows and nothing starts by itself, but what is off screen still rests.
+    isEditing?: boolean;
+    // The page showed before its scripts ran, because the server drew it.
+    isShown?: boolean;
+};
+
 // Everything that starts by itself in a design: what appears, what plays once when it is seen, and what rests while
 // its section is off screen. Returns the way to stop.
-export function watchDesign(root: HTMLElement): () => void {
+export function watchDesign(root: HTMLElement, { isEditing = false, isShown = false }: WatchOptions = {}): () => void {
     const timers = new Set<ReturnType<typeof setTimeout>>();
 
     const appearing = new IntersectionObserver(
@@ -37,9 +57,10 @@ export function watchDesign(root: HTMLElement): () => void {
                 if (shownPart(entry) < SEEN_AT) continue;
                 const element = entry.target as HTMLElement;
                 playing.unobserve(element);
-                played.add(element);
                 const timer = setTimeout(() => {
                     timers.delete(timer);
+                    // Not before: one that still waits when the watching stops has its turn the next time.
+                    played.add(element);
                     void play(element, element.dataset.onSeen ?? '');
                 }, Math.random() * MAX_WAIT_MS);
                 timers.add(timer);
@@ -51,13 +72,16 @@ export function watchDesign(root: HTMLElement): () => void {
         for (const entry of entries) (entry.target as HTMLElement).toggleAttribute('data-away', !entry.isIntersecting);
     });
 
-    root.querySelectorAll('[data-appear]').forEach((element) => appearing.observe(element));
-    root.querySelectorAll('[data-on-seen]').forEach((element) => {
-        if (!played.has(element)) playing.observe(element);
-    });
     root.querySelectorAll('[data-dz-section]').forEach((element) => resting.observe(element));
-    // From here on what hasn't appeared is hidden (design.css). Before this line runs, or without scripts, all shows.
-    root.dataset.live = '';
+    if (!isEditing) {
+        if (isShown) keepWhatShows(root);
+        root.querySelectorAll('[data-appear]').forEach((element) => appearing.observe(element));
+        root.querySelectorAll('[data-on-seen]').forEach((element) => {
+            if (!played.has(element)) playing.observe(element);
+        });
+        // From here on what hasn't appeared is hidden (design.css). Before this line runs, or without scripts, all shows.
+        root.dataset.live = '';
+    }
 
     return () => {
         [appearing, playing, resting].forEach((observer) => observer.disconnect());

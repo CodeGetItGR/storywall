@@ -1,6 +1,6 @@
 import { throwStars } from '@/lib/designs/runtime/stars';
 
-const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
+export const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
 
 // Plays one of the design's movements: the mark goes on, the design's styles start whatever they want, and the mark
 // goes when the last of it has ended. A movement that never ends (an ear that always nods) isn't waited for.

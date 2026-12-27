@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { play } from '@/lib/designs/runtime/play';
 import { watchDesign } from '@/lib/designs/runtime/watch';
 
-vi.mock('@/lib/designs/runtime/play', () => ({ play: vi.fn(async () => {}) }));
+vi.mock('@/lib/designs/runtime/play', async (original) => ({ ...(await original<object>()), play: vi.fn(async () => {}) }));
 
 // jsdom has no layout: a test says how large an element is and how much of its height is on screen. As in a browser,
 // an observer only hears of it when a step it asked for is crossed.
@@ -124,17 +124,43 @@ it('rests a section that is off screen', () => {
     expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(false);
 });
 
-it('doesn’t play a figure again when the page is watched anew, and stops what waits', () => {
+it('doesn’t play a figure again when the page is watched anew', () => {
+    const stop = watchDesign(root);
+    show(find('button'), 1);
+    vi.advanceTimersByTime(600);
+    stop();
+    expect(root.dataset.live).toBeUndefined();
+    watchDesign(root);
+    show(find('button'), 1);
+    vi.advanceTimersByTime(600);
+    expect(play).toHaveBeenCalledOnce();
+});
+
+// One more person or section arrives in the half second a figure on screen waits.
+it('plays a figure that still waited when the page is watched anew', () => {
     const stop = watchDesign(root);
     show(find('button'), 1);
     stop();
     vi.advanceTimersByTime(600);
     expect(play).not.toHaveBeenCalled();
-    expect(root.dataset.live).toBeUndefined();
     watchDesign(root);
     show(find('button'), 1);
     vi.advanceTimersByTime(600);
+    expect(play).toHaveBeenCalledOnce();
+});
+
+it('only rests what is off screen while the host edits', () => {
+    const stop = watchDesign(root, { isEditing: true });
+    expect(root.dataset.live).toBeUndefined();
+    show(find('h2'), 1);
+    show(find('button'), 1);
+    show(find('[data-dz-section]'), 0);
+    vi.advanceTimersByTime(600);
+    expect(find('h2').dataset.seen).toBeUndefined();
     expect(play).not.toHaveBeenCalled();
+    expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(true);
+    stop();
+    expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(false);
 });
 
 it('leaves no section resting when it stops', () => {

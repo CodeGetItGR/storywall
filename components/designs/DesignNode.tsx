@@ -31,13 +31,24 @@ type DesignNodeProps = {
 // The marks a movement or a style reads while the page runs. The rest are only for the compiler and the classes.
 const LIVE_MARKS = ['on-tap', 'on-seen', 'appear', 'burst'] as const;
 
-function attributesOf(node: Node, scene: DesignScene): Record<string, string | undefined> {
+// What the event's texts say in an element and everything in it that is read aloud.
+function textsIn({ marks, children = [] }: Node, texts: DesignValues['texts']): string[] {
+    if (marks?.decor !== undefined) return [];
+    const own = marks?.text && Object.hasOwn(texts, marks.text) ? texts[marks.text].shown.trim() : '';
+    return [own, ...children.flatMap((child) => textsIn(child, texts))].filter(Boolean);
+}
+
+function attributesOf(node: Node, scene: DesignScene, texts: DesignValues['texts']): Record<string, string | undefined> {
     const attributes: Record<string, string | undefined> = { id: node.id };
     for (const mark of LIVE_MARKS) if (node.marks?.[mark] !== undefined) attributes[`data-${mark}`] = node.marks[mark];
     const label = node.marks?.label;
     if (label && Object.hasOwn(scene.pack.labels, label)) attributes['aria-label'] = scene.pack.labels[label][scene.lang];
     if (node.marks?.decor !== undefined) attributes['aria-hidden'] = 'true';
-    if (node.tag === 'button') attributes.type = 'button';
+    if (node.tag === 'button') {
+        attributes.type = 'button';
+        // A button's label is all that is read of it, so a name in it is said there too.
+        if (attributes['aria-label']) attributes['aria-label'] = [attributes['aria-label'], ...textsIn(node, texts)].join(', ');
+    }
     return attributes;
 }
 
@@ -57,12 +68,12 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     const Tag = node.tag;
     const className = cn('dz', node.classes);
     const style = { ...inlineStyle(node.style, pack.id), ...extra?.style };
-    const attributes = { ...attributesOf(node, scene), ...extra?.attributes };
+    const texts = item ? item.texts : values.texts;
+    const attributes = { ...attributesOf(node, scene, texts), ...extra?.attributes };
 
     // A text of the event, typed in place while the host edits
     const place = node.marks?.text;
     if (place) {
-        const texts = item ? item.texts : values.texts;
         // Every object has a "constructor" of its own.
         const text = Object.hasOwn(texts, place) ? texts[place] : undefined;
         if (!text) return null;

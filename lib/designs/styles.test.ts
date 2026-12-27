@@ -33,6 +33,28 @@ describe('designCss', () => {
         );
     });
 
+    // The app's own styles get these when they are built, and a design's never go through that.
+    it('names a style also as older browsers know it', async () => {
+        expect(await cssOf('h2 { color: transparent; background-clip: text } .a { mask: url(img/a.webp) center }')).toBe(
+            [
+                ':where(.dz_frame-0a) h2:where(.dz){color:transparent;-webkit-background-clip:text;background-clip:text}',
+                ':where(.dz_frame-0a) .dz-a{-webkit-mask:var(--p1) center;mask:var(--p1) center}',
+            ].join('\n'),
+        );
+        const rest = '.a { mask-size: 9px; user-select: none; backdrop-filter: blur(2px); box-decoration-break: clone; hyphens: auto }';
+        expect((await cssOf(rest)).match(/-webkit-[\w-]+/g)).toEqual([
+            '-webkit-mask-size',
+            '-webkit-user-select',
+            '-webkit-backdrop-filter',
+            '-webkit-box-decoration-break',
+            '-webkit-hyphens',
+        ]);
+    });
+
+    it('leaves the older name to a designer who wrote it', async () => {
+        expect(await cssOf('.a { -webkit-mask: none; color: red; mask: url(img/a.webp) }')).toContain('{-webkit-mask:none;color:red;mask:var(--p1)}');
+    });
+
     // Keyframes have no selector that could tie them to a design, so their names do.
     it('uses its own movements, not the ones of another design on the page', async () => {
         const css = '@keyframes nod { to { rotate: 1deg } } @keyframes pop { to { scale: 2 } }';
@@ -87,6 +109,17 @@ describe('inlineStyle', () => {
                 '0a',
             ),
         ).toEqual({ transformOrigin: '50% 0', '--ring': 'red', WebkitMask: 'none' });
+    });
+
+    it('names a style also as older browsers know it, before the usual name', () => {
+        const style = inlineStyle(
+            [
+                ['background-clip', 'text'],
+                ['mask', 'none'],
+            ],
+            '0a',
+        );
+        expect(Object.keys(style)).toEqual(['WebkitBackgroundClip', 'backgroundClip', 'WebkitMask', 'mask']);
     });
 
     // React writes them in this order, so a margin written last must also stand last.

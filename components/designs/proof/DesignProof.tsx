@@ -1,6 +1,5 @@
 'use client';
 
-import { useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
@@ -11,6 +10,7 @@ import { proofDocument } from '@/components/designs/proof/proofDocument';
 import { proofFont } from '@/components/designs/proof/proofFont';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { DesignedSection } from '@/lib/designs/values';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -73,7 +73,8 @@ function Sheets({ design, document, ctx: plain, lang, editing, still }: SheetsPr
 export function DesignProof({ design, lang, editing = false, still = false, start }: DesignProofProps) {
     const [store] = useState(() => createInvitationEditorStore(start ?? proofDocument()));
     const document = useStore(store, (state) => state.document);
-    const calm = Boolean(useReducedMotion()) || still;
+    // Followed while the page is open. framer-motion's own hook reads it once.
+    const calm = useMediaQuery('(prefers-reduced-motion: reduce)') || still;
     const theme = useMemo(() => themeOf(design), [design]);
     const ctx = useMemo(() => buildRenderContext(document, theme, noMedia), [document, theme]);
     const sheets = <Sheets design={design} document={document} ctx={ctx} lang={lang} editing={editing} still={calm} />;

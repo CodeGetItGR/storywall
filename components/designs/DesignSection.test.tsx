@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
 import { NextIntlClientProvider } from 'next-intl';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DesignRoot } from '@/components/designs/DesignRoot';
@@ -20,7 +21,7 @@ import type { TextStyle } from '@/lib/invitation/primitives';
 import en from '@/messages/en.json';
 
 vi.mock('@/components/designs/proof/proofFont', () => ({ proofFont: { style: { fontFamily: 'Playpen Sans' } } }));
-vi.mock('@/lib/designs/runtime/play', () => ({ play: vi.fn(async () => {}) }));
+vi.mock('@/lib/designs/runtime/play', async (original) => ({ ...(await original<object>()), play: vi.fn(async () => {}) }));
 
 let design: ProofDesign;
 beforeAll(async () => {
@@ -295,6 +296,23 @@ describe('a designed section', () => {
         expect(document.querySelector('.dz-list')?.textContent).toBe('Σταύρος Ο μπαμπάς Σέβη Η μαμά');
     });
 
+    // A label stands for everything in a button, so a name in it was never read.
+    it('says the name inside a figure after what the figure is', async () => {
+        const figure =
+            '<button data-on-tap="jump" data-label="tiger"><b data-text="name"></b> <i data-text="label"></i><span data-decor><b data-text="name"></b></span></button>';
+        const start = proofDocument();
+        const [parents] = start.sections;
+        if (parents.type === 'parentsPhoto') parents.data.parentB.name = parents.data.parentB.label = '';
+        draw({ start, design: await parentsDesign(figure) });
+        expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Λέξη, Σταύρος, Ο μπαμπάς']);
+        cleanup();
+        draw({ start, editing: true, design: await parentsDesign(figure) });
+        expect([...document.querySelectorAll('.dz_root button')].map((button) => button.getAttribute('aria-label'))).toEqual([
+            'Λέξη, Σταύρος, Ο μπαμπάς',
+            'Λέξη',
+        ]);
+    });
+
     // Every object has something called so.
     it('draws no text called "constructor", and gives no name by it', async () => {
         const nobody: DesignNode = { tag: 'b', marks: { text: 'constructor' } };
@@ -372,6 +390,44 @@ describe('the styles around a design', () => {
 });
 
 describe('while a guest has the page open', () => {
+    // The names were read before the scripts came: hidden now, they would flash and come in a second time.
+    it('leaves what a page from the server already shows, and brings in the rest', () => {
+        const place = document.body.appendChild(document.createElement('div'));
+        const page = guestPage(design, only(proofDocument(), 'parentsPhoto'));
+        place.innerHTML = renderToString(page);
+        const [heading, card] = [place.querySelector('h2')!, place.querySelector('.dz-card')!];
+        const box = (top: number) => () => ({ top, bottom: top + 50, left: 0, right: 100 }) as DOMRect;
+        heading.getBoundingClientRect = box(40);
+        card.getBoundingClientRect = box(innerHeight + 40);
+        const pop = { finish: vi.fn(), effect: { getComputedTiming: () => ({ endTime: 620 }) } };
+        const nod = { finish: vi.fn(), effect: { getComputedTiming: () => ({ endTime: Infinity }) } };
+        const root = place.querySelector<HTMLElement>('.dz_root')!;
+        root.getAnimations = () => ('seen' in heading.dataset ? [nod, pop] : []) as unknown as Animation[];
+        render(page, { container: place, hydrate: true });
+        expect(root.dataset.live).toBe('');
+        expect([heading.dataset.seen, (card as HTMLElement).dataset.seen]).toEqual(['', undefined]);
+        expect(pop.finish).toHaveBeenCalledOnce();
+        expect(nod.finish).not.toHaveBeenCalled();
+    });
+
+    it('stops moving as soon as the visitor asks for less movement', () => {
+        let isCalm = false;
+        const told = new Set<() => void>();
+        vi.stubGlobal('matchMedia', () => ({
+            get matches() {
+                return isCalm;
+            },
+            addEventListener: (_: string, tell: () => void) => told.add(tell),
+            removeEventListener: (_: string, tell: () => void) => told.delete(tell),
+        }));
+        draw({ still: false });
+        const isStill = () => document.querySelector('.dz_frame')!.classList.contains('dz_still');
+        expect(isStill()).toBe(false);
+        isCalm = true;
+        act(() => told.forEach((tell) => tell()));
+        expect(isStill()).toBe(true);
+    });
+
     it('watches what comes later: one more person, and another design’s elements', async () => {
         const watched: Element[] = [];
         vi.stubGlobal(
@@ -471,6 +527,58 @@ describe('while the host edits', () => {
         fireEvent.keyDown(box, { key: 'Escape' });
         fireEvent.click(figure);
         expect(play).toHaveBeenCalledTimes(2);
+    });
+
+    // jsdom has no finger, so this only says that the rules stand. The story tries them in a browser.
+    it('lets a tap reach a text through what the design paints over it', async () => {
+        const look = '<b data-text="name"></b><i class="shine"></i><img src="img/a.webp" data-decor><button data-label="tiger"></button>';
+        draw({ editing: true, design: await parentsDesign(look) });
+        const rules = [...addSheet('components/saveMyDate/editor/text/textEditing.css').cssRules].filter((rule) => rule instanceof CSSStyleRule);
+        const taps = (part: string, painted?: string) =>
+            rules
+                .filter(({ style }) => style.getPropertyPriority('pointer-events'))
+                .filter(({ selectorText }) =>
+                    selectorText.split(/,\s*/).some((one) => {
+                        const [element, over] = one.split('::');
+                        return over === painted && document.querySelector(part)!.matches(element);
+                    }),
+                )
+                .map(({ style }) => style.getPropertyValue('pointer-events'));
+        expect(taps('.dz_root b')).toEqual(['auto']);
+        for (const part of ['.dz_root', '[data-dz-section]', '.dz-list'])
+            for (const painted of ['before', 'after']) expect(taps(part, painted)).toEqual(['none']);
+        for (const part of ['.dz-shine', '.dz_root img']) expect(taps(part)[0]).toBe('none');
+        expect(taps('.dz_root button')).toEqual([]);
+        expect(taps('.dz-list')).toEqual([]);
+    });
+
+    // A page stays open longest here, and what moves below the screen would slow the typing down.
+    it('rests a section off screen, and starts nothing', () => {
+        const told: IntersectionObserverCallback[] = [];
+        const watched: Element[] = [];
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class extends QuietObserver {
+                constructor(tell: IntersectionObserverCallback) {
+                    super();
+                    told.push(tell);
+                }
+                observe(element?: Element) {
+                    if (element) watched.push(element);
+                }
+            },
+        );
+        draw({ editing: true, still: false });
+        const root = document.querySelector<HTMLElement>('.dz_root')!;
+        const godparents = root.querySelector<HTMLElement>('[data-dz-section="godparents"]')!;
+        act(() =>
+            told.forEach((tell) =>
+                tell([{ target: godparents, isIntersecting: false } as unknown as IntersectionObserverEntry], {} as IntersectionObserver),
+            ),
+        );
+        expect(godparents.hasAttribute('data-away')).toBe(true);
+        expect(root.dataset.live).toBeUndefined();
+        expect(watched.some((element) => element.matches('[data-appear], [data-on-seen]'))).toBe(false);
     });
 
     it('opens a name for typing with the design’s look', async () => {
