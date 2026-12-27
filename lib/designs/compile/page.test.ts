@@ -145,6 +145,13 @@ describe('the places of a section', () => {
         expect(await problemsOf(name, body)).toEqual([['mark', detail]]);
     });
 
+    it.each(['p', 'h1', 'h2', 'h3', 'h4'])('refuses a part of the app in a <%s>', async (tag) => {
+        const refused = [['mark', `data-app="gift-details" (${tag})`]];
+        expect(await problemsOf('gift', `<${tag} data-app="gift-details"></${tag}>`)).toEqual(refused);
+        expect(await problemsOf('gift', `<${tag}><i><b data-app="gift-details"></b></i></${tag}>`)).toEqual(refused);
+        expect(await problemsOf('gift', `<div data-app="gift-details"></div><${tag} data-text="hint"></${tag}>`)).toEqual([]);
+    });
+
     it.each([
         ['<div data-photo></div>', 'data-photo'],
         ['<p data-text></p>', 'data-text'],
