@@ -17,7 +17,8 @@ export function useHideMobileTabBarOnScroll(resetKey: boolean) {
         if (!(scrollContainer instanceof HTMLElement)) return;
 
         const updateVisibility = () => {
-            const currentScrollTop = scrollContainer.scrollTop;
+            // iPhones scroll past the page's end and spring back, which is not the viewer going up.
+            const currentScrollTop = Math.min(scrollContainer.scrollTop, scrollContainer.scrollHeight - scrollContainer.clientHeight);
             const scrollDelta = currentScrollTop - previousScrollTopRef.current;
 
             previousScrollTopRef.current = currentScrollTop;

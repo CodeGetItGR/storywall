@@ -21,13 +21,23 @@ const readsLike =
         await expect(getComputedStyle(link).color).toBe(color(section!));
     };
 
+const inSectionColor = readsLike((section) => getComputedStyle(section).color);
+
+// The line sits near the section's bottom edge, on phones too, where the bar is hidden by then (owner, 2026-12-27).
+const endsClose: NonNullable<StoryObj['play']> = async (context) => {
+    await inSectionColor(context);
+    const link = within(context.canvasElement).getByRole('link', { name: new RegExp(copyFor(context.globals).FeedLayout.madeWith) });
+    const room = link.closest('.section')!.getBoundingClientRect().bottom - link.getBoundingClientRect().bottom;
+    await expect(Math.round(room)).toBe(8);
+};
+
 const meta = {
     title: 'Feed/Layout/InvitationClosingLine',
     component: ReadyPage,
     args: { event, theme: LIGHT_THEME, written: true, closingLine: true, only: 'coupleContact' },
     parameters: { layout: 'fullscreen', app: { event, member: storyMember() } },
     decorators: [withAppContext],
-    play: readsLike((section) => getComputedStyle(section).color),
+    play: inSectionColor,
 } satisfies Meta<typeof ReadyPage>;
 
 export default meta;
@@ -50,6 +60,7 @@ export const DefaultLook: Story = { tags: ['visual-mobile-only'], args: { theme:
 export const WholeInvitation: Story = {
     tags: ['visual-mobile-only'],
     args: { only: undefined, written: false, event: readyWedding({ modules: storyModules(['save_my_date']) }) },
+    play: endsClose,
 };
 // The host editing: the line is part of the last block, and takes no taps.
 export const Editing: Story = {
