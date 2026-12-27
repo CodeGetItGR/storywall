@@ -103,7 +103,7 @@ async function inBrowser(name, type) {
     // Movement off
     const still = await open('', { reducedMotion: 'reduce' });
     await scrollThrough(still.page);
-    await still.page.locator('.dz-tiger').tap({ force: true });
+    await still.page.locator('.dz-cast .dz-tiger').tap({ force: true });
     const calm = await still.page.evaluate(() => ({
         moving: document.getAnimations().length,
         plays: window.plays.length,

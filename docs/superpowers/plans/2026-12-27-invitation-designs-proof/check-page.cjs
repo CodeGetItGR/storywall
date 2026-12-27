@@ -3,13 +3,14 @@
 // node check-page.cjs <folder of playwright-core> <address of the page> <folder for pictures>
 const [, , playwright, address, out] = process.argv;
 const { chromium, webkit } = require(playwright);
+const checkTrain = require('./check-train.cjs');
 require('fs').mkdirSync(out, { recursive: true });
 
 // Grows with the page, in the page's order.
-const SECTIONS = ['cover', 'invitation', 'countdown', 'parents', 'godparents', 'places'];
+const SECTIONS = ['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places'];
 const HEADINGS = {
-    el: ['Ευάγγελος', 'Η παράσταση αρχίζει σε', 'Ο θίασός μας', 'Οι νονοί', 'Πού θα μας βρείτε'],
-    en: ['Ευάγγελος', 'The show starts in', 'Our troupe', 'Godparents', 'Where to find us'],
+    el: ['Ευάγγελος', 'Η παράσταση αρχίζει σε', 'Ο θίασός μας', 'Οι νονοί', 'Το πρόγραμμα', 'Πού θα μας βρείτε'],
+    en: ['Ευάγγελος', 'The show starts in', 'Our troupe', 'Godparents', 'The schedule', 'Where to find us'],
 };
 const STARTS_AT = Date.parse('2027-05-09T20:00:00+03:00');
 let failed = 0;
@@ -113,6 +114,9 @@ async function inBrowser(name, type, width) {
         maps,
     );
 
+    await checkTrain(page, say);
+    if (name === 'chromium' && width < 700) await checkTrain.checkFinger(page, say);
+
     // The cover's tricks
     await page.evaluate(() => scrollTo(0, 0));
     await page.waitForTimeout(500);
@@ -151,6 +155,9 @@ async function inBrowser(name, type, width) {
 }
 
 (async () => {
+    // A server that has just started builds these when they are first asked for, and then loads every open page again: in the
+    // middle of a check.
+    for (const one of [address, new URL('/manifest.webmanifest', address)]) await (await fetch(one)).text();
     const all = await Promise.all([inBrowser('chromium', chromium, 390), inBrowser('webkit', webkit, 390), inBrowser('chromium', chromium, 1280)]);
     console.log(all.flat().join('\n'));
     console.log(failed ? `${failed} FAILED` : `all ${all.flat().length} pass`);

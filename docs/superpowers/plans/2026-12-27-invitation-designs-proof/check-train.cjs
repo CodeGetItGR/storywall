@@ -1,0 +1,118 @@
+// The train's own checks, for check-page.cjs: how it comes in, what its animals, buttons and keys do, what a finger does on
+// it, and where its calendars lead.
+const TRICKS = { tiger: 'jump', clown: 'flip', elephant: 'jump', lion: 'toss' };
+const CALENDARS = ['calendar.google.com', 'outlook.live.com', 'calendar.yahoo.com'];
+
+module.exports = async function checkTrain(page, say) {
+    const section = page.locator('[data-dz-section="schedule"]');
+    const row = section.locator('.dz-rail');
+    const [previous, next] = [0, 1].map((index) => section.locator('.dz-arrows button').nth(index));
+    const pulled = () => row.evaluate((one) => Math.round(one.scrollLeft));
+    const end = await row.evaluate((one) => one.scrollWidth - one.clientWidth);
+    const settled = () => page.waitForTimeout(900);
+    await row.evaluate((one) => one.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(2_200);
+
+    // Its arrival again, stopped at its beginning and at its end
+    const [from, to] = await row.evaluate((one) => {
+        const left = () => Math.round(one.querySelector('.dz-loco').getBoundingClientRect().left);
+        one.removeAttribute('data-seen');
+        // Read, so that the page notices before the mark is back.
+        left();
+        one.dataset.seen = '';
+        const [arrival] = one.getAnimations();
+        arrival.pause();
+        arrival.currentTime = 0;
+        const start = left();
+        arrival.finish();
+        return [start, left()];
+    });
+    say('the train rolls in from beyond the right edge', from > page.viewportSize().width && to < 100, { from, to });
+    const wheels = await section.evaluate((one) => one.getAnimations({ subtree: true }).filter(({ animationName }) => /spin/.test(animationName)).length);
+    say('all ten wheels turn', wheels === 10, wheels);
+
+    say('before the first wagon only “next” answers', (await previous.isDisabled()) && (await next.isEnabled()));
+    await next.click();
+    await settled();
+    const one = await pulled();
+    say('“next” pulls the train', one > 50 && one <= 264, one);
+    const opacity = await next.evaluate((it) => getComputedStyle(it).opacity);
+    say('and keeps the design’s look under the mouse', opacity === '1', opacity);
+    await previous.click();
+    await settled();
+    say('“previous” pushes it back', (await pulled()) === 0, await pulled());
+
+    await row.focus();
+    const keys = [];
+    for (const key of ['ArrowRight', 'End', 'ArrowLeft', 'Home']) {
+        await page.keyboard.press(key);
+        await settled();
+        keys.push(await pulled());
+    }
+    say('the arrow keys, Home and End move it', keys[0] === one && keys[1] === end && keys[2] < end && keys[3] === 0, { keys, end });
+
+    for (const [animal, trick] of Object.entries(TRICKS)) {
+        const figure = section.locator(`button.dz-${animal}`);
+        await figure.evaluate((it) => it.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+        await page.waitForTimeout(600);
+        await figure.click({ force: true });
+        await page.waitForTimeout(120);
+        const played = await figure.getAttribute('data-play');
+        say(`the ${animal} in its wagon plays`, played === trick, played);
+        await page.waitForFunction(() => !document.querySelector('[data-dz-section="schedule"] [data-play]'), undefined, { timeout: 8_000 });
+    }
+    await row.evaluate((it) => it.scrollTo({ left: it.scrollWidth, behavior: 'instant' }));
+    await settled();
+    say('after the last wagon only “previous” answers', (await previous.isEnabled()) && (await next.isDisabled()));
+
+    const calendars = await section
+        .locator('.dz-calendar a')
+        .evaluateAll((all) => all.map(({ host, target, rel, href }) => ({ host, isApart: target === '_blank' && rel.includes('noopener'), href })));
+    say(
+        'three calendars open in a tab of their own, at eight in the evening, and Apple’s is a button',
+        JSON.stringify(calendars.map(({ host }) => host)) === JSON.stringify(CALENDARS) &&
+            calendars.every(({ isApart, href }) => isApart && /20270509T200000|2027-05-09T20%3A00%3A00/.test(href)) &&
+            (await section.getByRole('button', { name: 'Apple Calendar' }).count()) === 1,
+        calendars,
+    );
+};
+
+// Only Chromium can be given a finger from here.
+module.exports.checkFinger = async function checkFinger(page, say) {
+    const row = page.locator('[data-dz-section="schedule"] .dz-rail');
+    await row.evaluate((one) => {
+        one.scrollTo({ left: 0, behavior: 'instant' });
+        one.scrollIntoView({ block: 'center', behavior: 'instant' });
+        // At this angle a wheel's corners reach lowest: a row that can scroll down keeps the finger to itself then.
+        for (const turning of one.getAnimations({ subtree: true }))
+            if (/spin/.test(turning.animationName)) {
+                turning.pause();
+                turning.currentTime = 1_100 / 8;
+            }
+    });
+    await page.waitForTimeout(900);
+    const { y, height } = await row.boundingBox();
+    const finger = await page.context().newCDPSession(page);
+    const places = () => row.evaluate((one) => ({ train: Math.round(one.scrollLeft), page: Math.round(scrollY) }));
+    const send = (type, x, top) =>
+        finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(top) }] });
+    const drag = async (byX, byY) => {
+        const [x, top] = [300, y + height * 0.7];
+        const before = await places();
+        await send('touchStart', x, top);
+        for (let step = 1; step <= 20; step += 1) {
+            await send('touchMove', x + (byX * step) / 20, top + (byY * step) / 20);
+            await page.waitForTimeout(16);
+        }
+        const after = await places();
+        await send('touchEnd');
+        await page.waitForTimeout(900);
+        return { train: after.train - before.train, page: after.page - before.page };
+    };
+    const up = await drag(-10, -240);
+    say('a finger that goes up on the train moves the page', up.page > 200 && up.train === 0, up);
+    const down = await drag(10, 200);
+    say('and one that goes down moves it back', down.page < -160 && down.train === 0, down);
+    const left = await drag(-200, 6);
+    say('the train follows a finger that goes along it', left.train > 170 && left.train <= 200 && left.page === 0, left);
+};
