@@ -14,6 +14,7 @@ type DesignSectionProps = {
     name: DesignSectionName;
     // The id it is saved by.
     id: string;
+    // Made with the words of the version that is drawn (useDrawnVersion): another one's would change a text being typed.
     values: DesignValues;
     parts?: DesignParts;
     // The saved section, for the texts a host types in.

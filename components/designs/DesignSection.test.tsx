@@ -635,6 +635,32 @@ describe('while the host edits', () => {
         expect(color()).toBe('rgb(0, 128, 0)');
     });
 
+    // The new words in the old version would also change the open text under the caret.
+    it('keeps the words of the version it draws until the text is closed', async () => {
+        const made = async (el: string) => {
+            const texts = { parents: { heading: { el, en: el }, hint: { el, en: el } }, godparents: { heading: { el, en: el } } };
+            const body =
+                '<section data-section="parents"><h2 data-text="heading"></h2><p data-text="hint"></p><div data-each="people"><p data-item><b data-text="name"></b></p></div></section>';
+            return { ...(await compileSmall({ body, json: { texts } })), urls: {} };
+        };
+        const [first, second] = [await made('Ο θίασός μας'), await made('Το τσίρκο μας')];
+        const page = (shown: ProofDesign) => (
+            <NextIntlClientProvider locale="en" messages={en}>
+                <DesignProof design={shown} lang="el" still editing />
+            </NextIntlClientProvider>
+        );
+        const { rerender } = render(page(first));
+        const words = () => ['h2', '.dz_text-hint'].map((selector) => document.querySelector(`.dz_root ${selector}`)?.textContent);
+        fireEvent.click(document.querySelector('.dz_root h2')!);
+        const box = await screen.findByRole('textbox');
+        act(() => void editorOf(box).commands.setTextSelection(4));
+        rerender(page(second));
+        expect(words()).toEqual(['Ο θίασός μας', 'Ο θίασός μας']);
+        expect(editorOf(screen.getByRole('textbox')).state.selection.from).toBe(4);
+        fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+        expect(words()).toEqual(['Το τσίρκο μας', 'Το τσίρκο μας']);
+    });
+
     // In a browser a space typed inside a <button> also clicks the button.
     it('plays no figure while a name in it is typed', async () => {
         const body =

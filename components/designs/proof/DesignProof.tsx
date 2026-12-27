@@ -9,6 +9,7 @@ import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
 import { proofFont } from '@/components/designs/proof/proofFont';
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
+import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { DESIGN_SECTION_OF, peopleValues } from '@/lib/designs/values/people';
@@ -51,14 +52,14 @@ type SheetsProps = { design: ProofDesign; document: InvitationDocument; ctx: Ren
 
 function Sheets({ design, document, ctx: plain, lang, editing, still }: SheetsProps) {
     const ctx = useEditableRenderContext(plain);
-    const pack = design.pack!;
+    const { pack, urls } = useDrawnVersion(design.pack!, design.urls);
     const sections = document.sections.filter(
         (section): section is DesignedSection => section.type === 'parentsPhoto' || section.type === 'godparents',
     );
     return (
         <DesignRoot
             pack={pack}
-            urls={design.urls}
+            urls={urls}
             titleFont={proofFont.style.fontFamily}
             bodyFont={proofFont.style.fontFamily}
             still={still}
@@ -70,7 +71,7 @@ function Sheets({ design, document, ctx: plain, lang, editing, still }: SheetsPr
                     <DesignSection
                         key={section.id}
                         pack={pack}
-                        urls={design.urls}
+                        urls={urls}
                         name={name}
                         id={section.id}
                         values={peopleValues(section, pack.texts[name] ?? {}, lang, editing)}

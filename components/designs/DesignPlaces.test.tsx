@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DesignSection } from '@/components/designs/DesignSection';
+import { PartFrame } from '@/components/designs/parts/PartFrame';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
 import { compileSmall } from '@/lib/designs/compile/testDesign';
@@ -57,6 +58,18 @@ const drawPage = async (name: DesignSectionName, inside: string, drawn?: Drawn) 
 const COVER = '<h1 data-text="title"></h1><p data-text="date"></p>';
 const one = (selector: string) => document.querySelector<HTMLElement>(selector);
 
+// What the clean start in design.css says about an element. jsdom knows no layers and lays nothing out, so a test of this
+// only says that the styles are there.
+function cleanStart(): (selector: string, name: string) => string | undefined {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = readFileSync('components/designs/design.css', 'utf8');
+    const layers = [...style.sheet!.cssRules].filter((rule) => rule instanceof CSSLayerBlockRule);
+    style.remove();
+    const rules = layers.flatMap((layer) => [...layer.cssRules] as CSSStyleRule[]);
+    return (selector, name) =>
+        rules.findLast((rule) => one(selector)!.matches(rule.selectorText) && rule.style.getPropertyValue(name))?.style.getPropertyValue(name);
+}
+
 describe('a photo', () => {
     const PAGE = `${COVER}<div class="portrait" data-photo="photo"></div><i class="instead" data-unless="photo"></i>`;
 
@@ -69,17 +82,10 @@ describe('a photo', () => {
         expect(one('.dz-instead')).toBeNull();
     });
 
-    // jsdom knows no layers and lays nothing out, so this only says that the styles are there. In a plain box a tall photo
-    // makes its element taller than its aspect-ratio, in Chrome and in Safari.
+    // In a plain box a tall photo makes its element taller than its aspect-ratio, in Chrome and in Safari.
     it('takes the size and the corners of its element', async () => {
         await drawPage('cover', PAGE, { values: { photo: PHOTO } });
-        const style = document.head.appendChild(document.createElement('style'));
-        style.textContent = readFileSync('components/designs/design.css', 'utf8');
-        const layers = [...style.sheet!.cssRules].filter((rule) => rule instanceof CSSLayerBlockRule);
-        style.remove();
-        const rules = layers.flatMap((layer) => [...layer.cssRules] as CSSStyleRule[]);
-        const styleOf = (selector: string, name: string) =>
-            rules.findLast((rule) => one(selector)!.matches(rule.selectorText) && rule.style.getPropertyValue(name))?.style.getPropertyValue(name);
+        const styleOf = cleanStart();
         expect(['display', 'min-width', 'min-height'].map((name) => styleOf('.dz-portrait', name))).toEqual(['grid', '0px', '0px']);
         expect(['width', 'height', 'object-fit', 'border-radius'].map((name) => styleOf('.dz-portrait > img', name))).toEqual([
             '100%',
@@ -87,6 +93,16 @@ describe('a photo', () => {
             'cover',
             'inherit',
         ]);
+    });
+
+    // The inside of a border is less round than its outside, so with the element's own corners alone what is behind shows
+    // between the border and the photo.
+    it('has the corners of the inside of a border', async () => {
+        await drawPage('cover', PAGE, { values: { photo: PHOTO } });
+        const styleOf = cleanStart();
+        expect(['box-sizing', 'place-self', 'border-bottom-width', 'border-bottom-color'].map((name) => styleOf('.dz-portrait > img', name))).toEqual(
+            ['content-box', 'center', 'inherit', 'transparent'],
+        );
     });
 
     it('leaves its place to what the design draws instead', async () => {
@@ -113,6 +129,18 @@ describe('a part the app draws', () => {
             parts: { 'gift-details': () => <p data-part="message">GR00</p> },
         });
         expect(one('.dz-bank.dz_part > [data-part="message"]')?.textContent).toBe('GR00');
+    });
+
+    // It is measured, so nothing around it can take a width from it: in a centred column it would have none at all.
+    it('makes what holds it as wide as there is room, when it is measured', async () => {
+        const inside = '<div class="panel"><b class="beside"></b><div class="bank" data-app="gift-details"></div></div>';
+        await drawPage('gift', inside, { parts: { 'gift-details': () => <PartFrame>GR00</PartFrame> } });
+        const styleOf = cleanStart();
+        expect(['.dz-panel', '.dz-bank', '.dz-beside'].map((selector) => styleOf(selector, 'width'))).toEqual(['stretch', 'stretch', undefined]);
+        cleanup();
+        // A link or a button alone keeps the size of its words.
+        await drawPage('gift', inside, { parts: { 'gift-details': () => <a href="#reply">RSVP</a> } });
+        expect(['.dz-panel', '.dz-bank'].map((selector) => styleOf(selector, 'width'))).toEqual([undefined, undefined]);
     });
 
     it('is drawn for each item', async () => {

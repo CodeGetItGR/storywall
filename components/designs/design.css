@@ -73,12 +73,28 @@
         min-width: 0;
         min-height: 0;
     }
+    /* It lies over its element's border with one just as thick that nobody sees, and a browser trims a picture to the
+       inside of its own border. With the element's corners alone, what is behind would show between border and photo.
+       A border thicker on one side would move the photo: such a frame is made with padding. */
     img.dz_photo {
+        box-sizing: content-box;
+        flex: none;
+        place-self: center;
         width: 100%;
         max-width: none;
         height: 100%;
+        border: inherit;
+        border-color: transparent;
+        border-image: none;
         border-radius: inherit;
         object-fit: cover;
+    }
+    /* What holds a part with the invitation's styles (PartFrame) is as wide as there is room. That part is measured, so it
+       gives nothing around it a width: in a centred column, a row or an inline-block it would have none at all. */
+    .dz:has(.smd-invitation) {
+        width: -moz-available;
+        width: -webkit-fill-available;
+        width: stretch;
     }
     .dz_root {
         color: var(--dz-text);
@@ -127,8 +143,7 @@
 
 /* The app's own parts. What a design says about [data-part] is stronger than all of this (lib/designs/styles.ts). */
 
-/* Around one that has the invitation's styles (PartFrame): no page of its own, and the design's colours. Its width stays,
-   all there is: a box that is measured has none of its own, and in a row it would be gone. */
+/* Around one that has the invitation's styles (PartFrame): no page of its own, and the design's colours. */
 .smd-invitation.dz_part {
     --site-text: var(--dz-text);
     --site-muted: var(--dz-text);
