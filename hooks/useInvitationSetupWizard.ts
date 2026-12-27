@@ -4,6 +4,7 @@ import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'rea
 import { useStore } from 'zustand';
 
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
+import { useFeedThemeTarget } from '@/hooks/useFeedThemeTarget';
 import { useInvitationSetupCover } from '@/hooks/useInvitationSetupCover';
 import type { SetupLayout } from '@/hooks/useInvitationSetupDraft';
 import { useInvitationSetupDraft } from '@/hooks/useInvitationSetupDraft';
@@ -16,10 +17,21 @@ import { useInvitationSetupSwitchTip } from '@/hooks/useInvitationSetupSwitchTip
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionResponseDto } from '@/lib/api/types';
+import type { InvitationSection } from '@/lib/invitation/sections';
 import { setupConfig, type SetupExtraId, type SetupStepId, setupSteps } from '@/lib/invitationSetup/config';
 import { newReceptionTime, receptionSession } from '@/lib/invitationSetup/eventValues';
-import { extraFormSection, extraModule, hideExtras, isExtraAvailable, isToggleOnly, setPartnerNames, showExtra } from '@/lib/invitationSetup/extras';
-import { dropEmptyItems, dropEmptyPeople, type SetupListType } from '@/lib/invitationSetup/sectionEdits';
+import {
+    dropExtras,
+    extraFormSection,
+    extraModule,
+    holdsHostWork,
+    isExtraAvailable,
+    isToggleOnly,
+    setPartnerNames,
+    showExtra,
+} from '@/lib/invitationSetup/extras';
+import type { ParentNames } from '@/lib/invitationSetup/parentNames';
+import { dropEmptyItems, dropEmptyPeople, type SetupListType, type SetupPartner } from '@/lib/invitationSetup/sectionEdits';
 
 export type SetupWizardInput = {
     event: EventDetailResponseDto;
@@ -47,6 +59,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose } = input;
     const draft = useInvitationSetupDraft({ event, layout, sessions, account });
     const saves = useInvitationSetupSaves({ draft, account });
+    const theme = useFeedThemeTarget(draft.saved.layout.themeSlug);
     const { store, context, ticked, setTicked, values, change, document } = draft;
     const { saving, isBusy, clearError } = saves;
     const role = useInvitationSetupRole({ eventId: event.id, input: roleInput, isBusy, onChange: clearError });
@@ -65,6 +78,8 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const [form, setForm] = useState<SetupExtraId | null>(null);
     // The extra last opened or ticked: the picture shows it, and its tile gets the focus back.
     const [current, setCurrent] = useState<SetupExtraId | null>(null);
+    // The couple's parents as typed: the invitation has one text a side, which can't say whose name a lone one is.
+    const [typedParents, setTypedParents] = useState<Partial<Record<SetupPartner, ParentNames>>>({});
     // The part of the place step the host is in: the picture keeps it in view.
     const [part, setPart] = useState<SetupPlacePart>('date');
     const [preview, setPreview] = useState(false);
@@ -158,12 +173,21 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
 
     // --- The main button and Skip ---
 
+    // What wasn't picked isn't in the invitation (owner, 2026-12-27). Only something the host had written before the wizard
+    // opened stays, hidden.
+    const { opened } = draft;
     const finish = useCallback(async () => {
-        store.getState().sync(hideExtras(extras.filter((id) => !ticked.includes(id)), context));
+        const hadWritten = ({ id }: InvitationSection) => {
+            const before = opened.document.sections.find((section) => section.id === id);
+            return before !== undefined && holdsHostWork(before, context, opened.names);
+        };
+        const left = extras.filter((id) => !ticked.includes(id));
+        store.getState().sync(dropExtras(left, context, hadWritten));
+        store.getState().sync(setPartnerNames(values.names, values.names, context, { couple: ticked.includes('couple') }));
         if (!(await saves.saveExtras())) return;
         mark('done');
         goOn();
-    }, [context, extras, goOn, mark, saves, store, ticked]);
+    }, [context, extras, goOn, mark, opened, saves, store, ticked, values.names]);
 
     const next = useCallback(async () => {
         if (isBusy() || uploading) return;
@@ -227,12 +251,13 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         [canEditAccount, context, store],
     );
 
+    // Until the end, what the host typed waits hidden for another tap.
     const untick = useCallback(
         (id: SetupExtraId) => {
-            store.getState().sync(hideExtras([id], context));
+            store.getState().sync(dropExtras([id], context, (section) => holdsHostWork(section, context, values.names)));
             setTicked((now) => now.filter((item) => item !== id));
         },
-        [context, setTicked, store],
+        [context, setTicked, store, values.names],
     );
 
     // A tap on a tile adds the extra and opens its form; a second one opens the form again. Without a form it only
@@ -248,13 +273,13 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
                 return;
             }
             if (!on) {
-                store.getState().sync(showExtra(id, context));
-                store.getState().sync(setPartnerNames(values.names, values.names, context));
+                store.getState().sync(showExtra(id, context, theme));
+                store.getState().sync(setPartnerNames(values.names, values.names, context, { couple: id === 'couple' }));
                 setTicked((now) => extras.filter((item) => item === id || now.includes(item)));
             }
             if (opens) setForm(id);
         },
-        [canOpen, context, extras, isBusy, setTicked, store, ticked, untick, values.names],
+        [canOpen, context, extras, isBusy, setTicked, store, theme, ticked, untick, values.names],
     );
 
     const removeExtra = useCallback(() => {
@@ -294,6 +319,8 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         extras,
         form,
         current,
+        typedParents,
+        setTypedParents,
         part,
         setPart,
         asksReception: Boolean(config?.receptionTime),

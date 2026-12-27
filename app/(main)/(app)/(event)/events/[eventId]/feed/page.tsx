@@ -87,8 +87,9 @@ async function prefetchFeedLayout(queryClient: QueryClient, eventId: string, acc
     }
 }
 
-// The Gallery, Wishbook and Vendors blocks' content (KAN-299, KAN-296), when the saved layout draws them: the gallery's
-// first page, everyone's wishes for a host or the guest's own, and the vendor list. The layout and the event are deduped with the reads above.
+// The Gallery and Wishbook blocks' content (KAN-299), when the saved layout draws them: the gallery's first page, and
+// everyone's wishes for a host or the guest's own. Also the vendor list, which the Vendors quick action shows by. The
+// layout and the event are deduped with the reads above.
 async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, accessToken: string): Promise<void> {
     try {
         const [layout, context] = await Promise.all([
@@ -102,7 +103,6 @@ async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, a
         const start = { sections: starterSections(event, NO_COPY) };
         const gallery = readable.has('gallery') && feedLayoutDrawsModule(layout, event, 'gallery', start);
         const wishbook = readable.has('wishbook') && feedLayoutDrawsModule(layout, event, 'wishbook', start);
-        const vendors = readable.has('vendors') && feedLayoutDrawsModule(layout, event, 'vendors', start);
         const wishesPath = `${context.isHost ? endpoints.events.wishbook(eventId) : endpoints.events.wishbookMine(eventId)}?page=0&size=${WISHBOOK_PAGE_SIZE}`;
         await Promise.all([
             gallery &&
@@ -116,7 +116,7 @@ async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, a
                         pageParams: [0],
                     }),
                 ),
-            vendors &&
+            readable.has('vendors') &&
                 serverGet<VendorRowDto[]>(endpoints.events.vendors(eventId), accessToken).then((rows) =>
                     queryClient.setQueryData(vendorKeys.list(eventId), rows),
                 ),

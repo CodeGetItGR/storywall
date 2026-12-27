@@ -35,6 +35,7 @@
 .smd-invitation.feed-look .family-photo:where(:not(.graduates-block *)) { max-width: 200px; }
 /* Names fit half a phone's width; a size the host picked still wins. */
 .smd-invitation.feed-look :is(.family-person, .family-godparent, .couple-profile-block) h2 { font-size: clamp(20px, 6cqw, 34px); overflow-wrap: anywhere; }
+.smd-invitation.feed-look .couple-profile-block .couple-profile-family-names { font-size: clamp(14px, 3.85cqw, 18px); }
 
 /* Today's feed blocks keep today's look. invitation.css is unlayered, so its element rules beat
    every Tailwind utility; undo them here so the blocks' own classes apply again. */
@@ -123,11 +124,10 @@
 /* The couple in the theme's frames: one to a row on a phone, two side by side on a wider page. */
 .smd-invitation.feed-themed .couple-profiles-grid.couple-profiles-framed { grid-template-columns: minmax(0, 1fr); gap: 80px clamp(28px, 5cqw, 64px); max-width: 980px; }
 .smd-invitation.feed-themed .section-inner:has(> .couple-profiles-framed) { max-width: 980px; }
-/* As in the original designs: the role above the name, and the family's names as light as the rest. */
+/* As in the original designs: the family's names as light as the rest. */
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block { display: flex; flex-direction: column; }
-.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > * { order: 2; }
-.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > :first-child:not(h2) { order: 0; width: 100%; }
-.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-role { order: 1; margin: 18px 0 0; font-size: 16px; font-style: normal; letter-spacing: normal; line-height: normal; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > :first-child { width: 100%; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-role { margin: 18px 0 0; font-size: 16px; font-style: normal; letter-spacing: normal; line-height: normal; }
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block h2 { margin: 18px 0 0; font-size: 32px; }
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-family-label { margin: 18px 0 0; font-size: 16px; letter-spacing: normal; text-transform: none; line-height: normal; }
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-family-names { margin: 18px 0 0; font-size: 24px; font-weight: 400; line-height: normal; }

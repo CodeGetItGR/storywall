@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useWizardThemePreview } from '@/hooks/useWizardThemePreview';
 import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
-import { starterSections,starterSectionTypes } from '@/lib/feedStarterSections';
+import { starterSections } from '@/lib/feedStarterSections';
 import { THEME_PUBLIC_DTO } from '@/lib/invitation/__fixtures__/themePublicDto';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import { WIZARD_PREVIEW_EVENT_ID } from '@/lib/wizardThemePreview';
@@ -79,8 +79,10 @@ describe('useWizardThemePreview', () => {
         if (state.status !== 'ready') throw new Error('not ready');
         const now = planStarterEvent({ id: 'e1', eventType: 'WEDDING', createdAt: new Date().toISOString() }, ['save_my_date']);
         const expected = starterSections(now, (type) => type).map((section) => section.type);
-        expect(expected.length).toBeGreaterThan(starterSectionTypes(now).length);
-        expect(state.layout.document.sections.map((section) => section.type)).toEqual(expect.arrayContaining(expected));
+        const shown = state.layout.document.sections.map((section) => section.type);
+        expect(shown).toEqual(expect.arrayContaining(expected));
+        // The setup guide asks about these.
+        expect(shown).not.toContain('gallery');
     });
 
     it('uses the sample place when the plan asks for no date or place', async () => {

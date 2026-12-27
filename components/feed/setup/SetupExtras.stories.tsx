@@ -14,6 +14,7 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 const EVENT = setupEvent();
 const WITH_GIFTS = setupEvent({ modules: storyModules(['save_my_date', 'rsvp', 'posts', 'wishlist']) });
 const WITH_SCHEDULE = setupEvent({ modules: storyModules(['save_my_date', 'rsvp', 'posts', 'schedule']) });
+const WITH_TOOLS = setupEvent({ modules: storyModules(['save_my_date', 'rsvp', 'posts', 'schedule', 'wishbook', 'playlist', 'quiz_polls']) });
 
 type StoryProps = { event: EventDetailResponseDto; sections?: InvitationSection[]; onClose: () => void };
 
@@ -67,11 +68,27 @@ export const Program: Story = {
     play: open((copy) => copy.FeedPage.scheduleBadge),
 };
 
+// Every tile a wedding can have. The tools guests fill in are only added too.
+export const Tools: Story = {
+    args: { event: WITH_TOOLS },
+    parameters: { app: { event: WITH_TOOLS, member: storyHostMember } },
+    play: open((copy) => copy.Modules.playlist.name),
+};
+
 export const Contact: Story = { play: open((copy) => sectionNames(copy).contact) };
 
 export const Couple: Story = { play: open((copy) => sectionNames(copy).coupleProfiles) };
 
-export const Parents: Story = { play: open((copy) => sectionNames(copy).parentsPhoto) };
+// With the parents of each.
+export const CoupleFilled: Story = {
+    play: async ({ globals }) => {
+        await openExtra(globals, (copy) => sectionNames(copy).coupleProfiles);
+        const { dad, mom } = copyFor(globals).SectionStart.text;
+        const fields = (name: string) => within(document.body).findAllByRole('textbox', { name }, SLOW);
+        const names = [...(await fields(dad)), ...(await fields(mom))];
+        for (const [index, name] of ['Νίκος', 'Πέτρος', 'Ελένη', 'Σοφία'].entries()) await userEvent.type(names[index], name);
+    },
+};
 
 // Types each sponsor's name, with a new field for every one after the first.
 const typeSponsors =

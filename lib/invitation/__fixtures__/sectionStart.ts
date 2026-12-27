@@ -21,6 +21,7 @@ export function sectionHinter(locale: Locale, eventType: string): SectionHinter 
     return (section, path) => {
         const hint = sectionHint(section, path, eventType);
         if (!hint) return undefined;
-        return 'time' in hint ? hint.time : at(MESSAGES[locale].SectionStart.hints, hint.key);
+        if ('time' in hint) return hint.time;
+        return 'text' in hint ? at(MESSAGES[locale].SectionStart.text, hint.text) : at(MESSAGES[locale].SectionStart.hints, hint.key);
     };
 }

@@ -83,13 +83,16 @@ export type PublishedInvitation = z.infer<typeof publishedInvitationSchema>;
 type Upgrade = (document: Record<string, unknown>) => Record<string, unknown>;
 export const INVITATION_UPGRADES: Record<number, Upgrade> = {};
 
-// Section types no longer drawn anywhere. A stored document may still hold them, so they are dropped when it is read:
-// the feed's Description block (KAN-324).
+// Sections no longer drawn anywhere. A stored document may still hold them, so they are dropped when it is read: the
+// feed's Description block (KAN-324), and the Vendors tool's block (owner, 2026-12-27).
 const RETIRED_SECTION_TYPES: readonly unknown[] = ['feedDescription'];
+const RETIRED_MODULES: readonly unknown[] = ['vendors'];
 
-// Whether a stored section, read as it came, is of a retired type.
+// Whether a stored section, read as it came, is a retired one.
 export function isRetiredSection(section: unknown): boolean {
-    return Boolean(section && typeof section === 'object' && RETIRED_SECTION_TYPES.includes((section as { type?: unknown }).type));
+    if (!section || typeof section !== 'object') return false;
+    const { type, data } = section as { type?: unknown; data?: { module?: unknown } | null };
+    return RETIRED_SECTION_TYPES.includes(type) || (type === 'feedModule' && RETIRED_MODULES.includes(data?.module));
 }
 
 function withoutRetiredSections(document: Record<string, unknown>): Record<string, unknown> {

@@ -113,6 +113,13 @@ describe('invitation document format', () => {
         expect(upgradeInvitationDocument(stored).sections).toEqual(SAMPLE_DOCUMENT.sections);
     });
 
+    it('drops a saved Vendors block, which the invitation no longer has', () => {
+        const playlist = feedModuleSection('playlist', () => 'p');
+        const vendors = { ...playlist, id: 'v', data: { module: 'vendors' } };
+        const stored = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, vendors, playlist] };
+        expect(upgradeInvitationDocument(stored).sections).toEqual([...defaultFeedLayout().sections, playlist]);
+    });
+
     it('holds each feed block at most once', () => {
         const cover = clone(SAMPLE_SECTIONS.feedCover);
         const document = { ...clone(SAMPLE_DOCUMENT), sections: [cover, { ...cover, id: 's-feedCover-2' }] };
