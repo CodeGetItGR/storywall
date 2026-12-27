@@ -20,24 +20,25 @@
 
 /* The invitation's closing line ("Made with StoryWall"), part of its last section: under the content, near the section's
    bottom edge, in the section's text colour. Important: a section's saved padding is inline. */
-.smd-invitation .section:has(> .section-end-line) { --end-gap: 12px; --end-room: 0px; flex-direction: column; padding-bottom: calc(var(--end-gap) + var(--end-room)) !important; }
+.smd-invitation .section:has(> .section-end-line) { --end-gap: 8px; --end-inset: 0px; flex-direction: column; padding-bottom: calc(var(--end-gap) + var(--end-inset)) !important; }
 .smd-invitation .section:has(> .section-end-line) > .section-inner { margin-block: auto; }
 .smd-invitation .section-end-line { position: relative; z-index: 2; width: 100%; padding-top: 28px; }
 .smd-invitation .section-end-line > .feed-native { color: inherit; }
 .smd-invitation .wedart-text-contrast-light > .section-end-line { color: #fff; }
 /* Theme art over the section's bottom edge comes this far up. */
 .smd-invitation .section:has(> .section-end-line):has(> .wedart-transition-picture > .is-bottom) { --end-gap: clamp(40px, 12cqw, 120px); }
-/* On phones the last section reaches the page's end: it takes the bar's room itself, as the last post does (PostCard).
-   Not in edit mode's tools (.smd-editor), whose outline ends with the section. */
+/* On phones the last section is the page's end: the room kept for the bar goes, since the bar is hidden by the time the
+   page is scrolled there (useHideMobileTabBarOnScroll). Only the phone's home indicator keeps its room.
+   Not in edit mode's tools (.smd-editor): the editing bar stays. */
 @media (max-width: 767.98px) {
-    .smd-invitation .section:has(> .section-end-line):not(.smd-editor .section) { --end-room: calc(var(--tab-bar-h, 0px) + var(--overview-fab-room, 0px)); margin-bottom: calc(-1 * var(--end-room)); }
+    .smd-invitation .section:has(> .section-end-line):not(.smd-editor .section) { --end-inset: env(safe-area-inset-bottom, 0px); margin-bottom: calc(-1 * (var(--tab-bar-h, 0px) + var(--overview-fab-room, 0px))); }
 }
 /* What hangs over its bottom edge doesn't make the page longer. */
 [data-event-scope]:has(.section-end-line) { overflow-y: clip; }
 /* A photo fills its whole section, so the line is on the photo, over a shade it reads on. */
 .smd-invitation .section.photo-section:has(> .section-end-line) { padding-bottom: 0 !important; }
-.smd-invitation .photo-section:has(> .section-end-line) > .photo-section-inner { box-sizing: content-box; padding-bottom: var(--end-room); }
-.smd-invitation .photo-section > .section-end-line { position: absolute; inset: auto 0 0; padding: 44px 0 calc(10px + var(--end-room)); background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.6) calc(100% - 44px), transparent); color: #fff; }
+.smd-invitation .photo-section:has(> .section-end-line) > .photo-section-inner { box-sizing: content-box; padding-bottom: var(--end-inset); }
+.smd-invitation .photo-section > .section-end-line { position: absolute; inset: auto 0 0; padding: 44px 0 calc(var(--end-gap) + var(--end-inset)); background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.6) calc(100% - 44px), transparent); color: #fff; }
 
 /* The people's photos: two to a row on phones too, and smaller than on the standalone invitation. The graduates
    cards keep their own photo size. */

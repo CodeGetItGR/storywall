@@ -23,6 +23,8 @@ describe('useHideMobileTabBarOnScroll', () => {
     beforeEach(() => {
         chrome.state.hidden = false;
         main = document.body.appendChild(document.createElement('main'));
+        // A page that scrolls down to 1000.
+        Object.defineProperties(main, { scrollHeight: { value: 1600 }, clientHeight: { value: 600 } });
     });
     afterEach(() => {
         cleanup();
@@ -38,6 +40,18 @@ describe('useHideMobileTabBarOnScroll', () => {
         scrollTo(300);
         expect(chrome.state.hidden).toBe(true);
         scrollTo(0);
+        expect(chrome.state.hidden).toBe(false);
+    });
+
+    // iPhones scroll past the end and spring back, which is not the viewer going up.
+    it('stays hidden while the page springs back at its end', () => {
+        renderHook(() => useHideMobileTabBarOnScroll(true));
+        scrollTo(1000);
+        scrollTo(1040);
+        scrollTo(1015);
+        scrollTo(1000);
+        expect(chrome.state.hidden).toBe(true);
+        scrollTo(990);
         expect(chrome.state.hidden).toBe(false);
     });
 

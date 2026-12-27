@@ -10,9 +10,9 @@ export function InvitationFooter() {
 
     return (
         <footer className="flex justify-center px-4">
-            <AppLink href={routes.landing} className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs">
+            <AppLink href={routes.landing} className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-[13.2px]">
                 {t('madeWith')}
-                <Logo className="gap-1" iconClassName="h-4 w-auto" wordmarkClassName="h-3.5 w-auto" wordmarkVariant="text" />
+                <Logo className="gap-1" iconClassName="h-[17.6px] w-auto" wordmarkClassName="h-[15.4px] w-auto" wordmarkVariant="text" />
             </AppLink>
         </footer>
     );
