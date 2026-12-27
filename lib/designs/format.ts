@@ -102,6 +102,8 @@ export type DesignNode = {
     marks?: Partial<Record<(typeof DESIGN_MARKS)[number], string>>;
     // An <img>'s picture.
     picture?: string;
+    // A space stands before it in the page: without one, two texts on the same line would run together.
+    space?: true;
     children?: DesignNode[];
 };
 
@@ -117,6 +119,7 @@ const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
             style: declarationsSchema.optional(),
             marks: z.partialRecord(z.enum(DESIGN_MARKS), z.union([z.literal(''), nameSchema])).optional(),
             picture: pictureIdSchema.optional(),
+            space: z.literal(true).optional(),
             children: z.array(nodeSchema).max(500).optional(),
         })
         .strict()

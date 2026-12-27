@@ -47,3 +47,9 @@ export function inlineStyle(style: DesignDeclarations | undefined): CSSPropertie
     }
     return Object.fromEntries(written) as CSSProperties;
 }
+
+// One style on top of another. A name both have moves to the end, or a shorthand written after it would win over it.
+export function styleOver(under: CSSProperties, over: CSSProperties): CSSProperties {
+    const rest = Object.entries(under).filter(([name]) => !(name in over));
+    return { ...Object.fromEntries(rest), ...over };
+}

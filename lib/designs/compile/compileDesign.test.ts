@@ -41,7 +41,9 @@ describe('elements', () => {
         [{ body: section('<img srcset="https://example.com/a.png 2x" src="img/a.webp">') }, 'attribute', 'srcset (img)'],
         [{ body: section('<div style="position: fixed"></div>') }, 'position', 'fixed'],
         [{ body: section('<p>Hello</p>') }, 'looseText', 'Hello'],
+        [{ body: section('<p>♥</p>') }, 'looseText', '♥'],
         [{ body: `Hello${PLAIN_SECTION}` }, 'looseText', 'Hello'],
+        [{ body: `&amp;${PLAIN_SECTION}` }, 'looseText', '&'],
         [{ body: section('<p data-text="nothing"></p>') }, 'placeUnknown', 'nothing'],
         [{ body: section('<h2 data-text="heading"><img src="img/a.webp"></h2>') }, 'placeNotEmpty', 'heading'],
         [{ body: section('<h2 data-text="heading"><iframe src="https://example.com"></iframe></h2>') }, 'placeNotEmpty', 'heading'],
@@ -69,6 +71,7 @@ describe('elements', () => {
         [{ head: '<link rel="preconnect" href="//example.com">' }, 'address', '//example.com'],
         [{ head: '<link rel="stylesheet" href="style.css">' }, 'fileMissing', 'style.css'],
         [{ head: '<link rel="icon" href="img/a.webp">' }, 'tag', 'link'],
+        [{ head: '<style media="print">.a { color: red }</style>' }, 'attribute', 'media (style)'],
         [{ json: { texts: {} } }, 'headingWords', 'heading'],
         [{ json: { pictures: {} } }, 'pictureWords', 'img/a.webp'],
         [{ json: { colors: {} } }, 'designFile', 'colors.text'],
@@ -82,6 +85,17 @@ describe('elements', () => {
 
     it('takes a list whose every look has the name, also on the look itself', async () => {
         expect(await problemsOf({ body: people('<b data-item data-text="name"></b><p data-item><b data-text="name"></b></p>') })).toEqual([]);
+    });
+
+    it('keeps the space between two elements', async () => {
+        const look = '<p data-item>\n<b data-text="name"></b> <!-- and --><i></i><span></span>\n</p>';
+        const { pack } = await compileSmall({ body: people(look) });
+        const list = pack?.sections.godparents?.children?.[1];
+        expect(list?.children?.[0].children?.map(({ tag, space }) => [tag, space])).toEqual([
+            ['b', undefined],
+            ['i', true],
+            ['span', undefined],
+        ]);
     });
 
     it('names the section of what is wrong in an element’s own style', async () => {

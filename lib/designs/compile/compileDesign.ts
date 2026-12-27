@@ -38,7 +38,10 @@ function readJson(bytes: Uint8Array): unknown {
 
 // The styles of a <style>, or of the .css file next to the page that a <link> names.
 function readSheet(element: Element, files: DesignFiles, problems: ProblemList): string {
-    if (element.localName === 'style') return element.textContent ?? '';
+    if (element.localName === 'style') {
+        for (const { name } of [...element.attributes]) if (name !== 'type') problems.add('attribute', `${name} (style)`);
+        return element.textContent ?? '';
+    }
     const href = element.getAttribute('href') ?? '';
     if (/^(\w+:|\/\/)/.test(href)) problems.add('address', href);
     else if (element.getAttribute('rel') !== 'stylesheet' || !/^[\w-]+\.css$/.test(href)) problems.add('tag', 'link');

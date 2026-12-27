@@ -10,7 +10,6 @@ type PageReader = StyleReader & {
 };
 
 const NAME = /^[a-zA-Z][\w-]{0,60}$/;
-const HAS_LETTERS = /[\p{L}\p{N}]/u;
 
 // Reads one section's elements into the pack's own tree. Whatever isn't on the lists is left out and reported.
 function readSection(section: DesignSectionName, element: Element, reader: PageReader): DesignNode | null {
@@ -88,13 +87,17 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         if (tag === 'button' && !marks.label && !source.querySelector('[data-text]')) add('buttonName', source.className || tag);
 
         const children: DesignNode[] = [];
+        let space = false;
         for (const child of [...source.childNodes]) {
             if (child.nodeType === 3) {
-                if (HAS_LETTERS.test(child.textContent ?? '')) add('looseText', child.textContent?.trim().slice(0, 40));
+                const loose = child.textContent?.trim();
+                if (loose) add('looseText', loose.slice(0, 40));
+                space = children.length > 0;
             } else if (child.nodeType === 1) {
                 if (marks.each !== undefined && !(child as Element).hasAttribute('data-item')) add('itemOnly', marks.each);
                 const next = read(child as Element, insideItem);
-                if (next) children.push(next);
+                if (next) children.push(space ? { ...next, space } : next);
+                space = false;
             }
         }
         if (children.length) node.children = children;
@@ -119,7 +122,7 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
 export function readPage(body: Element, reader: PageReader): Partial<Record<DesignSectionName, DesignNode>> {
     const sections: Partial<Record<DesignSectionName, DesignNode>> = {};
     for (const { nodeType, textContent } of [...body.childNodes])
-        if (nodeType === 3 && HAS_LETTERS.test(textContent ?? '')) reader.problems.add('looseText', textContent?.trim().slice(0, 40));
+        if (nodeType === 3 && textContent?.trim()) reader.problems.add('looseText', textContent.trim().slice(0, 40));
     for (const element of [...body.children]) {
         const name = element.getAttribute('data-section') ?? '';
         if (element.tagName !== 'SECTION') reader.problems.add('outsideSection', element.tagName.toLowerCase());

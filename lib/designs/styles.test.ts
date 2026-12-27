@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
 import { selectorSchema } from '@/lib/designs/format';
-import { designCss, inlineStyle, pictureVars } from '@/lib/designs/styles';
+import { designCss, inlineStyle, pictureVars, styleOver } from '@/lib/designs/styles';
 
 const cssOf = async (css: string) => designCss((await compileSmall({ css })).pack!);
 
@@ -84,6 +84,17 @@ describe('inlineStyle', () => {
         expect(Object.entries(style)).toEqual([
             ['marginTop', '2px'],
             ['margin', '3px'],
+        ]);
+    });
+});
+
+describe('styleOver', () => {
+    it('puts the one on top last, also after a shorthand', () => {
+        const design = { marginTop: '2px', margin: '3px', color: 'red' };
+        expect(Object.entries(styleOver(design, { marginTop: '9px' }))).toEqual([
+            ['margin', '3px'],
+            ['color', 'red'],
+            ['marginTop', '9px'],
         ]);
     });
 });
