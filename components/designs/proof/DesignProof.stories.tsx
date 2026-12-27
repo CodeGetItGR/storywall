@@ -1,0 +1,73 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useLocale } from 'next-intl';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { DesignProof } from '@/components/designs/proof/DesignProof';
+import { loadProofDesign, type ProofDesign } from '@/components/designs/proof/loadProofDesign';
+import { proofDocument } from '@/components/designs/proof/proofDocument';
+import type { InvitationDocument } from '@/lib/invitation/document';
+
+type StoryProps = { editing?: boolean; still?: boolean; start?: InvitationDocument };
+
+// The sheets' painted edges and backgrounds are CSS pictures, which Storybook doesn't wait for, so they are fetched first.
+async function loadDesign(): Promise<{ design: ProofDesign }> {
+    const design = await loadProofDesign();
+    await Promise.all(
+        Object.values(design.urls).map((url) => {
+            const image = new Image();
+            image.src = url;
+            return image.decode();
+        }),
+    );
+    return { design };
+}
+
+const meta = {
+    title: 'Designs/Circus troupe',
+    component: DesignProofStory,
+    parameters: { layout: 'fullscreen' },
+    loaders: [loadDesign],
+    render: (args, { loaded }) => <DesignProofStory {...args} design={(loaded as { design: ProofDesign }).design} />,
+} satisfies Meta<typeof DesignProofStory>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+function DesignProofStory({ design, ...props }: StoryProps & { design?: ProofDesign }) {
+    const lang = useLocale() === 'el' ? 'el' : 'en';
+    if (!design) return null;
+    return (
+        // The sky above, which the first sheet's wet edge lies over
+        <div style={{ paddingTop: 120, background: '#bfe4f1' }}>
+            <DesignProof design={design} lang={lang} {...props} />
+        </div>
+    );
+}
+
+// Everything moving, as guests see it. Not pictured: no two moments are the same.
+export const Moving: Story = { tags: ['visual-skip'] };
+
+// The same with movement off.
+export const Still: Story = { args: { still: true } };
+
+function longNames(): InvitationDocument {
+    const document = proofDocument();
+    const [parents, godparents] = document.sections;
+    if (parents.type === 'parentsPhoto') parents.data.parentA.name = 'Αλεξάνδρα-Παναγιώτα Παπαδημητροπούλου';
+    if (godparents.type === 'godparents') godparents.data.godparents.push({ id: 'third', name: 'Γιώργος' });
+    return document;
+}
+
+// A long name and a third godparent, whose card takes the first look again.
+export const LongNamesAndThree: Story = { args: { still: true, start: longNames() } };
+
+// The host types over a parent's name.
+export const Typing: Story = {
+    args: { editing: true, still: true },
+    play: async ({ canvasElement }) => {
+        await userEvent.click(within(canvasElement).getByRole('button', { name: 'Σταύρος' }));
+        const box = await within(canvasElement).findByRole('textbox');
+        await userEvent.type(box, ' Μ.');
+        await waitFor(() => expect(box).toHaveTextContent('Σταύρος Μ.'));
+    },
+};
