@@ -49,16 +49,6 @@ describe('premiumTiles', () => {
 
     it('shows one row of four first', () => {
         expect(VISIBLE_TILES).toBe(4);
-        expect(PREMIUM_TILE_MODULES).toEqual([
-            'rsvp',
-            'wishbook',
-            'playlist',
-            'he_or_she',
-            'quiz_polls',
-            'schedule',
-            'wishlist',
-            'gallery',
-            'vendors',
-        ]);
+        expect(PREMIUM_TILE_MODULES).toEqual(['rsvp', 'wishbook', 'playlist', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery']);
     });
 });

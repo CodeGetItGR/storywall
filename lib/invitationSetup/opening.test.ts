@@ -32,9 +32,12 @@ describe('setupConfig', () => {
 
     it('asks each type for its own things', () => {
         expect(setupConfig('BAPTISM')).toMatchObject({ couple: false, receptionTime: '14:00' });
-        expect(setupConfig('BAPTISM')?.extras).toEqual(['rsvp', 'program', 'contact', 'parents', 'godparents', 'stay', 'gift', 'gallery', 'faq']);
-        expect(setupConfig('BIRTHDAY')?.extras).not.toContain('gift');
-        expect(setupConfig('BABY_SHOWER')?.extras).toContain('gift');
+        expect(setupConfig('BAPTISM')?.extras).toEqual(expect.arrayContaining(['parents', 'godparents', 'quizPolls']));
+        // A wedding's parents are asked with the couple.
+        expect(setupConfig('WEDDING')?.extras).toContain('couple');
+        expect(setupConfig('WEDDING')?.extras).not.toContain('parents');
+        expect(setupConfig('GENDER_REVEAL')?.extras).toContain('heOrShe');
+        expect(setupConfig('BABY_SHOWER')?.extras).not.toContain('heOrShe');
         expect(setupConfig('GRADUATION')).toMatchObject({ steps: ['names', 'place', 'graduates', 'text', 'extras'], receptionTime: null });
     });
 });

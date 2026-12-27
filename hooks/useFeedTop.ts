@@ -125,7 +125,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     const now = useMinuteClock();
 
     // Edit mode draws every block; everyone else, only those with something in them.
-    const isEmptyBlock = useFeedBlockIsEmpty(event, { sections: document.sections, enabled: saveMyDate && !isEditing, signedOut, preview: editing !== undefined });
+    const isEmptyBlock = useFeedBlockIsEmpty(event, { enabled: saveMyDate && !isEditing, signedOut, preview: editing !== undefined });
 
     const backdrop = useMemo(() => feedPageBackdrop(document, theme, media, pageTone), [document, theme, media, pageTone]);
 

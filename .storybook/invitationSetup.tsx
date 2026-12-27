@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { produce } from 'immer';
 import { http, HttpResponse } from 'msw';
 import type { SetupWorkerApi } from 'msw/browser';
 import { type ReactNode, useState } from 'react';
@@ -10,10 +11,13 @@ import { storyInvitationMedia } from '@/.storybook/invitation';
 import { LIGHT_THEME, type ReadyTheme, THEME_FONTS } from '@/.storybook/readyInvitation';
 import { useFeedStart } from '@/hooks/useFeedStart';
 import type { EventDetailResponseDto, EventSessionResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import { insertFeedSection } from '@/lib/feedEditing';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
-import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
+import { EVERY_SECTION_SINCE, readyPlace } from '@/lib/feedStarterSections';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
+import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 export const setupCeremony: EventSessionResponseDto = storySession({ title: 'Τελετή', startAt: '2026-09-12T15:00:00Z', locationName: null });
@@ -60,7 +64,7 @@ export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, chi
     const queryClient = useQueryClient();
     const start = useFeedStart(event, { forEditing: true });
     useState(() => {
-        const begun = defaultFeedLayout(start);
+        const begun = sections.reduce(withSection, defaultFeedLayout(start));
         const document = theme ? planFeedThemeSwitch(begun, { ...theme, imageIds: new Set() }, new Set()) : begun;
         const layout: FeedLayoutDto = {
             themeSlug: theme && 'story',
@@ -84,6 +88,12 @@ export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, chi
     );
 }
 
+// A section the host has added since the event was made.
+function withSection(document: InvitationDocument, section: InvitationSection): InvitationDocument {
+    if (document.sections.some(({ type }) => type === section.type)) return document;
+    return produce(document, insertFeedSection(section, readyPlace(document.sections, section), { rsvpMoves: true }));
+}
+
 // The addresses of the photos in the host's own sections.
 function photosOf(sections: InvitationSection[]): Record<string, string> {
     const ids = [...JSON.stringify(sections).matchAll(/"mediaId":"([^"]+)"/g)].map(([, id]) => id);
@@ -104,6 +114,11 @@ const READY_TEXTS = [
     { id: 'txt-3', body: 'Ελάτε να γιορτάσουμε μαζί την αρχή της κοινής μας ζωής.' },
 ];
 
+// The theme's public answer, for the look of a section the host adds.
+function themeAnswer({ document, theme, imageUrls, pageTone, slotTones }: ReadyTheme): InvitationThemePublicDto {
+    return { slug: 'story', name: 'Story', eventType: 'WEDDING', design: theme, document, assetUrls: imageUrls, pageTone, slotTones };
+}
+
 // What the wizard asks the server for. Saves answer with what they were sent.
 export function mockSetup(
     msw: SetupWorkerApi,
@@ -114,6 +129,7 @@ export function mockSetup(
 ) {
     msw.use(
         http.get('*/api/invitation-fonts/files', () => HttpResponse.json([])),
+        http.get('*/api/invitation-themes/:slug', () => (theme ? HttpResponse.json(themeAnswer(theme)) : new HttpResponse(null, { status: 404 }))),
         http.get('*/api/invitation-texts', () => HttpResponse.json(texts)),
         http.get('*/api/events/:id/sessions', () => HttpResponse.json(sessions ?? [])),
         http.get('*/api/events/:id/gift-account', () => HttpResponse.json({ status: 404 }, { status: 404 })),

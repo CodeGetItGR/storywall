@@ -21,12 +21,8 @@ vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
 const viewer = vi.hoisted(() => ({ isHost: false, signedIn: true }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: viewer.signedIn }) }));
 // What the server has answered so far, and the ids it was asked with.
-const server = vi.hoisted(() => ({ vendors: undefined as unknown[] | undefined, role: undefined as object | null | undefined, asked: [] as (string | null)[] }));
+const server = vi.hoisted(() => ({ role: undefined as object | null | undefined, asked: [] as (string | null)[] }));
 vi.mock('@/hooks/useVendors', () => ({
-    useEventVendors: (id: string | null) => {
-        server.asked.push(id);
-        return { data: id ? server.vendors : undefined };
-    },
     useMyVendorRole: (id: string | null) => {
         server.asked.push(id);
         return { data: id ? server.role : undefined };
@@ -569,10 +565,10 @@ describe("useFeedTop on a new event's invitation", () => {
     const plainLayout = { ...saved, document: { ...document, themeId: base.themeId }, design: null };
 
     describe('and its blocks with nothing to show', () => {
-        const LISTED = { id: 'v-1', businessName: 'Lens & Light' };
+        const vendorsBlock = { ...feedModuleSection('gallery', () => 'vendors'), data: { module: 'vendors' } };
         const blocks = {
             ...document,
-            sections: [...base.sections, feedModuleSection('vendors', () => 'vendors'), feedModuleSection('gallery', () => 'gallery'), feedModuleSection('playlist', () => 'playlist')],
+            sections: [...base.sections, feedModuleSection('gallery', () => 'gallery'), feedModuleSection('playlist', () => 'playlist')],
         };
         const layout = { ...saved, document: blocks };
         const all = ['save_my_date', 'rsvp', 'vendors', 'gallery', 'playlist'];
@@ -584,44 +580,28 @@ describe("useFeedTop on a new event's invitation", () => {
         const editing = { document: blocks, theme: SAMPLE_THEME, media: () => undefined };
 
         afterEach(() => {
-            Object.assign(server, { vendors: undefined, role: undefined, asked: [] });
+            Object.assign(server, { role: undefined, asked: [] });
             Object.assign(viewer, { isHost: false, signedIn: true });
         });
 
-        it.each([
-            ['still loading', undefined],
-            ['none', []],
-            ['only one the host hid', [{ ...LISTED, hiddenByHost: true }]],
-        ])('leaves Vendors out, and out of the alternating backgrounds, for the host and guests: %s', (_, vendors) => {
-            server.vendors = vendors;
-            const guest = read();
-            expect(guest.ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
-            // As if the block had never been added.
-            const { ctx } = renderHook(() => useFeedTop(shown()), {
-                wrapper: wrapperWith({ ...layout, document: { ...blocks, sections: blocks.sections.filter(({ id }) => id !== 'vendors') } }),
-            }).result.current;
-            expect(guest.slots).toEqual(Object.fromEntries(ctx.themeLook!.autoSlots));
-            expect(asHost(() => read())).toEqual(guest);
+        it('draws an invitation saved with Vendors as if the section had never been there', () => {
+            const before = { ...layout, document: { ...blocks, sections: [...base.sections, vendorsBlock, ...blocks.sections.slice(base.sections.length)] } };
+            const { frame, ctx } = renderHook(() => useFeedTop(shown()), { wrapper: wrapperWith(before as unknown as FeedLayoutDto) }).result.current;
+            const now = read();
+            expect(now.ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
+            expect(frame.middle.map(({ id }) => id)).toEqual(now.ids);
+            expect(Object.fromEntries(ctx.themeLook!.autoSlots)).toEqual(now.slots);
+            expect(asHost(() => read())).toEqual(now);
         });
 
-        it('draws Vendors once one is listed', () => {
-            server.vendors = [LISTED];
-            const { ids, slots } = read();
-            expect(ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
-            expect(slots).toHaveProperty('vendors');
-        });
-
-        it('keeps every block in edit mode, and asks the server for nothing; its preview draws what guests get', () => {
-            expect(asHost(() => read(shown(), editing)).ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
+        it('keeps every block in edit mode, and asks the server for nothing', () => {
+            expect(asHost(() => read(shown(), editing)).ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
             expect(server.asked.every((id) => id === null)).toBe(true);
-            server.vendors = [];
-            expect(asHost(() => read(shown(), { ...editing, asGuest: true })).ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
         });
 
         it("leaves RSVP out without its module and for the event's vendors, but keeps its place while the role loads", () => {
-            server.vendors = [LISTED];
             const without = read(shown(all.filter((key) => key !== 'rsvp')));
-            expect(without.ids).toEqual(['vendors', 'gallery', 'playlist']);
+            expect(without.ids).toEqual(['gallery', 'playlist']);
             expect(without.slots).not.toHaveProperty('feed-feedRsvp');
             expect(read().ids).toContain('feed-feedRsvp');
             server.role = { vendorType: 'PHOTOGRAPHER' };
@@ -632,7 +612,7 @@ describe("useFeedTop on a new event's invitation", () => {
             viewer.signedIn = false;
             expect(read().ids).toEqual(['feed-feedRsvp', 'playlist']);
             server.asked = [];
-            expect(read(shown(), undefined, layout).ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
+            expect(read(shown(), undefined, layout).ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
             expect(server.asked.every((id) => id === null)).toBe(true);
         });
     });

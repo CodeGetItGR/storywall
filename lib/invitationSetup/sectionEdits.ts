@@ -44,6 +44,37 @@ export function setSetupText(text: string, { eventType, copy }: Pick<SetupContex
     };
 }
 
+// --- The couple ---------------------------------------------------------------------------------------------------
+
+export type SetupPartner = 'partnerA' | 'partnerB';
+export type PartnerHeading = 'bride' | 'groom';
+type HeadingCopy = SetupContext['copy'];
+
+// The words that say it: the couple's section's own, and the shorter ones of the contacts and the sample invitations.
+const HEADING_WORDS = { bride: ['bride', 'coupleContactBride'], groom: ['groom', 'coupleContactGroom'] } as const;
+
+// Which of the two a partner's heading says; null when it says something else, or nothing.
+export function partnerHeading(role: string, copy: HeadingCopy): PartnerHeading | null {
+    const says = (heading: PartnerHeading) => HEADING_WORDS[heading].some((key) => copy(key) === role.trim());
+    return says('bride') ? 'bride' : says('groom') ? 'groom' : null;
+}
+
+// Says who a partner is. swaps: the other becomes the other one, unless they already are.
+export function setPartnerHeading(
+    sectionId: string,
+    partner: SetupPartner,
+    heading: PartnerHeading,
+    copy: HeadingCopy,
+    swaps: boolean,
+): LayoutRecipe {
+    return editSection(sectionId, 'coupleProfiles', ({ data }) => {
+        data[partner].role = copy(heading);
+        const other = data[partner === 'partnerA' ? 'partnerB' : 'partnerA'];
+        const now = partnerHeading(other.role, copy);
+        if (swaps && (now === heading || !other.role.trim())) other.role = copy(heading === 'bride' ? 'groom' : 'bride');
+    });
+}
+
 // --- Sponsors and godparents --------------------------------------------------------------------------------------
 
 export type SetupPeopleList = 'sponsors' | 'godparents';

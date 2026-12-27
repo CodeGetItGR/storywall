@@ -56,6 +56,7 @@ import { useFeedSectionPreviews } from '@/hooks/useFeedSectionPreviews';
 import { useFeedTextColorField } from '@/hooks/useFeedTextColorField';
 import { useFeedTextLock } from '@/hooks/useFeedTextLock';
 import { useFeedTextPresets } from '@/hooks/useFeedTextPresets';
+import { useFeedThemeTarget } from '@/hooks/useFeedThemeTarget';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useFeedUploadedMedia } from '@/hooks/useFeedUploadedMedia';
 import { useHeldSlotTones } from '@/hooks/useHeldSlotTones';
@@ -216,7 +217,8 @@ export function FeedEditTop({
     });
     const { selected, selectedId, select } = selection;
     const hostOptions = useMemo(() => ({ rsvpMoves: view.rsvpMoves }), [view.rsvpMoves]);
-    const actions = useFeedBlockActions(session.store, session.document, event, hostOptions, selection.selectAdded);
+    const addedLook = useFeedThemeTarget(themeOnly ? null : session.themeSlug);
+    const actions = useFeedBlockActions(session.store, session.document, event, hostOptions, selection.selectAdded, addedLook);
     const addingInvitation = actions.adding !== null;
     const sectionPreviews = useFeedSectionPreviews({
         types: actions.addable,
