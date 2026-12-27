@@ -3,6 +3,7 @@ import './design.css';
 import { type CSSProperties, type ReactNode, useMemo, useRef } from 'react';
 
 import { useDesignRuntime } from '@/hooks/useDesignRuntime';
+import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import type { DesignPack } from '@/lib/designs/format';
 import { designCss, frameClass, pictureVars } from '@/lib/designs/styles';
 import { cn } from '@/lib/utils';
@@ -19,7 +20,8 @@ type DesignRootProps = {
 };
 
 // The outer element of a design: its styles, its fonts and everything in it that moves.
-export function DesignRoot({ pack, urls, titleFont, bodyFont, still, editing, children }: DesignRootProps) {
+export function DesignRoot({ titleFont, bodyFont, still, editing, children, ...latest }: DesignRootProps) {
+    const { pack, urls } = useDrawnVersion(latest.pack, latest.urls);
     const root = useRef<HTMLDivElement>(null);
     const { onClick } = useDesignRuntime({ root, still, editing });
     const css = useMemo(() => designCss(pack), [pack]);

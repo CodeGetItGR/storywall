@@ -123,7 +123,8 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
         return (
             <Tag ref={extra?.ref} className={className} style={{ ...style, '--count': values.items.length } as CSSProperties} {...attributes}>
                 {values.items.map((one, index) => (
-                    <Fragment key={one.id}>
+                    // Another look is drawn from the start: changed in place, it could stay unseen or lose what the host chose.
+                    <Fragment key={`${one.id} ${index % looks.length}`}>
                         {index > 0 && ' '}
                         <DesignNode
                             node={looks[index % looks.length]}

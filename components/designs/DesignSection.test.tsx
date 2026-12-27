@@ -505,6 +505,39 @@ describe('while a guest has the page open', () => {
         expect(drawn()).toBe(anew);
         await waitFor(() => expect(watched).toContain(screen.getByText('Σταύρος')));
     });
+
+    // The looks take turns, so everybody after somebody who goes gets another one. React writes only what differs there too.
+    it('draws who gets another look from the start, with what the host chose', async () => {
+        const watched: Element[] = [];
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class extends QuietObserver {
+                observe(element?: Element) {
+                    if (element) watched.push(element);
+                }
+            },
+        );
+        const looks = `<p data-item data-appear="pop"><b data-text="name" style="font: 800 var(--big)/1.2 var(--title-font)"></b></p>
+            <p data-item><b data-appear="pop" data-text="name" style="font: 600 var(--small)/1.4 var(--title-font)"></b></p>`;
+        const body = `<section data-section="godparents"><div data-each="people">${looks}</div></section>`;
+        const design = { ...(await compileSmall({ body })), urls: {} };
+        const [godparents] = only(proofDocument(), 'godparents');
+        const page = (names: string[]) => {
+            const people = names.map((name) => ({ id: name, name }));
+            const section = { ...godparents, textStyles: { 'godparents.Bill.name': { size: 60 } }, data: { ...godparents.data, godparents: people } };
+            return guestPage(design, [section as DesignedSection]);
+        };
+        const drawn = () => screen.getByText('Bill').getAttribute('style');
+        render(page(['Bill', 'Cleo']));
+        const anew = drawn();
+        cleanup();
+        const { rerender } = render(page(['Anna', 'Bill', 'Cleo']));
+        rerender(page(['Bill', 'Cleo']));
+        expect(drawn()).toBe(anew);
+        const appearing = [...document.querySelectorAll('[data-appear]')];
+        expect(appearing).toHaveLength(2);
+        await waitFor(() => expect(watched).toEqual(expect.arrayContaining(appearing)));
+    });
 });
 
 describe('while the host edits', () => {
@@ -554,6 +587,37 @@ describe('while the host edits', () => {
         const hint = document.querySelector('.dz-name .smd-text-hint')!;
         expect(getComputedStyle(hint).opacity).toBe('0.45');
         expect(getComputedStyle(hint).fontSize).toContain('--smd-hint-fit');
+    });
+
+    // Drawn anew under the typing, the caret would go back to where the text was first tapped. The Theme sheet leaves a
+    // text open, so another design picked there doesn't wait.
+    it('draws another version of the design once the text is closed, and another design at once', async () => {
+        const made = async (color: string, name: string) => ({ ...(await compileSmall({ css: `b { color: ${color} }`, json: { name } })), urls: {} });
+        const [first, second, other] = await Promise.all([made('red', 'One'), made('blue', 'One'), made('green', 'Two')]);
+        const page = (shown: ProofDesign) => (
+            <NextIntlClientProvider locale="en" messages={en}>
+                <DesignProof design={shown} lang="el" still editing />
+            </NextIntlClientProvider>
+        );
+        const { rerender } = render(page(first));
+        const name = () => document.querySelector<HTMLElement>('.dz_root b')!;
+        const saved = name().textContent!;
+        const color = () => getComputedStyle(name()).color;
+        fireEvent.click(name());
+        const box = await screen.findByRole('textbox');
+        act(() => void editorOf(box).commands.setTextSelection(3));
+        typeInto(box, 'ab');
+        rerender(page(second));
+        typeInto(screen.getByRole('textbox'), 'cd');
+        expect(name().textContent).toBe(`${saved.slice(0, 3)}abcd${saved.slice(3)}`);
+        expect(color()).toBe('rgb(255, 0, 0)');
+        fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+        expect(color()).toBe('rgb(0, 0, 255)');
+
+        fireEvent.click(name());
+        await screen.findByRole('textbox');
+        rerender(page(other));
+        expect(color()).toBe('rgb(0, 128, 0)');
     });
 
     // In a browser a space typed inside a <button> also clicks the button.

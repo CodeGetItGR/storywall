@@ -51,9 +51,12 @@ const cssPropertySchema = z
     .regex(/^(?!(css|get|set|remove|has|is|to|property)-|(length|item|constructor|parent-rule|value-of)$)(--[\w-]{1,60}|-?[a-z][a-z-]{1,60})$/);
 // A grid of a million lines is one short word, and an iPhone never finishes it.
 const MAX_GRID_LINES = 120;
+// What the compiler makes of 70svh. It is a height, not 70 lines.
+const SCREEN_HEIGHT = /[\d.]+(e[+-]?\d+)?\*var\(--dz-vh\)/gi;
 function gridFits(property: string, value: string): boolean {
     if (!property.startsWith('grid')) return true;
-    const numbers = (withoutQuotes(value).match(/[\w.%-]+/g) ?? []).map(Number).filter((number) => !Number.isNaN(number));
+    const lines = withoutQuotes(value).replace(SCREEN_HEIGHT, '');
+    const numbers = (lines.match(/[\w.%-]+/g) ?? []).map(Number).filter((number) => !Number.isNaN(number));
     return numbers.reduce((sum, number) => sum + Math.abs(number), 0) <= MAX_GRID_LINES;
 }
 const POSITIONS = ['static', 'relative', 'absolute'];
@@ -178,8 +181,8 @@ export type DesignPicture = z.infer<typeof pictureSchema>;
 const MAX_WRITTEN_OUT = 50_000;
 const stylesIn = ({ style = [], children = [] }: DesignNode): DesignDeclarations => [...style, ...children.flatMap(stylesIn)];
 // The browser writes a variable out wherever it is used. A few that each hold ten of the one before come to more text
-// than a phone gets through.
-function variablesFit({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): boolean {
+// than a phone gets through. Gives the one that takes the most of it, or null when all of them fit.
+function tooLongVariable({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): string | null {
     const written = [...rules, ...movements.flatMap(({ steps }) => steps)].flatMap(({ style }) => style);
     const uses = [...written, ...Object.values(sections).flatMap(stylesIn)].map(([name, value]) => ({
         name,
@@ -191,17 +194,19 @@ function variablesFit({ rules, movements, sections }: { rules: DesignRule[]; mov
     for (let round = 0; round < 20; round += 1) {
         let total = 0;
         let hasGrown = false;
+        const writtenOut = new Map<string, number>();
         for (const { name, length, used } of uses) {
             const added = used.reduce((sum, one) => sum + (lengths.get(one) ?? 0), 0);
             total += added;
+            for (const one of used) writtenOut.set(one, (writtenOut.get(one) ?? 0) + (lengths.get(one) ?? 0));
             if (!name.startsWith('--') || length + added <= (lengths.get(name) ?? 0)) continue;
             lengths.set(name, length + added);
             hasGrown = true;
         }
-        if (total > MAX_WRITTEN_OUT) return false;
-        if (!hasGrown) return true;
+        if (total > MAX_WRITTEN_OUT) return [...writtenOut].reduce((most, one) => (one[1] > most[1] ? one : most))[0];
+        if (!hasGrown) return null;
     }
-    return true;
+    return null;
 }
 
 export const designPackSchema = z
@@ -233,7 +238,10 @@ export const designPackSchema = z
         movements: z.array(movementSchema).max(300),
     })
     .strict()
-    .refine(variablesFit, { error: 'Variables too long', path: ['rules'] });
+    .superRefine((pack, { addIssue }) => {
+        const name = tooLongVariable(pack);
+        if (name) addIssue({ code: 'custom', message: 'Variables too long', path: ['rules', name] });
+    });
 export type DesignPack = z.infer<typeof designPackSchema>;
 
 // design.json, as the designer writes it. Names of fields the proof doesn't read yet are let through.

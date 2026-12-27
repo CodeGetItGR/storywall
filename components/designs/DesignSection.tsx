@@ -1,4 +1,5 @@
 import { DesignNode } from '@/components/designs/DesignNode';
+import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useNearScreen } from '@/hooks/useNearScreen';
 import type { DesignPack } from '@/lib/designs/format';
 import { pictureVars } from '@/lib/designs/styles';
@@ -14,7 +15,8 @@ type DesignSectionProps = {
 };
 
 // One section of the invitation, drawn by the design.
-export function DesignSection({ pack, urls, section, lang, ctx }: DesignSectionProps) {
+export function DesignSection({ section, lang, ctx, ...latest }: DesignSectionProps) {
+    const { pack, urls } = useDrawnVersion(latest.pack, latest.urls);
     const name = DESIGN_SECTION_OF[section.type];
     const node = pack.sections[name];
     const { ref, near } = useNearScreen();

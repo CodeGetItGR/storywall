@@ -122,10 +122,16 @@ describe('elements', () => {
     });
 
     // The browser reads the styles of a page it only parses, and a few thousand open brackets take its tab with them.
-    const DEEP = `${':is('.repeat(3000)}.a${')'.repeat(3000)} { color: red }`;
+    const deep = (open: string) => `${open.repeat(3000)}.a${')'.repeat(3000)} { color: red }`;
+    const DEEP = deep(':is(');
     it.each([
         ['rules in rules', smallDesign({ css: '.a{'.repeat(3000) }), '.a{'],
         ['selectors in selectors', smallDesign({ css: DEEP }), ':is('],
+        // A bracket in a comment or between quotes closes nothing.
+        ['selectors with comments', smallDesign({ css: deep(':is(/*)*/') }), ':is('],
+        ['selectors with quotes', smallDesign({ css: deep(':is(")"') }), ':is('],
+        ['selectors with an odd quote in a comment', smallDesign({ css: deep(':is(/*")*/') }), ':is('],
+        ['selectors with a quote that is only a sign', smallDesign({ css: `.a\\"b, ${deep(':is(/*)*/')} .c\\"d {}` }), ':is('],
         ['selectors in a file', withFile('style.css', DEEP, { head: '<link rel="stylesheet" href="style.css">' }), ':is('],
         [
             'sums in an element’s own style',
@@ -135,6 +141,13 @@ describe('elements', () => {
     ])('reports %s that go too deep', async (_, files, part) => {
         const { problems } = await compileDesign(files, { measure });
         expect(problems).toEqual([{ code: 'cssSyntax', detail: expect.stringContaining(part.repeat(10)) }]);
+    });
+
+    it('names the variable that comes to too much text', async () => {
+        const ten = (name: string) => Array(10).fill(`var(${name})`).join();
+        const night = `:root { --dot: 1px 1px red; --row: ${ten('--dot')}; --field: ${ten('--row')}; --sky: ${ten('--field')}; --night: ${ten('--sky')} }`;
+        const css = `${night} ${'.a { box-shadow: var(--night) }'.repeat(9)} .b { box-shadow: var(--dot) }`;
+        expect(await problemsOf({ css })).toEqual([['tooBig', 'rules.--night']]);
     });
 
     it('takes nothing on html and body but their language', async () => {

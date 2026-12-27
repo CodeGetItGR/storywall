@@ -161,6 +161,8 @@ describe('designPackSchema', () => {
         ['grid-column', '1/1000000'],
         ['grid-row', '1/span calc(1e6)'],
         ['grid-area', '1/1/-9999/2'],
+        ['grid-template-rows', 'repeat(1000,calc(1*var(--dz-vh)))'],
+        ['grid-row', '1/span calc(1000+1*var(--dz-vh))'],
     ])('refuses the grid %s: %s', (property, value) => {
         expect(takesStyle(property, value)).toBe(false);
     });
@@ -170,6 +172,9 @@ describe('designPackSchema', () => {
         ['grid-template-columns', 'repeat(auto-fit,minmax(145px,1fr))'],
         ['grid-template-columns', 'repeat(var(--count),1fr)'],
         ['grid-template-areas', '"area1000 area2000"'],
+        // What the compiler makes of 70svh and 60svh: heights, not lines.
+        ['grid-template-rows', 'minmax(calc(70*var(--dz-vh)),auto) calc(60*var(--dz-vh))'],
+        ['grid-template-rows', 'calc(calc(100*var(--dz-vh)) - 80px) minmax(calc(40.5*var(--dz-vh)),auto)'],
         ['grid-column', '1/-1'],
         ['grid-row', '1/span 100'],
         ['z-index', '9999'],

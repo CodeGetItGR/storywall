@@ -71,6 +71,7 @@ describe('styles', () => {
     it.each([
         ['width: 50vw', 'width', '50cqw'],
         ['min-height: 100vh', 'min-height', 'calc(100*var(--dz-vh))'],
+        ['grid-template-rows: minmax(70svh, auto) 60svh', 'grid-template-rows', 'minmax(calc(70*var(--dz-vh)),auto) calc(60*var(--dz-vh))'],
         ['font-size: clamp(34px, 8.4vw, 52px)', 'font-size', 'clamp(34px,8.4cqw,52px)'],
         ['background: url(img/a.webp) center / cover', 'background', 'var(--p1) center/cover'],
         ['--sheet: url("img/a.webp")', '--sheet', 'var(--p1)'],

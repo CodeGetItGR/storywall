@@ -17,19 +17,29 @@ export type ReadStyles = { rules: DesignRule[]; movements: DesignMovement[] };
 
 const MAX_OPEN = 100;
 const CLOSES: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
-// css-tree calls itself for every open bracket, and so does a browser that parses a page: thousands of them take the tab
-// with them. So they are counted in a loop first, and what goes too deep is reported and left out.
-export function notTooDeep(css: string, problems: ProblemList): string {
+// Comments, quoted parts and signs after a backslash. A bracket in one of them opens and closes nothing.
+const NO_BRACKETS = /\/\*[\s\S]*?(\*\/|$)|\\[\s\S]|"([^"\\\n\r\f]|\\[\s\S])*"|'([^'\\\n\r\f]|\\[\s\S])*'/g;
+
+// Where too many brackets are open at once, or null.
+function tooDeep(css: string): string | null {
     const open: string[] = [];
     for (let at = 0; at < css.length; at += 1) {
         const sign = css[at];
         if (sign === open.at(-1)) open.pop();
         else if (CLOSES[sign]) open.push(CLOSES[sign]);
-        if (open.length <= MAX_OPEN) continue;
-        problems.add('cssSyntax', css.slice(Math.max(0, at - 79), at + 1));
-        return '';
+        if (open.length > MAX_OPEN) return css.slice(Math.max(0, at - 79), at + 1);
     }
-    return css;
+    return null;
+}
+
+// css-tree calls itself for every open bracket, and so does a browser that parses a page: thousands of them take the tab
+// with them. So they are counted in a loop first, and what goes too deep is reported and left out.
+export function notTooDeep(css: string, problems: ProblemList): string {
+    // As it is written too: around a page's styles two apostrophes are no quotes, and what stands between them counts.
+    const deep = tooDeep(css) ?? tooDeep(css.replace(NO_BRACKETS, ''));
+    if (deep === null) return css;
+    problems.add('cssSyntax', deep);
+    return '';
 }
 
 // What can't be read comes back as a Raw node, which every reader below refuses.
