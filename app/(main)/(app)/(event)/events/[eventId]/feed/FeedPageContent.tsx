@@ -217,8 +217,8 @@ export function FeedPageContent() {
                 graduatePhotoTool={coverTop.graduatePhotoTool}
             />
         ),
-        // Social Feed and the plain feed (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
-        dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-3 w-full px-4" />,
+        // Under the stories, which bring their own space (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
+        dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-1 w-full px-4" />,
         bar: <FeedTopBar event={event} isHost={isHost} countdown={headerCountdown ? null : countdown} />,
         graduatesRow,
         stories: moduleFlags.stories && (
