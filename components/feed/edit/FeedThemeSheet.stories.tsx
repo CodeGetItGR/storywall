@@ -5,7 +5,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { STORY_TYPOGRAPHY_PRESETS } from '@/.storybook/editor';
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
 import type { ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
-import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
+import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingList';
 import { useNoThemeCard } from '@/hooks/useWallThemeOptions';
 import type { EventThemeDto } from '@/lib/api/types';
 
@@ -38,7 +38,7 @@ const THEMES: StoryTheme[] = [
     },
 ];
 
-// A long catalogue (KAN-338): the font style row sits under the picked design, not after all of them.
+// A long catalogue (KAN-338): the fonts have their own tab, so the designs stay together.
 const MANY_THEMES = [
     ...THEMES,
     {
@@ -103,7 +103,7 @@ type ThemeSheetProps = {
     pickedInMany?: number;
 };
 
-// The font pairings under Design (KAN-338), on the event's title and date; a pick marks the one picked.
+// The font pairings on their tab (KAN-338), on the event's title and date; a pick marks the one picked.
 function useStoryPairings(shown: boolean): FontPairings | null {
     const [selectedId, choose] = useState<string | null>(null);
     if (!shown) return null;
@@ -152,6 +152,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const openFonts = async (canvasElement: HTMLElement) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole('tab', { name: /^(Fonts|Γραμματοσειρές)$/ }));
+    return page;
+};
+
 // On the wall: "No theme" is selected, drawn in the event's own wall look.
 export const NoThemeSelected: Story = {};
 
@@ -175,11 +181,11 @@ export const NoThemePlainMobile: Story = { args: { look: null, isDesktop: false 
 // The phone sheet.
 export const NoThemeSelectedMobile: Story = { args: { isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
 
-// On a Save my date design: the font pairings under the designs (KAN-338). Picking one marks it.
+// On a Save my date design: the font pairings on their own tab (KAN-338). Picking one marks it.
 export const FontPairingsPicked: Story = {
     args: { onWall: false, withPairings: true },
     play: async ({ canvasElement }) => {
-        const page = within(canvasElement.ownerDocument.body);
+        const page = await openFonts(canvasElement);
         const modern = await page.findByRole('radio', { name: 'Modern' });
         await userEvent.click(modern);
         await expect(modern).toHaveAttribute('aria-checked', 'true');
@@ -190,19 +196,19 @@ export const FontPairingsPicked: Story = {
 export const FontPairingsMobile: Story = {
     args: { onWall: false, withPairings: true, isDesktop: false },
     globals: { viewport: { value: 'mobile' } },
+    play: async ({ canvasElement }) => {
+        const page = await openFonts(canvasElement);
+        await expect(page.getByRole('radio', { name: 'Classic' })).toBeVisible();
+    },
 };
 
-// Many designs, the picked one in the middle: the font style row opens right under its pair, the rest follow.
+// Many designs, the picked one in the middle: the themes tab keeps them all together.
 export const FontPairingsManyDesigns: Story = {
     args: { onWall: false, withPairings: true, pickedInMany: 3 },
     play: async ({ canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);
-        const fonts = await page.findByRole('radiogroup', { name: /Font style|Στυλ γραμματοσειρών/ });
-        // Gold frame is picked; Gold roses is its pair, so the row comes after it and before Pampas.
-        const pair = page.getByRole('radio', { name: /Gold roses/ });
-        const next = page.getByRole('radio', { name: /Pampas/ });
-        await expect(pair.compareDocumentPosition(fonts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        await expect(fonts.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        await expect(await page.findByRole('tab', { selected: true })).toHaveAccessibleName(/^(Theme|Θέμα)$/);
+        await expect(page.getAllByRole('radio')).toHaveLength(MANY_THEMES.length + 1);
     },
 };
 
