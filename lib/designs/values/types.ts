@@ -15,6 +15,8 @@ export type DesignItem = {
     photo?: DesignPhoto;
     // Which look is its own, as in data-item="ceremony".
     kind?: string;
+    // Which turn it takes among the looks without a kind, when that isn't its place in the list.
+    turn?: number;
     // It is happening now, or it was just sent and still arrives.
     now?: boolean;
     fresh?: boolean;

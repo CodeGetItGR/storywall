@@ -241,7 +241,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 /* White, and black around it: one of the two shows on any background. A design may give a button a shadow. */
-.dz_part .dz_button:focus-visible {
+.dz_part :is(.dz_button, .dz_field):focus-visible {
     outline: 2px solid #000;
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #fff !important;
@@ -269,6 +269,39 @@
 }
 .dz_part .dz_message + .dz_button {
     margin-top: 12px;
+}
+/* A form (WishForm): words over a field, the field, a button as wide as it, and what became of it */
+.dz_part .dz_form > .dz_label {
+    display: block;
+    margin-bottom: 6px;
+}
+.dz_part .dz_field {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    /* It grows with what is written in it (useWishForm), and then goes up and down inside */
+    max-height: 240px;
+    padding: 10px 14px;
+    border: 2px solid var(--dz-primary);
+    border-radius: 14px;
+    background: #fff;
+    color: #222;
+    font: 16px/1.4 var(--body-font);
+    text-align: inherit;
+    resize: none;
+}
+.dz_part .dz_field::placeholder {
+    color: inherit;
+    opacity: 0.7;
+}
+.dz_part .dz_form > .dz_button {
+    width: 100%;
+    margin-top: 18px;
+}
+.dz_part .dz_form .dz_message {
+    margin: 14px 0 0;
+    text-align: center;
 }
 /* An account's number gets smaller to stay on one line, or goes onto two when it would be too small (useFitTextWidth) */
 .dz_part .dz_iban .text-block {

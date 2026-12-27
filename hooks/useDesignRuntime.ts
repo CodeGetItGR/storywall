@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 import { useIsHydrated } from '@/hooks/useIsHydrated';
+import { arrive } from '@/lib/designs/runtime/arrive';
 import { readyBoxes, toggleBox } from '@/lib/designs/runtime/box';
 import { fitTexts } from '@/lib/designs/runtime/fit';
 import { play } from '@/lib/designs/runtime/play';
@@ -19,6 +20,9 @@ const WATCHED = '[data-appear], [data-on-seen], [data-dz-section], .dz_box, .dz_
 // Where the arrow keys move the caret, or choose.
 const TYPED_IN = 'input, textarea, select, [contenteditable]';
 const holdsWatched = (node: Node) => node instanceof Element && (node.matches(WATCHED) || node.querySelector(WATCHED) !== null);
+// The first one comes with its list around it.
+const newIn = (node: Node) =>
+    node instanceof HTMLElement ? [node, ...node.querySelectorAll<HTMLElement>('[data-new]')].filter(({ dataset }) => dataset.new !== undefined) : [];
 
 // A design's own interactions. One listener on the outer element is enough for every figure in it.
 export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions) {
@@ -42,7 +46,10 @@ export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions)
         let stop = start(isServerDrawn);
         // What comes while the page is open (a person added, another design) is watched too, or it would never appear.
         const changes = new MutationObserver((all) => {
-            if (!all.some(({ addedNodes }) => [...addedNodes].some(holdsWatched))) return;
+            const added = all.flatMap(({ addedNodes }) => [...addedNodes]);
+            // Before the watching starts anew: what is on its way doesn't wait to be seen.
+            for (const one of added.flatMap(newIn)) void arrive(one, still || editing);
+            if (!added.some(holdsWatched)) return;
             stop();
             stop = start(false);
         });

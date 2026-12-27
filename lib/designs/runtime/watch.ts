@@ -21,13 +21,16 @@ const isOnScreen = (element: Element) => {
     return bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth;
 };
 
-// What is on screen has appeared, its movement over: hidden now, it would flash and come in a second time.
-function keepWhatShows(root: HTMLElement) {
-    const before = new Set(root.getAnimations({ subtree: true }));
-    const shown = [...root.querySelectorAll<HTMLElement>('[data-appear]')].filter(isOnScreen);
-    for (const element of shown) element.dataset.seen = '';
-    for (const animation of root.getAnimations({ subtree: true })) if (!before.has(animation) && ends(animation)) animation.finish();
+// These have appeared, their movement over.
+export function appearNow(around: HTMLElement, elements: readonly HTMLElement[]): void {
+    const movements = () => around.getAnimations?.({ subtree: true }) ?? [];
+    const before = new Set(movements());
+    for (const element of elements) if (element.dataset.appear !== undefined) element.dataset.seen = '';
+    for (const movement of movements()) if (!before.has(movement) && ends(movement)) movement.finish();
 }
+
+// What is on screen: hidden now, it would flash and come in a second time.
+const keepWhatShows = (root: HTMLElement) => appearNow(root, [...root.querySelectorAll<HTMLElement>('[data-appear]')].filter(isOnScreen));
 
 type WatchOptions = {
     // The host is editing: everything shows and nothing starts by itself, but what is off screen still rests.
