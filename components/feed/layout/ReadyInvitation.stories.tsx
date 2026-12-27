@@ -69,6 +69,12 @@ export const BaptismHost: Story = { tags: ['visual-mobile-only'], args: { theme:
 
 export const BaptismWritten: Story = { args: { theme: BAPTISM_THEME, event: baptism, written: true }, parameters: { app: { event: baptism, member: storyMember() } } };
 
+// A guest's switch over the theme's cover: its background starts at the page's top, and the switch keeps the app's coral.
+export const CoverRowGuest: Story = { args: { theme: DARK_THEME, coverRow: true }, parameters: asGuest };
+
+// Over the plain banner of an older event, for the host: the pencil is there on desktop only.
+export const CoverRowOlderEvent: Story = { args: { written: true, older: 'saved', coverRow: true } };
+
 // Social Feed keeps the page's own background.
 export const SocialFeed: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, mode: 'feed' } };
 

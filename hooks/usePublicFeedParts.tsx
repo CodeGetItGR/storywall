@@ -27,7 +27,7 @@ export function usePublicFeedParts(view: ReturnType<typeof usePublicFeedView>) {
                 topArt={topArt}
                 isHost={false}
                 wishlist={false}
-                places={false}
+                buttons={false}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
             />

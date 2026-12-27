@@ -9,6 +9,7 @@ import { coverFrame } from '@/lib/feedThemeFrame';
 import { type FeedTopArt, feedTopArt } from '@/lib/feedTopArt';
 import type { RenderContext } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { cn } from '@/lib/utils';
 
 // What edit mode adds to a Graduation event's cover (KAN-306): the first graduate's add and the photo tools on the top.
 export type FeedCoverTools = {
@@ -26,9 +27,9 @@ export type FeedTopProps = {
     view: FeedTopView;
     // Which mode is on screen; 'single' (no Save my date) is the one page with everything.
     mode?: FeedPageMode;
-    // The date + place row: Social Feed and the plain feed (KAN-344), and every mode signed out.
+    // The date + place row, under the stories: Social Feed and the plain feed (KAN-344), and every mode signed out.
     dateRow?: ReactNode;
-    // The countdown and quick actions, under the date row on Social Feed and the plain feed (FeedTopBar).
+    // The countdown and quick actions, under the cover on Social Feed and the plain feed (FeedTopBar).
     bar?: ReactNode;
     // A Graduation event's date + place row with its buttons (KAN-306), given the layout's cover block and the top's
     // context; null when the graduates don't take the top. It takes the date row's place, in both modes.
@@ -36,6 +37,8 @@ export type FeedTopProps = {
     // A function is given the theme's top illustration in the invitation (null elsewhere), the layout's cover block
     // and the top's context.
     cover: ReactNode | ((topArt: FeedTopArt | null, coverSection: InvitationSection, top: FeedCoverTop) => ReactNode);
+    // Over the top of the invitation's cover: the Edit pencil and the switch (FeedInvitationTopRow).
+    coverRow?: ReactNode;
     // Edit mode's tools on the cover, passed to a cover drawn by a function.
     coverTools?: FeedCoverTools;
     stories: ReactNode;
@@ -81,7 +84,7 @@ export const PLAIN_PARTS: FeedTopParts = {
 };
 
 // The top of the feed in its fixed frame. Invitation: cover, the host's blocks (RSVP among them on Save my
-// date), RSVP last otherwise. Social Feed: cover, the date row, the bar, stories, feed sections (posts follow on the
+// date), RSVP last otherwise. Social Feed: cover, the bar, stories, the date row, feed sections (posts follow on the
 // page). One page: everything, nothing folded, the feed sections last.
 export function FeedTopFrame({
     view,
@@ -90,6 +93,7 @@ export function FeedTopFrame({
     bar,
     graduatesRow,
     cover,
+    coverRow,
     coverTools,
     stories,
     rsvp,
@@ -134,15 +138,15 @@ export function FeedTopFrame({
             {/* Cover */}
             {parts.block(
                 frame.cover,
-                <FeedCoverFrameContext.Provider value={framed}>
-                    {parts.cover(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
-                </FeedCoverFrameContext.Provider>,
+                // The invitation's cover keeps its own top margin inside, so no strip of the page shows above it.
+                <div className={cn(mode === 'invitation' && 'group/cover relative flow-root')}>
+                    {/* Edit pencil and mode switch */}
+                    {mode === 'invitation' && coverRow}
+                    <FeedCoverFrameContext.Provider value={framed}>
+                        {parts.cover(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}
+                    </FeedCoverFrameContext.Provider>
+                </div>,
             )}
-
-            {/* Date and place: in the cover's text colour */}
-            {graduatesDateRow
-                ? parts.native(<FeedTextColor section={frame.cover}>{graduatesDateRow}</FeedTextColor>)
-                : (mode !== 'invitation' || signedOut) && dateRow && parts.native(<FeedTextColor section={frame.cover}>{dateRow}</FeedTextColor>)}
 
             {/* Countdown and quick actions */}
             {mode !== 'invitation' && bar && parts.native(<FeedTextColor section={frame.cover}>{bar}</FeedTextColor>)}
@@ -150,7 +154,12 @@ export function FeedTopFrame({
             {/* Stories */}
             {mode !== 'invitation' && stories && parts.native(stories)}
 
-            {/* Feed sections: under the stories in Feed mode */}
+            {/* Date and place: in the cover's text colour, right under it where there are no stories */}
+            {graduatesDateRow
+                ? parts.native(<FeedTextColor section={frame.cover}>{graduatesDateRow}</FeedTextColor>)
+                : (mode !== 'invitation' || signedOut) && dateRow && parts.native(<FeedTextColor section={frame.cover}>{dateRow}</FeedTextColor>)}
+
+            {/* Feed sections: under the date row in Feed mode */}
             {mode === 'feed' && feed}
 
             {/* Invitation sections, and the locks of members-only ones */}

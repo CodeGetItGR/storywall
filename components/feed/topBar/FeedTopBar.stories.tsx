@@ -40,27 +40,27 @@ type StoryArgs = {
     countsTo: string | null;
 };
 
-// The bar under the date and place row, whose edges it lines up with.
-function UnderDateRow({ countsTo }: StoryArgs) {
+// The bar, and the date and place row whose edges it lines up with. On the page the stories sit between them.
+function AboveDateRow({ countsTo }: StoryArgs) {
     const event = useActiveEvent();
     const isHost = useIsHost();
     if (!event) return null;
 
     return (
         <div className="mx-auto w-full max-w-2xl pt-4 pb-8">
-            <EventInfo date={Date.UTC(2026, 6, 4)} place="Santorini" className="w-full px-4" />
             <FeedTopBar
                 event={event}
                 isHost={isHost}
                 countdown={countsTo && <Countdown eventId={event.id} time={new Date(countsTo).getTime()} />}
             />
+            <EventInfo date={Date.UTC(2026, 6, 4)} place="Santorini" className="mt-3 w-full px-4" />
         </div>
     );
 }
 
 const meta = {
     title: 'Feed/FeedTopBar',
-    component: UnderDateRow,
+    component: AboveDateRow,
     args: { countsTo: '2026-09-12T15:00:00Z' },
     globals: { viewport: { value: 'mobile' } },
     parameters: { layout: 'fullscreen', app: { event: fullEvent, member: storyHostMember } },
@@ -79,7 +79,7 @@ const meta = {
             http.get('*/api/events/:eventId/qr-links', () => HttpResponse.json([storyQrLink()])),
         );
     },
-} satisfies Meta<typeof UnderDateRow>;
+} satisfies Meta<typeof AboveDateRow>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -5,9 +5,12 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
+import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
+import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedTopFrame, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import { InvitationRsvpPicture } from '@/components/feed/rsvp/InvitationRsvpPicture';
 import { MemberInvitationRsvp } from '@/components/feed/rsvp/MemberInvitationRsvp';
@@ -165,6 +168,8 @@ export type ReadyPageProps = {
     editing?: boolean;
     // What the RSVP section holds, in place of what the viewer gets before replying.
     rsvp?: ReactNode;
+    // The Edit pencil and the Invitation | Social Feed switch over the cover, as on an event with both.
+    coverRow?: boolean;
 };
 
 // The theme as a switch from before the finished look left it: the title's style was not stored yet.
@@ -179,7 +184,7 @@ function switched(start: InvitationDocument, { document, theme }: ReadyTheme): I
     return planFeedThemeSwitch(start, { document, theme, imageIds: new Set() }, new Set());
 }
 
-export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, sponsors, editing = false, rsvp }: ReadyPageProps) {
+export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, sponsors, editing = false, rsvp, coverRow = false }: ReadyPageProps) {
     const text = useSectionCopy();
     const shown = older ? { ...event, createdAt: OLDER } : event;
     const start = defaultFeedLayout({ sections: everySection(shown, text) });
@@ -203,14 +208,14 @@ export function ReadyPage({ theme, event, written = false, older, mode = 'invita
             {/* The theme's fonts */}
             <style>{THEME_FONTS}</style>
             {/* Page */}
-            <ReadyFeed event={shown} layout={layout} mode={mode} bare={only !== undefined} editing={editing} rsvp={rsvp} />
+            <ReadyFeed event={shown} layout={layout} mode={mode} bare={only !== undefined} editing={editing} rsvp={rsvp} coverRow={coverRow} />
         </FeedEditorFlagProvider>
     );
 }
 
 const coverOf = (event: EventDetailResponseDto, isHost: boolean) =>
     function Cover(topArt: FeedTopArt | null) {
-        return <FeedCoverBlock event={event} isHost={isHost} wishlist={false} topArt={topArt} places={false} />;
+        return <FeedCoverBlock event={event} isHost={isHost} wishlist={false} topArt={topArt} buttons={false} />;
     };
 
 // The RSVP section on Save my date (hooks/useFeedRsvpPart), without its lazy loading.
@@ -249,9 +254,10 @@ type ReadyFeedProps = {
     bare: boolean;
     editing: boolean;
     rsvp?: ReactNode;
+    coverRow: boolean;
 };
 
-function ReadyFeed({ event, layout, mode, bare, editing, rsvp }: ReadyFeedProps) {
+function ReadyFeed({ event, layout, mode, bare, editing, rsvp, coverRow }: ReadyFeedProps) {
     const isHost = useIsHost();
     const view = useFeedTop(event, undefined, layout, false);
     const moduleBlock = useFeedModuleBlockPart(event);
@@ -276,6 +282,7 @@ function ReadyFeed({ event, layout, mode, bare, editing, rsvp }: ReadyFeedProps)
                         view={view}
                         mode={mode}
                         cover={bare ? null : coverOf(event, isHost)}
+                        coverRow={coverRow && <FeedInvitationTopRow pencil={isHost && <FeedEditPencil onClick={fn()} />} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={fn()} />} />}
                         stories={null}
                         rsvp={rsvp ?? <ReadyRsvp event={event} isHost={isHost} />}
                         moduleBlock={moduleBlock}

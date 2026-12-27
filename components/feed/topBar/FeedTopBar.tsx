@@ -15,7 +15,7 @@ type FeedTopBarProps = {
     countdown: ReactNode;
 };
 
-// The bar between the date and place row and the stories (owner, 2026-12-27): the countdown, then the quick actions.
+// The bar between the cover and the stories (owner, 2026-12-27): the countdown, then the quick actions.
 export function FeedTopBar({ event, isHost, countdown }: FeedTopBarProps) {
     const actions = useFeedQuickActions(event);
     const tools = useVendorQuickActions(event.id, isHost);

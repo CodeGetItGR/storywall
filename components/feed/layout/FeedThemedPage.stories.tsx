@@ -136,7 +136,7 @@ type PageProps = {
     children?: ReactNode;
     whole?: boolean;
     mode?: FeedPageMode;
-    // The date and place row, with the countdown and quick actions under it.
+    // The countdown and quick actions above the stories, and the date and place row under them.
     bar?: boolean;
 };
 
@@ -172,6 +172,7 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode, bar = false
                 view={view}
                 mode={mode}
                 cover={<Box label="Cover + title" />}
+                coverRow={<FeedInvitationTopRow pencil={null} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} />} />}
                 stories={<Box label="Stories" />}
                 rsvp={<Box label="RSVP" />}
                 dateRow={bar && <EventInfo date={Date.UTC(2026, 8, 12)} place="Santorini" className="w-full px-4" />}
@@ -228,7 +229,6 @@ function ThemedPage({ whole = false, ...props }: PageProps) {
                     <div className="min-w-0 flex-1">
                         <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', invitation && 'pb-8')}>
                             {!invitation && <Header modeSwitch={<FeedModeSwitch mode="feed" onSelect={noop} />} />}
-                            {invitation && <FeedInvitationTopRow pencil={null} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} />} />}
                             <FeedColumn {...props} />
                             {invitation && <InvitationFooter />}
                         </div>
