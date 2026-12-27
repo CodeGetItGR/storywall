@@ -68,18 +68,20 @@ export function RsvpForm({
     if (sent) return <RsvpThanks label={labels.rsvpThanks} />;
 
     return (
-        <form className="rsvp-form" onSubmit={submit}>
+        <form data-part="form" className="rsvp-form" onSubmit={submit}>
             {/* Contact */}
             {contact && <RsvpContactFields id={id} labels={labels} />}
             {/* Attendance */}
             <div>
-                <label id={`${id}-attend`}>{labels.rsvpAttend}</label>
+                <label data-part="label" id={`${id}-attend`}>
+                    {labels.rsvpAttend}
+                </label>
                 <div className="rsvp-options" role="radiogroup" aria-labelledby={`${id}-attend`}>
-                    <label className="rsvp-option">
+                    <label data-part="choice" data-selected={attending ? '' : undefined} className="rsvp-option">
                         <input type="radio" name="attendance" value="both" checked={attending} onChange={attend} />
                         <span>{labels.rsvpYes}</span>
                     </label>
-                    <label className="rsvp-option">
+                    <label data-part="choice" data-selected={attending ? undefined : ''} className="rsvp-option">
                         <input type="radio" name="attendance" value="declined" checked={!attending} onChange={decline} />
                         <span>{labels.rsvpNo}</span>
                     </label>
@@ -94,8 +96,10 @@ export function RsvpForm({
             {/* Guests */}
             <div className="rsvp-counts" style={attending ? undefined : { display: 'none' }}>
                 <div>
-                    <label htmlFor={`${id}-adults`}>{labels.rsvpAdults}</label>
-                    <select id={`${id}-adults`} name="adultCount" defaultValue={initial?.adultCount ?? RSVP_DEFAULT_ADULTS}>
+                    <label data-part="label" htmlFor={`${id}-adults`}>
+                        {labels.rsvpAdults}
+                    </label>
+                    <select data-part="field" id={`${id}-adults`} name="adultCount" defaultValue={initial?.adultCount ?? RSVP_DEFAULT_ADULTS}>
                         {rsvpCountOptions(1, RSVP_MAX_ADULTS).map((count) => (
                             <option key={count} value={count}>
                                 {count}
@@ -104,8 +108,10 @@ export function RsvpForm({
                     </select>
                 </div>
                 <div>
-                    <label htmlFor={`${id}-children`}>{labels.rsvpChildren}</label>
-                    <select id={`${id}-children`} name="childCount" defaultValue={initial?.childCount ?? RSVP_DEFAULT_CHILDREN}>
+                    <label data-part="label" htmlFor={`${id}-children`}>
+                        {labels.rsvpChildren}
+                    </label>
+                    <select data-part="field" id={`${id}-children`} name="childCount" defaultValue={initial?.childCount ?? RSVP_DEFAULT_CHILDREN}>
                         {rsvpCountOptions(0, RSVP_MAX_CHILDREN).map((count) => (
                             <option key={count} value={count}>
                                 {count}
@@ -116,8 +122,11 @@ export function RsvpForm({
             </div>
             {/* Notes */}
             <div>
-                <label htmlFor={`${id}-note`}>{labels.rsvpNotes}</label>
+                <label data-part="label" htmlFor={`${id}-note`}>
+                    {labels.rsvpNotes}
+                </label>
                 <textarea
+                    data-part="field"
                     id={`${id}-note`}
                     name="notes"
                     maxLength={RSVP_MAX_NOTES}
@@ -132,16 +141,24 @@ export function RsvpForm({
                 </div>
             )}
             {/* Submit */}
-            <button className="theme-btn rsvp-btn" type="submit" disabled={sending || locked}>
+            <button data-part="button" className="theme-btn rsvp-btn" type="submit" disabled={sending || locked}>
                 {labels.rsvpSubmit}
             </button>
-            {note && <p className="rsvp-note">{note}</p>}
+            {note && (
+                <p data-part="message" className="rsvp-note">
+                    {note}
+                </p>
+            )}
             {cancel && (
                 <button className="rsvp-cancel" type="button" onClick={cancel.onCancel} disabled={sending}>
                     {cancel.label}
                 </button>
             )}
-            <div className={['rsvp-status', status && (status.ok ? 'ok' : 'error')].filter(Boolean).join(' ')} role="status">
+            <div
+                data-part={status ? 'message' : undefined}
+                className={['rsvp-status', status && (status.ok ? 'ok' : 'error')].filter(Boolean).join(' ')}
+                role="status"
+            >
                 {status?.message}
             </div>
         </form>
@@ -154,18 +171,39 @@ function RsvpContactFields({ id, labels }: { id: string; labels: InvitationLabel
         <>
             {/* Name */}
             <div>
-                <label htmlFor={`${id}-name`}>{labels.rsvpName}</label>
-                <input id={`${id}-name`} name="guestName" required maxLength={RSVP_MAX_NAME} placeholder={labels.rsvpPlaceholder} />
+                <label data-part="label" htmlFor={`${id}-name`}>
+                    {labels.rsvpName}
+                </label>
+                <input data-part="field" id={`${id}-name`} name="guestName" required maxLength={RSVP_MAX_NAME} placeholder={labels.rsvpPlaceholder} />
             </div>
             {/* Phone */}
             <div>
-                <label htmlFor={`${id}-phone`}>{labels.rsvpPhone}</label>
-                <input id={`${id}-phone`} name="phone" type="tel" required maxLength={RSVP_MAX_PHONE} placeholder={labels.rsvpPlaceholder} />
+                <label data-part="label" htmlFor={`${id}-phone`}>
+                    {labels.rsvpPhone}
+                </label>
+                <input
+                    data-part="field"
+                    id={`${id}-phone`}
+                    name="phone"
+                    type="tel"
+                    required
+                    maxLength={RSVP_MAX_PHONE}
+                    placeholder={labels.rsvpPlaceholder}
+                />
             </div>
             {/* Email */}
             <div>
-                <label htmlFor={`${id}-email`}>{labels.rsvpEmail}</label>
-                <input id={`${id}-email`} name="email" type="email" maxLength={RSVP_MAX_EMAIL} placeholder={labels.rsvpPlaceholder} />
+                <label data-part="label" htmlFor={`${id}-email`}>
+                    {labels.rsvpEmail}
+                </label>
+                <input
+                    data-part="field"
+                    id={`${id}-email`}
+                    name="email"
+                    type="email"
+                    maxLength={RSVP_MAX_EMAIL}
+                    placeholder={labels.rsvpPlaceholder}
+                />
             </div>
         </>
     );
@@ -185,7 +223,9 @@ export function RsvpThanks({ label }: { label: string }) {
                 <path className="rsvp-thanks-line" d="M30 30l4 4M34 30l-4 4M140 26v8M136 30h8M146 92l3 3M149 92l-3 3M22 84h6" />
             </svg>
             {/* Line */}
-            <p className="rsvp-thanks-text">{label}</p>
+            <p data-part="message" className="rsvp-thanks-text">
+                {label}
+            </p>
         </div>
     );
 }
