@@ -27,6 +27,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventPlaces } from '@/lib/invitation/eventPlaces';
 import { galleryPhotoAlt } from '@/lib/invitation/gallery';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
+import { GALLERY_MAX_PHOTOS } from '@/lib/invitation/photoSlots';
 import type { RenderContext } from '@/lib/invitation/render';
 
 type Shown = {
@@ -59,10 +60,12 @@ function whereabouts({ words, lang, event }: Shown): Filling | undefined {
     return { values: placesValues(places, words, lang), parts: { map } };
 }
 
-// The hosts' photos, with buttons for whoever has no finger to pull them with.
+// The hosts' photos, counted among those that show, with buttons for whoever has no finger to pull them with.
 function album({ words, lang, event: { photos } }: Shown): Filling | undefined {
     if (!photos.length) return undefined;
-    const shown = photos.map((photo, index) => ({ ...photo, alt: galleryPhotoAlt(index + 1, photos.length, INVITATION_LABELS[lang]) }));
+    const shown = photos
+        .slice(0, GALLERY_MAX_PHOTOS)
+        .map((photo, index, { length }) => ({ ...photo, alt: galleryPhotoAlt(index + 1, length, INVITATION_LABELS[lang]) }));
     const buttons = () => <ScrollButtons previous={PROOF_WORDS.previous[lang]} next={PROOF_WORDS.next[lang]} />;
     return { values: photosValues(shown, words, lang), parts: { 'scroll-buttons': buttons } };
 }

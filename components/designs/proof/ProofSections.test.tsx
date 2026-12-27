@@ -245,6 +245,12 @@ describe('the album', () => {
         expect(album().getAllByRole('img')[0].getAttribute('alt')).toBe('Photo 1 of 4');
     });
 
+    it('counts only what it shows: ten of eleven', () => {
+        draw({ sections: ['photos'], event: { ...PROOF_EVENT, photos: photos(11) } });
+        const shown = [...section('photos').querySelectorAll<HTMLImageElement>('.dz_item img')].map(({ alt }) => alt);
+        expect(shown).toEqual(Array.from({ length: 10 }, (_, index) => `Φωτογραφία ${index + 1} από 10`));
+    });
+
     it('shows one photo as well as ten, and isn’t there without any', () => {
         for (const count of [1, 10]) {
             draw({ sections: ['photos'], event: { ...PROOF_EVENT, photos: photos(count) } });

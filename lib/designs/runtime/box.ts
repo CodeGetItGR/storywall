@@ -18,9 +18,12 @@ function insidesOf(box: HTMLElement): HTMLElement[] {
     return own.length ? own : all.filter((inside) => !itemOf(inside));
 }
 
+// Another box may open the same, or stand in it to close it.
+const boxesOf = (box: HTMLElement, insides: HTMLElement[]) =>
+    allIn(box.closest('[data-dz-section]'), BOX).filter((other) => insidesOf(other)[0] === insides[0]);
+
 function setOpen(box: HTMLElement, insides: HTMLElement[], isOpen: boolean) {
-    // Another one may open the same, or stand in it to close it.
-    const boxes = allIn(box.closest('[data-dz-section]'), BOX).filter((other) => insidesOf(other)[0] === insides[0]);
+    const boxes = boxesOf(box, insides);
     for (const one of boxes) one.setAttribute('aria-expanded', String(isOpen));
     for (const one of [...boxes, ...insides]) one.toggleAttribute('data-open', isOpen);
 }
@@ -33,7 +36,10 @@ export function readyBoxes(root: HTMLElement, isEditing: boolean): () => void {
             const insides = insidesOf(box);
             if (!insides.length) continue;
             for (const inside of insides) inside.id ||= `dz_inside-${(named += 1)}`;
-            box.setAttribute('aria-controls', insides.map(({ id }) => id).join(' '));
+            // An id of the design's own comes again with every item, and finds only the first.
+            const found = insides.filter((inside) => document.getElementById(inside.id) === inside);
+            if (found.length) box.setAttribute('aria-controls', found.map(({ id }) => id).join(' '));
+            else box.removeAttribute('aria-controls');
             setOpen(box, insides, isOpen([box, ...insides]));
         }
     };
@@ -52,6 +58,13 @@ export function toggleBox(button: HTMLElement, still: boolean): void {
     const insides = insidesOf(button);
     if (!insides.length) return;
     const opens = !button.hasAttribute('data-open');
+    const isIn = (element: Element | null) => insides.some((inside) => inside.contains(element));
+    const losesFocus = !opens && isIn(document.activeElement);
     setOpen(button, insides, opens);
+    // What had the keyboard's focus is gone with the inside. A box that opens it again has it now.
+    if (losesFocus)
+        boxesOf(button, insides)
+            .find((box) => !isIn(box))
+            ?.focus();
     if (opens && !still && button.dataset.burst === 'stars') throwStars(button);
 }

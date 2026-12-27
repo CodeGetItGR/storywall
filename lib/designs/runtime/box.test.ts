@@ -68,6 +68,22 @@ describe('a box', () => {
         expect(get('gift').getAttribute('aria-expanded')).toBe('false');
     });
 
+    // Closed, the inside is gone, and a browser would put the focus back at the top of the page.
+    it('gets the keyboard’s focus back when it is closed from inside', () => {
+        page(box('all') + inside('people', item(box('one') + inside('first', box('close')))) + '<i id="other" tabindex="0"></i>');
+        for (const id of ['all', 'one']) tap(id);
+        get('close').focus();
+        tap('close');
+        expect(open()).toEqual(['all', 'people']);
+        expect(document.activeElement).toBe(get('one'));
+        tap('all');
+        expect(document.activeElement).toBe(get('all'));
+        // What stands elsewhere keeps it, and so does whatever has it when a box opens.
+        get('other').focus();
+        for (const id of ['all', 'one', 'one', 'all']) tap(id);
+        expect(document.activeElement).toBe(get('other'));
+    });
+
     it('opens all there is for it', () => {
         page(box('gift') + inside('details') + inside('thanks'));
         tap('gift');
@@ -100,6 +116,20 @@ describe('getting the boxes ready', () => {
         expect(get('one').getAttribute('aria-controls')).toBe(said[0]);
     });
 
+    // An id of the design's own comes again with every item, and finds only the first. Its styles may go by it, so it stays.
+    it('never says the name of what another box opens', () => {
+        page(item(box('one') + inside('more')) + item(box('two') + inside('more')));
+        expect(get('one').getAttribute('aria-controls')).toBe('more');
+        expect(get('two').hasAttribute('aria-controls')).toBe(false);
+        expect(root.querySelectorAll('#more')).toHaveLength(2);
+        tap('two');
+        expect(open()).toEqual(['two', 'more']);
+        // Somebody new in front has the name now.
+        root.querySelector('section')!.insertAdjacentHTML('afterbegin', item(box('new') + inside('more')));
+        readyBoxes(root, false);
+        expect(['new', 'one', 'two'].map((id) => get(id).getAttribute('aria-controls'))).toEqual(['more', null, null]);
+    });
+
     it('leaves open what is open, also for what comes later', () => {
         page(box('gift') + inside('details'));
         tap('gift');
@@ -111,13 +141,16 @@ describe('getting the boxes ready', () => {
     });
 
     it('opens every one while the host edits, and closes them after', () => {
-        page(box('gift') + inside('details'), item(box('one') + inside('first')));
+        page(box('gift') + inside('details', '<i id="typed" tabindex="0"></i>'), item(box('one') + inside('first')));
         const stop = readyBoxes(root, true);
+        get('typed').focus();
         expect(open()).toEqual(['gift', 'details', 'one', 'first']);
         expect(get('one').getAttribute('aria-expanded')).toBe('true');
         stop();
         expect(open()).toEqual([]);
         expect(get('one').getAttribute('aria-expanded')).toBe('false');
+        // Somebody added stops and starts them again, while the host types.
+        expect(document.activeElement).toBe(get('typed'));
     });
 
     // A design may bring what opens in with a movement, and nothing moves by itself while the host edits.
