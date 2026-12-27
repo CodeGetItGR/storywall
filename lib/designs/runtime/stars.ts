@@ -11,6 +11,12 @@ export function throwStars(element: HTMLElement): void {
     const frame = root.getBoundingClientRect();
     const x = box.left - frame.left + box.width / 2;
     const y = box.top - frame.top + box.height * 0.45;
+    const styles = getComputedStyle(element);
+    const colors = COLORS.map((name) => styles.getPropertyValue(name));
+    // Cuts them at the design's edges: one that falls past its end would make the page longer.
+    const sky = document.createElement('div');
+    sky.style.cssText = 'position:absolute;inset:0;overflow:clip;pointer-events:none';
+    root.append(sky);
     for (let index = 0; index < COUNT; index += 1) {
         const star = document.createElement('i');
         const size = between(10, 24);
@@ -20,8 +26,12 @@ export function throwStars(element: HTMLElement): void {
         const toY = y + Math.sin(angle) * reach * 0.8 - 60;
         star.className = 'dz_star';
         star.setAttribute('aria-hidden', 'true');
-        star.style.cssText = `width:${size}px;height:${size}px;background:var(${COLORS[index % COLORS.length]})`;
-        root.append(star);
+        star.style.cssText = `width:${size}px;height:${size}px;background:${colors[index % colors.length]}`;
+        sky.append(star);
+        const land = () => {
+            star.remove();
+            if (!sky.hasChildNodes()) sky.remove();
+        };
         star.animate(
             [
                 { transform: `translate(${x}px,${y}px) scale(.2)`, opacity: 1 },
@@ -29,9 +39,6 @@ export function throwStars(element: HTMLElement): void {
                 { transform: `translate(${toX}px,${toY + 260}px) rotate(${angle * 200}deg)`, opacity: 0 },
             ],
             { duration: between(1300, 2100), easing: 'cubic-bezier(.1,.8,.3,1)' },
-        ).finished.then(
-            () => star.remove(),
-            () => star.remove(),
-        );
+        ).finished.then(land, land);
     }
 }

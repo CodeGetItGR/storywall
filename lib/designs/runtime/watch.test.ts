@@ -5,29 +5,51 @@ import { watchDesign } from '@/lib/designs/runtime/watch';
 
 vi.mock('@/lib/designs/runtime/play', () => ({ play: vi.fn(async () => {}) }));
 
-// jsdom has no IntersectionObserver: a test says how much of an element is on screen.
+// jsdom has no layout: a test says how large an element is and how much of its height is on screen. As in a browser,
+// an observer only hears of it when a step it asked for is crossed.
+const SCREEN = { width: 390, height: 664 };
+type Size = { width?: number; height?: number };
 let observers: FakeObserver[] = [];
 class FakeObserver {
-    watched = new Set<Element>();
-    constructor(readonly tell: IntersectionObserverCallback) {
+    watched = new Map<Element, number>();
+    constructor(
+        readonly tell: IntersectionObserverCallback,
+        readonly options: IntersectionObserverInit = {},
+    ) {
         observers.push(this);
     }
-    observe = (element: Element) => void this.watched.add(element);
+    observe = (element: Element) => void this.watched.set(element, -1);
     unobserve = (element: Element) => void this.watched.delete(element);
     disconnect = () => this.watched.clear();
+    look(entry: IntersectionObserverEntry) {
+        const before = this.watched.get(entry.target);
+        const steps = [this.options.threshold ?? 0].flat();
+        const step = entry.isIntersecting ? steps.filter((one) => one <= entry.intersectionRatio).length : 0;
+        if (before === undefined || before === step) return;
+        this.watched.set(entry.target, step);
+        this.tell([entry], this as unknown as IntersectionObserver);
+    }
 }
 
-function show(element: Element, part: number, { height = 100, screen = 800 } = {}) {
+function show(element: Element, part: number, { width = 100, height = 100 }: Size = {}) {
+    const shown = { width: Math.min(width, SCREEN.width), height: part * height };
     const entry = {
         target: element,
         isIntersecting: part > 0,
-        intersectionRatio: part,
-        intersectionRect: { height: part * height },
-        rootBounds: { height: screen },
+        intersectionRatio: (shown.width * shown.height) / (width * height),
+        intersectionRect: shown,
+        boundingClientRect: { width, height },
+        rootBounds: SCREEN,
     };
-    for (const observer of observers)
-        if (observer.watched.has(element))
-            observer.tell([entry as unknown as IntersectionObserverEntry], observer as unknown as IntersectionObserver);
+    for (const observer of observers) observer.look(entry as unknown as IntersectionObserverEntry);
+}
+
+// Scrolls slowly until so much of the element, or of the screen for one taller than that, has come into view.
+function scrollUntil(element: Element, part: number, size: Size) {
+    const height = size.height ?? 100;
+    const end = part * Math.min(height, SCREEN.height);
+    for (let shown = 0; shown < end; shown += 4) show(element, shown / height, size);
+    show(element, end / height, size);
 }
 
 let root: HTMLElement;
@@ -68,11 +90,30 @@ it('plays a figure once, when nearly all of it is on screen', () => {
     expect(play).toHaveBeenCalledExactlyOnceWith(find('button'), 'jump');
 });
 
-it('counts a figure taller than the screen by how much of the screen it fills', () => {
+it.each([
+    ['taller', { height: 870 }],
+    ['much taller', { height: 1200 }],
+    ['many times taller', { height: 2500 }],
+    ['wider', { width: 500, height: 200 }],
+])('counts a figure %s than the screen by how much of the screen it fills', (_, size) => {
     watchDesign(root);
-    show(find('button'), 0.4, { height: 2000 });
+    scrollUntil(find('button'), 0.75, size);
+    vi.advanceTimersByTime(600);
+    expect(play).not.toHaveBeenCalled();
+    scrollUntil(find('button'), 1, size);
     vi.advanceTimersByTime(600);
     expect(play).toHaveBeenCalledOnce();
+});
+
+it.each([
+    ['a long list', { width: 390, height: 4000 }],
+    ['a wide strip', { width: 2000, height: 90 }],
+])('shows %s that is more than five screens', (_, size) => {
+    watchDesign(root);
+    scrollUntil(find('h2'), 0.15, size);
+    expect(find('h2').dataset.seen).toBeUndefined();
+    scrollUntil(find('h2'), 1, size);
+    expect(find('h2').dataset.seen).toBe('');
 });
 
 it('rests a section that is off screen', () => {
@@ -94,4 +135,11 @@ it('doesn’t play a figure again when the page is watched anew, and stops what 
     show(find('button'), 1);
     vi.advanceTimersByTime(600);
     expect(play).not.toHaveBeenCalled();
+});
+
+it('leaves no section resting when it stops', () => {
+    const stop = watchDesign(root);
+    show(find('[data-dz-section]'), 0);
+    stop();
+    expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(false);
 });

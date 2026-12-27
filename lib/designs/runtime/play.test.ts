@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { play } from '@/lib/designs/runtime/play';
 
@@ -70,4 +70,65 @@ it('ends at once when its styles move nothing', async () => {
     const tiger = figure([], []);
     await play(tiger, 'jump');
     expect(tiger.dataset.play).toBeUndefined();
+});
+
+it('waits for what it moves elsewhere in its section, and for nothing else there', async () => {
+    const [flag, jump, dust] = [animation(5000), animation(300), animation(1000)];
+    const tiger = figure([], [jump]);
+    const section = document.createElement('section');
+    section.dataset.dzSection = 'parents';
+    section.append(tiger);
+    document.body.append(section);
+    section.getAnimations = () => (tiger.dataset.play === undefined ? [flag] : [flag, jump, dust]) as unknown as Animation[];
+    const done = play(tiger, 'jump');
+    jump.end();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(tiger.dataset.play).toBe('jump');
+    dust.end();
+    await done;
+    expect(tiger.dataset.play).toBeUndefined();
+});
+
+describe('stars', () => {
+    let flights: FakeAnimation[] = [];
+    let root: HTMLElement;
+    let lion: HTMLElement;
+    const stars = () => [...root.querySelectorAll<HTMLElement>('.dz_star')];
+
+    beforeEach(() => {
+        flights = [];
+        HTMLElement.prototype.animate = () => {
+            flights.push(animation(1300));
+            return flights.at(-1) as unknown as Animation;
+        };
+        root = document.createElement('div');
+        root.className = 'dz_root';
+        root.style.cssText = '--burst-1:rgb(1,1,1);--burst-2:rgb(2,2,2);--burst-3:rgb(3,3,3)';
+        lion = figure([], []);
+        lion.dataset.burst = 'stars';
+        root.append(lion);
+        document.body.append(root);
+    });
+    afterEach(() => {
+        Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+    });
+
+    it('have the colours the figure has, or else the design’s', async () => {
+        lion.style.setProperty('--burst-1', 'rgb(9,9,9)');
+        await play(lion, 'toss');
+        expect([...new Set(stars().map((star) => star.style.backgroundColor))]).toEqual(['rgb(9, 9, 9)', 'rgb(2, 2, 2)', 'rgb(3, 3, 3)']);
+    });
+
+    it('are cut at the design’s edges, and leave nothing behind', async () => {
+        await play(lion, 'toss');
+        expect(stars()).toHaveLength(20);
+        expect(stars().every((star) => star.parentElement?.style.overflow === 'clip')).toBe(true);
+        const [first, ...others] = flights;
+        first.end();
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(stars()).toHaveLength(19);
+        others.forEach((flight) => flight.stop());
+        await new Promise((resolve) => setTimeout(resolve));
+        expect([...root.children]).toEqual([lion]);
+    });
 });
