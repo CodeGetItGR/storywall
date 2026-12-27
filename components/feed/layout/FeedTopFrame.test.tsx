@@ -86,6 +86,24 @@ describe('FeedTopFrame', () => {
         expect(screen.queryByText('date-row')).toBeNull();
     });
 
+    it("lays the pencil and the switch over the invitation's cover, and nowhere else", () => {
+        const layout = defaultFeedLayout();
+        const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;
+        const draw = (mode: FeedPageMode) => {
+            const { unmount } = render(
+                <FeedTopFrame view={view} mode={mode} parts={PLAIN_PARTS} cover={<span>cover</span>} coverRow={<p>cover-row</p>} stories={null} rsvp={null} />,
+            );
+            const row = screen.queryByText('cover-row');
+            const box = screen.getByText('cover').closest('div');
+            const result = { sameBox: row !== null && row.parentElement === box?.closest('.relative'), drawn: row !== null };
+            unmount();
+            return result;
+        };
+        expect(draw('invitation')).toEqual({ sameBox: true, drawn: true });
+        expect(draw('feed').drawn).toBe(false);
+        expect(draw('single').drawn).toBe(false);
+    });
+
     it("draws a Graduation event's row in the date row's place, in both modes (KAN-306)", () => {
         const layout = defaultFeedLayout();
         const view = { frame: feedFrame(layout, { ended: false }), sections: layout.sections } as unknown as FeedTopView;

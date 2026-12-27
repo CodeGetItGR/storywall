@@ -29,8 +29,8 @@ type FeedCoverBlockProps = {
     editing?: boolean;
     // A Save my date theme's top illustration: what an event without a cover photo shows in the invitation.
     topArt?: FeedTopArt | null;
-    // The round place buttons; left out of the invitation, whose Places section says where.
-    places?: boolean;
+    // The round place and gift buttons: Social Feed's and the plain feed's. The invitation has none (owner, 2026-12-27).
+    buttons?: boolean;
     // A Graduation event's graduates, from the layout's cover block: they take the banner's place (KAN-306).
     graduates?: readonly Graduate[];
     // The top's media and theme, to turn the graduates' photos into URLs.
@@ -52,7 +52,7 @@ export function FeedCoverBlock({
     wishlist,
     editing = false,
     topArt = null,
-    places = true,
+    buttons = true,
     graduates = NO_GRADUATES,
     graduatesCtx,
     onAddGraduate,
@@ -69,9 +69,10 @@ export function FeedCoverBlock({
     const defaultLook = useDefaultLookContext();
     const coverMedia = event.coverMedia?.mediaUrl ? event.coverMedia : null;
 
-    const actions = !editing && (
+    const actions = buttons && !editing && (
         <>
-            {places && <EventSessionActionButtons event={event} />}
+            {/* Ceremony and reception */}
+            <EventSessionActionButtons event={event} />
             {/* Gift account */}
             {cover.giftHref && <FeedGiftButton href={cover.giftHref} name={cover.giftName} />}
         </>

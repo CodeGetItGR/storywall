@@ -93,7 +93,9 @@ vi.mock('next-intl', () => ({
     useTranslations: () => Object.assign((key: string) => key, { has: () => false, rich: (key: string) => key }),
     useLocale: () => 'en',
 }));
-vi.mock('@/hooks/useGiftAccount', () => ({ useGiftAccount: () => ({ isLoading: true, data: undefined }) }));
+// The event's gift account; none unless a test sets it.
+const giftAccount = vi.hoisted(() => ({ data: undefined as { iban: string } | undefined }));
+vi.mock('@/hooks/useGiftAccount', () => ({ useGiftAccount: () => ({ isLoading: false, data: giftAccount.data }) }));
 // Each screen state hides the bottom for its own reason; it is away while any reason holds.
 function hiddenFor() {
     const reasons: Record<string, boolean> = {};
@@ -203,6 +205,7 @@ vi.stubGlobal(
 afterEach(cleanup);
 afterEach(() => {
     rsvpVisible.value = false;
+    giftAccount.data = undefined;
     window.localStorage.clear();
 });
 
@@ -245,6 +248,7 @@ type FeedOptions = {
     takesGuests?: boolean;
     eventType?: string;
     createdAt?: string;
+    wishlist?: boolean;
 };
 
 function renderFeed(
@@ -264,6 +268,7 @@ function renderFeed(
         takesGuests = true,
         eventType = 'WEDDING',
         createdAt = '2020-01-01T10:00:00Z',
+        wishlist = false,
     }: FeedOptions = {},
 ) {
     // staleTime: the seeded layout counts as fresh, so nothing is fetched for real.
@@ -296,7 +301,7 @@ function renderFeed(
         isHost,
         loadMoreRef: { current: null },
         loadingMoreLabel: '',
-        moduleFlags: { rsvp: modules.some((module) => module.moduleKey === 'rsvp'), stories, posts, wishlist: false },
+        moduleFlags: { rsvp: modules.some((module) => module.moduleKey === 'rsvp'), stories, posts, wishlist },
         posts: feedPosts,
     } as unknown as Parameters<typeof FeedPageProvider>[0]['value'];
     const wrap = (children: ReactNode) => (
@@ -398,9 +403,29 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         expect(screen.queryByTestId('place-buttons')).toBeNull();
     });
 
-    it("keeps the cover's place buttons on Social Feed", () => {
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2020-06-01T15:00:00Z' });
+    it("leaves the cover's gift button out of the invitation, and out of the host's preview of it", async () => {
+        giftAccount.data = { iban: 'GR16' };
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z', wishlist: true });
+        await waitFor(() => expect(dressCodeBlock()).toBeTruthy(), LAZY_LOOK);
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'wishlist' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'preview' }, LAZY_LOOK));
+        expect(screen.getByTestId('banner')).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'wishlist' })).toBeNull();
+    });
+
+    it("keeps the cover's place and gift buttons on Social Feed", () => {
+        giftAccount.data = { iban: 'GR16' };
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2020-06-01T15:00:00Z', wishlist: true });
         expect(screen.getByTestId('place-buttons')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'wishlist' })).toBeTruthy();
+    });
+
+    it("keeps the cover's gift button on the one page of an event without an invitation", () => {
+        giftAccount.data = { iban: 'GR16' };
+        renderFeed(null, { layout: savedLayout(), modules: [], wishlist: true });
+        expect(screen.getByRole('link', { name: 'wishlist' })).toBeTruthy();
     });
 
     it('opens on Feed from the event day: stories and posts, no details or RSVP', async () => {
@@ -793,7 +818,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
     });
 
-    it('draws the pencil on the left of the Invitation top row, desktop only, with the switch on the right and both above the cover', async () => {
+    it('draws the pencil and the switch over the top of the cover: the pencil left, desktop only, the switch right', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         const edit = await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK);
         const half = screen.getByRole('button', { name: 'invitation' });
@@ -802,7 +827,17 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(half.closest('.ml-auto')).toBeTruthy();
         expect(edit.parentElement!.parentElement).toBe(half.closest('.ml-auto')!.parentElement);
         expect(follows(edit, half)).toBe(true);
-        expect(follows(half, banner)).toBe(true);
+        // Over the cover, inside its box, so the row takes no room of its own.
+        const row = edit.parentElement!.parentElement!;
+        expect(row).toHaveClass('absolute');
+        expect(row.parentElement).toHaveClass('relative');
+        expect(row.parentElement).toContainElement(banner);
+    });
+
+    it("draws a guest's switch over the cover too", async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        const half = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
+        expect(half.closest('.absolute')!.parentElement).toContainElement(screen.getByTestId('banner'));
     });
 
     it('puts the switch in the header on Social Feed, with no pencil and none under the cover', async () => {

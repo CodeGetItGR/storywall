@@ -111,12 +111,12 @@ describe('FeedCoverBlock while editing', () => {
 });
 
 describe('FeedCoverBlock on the invitation', () => {
-    it('leaves out the place buttons, and keeps the rest', () => {
-        renderCover({ places: false });
+    it("leaves out the place and gift buttons, and keeps the host's Add cover photo", () => {
+        renderCover({ buttons: false });
         expect(session('mainSession')).toBeNull();
         expect(session('secondarySession')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Gifts' })).toBeNull();
         expect(addPhoto()).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Gifts' })).toBeTruthy();
     });
 });
 
@@ -181,18 +181,18 @@ describe('FeedCoverBlock with the default look (KAN-346)', () => {
             <QueryClientProvider client={new QueryClient()}>
                 <NextIntlClientProvider locale="en" messages={en}>
                     <DefaultLookContext.Provider value={DEFAULT_LOOKS.graduation}>
-                        <FeedCoverBlock event={graduation} isHost wishlist={false} places={false} {...props} />
+                        <FeedCoverBlock event={graduation} isHost wishlist={false} buttons={false} {...props} />
                     </DefaultLookContext.Provider>
                 </NextIntlClientProvider>
             </QueryClientProvider>,
         );
     }
 
-    it("draws the arch in the banner's place, with the host's camera and the gift button", () => {
+    it("draws the arch in the banner's place, with the host's camera and no gift button", () => {
         renderLook();
         expect(view()).toBeTruthy();
         expect(addPhoto()).toHaveAttribute('href', coverPhotoSettingsHref(graduation.id));
-        expect(screen.getByRole('link', { name: 'Gifts' })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Gifts' })).toBeNull();
     });
 
     it('gives a guest, and the host in edit mode, the view alone', () => {
