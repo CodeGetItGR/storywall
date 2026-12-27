@@ -1,8 +1,9 @@
-import { type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
+import { type KeyboardEvent, type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { fitTexts } from '@/lib/designs/runtime/fit';
 import { play } from '@/lib/designs/runtime/play';
+import { scrollByKey } from '@/lib/designs/runtime/scroll';
 import { watchDesign } from '@/lib/designs/runtime/watch';
 
 type DesignRuntimeOptions = {
@@ -14,6 +15,8 @@ type DesignRuntimeOptions = {
 };
 
 const WATCHED = '[data-appear], [data-on-seen], [data-dz-section]';
+// Where the arrow keys move the caret, or choose.
+const TYPED_IN = 'input, textarea, select, [contenteditable]';
 const holdsWatched = (node: Node) => node instanceof Element && (node.matches(WATCHED) || node.querySelector(WATCHED) !== null);
 
 // A design's own interactions. One listener on the outer element is enough for every figure in it.
@@ -50,5 +53,16 @@ export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions)
         },
         [still],
     );
-    return { onClick };
+
+    // The arrow keys, Home and End in a row that goes sideways. With another key held they are the browser's.
+    const onKeyDown = useCallback(
+        (event: KeyboardEvent<HTMLElement>) => {
+            const target = event.target as Element;
+            const row = target.closest<HTMLElement>('.dz_scroll');
+            if (!row || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || target.closest(TYPED_IN)) return;
+            if (scrollByKey(row, event.key, still)) event.preventDefault();
+        },
+        [still],
+    );
+    return { onClick, onKeyDown };
 }

@@ -48,6 +48,9 @@ function wordsIn(node: DesignNode, scene: ShownScene, item?: DesignItem): string
     return [text, photo, ...children.flatMap((child) => wordsIn(child, scene, item))].filter((one): one is string => Boolean(one));
 }
 
+// A list keeps its role, or its items would be no items any more.
+const LISTS: readonly string[] = ['ul', 'ol'];
+
 export function attributesOf(node: DesignNode, scene: ShownScene, item?: DesignItem): Record<string, string | undefined> {
     const { tag, id, marks = {} } = node;
     const attributes: Record<string, string | undefined> = { id };
@@ -55,6 +58,11 @@ export function attributesOf(node: DesignNode, scene: ShownScene, item?: DesignI
     const label = marks.label && ownOf(scene.pack.labels, marks.label)?.[scene.lang];
     if (label) attributes['aria-label'] = label;
     if (marks.decor !== undefined) attributes['aria-hidden'] = 'true';
+    // A row that goes sideways is reached by the keyboard too, and read by the section's heading.
+    if (marks.scroll !== undefined) {
+        const heading = textOf('heading', scene)?.shown.trim();
+        Object.assign(attributes, { tabIndex: '0', role: LISTS.includes(tag) ? undefined : 'group', 'aria-label': label || heading || undefined });
+    }
     if (tag === 'svg') {
         // A drawing is one picture with one name, or nothing at all: its shapes would be read one by one.
         if (label && marks.decor === undefined) attributes.role = 'img';

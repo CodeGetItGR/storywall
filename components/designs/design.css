@@ -119,6 +119,20 @@
     :is(.dz_placed, .dz_fit):not(button, li) {
         display: block;
     }
+    /* A row that goes sideways has no bar of its own: the next item shows at its edge. It never moves up or down: a wheel
+       that turns in it makes it a little higher inside, and every second swipe up the page would end there. */
+    .dz_scroll {
+        overflow-y: hidden;
+        scrollbar-width: none;
+    }
+    .dz_scroll::-webkit-scrollbar {
+        display: none;
+    }
+    /* Inside its edge, where a row that reaches across the page is still seen */
+    .dz_scroll:focus-visible {
+        outline: 3px solid currentcolor;
+        outline-offset: -3px;
+    }
     /* A word of a text drawn letter by letter: it only breaks when it is wider than the whole line */
     .dz_word {
         display: inline-block;
@@ -227,6 +241,23 @@
     outline: 2px solid #000;
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #fff !important;
+}
+
+/* One that is off doesn't answer a finger or a mouse, so a design's :active and :hover leave it alone */
+.dz_part .dz_button:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+/* Buttons that belong together: next to each other, and under each other where there is no room */
+.dz_buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+}
+.dz_part .dz_label {
+    margin: 0 0 12px;
+    font-weight: 600;
 }
 
 /* A section off screen rests */

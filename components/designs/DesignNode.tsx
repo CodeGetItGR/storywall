@@ -22,6 +22,9 @@ export type DesignScene = ShownScene & {
     // The saved section, for the texts a host types in and the look the host gave them.
     section?: DesignedSection;
     ctx: Pick<RenderContext, 'renderText' | 'hint'>;
+    // The section is on screen or about to be, so all its pictures are fetched. By itself a browser would wait for each in
+    // a row that goes sideways until it is pulled into view, and it would come in late.
+    isNear: boolean;
 };
 
 type DesignNodeProps = {
@@ -47,6 +50,7 @@ function HostText({ section, ctx, path, shown, ...look }: HostTextProps) {
 export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     const { pack, urls, values, parts, section, ctx, lang } = scene;
     const { tag, marks = {} } = node;
+    const loading = scene.isNear ? 'eager' : 'lazy';
     if (!isThere(node, scene, item)) return null;
     // A drawing is written here as any other element is. Typed as one, its ref and its styles would be another kind's.
     const Tag = tag as Exclude<typeof tag, DrawingTag>;
@@ -81,7 +85,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
         return (
             <Tag className={className} style={style} {...attributes}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- its size is the design's, and its address may be a signed one */}
-                <img src={photo.url} alt={photo.alt} loading="lazy" decoding="async" draggable={false} className="dz_photo" />
+                <img src={photo.url} alt={photo.alt} loading={loading} decoding="async" draggable={false} className="dz_photo" />
             </Tag>
         );
     }
@@ -108,7 +112,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
                 alt={picture.alt[lang]}
                 width={picture.width}
                 height={picture.height}
-                loading="lazy"
+                loading={loading}
                 decoding="async"
                 draggable={false}
                 className={className}

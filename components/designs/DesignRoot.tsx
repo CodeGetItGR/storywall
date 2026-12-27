@@ -23,7 +23,7 @@ type DesignRootProps = {
 export function DesignRoot({ titleFont, bodyFont, still, editing, children, ...latest }: DesignRootProps) {
     const { pack, urls } = useDrawnVersion(latest.pack, latest.urls);
     const root = useRef<HTMLDivElement>(null);
-    const { onClick } = useDesignRuntime({ root, still, editing });
+    const { onClick, onKeyDown } = useDesignRuntime({ root, still, editing });
     const css = useMemo(() => designCss(pack), [pack]);
     const { colors } = pack;
     const style = {
@@ -42,8 +42,8 @@ export function DesignRoot({ titleFont, bodyFont, still, editing, children, ...l
     return (
         <div className={cn('dz_frame', frameClass(pack.id), still && 'dz_still')}>
             <style>{css}</style>
-            {/* Taps on figures; each one is a button of its own */}
-            <div ref={root} className="dz_root" style={style} onClick={onClick}>
+            {/* Taps on figures and keys in a row that scrolls; each one is a button or can be focused itself */}
+            <div ref={root} className="dz_root" style={style} onClick={onClick} onKeyDown={onKeyDown}>
                 {children}
             </div>
         </div>

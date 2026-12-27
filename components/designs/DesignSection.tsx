@@ -40,7 +40,7 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, section, lan
         style: near ? pictureVars(pack, urls) : undefined,
         attributes: { 'data-dz-section': name, 'data-section-id': id, ...replyId },
     };
-    const scene = { name, pack, urls, values, parts, section, lang, ctx, isTyping: Boolean(section && ctx.renderText) };
+    const scene = { name, pack, urls, values, parts, section, lang, ctx, isTyping: Boolean(section && ctx.renderText), isNear: near };
     // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.
     return <DesignNode key={pack.id} node={node} scene={scene} extra={extra} />;
 }
