@@ -393,62 +393,46 @@ describe('useFeedEditSession', () => {
         expect(result.current.dirty).toBe(false);
     });
 
-    it('sets a solid colour, and a theme pick clears it', async () => {
-        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
-        act(() => result.current.pickSolid('#F5E6D3', PLAIN));
-        expect(result.current.background).toBe('#F5E6D3');
-        expect(result.current.heldWall).toBeUndefined();
-        expect(result.current.dirty).toBe(true);
-        await act(() => result.current.pickInvitation('rose'));
-        expect(result.current.background).toBeUndefined();
-    });
+    // The Theme sheet had colours until 2026-12-27: a feed saved with one keeps it until a card is picked.
+    describe('a page colour saved before', () => {
+        const openColoured = (theme: EventThemeDto | null = null) => {
+            client.setQueryData(feedLayoutKeys.detail('e-1'), {
+                ...saved,
+                document: { ...saved.document, overrides: { backgroundColor: '#F5E6D3' } },
+            });
+            return renderHook(() => useFeedEditSession({ ...event, theme } as EventDetailResponseDto, vi.fn()), { wrapper }).result;
+        };
 
-    it('makes one undo step of a solid colour being mixed', () => {
-        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
-        act(() => result.current.pickSolid('#F5E6D3', PLAIN));
-        act(() => result.current.pickSolid('#E3F1E8', PLAIN));
-        expect(result.current.background).toBe('#E3F1E8');
-        expect(result.current.store.getState().past).toHaveLength(1);
-    });
-
-    it('clears the solid colour on any card, the one it was on too', async () => {
-        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
-        act(() => result.current.pickSolid('#F5E6D3', PLAIN));
-        await act(() => result.current.pickWall(PLAIN));
-        expect(result.current.background).toBeUndefined();
-        expect(result.current.dirty).toBe(false);
-        act(() => result.current.pickSolid('#F5E6D3', PLAIN));
-        await act(() => result.current.pickWall(P1));
-        expect(result.current.background).toBeUndefined();
-        expect(result.current.heldWall).toEqual({ presetId: 'p-1', theme: dino });
-    });
-
-    it('puts a solid colour on the plain look in place of a held preset', async () => {
-        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
-        await act(() => result.current.pickWall(P1));
-        act(() => result.current.pickSolid('#F5E6D3', PLAIN));
-        expect(result.current.background).toBe('#F5E6D3');
-        expect(result.current.heldWall).toBeUndefined();
-    });
-
-    it('holds the plain look when a preset is the one applied', () => {
-        const { result } = renderHook(() => useFeedEditSession({ ...event, theme: dino } as EventDetailResponseDto, vi.fn()), { wrapper });
-        act(() => result.current.pickSolid('#F5E6D3', { ...PLAIN, applied: false }));
-        expect(result.current.heldWall).toEqual({ presetId: null, theme: null });
-    });
-
-    it('leaves a Save my date theme for the plain look in the last colour mixed, in one undo step', async () => {
-        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
-        await act(() => result.current.pickInvitation('rose'));
-        await act(async () => {
-            result.current.pickSolid('#F5E6D3', PLAIN);
-            result.current.pickSolid('#E3F1E8', PLAIN);
+        it('stays while nothing is picked', () => {
+            const result = openColoured();
+            expect(result.current.background).toBe('#F5E6D3');
+            expect(result.current.dirty).toBe(false);
         });
-        expect(result.current.themeSlug).toBe('');
-        expect(result.current.document.themeId).toBe(WALL_THEME_ID);
-        expect(result.current.background).toBe('#E3F1E8');
-        expect(result.current.pickingSolid).toBe(false);
-        expect(result.current.store.getState().past).toHaveLength(2);
+
+        it('goes with a Save my date theme', async () => {
+            const result = openColoured();
+            await act(() => result.current.pickInvitation('rose'));
+            expect(result.current.background).toBeUndefined();
+        });
+
+        it('goes with a wall preset', async () => {
+            const result = openColoured();
+            await act(() => result.current.pickWall(P1));
+            expect(result.current.background).toBeUndefined();
+            expect(result.current.heldWall).toEqual({ presetId: 'p-1', theme: dino });
+        });
+
+        it('goes with "No theme", and comes back with one undo', async () => {
+            const result = openColoured(dino);
+            await act(() => result.current.pickWall({ ...PLAIN, applied: false }));
+            expect(result.current.background).toBeUndefined();
+            expect(result.current.heldWall).toEqual({ presetId: null, theme: null });
+            expect(result.current.dirty).toBe(true);
+            act(() => result.current.store.getState().undo());
+            expect(result.current.background).toBe('#F5E6D3');
+            expect(result.current.heldWall).toBeUndefined();
+            expect(result.current.dirty).toBe(false);
+        });
     });
 
     it('keeps the current theme when a Save my date theme fails to load, and a second tap retries', async () => {
@@ -609,26 +593,12 @@ describe('useFeedEditSession', () => {
             expect(result.current.storedLook.slotTones).toEqual(slotTones);
         });
 
-        it("goes back to the plain page with 'No theme' or a page colour", async () => {
+        it("goes back to the plain page with 'No theme'", async () => {
             const result = open();
             await act(() => result.current.pickInvitation('rose'));
             await act(() => result.current.pickWall(PLAIN));
             expect(drawn(result)).toBe(false);
-            await act(() => result.current.pickInvitation('rose'));
-            expect(drawn(result)).toBe(true);
-            await act(async () => result.current.pickSolid('#F5E6D3', PLAIN));
-            await waitFor(() => expect(result.current.background).toBe('#F5E6D3'));
-            expect(drawn(result)).toBe(false);
         });
-    });
-
-    it('undoes a solid colour together with the preset it held', () => {
-        const { result } = renderHook(() => useFeedEditSession({ ...event, theme: dino } as EventDetailResponseDto, vi.fn()), { wrapper });
-        act(() => result.current.pickSolid('#F5E6D3', { ...PLAIN, applied: false }));
-        act(() => result.current.store.getState().undo());
-        expect(result.current.background).toBeUndefined();
-        expect(result.current.heldWall).toBeUndefined();
-        expect(result.current.dirty).toBe(false);
     });
 
     describe("the event's sessions in the schedules (KAN-326)", () => {

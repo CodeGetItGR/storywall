@@ -33,22 +33,18 @@ const options: ThemeRadioOption[] = [
     },
 ];
 
-function renderSheet(solidColor?: string, themes: ThemeRadioOption[] = options, disabled = false, pairings: FontPairings | null = null) {
-    const props = { onSelect: vi.fn(), onSolidColor: vi.fn() };
+function renderSheet({ disabled = false }: { disabled?: boolean } = {}) {
+    const props = { onSelect: vi.fn() };
     render(
         <FeedThemeSheet
             open
             isDesktop={false}
-            options={themes}
+            options={options}
             fontFaces=""
             hasInvitationThemes={false}
             disabled={disabled}
-            solidDisabled={disabled}
             previewTitle="Wedding"
-            solidColor={solidColor}
-            pairings={pairings}
             onSelect={props.onSelect}
-            onSolidColor={props.onSolidColor}
             onClose={vi.fn()}
         />,
     );
@@ -69,25 +65,14 @@ describe('FeedThemeSheet', () => {
         for (const card of screen.getAllByRole('radio')) expect(card).toHaveClass('bg-white');
     });
 
-    it('offers the solid colours above the designs, each group named by its heading', () => {
-        const { onSolidColor } = renderSheet('#B5BFA6');
-        const circles = screen.getByRole('group', { name: 'solidColor' });
-        const cards = screen.getByRole('radiogroup', { name: 'design' });
-        expect(circles.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(screen.getByRole('button', { name: '#B5BFA6' })).toHaveAttribute('aria-pressed', 'true');
-        fireEvent.click(screen.getByRole('button', { name: '#AC9FC7' }));
-        expect(onSolidColor).toHaveBeenCalledExactlyOnceWith('#AC9FC7');
-    });
-
-    it('offers white first, picked with "No theme"', () => {
-        const { onSolidColor } = renderSheet('#FFFFFF');
-        const circles = screen.getByRole('group', { name: 'solidColor' });
-        const white = screen.getByRole('button', { name: '#FFFFFF' });
-        expect(circles.firstElementChild).toBe(white);
-        expect(white).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.getByRole('radio', { name: /No theme/ })).toBeChecked();
-        fireEvent.click(white);
-        expect(onSolidColor).toHaveBeenCalledExactlyOnceWith('#FFFFFF');
+    // Owner 2026-12-27: the themes are enough, and "No theme" is the white page.
+    it('offers no colours, only the theme cards', () => {
+        renderSheet();
+        expect(screen.queryByRole('group')).toBeNull();
+        expect(screen.queryByText('solidColor')).toBeNull();
+        // The one button beside the cards closes the sheet.
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(screen.getAllByRole('radio')).toHaveLength(2);
     });
 
     it('has no font tab without a Save my date design', () => {
@@ -96,14 +81,12 @@ describe('FeedThemeSheet', () => {
         expect(screen.getByRole('radiogroup', { name: 'design' })).toBeTruthy();
     });
 
-    it('holds the cards and the colours while Save runs or a theme loads', () => {
-        const { onSelect } = renderSheet('#F5E6D3', options, true);
+    it('holds the cards while Save runs or a theme loads', () => {
+        const { onSelect } = renderSheet({ disabled: true });
         const rose = screen.getByRole('radio', { name: /Rose/ });
         expect(rose.getAttribute('aria-disabled')).toBe('true');
         fireEvent.click(rose);
         expect(onSelect).not.toHaveBeenCalled();
-        expect(screen.getByRole('button', { name: '#F5E6D3' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'moreColors' })).toBeDisabled();
     });
 });
 
@@ -137,12 +120,9 @@ describe('FeedThemeSheet font tab', () => {
                 fontFaces=""
                 hasInvitationThemes={false}
                 disabled={false}
-                solidDisabled={false}
                 previewTitle="Wedding"
-                solidColor={undefined}
                 pairings={pairings}
                 onSelect={vi.fn()}
-                onSolidColor={vi.fn()}
                 onClose={vi.fn()}
             />
         );
@@ -166,7 +146,6 @@ describe('FeedThemeSheet font tab', () => {
         fireEvent.click(fontTab());
         expect(fontTab()).toHaveAttribute('aria-selected', 'true');
         expect(screen.queryByRole('radiogroup', { name: 'design' })).toBeNull();
-        expect(screen.queryByRole('group', { name: 'solidColor' })).toBeNull();
         const fonts = screen.getByRole('radiogroup', { name: 'themeStyle.fonts' });
         expect(screen.getByRole('tabpanel', { name: 'themeStyle.fonts' })).toContainElement(fonts);
         expect(screen.getByText('Maria & Nikos')).toHaveStyle({ fontFamily: 'Georgia' });
