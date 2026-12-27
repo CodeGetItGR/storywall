@@ -22,6 +22,8 @@
 - Nothing is pushed before the owner says so (Task 12). Nothing is merged into `staging` before their yes on the phones and before the December release is on `main`.
 - Commands are for Git Bash, run from the worktree.
 
+**The owner's answers (popup, 27 December 2026):** install the packages (Task 1): yes. The words of Task 3: yes, all of them. The four sample names aren't a real family's: keep them. Push this branch with its temporary link (Task 12): yes, once every check passes. A pull request still needs its own yes.
+
 ## What this part leaves out
 
 Real designs from admin, every other section, the curtain, letters, the game, the gift box, wishes, photos, `extras`, `plain`, contrast and size reports, storage, and the picker. The hint «Οι πρωταγωνιστές της ημέρας. Πατήστε τους!» shows but can't be typed in, because a section has no place to store it until part 3a, and the editor reaches it in part 7. The godparents show only names: the event stores no «η νονά», «ο νονός».
@@ -405,6 +407,7 @@ The page is only for them and the designer, but these are new words. Ask in a po
 |---|---|---|
 | Heading | Ο θίασός μας (the designer's) | Our troupe |
 | Under it | Οι πρωταγωνιστές της ημέρας. Πατήστε τους! (the designer's) | The stars of the day. Tap them! |
+| Heading over the godparents | Οι νονοί (the designer's) | Godparents |
 | Tiger, for screen readers | Τίγρης, πηδάει | Tiger, jumps |
 | Horse | Άλογο, σηκώνεται όρθιο | Horse, rears up |
 | Elephant | Ελέφαντας, πηδάει | Elephant, jumps |
