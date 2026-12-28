@@ -111,3 +111,9 @@ describe("a theme's band on the cover's bottom edge", () => {
         expect(drawTop('single', cover, [withBand(styled(rsvp, 'reply'))])).toBe(1);
     });
 });
+
+// feedLayout.css spaces a block by the first class and hides an empty one by the second.
+it("a block after the cover has both of the feed block's classes", () => {
+    draw(styled(rsvp, 'reply'));
+    expect(document.querySelector('section[data-section-id="reply"]')).toHaveClass('section', 'feed-block', 'feed-block-hides-empty');
+});

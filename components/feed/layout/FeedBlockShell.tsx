@@ -32,7 +32,7 @@ export function FeedBlockShell({ section, index, ctx, bare = false, band = true,
 
     return (
         <section
-            className={`${shell.className} feed-block${hidesEmpty ? 'feed-block-hides-empty' : ''}`}
+            className={cn(shell.className, 'feed-block', hidesEmpty && 'feed-block-hides-empty')}
             style={bare ? { ...shell.style, background: undefined } : shell.style}
             data-section-id={section.id}
         >
