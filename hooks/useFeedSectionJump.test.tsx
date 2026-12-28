@@ -21,6 +21,11 @@ function addSection(id: string) {
     return node;
 }
 
+// Where the section sits in the page: jsdom lays nothing out.
+function placeAt(node: HTMLElement, offsetTop: number) {
+    Object.defineProperty(node, 'offsetTop', { configurable: true, value: offsetTop });
+}
+
 describe('useFeedSectionJump', () => {
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
@@ -67,6 +72,69 @@ describe('useFeedSectionJump', () => {
         rerender({ mode: 'invitation' });
         act(() => vi.advanceTimersToNextFrame());
         const node = addSection(program.id);
+        act(() => vi.advanceTimersToNextFrame());
+        expect(node.scrollIntoView).toHaveBeenCalledOnce();
+    });
+
+    it('stays with the section while pictures above it still load', () => {
+        const node = addSection(program.id);
+        placeAt(node, 4178);
+        const { result } = renderHook(() => useFeedSectionJump('invitation', vi.fn()));
+        act(() => result.current(program));
+
+        placeAt(node, 4686);
+        act(() => vi.advanceTimersToNextFrame());
+        expect(node.scrollIntoView).toHaveBeenCalledTimes(2);
+
+        act(() => vi.advanceTimersToNextFrame());
+        expect(node.scrollIntoView).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])('leaves the page alone after a %s', (type) => {
+        const node = addSection(program.id);
+        placeAt(node, 4178);
+        const { result } = renderHook(() => useFeedSectionJump('invitation', vi.fn()));
+        act(() => result.current(program));
+
+        document.body.dispatchEvent(new Event(type, { bubbles: true }));
+        placeAt(node, 4686);
+        act(() => vi.advanceTimersToNextFrame());
+        expect(node.scrollIntoView).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the page alone once it has had time to load', () => {
+        const node = addSection(program.id);
+        placeAt(node, 4178);
+        const { result } = renderHook(() => useFeedSectionJump('invitation', vi.fn()));
+        act(() => result.current(program));
+
+        act(() => vi.advanceTimersByTime(5000));
+        placeAt(node, 4686);
+        act(() => vi.advanceTimersByTime(100));
+        expect(node.scrollIntoView).toHaveBeenCalledOnce();
+    });
+
+    it('follows only the last section picked', () => {
+        const first = addSection('s-first');
+        const node = addSection(program.id);
+        const { result } = renderHook(() => useFeedSectionJump('invitation', vi.fn()));
+        act(() => result.current({ id: 's-first', type: 'program' } as InvitationSection));
+        act(() => result.current(program));
+
+        placeAt(first, 300);
+        placeAt(node, 4686);
+        act(() => vi.advanceTimersToNextFrame());
+        expect(first.scrollIntoView).toHaveBeenCalledOnce();
+        expect(node.scrollIntoView).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops when the page closes', () => {
+        const node = addSection(program.id);
+        const { result, unmount } = renderHook(() => useFeedSectionJump('invitation', vi.fn()));
+        act(() => result.current(program));
+        unmount();
+
+        placeAt(node, 4686);
         act(() => vi.advanceTimersToNextFrame());
         expect(node.scrollIntoView).toHaveBeenCalledOnce();
     });
