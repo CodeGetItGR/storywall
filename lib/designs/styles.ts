@@ -59,7 +59,20 @@ export function designCss({ id, rules, movements }: Pick<DesignPack, 'id' | 'rul
 }
 
 // Without the signs that change where a quoted address ends: the rest of it would count as styles.
-const cssUrl = (url: string) => `url("${url.replace(/["\\\n\r\f]/g, encodeURIComponent)}")`;
+export const cssUrl = (url: string) => `url("${url.replace(/["\\\n\r\f]/g, encodeURIComponent)}")`;
+
+// A design's fonts and colours, as its own styles and the app's parts read them.
+export const lookVars = ({ colors }: Pick<DesignPack, 'colors'>, titleFont: string, bodyFont: string) =>
+    ({
+        '--title-font': titleFont,
+        '--body-font': bodyFont,
+        '--dz-text': colors.text,
+        '--dz-primary': colors.primary,
+        '--dz-secondary': colors.secondary,
+        '--dz-button-bg': colors.buttonBg,
+        '--dz-button-text': colors.buttonText,
+        '--dz-page': colors.page,
+    }) as CSSProperties;
 
 // Each picture's address as the variable the styles read. A section gets them when it is near the screen, so its
 // pictures don't load before that; the outer element only gets the ones it draws itself.

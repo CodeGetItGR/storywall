@@ -1,4 +1,5 @@
-import { ends, play } from '@/lib/designs/runtime/play';
+import { ends, movementsEnd, play } from '@/lib/designs/runtime/play';
+import { throwStars } from '@/lib/designs/runtime/stars';
 
 // Every hundredth, because a fifth of the screen can be a small part of something much larger than the screen.
 const STEPS = Array.from({ length: 101 }, (_, step) => step / 100);
@@ -6,6 +7,8 @@ const APPEARS_AT = 0.2;
 const SEEN_AT = 0.8;
 // The figures of one section start a little apart from each other, never in step.
 const MAX_WAIT_MS = 500;
+// The stars of what comes in: more than a figure throws on a tap.
+const ENTRANCE_STARS = 34;
 
 // Figures that have played by themselves: they don't again when the page is watched anew.
 const played = new WeakSet<Element>();
@@ -20,6 +23,16 @@ const isOnScreen = (element: Element) => {
     const { top, bottom, left, right } = element.getBoundingClientRect();
     return bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth;
 };
+
+// It comes in with the design's own movement, and throws its stars once it is there.
+async function appear(element: HTMLElement): Promise<void> {
+    // It already has: the page is watched anew.
+    if (element.dataset.seen !== undefined) return;
+    element.dataset.seen = '';
+    if (element.dataset.burst !== 'stars') return;
+    await movementsEnd(element);
+    if (element.isConnected) throwStars(element, { count: ENTRANCE_STARS });
+}
 
 // These have appeared, their movement over.
 export function appearNow(around: HTMLElement, elements: readonly HTMLElement[]): void {
@@ -39,11 +52,16 @@ type WatchOptions = {
     isShown?: boolean;
     // Movement is off: all of it shows and nothing starts.
     isStill?: boolean;
+    // The guest hasn't opened the invitation yet: what appears stays unseen, and nothing starts.
+    isWaiting?: boolean;
 };
 
 // Everything that starts by itself in a design: what appears, what plays once when it is seen, and what rests while
 // its section is off screen. Returns the way to stop.
-export function watchDesign(root: HTMLElement, { isEditing = false, isShown = false, isStill = false }: WatchOptions = {}): () => void {
+export function watchDesign(
+    root: HTMLElement,
+    { isEditing = false, isShown = false, isStill = false, isWaiting = false }: WatchOptions = {},
+): () => void {
     if (isStill) {
         // Only what a box holds is closed (design.css).
         if (!isEditing) root.dataset.live = '';
@@ -56,7 +74,7 @@ export function watchDesign(root: HTMLElement, { isEditing = false, isShown = fa
             for (const entry of entries) {
                 if (shownPart(entry) < APPEARS_AT) continue;
                 appearing.unobserve(entry.target);
-                (entry.target as HTMLElement).dataset.seen = '';
+                void appear(entry.target as HTMLElement);
             }
         },
         { threshold: STEPS },
@@ -85,10 +103,12 @@ export function watchDesign(root: HTMLElement, { isEditing = false, isShown = fa
     root.querySelectorAll('[data-dz-section]').forEach((element) => resting.observe(element));
     if (!isEditing) {
         if (isShown) keepWhatShows(root);
-        root.querySelectorAll('[data-appear]').forEach((element) => appearing.observe(element));
-        root.querySelectorAll('[data-on-seen]').forEach((element) => {
-            if (!played.has(element)) playing.observe(element);
-        });
+        if (!isWaiting) {
+            root.querySelectorAll('[data-appear]').forEach((element) => appearing.observe(element));
+            root.querySelectorAll('[data-on-seen]').forEach((element) => {
+                if (!played.has(element)) playing.observe(element);
+            });
+        }
         // From here on what hasn't appeared is hidden, and what a box holds (design.css). Before this line runs, or without
         // scripts, all shows.
         root.dataset.live = '';

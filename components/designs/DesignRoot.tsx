@@ -5,7 +5,7 @@ import { type CSSProperties, type ReactNode, useMemo, useRef } from 'react';
 import { useDesignRuntime } from '@/hooks/useDesignRuntime';
 import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import type { DesignPack } from '@/lib/designs/format';
-import { designCss, frameClass, pictureVars } from '@/lib/designs/styles';
+import { designCss, frameClass, lookVars, pictureVars } from '@/lib/designs/styles';
 import { cn } from '@/lib/utils';
 
 type DesignRootProps = {
@@ -16,27 +16,22 @@ type DesignRootProps = {
     bodyFont: string;
     still: boolean;
     editing: boolean;
+    // Nothing appears yet: the guest hasn't opened the curtain.
+    waiting?: boolean;
     children: ReactNode;
 };
 
 // The outer element of a design: its styles, its fonts and everything in it that moves.
-export function DesignRoot({ titleFont, bodyFont, still, editing, children, ...latest }: DesignRootProps) {
+export function DesignRoot({ titleFont, bodyFont, still, editing, waiting = false, children, ...latest }: DesignRootProps) {
     const { pack, urls } = useDrawnVersion(latest.pack, latest.urls);
     const root = useRef<HTMLDivElement>(null);
-    const { onClick, onKeyDown } = useDesignRuntime({ root, still, editing });
+    const { onClick, onKeyDown } = useDesignRuntime({ root, still, editing, waiting });
     const css = useMemo(() => designCss(pack), [pack]);
-    const { colors } = pack;
     const style = {
         // A picture that isn't there yet is "none": a style with a missing variable is dropped whole, its plain colour too
         ...Object.fromEntries(Object.values(pack.pictures).map(({ number }) => [`--p${number}`, 'none'])),
         ...pictureVars(pack, urls, 'root'),
-        '--title-font': titleFont,
-        '--body-font': bodyFont,
-        '--dz-text': colors.text,
-        '--dz-primary': colors.primary,
-        '--dz-secondary': colors.secondary,
-        '--dz-button-bg': colors.buttonBg,
-        '--dz-button-text': colors.buttonText,
+        ...lookVars(pack, titleFont, bodyFont),
     } as CSSProperties;
 
     return (

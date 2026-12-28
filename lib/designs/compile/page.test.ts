@@ -314,6 +314,17 @@ describe('letters, sizes and boxes', () => {
     });
 });
 
+describe('stars and dust', () => {
+    it('takes stars on anything, and dust on a section', async () => {
+        const body = `<section data-section="godparents" data-burst="dust"><i data-burst="stars"></i>${SECTIONS.godparents}</section>`;
+        expect((await compileSmall({ body })).problems).toEqual([]);
+    });
+
+    it.each(['dust', 'snow', ''])('refuses data-burst="%s" on an element', async (value) => {
+        expect(await problemsWith('godparents', `<i data-burst="${value}"></i>`)).toEqual([['mark', `data-burst="${value}"`]]);
+    });
+});
+
 describe('the game', () => {
     const REST = app('game-start') + text('result');
     const withWords = async (own: object) => {

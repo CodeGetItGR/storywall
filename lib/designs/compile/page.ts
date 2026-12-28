@@ -88,6 +88,8 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         const isTapped = marks['on-tap'] !== undefined || marks.box !== undefined || (inGame && marks.item !== undefined);
         if (isTapped && tag !== 'button') add('tapButton', tag);
         if (marks.app !== undefined && noPart) add('mark', `data-app="${marks.app}" (${noPart})`);
+        const { burst } = marks;
+        if (burst !== undefined && burst !== 'stars' && !(burst === 'dust' && tag === 'section')) add('mark', `data-burst="${burst}"`);
         if (marks.label && !Object.hasOwn(design.labels, marks.label)) add('label', marks.label);
         if (tag === 'svg' && !marks.label && marks.decor === undefined) add('label', '<svg>');
         for (const mark of ['letters', 'fit'] as const) if (marks[mark] !== undefined && marks.text === undefined) add('mark', `data-${mark}`);

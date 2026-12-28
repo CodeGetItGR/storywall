@@ -14,6 +14,8 @@ type DesignRuntimeOptions = {
     still: boolean;
     // The host is editing: everything shows at once and nothing starts by itself. A tapped figure still plays.
     editing: boolean;
+    // The guest hasn't opened the invitation yet, so nothing appears and nothing starts.
+    waiting: boolean;
 };
 
 const WATCHED = '[data-appear], [data-on-seen], [data-dz-section], .dz_box, .dz_box-inside';
@@ -25,25 +27,25 @@ const newIn = (node: Node) =>
     node instanceof HTMLElement ? [node, ...node.querySelectorAll<HTMLElement>('[data-new]')].filter(({ dataset }) => dataset.new !== undefined) : [];
 
 // A design's own interactions. One listener on the outer element is enough for every figure in it.
-export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions) {
+export function useDesignRuntime({ root, still, editing, waiting }: DesignRuntimeOptions) {
     // A long name fits also with movement off, and while it is typed.
     useLayoutEffect(() => (root.current ? fitTexts(root.current) : undefined), [root]);
 
-    // Only a page from the server is drawn before it is hydrated.
+    // Only a page from the server is drawn before it is hydrated. Behind a curtain nobody has seen it, and it comes in.
     const isHydrated = useIsHydrated();
-    const [isServerDrawn] = useState(!isHydrated);
+    const [isShown] = useState(!isHydrated && !waiting);
     useLayoutEffect(() => {
         const element = root.current;
         if (!element) return;
-        const start = (isShown: boolean) => {
+        const start = (options: { isShown: boolean }) => {
             const closeBoxes = readyBoxes(element, editing);
-            const stopWatching = watchDesign(element, { isEditing: editing, isShown, isStill: still });
+            const stopWatching = watchDesign(element, { isEditing: editing, isStill: still, isWaiting: waiting, ...options });
             return () => {
                 stopWatching();
                 closeBoxes();
             };
         };
-        let stop = start(isServerDrawn);
+        let stop = start({ isShown });
         // What comes while the page is open (a person added, another design) is watched too, or it would never appear.
         const changes = new MutationObserver((all) => {
             const added = all.flatMap(({ addedNodes }) => [...addedNodes]);
@@ -51,14 +53,14 @@ export function useDesignRuntime({ root, still, editing }: DesignRuntimeOptions)
             for (const one of added.flatMap(newIn)) void arrive(one, still || editing);
             if (!added.some(holdsWatched)) return;
             stop();
-            stop = start(false);
+            stop = start({ isShown: false });
         });
         changes.observe(element, { childList: true, subtree: true });
         return () => {
             changes.disconnect();
             stop();
         };
-    }, [root, still, editing, isServerDrawn]);
+    }, [root, still, editing, waiting, isShown]);
 
     const onClick = useCallback(
         (event: MouseEvent<HTMLElement>) => {

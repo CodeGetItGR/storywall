@@ -2,6 +2,11 @@ import { throwStars } from '@/lib/designs/runtime/stars';
 
 export const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
 
+// When the last of what moves in an element right now has ended. One that is stopped halfway (the element leaves the page)
+// rejects, and counts as ended. One that never ends isn't waited for.
+export const movementsEnd = (element: HTMLElement) =>
+    Promise.allSettled((element.getAnimations?.({ subtree: true }) ?? []).filter(ends).map(({ finished }) => finished));
+
 // Plays one of the design's movements: the mark goes on, the design's styles start whatever they want, and the mark
 // goes when the last of it has ended. A movement that never ends (an ear that always nods) isn't waited for.
 export async function play(element: HTMLElement, name: string): Promise<void> {

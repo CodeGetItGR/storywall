@@ -1,4 +1,4 @@
-import { ends } from '@/lib/designs/runtime/play';
+import { movementsEnd } from '@/lib/designs/runtime/play';
 import { throwStars } from '@/lib/designs/runtime/stars';
 import { appearNow } from '@/lib/designs/runtime/watch';
 
@@ -12,9 +12,7 @@ export async function arrive(element: HTMLElement, still: boolean): Promise<void
     // It comes in its own way, not also as the others did when they were first seen.
     appearNow(element, [element, ...element.querySelectorAll<HTMLElement>('[data-appear]')]);
     element.dataset.new = '';
-    const movements = (element.getAnimations?.({ subtree: true }) ?? []).filter(ends);
-    // One that is stopped halfway (the element leaves the page) rejects, and counts as ended.
-    await Promise.allSettled(movements.map(({ finished }) => finished));
+    await movementsEnd(element);
     delete element.dataset.new;
     if (element.dataset.burst === 'stars' && element.isConnected) throwStars(element);
 }

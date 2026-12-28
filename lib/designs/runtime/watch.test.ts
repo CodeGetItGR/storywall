@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { play } from '@/lib/designs/runtime/play';
+import { throwStars } from '@/lib/designs/runtime/stars';
 import { watchDesign } from '@/lib/designs/runtime/watch';
 
 vi.mock('@/lib/designs/runtime/play', async (original) => ({ ...(await original<object>()), play: vi.fn(async () => {}) }));
+vi.mock('@/lib/designs/runtime/stars', () => ({ throwStars: vi.fn() }));
 
 // jsdom has no layout: a test says how large an element is and how much of its height is on screen. As in a browser,
 // an observer only hears of it when a step it asked for is crossed.
@@ -67,6 +69,7 @@ afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.mocked(play).mockClear();
+    vi.mocked(throwStars).mockClear();
 });
 
 it('shows what appears once a fifth of it is on screen, and leaves it', () => {
@@ -77,6 +80,68 @@ it('shows what appears once a fifth of it is on screen, and leaves it', () => {
     show(find('h2'), 0.2);
     show(find('h2'), 0);
     expect(find('h2').dataset.seen).toBe('');
+});
+
+it('throws the stars of what appears when its movement has ended', async () => {
+    let end = () => {};
+    const finished = new Promise<void>((resolve) => (end = resolve));
+    const movement = (endTime: number, done: Promise<void>) => ({ finished: done, effect: { getComputedTiming: () => ({ endTime }) } });
+    find('h2').dataset.burst = 'stars';
+    // One that never ends isn't waited for.
+    find('h2').getAnimations = () => [movement(Infinity, new Promise(() => {})), movement(1300, finished)] as unknown as Animation[];
+    document.body.replaceChildren(root);
+    watchDesign(root);
+    show(find('h2'), 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(throwStars).not.toHaveBeenCalled();
+    end();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(throwStars).toHaveBeenCalledExactlyOnceWith(find('h2'), { count: 34 });
+});
+
+it('throws them once, also when the page is watched anew', async () => {
+    find('h2').dataset.burst = 'stars';
+    document.body.replaceChildren(root);
+    for (let time = 0; time < 2; time += 1) {
+        const stop = watchDesign(root);
+        show(find('h2'), 1);
+        await vi.advanceTimersByTimeAsync(0);
+        stop();
+    }
+    expect(throwStars).toHaveBeenCalledOnce();
+});
+
+it('throws none for what appears without them, or has left the page meanwhile', async () => {
+    document.body.replaceChildren(root);
+    watchDesign(root);
+    show(find('h2'), 1);
+    root.innerHTML = '<h2 data-appear="pop" data-burst="stars"></h2>';
+    const gone = find('h2');
+    watchDesign(root);
+    show(gone, 1);
+    gone.remove();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(throwStars).not.toHaveBeenCalled();
+});
+
+// The guest hasn't opened the curtain yet.
+it('hides what appears and starts nothing while it waits', () => {
+    const stop = watchDesign(root, { isWaiting: true });
+    expect(root.dataset.live).toBe('');
+    show(find('h2'), 1);
+    show(find('button'), 1);
+    vi.advanceTimersByTime(600);
+    expect(find('h2').dataset.seen).toBeUndefined();
+    expect(play).not.toHaveBeenCalled();
+    show(find('[data-dz-section]'), 0);
+    expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(true);
+    stop();
+    watchDesign(root);
+    show(find('h2'), 1);
+    show(find('button'), 1);
+    vi.advanceTimersByTime(600);
+    expect(find('h2').dataset.seen).toBe('');
+    expect(play).toHaveBeenCalledOnce();
 });
 
 it('plays a figure once, when nearly all of it is on screen', () => {
