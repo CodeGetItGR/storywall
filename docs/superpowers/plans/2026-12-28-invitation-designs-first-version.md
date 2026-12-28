@@ -323,8 +323,8 @@ Desktop first, as `CLAUDE.md` says for admin: slate, table, right-side drawer, o
 - Everything is visible and still: no curtain, nothing waits to appear, letters whole, the box open, the game at its start.
 - Small pictures of a section in Add section show the app's drawing in the design's colours for now.
 
-- [ ] Failing tests: type in a heading, save, read again as a guest; empty it and it is gone for the guest and has its hint for the host; undo; hide and show a section; move it; add and delete the game; the sheet's groups.
-- [ ] Build it. Try it in a browser at 390 and 1440 px, in Chromium and WebKit. All checks. Commit.
+- [x] Failing tests: type in a heading, save, read again as a guest; empty it and it is gone for the guest and has its hint for the host; undo; hide and show a section; move it; add and delete the game; the sheet's groups.
+- [x] Build it. Try it in a browser at 390 and 1440 px, in Chromium and WebKit. All checks. Commit.
 
 ### Task 8: the whole path on this computer
 

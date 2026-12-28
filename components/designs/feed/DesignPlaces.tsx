@@ -4,10 +4,11 @@ import { MapPart } from '@/components/designs/parts/MapPart';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import { placesValues } from '@/lib/designs/values/places';
 
-// A card for each place of the event, with a map button where there is a map.
-export function DesignPlaces({ base, words, ctx }: FeedDrawing) {
+// A card for each place of the event, with a map button where there is a map. Without any, only the host who edits sees
+// the section.
+export function DesignPlaces({ base, words, ctx, isEditing }: FeedDrawing) {
     const places = ctx.eventDetails?.places ?? [];
-    if (!places.length) return null;
+    if (!places.length && !isEditing) return null;
     const map: DesignParts['map'] = (item) => {
         const place = places.find(({ key }) => key === item?.id);
         return place?.mapUrl ? <MapPart href={place.mapUrl} label={ctx.labels.map} place={place.name || place.address} /> : null;

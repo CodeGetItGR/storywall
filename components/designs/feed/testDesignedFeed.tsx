@@ -63,14 +63,17 @@ function Page({ as, event, layout, ...props }: Required<Pick<DesignedPage, 'as' 
     return <FeedDesignTop view={view} mode="invitation" cover={TITLE} stories={null} rsvp={<p>The reply</p>} moduleBlock={moduleBlock} {...props} />;
 }
 
-export function drawDesigned({ as = 'guest', event = circusEvent(), layout = circusLayout(), lang = 'el', isLoading = false, ...props }: DesignedPage = {}) {
+type Around = Required<Pick<DesignedPage, 'as' | 'event' | 'lang' | 'isLoading'>>;
+
+// What the app has around the page: the viewer, the event and the answers it has already.
+export function aroundDesigned({ as, event, lang, isLoading }: Around) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
     client.setQueryData(appConfigKeys.all, storyAppConfig);
     client.setQueryData(eventKeys.detail(event.id), event);
     const member = as === 'signedOut' ? null : as === 'host' ? storyHostMember : storyMember();
     const auth = { user: member && storyUser, isAuthenticated: member !== null, isBootstrapping: false } as AuthContextValue;
     const viewer = { activeEvent: event, activeMember: member, isHost: as === 'host', isLoading, contentAccessMode: 'standard' } as EventContextValue;
-    const around = (children: ReactNode) => (
+    const wrap = (children: ReactNode) => (
         <NextIntlClientProvider locale={lang} messages={lang === 'en' ? en : el} timeZone="Europe/Athens">
             <QueryClientProvider client={client}>
                 <AuthContext.Provider value={auth}>
@@ -81,7 +84,19 @@ export function drawDesigned({ as = 'guest', event = circusEvent(), layout = cir
             </QueryClientProvider>
         </NextIntlClientProvider>
     );
-    return render(around(<Page as={as} event={event} layout={layout} {...props} />));
+    return { client, wrap };
+}
+
+export function drawDesigned({
+    as = 'guest',
+    event = circusEvent(),
+    layout = circusLayout(),
+    lang = 'el',
+    isLoading = false,
+    ...props
+}: DesignedPage = {}) {
+    const { wrap } = aroundDesigned({ as, event, lang, isLoading });
+    return render(wrap(<Page as={as} event={event} layout={layout} {...props} />));
 }
 
 // The design's own sections on the page, in order.

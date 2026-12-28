@@ -36,7 +36,7 @@
 }
 
 /* A z-index counts only inside its own section */
-.dz_root > [data-dz-section] {
+.dz_root [data-dz-section] {
     isolation: isolate;
 }
 
@@ -175,8 +175,8 @@
 }
 /* All of a game's section too: two quick taps on two balloons would make the page larger, and a child still taps when the
    game is over. */
-.dz_root > [data-dz-section='game'],
-.dz_root > [data-dz-section='game'] .dz {
+.dz_root [data-dz-section='game'],
+.dz_root [data-dz-section='game'] .dz {
     touch-action: manipulation !important;
 }
 /* A held finger would mark what is written there. */
@@ -222,7 +222,7 @@
 }
 
 /* The focus comes here from the cover's button, to go on from here. Nothing in it is chosen yet. */
-.dz_root > [data-dz-section]:focus {
+.dz_root [data-dz-section]:focus {
     outline: none;
 }
 

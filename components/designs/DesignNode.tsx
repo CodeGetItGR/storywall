@@ -41,14 +41,18 @@ type DesignNodeProps = {
     extra?: { ref?: RefCallback<HTMLElement>; style?: CSSProperties; attributes?: Record<string, string | undefined>; end?: ReactNode };
 };
 
+// The app's parts that work while the host edits: what they added has tools of its own, a row still goes sideways, and an
+// account is typed in its place. A tap on any other would leave the editor or send something.
+const WORKS_IN_EDIT: readonly string[] = ['extras', 'scroll-buttons', 'gift-details'];
+
 type HostTextProps = Pick<DesignScene, 'ctx'> &
-    Pick<InvitationTextProps, 'tag' | 'id' | 'className' | 'style'> & { section: DesignedSection; path: string; shown: string };
+    Pick<InvitationTextProps, 'tag' | 'id' | 'className' | 'style' | 'hint'> & { section: DesignedSection; path: string; shown: string };
 
 // A text of the event while the host edits it: the editor's own typing, on the design's element.
-function HostText({ section, ctx, path, shown, ...look }: HostTextProps) {
+function HostText({ section, ctx, path, shown, hint, ...look }: HostTextProps) {
     const target = { kind: 'field' as const, sectionId: section.id, path };
     const value = useTypedText(target, readTextField(section, path) ?? shown, shown);
-    return ctx.renderText?.({ target, value, hint: ctx.hint?.(section, path), ...look });
+    return ctx.renderText?.({ target, value, hint: hint ?? ctx.hint?.(section, path), ...look });
 }
 
 // One element of a design, and everything in it.
@@ -71,10 +75,16 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
         const own = styleOver(style, chosen);
         const isPlaced = 'textAlign' in chosen || 'marginTop' in chosen || 'marginBottom' in chosen;
         const classes = cn(className, isPlaced && 'dz_placed');
-        if (section && ctx.renderText && text.path)
+        if (text.field)
             return (
-                <HostText section={section} ctx={ctx} path={text.path} shown={text.shown} tag={Tag} id={node.id} className={classes} style={own} />
+                <Tag className={classes} style={own} {...attributes}>
+                    {text.field}
+                </Tag>
             );
+        if (section && ctx.renderText && text.path) {
+            const look = { tag: Tag, id: node.id, className: classes, style: own };
+            return <HostText section={section} ctx={ctx} path={text.path} shown={text.shown} hint={text.hint} {...look} />;
+        }
         if (!text.shown.trim()) return null;
         const clock = text.timer ? { role: 'timer', 'aria-label': text.timer } : undefined;
         return (
@@ -101,7 +111,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
         const part = ownOf<DesignParts[keyof DesignParts]>(parts, marks.app)?.(item);
         if (part === undefined || part === null || typeof part === 'boolean') return null;
         return (
-            <Tag className={cn(className, 'dz_part')} style={style} {...attributes}>
+            <Tag className={cn(className, 'dz_part')} style={style} {...attributes} inert={scene.isTyping && !WORKS_IN_EDIT.includes(marks.app)}>
                 {part}
             </Tag>
         );

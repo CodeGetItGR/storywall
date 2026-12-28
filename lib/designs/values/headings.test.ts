@@ -34,8 +34,8 @@ describe('headingText', () => {
         ),
     )('shows the design’s heading on a new %s of a %s made in %s, in the viewer’s language', (type, event, lang) => {
         const section = made(type, event, lang);
-        expect(headingText(section, WORDS, 'el')).toEqual({ shown: 'Ο θίασός μας', path: OWN[type] });
-        expect(headingText(section, WORDS, 'en')).toEqual({ shown: 'Our troupe', path: OWN[type] });
+        expect(headingText(section, WORDS, 'el')).toMatchObject({ shown: 'Ο θίασός μας', path: OWN[type] });
+        expect(headingText(section, WORDS, 'en')).toMatchObject({ shown: 'Our troupe', path: OWN[type] });
     });
 
     it.each(TYPES)('shows what the host wrote on a %s in every language, and nothing where they emptied it', (type) => {
@@ -50,7 +50,7 @@ describe('headingText', () => {
 
     it('keeps any other section’s heading with the design’s own texts', () => {
         const rsvp = made('invitation', 'BAPTISM', 'el');
-        expect(headingText(rsvp, WORDS, 'en')).toEqual({ shown: 'Our troupe', path: 'texts.heading' });
+        expect(headingText(rsvp, WORDS, 'en')).toMatchObject({ shown: 'Our troupe', path: 'texts.heading' });
         expect(headingText({ ...rsvp, texts: { heading: 'Θα έρθετε;' } }, WORDS, 'en')?.shown).toBe('Θα έρθετε;');
         expect(headingText({ ...rsvp, texts: { heading: '' } }, WORDS, 'el')?.shown).toBe('');
     });

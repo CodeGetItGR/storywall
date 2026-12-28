@@ -1,3 +1,6 @@
+import { designSectionFor } from '@/lib/designs/sectionFor';
+import type { InvitationSection } from '@/lib/invitation/sections';
+
 // A design as an event's saved invitation brings it, not read yet. Reading it takes the whole format (readFeedDesign), and
 // a page with a painted theme shouldn't load that. The feed itself needs only what is below.
 export type SavedDesign = { slug: string; pack: unknown; urls: Readonly<Record<string, string>> };
@@ -12,3 +15,9 @@ export function designPageColor({ pack }: SavedDesign): string | undefined {
 }
 
 export const hasDesignGame = ({ pack }: SavedDesign): boolean => partOf(partOf(pack, 'sections'), 'game') !== undefined;
+
+// The design has a look of its own for a saved section. The app draws any other.
+export function designDraws({ pack }: SavedDesign, section: Pick<InvitationSection, 'type' | 'data'>): boolean {
+    const name = designSectionFor(section);
+    return name !== null && partOf(partOf(pack, 'sections'), name) !== undefined;
+}

@@ -10,7 +10,7 @@ export function ownTexts(words: Record<string, DesignWords>, lang: 'el' | 'en', 
     const texts = Object.entries(words).map(([name, text]): [string, DesignText] => {
         if (!section) return [name, { shown: text[lang] }];
         const path = `texts.${name}`;
-        return [name, { shown: readTextField(section, path) ?? text[lang], path }];
+        return [name, { shown: readTextField(section, path) ?? text[lang], path, hint: text[lang] }];
     });
     const heading = section && headingText(section, words.heading, lang);
     return { ...Object.fromEntries(texts), ...(heading && { heading }) };

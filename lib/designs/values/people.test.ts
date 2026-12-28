@@ -19,9 +19,15 @@ function section(type: PeopleSection['type'], change: (section: PeopleSection) =
 
 describe('peopleValues', () => {
     it('shows the design’s heading while the app’s own starting words are saved, in the viewer’s language', () => {
-        expect(peopleValues(section('parentsPhoto'), WORDS, 'el', false).texts.heading).toEqual({ shown: 'Ο θίασός μας', path: 'parentsTitle' });
+        expect(peopleValues(section('parentsPhoto'), WORDS, 'el', false).texts.heading).toMatchObject({
+            shown: 'Ο θίασός μας',
+            path: 'parentsTitle',
+        });
         expect(peopleValues(section('parentsPhoto'), WORDS, 'en', false).texts.heading.shown).toBe('Our troupe');
-        expect(peopleValues(section('godparents'), WORDS, 'el', false).texts.heading).toEqual({ shown: 'Ο θίασός μας', path: 'godparentsTitle' });
+        expect(peopleValues(section('godparents'), WORDS, 'el', false).texts.heading).toMatchObject({
+            shown: 'Ο θίασός μας',
+            path: 'godparentsTitle',
+        });
     });
 
     it('shows what the host wrote, and nothing where they emptied it', () => {
@@ -31,7 +37,7 @@ describe('peopleValues', () => {
     });
 
     it('shows the design’s other texts, and where the host’s own would be saved', () => {
-        expect(peopleValues(section('parentsPhoto'), WORDS, 'el', true).texts.hint).toEqual({ shown: 'Πατήστε τους!', path: 'texts.hint' });
+        expect(peopleValues(section('parentsPhoto'), WORDS, 'el', true).texts.hint).toMatchObject({ shown: 'Πατήστε τους!', path: 'texts.hint' });
     });
 
     it('leaves out a person with nothing in it for guests, and keeps it for the host', () => {

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { Editor } from '@tiptap/core';
 import { NextIntlClientProvider } from 'next-intl';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +10,7 @@ import { DesignSection } from '@/components/designs/DesignSection';
 import { DesignProof } from '@/components/designs/proof/DesignProof';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
+import { editorOf, emptyText, typeInto } from '@/components/designs/testTyping';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
 import type { DesignNode } from '@/lib/designs/format';
@@ -559,14 +559,10 @@ describe('while a guest has the page open', () => {
 
 // The styles of the whole design are on the page, and jsdom reads them all again for every letter typed.
 describe('while the host edits', { timeout: 30_000 }, () => {
-    const editorOf = (box: HTMLElement) => (box as HTMLElement & { editor: Editor }).editor;
-    const typeInto = (box: HTMLElement, words: string) => {
-        for (const letter of words) act(() => editorOf(box).view.dispatch(editorOf(box).state.tr.insertText(letter)));
-    };
     const openHeading = async (name: string) => {
         fireEvent.click(screen.getByRole('button', { name }));
         const box = await screen.findByRole('textbox');
-        act(() => void editorOf(box).commands.clearContent(true));
+        emptyText(box);
         return box;
     };
 

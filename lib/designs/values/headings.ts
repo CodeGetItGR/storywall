@@ -37,5 +37,5 @@ export function headingText(section: InvitationSection, words: DesignWords | und
     const saved = readTextField(section, path);
     const isUntouched = saved === undefined || STARTING_WORDS[section.type]?.includes(saved.trim());
     const shown = isUntouched ? (words?.[lang] ?? saved) : saved;
-    return shown === undefined ? undefined : { shown, path };
+    return shown === undefined ? undefined : { shown, path, hint: words?.[lang] };
 }

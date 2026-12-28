@@ -21,7 +21,7 @@ export function DesignSchedule({ section, base, words, app, ctx, design: { event
     const toCome = upcomingScheduleDays(event, now);
     // The host still moves or deletes the block once the last one is over.
     const days = toCome.length || !isEditing ? toCome : feedScheduleDays(event, now);
-    if (!days.length) return null;
+    if (!days.length) return isEditing ? plain : null;
 
     const sessions = days.flatMap(({ rows }) => rows.map((row) => row.session));
     const { startAt } = event.schedule;

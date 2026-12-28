@@ -11,6 +11,7 @@ import { createFeedModeSection } from '@/lib/feedSections';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { groupsOfKind } from '@/lib/invitation/sectionSettings';
 import type { SettingsPart } from '@/lib/settingsPreview';
 
 const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
@@ -57,6 +58,17 @@ describe('useFeedBlockSheet', () => {
         expect(result.current.groups).toContain('dressCode');
         expect(result.current.scope?.mode).toBe('host');
         expect(result.current.parts).toEqual([]);
+    });
+
+    it('keeps what the host fills in, and no look, for a section a design made of files draws (KAN-363)', () => {
+        const drawn = setup({ hasOwnLook: (section) => section.id === 'gallery' });
+        act(() => drawn.result.current.openFor('gallery'));
+        const { groups } = drawn.result.current;
+        expect(groupsOfKind(groups, 'inputs')).toEqual(groups);
+        const { result } = setup();
+        act(() => result.current.openFor('gallery'));
+        expect(groupsOfKind(result.current.groups, 'inputs')).toEqual(groups);
+        expect(result.current.groups.length).toBeGreaterThan(groups.length);
     });
 
     it('gives an admin the effect and, when the theme has any, the transition of a Save my date section', () => {

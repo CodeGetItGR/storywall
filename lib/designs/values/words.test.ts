@@ -11,13 +11,13 @@ it('gives a section the design’s own texts in one language, and nowhere to sav
     expect(ownTexts({}, 'en')).toEqual({});
 });
 
-it('says where each text is saved, and shows what the host wrote over it in every language', () => {
+it('says where each text is saved, what stands there once it is emptied, and shows what the host wrote over it in every language', () => {
     const section = newFeedBlock('feedRsvp');
     expect(ownTexts(WORDS, 'en', section)).toEqual({
-        heading: { shown: 'Our troupe', path: 'texts.heading' },
-        hint: { shown: 'Tap them!', path: 'texts.hint' },
+        heading: { shown: 'Our troupe', path: 'texts.heading', hint: 'Our troupe' },
+        hint: { shown: 'Tap them!', path: 'texts.hint', hint: 'Tap them!' },
     });
-    expect(ownTexts(WORDS, 'en', { ...section, texts: { hint: 'Ελάτε!' } }).hint).toEqual({ shown: 'Ελάτε!', path: 'texts.hint' });
-    expect(ownTexts(WORDS, 'el', { ...section, texts: { hint: '' } }).hint).toEqual({ shown: '', path: 'texts.hint' });
+    expect(ownTexts(WORDS, 'en', { ...section, texts: { hint: 'Ελάτε!' } }).hint).toMatchObject({ shown: 'Ελάτε!', path: 'texts.hint' });
+    expect(ownTexts(WORDS, 'el', { ...section, texts: { hint: '' } }).hint).toEqual({ shown: '', path: 'texts.hint', hint: 'Πατήστε τους!' });
     expect(ownTexts({}, 'el', section)).toEqual({});
 });

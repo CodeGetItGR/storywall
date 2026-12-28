@@ -9,6 +9,7 @@ import { copyFor } from '@/.storybook/copy';
 import { storyEvent, storyHostMember, storyModules, storyPhotos, storySession } from '@/.storybook/fixtures';
 import { storyGraduates } from '@/.storybook/invitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
+import { circusEvent, circusHandlers, circusLayout, saved, savedModule } from '@/components/designs/feed/designedFeedData';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
@@ -40,8 +41,9 @@ function Saved({
     sections,
     sectionsFirst,
     graduates,
+    layout: whole,
     children,
-}: Pick<EditArgs, 'event' | 'sections' | 'sectionsFirst' | 'graduates'> & { children: ReactNode }) {
+}: Pick<EditArgs, 'event' | 'sections' | 'sectionsFirst' | 'graduates' | 'layout'> & { children: ReactNode }) {
     const queryClient = useQueryClient();
     useState(() => {
         const base = defaultFeedLayout();
@@ -55,7 +57,7 @@ function Saved({
             imageUrls: PHOTOS,
             updatedAt: '2026-06-01T10:00:00Z',
         };
-        queryClient.setQueryData(feedLayoutKeys.detail(event.id), layout);
+        queryClient.setQueryData(feedLayoutKeys.detail(event.id), whole ?? layout);
         return true;
     });
     return <FeedEditorFlagProvider enabled>{children}</FeedEditorFlagProvider>;
@@ -66,6 +68,8 @@ type EditArgs = {
     sections: InvitationSection[];
     // The sections come right after the cover, above the feed's own blocks.
     sectionsFirst?: boolean;
+    // All of the saved layout, instead of the sections.
+    layout?: FeedLayoutDto;
     scope: FeedEditScope;
     // A Graduation event's graduates on the cover: the cover draws them, with edit mode's tools (KAN-306).
     graduates?: Graduate[];
@@ -73,7 +77,7 @@ type EditArgs = {
     rsvp?: ReactNode;
 };
 
-function EditStory({ event, sections, sectionsFirst, scope, graduates, rsvp = null }: EditArgs) {
+function EditStory({ event, sections, sectionsFirst, layout, scope, graduates, rsvp = null }: EditArgs) {
     const graduatesCover = (editing: boolean) =>
         function GraduatesCover(_topArt: unknown, coverSection: InvitationSection, top: FeedCoverTop) {
             return (
@@ -90,7 +94,7 @@ function EditStory({ event, sections, sectionsFirst, scope, graduates, rsvp = nu
             );
         };
     return (
-        <Saved event={event} sections={sections} sectionsFirst={sectionsFirst} graduates={graduates}>
+        <Saved event={event} sections={sections} sectionsFirst={sectionsFirst} graduates={graduates} layout={layout}>
             <FeedEditTop
                 event={event}
                 scope={scope}
@@ -272,7 +276,11 @@ export const InvitationModeGraduatesAdded: Story = {
 };
 
 // A new event with no theme (KAN-346): edit mode shows the default look the invitation has.
-const newEvent = storyEvent({ createdAt: EVERY_SECTION_SINCE, coverMedia: null, modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp']) });
+const newEvent = storyEvent({
+    createdAt: EVERY_SECTION_SINCE,
+    coverMedia: null,
+    modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp']),
+});
 
 export const InvitationModeDefaultLook: Story = {
     args: {
@@ -283,4 +291,60 @@ export const InvitationModeDefaultLook: Story = {
     },
     parameters: { app: { event: newEvent, member: storyHostMember } },
     play: waitForRsvpForm,
+};
+
+// An invitation with a design made of files (KAN-363): the design's own page, with each section's tools around it.
+const circus = circusEvent();
+
+export const InvitationModeDesign: Story = {
+    args: { event: circus, layout: circusLayout(), rsvp: <LazyInvitationRsvpPicture event={circus} note /> },
+    parameters: { app: { event: circus, member: storyHostMember } },
+    beforeEach({ msw }) {
+        msw.use(...circusHandlers());
+    },
+    play: waitForRsvpForm,
+};
+
+// Its parents, selected, with a name still to be typed.
+export const InvitationModeDesignSelected: Story = {
+    ...InvitationModeDesign,
+    args: { ...InvitationModeDesign.args, layout: circusLayout([saved('parentsPhoto'), saved('gift', { accountHolder: 'Άννα Παπαδοπούλου' })]) },
+    play: async ({ canvasElement, globals }) => {
+        await userEvent.click(await within(canvasElement).findByRole('group', { name: copyFor(globals).InvitationEditor.sectionNames.parentsPhoto }));
+    },
+};
+
+// Sections with nothing in them yet: what the host fills them with.
+const newCircus = circusEvent({
+    schedule: { ...circus.schedule, startAt: null },
+    sessions: [],
+    location: { name: null, address: null, mapsUrl: null },
+    coverMedia: null,
+});
+
+export const InvitationModeDesignEmpty: Story = {
+    ...InvitationModeDesign,
+    args: {
+        event: newCircus,
+        layout: circusLayout([
+            saved('countdown'),
+            savedModule('schedule'),
+            saved('locations'),
+            saved('gallery', { images: [] }),
+            savedModule('wishlist'),
+        ]),
+    },
+    parameters: { app: { event: newCircus, member: storyHostMember } },
+    beforeEach({ msw }) {
+        msw.use(...circusHandlers({ gift: null, wishes: [] }));
+    },
+    play: undefined,
+};
+
+// As guests see it.
+export const InvitationModeDesignPreview: Story = {
+    ...InvitationModeDesign,
+    play: async ({ canvasElement, globals }) => {
+        await userEvent.click(await within(canvasElement).findByRole('button', { name: copyFor(globals).InvitationEditor.preview }));
+    },
 };
