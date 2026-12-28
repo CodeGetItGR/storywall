@@ -23,17 +23,19 @@ const withNumber = (text: DesignText | undefined, number: number) => (text?.show
 
 // The numbers of a game, and what the design says at its end. secondsLeft: the app's name for the clock, with {n} in it.
 export function gameValues(
-    { state, score, seconds, best }: Pick<DesignGame, 'state' | 'score' | 'seconds' | 'best'>,
+    { state, score, seconds, best, isRecord }: Pick<DesignGame, 'state' | 'score' | 'seconds' | 'best' | 'isRecord'>,
     words: Record<string, DesignWords>,
     lang: 'el' | 'en',
     secondsLeft: string,
 ): DesignValues {
     const own = ownTexts(words, lang);
-    const record = best > 0 ? withNumber(own.record, best) : '';
+    const record = best > 0 ? withNumber((isRecord && own.newRecord) || own.record, best) : '';
     const result = withNumber(score === 1 ? own.resultOne : own.result, score);
     const texts = {
         ...own,
         score: { shown: String(score) },
+        // The word beside the number, if the design has one
+        ...(own.scoreWord && { scoreWord: (score === 1 && own.scoreWordOne) || own.scoreWord }),
         seconds: { shown: String(seconds), timer: withNumber({ shown: secondsLeft }, seconds) },
         result: { shown: state === 'over' ? [result, record].filter(Boolean).join(' ') : '' },
         record: { shown: record },

@@ -103,13 +103,26 @@ describe('the record', () => {
         start(game);
         popOne(game);
         wait(20_100);
-        expect(game.current).toMatchObject({ score: 1, best: 2 });
+        expect(game.current).toMatchObject({ score: 1, best: 2, isRecord: false });
         wait(1_000);
         start(game);
         for (let count = 0; count < 3; count += 1) popOne(game);
         wait(20_100);
-        expect(game.current).toMatchObject({ score: 3, best: 3 });
+        expect(game.current).toMatchObject({ score: 3, best: 3, isRecord: true });
         expect([readBest('event-1'), readBest('event-2')]).toEqual([3, 0]);
+    });
+
+    it('is new when it beats the one before, not when it equals it', () => {
+        const { result: game } = open();
+        const play = (count: number) => {
+            start(game);
+            expect(game.current.isRecord).toBe(false);
+            for (let index = 0; index < count; index += 1) popOne(game);
+            wait(20_100);
+            wait(1_000);
+            return game.current.isRecord;
+        };
+        expect([play(0), play(2), play(2), play(3)]).toEqual([false, true, false, true]);
     });
 
     it('counts for as long as the page is open without storage', () => {
@@ -304,6 +317,18 @@ describe('leaving', () => {
         act(() => game.current.stop());
         expect(game.current).toMatchObject({ state: 'ready', score: 0, flying: [] });
         expect(readBest('event-1')).toBe(0);
+    });
+
+    // A frame can come between the stop and the next drawing. It left a balloon hanging there.
+    it('nothing flies up after the stop', () => {
+        const { result: game } = open();
+        start(game);
+        wait(1_000);
+        act(() => {
+            game.current.stop();
+            vi.advanceTimersByTime(1_000);
+        });
+        expect(game.current).toMatchObject({ state: 'ready', score: 0, flying: [] });
     });
 
     it('stops nothing when no game is on', () => {

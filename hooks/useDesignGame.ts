@@ -11,6 +11,8 @@ export type DesignGame = {
     // Left of the game
     seconds: number;
     best: number;
+    // The last game beat the best one before it.
+    isRecord: boolean;
     flying: readonly Flying[];
     // The game has only just ended, and start does nothing yet.
     isResting: boolean;
@@ -44,9 +46,9 @@ const between = (from: number, to: number) => from + Math.random() * (to - from)
 
 // until: when it goes by itself. One that rises goes when its movement ends (leave), and this is for a design without one.
 type Balloon = Flying & { until: number };
-type Round = Pick<DesignGame, 'state' | 'score' | 'best' | 'isResting'> & { left: number; flying: readonly Balloon[] };
+type Round = Pick<DesignGame, 'state' | 'score' | 'best' | 'isRecord' | 'isResting'> & { left: number; flying: readonly Balloon[] };
 
-const READY: Round = { state: 'ready', score: 0, best: 0, left: 0, flying: [], isResting: false };
+const READY: Round = { state: 'ready', score: 0, best: 0, isRecord: false, left: 0, flying: [], isResting: false };
 
 // The game of a design: balloons come for some seconds, and the guest taps as many as possible.
 export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOptions): DesignGame {
@@ -63,7 +65,7 @@ export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOpti
     const start = useCallback(() => {
         if (now.current.state === 'playing' || now.current.isResting) return;
         Object.assign(times.current, { started: performance.now(), born: -Infinity });
-        change({ state: 'playing', score: 0, left: seconds, flying: [] });
+        change({ state: 'playing', score: 0, isRecord: false, left: seconds, flying: [] });
     }, [change, seconds]);
 
     const stop = useCallback(() => {
@@ -100,10 +102,13 @@ export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOpti
         const end = () => {
             const { score, best } = now.current;
             const before = Math.max(best, readBest(eventId));
-            if (score > before) saveBest(eventId, score);
-            change({ state: 'over', left: 0, best: Math.max(before, score), flying: [], isResting: true });
+            const isRecord = score > before;
+            if (isRecord) saveBest(eventId, score);
+            change({ state: 'over', left: 0, best: Math.max(before, score), isRecord, flying: [], isResting: true });
         };
         let frame = requestAnimationFrame(function next() {
+            // Stopped, and not drawn since.
+            if (now.current.state !== 'playing') return;
             const time = performance.now();
             const left = Math.ceil(seconds - (time - times.current.started) / 1000);
             if (left <= 0) return end();
@@ -126,12 +131,12 @@ export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOpti
         };
     }, [isPlaying, seconds, looks, still, eventId, change, stop]);
 
-    const { state, score, best, flying, left, isResting } = round;
+    const { state, score, best, isRecord, flying, left, isResting } = round;
     useEffect(() => {
         if (!isResting) return;
         const timer = setTimeout(change, REST, { isResting: false });
         return () => clearTimeout(timer);
     }, [isResting, change]);
 
-    return { state, score, best, flying, isResting, seconds: state === 'ready' ? seconds : left, start, pop, leave, stop };
+    return { state, score, best, isRecord, flying, isResting, seconds: state === 'ready' ? seconds : left, start, pop, leave, stop };
 }

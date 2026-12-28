@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { focusOnce } from '@/lib/focusOnce';
 
@@ -9,8 +9,8 @@ export function useBehindOpening(hasOpening: boolean) {
     const open = useCallback(() => setStage('open'), []);
     const end = useCallback(() => setStage('over'), []);
     const isOver = !hasOpening || stage === 'over';
-    // After the opening has left the page: while it is there, nothing else can have the focus.
-    useEffect(() => {
+    // In the moment the opening leaves the page: before that nothing else can have the focus, and after it a Tab goes astray.
+    useLayoutEffect(() => {
         if (hasOpening && isOver) focusOnce(page.current);
     }, [hasOpening, isOver]);
     return { page, isWaiting: !isOver && stage === 'waiting', isOver, open, end };

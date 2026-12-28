@@ -120,7 +120,7 @@ module.exports = async function checkGame(page, say) {
     say('the page neither moves nor gets larger under the taps', scales === 1 && scroll === 0, { scales, scroll });
     const over = await told(section);
     const said = await area.locator('[role="status"]').textContent();
-    say('the end says how many, and the record', over.result === `Σκάσατε ${TAPS} μπαλόνια! Ρεκόρ: ${TAPS}` && said === over.result && over.seconds === 0, { over, said });
+    say('the end says how many, and that it is a new record', over.result === `Σκάσατε ${TAPS} μπαλόνια! Νέο ρεκόρ!` && said === over.result && over.seconds === 0, { over, said });
     say('and throws stars', (await page.locator('.dz_star').count()) >= 30);
     say('a tap meant for one more balloon doesn’t start the next game, and the button shows it', await early);
 

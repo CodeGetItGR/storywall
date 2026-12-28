@@ -61,7 +61,9 @@ const texts = {
         result: words('Σκάσατε {n} μπαλόνια!', 'You popped {n} balloons!'),
         resultOne: words('Σκάσατε 1 μπαλόνι!', 'You popped 1 balloon!'),
         record: words('Ρεκόρ: {n}', 'Best: {n}'),
+        newRecord: words('Νέο ρεκόρ!', 'New best!'),
         scoreWord: words('μπαλόνια', 'balloons'),
+        scoreWordOne: words('μπαλόνι', 'balloon'),
     },
 };
 const labels = { balloon: words('Μπαλόνι', 'Balloon') };
