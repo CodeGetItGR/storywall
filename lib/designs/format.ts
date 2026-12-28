@@ -12,6 +12,7 @@ import {
     PART_NAMES,
     PART_STATES,
 } from '@/lib/designs/contract';
+import { lineCounter } from '@/lib/designs/gridLines';
 
 // A compiled design: what the page draws. It holds no HTML, no script and no address, only allowed elements, styles
 // split into rules, and picture numbers (docs/superpowers/specs/2026-12-26-invitation-design-packs-design.md).
@@ -50,28 +51,24 @@ function outsideBrackets(text: string): string | null {
 }
 
 // No character that could end a rule or the style element, nothing left open that would swallow the rules after it, and
-// no address. A picture is always var(--p1).
+// no address. A picture is always var(--p1). In a quoted text the compiler writes such a character by its number, "\3e ".
 const cssValueSchema = z
     .string()
     .max(4000)
-    .regex(/^[^<>{};@\\]*$/)
+    .regex(/^([^<>{};@\\]|\\(3b|3c|3e|40|7b|7d) )*$/)
     .refine((value) => !/url\(|image-set|expression\(/i.test(value), 'Address in a style')
     .refine((value) => outsideBrackets(value) !== null && !withoutQuotes(value).includes('/*'), 'Style left open');
 // React writes an element's own styles as fields of the browser's style object. That one has more fields than styles:
-// "css-text" would set any style at all, and "length" stops the page.
+// "css-text" would set any style at all, and "length" stops the page. A designer's --name has up to 60 letters, and --my-name
+// is what the compiler makes of it.
 const cssPropertySchema = z
     .string()
-    .regex(/^(?!(css|get|set|remove|has|is|to|property)-|(length|item|constructor|parent-rule|value-of)$)(--[\w-]{1,60}|-?[a-z][a-z-]{1,60})$/);
+    .regex(/^(?!(css|get|set|remove|has|is|to|property)-|(length|item|constructor|parent-rule|value-of)$)(--[\w-]{1,63}|-?[a-z][a-z-]{1,60})$/);
 // A grid of a million lines is one short word, and an iPhone never finishes it.
 const MAX_GRID_LINES = 120;
-// What the compiler makes of 70svh. It is a height, not 70 lines.
-const SCREEN_HEIGHT = /[\d.]+(e[+-]?\d+)?\*var\(--dz-vh\)/gi;
-function gridFits(property: string, value: string): boolean {
-    if (!property.startsWith('grid')) return true;
-    const lines = withoutQuotes(value).replace(SCREEN_HEIGHT, '');
-    const numbers = (lines.match(/[\w.%-]+/g) ?? []).map(Number).filter((number) => !Number.isNaN(number));
-    return numbers.reduce((sum, number) => sum + Math.abs(number), 0) <= MAX_GRID_LINES;
-}
+// Without what the design's variables hold, which only the whole pack says (tooManyLines).
+const linesWritten = lineCounter();
+const gridFits = (property: string, value: string, linesIn = linesWritten) => !property.startsWith('grid') || linesIn(value) <= MAX_GRID_LINES;
 const POSITIONS = ['static', 'relative', 'absolute'];
 // Property and value, in the order they were written: a later one wins. What the host chose for a text wins over all of
 // them, and nothing leaves its section.
@@ -254,20 +251,28 @@ const stylesIn = ({ style = [], draw = {}, children = [] }: DesignNode): DesignD
     ...Object.entries(draw),
     ...children.flatMap(stylesIn),
 ];
+// Everything the design sets, on whatever it is.
+const allStyles = ({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): DesignDeclarations => [
+    ...[...rules, ...movements.flatMap(({ steps }) => steps)].flatMap(({ style }) => style),
+    ...Object.values(sections).flatMap(stylesIn),
+];
 // The browser writes a variable out wherever it is used. A few that each hold ten of the one before come to more text
 // than a phone gets through. Gives the one that takes too much, or null when all of them fit.
-function tooLongVariable({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): string | null {
-    const written = [...rules, ...movements.flatMap(({ steps }) => steps)].flatMap(({ style }) => style);
-    const uses = [...written, ...Object.values(sections).flatMap(stylesIn)].map(([name, value]) => ({
+function tooLongVariable(styles: DesignDeclarations): string | null {
+    const uses = styles.map(([name, value]) => ({
         name,
         length: value.length,
         used: [...value.matchAll(/var\(\s*(--[\w-]+)/gi)].map((match) => match[1]).filter((one) => one !== name),
     }));
     const lengths = new Map<string, number>();
-    // Every round goes one variable further. Text that only doubles is a million times as long after twenty.
-    for (let round = 0; round < 20; round += 1) {
+    const count = new Set(styles.map(([name]) => name).filter((name) => name.startsWith('--'))).size;
+    // Every round goes at least one variable further, so after as many as there are variables all have their full length.
+    // What grows even then goes in a circle, once around for every element inside another. Text that only doubles is a
+    // million times as long after twenty times around. It stays under 1,250 rounds: "var(--a)" makes each one longer.
+    let rounds = count + 1;
+    for (let round = 0; round < rounds; round += 1) {
         let total = 0;
-        let hasGrown = false;
+        const grown = new Set<string>();
         const writtenOut = new Map<string, number>();
         for (const { name, length, used } of uses) {
             const added = used.reduce((sum, one) => sum + (lengths.get(one) ?? 0), 0);
@@ -276,12 +281,21 @@ function tooLongVariable({ rules, movements, sections }: { rules: DesignRule[]; 
             for (const one of used) writtenOut.set(one, (writtenOut.get(one) ?? 0) + (lengths.get(one) ?? 0));
             if (!name.startsWith('--') || length + added <= (lengths.get(name) ?? 0)) continue;
             lengths.set(name, length + added);
-            hasGrown = true;
+            grown.add(name);
         }
         if (total > MAX_WRITTEN_OUT) return longest(writtenOut);
-        if (!hasGrown) return null;
+        if (!grown.size) return null;
+        if (round === count) rounds += 20 * grown.size;
     }
     return null;
+}
+// The grid style that has too many lines once its variables are written out, or null.
+function tooManyLines(styles: DesignDeclarations): string | null {
+    const variables = new Map<string, string[]>();
+    for (const [name, value] of styles) if (name.startsWith('--')) variables.set(name, [...(variables.get(name) ?? []), value]);
+    const linesIn = lineCounter(variables);
+    const found = styles.find(([property, value]) => !gridFits(property, value, linesIn));
+    return found ? `${found[0]}: ${found[1].slice(0, 80)}` : null;
 }
 
 export const designPackSchema = z
@@ -315,8 +329,12 @@ export const designPackSchema = z
     })
     .strict()
     .superRefine((pack, { addIssue }) => {
-        const name = tooLongVariable(pack);
+        const styles = allStyles(pack);
+        const name = tooLongVariable(styles);
         if (name) addIssue({ code: 'custom', message: 'Variables too long', path: ['rules', name] });
+        // It goes from one variable to the next, so none may be too long.
+        const grid = name ? null : tooManyLines(styles);
+        if (grid) addIssue({ code: 'custom', message: 'Grid too big', path: ['rules', grid] });
         for (const [part, id] of Object.entries(pack.opening?.pictures ?? {}))
             if (!Object.hasOwn(pack.pictures, id)) addIssue({ code: 'custom', message: 'Picture missing', path: ['opening', 'pictures', part] });
     });

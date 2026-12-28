@@ -57,6 +57,9 @@ describe('designPackSchema', () => {
         ['width', 'calc(1px])'],
         ['content', '"'],
         ['content', '"\n"'],
+        // Only the few signs that can't stand there as they are.
+        ['content', '"\\22 "'],
+        ['content', '"\\3e"'],
         // These would leave the invitation, or win over what the host chose.
         ['position', 'fixed'],
         ['position', 'sticky'],
@@ -94,6 +97,7 @@ describe('designPackSchema', () => {
     it.each([
         ['content', '"/*("'],
         ['content', '"\'"'],
+        ['content', '"\\3e  \\7b "'],
         ['width', 'calc((1px + 2px)*2)'],
         ['grid-template-columns', '[start] 1fr [end]'],
         ['position', 'absolute'],
@@ -187,6 +191,19 @@ describe('designPackSchema', () => {
         ['grid-area', '1/1/-9999/2'],
         ['grid-template-rows', 'repeat(1000,calc(1*var(--dz-vh)))'],
         ['grid-row', '1/span calc(1000+1*var(--dz-vh))'],
+        ['grid-row', '1e+6'],
+        ['grid-row', 'calc(10*10*10*10*10)'],
+        ['grid-row', 'calc(1/0.00001)'],
+        ['grid-row', 'calc(50000px/1px)'],
+        ['grid-row', 'calc(tan(89.9999deg))'],
+        ['grid-row', 'calc(-infinity)'],
+        ['grid-row', 'calc(var(--i)*var(--i)*var(--i))'],
+        ['grid-row', 'calc((1 + (2*(3 + 97)))*1)'],
+        ['grid-row', 'calc(1/(var(--i) - 1))'],
+        ['grid-row', 'calc(0 - 200)'],
+        ['grid-row', 'abs(-200)'],
+        ['grid-row', 'min(3,200)'],
+        ['grid-row', 'calc(1000*var(--x))'],
     ])('refuses the grid %s: %s', (property, value) => {
         expect(takesStyle(property, value)).toBe(false);
     });
@@ -201,11 +218,44 @@ describe('designPackSchema', () => {
         ['grid-template-rows', 'minmax(calc(70*var(--dz-vh)),auto) calc(60*var(--dz-vh))'],
         ['grid-template-rows', 'calc(calc(100*var(--dz-vh)) - 80px) minmax(calc(40.5*var(--dz-vh)),auto)'],
         ['grid-column', '1/-1'],
+        ['grid-column', 'span calc(12/var(--count))'],
+        ['grid-row', 'calc(var(--i)*24)'],
+        ['grid-template-columns', 'repeat(12,calc(100%/12)) minmax(0,calc(infinity*1px))'],
+        ['grid-template-columns', 'repeat(var(--count),calc(100%/var(--count)))'],
+        ['grid-template-columns', 'repeat(3,calc(100%/var(--cols,3)))'],
+        ['grid-template-columns', 'repeat(calc(var(--count) + 1),calc((100% - 24px)/(var(--count) + 1)))'],
+        ['grid-row', 'calc(60 - 50)'],
         ['grid-row', '1/span 100'],
         ['z-index', '9999'],
         ['width', '9999px'],
     ])('takes the style %s: %s', (property, value) => {
         expect(takesStyle(property, value)).toBe(true);
+    });
+
+    it('counts the lines of a grid that come through a variable, wherever it is set and used', () => {
+        const rule = (...style: [string, string][]) => ({ selector: '.dz-a', style });
+        const row: [string, string] = ['grid-row', 'var(--n)'];
+        const takesRow = (n: string) => takes({ rules: [rule(row), rule(['--n', n])] });
+        for (const n of ['3', '2/span 4', 'calc(var(--i)*2 + 1)', '24px', 'gold']) expect(takesRow(n)).toBe(true);
+        for (const n of ['100000', '1/span 100000', 'calc(100*100)', 'calc(var(--n)*2)']) expect(takesRow(n)).toBe(false);
+        // Without calc() a variable is only its text: twice this one is a thousand less two thousand.
+        const twice: [string, string] = ['grid-row', 'calc(var(--n)*2)'];
+        expect(takes({ rules: [rule(twice, ['--n', '1000 - 1000'])] })).toBe(false);
+        expect(takes({ rules: [rule(twice, ['--n', 'calc(1000 - 1000)'])] })).toBe(true);
+        // Set in one place and fine there, and too much in another.
+        expect(takes({ rules: [rule(row, ['--n', '3']), rule(['--n', '100000'])] })).toBe(false);
+        // On the elements themselves, and in a movement.
+        const drawn = (style: [string, string][]): DesignNode => ({ tag: 'section', children: [{ tag: 'i', style }] });
+        expect(takesSection(drawn([row, ['--n', '100000']]))).toBe(false);
+        expect(takesSection(drawn([row, ['--n', '3']]))).toBe(true);
+        const steps = [{ at: 'to', style: [['--n', '100000']] }];
+        expect(takes({ rules: [rule(row)], movements: [{ name: 'dz-nod', steps }] })).toBe(false);
+        // One behind the other, two hundred times.
+        const chain = (last: string) => Array.from({ length: 200 }, (_, at): [string, string] => [`--n${at}`, at ? `var(--n${at - 1})` : last]);
+        const takesEnd = (last: string) => takes({ rules: [rule(['grid-row', 'var(--n199)']), rule(...chain(last))] });
+        expect([takesEnd('3'), takesEnd('300')]).toEqual([true, false]);
+        // The same number is fine where it is no line.
+        expect(takes({ rules: [rule(['--n', '100000'], ['z-index', 'var(--n)'])] })).toBe(true);
     });
 
     // The browser writes a variable out wherever it is used, and here ten times as much for every one of them.
@@ -230,6 +280,24 @@ describe('designPackSchema', () => {
                 ['--c', 'var(--a4) var(--a4)'],
             ]),
         ).toBe(false);
+
+        // A chain longer than any number of rounds that was guessed: every sixth holds the one before it twice.
+        const long = Array.from({ length: 190 }, (_, at): [string, string] => [
+            `--v${at}`,
+            at === 0
+                ? '1px 1px'
+                : Array(at % 6 ? 1 : 2)
+                      .fill(`var(--v${at - 1})`)
+                      .join(' '),
+        ]);
+        expect(uses(long, 0)).toBe(false);
+        expect(uses(long.toReversed(), 0)).toBe(false);
+        // A circle in which only one holds two, so it takes a while to double.
+        const circle = Array.from({ length: 30 }, (_, at): [string, string] => [`--v${at}`, `var(--v${(at + 1) % 30})${at ? '' : ' var(--v1)'}`]);
+        expect(uses(circle, 0)).toBe(false);
+        expect(uses(circle.toReversed(), 0)).toBe(false);
+        // Each used once, and far more of them than the twenty rounds there used to be.
+        expect(uses(long.filter((_, at) => at % 6).toReversed(), 0)).toBe(true);
 
         // A shadow of many layers, on many rules.
         const shadow = Array(5).fill('0 12px 24px -8px rgba(74,42,34,.18)').join();
