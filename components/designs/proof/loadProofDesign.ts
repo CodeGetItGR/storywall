@@ -1,12 +1,11 @@
+import { PROOF_FOLDER, proofUrls } from '@/components/designs/proof/proofUrls';
 import { type CompiledDesign, compileDesign } from '@/lib/designs/compile/compileDesign';
 import { measurePicture } from '@/lib/designs/compile/measurePicture';
-
-const FOLDER = '/design-proof';
 
 export type ProofDesign = CompiledDesign & { urls: Record<string, string> };
 
 async function read(path: string): Promise<Uint8Array<ArrayBuffer>> {
-    const response = await fetch(`${FOLDER}/${path}`);
+    const response = await fetch(`${PROOF_FOLDER}/${path}`);
     if (!response.ok) throw new Error(`${path}: ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
 }
@@ -20,5 +19,5 @@ export async function loadProofDesign(): Promise<ProofDesign> {
     const compiled = await compileDesign(new Map([['design.json', json], ...paths.map((path, index) => [path, files[index]] as const)]), {
         measure: measurePicture,
     });
-    return { ...compiled, urls: Object.fromEntries(Object.entries(compiled.files).map(([id, path]) => [id, `${FOLDER}/${path}`])) };
+    return { ...compiled, urls: proofUrls(compiled.files) };
 }

@@ -149,13 +149,19 @@ async function checkCurtain(open, say, name) {
         await other.close();
     }
 
-    // The page's own files are read first. What is asked for after that is the curtain's picture.
+    // In development the page reads the design's files itself, to compile them. Any other request is for the curtain's picture.
     for (const [what, answer] of [
         ['a picture that doesn’t come', () => {}],
         ['a picture that fails', (route) => route.abort()],
     ]) {
         let asked = 0;
-        const other = await open('', {}, (page) => page.route('**/curtain.webp', (route) => ((asked += 1) === 1 ? route.continue() : answer(route))));
+        const other = await open('', {}, (page) =>
+            page.route('**/curtain.webp', (route) => {
+                if (route.request().resourceType() === 'fetch') return route.continue();
+                asked += 1;
+                return answer(route);
+            }),
+        );
         const cover = other.page.locator('.dz-cover[data-seen]');
         const isLeftOut =
             (await isGone(other.page)) &&
@@ -163,7 +169,7 @@ async function checkCurtain(open, say, name) {
                 () => true,
                 () => false,
             ));
-        say(`${what} leaves the curtain out`, asked > 1 && isLeftOut, { asked, isLeftOut });
+        say(`${what} leaves the curtain out`, asked > 0 && isLeftOut, { asked, isLeftOut });
         await other.close();
     }
 

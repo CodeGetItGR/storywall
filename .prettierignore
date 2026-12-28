@@ -7,3 +7,4 @@ package-lock.json
 docs
 .claude
 next-env.d.ts
+components/designs/proof/keptDesign.json

@@ -1,10 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
+import { type AbstractIntlMessages, NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DesignProof } from '@/components/designs/proof/DesignProof';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
+import { GUEST_MESSAGES } from '@/components/designs/proof/proofWords';
+import { pickNamespaces } from '@/i18n/publicMessages';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, measure } from '@/lib/designs/compile/testDesign';
 import { throwStars } from '@/lib/designs/runtime/stars';
@@ -63,6 +65,21 @@ describe('the page of the circus', () => {
             'gift',
             'rsvp',
         ]);
+    });
+
+    // The page sends no others.
+    it.each(['el', 'en'] as const)('needs only a few of the app’s words for a guest (%s)', async (lang) => {
+        const missing = vi.fn();
+        const words = { el, en }[lang] as unknown as AbstractIntlMessages;
+        render(
+            <NextIntlClientProvider locale={lang} messages={pickNamespaces(words, GUEST_MESSAGES)} onError={missing}>
+                <DesignProof design={design} lang={lang} still />
+            </NextIntlClientProvider>,
+        );
+        fireEvent.change(within(section('wishes')).getByRole('textbox'), { target: { value: 'Να ζήσεις!' } });
+        await act(async () => fireEvent.submit(section('wishes').querySelector('form')!));
+        expect(within(section('wishes')).getByText({ el, en }[lang].WishbookPage.wishSentTitle)).toBeTruthy();
+        expect(missing).not.toHaveBeenCalled();
     });
 
     it('can draw some of them alone', () => {
