@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 
+import { mixColors } from '@/lib/contrast';
 import { type DesignDeclarations, type DesignPack, isPartSelector } from '@/lib/designs/format';
+import { readableShade } from '@/lib/pageTone';
 
 // A pack's rules as CSS text. The schema already refused anything that could end a rule or load an address.
 
@@ -72,6 +74,8 @@ export const lookVars = ({ colors }: Pick<DesignPack, 'colors'>, titleFont: stri
         '--dz-button-bg': colors.buttonBg,
         '--dz-button-text': colors.buttonText,
         '--dz-page': colors.page,
+        // What is written on the curtain: the main colour, darker, or the closest shade of it that reads on the second one.
+        '--dz-plate-ink': readableShade(colors.secondary, mixColors(colors.primary, '#000000', 0.27)),
     }) as CSSProperties;
 
 // Each picture's address as the variable the styles read. A section gets them when it is near the screen, so its

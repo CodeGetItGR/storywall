@@ -51,6 +51,14 @@ export function useCurtain({ curtain, trim, still, onOpen, onEnd }: CurtainOptio
     // or the page would show for a moment.
     useLayoutEffect(() => {
         if (!dialog.current?.open) dialog.current?.showModal();
+        // The page has no scrollbar until the tap. Where that one takes room, the room stays, or everything would jump to the
+        // side when it is back.
+        const { style, clientWidth } = document.documentElement;
+        if (window.innerWidth <= clientWidth) return;
+        style.scrollbarGutter = 'stable';
+        return () => {
+            style.scrollbarGutter = '';
+        };
     }, []);
     useBodyScrollLock(stage !== 'opening');
 

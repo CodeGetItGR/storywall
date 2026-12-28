@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { contrastRatio } from '@/lib/contrast';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
 import { selectorSchema } from '@/lib/designs/format';
-import { designCss, inlineStyle, pictureVars, styleOver } from '@/lib/designs/styles';
+import { designCss, inlineStyle, lookVars, pictureVars, styleOver } from '@/lib/designs/styles';
 
 const cssOf = async (css: string) => designCss({ ...(await compileSmall({ css })).pack!, id: '0a' });
 
@@ -151,6 +152,31 @@ describe('the app’s own parts', () => {
             // Beside a part in one list, the design's own element is no stronger than it was alone.
             expect(paddingOf(document.querySelector('.dz-btn')!)).toBe('7px');
         });
+    });
+});
+
+// The words on the curtain (design.css): the main colour, darkened, on the second one.
+describe('the ink on the curtain’s plate', () => {
+    const inkOn = (primary: string, secondary: string) =>
+        (
+            lookVars(
+                { colors: { text: '#4a2a22', primary, secondary, buttonBg: '#000000', buttonText: '#ffffff', page: '#ffffff' } },
+                '',
+                '',
+            ) as Record<string, string>
+        )['--dz-plate-ink'];
+
+    it('is the designer’s own on the circus’s yellow', () => {
+        expect(inkOn('#c43a2c', '#ffd257')).toBe('#8F2A20');
+    });
+
+    it.each([
+        ['gold on dark green', '#c9a24b', '#3b5249'],
+        ['sage on beige', '#8fb3a5', '#e8d9c5'],
+        ['a colour on itself', '#808080', '#808080'],
+        ['black on black', '#000000', '#000000'],
+    ])('can be read: %s', (_, primary, secondary) => {
+        expect(contrastRatio(inkOn(primary, secondary), secondary)).toBeGreaterThanOrEqual(4.5);
     });
 });
 

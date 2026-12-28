@@ -32,6 +32,16 @@ const PSEUDO_ELEMENTS = new Set(['before', 'after']);
 const NAME = /^[\w-]{1,60}$/;
 const TYPE = /^(\*|[a-z][a-z0-9]*)$/i;
 
+// Gold specks come after a section's own elements (Dust). Counted from the end, only the design's own count there. As strong as
+// what the designer wrote.
+const FROM_END = new Set(['last-child', 'only-child', 'nth-last-child']);
+const IN_DUST = ':where([data-burst=dust] > *)';
+function fromEnd(name: string, nth?: string): string {
+    const plain = nth ? `:${name}(${nth})` : `:${name}`;
+    const last = `:nth-last-child(${nth ?? 1} of :where(.dz))`;
+    return `:is(${plain}:not(${IN_DUST}),${IN_DUST}${name === 'only-child' ? `:first-child:where(${last})` : last})`;
+}
+
 type Part = { text: string; root: boolean };
 type ReadPart = (nodes: CssNode[], problems: ProblemList) => Part | null;
 
@@ -98,7 +108,7 @@ function compound(nodes: CssNode[], problems: ProblemList): Part | null {
                         const of = selectorList(nth.selector, problems, compound);
                         if (of === null) return null;
                         rest += `:${node.name}(${generate(nth.nth)} of ${of.replaceAll(', ', ',')})`;
-                    } else rest += generate(node);
+                    } else rest += FROM_END.has(node.name) ? fromEnd(node.name, nth ? generate(nth) : undefined) : generate(node);
                 } else return refuse(node);
                 break;
             case 'PseudoElementSelector':

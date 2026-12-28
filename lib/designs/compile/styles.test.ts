@@ -11,6 +11,8 @@ function read(css: string) {
 const rulesOf = (css: string) => read(css).rules;
 const problemsOf = (css: string) => read(css).problems;
 
+const IN_DUST = ':where([data-burst=dust] > *)';
+
 describe('selectors', () => {
     it.each([
         ['h2', 'h2:where(.dz)'],
@@ -26,6 +28,11 @@ describe('selectors', () => {
         ['.ring:has(.tiger[data-play="jump"])', '.dz-ring:has(.dz-tiger[data-play="jump"])'],
         ['.card:nth-child(2n+1):not(.big)', '.dz-card:nth-child(2n+1):not(.dz-big)'],
         ['.card:nth-child(odd of .card, h2)', '.dz-card:nth-child(odd of .dz-card,h2:where(.dz))'],
+        // Where gold specks come after them (Dust), only the design's own elements count from the end.
+        ['.card:last-child', `.dz-card:is(:last-child:not(${IN_DUST}),${IN_DUST}:nth-last-child(1 of :where(.dz)))`],
+        ['.card:only-child', `.dz-card:is(:only-child:not(${IN_DUST}),${IN_DUST}:first-child:where(:nth-last-child(1 of :where(.dz))))`],
+        ['.card:nth-last-child(2n+1)', `.dz-card:is(:nth-last-child(2n+1):not(${IN_DUST}),${IN_DUST}:nth-last-child(2n+1 of :where(.dz)))`],
+        ['.card:nth-last-child(1 of .card)', '.dz-card:nth-last-child(1 of .dz-card)'],
         ['.a, h2', '.dz-a, h2:where(.dz)'],
         ['.box[data-open] .lid', '.dz-box[data-open] .dz-lid'],
         ['[data-item="ceremony"][data-now]', '.dz_item-ceremony[data-now]:where(.dz)'],

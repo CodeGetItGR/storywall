@@ -167,6 +167,24 @@ describe('the curtain', () => {
         expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
     });
 
+    // Or the curtain and the cover would jump to the side at the tap, when the scrollbar is back.
+    it.each([
+        ['keeps the room of a scrollbar that takes some', 1009, 'stable'],
+        ['keeps none for one that lies over the page', 1024, ''],
+    ])('%s', async (_, clientWidth, kept) => {
+        vi.stubGlobal('innerWidth', 1024);
+        const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(clientWidth);
+        const { unmount } = draw();
+        await ready();
+        const { style } = document.documentElement;
+        expect(style.scrollbarGutter ?? '').toBe(kept);
+        act(() => curtain()!.click());
+        expect(style.scrollbarGutter ?? '').toBe(kept);
+        unmount();
+        expect(style.scrollbarGutter ?? '').toBe('');
+        width.mockRestore();
+    });
+
     it('fades and doesn’t slide with movement off', async () => {
         document.head.appendChild(document.createElement('style')).textContent = readFileSync('components/designs/design.css', 'utf8');
         const half = () => getComputedStyle(document.querySelector('.dz_curtain-half')!).transform;
@@ -187,6 +205,16 @@ describe('the curtain', () => {
         expect(calls()).toEqual([1, 0]);
         await wait(10);
         expect(calls()).toEqual([1, 1]);
+    });
+
+    // On a phone the hover stays after the tap, and the page would show through the cloth while it opens.
+    it('stays solid under a finger or a mouse', async () => {
+        draw();
+        await ready();
+        const rules = [...readFileSync('app/globals.css', 'utf8').matchAll(/^(button[^{]*?)\s*\{/gm)].map(([, selector]) => selector);
+        expect(rules.length).toBeGreaterThan(1);
+        for (const button of screen.getAllByRole('button'))
+            expect(rules.filter((selector) => button.matches(selector.replace(':hover', '')))).toEqual([]);
     });
 
     it('has the specks of the cover behind it, when that has some', async () => {

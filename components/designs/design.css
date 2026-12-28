@@ -512,7 +512,6 @@
 
 /* The curtain (CurtainOpening), over everything else on the screen: in the page's colour until its pictures are here. */
 .dz_curtain {
-    --dz-plate-ink: color-mix(in srgb, var(--dz-primary) 73%, #000);
     position: fixed;
     inset: 0;
     width: 100%;

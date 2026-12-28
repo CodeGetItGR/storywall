@@ -1028,13 +1028,13 @@
     }
 }
 
-/* A design's figures and the buttons it dresses (components/designs) keep their own look: on a phone the hover stays after
-   a tap. */
-button:not(:disabled):not(:where(.dz, .dz_part *)) {
+/* A design's figures, the buttons it dresses and its curtain (components/designs) keep their own look: on a phone the hover
+   stays after a tap. */
+button:not(:disabled):not(:where(.dz, .dz_part *, .dz_curtain *)) {
     cursor: pointer;
 }
 
-button:not(:disabled):not(:where(.dz, .dz_part *)):hover {
+button:not(:disabled):not(:where(.dz, .dz_part *, .dz_curtain *)):hover {
     opacity: 0.85;
 }
 

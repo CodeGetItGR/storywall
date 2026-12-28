@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DesignRoot } from '@/components/designs/DesignRoot';
 import { DesignSection } from '@/components/designs/DesignSection';
 import { compileSmall } from '@/lib/designs/compile/testDesign';
+import { HTML_TAGS } from '@/lib/designs/contract';
 import type { DesignPack } from '@/lib/designs/format';
 
 // The gold specks over a section (data-burst="dust").
@@ -60,6 +61,15 @@ it('is never in the way of a finger, and never read aloud', async () => {
     render(page(await packWith(' data-burst="dust"')));
     expect(getComputedStyle(dust()!).pointerEvents).toBe('none');
     expect(dust()!.getAttribute('aria-hidden')).toBe('true');
+});
+
+// A design's "p:last-of-type" or ":last-child" still means its own (compile/selectors.ts). jsdom doesn't count those right, so
+// what they reach is in check-curtain.cjs.
+it('comes after the design’s own elements, and is of no kind a design can have', async () => {
+    render(page(await packWith(' data-burst="dust"')));
+    expect(document.querySelector('section')!.lastElementChild).toBe(dust());
+    expect(HTML_TAGS).not.toContain(dust()!.localName);
+    expect(dust()!.matches('.dz')).toBe(false);
 });
 
 it('isn’t drawn with movement off', async () => {

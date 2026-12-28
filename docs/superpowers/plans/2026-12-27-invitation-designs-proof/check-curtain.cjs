@@ -97,6 +97,41 @@ async function checkCurtain(open, say, name) {
     say('no errors with the curtain', guest.errors.length === 0, guest.errors);
     await guest.close();
 
+    // On a phone the hover stays after a tap, and the app's own buttons fade under it.
+    if (width < 700) {
+        const other = await open('');
+        await closed(other.page);
+        await other.page.touchscreen.tap(width / 2, height * 0.75);
+        await other.page.waitForTimeout(500);
+        const solid = await other.page.evaluate(() => {
+            const cloth = document.querySelector('.dz_curtain[data-open] .dz_curtain-tap');
+            return cloth && [getComputedStyle(cloth).opacity, cloth.matches(':hover')];
+        });
+        say('it stays solid under a finger', solid?.join() === '1,true', solid);
+        await other.close();
+    }
+
+    // On a computer whose scrollbar takes room, it is back at the tap.
+    if (name === 'chromium' && width > 700) {
+        const browser = await page.context().browser().browserType().launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+        const other = await browser.newPage({ viewport: { width, height } });
+        await other.goto(page.url());
+        await closed(other);
+        const places = () =>
+            other.evaluate(() => ({
+                bar: innerWidth - document.documentElement.clientWidth,
+                sides: ['.dz_curtain', '.dz_curtain-skip', '.dz-stage'].flatMap((one) => {
+                    const { left: start, right: end } = document.querySelector(one).getBoundingClientRect();
+                    return [start, end];
+                }),
+            }));
+        const before = await places();
+        await other.locator('.dz_curtain-tap').click();
+        const then = await places();
+        say('nothing jumps to the side when the scrollbar is back', before.bar === 0 && then.bar > 0 && before.sides.join() === then.sides.join(), { before, then });
+        await browser.close();
+    }
+
     for (const key of ['Enter', 'Space', 'Escape', 'Skip']) {
         const other = await open('');
         await closed(other.page);
@@ -140,6 +175,26 @@ async function checkCurtain(open, say, name) {
     say('with movement off it fades and doesn’t slide', fade && fade.opacity > 0 && fade.opacity < 1 && fade.slide === 'none' && isShort, { fade, isShort });
     say('and there are no specks', specks === 0, specks);
     await calm.close();
+
+    // The specks come last in their section, and the design's own last element is still its last.
+    const counted = await open('', {}, (page) =>
+        page.route('**/design-proof/index.html', async (route) => {
+            const answer = await route.fetch();
+            const rules = ['last-child', 'nth-last-child(2)', 'last-of-type', 'only-child'].map((one, index) => `.troupe > :${one} { --is-${index}: yes; }`);
+            await route.fulfill({ response: answer, body: (await answer.text()).replace('</style>', `${rules.join('\n')}</style>`) });
+        }),
+    );
+    await closed(counted.page);
+    const counts = await counted.page.evaluate(() => {
+        const section = document.querySelector('[data-dz-section="parents"]');
+        const own = [...section.children].filter((one) => one.matches('.dz'));
+        const isLast = (one) => own.findLast(({ localName }) => localName === one.localName) === one;
+        const should = own.map((one, index) => [index === own.length - 1, index === own.length - 2, isLast(one), false]);
+        const has = own.map((one) => [0, 1, 2, 3].map((index) => getComputedStyle(one).getPropertyValue(`--is-${index}`).trim() === 'yes'));
+        return { hasDust: section.lastElementChild.matches('.dz_dust'), own: own.length, should: should.join(' '), has: has.join(' ') };
+    });
+    say('the specks don’t count among the design’s own elements', counts.hasDust && counts.own > 1 && counts.should === counts.has, counts);
+    await counted.close();
 
     const host = await open('?edit=1');
     say('a host who edits has no curtain', (await host.page.locator('.dz_curtain').count()) === 0);
