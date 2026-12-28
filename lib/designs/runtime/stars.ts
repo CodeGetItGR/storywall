@@ -1,4 +1,7 @@
-const COLORS = ['--burst-1', '--burst-2', '--burst-3'];
+// The last two only when the design sets them.
+const COLORS = ['--burst-1', '--burst-2', '--burst-3', '--burst-4', '--burst-5'];
+// How far down the element they come from, unless the design says (--burst-y: 80%).
+const FROM_Y = 45;
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 
 // at: where they come from, as a point on the screen. Without it, the middle of the element.
@@ -12,9 +15,10 @@ export function throwStars(element: HTMLElement, { count = 20, at }: StarsOption
     const box = element.getBoundingClientRect();
     const edges = frame.getBoundingClientRect();
     const x = (at?.x ?? box.left + box.width / 2) - edges.left;
-    const y = (at?.y ?? box.top + box.height * 0.45) - edges.top;
     const styles = getComputedStyle(element);
-    const colors = COLORS.map((name) => styles.getPropertyValue(name));
+    const down = Number.parseFloat(styles.getPropertyValue('--burst-y')) || FROM_Y;
+    const y = (at?.y ?? box.top + (box.height * down) / 100) - edges.top;
+    const colors = COLORS.map((name) => styles.getPropertyValue(name)).filter((color, index) => color || index < 3);
     // Cuts them at the design's edges: one that falls past its end would make the page longer.
     const sky = document.createElement('div');
     sky.style.cssText = 'position:absolute;inset:0;isolation:isolate;overflow:clip;pointer-events:none';

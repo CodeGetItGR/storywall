@@ -10,9 +10,14 @@ export const movementsEnd = (element: HTMLElement) =>
 // What the play that goes on in an element has started.
 const playing = new WeakMap<HTMLElement, Animation[]>();
 
-// A box throws its own, when it opens (box.ts).
+// A box throws its own, when it opens (box.ts). They can wait for a moment of the movement (--burst-delay: 1.1s), such as
+// a hat that lands.
 const throwOwnStars = (element: HTMLElement) => {
-    if (element.dataset.burst === 'stars' && !element.matches('.dz_box')) throwStars(element);
+    if (element.dataset.burst !== 'stars' || element.matches('.dz_box')) return;
+    const delay = getComputedStyle(element).getPropertyValue('--burst-delay');
+    const wait = (Number.parseFloat(delay) || 0) * (delay.endsWith('ms') ? 1 : 1000);
+    if (wait > 0) setTimeout(() => element.isConnected && throwStars(element), wait);
+    else throwStars(element);
 };
 
 // A tap while it still plays starts again only what is already over, such as a carousel that rocks for a moment and hurries

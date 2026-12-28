@@ -151,12 +151,39 @@ describe('stars', () => {
     });
     afterEach(() => {
         Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+        vi.useRealTimers();
     });
 
     it('have the colours the figure has, or else the design’s', async () => {
         lion.style.setProperty('--burst-1', 'rgb(9,9,9)');
         await play(lion, 'toss');
         expect([...new Set(stars().map((star) => star.style.backgroundColor))]).toEqual(['rgb(9, 9, 9)', 'rgb(2, 2, 2)', 'rgb(3, 3, 3)']);
+    });
+
+    it('have up to five colours', async () => {
+        lion.style.cssText = '--burst-4:rgb(4,4,4);--burst-5:rgb(5,5,5)';
+        await play(lion, 'toss');
+        expect([...new Set(stars().map((star) => star.style.backgroundColor))]).toEqual([1, 2, 3, 4, 5].map((n) => `rgb(${n}, ${n}, ${n})`));
+    });
+
+    // The hat goes up, and the stars come when it has landed at the lion's feet.
+    it.each(['1.1s', '1100ms'])('wait as long as the design says: %s', (wait) => {
+        vi.useFakeTimers();
+        lion.style.setProperty('--burst-delay', wait);
+        void play(lion, 'toss');
+        vi.advanceTimersByTime(1099);
+        expect(stars()).toHaveLength(0);
+        vi.advanceTimersByTime(1);
+        expect(stars()).toHaveLength(20);
+    });
+
+    it('don’t come out of a figure that has gone in the meantime', () => {
+        vi.useFakeTimers();
+        lion.style.setProperty('--burst-delay', '1s');
+        void play(lion, 'toss');
+        lion.remove();
+        vi.advanceTimersByTime(1000);
+        expect(stars()).toHaveLength(0);
     });
 
     it('fly again with what a tap starts again, and only then', async () => {
@@ -201,6 +228,10 @@ describe('stars', () => {
         throwStars(lion, { count: 30 });
         expect(stars()).toHaveLength(39);
         expect(new Set(starts)).toEqual(new Set(['translate(140px,545px) scale(.2)']));
+        starts.length = 0;
+        lion.style.setProperty('--burst-y', '80%');
+        throwStars(lion);
+        expect(new Set(starts)).toEqual(new Set(['translate(140px,580px) scale(.2)']));
     });
 
     // Among the sections, their box would be the last one: "section:last-child" would let go of its style while they fly.
