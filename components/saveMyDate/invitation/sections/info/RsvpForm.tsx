@@ -37,7 +37,7 @@ type RsvpFormProps = {
     note?: string;
     // The way out of changing an answer.
     cancel?: { label: string; onCancel: () => void };
-    onSent?: () => void;
+    onSent?: (isYes: boolean) => void;
 };
 
 const NO_SESSIONS: RsvpSessionChoice[] = [];

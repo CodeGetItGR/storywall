@@ -53,6 +53,30 @@ const tooFaint = (section) =>
         });
     });
 
+// Sends the reply and looks at the lion at every frame, until well after it would have performed.
+const sendAndWatch = ({ section }) =>
+    section.evaluate(async (one) => {
+        const [lion, hat] = ['.dz-lion', '.dz-lion .dz-hat'].map((name) => one.querySelector(name));
+        const place = (each) => each.getBoundingClientRect();
+        const seen = { starts: [], ends: [], stars: 0, highest: Infinity };
+        let [thanked, played] = [null, false];
+        one.querySelector('form [data-part="button"]').click();
+        for (const start = performance.now(); performance.now() - start < 2_800; ) {
+            await new Promise(requestAnimationFrame);
+            if (thanked === null && one.querySelector('.rsvp-thanks')) thanked = performance.now();
+            const since = Math.round(performance.now() - thanked);
+            const plays = lion.dataset.play !== undefined;
+            if (plays !== played) (plays ? seen.starts : seen.ends).push(since);
+            if (plays) {
+                seen.stars = Math.max(seen.stars, document.querySelectorAll('.dz_star').length);
+                seen.highest = Math.min(seen.highest, place(lion).top, place(hat).top);
+            }
+            played = plays;
+        }
+        return { ...seen, lowest: place(lion).bottom, screen: innerHeight, thanked: thanked !== null };
+    });
+const isQuiet = ({ starts, stars, thanked }) => thanked && starts.length === 0 && stars === 0;
+
 // A design may make the box and its fields dark, with white words.
 const FRAME = '.dz_frame'.repeat(5);
 const DARK = `${FRAME} [data-part="form"] { background: #24366b; color: #fff; }
@@ -133,9 +157,10 @@ module.exports = async function checkRsvp(page, say) {
     const clear = () => section.evaluate((one) => Math.round(one.getBoundingClientRect().bottom - one.querySelector('.dz-reply').getBoundingClientRect().bottom));
     const tall = [await ends(), await clear()];
     await phone.fill('6900000000');
-    await send.click();
-    await thanks.waitFor();
-    await page.waitForTimeout(1_200);
+    const show = await sendAndWatch({ section });
+    const isOnTime = show.starts.length === 1 && show.starts[0] >= 470 && show.starts[0] < 800;
+    say('half a second after a yes the lion tosses its hat once more, with stars', isOnTime && show.stars === 20 && show.ends.length === 1, show);
+    say('and is seen whole all the while, wherever its hat flies', show.highest >= 0 && show.lowest <= show.screen, show);
     const seen = await thanks.evaluate((one) => {
         const { top: from, bottom } = one.getBoundingClientRect();
         return { isInView: from >= 0 && bottom <= innerHeight, hasFocus: one === document.activeElement };
@@ -148,11 +173,25 @@ module.exports = async function checkRsvp(page, say) {
     say('the hills stay at the end', tall.join() === short.join() && tall[0] === 34 && tall[1] === 360, [tall, short]);
     page.off('request', hear);
     say('no reply was sent anywhere', asked.length === 0, asked);
+    await page.waitForFunction(() => !document.querySelector('.dz_star'), undefined, { timeout: 8_000 });
+};
+
+// On a page of its own, since a guest replies once.
+module.exports.afterNo = async function afterNo(page, say) {
+    const { section, name, phone, choices } = partsOf(page);
+    await see(section.locator('button.dz-lion'));
+    await page.waitForSelector('[data-dz-section="rsvp"] .dz-lion[data-play]');
+    await page.waitForFunction(() => !document.querySelector('[data-dz-section="rsvp"] [data-play], .dz_star'), undefined, { timeout: 12_000 });
+    await choices.nth(1).click();
+    await name.fill('Μαρία');
+    await phone.fill('6900000000');
+    const show = await sendAndWatch({ section });
+    say('after a no the lion sits still', isQuiet(show), show);
 };
 
 // With movement off, in English and on the smallest phone.
 module.exports.atRest = async function atRest(page, say) {
-    const { section, name, phone, send, thanks } = partsOf(page);
+    const { section, name, phone, thanks } = partsOf(page);
     const { height, width } = page.viewportSize();
     if (width < 700) await page.setViewportSize({ width: 360, height });
     await page.waitForTimeout(200);
@@ -167,13 +206,17 @@ module.exports.atRest = async function atRest(page, say) {
     say('at 360 everything fits on the paper', out.length === 0, out);
     await name.fill('Maria');
     await phone.fill('6900000000');
-    await send.click();
-    await thanks.waitFor();
+    const show = await sendAndWatch({ section });
+    say('with movement off the lion sits still after a yes', isQuiet(show), show);
     const seen = await thanks.evaluate((one) => one === document.activeElement && one.getBoundingClientRect().top >= 0 && one.getBoundingClientRect().bottom <= innerHeight);
     say('with movement off the thanks are simply there', seen && (await page.evaluate(() => document.getAnimations().length)) === 0);
     if (width < 700) await page.setViewportSize({ width, height });
 };
 module.exports.forHost = async function forHost(page, say) {
-    const { section, name } = partsOf(page);
+    const { section, name, phone } = partsOf(page);
     say('a host sees the reply as a guest does', (await section.isVisible()) && (await name.isVisible()));
+    await name.fill('Μαρία');
+    await phone.fill('6900000000');
+    const show = await sendAndWatch({ section });
+    say('and the lion sits still while a host tries it', isQuiet(show), show);
 };

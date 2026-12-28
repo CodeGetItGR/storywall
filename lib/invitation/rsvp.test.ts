@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRsvpPhone, readRsvpForm, rsvpCountOptions, type RsvpReply, rsvpRequestBody, rsvpSessionField } from '@/lib/invitation/rsvp';
+import { isRsvpPhone, isRsvpYes, readRsvpForm, rsvpCountOptions, type RsvpReply, rsvpRequestBody, rsvpSessionField } from '@/lib/invitation/rsvp';
 
 function form(values: Record<string, string>) {
     const data = new FormData();
@@ -63,7 +63,12 @@ describe('readRsvpForm', () => {
 
         it('sends an answer for each one', () => {
             expect(readRsvpForm(form(answered), sessions)).toMatchObject({
-                reply: { sessionAnswers: [{ sessionId: 's1', attending: true }, { sessionId: 's2', attending: false }] },
+                reply: {
+                    sessionAnswers: [
+                        { sessionId: 's1', attending: true },
+                        { sessionId: 's2', attending: false },
+                    ],
+                },
             });
         });
 
@@ -76,6 +81,25 @@ describe('readRsvpForm', () => {
             expect(result).toHaveProperty('reply');
             expect(result).not.toHaveProperty('reply.sessionAnswers');
         });
+    });
+});
+
+describe('isRsvpYes', () => {
+    const says = (values: Record<string, string>, sessions: string[] = []) => {
+        const result = readRsvpForm(form({ ...filled, ...values }), sessions);
+        return 'reply' in result && isRsvpYes(result.reply);
+    };
+    const answers = (first: string, second: string) => ({ [rsvpSessionField('s1')]: first, [rsvpSessionField('s2')]: second });
+
+    it('is whether the guest comes', () => {
+        expect(says({})).toBe(true);
+        expect(says({ attendance: 'declined' })).toBe(false);
+    });
+
+    it('is a yes to one of the sessions at least, when it answers for them', () => {
+        expect(says(answers('no', 'yes'), ['s1', 's2'])).toBe(true);
+        expect(says(answers('no', 'no'), ['s1', 's2'])).toBe(false);
+        expect(says({ ...answers('yes', 'yes'), attendance: 'declined' }, ['s1', 's2'])).toBe(false);
     });
 });
 

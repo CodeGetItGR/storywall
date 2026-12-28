@@ -202,6 +202,10 @@ async function inBrowser(name, type, width) {
     await english.page.screenshot({ path: `${out}/${name}-${width}-whole.png`, fullPage: true });
     await english.close();
 
+    const absent = await open('');
+    await checkRsvp.afterNo(absent.page, say);
+    await absent.close();
+
     const host = await open('?edit=1');
     await host.page.locator('.dz-present').waitFor();
     await checkWishes.forHost(host.page, say);

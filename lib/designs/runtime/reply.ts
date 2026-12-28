@@ -1,5 +1,9 @@
+import { play } from '@/lib/designs/runtime/play';
+
 // The reply section's address on the page, for a link that also works before the scripts run.
 export const REPLY_ID = 'dz_rsvp';
+// By then the page has nearly come to the thanks.
+const CELEBRATES_AFTER_MS = 500;
 
 // The keyboard goes on from there, and a screen reader says it.
 function goTo(element: HTMLElement, from: HTMLElement, block: ScrollLogicalPosition) {
@@ -23,4 +27,15 @@ export function goToReply(link: HTMLElement): boolean {
 export function goToThanks(around: HTMLElement): void {
     const thanks = around.querySelector<HTMLElement>('.rsvp-thanks');
     if (thanks) goTo(thanks, thanks, 'end');
+}
+
+// After a guest's yes, what played by itself when the reply was first seen plays once more, such as a lion that tosses its
+// hat. Not with movement off, and not while the host edits: the page isn't live then (watch.ts). Returns the way to stop,
+// for a guest who leaves before that.
+export function celebrate(around: HTMLElement): () => void {
+    const timer = setTimeout(() => {
+        const section = around.closest('.dz_frame:not(.dz_still) > .dz_root[data-live] [data-dz-section]');
+        section?.querySelectorAll<HTMLElement>('[data-on-seen]').forEach((element) => void play(element, element.dataset.onSeen ?? ''));
+    }, CELEBRATES_AFTER_MS);
+    return () => clearTimeout(timer);
 }

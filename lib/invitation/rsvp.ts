@@ -56,6 +56,10 @@ export function isRsvpPhone(phone: string): boolean {
     return digits >= 7 && digits <= 15;
 }
 
+// Whether a reply says that the guest comes: to one of the sessions at least, when it answers for them.
+export const isRsvpYes = ({ attendanceStatus, sessionAnswers: answers }: RsvpReply) =>
+    attendanceStatus === 'ATTENDING' && (!answers || answers.some(({ attending }) => attending));
+
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '');
 const count = (value: unknown, max: number) => (typeof value === 'number' && Number.isInteger(value) ? Math.min(max, Math.max(0, value)) : 0);
 

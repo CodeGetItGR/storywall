@@ -3,7 +3,7 @@
 import { type SubmitEvent, useState } from 'react';
 
 import type { InvitationLabels } from '@/lib/invitation/labels';
-import { readRsvpForm, type RsvpFormProblem, type RsvpSender } from '@/lib/invitation/rsvp';
+import { isRsvpYes, readRsvpForm, type RsvpFormProblem, type RsvpSender } from '@/lib/invitation/rsvp';
 
 type RsvpStatus = { message: string; ok: boolean } | null;
 
@@ -26,8 +26,8 @@ type InvitationRsvpOptions = {
     contact?: boolean;
     // The form shows what guests see, and can't be sent.
     locked?: boolean;
-    // Told once the reply is saved.
-    onSent?: () => void;
+    // Told once the reply is saved, and whether it was a yes.
+    onSent?: (isYes: boolean) => void;
 };
 
 // The invitation's RSVP form: who is attending, and sending the reply.
@@ -54,7 +54,7 @@ export function useInvitationRsvp(send: RsvpSender | undefined, labels: Invitati
             const outcome = send ? await send(result.reply) : ({ ok: true } as const);
             if (outcome.ok) {
                 setSent(true);
-                onSent?.();
+                onSent?.(isRsvpYes(result.reply));
             } else if ('reload' in outcome) rsvpPage.reload();
             else setStatus({ message: outcome.message, ok: false });
         } catch {
