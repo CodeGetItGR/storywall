@@ -21,10 +21,11 @@ const css = `/* The countdown */
 .wheel .stand { top: 62px; left: 60px; width: 170px; }
 .wheel .rim { top: -76px; left: 0; width: 290px; animation: spin 16s linear infinite; }`;
 
-const unit = (balloon, number, word) => `        <div class="unit">
+// Letters made larger on the phone still stay on their balloon. Not the seconds: they would be measured again each time.
+const unit = (balloon, number, word, fit = ' data-fit') => `        <div class="unit">
             <img src="img/${balloon}.webp" data-decor>
-            <b class="number" data-text="${number}" data-letters></b>
-            <span class="word" data-text="${word}"></span>
+            <b class="number" data-text="${number}" data-letters${fit}></b>
+            <span class="word" data-text="${word}" data-fit></span>
         </div>`;
 
 const html = `<section data-section="countdown" data-burst="dust" class="sheet countdown">
@@ -34,7 +35,7 @@ const html = `<section data-section="countdown" data-burst="dust" class="sheet c
 ${unit('b0', 'days', 'daysWord')}
 ${unit('b2', 'hours', 'hoursWord')}
 ${unit('b3', 'minutes', 'minutesWord')}
-${unit('b4', 'seconds', 'secondsWord')}
+${unit('b4', 'seconds', 'secondsWord', '')}
     </div>
     <div class="wheel">
         <img class="stand" src="img/stand.webp" data-decor>

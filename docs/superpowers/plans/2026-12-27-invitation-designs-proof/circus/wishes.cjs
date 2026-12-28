@@ -24,7 +24,7 @@ const css = `/* The wishes */
 .air:focus-visible {
     --line: linear-gradient(var(--ink) 0 0) no-repeat;
     --under: calc(var(--behind) - 14px);
-    outline: none; background: var(--line) 0 10px / 100% 3px, var(--line) 0 calc(100% - var(--under)) / 100% 3px,
+    outline-color: #0000; background: var(--line) 0 10px / 100% 3px, var(--line) 0 calc(100% - var(--under)) / 100% 3px,
         var(--line) 0 10px / 3px calc(100% - var(--under) - 10px), var(--line) 100% 10px / 3px calc(100% - var(--under) - 10px);
 }
 .wish:nth-child(2) { grid-area: 1 / 2; }

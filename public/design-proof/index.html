@@ -479,7 +479,7 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 .air:focus-visible {
     --line: linear-gradient(var(--ink) 0 0) no-repeat;
     --under: calc(var(--behind) - 14px);
-    outline: none; background: var(--line) 0 10px / 100% 3px, var(--line) 0 calc(100% - var(--under)) / 100% 3px,
+    outline-color: #0000; background: var(--line) 0 10px / 100% 3px, var(--line) 0 calc(100% - var(--under)) / 100% 3px,
         var(--line) 0 10px / 3px calc(100% - var(--under) - 10px), var(--line) 100% 10px / 3px calc(100% - var(--under) - 10px);
 }
 .wish:nth-child(2) { grid-area: 1 / 2; }
@@ -630,23 +630,23 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
     <div class="count">
         <div class="unit">
             <img src="img/b0.webp" data-decor>
-            <b class="number" data-text="days" data-letters></b>
-            <span class="word" data-text="daysWord"></span>
+            <b class="number" data-text="days" data-letters data-fit></b>
+            <span class="word" data-text="daysWord" data-fit></span>
         </div>
         <div class="unit">
             <img src="img/b2.webp" data-decor>
-            <b class="number" data-text="hours" data-letters></b>
-            <span class="word" data-text="hoursWord"></span>
+            <b class="number" data-text="hours" data-letters data-fit></b>
+            <span class="word" data-text="hoursWord" data-fit></span>
         </div>
         <div class="unit">
             <img src="img/b3.webp" data-decor>
-            <b class="number" data-text="minutes" data-letters></b>
-            <span class="word" data-text="minutesWord"></span>
+            <b class="number" data-text="minutes" data-letters data-fit></b>
+            <span class="word" data-text="minutesWord" data-fit></span>
         </div>
         <div class="unit">
             <img src="img/b4.webp" data-decor>
             <b class="number" data-text="seconds" data-letters></b>
-            <span class="word" data-text="secondsWord"></span>
+            <span class="word" data-text="secondsWord" data-fit></span>
         </div>
     </div>
     <div class="wheel">
