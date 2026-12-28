@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import type { FeedPageMode } from '@/lib/feedMode';
 import { buildRenderContext } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -64,5 +65,49 @@ describe("the invitation's closing line", () => {
     // invitation.css styles every link and paragraph inside it; the line keeps the app's own.
     it("is shielded from the invitation's element styles", () => {
         expect(draw(styled(SAMPLE_SECTIONS.faq as InvitationSection, 'last')).closest('.feed-native')).toBeTruthy();
+    });
+});
+
+describe("a theme's band on the cover's bottom edge", () => {
+    const BAND = { id: 'band', name: 'Flowers', desktop: { mediaId: 'm-band' } };
+    const withBand = (section: InvitationSection) =>
+        ({ ...section, style: { ...section.style, transition: { assetId: 'band', edge: 'bottom' } } }) as InvitationSection;
+
+    function drawTop(mode: FeedPageMode | undefined, top: InvitationSection, middle: InvitationSection[] = []) {
+        const layout = { ...defaultFeedLayout(), sections: [top, ...middle] };
+        const theme = { ...wallThemeDesign(null), transitions: [BAND] };
+        const ctx = { ...buildRenderContext(layout, theme, (id) => (id === 'm-band' ? '/band.png' : undefined)), ownBackgrounds: true };
+        const frame = { cover: top, middle, rsvp: null, feed: [] };
+        const view = {
+            look: true,
+            lang: 'en',
+            fontFaces: '',
+            ctx,
+            pageCtx: ctx,
+            themeId: layout.themeId,
+            sections: layout.sections,
+            frame,
+            defaultLook: null,
+        };
+        render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                <FeedLookTop view={view as unknown as FeedTopView} mode={mode} cover={<h1>Μαρία</h1>} stories={null} rsvp={<p>rsvp form</p>} />
+            </NextIntlClientProvider>,
+        );
+        return document.querySelectorAll('.wedart-section-transition').length;
+    }
+
+    // It lay over the event's name and the shortcuts under it (owner, 2026-12-28).
+    it.each(['feed', 'single', undefined] as const)('is left out where the shortcuts follow the cover (%s)', (mode) => {
+        expect(drawTop(mode, withBand(cover))).toBe(0);
+        expect(screen.getByRole('heading', { name: 'Μαρία' })).toBeInTheDocument();
+    });
+
+    it('stays on the invitation', () => {
+        expect(drawTop('invitation', withBand(cover))).toBe(1);
+    });
+
+    it("leaves the other blocks' bands alone", () => {
+        expect(drawTop('single', cover, [withBand(styled(rsvp, 'reply'))])).toBe(1);
     });
 });
