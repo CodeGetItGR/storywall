@@ -600,6 +600,10 @@
     padding-block: 80px;
     background: linear-gradient(transparent, var(--dz-page) 80px);
 }
+/* A block that draws nothing after all, or not yet, takes no room (as feedLayout.css) */
+.dz_between:has(.feed-block-hides-empty > div > .feed-native:empty) {
+    display: none;
+}
 /* The closing line stands in the same empty end of whatever comes last, so it takes no room */
 .dz_end {
     position: relative;
