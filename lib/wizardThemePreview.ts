@@ -4,7 +4,7 @@ import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
-import { type InvitationThemePublicDto,readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
+import { type InvitationThemePublicDto, readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
 import { THEME_FEED_SAMPLE_TIME, THEME_FEED_SAMPLE_TIME_ZONE, themeFeedEvent, themeFeedSamplesTitle, themeFeedTitle } from '@/lib/themeFeed';
 
@@ -62,10 +62,28 @@ export function wizardPreviewEvent(input: WizardPreviewInput): EventDetailRespon
         schedule: { ...base.schedule, startAt: start, timezone },
         location: { name: placeName, address: placeAddress, mapsUrl: null },
         sessions: [
-            session(0, { title: input.labels.ceremony, startAt: start, locationName: placeName, locationAddress: placeAddress, isMain: true, isSecondary: false }),
-            session(1, { title: input.labels.reception, startAt: receptionStart, locationName: sample.reception, locationAddress: sample.receptionAddress, isMain: false, isSecondary: true }),
+            session(0, {
+                title: input.labels.ceremony,
+                startAt: start,
+                locationName: placeName,
+                locationAddress: placeAddress,
+                isMain: true,
+                isSecondary: false,
+            }),
+            session(1, {
+                title: input.labels.reception,
+                startAt: receptionStart,
+                locationName: sample.reception,
+                locationAddress: sample.receptionAddress,
+                isMain: false,
+                isSecondary: true,
+            }),
         ],
-        modules: base.modules.map((module) => ({ ...module, id: `${WIZARD_PREVIEW_EVENT_ID}-${module.moduleKey}`, eventId: WIZARD_PREVIEW_EVENT_ID })),
+        modules: base.modules.map((module) => ({
+            ...module,
+            id: `${WIZARD_PREVIEW_EVENT_ID}-${module.moduleKey}`,
+            eventId: WIZARD_PREVIEW_EVENT_ID,
+        })),
     };
 }
 
@@ -73,6 +91,19 @@ export function wizardPreviewEvent(input: WizardPreviewInput): EventDetailRespon
 export function wizardPreviewLayout(dto: InvitationThemePublicDto, start: InvitationDocument = defaultFeedLayout()): FeedLayoutView {
     const preview = readThemePreview(dto);
     // The same switch a new event's feed goes through, so the preview shows what the event will start with.
-    const document = planFeedThemeSwitch(start, { ...preview, imageIds: themeImageIds(dto.assetUrls), feedDocument: readFeedVersion(dto) }, new Set());
-    return { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, slotTones: preview.slotTones, revision: 0, themeSlug: dto.slug };
+    const document = planFeedThemeSwitch(
+        start,
+        { ...preview, imageIds: themeImageIds(dto.assetUrls), feedDocument: readFeedVersion(dto) },
+        new Set(),
+    );
+    return {
+        document,
+        theme: preview.theme,
+        media: preview.media,
+        pageTone: preview.pageTone,
+        slotTones: preview.slotTones,
+        revision: 0,
+        themeSlug: dto.slug,
+        design: null,
+    };
 }

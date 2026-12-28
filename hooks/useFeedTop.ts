@@ -14,13 +14,14 @@ import { useScheduleNote } from '@/hooks/useScheduleNote';
 import { useThemeSlotTones } from '@/hooks/useThemeSlotTones';
 import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
 import { type DefaultLook, defaultLookFor } from '@/lib/defaultLook';
+import { designPageColor, hasDesignGame, type SavedDesign } from '@/lib/designs/savedDesign';
 import { isEventEnded, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditFrame } from '@/lib/feedEditing';
 import { feedEventData, type FeedEventDetails, feedEventDetails, withEventDetails, withEventValues } from '@/lib/feedEventDetails';
 import { withGraduates } from '@/lib/feedGraduates';
 import { type FeedFrame, feedFrame, usesInvitationLook, WALL_THEME_ID, withoutSaveMyDateSections } from '@/lib/feedLayout';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
-import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop } from '@/lib/feedPageBackdrop';
+import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop, plainPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
 import { defaultThemeLook, feedThemeLook, hasThemeDesign } from '@/lib/feedThemeLook';
@@ -67,6 +68,18 @@ export type FeedTopView = {
     // What a new event's invitation draws while the host has picked no theme (KAN-346): ctx is built from it. Only the
     // Invitation has it, never Social Feed (see drawsLook in lib/feedLayout.ts).
     defaultLook: DefaultLook | null;
+    // The theme is a design made of files (KAN-363), and what drawing it takes besides. The Invitation is drawn with it
+    // (FeedDesignTop); Social Feed keeps the app's own look, in the design's colours and fonts. Null on every other theme.
+    design: FeedTopDesign | null;
+};
+
+export type FeedTopDesign = SavedDesign & {
+    event: EventDetailResponseDto;
+    // Hosts are told what is missing where guests see nothing.
+    asHost: boolean;
+    signedOut: boolean;
+    // Drawn for a look at it: in edit mode, a theme's preview or the wizard.
+    isPreview: boolean;
 };
 
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
@@ -81,6 +94,8 @@ export type FeedTopEditing = {
     asGuest?: boolean;
     wallTheme?: EventThemeDto | null;
     typedGift?: TypedGiftAccount;
+    // The theme it shows is a design made of files.
+    design?: SavedDesign | null;
 };
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
@@ -88,7 +103,12 @@ export type FeedTopEditing = {
 // stay saved but don't draw, in edit mode too, and edit mode changes only the feed sections: the rest draws as on the feed.
 // given: the signed-out page's layout from the public read (KAN-246), drawn in place of the member read. signedOut: false for
 // a layout given to a member's page (stories).
-export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditing, given?: FeedLayoutDto | null, signedOut = given !== undefined): FeedTopView {
+export function useFeedTop(
+    event: EventDetailResponseDto,
+    editing?: FeedTopEditing,
+    given?: FeedLayoutDto | null,
+    signedOut = given !== undefined,
+): FeedTopView {
     const enabled = useFeedEditorEnabled();
     const locale = useLocale();
     // Edit mode draws its own copy, so the saved layout isn't read (an admin's theme feed has no event to read it for, KAN-280).
@@ -106,6 +126,9 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         [saveMyDate, whole, eventData],
     );
     const design = editing?.theme ?? layout.theme;
+    const uploaded = (saveMyDate && document.themeId !== WALL_THEME_ID && (editing ? editing.design : layout.design)) || null;
+    const pageColor = uploaded && (designPageColor(uploaded) ?? design.colors.secondary);
+    const hasGame = uploaded !== null && hasDesignGame(uploaded);
     // The host's font pairing (KAN-338): on a Save my date design, its fonts are the theme's. Read only when one is picked.
     const pairing = saveMyDate && document.themeId !== WALL_THEME_ID ? document.overrides.typographyPresetId : undefined;
     const pairings = useInvitationTypographyPresets(event.eventType, { enabled: enabled && Boolean(pairing) });
@@ -135,7 +158,12 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         typedGift: editing?.typedGift,
     });
 
-    const backdrop = useMemo(() => feedPageBackdrop(document, theme, media, pageTone), [document, theme, media, pageTone]);
+    // Behind a design made of files is its own page colour. A host picks no colours on one, and one picked before it stays unseen.
+    const { backgroundColor = null } = document.overrides;
+    const backdrop = useMemo(
+        () => (pageColor ? plainPageBackdrop(pageColor) : feedPageBackdrop(document, theme, media, pageTone)),
+        [pageColor, document, theme, media, pageTone],
+    );
 
     // The finished look (docs/superpowers/specs/2026-12-22-finished-look-design.md): a new event's invitation reads as ready,
     // and on a Save my date theme each section draws the theme's own background instead of the page's. An older event's
@@ -153,26 +181,29 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
 
     const plain = useMemo(() => buildRenderContext(document, theme, media), [document, theme, media]);
     // What the feed adds to a render context, whatever design it draws with.
-    const onFeed = useCallback((base: RenderContext, shown: FeedEventDetails) => {
-        // The Graduates cards read the cover's list (KAN-306); in edit mode, the draft's.
-        const cover = document.sections.find((section) => section.type === 'feedCover');
-        return withGraduates(
-            withEventDetails(
-                {
-                    ...base,
-                    labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
-                    ownBackgrounds: true,
-                    centerText: true,
-                    // Guests see a block at the height the host gave it (KAN-340).
-                    savedHeights: true,
-                    scheduleNote,
-                    ...invitation.ctx,
-                },
-                shown,
-            ),
-            cover,
-        );
-    }, [document, locale, scheduleNote, invitation]);
+    const onFeed = useCallback(
+        (base: RenderContext, shown: FeedEventDetails) => {
+            // The Graduates cards read the cover's list (KAN-306); in edit mode, the draft's.
+            const cover = document.sections.find((section) => section.type === 'feedCover');
+            return withGraduates(
+                withEventDetails(
+                    {
+                        ...base,
+                        labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
+                        ownBackgrounds: true,
+                        centerText: true,
+                        // Guests see a block at the height the host gave it (KAN-340).
+                        savedHeights: true,
+                        scheduleNote,
+                        ...invitation.ctx,
+                    },
+                    shown,
+                ),
+                cover,
+            );
+        },
+        [document, locale, scheduleNote, invitation],
+    );
     const pageCtx = useMemo(
         () => onFeed(backdrop ? onPageBackdrop(plain, feedBackdropSurface(backdrop)) : plain, details),
         [onFeed, plain, backdrop, details],
@@ -189,6 +220,8 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         const draws = (section: InvitationSection) => {
             if (isEmptyBlock(section)) return false;
             if (section.type === 'feedRsvp') return true;
+            // Only a design made of files can draw one.
+            if (section.type === 'game') return hasGame;
             // A schedule shows guests nothing until the event has a session (KAN-326); the host sees its saved rows.
             if (!asHost && isSessionlessProgram(section, eventData)) return false;
             // A module block draws only while the event has the module.
@@ -197,7 +230,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
             return !isEmptyForGuests(section, pageCtx);
         };
         return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsSchedule) };
-    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now, isEmptyBlock]);
+    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now, isEmptyBlock, hasGame]);
 
     const ctx = useMemo(() => {
         // Its place pictures are for every kind of event.
@@ -216,8 +249,9 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         frame,
         drawsMiddle: frame.middle.length > 0,
         rsvpMoves,
-        pageBackground: document.overrides.backgroundColor ?? null,
+        pageBackground: uploaded ? null : backgroundColor,
         backdrop,
         defaultLook,
+        design: uploaded && { ...uploaded, event, asHost, signedOut, isPreview: editing !== undefined },
     };
 }

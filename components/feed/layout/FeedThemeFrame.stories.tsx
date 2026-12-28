@@ -37,7 +37,9 @@ function pickedLayout(photo: string | undefined): InvitationDocument {
     if (!photo) return picked;
     const sections = picked.sections.map((section) => ({
         ...section,
-        elements: section.elements.map((element) => (element.kind === 'photoFrame' ? { ...element, photo: { source: 'media', mediaId: photo } } : element)),
+        elements: section.elements.map((element) =>
+            element.kind === 'photoFrame' ? { ...element, photo: { source: 'media', mediaId: photo } } : element,
+        ),
     }));
     return { ...picked, sections } as InvitationDocument;
 }
@@ -53,7 +55,12 @@ const coverOf = (event: EventDetailResponseDto) =>
 function Page({ event, photo, mode }: PageProps) {
     const locale = useLocale() === 'en' ? 'en' : 'el';
     const document = pickedLayout(photo);
-    const ctx = { ...buildRenderContext(document, THEME, storyInvitationMedia), labels: INVITATION_LABELS[locale], ownBackgrounds: true, centerText: true };
+    const ctx = {
+        ...buildRenderContext(document, THEME, storyInvitationMedia),
+        labels: INVITATION_LABELS[locale],
+        ownBackgrounds: true,
+        centerText: true,
+    };
     return (
         <div className="mx-auto min-h-screen max-w-2xl pb-8">
             <FeedLookTop
@@ -72,6 +79,7 @@ function Page({ event, photo, mode }: PageProps) {
                     pageBackground: null,
                     backdrop: null,
                     defaultLook: null,
+                    design: null,
                 }}
                 mode={mode}
                 cover={coverOf(event)}

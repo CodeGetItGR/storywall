@@ -1,4 +1,6 @@
 import type { EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
+import { designFonts } from '@/lib/designs/fonts';
+import type { SavedDesign } from '@/lib/designs/savedDesign';
 import { themeFontFamily } from '@/lib/eventTheme';
 import { moveSectionGraduatesToCover } from '@/lib/feedGraduates';
 import type { FeedPageMode } from '@/lib/feedMode';
@@ -225,6 +227,8 @@ export type FeedLayoutView = {
     revision: number;
     // null on the wall theme.
     themeSlug: string | null;
+    // The theme is a design made of files (KAN-363); null on every other.
+    design: SavedDesign | null;
 };
 
 // The API answer as the feed draws it. Nothing saved, or a document it can't read, draws the
@@ -235,17 +239,30 @@ export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeD
     const media: MediaResolver = (mediaId) => urls[mediaId];
     const wall = wallThemeDesign(wallTheme);
     const revision = dto?.revision ?? 0;
-    if (!dto) return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
+    const plain = { theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null, design: null };
+    if (!dto) return { ...plain, document: defaultFeedLayout(start) };
 
     let document: InvitationDocument;
     try {
         document = moveSectionGraduatesToCover(upgradeInvitationDocument(dto.document));
     } catch {
-        return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
+        return { ...plain, document: defaultFeedLayout(start) };
     }
-    if (document.themeId === WALL_THEME_ID) return { document, theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
+    if (document.themeId === WALL_THEME_ID) return { ...plain, document };
 
     const design = themeDesignSchema.safeParse(dto.design);
-    if (!design.success) return { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
-    return { document: withMissingCoverFrame(document, design.data), theme: design.data, media, pageTone: dto.pageTone ?? null, slotTones: dto.slotTones ?? null, revision, themeSlug: dto.themeSlug };
+    if (!design.success) return { ...plain, document: { ...document, themeId: WALL_THEME_ID } };
+    const { themeSlug: slug } = dto;
+    const uploaded = dto.pack && slug ? { slug, pack: dto.pack, urls } : null;
+    return {
+        document: withMissingCoverFrame(document, design.data),
+        // An uploaded design names its fonts as people do.
+        theme: uploaded ? { ...design.data, fonts: designFonts(design.data.fonts) } : design.data,
+        media,
+        pageTone: dto.pageTone ?? null,
+        slotTones: dto.slotTones ?? null,
+        revision,
+        themeSlug: slug,
+        design: uploaded,
+    };
 }

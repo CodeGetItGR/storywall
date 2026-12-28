@@ -1,4 +1,4 @@
-import { type AdminInvitationThemeDto,adminThemePreview } from '@/lib/adminInvitationThemes';
+import { type AdminInvitationThemeDto, adminThemePreview } from '@/lib/adminInvitationThemes';
 import type { EventDetailResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
@@ -25,7 +25,9 @@ export type ThemeFeed = {
 // samples' child for the other types. Existing sample content only: the admin page adds no wording of its own.
 export function themeFeedTitle(eventType: string, themeDocument: InvitationDocument): string {
     const top = themeDocument.sections.find((section) => section.type === 'top');
-    const names = (top?.elements ?? []).flatMap((element) => (element.kind === 'text' && element.role === 'title' && element.text.trim() ? [element.text.trim()] : []));
+    const names = (top?.elements ?? []).flatMap((element) =>
+        element.kind === 'text' && element.role === 'title' && element.text.trim() ? [element.text.trim()] : [],
+    );
     if (names.length === 1 || names.length === 2) return names.join(' & ');
     return themeFeedSamplesTitle(eventType);
 }
@@ -46,7 +48,14 @@ export function themeFeedEvent(eventType: string, title: string): EventDetailRes
         description: null,
         eventType: eventType as EventTypeConvention,
         visibility: 'PRIVATE',
-        schedule: { startAt: THEME_FEED_SAMPLE_TIME, endAt: null, coverageEndsAt: null, projectedCoverage: null, timezone: THEME_FEED_SAMPLE_TIME_ZONE, rsvpDeadline: null },
+        schedule: {
+            startAt: THEME_FEED_SAMPLE_TIME,
+            endAt: null,
+            coverageEndsAt: null,
+            projectedCoverage: null,
+            timezone: THEME_FEED_SAMPLE_TIME_ZONE,
+            rsvpDeadline: null,
+        },
         location: { name: ceremony, address: ceremonyAddress, mapsUrl: null },
         coverMedia: null,
         brandingSettings: {},
@@ -88,6 +97,15 @@ export function readThemeFeed(dto: AdminInvitationThemeDto, start: InvitationDoc
     return {
         revision: dto.revision,
         event: themeFeedEvent(dto.eventType, themeFeedTitle(dto.eventType, preview.document)),
-        layout: { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, slotTones: preview.slotTones, revision: dto.revision, themeSlug: dto.slug },
+        layout: {
+            document,
+            theme: preview.theme,
+            media: preview.media,
+            pageTone: preview.pageTone,
+            slotTones: preview.slotTones,
+            revision: dto.revision,
+            themeSlug: dto.slug,
+            design: null,
+        },
     };
 }

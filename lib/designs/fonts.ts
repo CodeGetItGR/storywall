@@ -12,6 +12,12 @@ export function unknownFonts({ title, body }: { title: string; body: string }, u
     return [...new Set([title, body])].filter((name) => !known(name));
 }
 
+// A design's two fonts, as a theme names them.
+export const designFonts = ({ title, body }: { title: string; body: string }, uploaded: readonly InvitationFontDto[] = []) => ({
+    title: designFontFamily(title, uploaded),
+    body: designFontFamily(body, uploaded),
+});
+
 // A design's font as CSS names it. next/font keeps each family's own name.
 export function designFontFamily(name: string, uploaded: readonly InvitationFontDto[]): string {
     if (name === PLAYPEN_SANS) return `'${PLAYPEN_SANS}','${PLAYPEN_SANS} Fallback',sans-serif`;

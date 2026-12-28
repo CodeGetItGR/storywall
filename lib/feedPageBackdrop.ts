@@ -59,6 +59,11 @@ const FIXED = {
     fixed: true,
 };
 
+// One colour down the whole page.
+export function plainPageBackdrop(color: string): FeedPageBackdrop {
+    return { color, image: null, ...FIXED, cardColor: lightTone(color, FEED_CARD_LIGHTEN), pictureTone: null };
+}
+
 // null on the wall theme, and when the host picked the feed's own background colour (that colour wins).
 export function feedPageBackdrop(
     document: InvitationDocument,

@@ -184,7 +184,10 @@ describe('useFeedTop and the Save my date module', () => {
     });
 
     it('keeps drawing them after the event, in the same order, without RSVP (KAN-323)', () => {
-        const ended = { ...upcoming(['save_my_date', 'quiz_polls']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const ended = {
+            ...upcoming(['save_my_date', 'quiz_polls']),
+            schedule: { endAt: '2020-01-01T00:00:00Z' },
+        } as unknown as EventDetailResponseDto;
         const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
         expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
         expect(top.frame.rsvp).toBeNull();
@@ -193,7 +196,10 @@ describe('useFeedTop and the Save my date module', () => {
 
     it('keeps them for the host after the event too (KAN-323)', () => {
         viewer.isHost = true;
-        const ended = { ...upcoming(['save_my_date', 'quiz_polls']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const ended = {
+            ...upcoming(['save_my_date', 'quiz_polls']),
+            schedule: { endAt: '2020-01-01T00:00:00Z' },
+        } as unknown as EventDetailResponseDto;
         const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
         viewer.isHost = false;
         expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
@@ -240,12 +246,21 @@ describe('useFeedTop on a Save my date theme', () => {
     });
 
     it("keeps text readable on each of the theme's backgrounds from the backend's tones", () => {
-        const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+        const slotTones = {
+            top: { mean: 0.8, dark: 0.7, light: 0.9 },
+            content: { mean: 0.7, dark: 0.65, light: 0.75 },
+            extra: { mean: 0.1, dark: 0.08, light: 0.12 },
+        };
         const ready = { ...smdEvent, createdAt: EVERY_SECTION_SINCE };
         const { result } = renderHook(() => useFeedTop(ready), { wrapper: wrapperWith({ ...saved, slotTones }) });
         expect(result.current.ctx.themeLook?.slotTone).toEqual(slotTones);
         // In edit mode, from the theme the host holds.
-        const held = { document: themed, theme: SAMPLE_THEME, media: (id: string) => `https://held.test/${id}`, slotTones: { ...slotTones, top: slotTones.extra } };
+        const held = {
+            document: themed,
+            theme: SAMPLE_THEME,
+            media: (id: string) => `https://held.test/${id}`,
+            slotTones: { ...slotTones, top: slotTones.extra },
+        };
         const editing = renderHook(() => useFeedTop(ready, held), { wrapper: wrapperWith(saved) });
         expect(editing.result.current.ctx.themeLook?.slotTone?.top).toEqual(slotTones.extra);
     });
@@ -268,6 +283,62 @@ describe('useFeedTop on a Save my date theme', () => {
         });
         expect(result.current.backdrop?.color).toBe('#D9E4C8');
         expect(result.current.backdrop?.image?.desktop).toBe('https://held.test/m-content');
+    });
+});
+
+describe('useFeedTop on a design made of files (KAN-363)', () => {
+    const pack = { colors: { page: '#fdf3df' }, sections: { game: {} } };
+    const game: InvitationSection = { ...(SAMPLE_SECTIONS.game as InvitationSection), id: 'game' };
+    const document = produce({ ...defaultFeedLayout(), themeId: 'circus' }, (draft) => {
+        draft.sections.push(game);
+        draft.overrides.backgroundColor = '#112233';
+    });
+    const layout = (over: object = {}): FeedLayoutDto => ({
+        themeSlug: 'circus',
+        revision: 2,
+        document,
+        design: SAMPLE_THEME,
+        pack,
+        imageUrls: { 'p-1': 'https://media.test/p-1.webp' },
+        updatedAt: '2026-12-28T10:00:00Z',
+        ...over,
+    });
+    const top = (shown = smdEvent, saved = layout()) => renderHook(() => useFeedTop(shown), { wrapper: wrapperWith(saved) }).result.current;
+
+    it('carries the design with its event, for a guest on the page itself', () => {
+        expect(top().design).toEqual({
+            slug: 'circus',
+            pack,
+            urls: { 'p-1': 'https://media.test/p-1.webp' },
+            event: smdEvent,
+            asHost: false,
+            signedOut: false,
+            isPreview: false,
+        });
+    });
+
+    it("draws the design's own colour behind the page, whatever colour the host had picked before", () => {
+        const { backdrop, pageBackground } = top();
+        expect(backdrop).toMatchObject({ color: '#fdf3df', image: null });
+        expect(pageBackground).toBeNull();
+    });
+
+    it('draws the game only when the design has one', () => {
+        const middle = (saved: FeedLayoutDto) => top(smdEvent, saved).frame.middle.map((section) => section.id);
+        expect(middle(layout())).toContain('game');
+        expect(middle(layout({ pack: { ...pack, sections: {} } }))).not.toContain('game');
+        expect(middle(layout({ pack: null }))).not.toContain('game');
+    });
+
+    it('has none on an event without Save my date', () => {
+        expect(top(event).design).toBeNull();
+    });
+
+    it('says that edit mode only looks at it', () => {
+        const editing = { document, theme: SAMPLE_THEME, media: () => undefined, design: { slug: 'circus', pack, urls: {} } };
+        const { result } = renderHook(() => useFeedTop(smdEvent, editing), { wrapper });
+        expect(result.current.design).toMatchObject({ slug: 'circus', isPreview: true });
+        expect(renderHook(() => useFeedTop(smdEvent, { ...editing, design: null }), { wrapper }).result.current.design).toBeNull();
     });
 });
 
@@ -471,7 +542,13 @@ describe("useFeedTop on a new event's invitation", () => {
     const NEW = '2026-12-22T10:00:00Z';
     const wedding = (createdAt: string) =>
         ({ ...smdEvent, eventType: 'WEDDING', createdAt, schedule: { endAt: null } }) as unknown as EventDetailResponseDto;
-    const section = (type: 'invitation' | 'dressCode' | 'faq' | 'contact') => createSection(type, 'WEDDING', () => type, () => '');
+    const section = (type: 'invitation' | 'dressCode' | 'faq' | 'contact') =>
+        createSection(
+            type,
+            'WEDDING',
+            () => type,
+            () => '',
+        );
     const base = defaultFeedLayout();
     const document = { ...base, themeId: 'olive', sections: [...base.sections, section('invitation'), section('contact')] };
     const saved: FeedLayoutDto = {
@@ -543,7 +620,11 @@ describe("useFeedTop on a new event's invitation", () => {
         });
 
         it("reads on each of the theme's backgrounds from the backend's tones: saved, signed out and in edit mode", () => {
-            const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+            const slotTones = {
+                top: { mean: 0.8, dark: 0.7, light: 0.9 },
+                content: { mean: 0.7, dark: 0.65, light: 0.75 },
+                extra: { mean: 0.1, dark: 0.08, light: 0.12 },
+            };
             const toned = { ...picked, slotTones };
             expect(topOf(OLDER, toned).ctx.themeLook).toMatchObject({ slotTone: slotTones, measuring: false });
             const signedOut = renderHook(() => useFeedTop(wedding(''), undefined, toned), { wrapper: wrapperWith(null) }).result.current;
@@ -577,7 +658,8 @@ describe("useFeedTop on a new event's invitation", () => {
         };
         const layout = { ...saved, document: blocks };
         const all = ['save_my_date', 'rsvp', 'vendors', 'gallery', 'quiz_polls'];
-        const shown = (keys = all) => ({ ...wedding(NEW), modules: keys.map((moduleKey) => ({ moduleKey, isAvailable: true })) }) as unknown as EventDetailResponseDto;
+        const shown = (keys = all) =>
+            ({ ...wedding(NEW), modules: keys.map((moduleKey) => ({ moduleKey, isAvailable: true })) }) as unknown as EventDetailResponseDto;
         const read = (from = shown(), held?: FeedTopEditing, given?: FeedLayoutDto) => {
             const { frame, ctx } = renderHook(() => useFeedTop(from, held, given), { wrapper: wrapperWith(layout) }).result.current;
             return { ids: frame.middle.map(({ id }) => id), slots: Object.fromEntries(ctx.themeLook?.autoSlots ?? []) };
@@ -590,7 +672,10 @@ describe("useFeedTop on a new event's invitation", () => {
         });
 
         it('draws an invitation saved with Vendors as if the section had never been there', () => {
-            const before = { ...layout, document: { ...blocks, sections: [...base.sections, vendorsBlock, ...blocks.sections.slice(base.sections.length)] } };
+            const before = {
+                ...layout,
+                document: { ...blocks, sections: [...base.sections, vendorsBlock, ...blocks.sections.slice(base.sections.length)] },
+            };
             const { frame, ctx } = renderHook(() => useFeedTop(shown()), { wrapper: wrapperWith(before as unknown as FeedLayoutDto) }).result.current;
             const now = read();
             expect(now.ids).toEqual(['feed-feedRsvp', 'gallery', 'quiz_polls']);
@@ -674,7 +759,12 @@ describe("useFeedTop on a new event's invitation", () => {
         const DARK = '#6b3f24';
         const dino = { presetKey: 'dino' } as EventDetailResponseDto['theme'];
         const media = () => undefined;
-        const edit = (wallTheme: EventDetailResponseDto['theme']) => ({ document: plainLayout.document, theme: wallThemeDesign(null), media, wallTheme });
+        const edit = (wallTheme: EventDetailResponseDto['theme']) => ({
+            document: plainLayout.document,
+            theme: wallThemeDesign(null),
+            media,
+            wallTheme,
+        });
 
         it("draws the event's own look on the Invitation: its colours, titles and place pictures", () => {
             const { ctx, defaultLook, backdrop } = topOf(NEW, plainLayout);
@@ -688,11 +778,18 @@ describe("useFeedTop on a new event's invitation", () => {
         it('puts the first section after the cover on the light colour, and then takes turns', () => {
             const { themeLook } = topOf(NEW, plainLayout).ctx;
             expect(themeLook).toMatchObject({ isDefault: true });
-            expect([...themeLook!.autoSlots]).toEqual([['feed-feedRsvp', 'content'], ['invitation', 'top']]);
+            expect([...themeLook!.autoSlots]).toEqual([
+                ['feed-feedRsvp', 'content'],
+                ['invitation', 'top'],
+            ]);
         });
 
         it('gives every kind of event a picture for its places, on the Invitation only', () => {
-            const event = { ...wedding(NEW), eventType: 'BIRTHDAY', location: { name: 'Κτήμα', address: 'Αθήνα', mapsUrl: null } } as EventDetailResponseDto;
+            const event = {
+                ...wedding(NEW),
+                eventType: 'BIRTHDAY',
+                location: { name: 'Κτήμα', address: 'Αθήνα', mapsUrl: null },
+            } as EventDetailResponseDto;
             const { ctx, pageCtx } = renderHook(() => useFeedTop(event), { wrapper: wrapperWith(plainLayout) }).result.current;
             expect(ctx.eventDetails?.places[0]?.art).toBe('ceremony');
             expect(ctx.media(ctx.theme.art.ceremonyIcon!.image.mediaId)).toBe('/default-look/place-cake.webp');
@@ -701,7 +798,10 @@ describe("useFeedTop on a new event's invitation", () => {
 
         it('leaves what Social Feed draws as it was', () => {
             const { pageCtx } = topOf(NEW, plainLayout);
-            const { pageCtx: before } = topOf(NEW, { ...plainLayout, document: { ...plainLayout.document, overrides: { backgroundColor: '#ffffff' } } });
+            const { pageCtx: before } = topOf(NEW, {
+                ...plainLayout,
+                document: { ...plainLayout.document, overrides: { backgroundColor: '#ffffff' } },
+            });
             expect(pageCtx.theme).toEqual(wallThemeDesign(null));
             expect(pageCtx.themeLook).toBeUndefined();
             expect(pageCtx).toMatchObject({ titleFont: before.titleFont, ownBackgrounds: true });

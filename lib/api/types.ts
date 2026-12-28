@@ -19,15 +19,7 @@ export type PlatformRole = 'USER' | 'ADMIN' | 'MARKETING' | 'GUEST';
 // ones are currently enabled comes from GET /api/config's eventTypeKeys, not
 // this type — build pickers from that, not from this union directly.
 export type EventTypeConvention =
-    | 'WEDDING'
-    | 'BAPTISM'
-    | 'SOCIAL_EVENT'
-    | 'BIRTHDAY'
-    | 'PRIVATE_PARTY'
-    | 'GENDER_REVEAL'
-    | 'BABY_SHOWER'
-    | 'REUNION'
-    | 'GRADUATION';
+    'WEDDING' | 'BAPTISM' | 'SOCIAL_EVENT' | 'BIRTHDAY' | 'PRIVATE_PARTY' | 'GENDER_REVEAL' | 'BABY_SHOWER' | 'REUNION' | 'GRADUATION';
 // Post.type / Reaction.reactionType are free strings server-side.
 // moduleKey is now a closed set on the backend and should match the config payload.
 export const EVENT_MODULE_KEYS = [
@@ -1254,6 +1246,8 @@ export interface FeedLayoutDto {
     revision: number;
     document: unknown; // an invitation document (lib/invitation/document.ts)
     design: unknown | null; // the Save my date theme's design; null on the wall theme
+    // A design made of files (KAN-363): what lib/designs/feedDesign.ts reads. Null on a painted theme, and absent before guestwall-be KAN-365.
+    pack?: unknown;
     // How light the theme's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
     pageTone?: PictureToneDto | null;
     // How light each of the theme's backgrounds is; absent before the backend measured all three.

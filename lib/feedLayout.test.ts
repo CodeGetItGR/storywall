@@ -126,6 +126,26 @@ describe('readFeedLayout', () => {
         const view = readFeedLayout(dto({ themeSlug: 'olive-garden', document, design: SAMPLE_THEME }), null);
         expect(view.theme).toEqual(SAMPLE_THEME);
         expect(view.themeSlug).toBe('olive-garden');
+        expect(view.design).toBeNull();
+    });
+
+    describe('with a design made of files (KAN-363)', () => {
+        const pack = { format: 1, colors: { page: '#fdf3df' } };
+        const design = { ...SAMPLE_THEME, fonts: { title: 'Playpen Sans', body: 'Playpen Sans' } };
+        const circus = (over: Partial<FeedLayoutDto> = {}) =>
+            dto({ themeSlug: 'circus', document: { ...layoutWith(dressCode), themeId: 'circus' }, design, pack, ...over });
+
+        it('hands the design on as it came, with its fonts as CSS names them', () => {
+            const view = readFeedLayout(circus(), null);
+            expect(view.design).toEqual({ slug: 'circus', pack, urls: { 'm-1': 'https://img/1.webp' } });
+            expect(view.design?.pack).toBe(pack);
+            expect(view.theme.fonts.title).toBe("'Playpen Sans','Playpen Sans Fallback',sans-serif");
+        });
+
+        it('has none on the wall theme, or for a theme whose colours and fonts it cannot read', () => {
+            expect(readFeedLayout(circus({ document: layoutWith(dressCode) }), null).design).toBeNull();
+            expect(readFeedLayout(circus({ design: { broken: true } }), null).design).toBeNull();
+        });
     });
 
     it("puts the theme's frame on the cover of a layout saved before the frame went there (KAN-329)", () => {

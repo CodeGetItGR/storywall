@@ -42,6 +42,7 @@ function TopStory({ extra, ended = false, styledDetails = false, mode = 'single'
         pageBackground: null,
         backdrop: null,
         defaultLook: null,
+        design: null,
     };
     // The look straight away, not through FeedTop's lazy load, so a snapshot never catches it loading.
     const Top = view.look ? FeedLookTop : FeedTop;
