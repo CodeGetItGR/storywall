@@ -23,8 +23,9 @@ function leftOf(element: HTMLElement): number {
 
 const lengthIn = (row: HTMLElement, value = '') => (Number.parseFloat(value) || 0) * (value.endsWith('%') ? row.clientWidth / 100 : 1);
 
-// How far the row has scrolled when an element has stopped in it, as the browser counts it. None: it doesn't stop.
-function stopOf(element: Element, row: HTMLElement): number[] {
+// How far the row has scrolled when an element has stopped in it, as the browser counts it, and the element's own width.
+// None: it doesn't stop.
+function stopOf(element: Element, row: HTMLElement): { left: number; wide: number }[] {
     if (!(element instanceof HTMLElement)) return [];
     const { scrollSnapAlign = '', scrollMarginLeft, scrollMarginRight } = getComputedStyle(element);
     const part = { start: 0, center: 0.5, end: 1 }[scrollSnapAlign.split(' ').at(-1)!];
@@ -34,7 +35,8 @@ function stopOf(element: Element, row: HTMLElement): number[] {
     const from = leftOf(element) - leftOf(row) - row.clientLeft - lengthIn(row, scrollMarginLeft);
     const width = element.offsetWidth + lengthIn(row, scrollMarginLeft) + lengthIn(row, scrollMarginRight);
     const edge = lengthIn(row, scrollPaddingLeft);
-    return [from + width * part - edge - (row.clientWidth - edge - lengthIn(row, scrollPaddingRight)) * part];
+    const left = from + width * part - edge - (row.clientWidth - edge - lengthIn(row, scrollPaddingRight)) * part;
+    return [{ left, wide: element.offsetWidth }];
 }
 
 const goingTo = new WeakMap<HTMLElement, { left: number; at: number }>();
@@ -52,7 +54,10 @@ export function scrollByOne(row: HTMLElement, by: 1 | -1, still: boolean): void 
     const from = last && Date.now() - last.at < ON_ITS_WAY_MS ? last.left : row.scrollLeft;
     const stops = [...row.querySelectorAll('*')].flatMap((one) => stopOf(one, row));
     if (!stops.length) return go(row, from + by * row.clientWidth * PART, still);
-    const ahead = stops.filter((stop) => (stop - from) * by > 1);
+    // The first stop can be a few pixels from the end of the row: a tap that only goes there seems to do nothing.
+    const isAtEnd = by > 0 ? from <= 1 : from >= lengthOf(row) - 1;
+    const least = isAtEnd ? Math.max(Math.min(...stops.map(({ wide }) => wide)) / 2, 1) : 1;
+    const ahead = stops.map(({ left }) => left).filter((left) => (left - from) * by > least);
     // Past the last one there may still be something to see.
     if (by > 0) go(row, Math.min(...ahead, lengthOf(row)), still);
     else go(row, Math.max(...ahead, 0), still);

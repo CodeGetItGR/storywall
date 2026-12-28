@@ -42,6 +42,16 @@ describe('scrollByOne', () => {
         expect([step(scroller, -1), step(scroller, -1), step(scroller, -1), step(scroller, -1)]).toEqual([middle(3), middle(2), middle(1), 0]);
     });
 
+    // On a wide screen the first thing that stops can stand a few pixels from the end: a tap there would seem to do nothing.
+    it.each([
+        ['a tablet', 768, 20, [296, 560, 592], [296, 32, 0]],
+        ['a computer', 1280, 80, [200], [0]],
+    ])('goes a whole step from an end of the row on %s', (_, width, padding, there, back) => {
+        const { scroller } = train(4, { width, padding });
+        expect(there.map(() => step(scroller, 1))).toEqual(there);
+        expect(back.map(() => step(scroller, -1))).toEqual(back);
+    });
+
     // Where a finger let go of it isn't where it stops.
     it('goes on from wherever it is', () => {
         const { scroller } = train(4);
