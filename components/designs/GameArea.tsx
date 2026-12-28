@@ -8,15 +8,13 @@ type GameAreaProps = Parameters<typeof useGameArea>[0] & {
     className: string;
     style: CSSProperties;
     attributes: Record<string, string | undefined>;
-    // What became of the last game
-    result: string;
     // The balloons in the air
     children: ReactNode;
 };
 
 // Where a game is played, on the design's own element.
-export function GameArea({ tag, className, style, attributes, result, children, ...played }: GameAreaProps) {
-    const { area, ...handlers } = useGameArea(played);
+export function GameArea({ tag, className, style, attributes, children, ...played }: GameAreaProps) {
+    const { area, toSay, ...handlers } = useGameArea(played);
     const Tag = tag as 'div';
     const isPlaying = played.game?.state === 'playing';
     return (
@@ -30,7 +28,7 @@ export function GameArea({ tag, className, style, attributes, result, children, 
         >
             {/* Read aloud at the end. The design's own text isn't there before, and a screen reader wouldn't hear of it. */}
             <span role="status" className="dz_sr">
-                {result}
+                {toSay}
             </span>
             {children}
         </Tag>

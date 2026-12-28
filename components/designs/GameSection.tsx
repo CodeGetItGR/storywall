@@ -25,6 +25,8 @@ export function GameSection({ words, eventId, still, secondsLeft, ...section }: 
     const values = gameValues(game, words, lang, secondsLeft);
     const { start, again } = values.texts;
     const label = (game.state === 'over' ? again : start)?.shown ?? '';
-    const parts: DesignParts = { 'game-start': () => game.state !== 'playing' && <GameStart label={label} onStart={game.start} /> };
+    const parts: DesignParts = {
+        'game-start': () => game.state !== 'playing' && <GameStart label={label} isOff={game.isResting} onStart={game.start} />,
+    };
     return <DesignSection {...section} values={values} parts={parts} game={game} />;
 }

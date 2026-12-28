@@ -159,6 +159,21 @@ describe('the game on the page', () => {
         expect([score(), one('.dz-said')]).toEqual(['0', null]);
     });
 
+    it('shows its button as off for as long as it doesn’t answer', () => {
+        draw();
+        const isOff = () => screen.getByRole('button', { name: /Παίζουμε!|Πάλι!/ }).getAttribute('aria-disabled');
+        expect(isOff()).toBe('false');
+        start();
+        wait(10_020);
+        expect(isOff()).toBe('true');
+        start();
+        expect(one('.dz-said')).not.toBeNull();
+        wait(700);
+        expect(isOff()).toBe('false');
+        start();
+        expect(one('.dz-said')).toBeNull();
+    });
+
     it('speaks the guest’s language', () => {
         draw({ lang: 'en' });
         fireEvent.click(screen.getByRole('button', { name: 'Play!' }));
@@ -298,6 +313,19 @@ describe('for a screen reader', () => {
         wait(10_000);
         expect(screen.getByRole('status')).toBe(status);
         expect(status.textContent).toBe('Ένα! Ρεκόρ: 1');
+    });
+
+    // The design shows the same words, and a guest who reads through the page would come to them twice.
+    it('the result is only the design’s own a few seconds later, and the next one is said too', () => {
+        draw();
+        const status = screen.getByRole('status');
+        for (const _ of ['one', 'the same again']) {
+            start();
+            wait(10_100);
+            expect(status.textContent).toBe('Σκάσατε 0!');
+            wait(7_000);
+            expect([status.textContent, one('.dz-said')!.textContent]).toEqual(['', 'Σκάσατε 0!']);
+        }
     });
 
     it('the clock has a name and keeps quiet, and the play area is called after the game', () => {

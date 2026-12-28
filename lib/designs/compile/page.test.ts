@@ -344,6 +344,9 @@ describe('the game', () => {
         ['with a look without a name', play('<button class="red" data-item></button>'), [['buttonName', 'red']]],
         ['with a look of a kind', play(BALLOON.replace('data-item', 'data-item="gold"')), [['mark', 'data-item="gold"']]],
         ['with a text in a look', play('<button data-item data-label="tiger"><b data-text="score"></b></button>'), [['placeUnknown', 'score']]],
+        // Gone at the end, it could neither say the result nor hand the keyboard's focus back to the button.
+        ['that comes and goes', play(BALLOON, ' data-if="playing"'), [['mark', 'data-if (data-game)']]],
+        ['in something that does', `<div data-unless="result"><i>${play()}</i></div>`, [['mark', 'data-unless (data-game)']]],
         // It would stand still for the whole game, and count for nothing.
         ['with a look outside it', play() + BALLOON, [['mark', 'data-item']]],
         [

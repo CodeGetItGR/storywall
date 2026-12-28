@@ -53,7 +53,8 @@ const highest = (area, done) =>
         return all.sort((a, b) => a.y - b.y)[0];
     }, done);
 
-// Taps the button the moment it is back, as a finger that was after one more balloon. Whether it is still there then.
+// Taps the button the moment it is back, as a finger that was after one more balloon. Whether it shows that it is off, and
+// is still there then.
 const pressTooEarly = (section) =>
     section.evaluate(
         (one) =>
@@ -62,8 +63,9 @@ const pressTooEarly = (section) =>
                     const button = one.querySelector('.dz_app-game-start button');
                     if (!button) return;
                     watch.disconnect();
+                    const isOff = button.getAttribute('aria-disabled') === 'true' && getComputedStyle(button).opacity === '0.4';
                     button.click();
-                    setTimeout(() => resolve(button.isConnected), 100);
+                    setTimeout(() => resolve(isOff && button.isConnected), 100);
                 });
                 watch.observe(one, { childList: true, subtree: true });
                 setTimeout(resolve, 30_000, false);
@@ -120,10 +122,11 @@ module.exports = async function checkGame(page, say) {
     const said = await area.locator('[role="status"]').textContent();
     say('the end says how many, and the record', over.result === `Σκάσατε ${TAPS} μπαλόνια! Ρεκόρ: ${TAPS}` && said === over.result && over.seconds === 0, { over, said });
     say('and throws stars', (await page.locator('.dz_star').count()) >= 30);
-    say('a tap meant for one more balloon doesn’t start the next game', await early);
+    say('a tap meant for one more balloon doesn’t start the next game, and the button shows it', await early);
 
-    // By the keyboard, with a finger that slips, until it is out of sight
+    // By the keyboard, then with fingers, until it is out of sight
     await page.waitForTimeout(700);
+    say('soon after it is on again', (await button.getAttribute('aria-disabled')) === 'false');
     await button.focus();
     await page.keyboard.press('Enter');
     await area.locator('[data-flying]').first().waitFor();
@@ -133,6 +136,16 @@ module.exports = async function checkGame(page, say) {
     const byKey = await told(section);
     const stayed = await area.evaluate((one) => document.activeElement === one);
     say('Enter starts one, Space pops, and the focus stays in the game', isOnBalloon && byKey.score === 1 && stayed, { isOnBalloon, byKey, stayed });
+    // Each balloon as it comes, still under the edge. A browser scrolls to what has the focus, and would push the score out.
+    let pushed = 0;
+    for (let count = 0; count < 5; count += 1) {
+        await area.locator('[data-flying]').first().waitFor();
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(60);
+        pushed = Math.max(pushed, await sky.evaluate((one) => one.scrollTop));
+        await page.keyboard.press('Enter');
+    }
+    say('the sky stays where it is when the focus reaches a balloon under its edge', pushed === 0, pushed);
     if (hasTouch && page.context().browser().browserType().name() === 'chromium') await checkFingers(page, say);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(400);
@@ -150,21 +163,33 @@ async function checkFingers(page, say) {
     const send = (type, ...points) => hand.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
     const box = await area.boundingBox();
     const top = () => page.evaluate(() => scrollY);
-    // Beside the balloons too, and further than any slip
-    const slip = async () => {
-        const from = { x: box.x + 60, y: box.y + 300 };
+    // Up from there. How far the page went with it
+    const slide = async (from, far) => {
         const before = await top();
         await send('touchStart', from);
         for (let step = 1; step <= 10; step += 1) {
-            await send('touchMove', { x: from.x + step, y: from.y - step * 15 });
+            await send('touchMove', { x: from.x, y: from.y - (step * far) / 10 });
             await page.waitForTimeout(16);
         }
         await send('touchEnd');
         await page.waitForTimeout(300);
-        return Math.abs((await top()) - before);
+        return (await top()) - before;
     };
-    const moved = await slip();
-    say('a finger that slips in a game leaves the page where it is', moved === 0 && (await area.getAttribute('data-playing')) === '', moved);
+    const balloon = await page.waitForFunction(() => {
+        const { top: edge, bottom } = document.querySelector('.dz_game').getBoundingClientRect();
+        const boxes = [...document.querySelectorAll('.dz_game [data-flying]')].map((one) => one.getBoundingClientRect());
+        const shown = boxes.find(({ y, height }) => y > edge + 40 && y + height < bottom);
+        return shown && { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
+    });
+    const { score: before } = await told(section);
+    const slipped = await slide(await balloon.jsonValue(), 8);
+    const { score: after } = await told(section);
+    say('a tap that slips 8 px counts, and leaves the page where it is', slipped === 0 && after === before + 1, { slipped, before, after });
+    const swiped = await slide({ x: box.x + 60, y: box.y + 300 }, 160);
+    const isOn = (await area.getAttribute('data-playing')) === '';
+    say('a finger scrolls the page from the sky, and the game goes on', swiped > 100 && isOn, { swiped, isOn });
+    await see(area);
+    await page.waitForTimeout(300);
 
     // Two that aren't behind one another
     const pair = await page.waitForFunction(() => {

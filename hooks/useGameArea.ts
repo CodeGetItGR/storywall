@@ -1,4 +1,4 @@
-import { type AnimationEvent, type FocusEvent, type MouseEvent, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { type AnimationEvent, type FocusEvent, type MouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { DesignGame } from '@/hooks/useDesignGame';
 import type { DesignNode } from '@/lib/designs/format';
@@ -11,7 +11,12 @@ type GameAreaOptions = {
     looks: readonly DesignNode[];
     urls: Readonly<Record<string, string>>;
     isNear: boolean;
+    // What became of the last game
+    result: string;
 };
+
+// In milliseconds: how long a screen reader has to start saying the result.
+const SAID = 7_000;
 
 const picturesIn = ({ picture, children = [] }: DesignNode): string[] => [...(picture ? [picture] : []), ...children.flatMap(picturesIn)];
 const balloonAt = (target: EventTarget) => (target as Element).closest<HTMLElement>('[data-flying]');
@@ -22,7 +27,7 @@ function burst(element: HTMLElement, stars: Parameters<typeof throwStars>[1]) {
 }
 
 // What happens on the play area of a game. One listener is enough for all its balloons.
-export function useGameArea({ game, looks, urls, isNear }: GameAreaOptions) {
+export function useGameArea({ game, looks, urls, isNear, result }: GameAreaOptions) {
     const area = useRef<HTMLElement>(null);
     const { state, pop, leave, stop } = game ?? {};
 
@@ -82,6 +87,17 @@ export function useGameArea({ game, looks, urls, isNear }: GameAreaOptions) {
         if (state === 'over' && area.current) burst(area.current, { count: 30 });
     }, [state]);
 
+    // The design shows the same words, and a guest who reads through the page would come to them twice.
+    const [isSaid, setIsSaid] = useState(false);
+    useEffect(() => {
+        if (!result) return;
+        const timer = setTimeout(setIsSaid, SAID, true);
+        return () => {
+            clearTimeout(timer);
+            setIsSaid(false);
+        };
+    }, [result]);
+
     useEffect(() => {
         const section = area.current?.closest('[data-dz-section]');
         if (state !== 'playing' || !section) return;
@@ -92,5 +108,5 @@ export function useGameArea({ game, looks, urls, isNear }: GameAreaOptions) {
         return () => observer.disconnect();
     }, [state, stop]);
 
-    return { area, onPointerDown, onClick, onAnimationEnd, onFocus, onBlur };
+    return { area, toSay: isSaid ? '' : result, onPointerDown, onClick, onAnimationEnd, onFocus, onBlur };
 }

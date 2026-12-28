@@ -67,6 +67,8 @@ function checkGame(section: Element, add: ProblemList['add']) {
     if (!area) add('placeMissing', 'data-game');
     if (others.length) add('mark', 'data-game');
     if (area && ![...area.children].some((child) => child.hasAttribute('data-item'))) add('placeMissing', 'data-item');
+    // Gone at the end, it could neither say the result nor give the keyboard's focus back to the button (GameArea).
+    for (const mark of ['data-if', 'data-unless']) if (area?.closest(`[${mark}]`)) add('mark', `${mark} (data-game)`);
 }
 
 // Texts the app says by itself, so nothing in the page shows that one is missing. {n} becomes a number in two of them.

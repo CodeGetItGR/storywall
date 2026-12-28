@@ -12,6 +12,8 @@ export type DesignGame = {
     seconds: number;
     best: number;
     flying: readonly Flying[];
+    // The game has only just ended, and start does nothing yet.
+    isResting: boolean;
     start: () => void;
     pop: (key: number) => void;
     leave: (key: number) => void;
@@ -35,23 +37,23 @@ const TIME = [2600, 4300] as const;
 // How much sooner the last ones are up than the first
 const FASTER = 900;
 const STANDS = 2000;
-// The button comes back where a finger is still tapping. It doesn't answer for so long.
+// The button comes back where a finger is still tapping. It is off for so long.
 const REST = 600;
 
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 
 // until: when it goes by itself. One that rises goes when its movement ends (leave), and this is for a design without one.
 type Balloon = Flying & { until: number };
-type Round = Pick<DesignGame, 'state' | 'score' | 'best'> & { left: number; flying: readonly Balloon[] };
+type Round = Pick<DesignGame, 'state' | 'score' | 'best' | 'isResting'> & { left: number; flying: readonly Balloon[] };
 
-const READY: Round = { state: 'ready', score: 0, best: 0, left: 0, flying: [] };
+const READY: Round = { state: 'ready', score: 0, best: 0, left: 0, flying: [], isResting: false };
 
 // The game of a design: balloons come for some seconds, and the guest taps as many as possible.
 export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOptions): DesignGame {
     const [round, setRound] = useState(READY);
     // What is true this moment, also between two drawings: two fingers can be on one balloon.
     const now = useRef(round);
-    const times = useRef({ started: 0, born: 0, ended: -REST, keys: 0 });
+    const times = useRef({ started: 0, born: 0, keys: 0 });
 
     const change = useCallback((next: Partial<Round>) => {
         now.current = { ...now.current, ...next };
@@ -59,9 +61,8 @@ export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOpti
     }, []);
 
     const start = useCallback(() => {
-        const time = performance.now();
-        if (now.current.state === 'playing' || time - times.current.ended < REST) return;
-        Object.assign(times.current, { started: time, born: -Infinity });
+        if (now.current.state === 'playing' || now.current.isResting) return;
+        Object.assign(times.current, { started: performance.now(), born: -Infinity });
         change({ state: 'playing', score: 0, left: seconds, flying: [] });
     }, [change, seconds]);
 
@@ -96,17 +97,16 @@ export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOpti
                 until: time + (still ? stays : stays * 2),
             };
         };
-        const end = (time: number) => {
+        const end = () => {
             const { score, best } = now.current;
             const before = Math.max(best, readBest(eventId));
             if (score > before) saveBest(eventId, score);
-            times.current.ended = time;
-            change({ state: 'over', left: 0, best: Math.max(before, score), flying: [] });
+            change({ state: 'over', left: 0, best: Math.max(before, score), flying: [], isResting: true });
         };
         let frame = requestAnimationFrame(function next() {
             const time = performance.now();
             const left = Math.ceil(seconds - (time - times.current.started) / 1000);
-            if (left <= 0) return end(time);
+            if (left <= 0) return end();
             const { flying: before, left: leftBefore } = now.current;
             let flying = before.filter(({ until }) => until > time);
             const isFull = flying.length >= MOST;
@@ -126,6 +126,12 @@ export function useDesignGame({ seconds, looks, still, eventId }: DesignGameOpti
         };
     }, [isPlaying, seconds, looks, still, eventId, change, stop]);
 
-    const { state, score, best, flying, left } = round;
-    return { state, score, best, flying, seconds: state === 'ready' ? seconds : left, start, pop, leave, stop };
+    const { state, score, best, flying, left, isResting } = round;
+    useEffect(() => {
+        if (!isResting) return;
+        const timer = setTimeout(change, REST, { isResting: false });
+        return () => clearTimeout(timer);
+    }, [isResting, change]);
+
+    return { state, score, best, flying, isResting, seconds: state === 'ready' ? seconds : left, start, pop, leave, stop };
 }

@@ -162,7 +162,7 @@ export const GameOver: Story = {
         const now = performance.now.bind(performance);
         performance.now = () => now() + 20_000;
         try {
-            await find('.dz_app-game-start button');
+            await find('.dz_app-game-start button[aria-disabled="false"]');
         } finally {
             performance.now = now;
         }

@@ -39,7 +39,8 @@ describe('a whole game', () => {
         expect(game.current.score).toBe(7);
         wait(20_000);
         expect(game.current).toMatchObject({ state: 'over', score: 7, seconds: 0, best: 7, flying: [] });
-        // Nothing goes on after it.
+        // Once the button is on again, nothing goes on after it.
+        wait(700);
         expect(vi.getTimerCount()).toBe(0);
     });
 
