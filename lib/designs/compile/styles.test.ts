@@ -59,6 +59,8 @@ describe('selectors', () => {
         '.a\\,body',
         'svg|a',
         '.a[data-play="<"]',
+        // The class it makes is the one of data-box-inside.
+        '[data-box="inside"]',
     ])('refuses %s', (written) => {
         expect(problemsOf(`${written} { color: red }`).map(([code]) => code)).toContain('selector');
     });
@@ -128,7 +130,7 @@ describe('styles for the app’s own parts', () => {
         // A variable may end up on one. Its name may look like a width.
         expect(
             rulesOf(':root { --gap: calc(1px + 5vw) } [data-part="button"] { padding: var(--gap) var(--a2cqw) }').map(({ style }) => style),
-        ).toEqual([[['--gap', 'calc(1px + calc(5*var(--dz-vw)))']], [['padding', 'var(--gap) var(--a2cqw)']]]);
+        ).toEqual([[['--my-gap', 'calc(1px + calc(5*var(--dz-vw)))']], [['padding', 'var(--my-gap) var(--my-a2cqw)']]]);
     });
 
     it.each([
@@ -191,11 +193,15 @@ describe('styles', () => {
         ['grid-template-rows: minmax(70svh, auto) 60svh', 'grid-template-rows', 'minmax(calc(70*var(--dz-vh)),auto) calc(60*var(--dz-vh))'],
         ['font-size: clamp(34px, 8.4vw, 52px)', 'font-size', 'clamp(34px,8.4cqw,52px)'],
         ['background: url(img/a.webp) center / cover', 'background', 'var(--p1) center/cover'],
-        ['--sheet: url("img/a.webp")', '--sheet', 'var(--p1)'],
+        ['--sheet: url("img/a.webp")', '--my-sheet', 'var(--p1)'],
         ['font: 17px/1.55 var(--body-font)', 'font', '17px/1.55 var(--body-font)'],
         ['content: ""', 'content', '""'],
-        ['--star: "★"', '--star', '"★"'],
-        ['--shape: path("M0 0h9")', '--shape', 'path("M0 0h9")'],
+        ['--star: "★"', '--my-star', '"★"'],
+        ['--shape: path("M0 0h9")', '--my-shape', 'path("M0 0h9")'],
+        // These could end a rule, or the styles themselves.
+        ['content: "> < ; @ { }"', 'content', '"\\3e  \\3c  \\3b  \\40  \\7b  \\7d "'],
+        ['content: "\\3e"', 'content', '"\\3e "'],
+        ['--next: ">"', '--my-next', '"\\3e "'],
         ['grid-template-areas: "head side"', 'grid-template-areas', '"head side"'],
         ['font: 700 clamp(17px, 4vw, 20px)/1.5 var(--title-font)', 'font', '700 clamp(17px,4cqw,20px)/1.5 var(--title-font)'],
         ['cursor: pointer', 'cursor', 'pointer'],
@@ -233,12 +239,46 @@ describe('styles', () => {
     });
 
     it.each([
-        ['--dance: nod', '--dance', 'dz-nod'],
-        ['--nod: 2s nod', '--nod', '2s dz-nod'],
+        ['--dance: nod', '--my-dance', 'dz-nod'],
+        ['--nod: 2s nod', '--my-nod', '2s dz-nod'],
+        // A quoted name is the same name.
+        ['animation: "nod" 1s infinite', 'animation', 'dz-nod 1s infinite'],
+        ['animation-name: "nod", "other"', 'animation-name', 'dz-nod,"other"'],
         ['-webkit-animation: nod 1s', '-webkit-animation', 'dz-nod 1s'],
         ['-webkit-animation-name: nod', '-webkit-animation-name', 'dz-nod'],
     ])('finds a movement in %s', (written, property, value) => {
         expect(rulesOf(`@keyframes nod { to { rotate: 2deg } } .a { ${written} }`)[0].style).toEqual([[property, value]]);
+    });
+
+    // It stands for the colour or the place too, in a variable or beside the name, and there it must stay as it is.
+    it.each(['gold', 'left', 'reverse', 'Linear', 'currentColor'])('refuses a movement called %s', (name) => {
+        expect(problemsOf(`@keyframes ${name} { to { rotate: 1deg } }`)).toEqual([['atRule', `@keyframes ${name}`]]);
+    });
+
+    // The app has a --card and an --accent of its own, on the page around the design.
+    it('gives the design’s variables names the app doesn’t have', () => {
+        const css =
+            ':root { --card: red } .a { background: var(--card, var(--accent, #c00)); padding: calc(var( --gap )*2); --line: 1px solid var(--card) }';
+        expect(rulesOf(css).map(({ style }) => style)).toEqual([
+            [['--my-card', 'red']],
+            [
+                ['background', 'var(--my-card,var(--my-accent,#c00))'],
+                ['padding', 'calc(var(--my-gap)*2)'],
+                ['--my-line', '1px solid var(--my-card)'],
+            ],
+        ]);
+    });
+
+    it('keeps the names of the variables the app sets or reads', () => {
+        const names = ['i', 'count', 'x', 'y', 'time', 'item-color', 'burst-1', 'burst-3', 'burst-count', 'burst-y', 'burst-delay'].map(
+            (name) => `--${name}`,
+        );
+        const [{ style }] = rulesOf(`.a { ${names.map((name) => `${name}: var(${name})`).join(';')} }`);
+        expect(style).toEqual(names.map((name) => [name, `var(${name})`]));
+        expect(rulesOf('.a { font-family: var(--title-font); color: var(--dz-text) }')[0].style).toEqual([
+            ['font-family', 'var(--title-font)'],
+            ['color', 'var(--dz-text)'],
+        ]);
     });
 
     it('passes over a semicolon too many', () => {
@@ -287,7 +327,8 @@ describe('styles', () => {
         ['.a { & .b { color: red } }', 'nested', '& .b{color:red}'],
         ['.a { h2:hover { color: red } }', 'nested', 'h2:hover { color: red }'],
         ['.a { color }', 'cssSyntax', 'color'],
-        ['.a::after { content: ">" }', 'value', 'content: ">"'],
+        ['.a::after { content: "\\5c" }', 'value', 'content: "\\\\"'],
+        ['.a { grid-row: calc(100*100) }', 'value', 'grid-row: calc(100*100)'],
         ['.a { color: red; } } .b { color: red }', 'selector', '} .b'],
         ['@import url("https://example.com/a.css");', 'atRule', '@import'],
         ['@font-face { font-family: X; src: url(x.woff2) }', 'atRule', '@font-face'],

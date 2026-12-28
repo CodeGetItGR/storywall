@@ -1,3 +1,4 @@
+import { ownVariables } from '@/lib/designs/compile/declarations';
 import type { ProblemList } from '@/lib/designs/compile/problems';
 import { DRAWING_ATTRIBUTES, type DrawingAttribute, isDrawingTag } from '@/lib/designs/contract';
 import { type DesignNode, drawingValueSchema } from '@/lib/designs/format';
@@ -11,6 +12,10 @@ const NAMES: ReadonlyMap<string, DrawingAttribute> = new Map(DRAWING_ATTRIBUTES.
 
 // What drawing programs add and a page doesn't read: names of formats, and clip-rule, which only counts in a clipPath.
 const SAYS_NOTHING = new Set(['xmlns', 'xmlns:xlink', 'xml:space', 'version', 'clip-rule']);
+
+// A size by the app's page or by the window. In a style the first is refused and the second becomes the invitation's
+// (declarations.ts). An attribute would keep both. A path has letters after its numbers too, and no sizes.
+const WRONG_SIZE = /(?:^|[\s,(+-])([\d.]+(?:e[+-]?\d+)?(?:r(?:em|lh|ex|ch|cap|ic)|[sld]?v(?:w|h|i|b|min|max)|cq(?:h|b|min|max)))(?![\w-])/i;
 
 // Shapes stand inside an <svg>, and nothing else does.
 export const isOutOfPlace = (tag: string, inDrawing: boolean) => (inDrawing ? !isDrawingTag(tag) : isDrawingTag(tag) && tag !== 'svg');
@@ -27,5 +32,7 @@ export function readDrawingAttribute(node: DesignNode, name: string, value: stri
     // The start of a path that is only too long looks right.
     if (wrong.includes('too_big')) add('tooBig', `${start} (${node.tag})`);
     if (wrong.some((code) => code !== 'too_big')) add('drawing', start);
-    if (!wrong.length) node.draw = { ...node.draw, [known]: value };
+    const size = known === 'd' ? undefined : value.match(WRONG_SIZE)?.[1];
+    if (size) add('unit', size);
+    if (!wrong.length) node.draw = { ...node.draw, [known]: ownVariables(value) };
 }

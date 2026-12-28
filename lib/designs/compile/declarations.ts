@@ -30,9 +30,21 @@ const POSITIONS = new Set(['static', 'relative', 'absolute']);
 const FONT_WORDS = /^var\(--(title|body)-font\)$/;
 // The app sets these itself: a picture's address, the screen's height, the host's pair of fonts.
 const APP_VARIABLES = /^--(dz-|p\d|(title|body)-font$)/;
+// These it sets for the design's styles to read, or reads itself, as with the stars.
+const SHARED_VARIABLES = /^--(i|count|x|y|time|item-color|burst-.+)$/;
 // Where a style draws a quoted text, or can: a variable may end up in any of them.
 const DRAWS_TEXT = /^(--.*|content|quotes|list-style(-type)?|(-webkit-)?(text-emphasis(-style)?|hyphenate-character))$/;
 const NAMES_MOVEMENT = /^(--.*|(-webkit-)?animation(-name)?)$/;
+// Signs that could end a rule, or the styles themselves. In a quoted text each is written by its number.
+const ENDS_STYLES = /[<>{};@]/g;
+
+// The app has variables too, such as --card, on the page around a design. With a name of its own, one that the designer
+// leaves unset stays unset, and one they set changes nothing in the app's parts.
+const ownVariable = (name: string) => (APP_VARIABLES.test(name) || SHARED_VARIABLES.test(name) ? name : name.replace('--', '--my-'));
+export const ownVariables = (value: string) =>
+    value.replace(/(\bvar\(\s*)(--[\w-]+)/gi, (_, start: string, name: string) => start + ownVariable(name));
+// As the designer wrote them, for the report.
+export const asWritten = (text: string) => text.replaceAll('--my-', '--');
 
 // Some of the app's own parts stand in a box that is measured too, and in there cqw is that box's width. --dz-vw is the
 // invitation's everywhere (design.css). A variable may end up on a part.
@@ -82,9 +94,13 @@ function readValue(property: string, value: CssNode, { problems, pictures, movem
             }
         }
         if (node.type === 'Identifier' && NAMES_MOVEMENT.test(property) && movements.has(node.name)) node.name = `dz-${node.name}`;
+        if (node.type !== 'String') return;
         // A drawing's points are letters and digits too: path("M0 0h9").
-        const drawn = node.type === 'String' && DRAWS_TEXT.test(property) && this.function?.name.toLowerCase() !== 'path';
+        const drawn = DRAWS_TEXT.test(property) && this.function?.name.toLowerCase() !== 'path';
         if (drawn && /[\p{L}\p{N}]/u.test(node.value)) refuse('contentWords', node.value);
+        // animation: "pop" is the movement pop too.
+        else if (list && NAMES_MOVEMENT.test(property) && movements.has(node.value))
+            list.replace(item, list.createItem({ type: 'Identifier', name: `dz-${node.value}` }));
     });
     return fine;
 }
@@ -113,7 +129,9 @@ function readDeclaration(node: Declaration, reader: StyleReader): DesignDeclarat
         return null;
     }
     if (!readValue(property, node.value, reader)) return null;
-    const read = generate(node.value).trim();
+    const read = generate(node.value)
+        .trim()
+        .replace(/"[^"]*"/g, (quoted) => quoted.replace(ENDS_STYLES, (sign) => `\\${sign.charCodeAt(0).toString(16)} `));
     const value = custom ? byInvitation(read) : read;
     if (property === 'position' && !POSITIONS.has(value)) {
         problems.add('position', value);
@@ -124,11 +142,10 @@ function readDeclaration(node: Declaration, reader: StyleReader): DesignDeclarat
         return null;
     }
     // The pack's own check, said here so the report names the line and not only the pack.
-    if (!declarationSchema.safeParse([property, value]).success) {
-        problems.add('value', `${property}: ${value.slice(0, 80)}`);
-        return null;
-    }
-    return [property, value];
+    const compiled = declarationSchema.safeParse([custom ? ownVariable(property) : property, ownVariables(value)]);
+    if (compiled.success) return compiled.data;
+    problems.add('value', `${property}: ${value.slice(0, 80)}`);
+    return null;
 }
 
 export function readDeclarations(list: DeclarationList | { children: DeclarationList['children'] }, reader: StyleReader): DesignDeclarations {

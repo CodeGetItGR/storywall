@@ -196,12 +196,13 @@ async function checkCurtain(open, say, name) {
         }),
     );
     await closed(counted.page);
+    // The compiler puts --my- before a design's own variables.
     const counts = await counted.page.evaluate(() => {
         const section = document.querySelector('[data-dz-section="parents"]');
         const own = [...section.children].filter((one) => one.matches('.dz'));
         const isLast = (one) => own.findLast(({ localName }) => localName === one.localName) === one;
         const should = own.map((one, index) => [index === own.length - 1, index === own.length - 2, isLast(one), false]);
-        const has = own.map((one) => [0, 1, 2, 3].map((index) => getComputedStyle(one).getPropertyValue(`--is-${index}`).trim() === 'yes'));
+        const has = own.map((one) => [0, 1, 2, 3].map((index) => getComputedStyle(one).getPropertyValue(`--my-is-${index}`).trim() === 'yes'));
         return { hasDust: section.lastElementChild.matches('.dz_dust'), own: own.length, should: should.join(' '), has: has.join(' ') };
     });
     say('the specks don’t count among the design’s own elements', counts.hasDust && counts.own > 1 && counts.should === counts.has, counts);

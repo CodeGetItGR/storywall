@@ -1,4 +1,4 @@
-import type { StyleReader } from '@/lib/designs/compile/declarations';
+import { asWritten, type StyleReader } from '@/lib/designs/compile/declarations';
 import { readPage } from '@/lib/designs/compile/page';
 import { type DesignProblem, type ProblemList, problemList } from '@/lib/designs/compile/problems';
 import { movementNames, notTooDeep, readStyles, rootPictures } from '@/lib/designs/compile/styles';
@@ -147,7 +147,7 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     const id = await fingerprint(new Uint8Array(new TextEncoder().encode(JSON.stringify(content))), 5);
     const pack = designPackSchema.safeParse({ ...content, id });
     if (!pack.success) {
-        pack.error.issues.forEach((issue) => problems.add('tooBig', issue.path.join('.')));
+        pack.error.issues.forEach((issue) => problems.add('tooBig', asWritten(issue.path.join('.'))));
         return { pack: null, problems: problems.all, files: {} };
     }
     return { pack: pack.data, problems: [], files: Object.fromEntries([...pictureIds].map(([path, id]) => [id, path])) };

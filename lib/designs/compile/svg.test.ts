@@ -40,7 +40,7 @@ describe('a drawing in the page', () => {
                                 strokeLinecap: 'round',
                             },
                         },
-                        { tag: 'circle', draw: { cx: '50%', cy: '1e2', r: '4', fill: 'var(--red)', fillOpacity: '.5' } },
+                        { tag: 'circle', draw: { cx: '50%', cy: '1e2', r: '4', fill: 'var(--my-red)', fillOpacity: '.5' } },
                     ],
                 },
             ],
@@ -140,6 +140,16 @@ describe('a drawing in the page', () => {
             ['tooBig', `d="${';'.repeat(80)}" (path)`],
             ['drawing', `d="${';'.repeat(80)}"`],
         ]);
+    });
+
+    // In a style vw is the invitation's width. Here it would stay the window's.
+    it('refuses sizes that follow the app’s page or the window', async () => {
+        const drawing = (width: string) => `<svg width="${width}" data-decor></svg>`;
+        for (const unit of ['rem', 'vw', 'svh', 'DVH', 'vmin', 'cqh'])
+            expect(await problemsOf(drawing(`1.5${unit}`))).toEqual([['unit', `1.5${unit}`]]);
+        expect(await problemsOf('<svg data-decor><path stroke-dasharray="4 1e2rem" d="M0 0"/></svg>')).toEqual([['unit', '1e2rem']]);
+        for (const width of ['24', '24px', '2em', '50%', '210mm', '1e2']) expect(await problemsOf(drawing(width))).toEqual([]);
+        expect(await problemsOf('<svg fill="#1a2b3c" data-decor><path d="M1 2v3h4"/></svg>')).toEqual([]);
     });
 
     it('refuses loose words in it', async () => {

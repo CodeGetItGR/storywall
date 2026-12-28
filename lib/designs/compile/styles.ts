@@ -1,6 +1,6 @@
-import { type Atrule, type CssNode, generate, parse, walk } from 'css-tree';
+import { type Atrule, type CssNode, generate, lexer, parse, walk } from 'css-tree';
 
-import { byInvitation, readDeclarations, type StyleReader, UNITS } from '@/lib/designs/compile/declarations';
+import { asWritten, byInvitation, readDeclarations, type StyleReader, UNITS } from '@/lib/designs/compile/declarations';
 import type { ProblemList } from '@/lib/designs/compile/problems';
 import { isRootSelector, selectorList } from '@/lib/designs/compile/selectors';
 import { longhands } from '@/lib/designs/compile/shorthands';
@@ -61,9 +61,15 @@ export function movementNames(css: string): Set<string> {
     return names;
 }
 
+// Words that mean something else in a variable, or in "animation" beside the name. A movement called one of these can't be
+// told from it: with @keyframes gold, every --edge: gold would get the movement's new name and be no colour.
+const MEANS_MORE =
+    '<color>|left|right|top|bottom|center|<easing-function>|infinite|<single-animation-direction>|<single-animation-fill-mode>|<single-animation-play-state>';
+const meansMore = (name: string) => lexer.match(MEANS_MORE, name).matched !== null;
+
 function readMovement(node: Atrule, reader: StyleReader): DesignMovement | null {
     const name = node.prelude && generate(node.prelude);
-    if (!name || !/^[a-zA-Z]/.test(name) || !movementNameSchema.safeParse(`dz-${name}`).success || !node.block) {
+    if (!name || !/^[a-zA-Z]/.test(name) || !movementNameSchema.safeParse(`dz-${name}`).success || meansMore(name) || !node.block) {
         reader.problems.add('atRule', `@keyframes ${name?.slice(0, 80) ?? ''}`);
         return null;
     }
@@ -111,7 +117,7 @@ function rulesFor(selector: string, style: DesignDeclarations, written: string, 
     const all = selector.split(', ');
     const parts = all.filter(isPartSelector);
     // With the rule: such a style is fine everywhere else.
-    if (parts.length) for (const [property] of style) if (!isPartStyle(property)) problems.add('partStyle', `${written} { ${property} }`);
+    if (parts.length) for (const [property] of style) if (!isPartStyle(property)) problems.add('partStyle', `${written} { ${asWritten(property)} }`);
     const own = all.filter((one) => !isPartSelector(one));
     const onParts = style.map(([property, value]): DesignDeclarations[number] => [property, byInvitation(value)]);
     return [

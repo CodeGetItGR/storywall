@@ -64,7 +64,7 @@ describe('designCss', () => {
     it('uses its own movements, not the ones of another design on the page', async () => {
         const css = '@keyframes nod { to { rotate: 1deg } } @keyframes pop { to { scale: 2 } }';
         expect(await cssOf(`${css} .a { animation: 1s nod, pop 2s; --dance: nod; color: red }`)).toContain(
-            '.dz-a{animation:1s dz-nod_0a,dz-pop_0a 2s;--dance:dz-nod_0a;color:red}',
+            '.dz-a{animation:1s dz-nod_0a,dz-pop_0a 2s;--my-dance:dz-nod_0a;color:red}',
         );
     });
 

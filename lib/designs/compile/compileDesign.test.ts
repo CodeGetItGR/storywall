@@ -109,7 +109,7 @@ it('reads the family’s sections as it did when they were the only two', async 
                                 {
                                     tag: 'div',
                                     classes: ['dz-ring'],
-                                    style: [['--ring', '#ffd98a']],
+                                    style: [['--my-ring', '#ffd98a']],
                                     children: [
                                         {
                                             tag: 'button',
@@ -293,6 +293,12 @@ describe('elements', () => {
         expect(await problemsOf({ css: `:root { ${field} } .a { box-shadow: ${Array(5).fill('var(--field)').join()}, var(--dot) }` })).toEqual([
             ['tooBig', 'rules.--field'],
         ]);
+    });
+
+    it('names the grid that has too many lines', async () => {
+        const css = (lines: number) => `.g { --rows: ${lines} } .a { --end: calc(var(--rows) + 1); grid-row: 1 / var(--end) }`;
+        expect(await problemsOf({ css: css(12) })).toEqual([]);
+        expect(await problemsOf({ css: css(5000) })).toEqual([['tooBig', 'rules.grid-row: 1/var(--end)']]);
     });
 
     it('takes nothing on html and body but their language', async () => {

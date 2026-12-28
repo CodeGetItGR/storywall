@@ -2,7 +2,16 @@ import type { StyleReader } from '@/lib/designs/compile/declarations';
 import { checkSection, knownPlaces } from '@/lib/designs/compile/places';
 import { readInlineStyle } from '@/lib/designs/compile/styles';
 import { isOutOfPlace, readDrawingAttribute } from '@/lib/designs/compile/svg';
-import { type DesignSectionName, isDesignMark, isDesignSection, isDesignTag, isDrawingTag, markClass, SECTION_RULES } from '@/lib/designs/contract';
+import {
+    type DesignSectionName,
+    isDesignMark,
+    isDesignSection,
+    isDesignTag,
+    isDrawingTag,
+    isOtherMark,
+    markClass,
+    SECTION_RULES,
+} from '@/lib/designs/contract';
 import { type DesignFile, type DesignNode, secondsSchema } from '@/lib/designs/format';
 
 type PageReader = StyleReader & {
@@ -52,7 +61,8 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
                 else add(value && !value.startsWith('img/') ? 'address' : 'pictureMissing', value);
             } else if (name.startsWith('data-') && isDesignMark(name.slice(5))) {
                 const mark = name.slice(5) as keyof typeof marks;
-                const isKnown = mark === 'seconds' ? secondsSchema.safeParse(value).success : !value || NAME.test(value);
+                const isKnown =
+                    mark === 'seconds' ? secondsSchema.safeParse(value).success : !value || (NAME.test(value) && !isOtherMark(mark, value));
                 if (!isKnown) add('mark', `${name}="${value}"`);
                 else {
                     marks[mark] = value;

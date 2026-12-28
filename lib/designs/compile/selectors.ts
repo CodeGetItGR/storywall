@@ -1,7 +1,7 @@
 import { type CssNode, generate, parse, type Selector } from 'css-tree';
 
 import type { ProblemList } from '@/lib/designs/compile/problems';
-import { APP_MARKS, isDesignMark, markClass, PART_NAMES, PART_STATES } from '@/lib/designs/contract';
+import { APP_MARKS, isDesignMark, isOtherMark, markClass, PART_NAMES, PART_STATES } from '@/lib/designs/contract';
 import { IN_PART } from '@/lib/designs/format';
 
 // A designer's selector as the page uses it. Names get the design's own prefix, and a part without a name only
@@ -54,8 +54,8 @@ function attribute(node: Extract<CssNode, { type: 'AttributeSelector' }>, proble
     const isOfPart = name === 'data-part' || name === 'data-selected';
     if (!isOfPart && (APP_MARKS as readonly string[]).includes(name) && (!node.matcher || node.matcher === '=')) return generate(node);
     const mark = name.replace(/^data-/, '');
-    if (name.startsWith('data-') && isDesignMark(mark) && (!node.matcher || (node.matcher === '=' && NAME.test(value ?? ''))))
-        return `.${markClass(mark, value ?? '')}`;
+    const isKnown = !node.matcher || (node.matcher === '=' && NAME.test(value ?? '') && !isOtherMark(mark, value ?? ''));
+    if (name.startsWith('data-') && isDesignMark(mark) && isKnown) return `.${markClass(mark, value ?? '')}`;
     problems.add('selector', generate(node));
     return null;
 }

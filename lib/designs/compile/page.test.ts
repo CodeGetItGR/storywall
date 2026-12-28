@@ -271,6 +271,9 @@ describe('letters, sizes and boxes', () => {
             ['mark', 'data-fit'],
         ]);
         expect(await problemsWith('invitation', '<div data-app="extras" data-fit></div>')).toEqual([['mark', 'data-fit']]);
+        // It would have the class of what a box holds, and nobody could tap it.
+        const box = '<button data-box="inside" data-label="tiger"></button>';
+        expect(await problemsWith('invitation', box)).toContainEqual(['mark', 'data-box="inside"']);
     });
 
     const box = '<button data-box data-label="tiger"></button>';

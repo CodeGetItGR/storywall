@@ -195,3 +195,5 @@ export const isDesignTag = (name: string): name is DesignTag => isDrawingTag(nam
 // meet. A text loses every attribute but its class while the host types in it, so a
 // design's styles look for the class, never the attribute.
 export const markClass = (mark: string, value = '') => (value ? `dz_${mark}-${value}` : `dz_${mark}`);
+// With "inside" in it, data-box would get the class of data-box-inside, which the app hides until the box opens.
+export const isOtherMark = (mark: string, value: string) => isDesignMark(`${mark}-${value}`);

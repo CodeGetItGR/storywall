@@ -212,8 +212,8 @@ describe.each([[['invitation.css', 'design.css']], [['design.css', 'invitation.c
         );
         // jsdom leaves a background with a var() out, so the guide's own sun stands for it.
         const chosen = pack!.rules.filter(({ selector }) => selector.includes('[data-selected]'));
-        expect(chosen.flatMap(({ style }) => style)).toContainEqual(['background', 'var(--sun)']);
-        expect(pack!.rules.flatMap(({ style }) => style)).toContainEqual(['--sun', '#ffd257']);
+        expect(chosen.flatMap(({ style }) => style)).toContainEqual(['background', 'var(--my-sun)']);
+        expect(pack!.rules.flatMap(({ style }) => style)).toContainEqual(['--my-sun', '#ffd257']);
         const { color } = getComputedStyle(document.querySelector('[data-part="choice"][data-selected]')!);
         expect(color).toMatch(/^rgb/);
         const hex = `#${color
