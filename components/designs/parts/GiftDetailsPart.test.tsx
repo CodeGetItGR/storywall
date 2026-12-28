@@ -50,6 +50,20 @@ it('copies the number and says so', async () => {
     expect(writeText).toHaveBeenCalledExactlyOnceWith(IBAN);
 });
 
+// Some browsers refuse, such as one inside another app, and some have no clipboard at all. The phone's own Copy is then one
+// tap away, and nothing says it was copied.
+it.each([
+    ['refuses', { writeText: () => Promise.reject(new Error('refused')) }],
+    ['has none', undefined],
+])('selects the number when the browser %s', async (_, clipboard) => {
+    Object.assign(navigator, { clipboard });
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: 'Αντιγραφή' }));
+    await waitFor(() => expect(getSelection()?.toString()).toBe(IBAN));
+    expect(screen.getByRole('button').textContent).toBe('Αντιγραφή');
+    expect(screen.getByRole('status').textContent).toBe('');
+});
+
 it('says it in the guest’s language', async () => {
     draw({}, 'en');
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));

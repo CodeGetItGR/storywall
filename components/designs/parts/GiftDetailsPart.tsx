@@ -18,6 +18,10 @@ export function GiftDetailsPart({ holder, bank, iban, labels }: GiftDetailsPartP
     const number = formatIban(iban);
     const { copied, copy } = useCopyText(number);
     const numberRef = useFitTextWidth<HTMLParagraphElement>();
+    // A browser that doesn't let a page copy: the number is selected, and the guest copies it with the browser's own.
+    function handleCopy() {
+        copy().catch(() => numberRef.current && getSelection()?.selectAllChildren(numberRef.current));
+    }
     return (
         <>
             {/* Who and which bank */}
@@ -34,7 +38,7 @@ export function GiftDetailsPart({ holder, bank, iban, labels }: GiftDetailsPartP
                 <span className="text-block">{number}</span>
             </p>
             {/* The button, whose name stays: a new one would be read again beside what is said below it */}
-            <button type="button" onClick={copy} data-part="button" className="dz_button" aria-label={labels.copy}>
+            <button type="button" onClick={handleCopy} data-part="button" className="dz_button" aria-label={labels.copy}>
                 {copied ? labels.copied : labels.copy}
             </button>
             <span role="status" className="dz_sr">
