@@ -386,5 +386,23 @@ One finding was answered and not changed: the masks' route also serves pictures 
 The fixes were then read by a fourth helper, which found two more things, both fixed. If a design's code couldn't be downloaded while a host was editing (no connection), the error page replaced the editor and unsaved changes were lost: now the app's own look stands in and the host goes on. And an admin whose uploads failed for two designs in a row got a second copy of the first one when picking its file again.
 
 Noted and left: a NUL character in a pack gets a misleading 409 (nothing is stored); nothing stops an admin from archiving a library font that a live design uses (it is still drawn).
-- [ ] Final checks on the final commits of both. The local path of Task 8 once more.
-- [ ] The overview's parts 3a to 7 say what is built and what is left. The owner gets a way to try it on this computer, and the list of what is left out.
+- [x] Final checks on the final commits of both. The local path of Task 8 once more.
+
+**On a finished build of `2e8cb9bd`**, server `c1ddcb8b`, 390 px unless it says otherwise. Every row passed.
+
+| What | Where |
+|---|---|
+| Admin: three files with faults refused, a good one saved and published, the versions' table | Chromium 1440 |
+| Host: three texts, one section hidden, one moved, saved, read again. The pictures in Add section | Chromium, and WebKit for the pictures |
+| Member: the curtain once, every section, no picture missing | Chromium in Greek, WebKit in English |
+| Member: the game, a wish, the gift, a reply that is there after a reload | WebKit |
+| A guest without a role: only the curtain at first. A host gets none | Chromium |
+| The page reached from inside the app with the layout six seconds late: nothing opens before the curtain | Chromium and WebKit |
+| Signed out: after sending a reply the thanks are on the screen, with the focus | Chromium and WebKit |
+| Edit mode of a painted theme loads no design code. Picking the circus, and starting to edit it, never leave the page empty | Chromium and WebKit |
+| The design's code can't be fetched when it is picked: the editor stays, undo works | Chromium |
+
+Automated: the app's 12,507 tests, the type check and the linter on `2e8cb9bd`; the server's 7,970 tests on `c1ddcb8b`.
+
+A finished build marks its sign-in cookies as secure. WebKit keeps none of them from a plain `http` address, so there a Chromium signed in and handed its cookies over. On https it makes no difference.
+- [x] The overview's parts 3a to 7 say what is built and what is left. The owner gets a way to try it on this computer, and the list of what is left out.
