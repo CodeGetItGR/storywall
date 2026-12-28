@@ -101,7 +101,7 @@ describe('which block may do what', () => {
 
     it('tells a Save my date block from the feed blocks and module blocks', () => {
         expect(isSaveMyDateSectionType(dressCode.type)).toBe(true);
-        expect([cover, details, rsvp, feedModuleSection('playlist', () => 'm')].some((section) => isSaveMyDateSectionType(section.type))).toBe(false);
+        expect([cover, details, rsvp, feedModuleSection('quiz_polls', () => 'm')].some((section) => isSaveMyDateSectionType(section.type))).toBe(false);
     });
 
     it('sums it up per block', () => {

@@ -5,9 +5,10 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { STORY_TYPOGRAPHY_PRESETS } from '@/.storybook/editor';
 import { FeedThemeSheet } from '@/components/feed/edit/FeedThemeSheet';
 import type { ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
-import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
+import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingList';
 import { useNoThemeCard } from '@/hooks/useWallThemeOptions';
 import type { EventThemeDto } from '@/lib/api/types';
+import { WHITE } from '@/lib/colorCircles';
 
 // The event's own wall look, a preset picked before the event lost the theme module.
 const OLIVE: EventThemeDto = {
@@ -38,7 +39,7 @@ const THEMES: StoryTheme[] = [
     },
 ];
 
-// A long catalogue (KAN-338): the font style row sits under the picked design, not after all of them.
+// A long catalogue (KAN-338): the fonts have their own tab, so the designs stay together.
 const MANY_THEMES = [
     ...THEMES,
     {
@@ -97,13 +98,12 @@ type ThemeSheetProps = {
     look: EventThemeDto | null;
     onWall: boolean;
     isDesktop: boolean;
-    solidColor?: string;
     withPairings?: boolean;
     // Seven Save my date designs, the picked one at this index, in place of the two.
     pickedInMany?: number;
 };
 
-// The font pairings under Design (KAN-338), on the event's title and date; a pick marks the one picked.
+// The font pairings on their tab (KAN-338), on the event's title and date; a pick marks the one picked.
 function useStoryPairings(shown: boolean): FontPairings | null {
     const [selectedId, choose] = useState<string | null>(null);
     if (!shown) return null;
@@ -113,11 +113,12 @@ function useStoryPairings(shown: boolean): FontPairings | null {
 
 // The Theme sheet of an event without the theme module: "No theme" in the event's current wall look,
 // then the Save my date themes. `onWall`: the feed is on the wall look, so "No theme" is the current card.
-function ThemeSheet({ look, onWall, isDesktop, solidColor, withPairings = false, pickedInMany }: ThemeSheetProps) {
+function ThemeSheet({ look, onWall, isDesktop, withPairings = false, pickedInMany }: ThemeSheetProps) {
     const none = useNoThemeCard(look, onWall);
     const pairings = useStoryPairings(withPairings && !onWall);
     const options = [
-        { ...none, selected: none.selected && solidColor === undefined },
+        // Without a wall look of its own, the event's plain page is white (useFeedEditThemeGrid).
+        look ? none : { ...none, backgroundColor: WHITE },
         ...(pickedInMany === undefined ? INVITATION_THEMES : MANY_THEMES).map((theme, index) => ({
             ...theme,
             selected: !onWall && index === (pickedInMany ?? 0),
@@ -131,12 +132,9 @@ function ThemeSheet({ look, onWall, isDesktop, solidColor, withPairings = false,
             fontFaces=""
             hasInvitationThemes={false}
             disabled={false}
-            solidDisabled={false}
             previewTitle="Anna & Nikos"
-            solidColor={solidColor ?? (onWall && look === null ? '#FFFFFF' : undefined)}
             pairings={pairings}
             onSelect={fn()}
-            onSolidColor={fn()}
             onClose={fn()}
         />
     );
@@ -152,34 +150,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const openFonts = async (canvasElement: HTMLElement) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole('tab', { name: /^(Fonts|Γραμματοσειρές)$/ }));
+    return page;
+};
+
 // On the wall: "No theme" is selected, drawn in the event's own wall look.
 export const NoThemeSelected: Story = {};
 
 // On a Save my date theme: "No theme" takes the feed back to the event's own wall look.
 export const NoThemeUnselected: Story = { args: { onWall: false } };
 
-// An event with no wall theme at all: "No theme" is the plain look, so white is picked with it.
+// An event with no wall theme at all: "No theme" is the white page.
 export const NoThemePlain: Story = { args: { look: null } };
 
-// The feed in one colour: no card is the current one.
-export const SolidColor: Story = { args: { solidColor: '#AC9FC7' } };
-// A dark mixed colour, drawn as picked.
-export const SolidColorMobile: Story = { args: { solidColor: '#7A3B2E', isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
-
-// A mixed colour on the desktop panel: white, the four, the mixed one and "+" on one row.
-export const SolidColorMixed: Story = { args: { solidColor: '#7A3B2E' } };
-
-// White and "No theme" picked, on a phone.
+// The white "No theme" card on a phone.
 export const NoThemePlainMobile: Story = { args: { look: null, isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
 
 // The phone sheet.
 export const NoThemeSelectedMobile: Story = { args: { isDesktop: false }, globals: { viewport: { value: 'mobile' } } };
 
-// On a Save my date design: the font pairings under the designs (KAN-338). Picking one marks it.
+// On a Save my date design: the font pairings on their own tab (KAN-338). Picking one marks it.
 export const FontPairingsPicked: Story = {
     args: { onWall: false, withPairings: true },
     play: async ({ canvasElement }) => {
-        const page = within(canvasElement.ownerDocument.body);
+        const page = await openFonts(canvasElement);
         const modern = await page.findByRole('radio', { name: 'Modern' });
         await userEvent.click(modern);
         await expect(modern).toHaveAttribute('aria-checked', 'true');
@@ -190,19 +186,19 @@ export const FontPairingsPicked: Story = {
 export const FontPairingsMobile: Story = {
     args: { onWall: false, withPairings: true, isDesktop: false },
     globals: { viewport: { value: 'mobile' } },
+    play: async ({ canvasElement }) => {
+        const page = await openFonts(canvasElement);
+        await expect(page.getByRole('radio', { name: 'Classic' })).toBeVisible();
+    },
 };
 
-// Many designs, the picked one in the middle: the font style row opens right under its pair, the rest follow.
+// Many designs, the picked one in the middle: the themes tab keeps them all together.
 export const FontPairingsManyDesigns: Story = {
     args: { onWall: false, withPairings: true, pickedInMany: 3 },
     play: async ({ canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);
-        const fonts = await page.findByRole('radiogroup', { name: /Font style|Στυλ γραμματοσειρών/ });
-        // Gold frame is picked; Gold roses is its pair, so the row comes after it and before Pampas.
-        const pair = page.getByRole('radio', { name: /Gold roses/ });
-        const next = page.getByRole('radio', { name: /Pampas/ });
-        await expect(pair.compareDocumentPosition(fonts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        await expect(fonts.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        await expect(await page.findByRole('tab', { selected: true })).toHaveAccessibleName(/^(Theme|Θέμα)$/);
+        await expect(page.getAllByRole('radio')).toHaveLength(MANY_THEMES.length + 1);
     },
 };
 

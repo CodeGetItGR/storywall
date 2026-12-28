@@ -77,11 +77,9 @@ function session(overrides: Partial<Parameters<typeof useFeedEditThemeGrid>[1]> 
         heldWall: undefined,
         background: undefined,
         switching: false,
-        pickingSolid: false,
         saving: false,
         pickInvitation: vi.fn(),
         pickWall: vi.fn(),
-        pickSolid: vi.fn(),
         ...overrides,
     };
 }
@@ -118,51 +116,40 @@ describe('useFeedEditThemeGrid', () => {
         expect(pickWall).toHaveBeenLastCalledWith({ presetId: null, theme: null, applied: true });
     });
 
-    it('puts a solid colour on "No theme", which then isn\'t the card picked', () => {
-        mocks.applied = 'p-1';
-        const pickSolid = vi.fn();
-        const { result } = renderHook(() => useFeedEditThemeGrid(event, session({ background: '#B5BFA6', heldWall: { presetId: null, theme: null }, pickSolid })));
-        expect(result.current.options.filter((option) => option.selected)).toEqual([]);
-        act(() => result.current.selectSolid('#AC9FC7'));
-        expect(pickSolid).toHaveBeenCalledExactlyOnceWith('#AC9FC7', { presetId: null, theme: null, applied: false });
-    });
-
-    it('counts white as "No theme": the circle and the card are picked together, whichever was tapped', () => {
-        const pickWall = vi.fn();
-        const pickSolid = vi.fn();
-        const { result } = renderHook(() => useFeedEditThemeGrid(plainEvent, session({ pickWall, pickSolid })));
-        expect(result.current.solidColor).toBe('#FFFFFF');
+    // Owner 2026-12-27: the sheet offers no colours; the plain page is the one white card.
+    it('draws "No theme" as the white page', () => {
+        const { result } = renderHook(() => useFeedEditThemeGrid(event, session()));
+        expect(result.current.options.map((option) => option.backgroundColor)).toEqual(['#FFFFFF', '#BFE6E2', '#EED']);
         expect(result.current.options[0].selected).toBe(true);
-        act(() => result.current.selectSolid('#ffffff'));
+    });
+
+    it('has no card picked on a page colour saved before, until one is', () => {
+        const pickWall = vi.fn();
+        const { result } = renderHook(() => useFeedEditThemeGrid(plainEvent, session({ background: '#B5BFA6', pickWall })));
+        expect(result.current.options.filter((option) => option.selected)).toEqual([]);
+        act(() => result.current.select(null));
         expect(pickWall).toHaveBeenCalledExactlyOnceWith({ presetId: null, theme: null, applied: true });
-        expect(pickSolid).not.toHaveBeenCalled();
-        // A white saved as a colour before reads the same.
-        const saved = renderHook(() => useFeedEditThemeGrid(plainEvent, session({ background: '#FFFFFF' }))).result.current;
-        expect([saved.solidColor, saved.options[0].selected]).toEqual(['#FFFFFF', true]);
     });
 
-    it('has no white circle picked on a theme or another colour', () => {
-        const colour = renderHook(() => useFeedEditThemeGrid(plainEvent, session({ background: '#B5BFA6' }))).result.current;
-        expect([colour.solidColor, colour.options[0].selected]).toEqual(['#B5BFA6', false]);
-        expect(renderHook(() => useFeedEditThemeGrid(plainEvent, session({ themeSlug: 'rose' }))).result.current.solidColor).toBeUndefined();
+    it('counts a white saved as a page colour as "No theme"', () => {
+        const { result } = renderHook(() => useFeedEditThemeGrid(plainEvent, session({ background: '#ffffff' })));
+        expect(result.current.options.filter((option) => option.selected).map((option) => option.id)).toEqual(['none']);
     });
 
-    it('keeps white a colour while the plain look loads for the one being mixed', () => {
-        const pickSolid = vi.fn();
-        const { result } = renderHook(() => useFeedEditThemeGrid(plainEvent, session({ themeSlug: 'rose', switching: true, pickingSolid: true, pickSolid })));
-        act(() => result.current.selectSolid('#FFFFFF'));
-        expect(pickSolid).toHaveBeenCalledExactlyOnceWith('#FFFFFF', { presetId: null, theme: null, applied: true });
-    });
-
-    it('goes on mixing while the plain look loads for the colour, but not while a theme loads', () => {
-        const mixing = renderHook(() => useFeedEditThemeGrid(event, session({ switching: true, pickingSolid: true }))).result.current;
-        expect([mixing.disabled, mixing.solidDisabled]).toEqual([true, false]);
-        const loading = renderHook(() => useFeedEditThemeGrid(event, session({ switching: true }))).result.current;
-        expect([loading.disabled, loading.solidDisabled]).toEqual([true, true]);
+    it('holds the cards while a theme loads or Save runs', () => {
+        expect(renderHook(() => useFeedEditThemeGrid(event, session())).result.current.disabled).toBe(false);
+        expect(renderHook(() => useFeedEditThemeGrid(event, session({ switching: true }))).result.current.disabled).toBe(true);
+        expect(renderHook(() => useFeedEditThemeGrid(event, session({ saving: true }))).result.current.disabled).toBe(true);
     });
 
     describe('without wall themes (no theme module)', () => {
-        const dino: EventThemeDto = { presetKey: 'dino-mint', backgroundColor: '#BFE6E2', illustrationUrl: 'u', titleColor: '#123456', headingFont: null };
+        const dino: EventThemeDto = {
+            presetKey: 'dino-mint',
+            backgroundColor: '#BFE6E2',
+            illustrationUrl: 'u',
+            titleColor: '#123456',
+            headingFont: null,
+        };
         const themed = { ...event, theme: dino } as EventDetailResponseDto;
         beforeEach(() => {
             mocks.available = false;
@@ -171,24 +158,23 @@ describe('useFeedEditThemeGrid', () => {
         it("offers just 'No theme' before the Save my date themes, in the event's current wall look", () => {
             const { result } = renderHook(() => useFeedEditThemeGrid(themed, session({ themeSlug: 'rose' })));
             expect(result.current.options.map((option) => option.id)).toEqual(['none', invitationThemeChoice('rose')]);
-            expect(result.current.options[0]).toMatchObject({ presetId: null, backgroundColor: '#BFE6E2', illustrationUrl: 'u', titleColor: '#123456', selected: false });
+            expect(result.current.options[0]).toMatchObject({
+                presetId: null,
+                backgroundColor: '#BFE6E2',
+                illustrationUrl: 'u',
+                titleColor: '#123456',
+                selected: false,
+            });
         });
 
         it('draws the plain look for an event with no wall theme, selected on the wall', () => {
             const { result } = renderHook(() => useFeedEditThemeGrid({ ...event, theme: null } as EventDetailResponseDto, session()));
-            expect(result.current.options[0]).toMatchObject({ id: 'none', backgroundColor: null, illustrationUrl: null, selected: true });
+            expect(result.current.options[0]).toMatchObject({ id: 'none', backgroundColor: '#FFFFFF', illustrationUrl: null, selected: true });
         });
 
-        it("keeps white a solid colour on the event's own wall look", () => {
-            const pickWall = vi.fn();
-            const pickSolid = vi.fn();
-            const { result } = renderHook(() => useFeedEditThemeGrid(themed, session({ pickWall, pickSolid })));
-            expect(result.current.solidColor).toBeUndefined();
-            act(() => result.current.selectSolid('#FFFFFF'));
-            expect(pickSolid).toHaveBeenCalledExactlyOnceWith('#FFFFFF', { presetId: null, theme: dino, applied: true });
-            expect(pickWall).not.toHaveBeenCalled();
-            const white = renderHook(() => useFeedEditThemeGrid(themed, session({ background: '#FFFFFF' }))).result.current;
-            expect([white.solidColor, white.options[0].selected]).toEqual(['#FFFFFF', false]);
+        it("isn't picked on a white saved over the event's own wall look", () => {
+            const { result } = renderHook(() => useFeedEditThemeGrid(themed, session({ background: '#FFFFFF' })));
+            expect(result.current.options[0]).toMatchObject({ id: 'none', backgroundColor: '#BFE6E2', selected: false });
         });
 
         it("holds a switch back to the event's own wall look, leaving its theme as it is", () => {

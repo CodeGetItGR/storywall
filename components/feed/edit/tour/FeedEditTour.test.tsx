@@ -119,9 +119,9 @@ describe('FeedEditTour', () => {
             expect(rowNames()).not.toContain(editor.handles.sectionHeight);
         });
 
-        it('lists the font style under Themes, only when the Theme sheet offers it', () => {
+        it('lists the fonts under Themes, only when the Theme sheet offers it', () => {
             renderTour(tourAt('themes'), [], all);
-            expect(rowNames()).toEqual([editor.themeStyle.fontStyle]);
+            expect(rowNames()).toEqual([editor.themeStyle.fonts]);
 
             cleanup();
             renderTour(tourAt('themes'), [], none);

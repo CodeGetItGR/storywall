@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
+import { produce } from 'immer';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,10 +13,12 @@ import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto, MemberRoleOptionDto } from '@/lib/api/types';
 import { readFeedLayout } from '@/lib/feedLayout';
-import { everySection } from '@/lib/feedStarterSections';
+import { everySection, starterSections } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
+import { SAMPLE_THEME } from '@/lib/invitation/samples';
+import { invitationThemeEndpoint } from '@/lib/invitation/themePreview';
 import type { SetupExtraId } from '@/lib/invitationSetup/config';
 import { openNewItem, setItemField, setSetupText } from '@/lib/invitationSetup/sectionEdits';
 import { OTHER_CHOICE } from '@/lib/memberRoles';
@@ -50,7 +53,9 @@ const wedding = (over: Partial<EventDetailResponseDto> = {}) =>
     });
 
 const copy = sectionCopy('en');
-const opened = (event: EventDetailResponseDto) => readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, copy) });
+// every: an invitation with all the sections, instead of the ones a new event starts with.
+const opened = (event: EventDetailResponseDto, every = false) =>
+    readFeedLayout(null, event.theme, { promptText: '', sections: (every ? everySection : starterSections)(event, copy) });
 
 function answer(event: EventDetailResponseDto, patch: EventPatchDto) {
     return {
@@ -67,9 +72,17 @@ function answer(event: EventDetailResponseDto, patch: EventPatchDto) {
 }
 
 // stored: the event's settings on the server, when another host has changed them since this device read the event.
-type SetupOptions = { event?: EventDetailResponseDto; stored?: object; sessions?: EventSessionResponseDto[]; role?: SetupRoleInput | null };
+type SetupOptions = {
+    event?: EventDetailResponseDto;
+    layout?: ReturnType<typeof opened>;
+    // What the server answers for the layout's theme.
+    theme?: object;
+    stored?: object;
+    sessions?: EventSessionResponseDto[];
+    role?: SetupRoleInput | null;
+};
 
-function setup({ event = wedding(), stored = event.brandingSettings, sessions = [main], role = null }: SetupOptions = {}) {
+function setup({ event = wedding(), layout = opened(event), theme, stored = event.brandingSettings, sessions = [main], role = null }: SetupOptions = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>
@@ -79,9 +92,11 @@ function setup({ event = wedding(), stored = event.brandingSettings, sessions = 
         </QueryClientProvider>
     );
     const onClose = vi.fn();
-    const layout = opened(event);
     let settings = stored;
-    mocks.get.mockImplementation(async (url: string) => (url === endpoints.events.byId(event.id) ? { ...event, brandingSettings: settings } : {}));
+    mocks.get.mockImplementation(async (url: string) => {
+        if (theme && url === invitationThemeEndpoint(layout.themeSlug ?? '')) return theme;
+        return url === endpoints.events.byId(event.id) ? { ...event, brandingSettings: settings } : {};
+    });
     mocks.patch.mockImplementation(async (url: string, patch: EventPatchDto) => {
         if (url !== endpoints.events.byId(event.id)) return { ...party, ...patch };
         settings = patch.brandingSettings ?? settings;
@@ -130,7 +145,7 @@ beforeEach(() => {
 
 describe('the main button', () => {
     it('saves the names, puts them in the sections that name the partners, and moves on', async () => {
-        const { wizard, next } = setup();
+        const { wizard, next } = setup({ layout: opened(wedding(), true) });
         act(() => wizard().draft.change({ names: ['Maria', 'John'] }));
         expect(wizard().draft.dirty).toBe(true);
         await next();
@@ -505,21 +520,81 @@ describe('extras', () => {
         expect(wizard()).toMatchObject({ form: null, index: 4, ready: false });
     });
 
-    it('hides what was left out, marks the event finished and shows the last screen', async () => {
+    it("adds a section in the look of the invitation's theme", async () => {
+        const [faq] = everySection(wedding(), copy).filter((section) => section.type === 'faq');
+        const green = { ...faq, style: { ...faq.style, background: { kind: 'color', color: '#dfe6d8' } } };
+        const theme = { slug: 'rose', design: SAMPLE_THEME, document: { ...opened(wedding()).document, sections: [green] }, assetUrls: {} };
+        const { wizard, skipTo } = setup({ layout: { ...opened(wedding()), themeSlug: 'rose' }, theme });
+        await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith(invitationThemeEndpoint('rose')));
+        await act(async () => undefined);
+        skipTo(4);
+        tap(wizard, 'faq');
+        const added = wizard().draft.document.sections.find((section) => section.type === 'faq');
+        expect(added?.style.background).toEqual({ kind: 'color', color: '#dfe6d8' });
+    });
+
+    // Owner, 2026-12-27: what isn't picked is not in the invitation at all, rather than in it and hidden.
+    it('adds only what was picked, marks the event finished and shows the last screen', async () => {
         const { wizard, next, skipTo } = setup();
         skipTo(4);
         tap(wizard, 'faq');
         act(() => wizard().removeExtra());
+        tap(wizard, 'program');
+        tap(wizard, 'program');
         tap(wizard, 'dressCode');
         act(() => wizard().back());
         await next();
         const [{ document }] = sentLayouts();
-        expect(visible(document, 'faq')).toBe(false);
-        expect(visible(document, 'gallery')).toBe(false);
+        const start = opened(wedding()).document.sections.map((section) => section.type);
+        expect(document.sections.map((section) => section.type).filter((type) => type !== 'dressCode')).toEqual(start);
         expect(visible(document, 'dressCode')).toBe(true);
-        expect(visible(document, 'feedRsvp')).toBe(true);
         await saved({ invitationSetup: 'done' });
         expect(wizard().ready).toBe(true);
+    });
+
+    it('takes RSVP out when it is unticked, and a section left out of an invitation that had it', async () => {
+        const { wizard, next, skipTo } = setup({ layout: opened(wedding(), true) });
+        skipTo(4);
+        tap(wizard, 'rsvp');
+        act(() => wizard().removeExtra());
+        await next();
+        const types = sentLayouts()[0].document.sections.map((section) => section.type);
+        expect(types).toEqual(opened(wedding()).document.sections.map((section) => section.type).filter((type) => type !== 'feedRsvp'));
+    });
+
+    const ask = (document: InvitationDocument, question: string) => {
+        const { id } = document.sections.find((section) => section.type === 'faq')!;
+        return setItemField(id, 'faq', (document.sections.find((section) => section.id === id)!.data as { items: { id: string }[] }).items[0].id, 'question', question);
+    };
+    const questions = (document: InvitationDocument) =>
+        document.sections.flatMap((section) => (section.type === 'faq' ? section.data.items.map((item) => item.question) : []));
+
+    it('hides one the host had written in before the guide, so nothing is lost', async () => {
+        const layout = opened(wedding(), true);
+        const { wizard, next, skipTo } = setup({ layout: { ...layout, document: produce(layout.document, ask(layout.document, 'Parking?')) } });
+        skipTo(4);
+        expect(wizard().draft.ticked).toContain('faq');
+        tap(wizard, 'faq');
+        act(() => wizard().removeExtra());
+        await next();
+        const [{ document }] = sentLayouts();
+        expect(visible(document, 'faq')).toBe(false);
+        expect(questions(document)).toEqual(['Parking?']);
+    });
+
+    it('brings back what was typed in this visit until the end, then leaves it out', async () => {
+        const { wizard, next, skipTo } = setup();
+        skipTo(4);
+        tap(wizard, 'faq');
+        act(() => wizard().draft.store.getState().sync(ask(wizard().draft.document, 'Parking?')));
+        await next();
+        tap(wizard, 'faq');
+        act(() => wizard().removeExtra());
+        tap(wizard, 'faq');
+        expect(questions(wizard().draft.document)).toEqual(['Parking?']);
+        act(() => wizard().removeExtra());
+        await next();
+        expect(visible(sentLayouts().at(-1)!.document, 'faq')).toBeUndefined();
     });
 });
 

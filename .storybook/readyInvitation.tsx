@@ -7,6 +7,7 @@ import { fn } from 'storybook/test';
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
 import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
+import { InvitationFooter } from '@/components/feed/InvitationFooter';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
@@ -17,21 +18,23 @@ import { MemberInvitationRsvp } from '@/components/feed/rsvp/MemberInvitationRsv
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
-import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, EventGiftAccountResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { feedColumnClass } from '@/lib/feedColumn';
 import { defaultFeedLayout, drawsLook, feedLayoutKeys } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
+import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropClassName, feedBackdropStyle } from '@/lib/feedPageBackdrop';
 import { feedPageTheme } from '@/lib/feedPageTheme';
 import { EVERY_SECTION_SINCE, everySection, isReadyInvitation } from '@/lib/feedStarterSections';
 import { type FeedThemeSwitchTarget, planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { FeedTopArt } from '@/lib/feedTopArt';
+import { giftAccountKeys } from '@/lib/giftAccount';
 import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { requestPhotoTone } from '@/lib/invitation/photoToneStore';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
-import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
+import type { FeedModuleKey, InvitationSection, SectionType } from '@/lib/invitation/sections';
 import { themeDesignSchema } from '@/lib/invitation/theme';
 import { pageToneProps, pageToneStyle } from '@/lib/pageTone';
 import { cn } from '@/lib/utils';
@@ -45,7 +48,11 @@ import wedding005 from './readyThemes/wedding-005.json';
 
 // A new event's invitation (the finished look), on a theme right after the host picked it: the page as the feed draws it.
 
-export type ReadyTheme = Omit<FeedThemeSwitchTarget, 'imageIds'> & { imageUrls: Record<string, string>; pageTone?: FeedLayoutDto['pageTone']; slotTones?: FeedLayoutDto['slotTones'] };
+export type ReadyTheme = Omit<FeedThemeSwitchTarget, 'imageIds'> & {
+    imageUrls: Record<string, string>;
+    pageTone?: FeedLayoutDto['pageTone'];
+    slotTones?: FeedLayoutDto['slotTones'];
+};
 
 // A real theme from staging (copied 2026-12-23), without its example names and texts: its colours, fonts, backgrounds,
 // frames and drawings, and how its sections use them. Its pictures are in assets/themes, named after the theme. The
@@ -107,6 +114,7 @@ const HOST_PHOTOS = {
     'm-b': '/images/couple-hero.png',
     'm-1': '/images/venue.png',
     'm-2': '/images/post-cake.png',
+    'm-photo': '/images/venue.png',
 };
 
 // What the host has written: the samples' texts and photos, on the sections the event started with.
@@ -162,6 +170,12 @@ export type ReadyPageProps = {
     mode?: FeedPageMode;
     // Draws only this section, on the background it has on the whole page.
     only?: SectionType;
+    // Draws only this tool's block.
+    onlyTool?: FeedModuleKey;
+    // The event's gift account.
+    gift?: EventGiftAccountResponseDto;
+    // "Made with StoryWall" in the last section, as the page has it.
+    closingLine?: boolean;
     // The wedding sponsors' names, without photos.
     sponsors?: readonly string[];
     // The host is editing it.
@@ -184,7 +198,23 @@ function switched(start: InvitationDocument, { document, theme }: ReadyTheme): I
     return planFeedThemeSwitch(start, { document, theme, imageIds: new Set() }, new Set());
 }
 
-export function ReadyPage({ theme, event, written = false, older, mode = 'invitation', only, sponsors, editing = false, rsvp, coverRow = false }: ReadyPageProps) {
+export function ReadyPage({
+    theme,
+    event,
+    written = false,
+    older,
+    mode = 'invitation',
+    only,
+    onlyTool,
+    gift,
+    closingLine = false,
+    sponsors,
+    editing = false,
+    rsvp,
+    coverRow = false,
+}: ReadyPageProps) {
+    const queryClient = useQueryClient();
+    useState(() => gift && queryClient.setQueryData(giftAccountKeys.event(event.id), gift));
     const text = useSectionCopy();
     const shown = older ? { ...event, createdAt: OLDER } : event;
     const start = defaultFeedLayout({ sections: everySection(shown, text) });
@@ -192,7 +222,13 @@ export function ReadyPage({ theme, event, written = false, older, mode = 'invita
     const design = older === 'saved' ? savedBefore(picked) : picked;
     const own = written ? { ...design, sections: design.sections.map(filledIn) } : design;
     const filled = sponsors ? { ...own, sections: own.sections.map((section) => withSponsors(section, sponsors)) } : own;
-    const document = only ? { ...filled, sections: filled.sections.filter((section) => section.type === only) } : filled;
+    // A photo isn't among the sections an event starts with.
+    const extra = only === 'photo' ? [SAMPLE_SECTIONS.photo as InvitationSection] : [];
+    const isOnly = (section: InvitationSection) => (onlyTool ? moduleOfBlock(section) === onlyTool : section.type === only);
+    const document =
+        only || onlyTool
+            ? { ...filled, sections: filled.sections.filter((section) => section.type === 'feedCover' || isOnly(section)).concat(extra) }
+            : filled;
     const layout: FeedLayoutDto = {
         themeSlug: theme ? 'story' : null,
         revision: 1,
@@ -208,7 +244,16 @@ export function ReadyPage({ theme, event, written = false, older, mode = 'invita
             {/* The theme's fonts */}
             <style>{THEME_FONTS}</style>
             {/* Page */}
-            <ReadyFeed event={shown} layout={layout} mode={mode} bare={only !== undefined} editing={editing} rsvp={rsvp} coverRow={coverRow} />
+            <ReadyFeed
+                event={shown}
+                layout={layout}
+                mode={mode}
+                bare={Boolean(only ?? onlyTool)}
+                editing={editing}
+                rsvp={rsvp}
+                coverRow={coverRow}
+                closingLine={closingLine}
+            />
         </FeedEditorFlagProvider>
     );
 }
@@ -231,7 +276,7 @@ function ReadyTop(props: FeedTopProps & { mode: FeedPageMode }) {
 }
 
 // The host's edit mode on the same page, its saved layout already in the cache.
-function ReadyEditTop({ event, layout }: { event: EventDetailResponseDto; layout: FeedLayoutDto }) {
+function ReadyEditTop({ event, layout, endLine }: { event: EventDetailResponseDto; layout: FeedLayoutDto; endLine: ReactNode }) {
     const queryClient = useQueryClient();
     useState(() => queryClient.setQueryData(feedLayoutKeys.detail(event.id), layout));
     return (
@@ -242,6 +287,7 @@ function ReadyEditTop({ event, layout }: { event: EventDetailResponseDto; layout
             onDone={fn()}
             cover={coverOf(event, true)}
             rsvp={<ReadyRsvp event={event} isHost />}
+            endLine={endLine}
         />
     );
 }
@@ -255,9 +301,11 @@ type ReadyFeedProps = {
     editing: boolean;
     rsvp?: ReactNode;
     coverRow: boolean;
+    closingLine: boolean;
 };
 
-function ReadyFeed({ event, layout, mode, bare, editing, rsvp, coverRow }: ReadyFeedProps) {
+function ReadyFeed({ event, layout, mode, bare, editing, rsvp, coverRow, closingLine }: ReadyFeedProps) {
+    const endLine = closingLine ? <InvitationFooter /> : null;
     const isHost = useIsHost();
     const view = useFeedTop(event, undefined, layout, false);
     const moduleBlock = useFeedModuleBlockPart(event);
@@ -274,18 +322,32 @@ function ReadyFeed({ event, layout, mode, bare, editing, rsvp, coverRow }: Ready
             {/* Fixed picture */}
             {backdrop?.fixed && <FeedBackdropLayer />}
             {/* Invitation */}
-            <div className={cn('feed-backdrop-content pb-24 md:pb-10', feedColumnClass(mode === 'invitation' && isReadyInvitation(event)))}>
+            <div
+                className={cn(
+                    'feed-backdrop-content',
+                    closingLine ? 'max-md:pb-(--tab-bar-h)' : 'pb-24 md:pb-10',
+                    feedColumnClass(mode === 'invitation' && isReadyInvitation(event)),
+                )}
+            >
                 {editing ? (
-                    <ReadyEditTop event={event} layout={layout} />
+                    <ReadyEditTop event={event} layout={layout} endLine={endLine} />
                 ) : (
                     <ReadyTop
                         view={view}
                         mode={mode}
                         cover={bare ? null : coverOf(event, isHost)}
-                        coverRow={coverRow && <FeedInvitationTopRow pencil={isHost && <FeedEditPencil onClick={fn()} />} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={fn()} />} />}
+                        coverRow={
+                            coverRow && (
+                                <FeedInvitationTopRow
+                                    pencil={isHost && <FeedEditPencil onClick={fn()} />}
+                                    modeSwitch={<FeedModeSwitch mode="invitation" onSelect={fn()} />}
+                                />
+                            )
+                        }
                         stories={null}
                         rsvp={rsvp ?? <ReadyRsvp event={event} isHost={isHost} />}
                         moduleBlock={moduleBlock}
+                        endLine={endLine}
                     />
                 )}
             </div>

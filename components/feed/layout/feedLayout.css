@@ -13,10 +13,32 @@
     padding: 0;
     text-align: start;
 }
-/* A block that draws nothing after all leaves no empty band. */
-.smd-invitation .section.feed-block-hides-empty:has(> div > .feed-native:empty) {
+/* A block that draws nothing after all leaves no empty band, unless the invitation ends with it. */
+.smd-invitation .section.feed-block-hides-empty:has(> div > .feed-native:empty):not(:has(> .section-end-line)) {
     display: none;
 }
+
+/* The invitation's closing line ("Made with StoryWall"), part of its last section: under the content, near the section's
+   bottom edge, in the section's text colour. Important: a section's saved padding is inline. */
+.smd-invitation .section:has(> .section-end-line) { --end-gap: 8px; --end-inset: 0px; flex-direction: column; padding-bottom: calc(var(--end-gap) + var(--end-inset)) !important; }
+.smd-invitation .section:has(> .section-end-line) > .section-inner { margin-block: auto; }
+.smd-invitation .section-end-line { position: relative; z-index: 2; width: 100%; padding-top: 28px; }
+.smd-invitation .section-end-line > .feed-native { color: inherit; }
+.smd-invitation .wedart-text-contrast-light > .section-end-line { color: #fff; }
+/* Theme art over the section's bottom edge comes this far up. */
+.smd-invitation .section:has(> .section-end-line):has(> .wedart-transition-picture > .is-bottom) { --end-gap: clamp(40px, 12cqw, 120px); }
+/* On phones the last section is the page's end: the room kept for the bar goes, since the bar is hidden by the time the
+   page is scrolled there (useHideMobileTabBarOnScroll). Only the phone's home indicator keeps its room.
+   Not in edit mode's tools (.smd-editor): the editing bar stays. */
+@media (max-width: 767.98px) {
+    .smd-invitation .section:has(> .section-end-line):not(.smd-editor .section) { --end-inset: env(safe-area-inset-bottom, 0px); margin-bottom: calc(-1 * (var(--tab-bar-h, 0px) + var(--overview-fab-room, 0px))); }
+}
+/* What hangs over its bottom edge doesn't make the page longer. */
+[data-event-scope]:has(.section-end-line) { overflow-y: clip; }
+/* A photo fills its whole section, so the line is on the photo, over a shade it reads on. */
+.smd-invitation .section.photo-section:has(> .section-end-line) { padding-bottom: 0 !important; }
+.smd-invitation .photo-section:has(> .section-end-line) > .photo-section-inner { box-sizing: content-box; padding-bottom: var(--end-inset); }
+.smd-invitation .photo-section > .section-end-line { position: absolute; inset: auto 0 0; padding: 44px 0 calc(var(--end-gap) + var(--end-inset)); background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.6) calc(100% - 44px), transparent); color: #fff; }
 
 /* The people's photos: two to a row on phones too, and smaller than on the standalone invitation. The graduates
    cards keep their own photo size. */
@@ -35,6 +57,7 @@
 .smd-invitation.feed-look .family-photo:where(:not(.graduates-block *)) { max-width: 200px; }
 /* Names fit half a phone's width; a size the host picked still wins. */
 .smd-invitation.feed-look :is(.family-person, .family-godparent, .couple-profile-block) h2 { font-size: clamp(20px, 6cqw, 34px); overflow-wrap: anywhere; }
+.smd-invitation.feed-look .couple-profile-block .couple-profile-family-names { font-size: clamp(14px, 3.85cqw, 18px); }
 
 /* Today's feed blocks keep today's look. invitation.css is unlayered, so its element rules beat
    every Tailwind utility; undo them here so the blocks' own classes apply again. */
@@ -104,6 +127,10 @@
 .smd-invitation.feed-themed .feed-native .feed-module-title { font-family: var(--title-font); font-size: 22px; font-weight: 400; }
 .smd-invitation.feed-themed .feed-native .feed-module-button { background: var(--btn-bg, var(--primary)); color: var(--btn-text, #24332f); font-family: var(--btn-font, var(--body-font)); font-weight: 500; }
 .smd-invitation.feed-themed .feed-native .feed-module-link { color: var(--site-text); text-decoration: underline; }
+.smd-invitation.feed-themed .feed-native .feed-gift-text { font-family: var(--body-font); }
+/* An outline on the band, whatever its colour. */
+.smd-invitation.feed-themed .feed-native .feed-gift-copy { border: 1px solid color-mix(in srgb, var(--site-text) 45%, transparent); background: transparent; color: var(--site-text); font-family: var(--body-font); font-weight: 500; }
+.smd-invitation.feed-themed .feed-native .feed-gift-copy svg { color: inherit; }
 /* The theme's shades just read on its bands, so nothing on them is faded; a host's hint only a little, to stay a hint. */
 .smd-invitation.feed-themed :is(.couple-names-amp, .date-cal-label, .date-calendar-heading span, .dress-code-note, .faq-a, .faq-chevron, .parents-grid small, .couple-profile-role, .couple-profile-family-label, .story-block-subtitle, .stay-address, .stay-contact-row, .stay-icon, .program-label, .program-icons-subtitle, .program-icons-description, .feed-schedule-place) { opacity: 1; }
 .smd-invitation.feed-themed .smd-text-hint,
@@ -123,11 +150,10 @@
 /* The couple in the theme's frames: one to a row on a phone, two side by side on a wider page. */
 .smd-invitation.feed-themed .couple-profiles-grid.couple-profiles-framed { grid-template-columns: minmax(0, 1fr); gap: 80px clamp(28px, 5cqw, 64px); max-width: 980px; }
 .smd-invitation.feed-themed .section-inner:has(> .couple-profiles-framed) { max-width: 980px; }
-/* As in the original designs: the role above the name, and the family's names as light as the rest. */
+/* As in the original designs: the family's names as light as the rest. */
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block { display: flex; flex-direction: column; }
-.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > * { order: 2; }
-.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > :first-child:not(h2) { order: 0; width: 100%; }
-.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-role { order: 1; margin: 18px 0 0; font-size: 16px; font-style: normal; letter-spacing: normal; line-height: normal; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block > :first-child { width: 100%; }
+.smd-invitation.feed-themed .couple-profiles-framed .couple-profile-role { margin: 18px 0 0; font-size: 16px; font-style: normal; letter-spacing: normal; line-height: normal; }
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-block h2 { margin: 18px 0 0; font-size: 32px; }
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-family-label { margin: 18px 0 0; font-size: 16px; letter-spacing: normal; text-transform: none; line-height: normal; }
 .smd-invitation.feed-themed .couple-profiles-framed .couple-profile-family-names { margin: 18px 0 0; font-size: 24px; font-weight: 400; line-height: normal; }

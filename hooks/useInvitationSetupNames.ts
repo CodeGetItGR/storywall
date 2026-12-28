@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
+import { useModuleCopy } from '@/hooks/useModuleCopy';
+import type { EventTypeConvention } from '@/lib/api/types';
 import type { SetupExtraId, SetupStepId } from '@/lib/invitationSetup/config';
 
 // The setup wizard's names for its steps and extras, in the app's own words where it has them. partner: who the partner step
@@ -16,6 +18,7 @@ export function useInvitationSetupNames(eventType: string, partner = '') {
     const tCeremony = useTranslations('ManagePage.sessionManagement.ceremony');
     const tIcons = useTranslations('InvitationEditor.sectionSettings.programIcons');
     const tPartner = useTranslations('PartnerBrandingPrompt');
+    const tool = useModuleCopy(eventType as EventTypeConvention);
     const extras: Record<SetupExtraId, string> = {
         rsvp: tSections('feedRsvp'),
         program: tFeed('scheduleBadge'),
@@ -30,6 +33,9 @@ export function useInvitationSetupNames(eventType: string, partner = '') {
         story: t('ourStory'),
         gallery: tSections('gallery'),
         faq: tSections('faq'),
+        wishbook: tool('wishbook').name,
+        heOrShe: tool('he_or_she').name,
+        quizPolls: tool('quiz_polls').name,
     };
     const titles: Record<string, string> = {
         WEDDING: t('steps.names'),

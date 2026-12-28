@@ -4,6 +4,7 @@ import { Camera, GripVertical, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { PhotoUploadProgress } from '@/components/saveMyDate/editor/photos/PhotoUploadProgress';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useGalleryPhotoTile } from '@/hooks/useGalleryPhotoTile';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
 import { cn } from '@/lib/utils';
@@ -71,7 +72,7 @@ export function GalleryPhotoTile({ photo, index, percent, canPick, onReplace, on
             <button type="button" aria-label={t('change')} title={t('change')} onClick={pick} className={cn(TILE_BUTTON, 'right-1 bottom-1')}>
                 <Camera aria-hidden="true" />
             </button>
-            <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} hidden onChange={onFile} data-testid="gallery-replace-input" />
+            <MediaFileInput ref={inputRef} accept={PHOTO_ACCEPT} hidden onChange={onFile} data-testid="gallery-replace-input" />
 
             {/* Upload */}
             {percent !== null && <PhotoUploadProgress percent={percent} label={t('uploading')} />}

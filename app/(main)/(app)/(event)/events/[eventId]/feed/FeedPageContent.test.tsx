@@ -483,10 +483,21 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
         const socialFeed = await screen.findByRole('button', { name: 'socialFeed' }, LAZY_LOOK);
         expect(screen.queryByTestId('header')).toBeNull();
-        expect(follows(screen.getByTestId('rsvp-form'), screen.getByTestId('footer'))).toBe(true);
+        expect(dressCodeBlock()).toContainElement(screen.getByTestId('footer'));
         fireEvent.click(socialFeed);
         expect(screen.getByTestId('header')).toBeTruthy();
         expect(screen.queryByTestId('footer')).toBeNull();
+    });
+
+    it('moves the footer to the last section guests get when the host hides one while editing, with nothing in it to press', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        const last = await screen.findByRole('group', { name: `sectionNames.${dressCode.type}` }, LAZY_LOOK);
+        expect(last).toContainElement(screen.getByTestId('footer'));
+        expect(screen.getByTestId('footer').closest('[inert]')).toBeTruthy();
+        fireEvent.click(last);
+        fireEvent.click(within(last).getByRole('button', { name: 'hide' }));
+        expect(screen.getByRole('group', { name: 'sectionNames.feedRsvp' })).toContainElement(screen.getByTestId('footer'));
     });
 
     it('has the header and no footer on the one page', () => {
@@ -903,7 +914,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.getByRole('button', { name: 'cancel' })).toBeTruthy();
         expect(screen.getByRole('group', { name: `sectionNames.${dressCode.type}` })).toBeTruthy();
         expect(screen.queryByTestId('header')).toBeNull();
-        expect(screen.getByTestId('footer')).toBeTruthy();
+        expect(dressCodeBlock()).toContainElement(screen.getByTestId('footer'));
         expect(document.querySelector('#posts')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
         expect(await screen.findByTestId('header')).toBeTruthy();

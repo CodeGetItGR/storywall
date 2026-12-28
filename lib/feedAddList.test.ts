@@ -18,7 +18,6 @@ describe('feedAddList', () => {
             'invitation',
             'coupleNames',
             'coupleProfiles',
-            'parentsPhoto',
             'weddingSponsors',
             'date',
             'countdown',

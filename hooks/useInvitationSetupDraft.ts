@@ -68,6 +68,8 @@ export function useInvitationSetupDraft({ event, layout, sessions, account }: Se
     // The host's side.
     const { store, document } = useInvitationEditorStore(saved.layout.document, saved.layout.themeSlug ?? '');
     const [values, setValues] = useState<SetupEventValues>(() => readEventValues(event, sessions));
+    // The invitation and the names as the wizard found them.
+    const [opened] = useState(() => ({ document: saved.layout.document, names: values.names }));
     const [cover, setCover] = useState<SetupCover | null>(null);
     const [deadline, setDeadline] = useState(() => readDeadline(event));
     const [giftAccount, setGiftAccount] = useState<SetupAccount>(() => readAccount(account));
@@ -104,6 +106,7 @@ export function useInvitationSetupDraft({ event, layout, sessions, account }: Se
 
     return {
         context,
+        opened,
         saved,
         savedValues,
         setSaved,

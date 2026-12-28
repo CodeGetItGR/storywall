@@ -92,6 +92,7 @@ export function FeedPhaseBar({ bar, items, hidden, canCompose }: FeedPhaseBarPro
             <FeedSectionsSheet
                 open={sheet.open}
                 onClose={sheet.closeSheet}
+                title={labels.sheetTitle}
                 sections={bar.sections}
                 eventType={bar.eventType}
                 onSelect={sheet.selectSection}

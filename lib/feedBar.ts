@@ -17,8 +17,10 @@ export type FeedBar = {
     // null: no step left for this viewer; the bar leaves its slot out.
     main: FeedBarMain | null;
     middle: FeedBarMiddle;
-    // The invitation's sections in the host's order, for ☰.
+    // The invitation's sections in the host's order, for ☰. None on Social Feed.
     sections: readonly InvitationSection[];
+    // The Playlist page's row in ☰. Off on the Invitation (owner, 2026-12-27).
+    showsPlaylist: boolean;
     onSelectSection: (section: InvitationSection) => void;
 };
 

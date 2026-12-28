@@ -16,18 +16,24 @@ const withoutRsvp = { ...defaultFeedLayout(), sections: defaultFeedLayout().sect
 
 describe('premiumTiles', () => {
     it("adds a module the event has, offers one its plan sells, hides the rest, in the owner's order", () => {
-        const tiles = premiumTiles({ document: withoutRsvp, modules: [on('rsvp'), on('playlist')], offers: [offer('wishbook')], canAdd: true });
+        const tiles = premiumTiles({ document: withoutRsvp, modules: [on('rsvp'), on('quiz_polls')], offers: [offer('wishbook')], canAdd: true });
         expect(tiles).toEqual([
             { module: 'rsvp', action: 'add' },
             { module: 'wishbook', action: 'buy', addonCode: 'ADD_wishbook' },
-            { module: 'playlist', action: 'add' },
+            { module: 'quiz_polls', action: 'add' },
         ]);
+    });
+
+    // Owner, 2026-12-27: the event keeps the tool, the invitation has no section for it.
+    it('has no tile for the playlist, to add or to buy', () => {
+        expect(premiumTiles({ document: withoutRsvp, modules: [on('playlist')], offers: [], canAdd: true })).toEqual([]);
+        expect(premiumTiles({ document: withoutRsvp, modules: [], offers: [offer('playlist')], canAdd: true })).toEqual([]);
     });
 
     it('drops a tile whose block is already on the page', () => {
         expect(premiumTiles({ document: defaultFeedLayout(), modules: [on('rsvp')], offers: [], canAdd: true })).toEqual([]);
-        const withPlaylist = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, feedModuleSection('playlist', () => 'p')] };
-        expect(premiumTiles({ document: withPlaylist, modules: [on('playlist')], offers: [], canAdd: true })).toEqual([]);
+        const withQuiz = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, feedModuleSection('quiz_polls', () => 'q')] };
+        expect(premiumTiles({ document: withQuiz, modules: [on('quiz_polls')], offers: [], canAdd: true })).toEqual([]);
     });
 
     it('drops the Schedule tile, to add or to buy, while the page holds a typed schedule (KAN-293)', () => {
@@ -42,23 +48,13 @@ describe('premiumTiles', () => {
     });
 
     it('offers no adding once the page is full, but still sells', () => {
-        expect(premiumTiles({ document: withoutRsvp, modules: [on('playlist')], offers: [offer('quiz_polls')], canAdd: false })).toEqual([
+        expect(premiumTiles({ document: withoutRsvp, modules: [on('wishbook')], offers: [offer('quiz_polls')], canAdd: false })).toEqual([
             { module: 'quiz_polls', action: 'buy', addonCode: 'ADD_quiz_polls' },
         ]);
     });
 
     it('shows one row of four first', () => {
         expect(VISIBLE_TILES).toBe(4);
-        expect(PREMIUM_TILE_MODULES).toEqual([
-            'rsvp',
-            'wishbook',
-            'playlist',
-            'he_or_she',
-            'quiz_polls',
-            'schedule',
-            'wishlist',
-            'gallery',
-            'vendors',
-        ]);
+        expect(PREMIUM_TILE_MODULES).toEqual(['rsvp', 'wishbook', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery']);
     });
 });

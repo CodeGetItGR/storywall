@@ -30,14 +30,14 @@ const COVER: StageContent = { kind: 'cover' };
 const STEP_SECTIONS: Partial<Record<SetupStepId, readonly NewSectionType[]>> = { place: ['date', 'locations'], text: ['invitation'] };
 
 // The invitation the picture draws: with the step's sections in it even where the host took them out, since the step
-// still fills them in, and the couple named even before they have a photo.
+// still fills them in, and the couple named.
 export function stageDocument(
     document: InvitationDocument,
     step: SetupStepId,
     names: SetupEventValues['names'],
     context: SetupContext,
 ): InvitationDocument {
-    if (step === 'extras') return produce(document, setPartnerNames(names, names, context, { withoutPhotos: true }));
+    if (step === 'extras') return produce(document, setPartnerNames(names, names, context, { couple: true }));
     const missing = (STEP_SECTIONS[step] ?? []).filter((type) => !document.sections.some((section) => section.type === type));
     if (missing.length === 0) return document;
     return { ...document, sections: [...document.sections, ...missing.map((type) => createSection(type, context.eventType, () => `setup-${type}`, context.copy))] };

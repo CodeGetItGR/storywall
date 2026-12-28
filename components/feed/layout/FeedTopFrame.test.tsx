@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type FeedCoverTop, FeedTopFrame, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
+import { type FeedCoverTop, FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
 import type { FeedPageMode } from '@/lib/feedMode';
@@ -159,7 +159,7 @@ describe('FeedTopFrame', () => {
 
     it('draws a module block with its part, and nothing without one', () => {
         const document = defaultFeedLayout();
-        const block = { id: 'm', type: 'feedModule', visible: true, props: { module: 'playlist' } } as unknown as InvitationSection;
+        const block = { id: 'm', type: 'feedModule', visible: true, props: { module: 'quiz_polls' } } as unknown as InvitationSection;
         document.sections.splice(2, 0, block);
         const frame = feedFrame(document, { ended: false });
         const view = { frame, sections: document.sections } as unknown as FeedTopView;
@@ -261,5 +261,96 @@ describe('the signed-out page', () => {
 
     it('draws the date row and the locks on one page too', () => {
         expect(draw('single')).toEqual(['cover', 'date', 'lock top', 'countdown', 'lock after countdown', 'faq']);
+    });
+});
+
+// The line an invitation ends with ("Made with StoryWall") is part of its last section, on that section's background.
+const boxed: FeedTopParts = {
+    ...PLAIN_PARTS,
+    block: (section, content, endLine) => (
+        <div key={section.id} data-box={section.id}>
+            {content}
+            {endLine}
+        </div>
+    ),
+    invitation: (section, endLine) => (
+        <div key={section.id} data-box={section.id}>
+            {endLine}
+        </div>
+    ),
+    native: (content) => <div data-box="page">{content}</div>,
+};
+const sectionOf = (type: 'faq' | 'countdown', visible = true) => ({ ...(SAMPLE_SECTIONS[type] as InvitationSection), id: type, visible });
+const moduleSection = { id: 'module', type: 'feedModule', visible: true, props: { module: 'quiz_polls' } } as unknown as InvitationSection;
+const nothing = () => null;
+const graduatesTiles = () => <span>graduates</span>;
+
+describe('the closing line', () => {
+    const sections = defaultFeedLayout().sections;
+    const cover = sections.find((section) => section.type === 'feedCover')!;
+    const rsvp = sections.find((section) => section.type === 'feedRsvp')!;
+
+    // Which box the line is in, with these sections between the cover and the end.
+    function boxOfLine(middle: InvitationSection[], props: Partial<FeedTopProps> = {}, lastRsvp: InvitationSection | null = null) {
+        cleanup();
+        const view = { frame: { cover, middle, rsvp: lastRsvp, feed: [] }, sections: [cover, ...middle] } as unknown as FeedTopView;
+        render(
+            <FeedTopFrame
+                view={view}
+                mode="invitation"
+                parts={boxed}
+                cover={<span>cover</span>}
+                stories={null}
+                rsvp={<span>rsvp</span>}
+                moduleBlock={moduleOf}
+                endLine={<p>made with</p>}
+                {...props}
+            />,
+        );
+        const lines = screen.queryAllByText('made with');
+        expect(lines.length).toBeLessThanOrEqual(1);
+        return lines[0]?.closest('[data-box]')?.getAttribute('data-box') ?? null;
+    }
+
+    it('is inside the last section, whatever it is and wherever the host moved it', () => {
+        expect(boxOfLine([rsvp, sectionOf('faq')])).toBe('faq');
+        expect(boxOfLine([sectionOf('faq'), rsvp])).toBe(rsvp.id);
+        expect(boxOfLine([rsvp, sectionOf('faq'), moduleSection])).toBe('module');
+        expect(boxOfLine([sectionOf('faq')], {}, rsvp)).toBe(rsvp.id);
+    });
+
+    it('skips a section guests do not get: hidden in edit mode, or with nothing to draw', () => {
+        expect(boxOfLine([sectionOf('countdown'), sectionOf('faq', false)])).toBe('countdown');
+        expect(boxOfLine([sectionOf('faq'), rsvp], { rsvp: null })).toBe('faq');
+        expect(boxOfLine([sectionOf('faq')], { rsvp: null }, rsvp)).toBe('faq');
+        expect(boxOfLine([sectionOf('faq'), moduleSection], { moduleBlock: nothing })).toBe('faq');
+    });
+
+    it('is inside the cover when nothing follows it, and under the graduates when only they do', () => {
+        expect(boxOfLine([])).toBe(cover.id);
+        expect(boxOfLine([], { graduatesRow: graduatesTiles })).toBe('page');
+        expect(document.body.textContent).toBe('covergraduatesmade with');
+    });
+
+    it('is only on the Invitation', () => {
+        expect(boxOfLine([sectionOf('faq')], { mode: 'feed' })).toBeNull();
+        expect(boxOfLine([sectionOf('faq')], { mode: 'single' })).toBeNull();
+    });
+
+    it('follows the content of a block drawn straight on the page', () => {
+        const view = { frame: { cover, middle: [], rsvp, feed: [] }, sections: [cover, rsvp] } as unknown as FeedTopView;
+        render(
+            <FeedTopFrame
+                view={view}
+                mode="invitation"
+                parts={PLAIN_PARTS}
+                cover={<span>cover</span>}
+                stories={null}
+                rsvp={<span>rsvp</span>}
+                endLine={<p>made with</p>}
+            />,
+        );
+        expect(document.body.textContent).toBe('coverrsvpmade with');
+        expect(screen.getByText('made with').closest('.on-page')).toBeTruthy();
     });
 });

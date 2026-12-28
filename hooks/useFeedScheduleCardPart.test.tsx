@@ -55,7 +55,7 @@ describe('useFeedScheduleCardPart', () => {
     });
 
     it('draws nothing for a guest, another block, or an event without the module', () => {
-        expect(draw({ section: feedModuleSection('playlist') }).innerHTML).toBe('');
+        expect(draw({ section: feedModuleSection('quiz_polls') }).innerHTML).toBe('');
         expect(draw({ section: block, shown: { ...event, modules: [] } }).innerHTML).toBe('');
         viewer.isHost = false;
         expect(draw({ section: block }).innerHTML).toBe('');

@@ -6925,7 +6925,6 @@
         "premiumLess": "Show less",
         "premiumMore": "Show more",
         "saveFailed": "Couldn't save your changes. Please try again.",
-        "solidColor": "Solid color",
         "style": "Style",
         "themes": "Themes",
         "tour": {
@@ -11315,7 +11314,6 @@
         "receptionAsk": "There is a reception afterwards",
         "ownText": "Write your own",
         "ourStory": "Our story",
-        "parentsOf": "Parents: {name}",
         "ready": "Your invitation is ready",
         "see": "See the invitation",
         "guide": "Invitation guide",

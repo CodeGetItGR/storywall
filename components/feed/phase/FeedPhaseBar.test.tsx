@@ -35,8 +35,8 @@ vi.mock('@/hooks/useFeedSectionName', () => ({ useFeedSectionName: () => ({ bloc
 
 const program = { id: 's-program', type: 'program' } as InvitationSection;
 
-function bar(main: FeedBar['main'], middle: FeedBar['middle'] = { kind: 'compose' }): FeedBar {
-    return { eventId: 'e-1', eventType: 'WEDDING', main, middle, sections: [program], onSelectSection: mocks.onSelectSection };
+function bar(main: FeedBar['main'], middle: FeedBar['middle'] = { kind: 'compose' }, showsPlaylist = true): FeedBar {
+    return { eventId: 'e-1', eventType: 'WEDDING', main, middle, sections: [program], showsPlaylist, onSelectSection: mocks.onSelectSection };
 }
 
 const items = {
@@ -196,6 +196,28 @@ describe('FeedPhaseBar', () => {
         expect(mocks.onSelectSection).toHaveBeenCalledWith(program);
     });
 
+    // Owner, 2026-12-27: no music on the Invitation.
+    it('leaves the playlist out of ☰ when the page asks for it, and keeps the rest', async () => {
+        render(<FeedPhaseBar bar={bar(null, null, false)} items={items} hidden={false} canCompose />);
+        fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
+        const sheet = await screen.findByRole('dialog');
+        expect(sheet.textContent).not.toContain('Playlist');
+        expect(sheet.textContent).toContain('MobileTabBar.shareInvite');
+        expect(sheet.textContent).toContain('Dashboard');
+    });
+
+    it('scrolls the rows of ☰ under its title, so a long list can be reached', async () => {
+        renderBar(null);
+        fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
+        const sheet = await screen.findByRole('dialog');
+        const rows = sheet.querySelector('.overflow-y-auto')!;
+        expect(rows).toHaveClass('min-h-0', 'flex-1');
+        // Straight inside the capped window: a box in between would keep its full height, and nothing would scroll.
+        expect(rows.parentElement).toBe(sheet);
+        for (const row of sheet.querySelectorAll('li')) expect(rows.contains(row)).toBe(true);
+        expect(rows.contains(screen.getByRole('button', { name: 'FeedPage.close' }))).toBe(false);
+    });
+
     it('opens ☰ on its title, so Close shows no focus ring until tabbed to', async () => {
         renderBar(null);
         fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
@@ -203,6 +225,14 @@ describe('FeedPhaseBar', () => {
         await waitFor(() => expect(document.activeElement).toBe(title));
         fireEvent.click(screen.getByRole('button', { name: 'FeedPage.close' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    // Owner, 2026-12-27: Social Feed's ☰ lists no sections, so its title doesn't say it does.
+    it('titles ☰ "Menu" when it lists no sections', async () => {
+        render(<FeedPhaseBar bar={{ ...bar(null), sections: [] }} items={items} hidden={false} canCompose />);
+        fireEvent.click(screen.getByRole('button', { name: 'MobileTabBar.menu' }));
+        expect(await screen.findByRole('dialog', { name: 'MobileTabBar.menu' })).toBeTruthy();
+        expect(screen.queryByText('LiteHome.tabsLabel')).toBeNull();
     });
 
     it('runs a tab bar action from ☰', async () => {

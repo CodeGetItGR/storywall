@@ -21,16 +21,17 @@ vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
 const viewer = vi.hoisted(() => ({ isHost: false, signedIn: true }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: viewer.signedIn }) }));
 // What the server has answered so far, and the ids it was asked with.
-const server = vi.hoisted(() => ({ vendors: undefined as unknown[] | undefined, role: undefined as object | null | undefined, asked: [] as (string | null)[] }));
+const server = vi.hoisted(() => ({ role: undefined as object | null | undefined, asked: [] as (string | null)[] }));
 vi.mock('@/hooks/useVendors', () => ({
-    useEventVendors: (id: string | null) => {
-        server.asked.push(id);
-        return { data: id ? server.vendors : undefined };
-    },
     useMyVendorRole: (id: string | null) => {
         server.asked.push(id);
         return { data: id ? server.role : undefined };
     },
+}));
+// undefined: still on its way.
+const gift = vi.hoisted(() => ({ account: null as object | null | undefined }));
+vi.mock('@/hooks/useGiftAccount', () => ({
+    useGiftAccount: (id: string | null) => ({ data: id ? gift.account : undefined, isLoading: id !== null && gift.account === undefined }),
 }));
 vi.mock('@/providers/EventProvider', () => ({ useIsHost: () => viewer.isHost }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => ({ data: [] }) }));
@@ -99,7 +100,7 @@ describe('useFeedTop while editing', () => {
 
     it("leaves Save my date's sections out on an event without the module", () => {
         const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), visible: false };
-        const document = { ...editing, sections: [...editing.sections, feedModuleSection('playlist', () => 'module'), prompt] };
+        const document = { ...editing, sections: [...editing.sections, feedModuleSection('quiz_polls', () => 'module'), prompt] };
         const { result } = renderHook(() => useFeedTop(event, { document, theme, media }), { wrapper });
         expect(result.current.frame.feed.map((section) => section.id)).toEqual(['p']);
         expect(result.current.sections.map((section) => section.type)).not.toContain('dressCode');
@@ -165,7 +166,7 @@ describe('useFeedTop and the Save my date module', () => {
     const faq = { ...(SAMPLE_SECTIONS.faq as InvitationSection), id: 'faq' };
     const prompt = createFeedModeSection('feedPrompt', () => 'p');
     const base = defaultFeedLayout();
-    const document = { ...base, sections: [...base.sections, faq, feedModuleSection('playlist', () => 'module'), prompt] };
+    const document = { ...base, sections: [...base.sections, faq, feedModuleSection('quiz_polls', () => 'module'), prompt] };
     const saved: FeedLayoutDto = { themeSlug: null, revision: 3, document, design: null, imageUrls: {}, updatedAt: '2026-11-22T10:00:00Z' };
     const upcoming = (modules: string[]) =>
         ({
@@ -176,14 +177,14 @@ describe('useFeedTop and the Save my date module', () => {
     const topOf = (modules: string[]) => renderHook(() => useFeedTop(upcoming(modules)), { wrapper: wrapperWith(saved) }).result.current;
 
     it('draws its sections and module blocks with it', () => {
-        const top = topOf(['save_my_date', 'rsvp', 'playlist']);
+        const top = topOf(['save_my_date', 'rsvp', 'quiz_polls']);
         expect(top.frame.middle.map((section) => section.id)).toEqual(['feed-feedRsvp', 'faq', 'module']);
         expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
         expect(top.look).toBe(true);
     });
 
     it('keeps drawing them after the event, in the same order, without RSVP (KAN-323)', () => {
-        const ended = { ...upcoming(['save_my_date', 'playlist']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const ended = { ...upcoming(['save_my_date', 'quiz_polls']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
         const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
         expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
         expect(top.frame.rsvp).toBeNull();
@@ -192,14 +193,14 @@ describe('useFeedTop and the Save my date module', () => {
 
     it('keeps them for the host after the event too (KAN-323)', () => {
         viewer.isHost = true;
-        const ended = { ...upcoming(['save_my_date', 'playlist']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
+        const ended = { ...upcoming(['save_my_date', 'quiz_polls']), schedule: { endAt: '2020-01-01T00:00:00Z' } } as unknown as EventDetailResponseDto;
         const top = renderHook(() => useFeedTop(ended), { wrapper: wrapperWith(saved) }).result.current;
         viewer.isHost = false;
         expect(top.frame.middle.map((section) => section.id)).toEqual(['faq', 'module']);
     });
 
     it('draws neither without it, only the feed sections', () => {
-        const top = topOf(['playlist']);
+        const top = topOf(['quiz_polls']);
         expect(top.frame.middle).toEqual([]);
         expect(top.sections.map((section) => section.id)).not.toContain('faq');
         expect(top.frame.feed.map((section) => section.id)).toEqual(['p']);
@@ -569,13 +570,13 @@ describe("useFeedTop on a new event's invitation", () => {
     const plainLayout = { ...saved, document: { ...document, themeId: base.themeId }, design: null };
 
     describe('and its blocks with nothing to show', () => {
-        const LISTED = { id: 'v-1', businessName: 'Lens & Light' };
+        const vendorsBlock = { ...feedModuleSection('gallery', () => 'vendors'), data: { module: 'vendors' } };
         const blocks = {
             ...document,
-            sections: [...base.sections, feedModuleSection('vendors', () => 'vendors'), feedModuleSection('gallery', () => 'gallery'), feedModuleSection('playlist', () => 'playlist')],
+            sections: [...base.sections, feedModuleSection('gallery', () => 'gallery'), feedModuleSection('quiz_polls', () => 'quiz_polls')],
         };
         const layout = { ...saved, document: blocks };
-        const all = ['save_my_date', 'rsvp', 'vendors', 'gallery', 'playlist'];
+        const all = ['save_my_date', 'rsvp', 'vendors', 'gallery', 'quiz_polls'];
         const shown = (keys = all) => ({ ...wedding(NEW), modules: keys.map((moduleKey) => ({ moduleKey, isAvailable: true })) }) as unknown as EventDetailResponseDto;
         const read = (from = shown(), held?: FeedTopEditing, given?: FeedLayoutDto) => {
             const { frame, ctx } = renderHook(() => useFeedTop(from, held, given), { wrapper: wrapperWith(layout) }).result.current;
@@ -584,44 +585,28 @@ describe("useFeedTop on a new event's invitation", () => {
         const editing = { document: blocks, theme: SAMPLE_THEME, media: () => undefined };
 
         afterEach(() => {
-            Object.assign(server, { vendors: undefined, role: undefined, asked: [] });
+            Object.assign(server, { role: undefined, asked: [] });
             Object.assign(viewer, { isHost: false, signedIn: true });
         });
 
-        it.each([
-            ['still loading', undefined],
-            ['none', []],
-            ['only one the host hid', [{ ...LISTED, hiddenByHost: true }]],
-        ])('leaves Vendors out, and out of the alternating backgrounds, for the host and guests: %s', (_, vendors) => {
-            server.vendors = vendors;
-            const guest = read();
-            expect(guest.ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
-            // As if the block had never been added.
-            const { ctx } = renderHook(() => useFeedTop(shown()), {
-                wrapper: wrapperWith({ ...layout, document: { ...blocks, sections: blocks.sections.filter(({ id }) => id !== 'vendors') } }),
-            }).result.current;
-            expect(guest.slots).toEqual(Object.fromEntries(ctx.themeLook!.autoSlots));
-            expect(asHost(() => read())).toEqual(guest);
+        it('draws an invitation saved with Vendors as if the section had never been there', () => {
+            const before = { ...layout, document: { ...blocks, sections: [...base.sections, vendorsBlock, ...blocks.sections.slice(base.sections.length)] } };
+            const { frame, ctx } = renderHook(() => useFeedTop(shown()), { wrapper: wrapperWith(before as unknown as FeedLayoutDto) }).result.current;
+            const now = read();
+            expect(now.ids).toEqual(['feed-feedRsvp', 'gallery', 'quiz_polls']);
+            expect(frame.middle.map(({ id }) => id)).toEqual(now.ids);
+            expect(Object.fromEntries(ctx.themeLook!.autoSlots)).toEqual(now.slots);
+            expect(asHost(() => read())).toEqual(now);
         });
 
-        it('draws Vendors once one is listed', () => {
-            server.vendors = [LISTED];
-            const { ids, slots } = read();
-            expect(ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
-            expect(slots).toHaveProperty('vendors');
-        });
-
-        it('keeps every block in edit mode, and asks the server for nothing; its preview draws what guests get', () => {
-            expect(asHost(() => read(shown(), editing)).ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
+        it('keeps every block in edit mode, and asks the server for nothing', () => {
+            expect(asHost(() => read(shown(), editing)).ids).toEqual(['feed-feedRsvp', 'gallery', 'quiz_polls']);
             expect(server.asked.every((id) => id === null)).toBe(true);
-            server.vendors = [];
-            expect(asHost(() => read(shown(), { ...editing, asGuest: true })).ids).toEqual(['feed-feedRsvp', 'gallery', 'playlist']);
         });
 
         it("leaves RSVP out without its module and for the event's vendors, but keeps its place while the role loads", () => {
-            server.vendors = [LISTED];
             const without = read(shown(all.filter((key) => key !== 'rsvp')));
-            expect(without.ids).toEqual(['vendors', 'gallery', 'playlist']);
+            expect(without.ids).toEqual(['gallery', 'quiz_polls']);
             expect(without.slots).not.toHaveProperty('feed-feedRsvp');
             expect(read().ids).toContain('feed-feedRsvp');
             server.role = { vendorType: 'PHOTOGRAPHER' };
@@ -630,10 +615,52 @@ describe("useFeedTop on a new event's invitation", () => {
 
         it('leaves out what only members read before the viewer is signed in; the signed-out page has a card for each', () => {
             viewer.signedIn = false;
-            expect(read().ids).toEqual(['feed-feedRsvp', 'playlist']);
+            expect(read().ids).toEqual(['feed-feedRsvp', 'quiz_polls']);
             server.asked = [];
-            expect(read(shown(), undefined, layout).ids).toEqual(['feed-feedRsvp', 'vendors', 'gallery', 'playlist']);
+            expect(read(shown(), undefined, layout).ids).toEqual(['feed-feedRsvp', 'gallery', 'quiz_polls']);
             expect(server.asked.every((id) => id === null)).toBe(true);
+        });
+
+        describe('the gift account', () => {
+            const ACCOUNT = { iban: 'GR1601101250000000012300695', accountHolder: 'Eleni G.', bankName: 'Bank', note: null };
+            const withGift = { ...layout, document: { ...blocks, sections: [...blocks.sections, feedModuleSection('wishlist', () => 'gift')] } };
+            const top = (held?: FeedTopEditing, given?: FeedLayoutDto) => {
+                const event = shown([...all, 'wishlist']);
+                const { frame, ctx } = renderHook(() => useFeedTop(event, held, given), { wrapper: wrapperWith(withGift) }).result.current;
+                return { shown: frame.middle.some(({ id }) => id === 'gift'), turns: [...(ctx.themeLook?.autoSlots.keys() ?? [])].includes('gift') };
+            };
+            const asGuest = (typedGift?: FeedTopEditing['typedGift']) => top({ ...editing, document: withGift.document, asGuest: true, typedGift });
+            const IN = { shown: true, turns: true };
+            const OUT = { shown: false, turns: false };
+
+            afterEach(() => {
+                gift.account = null;
+            });
+
+            it('is on the page for guests once there is one; the host keeps the way to add it', () => {
+                expect(top()).toEqual(OUT);
+                expect(asHost(() => top())).toEqual(IN);
+                gift.account = ACCOUNT;
+                expect(top()).toEqual(IN);
+            });
+
+            it('keeps its place while it loads', () => {
+                gift.account = undefined;
+                expect(top()).toEqual(IN);
+            });
+
+            it('previews to the host as guests get it, with what the setup guide has typed so far', () => {
+                expect(asHost(() => asGuest())).toEqual(OUT);
+                expect(asHost(() => asGuest({ iban: ACCOUNT.iban, accountHolder: '', bankName: '' }))).toEqual(IN);
+                gift.account = ACCOUNT;
+                expect(asHost(() => asGuest())).toEqual(IN);
+                expect(asHost(() => asGuest({ iban: '', accountHolder: '', bankName: '' }))).toEqual(OUT);
+            });
+
+            it("stays a card on the signed-out page, which can't read the account", () => {
+                viewer.signedIn = false;
+                expect(top(undefined, withGift)).toEqual(IN);
+            });
         });
     });
 

@@ -113,6 +113,13 @@ describe('invitation document format', () => {
         expect(upgradeInvitationDocument(stored).sections).toEqual(SAMPLE_DOCUMENT.sections);
     });
 
+    it.each(['vendors', 'playlist'])('drops a saved %s block, which the invitation no longer has', (module) => {
+        const quiz = feedModuleSection('quiz_polls', () => 'q');
+        const retired = { ...quiz, id: 'r', data: { module } };
+        const stored = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, retired, quiz] };
+        expect(upgradeInvitationDocument(stored).sections).toEqual([...defaultFeedLayout().sections, quiz]);
+    });
+
     it('holds each feed block at most once', () => {
         const cover = clone(SAMPLE_SECTIONS.feedCover);
         const document = { ...clone(SAMPLE_DOCUMENT), sections: [cover, { ...cover, id: 's-feedCover-2' }] };
@@ -169,12 +176,12 @@ describe('letter spacing and capitals (KAN-262)', () => {
 
 describe('feedModule', () => {
     it('holds one of the tile modules', () => {
-        const doc = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, feedModuleSection('playlist', () => 'm1')] };
+        const doc = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, feedModuleSection('wishbook', () => 'm1')] };
         expect(invitationDocumentSchema.safeParse(doc).success).toBe(true);
     });
 
-    it('refuses any other module', () => {
-        const bad = { ...feedModuleSection('playlist', () => 'm1'), data: { module: 'posts' } };
+    it.each(['posts', 'playlist'])('refuses any other module: %s', (module) => {
+        const bad = { ...feedModuleSection('wishbook', () => 'm1'), data: { module } };
         const doc = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, bad] };
         expect(invitationDocumentSchema.safeParse(doc).success).toBe(false);
     });
@@ -184,8 +191,8 @@ describe('feedModule', () => {
             ...defaultFeedLayout(),
             sections: [...defaultFeedLayout().sections, ...modules.map((module, index) => feedModuleSection(module, () => `m${index}`))],
         });
-        expect(invitationDocumentSchema.safeParse(withModules('quiz_polls', 'playlist')).error).toBeUndefined();
-        const twice = invitationDocumentSchema.safeParse(withModules('playlist', 'quiz_polls', 'playlist'));
+        expect(invitationDocumentSchema.safeParse(withModules('quiz_polls', 'wishbook')).error).toBeUndefined();
+        const twice = invitationDocumentSchema.safeParse(withModules('wishbook', 'quiz_polls', 'wishbook'));
         expect(twice.error?.issues).toMatchObject([{ path: ['sections', 5], message: 'Module block used twice' }]);
     });
 });

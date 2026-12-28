@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { isFeedRoute } from '@/components/layout/mobile-tab-bar/utils';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isInvitationOnly } from '@/lib/eventCapabilities';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
@@ -46,6 +47,13 @@ function useFeedOpening(event: FeedModeEvent | null) {
 export function useExpectedFeedMode(event: FeedModeEvent | null): FeedPageMode | null {
     const { expected } = useFeedOpening(event);
     return event && expected;
+}
+
+// Whether the page on screen is the Invitation of an event that also has Social Feed, for the menus around the page.
+export function useInvitationViewOpen(event: FeedModeEvent | null): boolean {
+    const { available, expected } = useFeedOpening(event);
+    const onFeedPage = isFeedRoute(usePathname());
+    return onFeedPage && available && expected === 'invitation';
 }
 
 // The feed page's mode. available: the event has Save my date beside the feed (and the feed editor is on), so the page

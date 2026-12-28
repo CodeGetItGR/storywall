@@ -120,7 +120,7 @@ describe('feedScheduleDays', () => {
 describe('what a schedule block draws', () => {
     const block = feedModuleSection('schedule', () => 'module');
     const todays = createFeedModeSection('feedSchedule', () => 'today');
-    const playlist = feedModuleSection('playlist', () => 'playlist');
+    const quiz = feedModuleSection('quiz_polls', () => 'quiz');
     const withModule = (sessions: EventSessionResponseDto[], isAvailable = true) =>
         ({ ...event(sessions), modules: [{ moduleKey: 'schedule', isAvailable }] }) as unknown as EventDetailResponseDto;
 
@@ -146,14 +146,14 @@ describe('what a schedule block draws', () => {
         expect(drawsScheduleCard(todays, withModule([], false))).toBe(false);
         expect(drawsCard(block, gone)).toBe(true);
         expect(drawsCard(todays, gone)).toBe(false);
-        expect(drawsCard(playlist, gone)).toBe(true);
-        expect(drawsScheduleCard(playlist, withModule([]))).toBe(false);
+        expect(drawsCard(quiz, gone)).toBe(true);
+        expect(drawsScheduleCard(quiz, withModule([]))).toBe(false);
     });
 
     it("is over once the last session ends, for the block and Feed mode's schedule alike", () => {
         const shown = withModule(twoDays);
         const after = new Date('2026-12-20T11:00:00Z');
-        expect([block, todays, playlist].map((section) => scheduleIsOver(section, shown, after))).toEqual([true, true, false]);
+        expect([block, todays, quiz].map((section) => scheduleIsOver(section, shown, after))).toEqual([true, true, false]);
         expect(scheduleIsOver(block, shown, new Date('2026-12-20T10:00:00Z'))).toBe(false);
         // A schedule with no sessions isn't over: hosts get its card.
         expect(scheduleIsOver(block, withModule([session('untimed', null)]), after)).toBe(false);

@@ -22,6 +22,7 @@ import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedModeSwitchTip } from '@/components/feed/layout/FeedModeSwitchTip';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
+import { PageEndLine } from '@/components/feed/layout/PageEndLine';
 import { PartnerBrandingPromptModal } from '@/components/feed/partner/PartnerBrandingPromptModal';
 import { PendingThemeNotice } from '@/components/feed/PendingThemeNotice';
 import { FeedPhaseCard } from '@/components/feed/phase/FeedPhaseCard';
@@ -143,8 +144,8 @@ export function FeedPageContent() {
         startEditing,
         hasSocialFeed: feedMode.available,
     });
-    // The bar stays put; today's tab bar still slides away while scrolling down.
-    useHideMobileTabBarOnScroll(!phase.active);
+    // The bar slides away while scrolling down, and is back when editing starts or ends.
+    useHideMobileTabBarOnScroll(phase.active);
     // Drawn at each of its places; only the place being edited shows the text box.
     function promptPost(slot: string) {
         return (
@@ -235,6 +236,8 @@ export function FeedPageContent() {
         // The phase card asks for RSVP where it shows.
         rsvp: phase.card !== 'rsvp' ? rsvp : null,
         moduleBlock,
+        // Part of the last section. An empty invitation has it at the page's end, under the card that asks for sections.
+        endLine: emptyInvitation ? null : <InvitationFooter />,
     };
 
     // What guests see differently from the host editing, for edit mode's preview.
@@ -268,8 +271,8 @@ export function FeedPageContent() {
     if (pageMode === null) return <FeedPageSkeleton header={feedMode.expected === 'invitation' ? 'hidden' : 'shown'} />;
 
     return (
-        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar.
-        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:pb-20')}>
+        // Desktop keeps no room for a phone bar, so the page makes it for the editing bar, which the preview hides with its tools.
+        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:has-[.smd-editor]:pb-20')}>
             {/* Header: the invitation has its switch over the cover instead */}
             {!invitation && <Header modeSwitch={modeSwitch} countdown={headerCountdown ? countdown : null} />}
             {/* What the switch does, once */}
@@ -304,7 +307,14 @@ export function FeedPageContent() {
             )}
 
             {/* Empty invitation: hosts only */}
-            {emptyInvitation && <EmptyInvitationCard onEdit={startEditing} />}
+            {emptyInvitation && (
+                <>
+                    <EmptyInvitationCard onEdit={startEditing} />
+                    <PageEndLine>
+                        <InvitationFooter />
+                    </PageEndLine>
+                </>
+            )}
 
             {/* Posts: Feed mode and the one page */}
             {pageMode !== 'invitation' && (
@@ -352,9 +362,6 @@ export function FeedPageContent() {
                     {!moduleFlags.posts && <div className="pb-24 md:pb-10">{phaseCard}</div>}
                 </section>
             )}
-
-            {/* Footer */}
-            {invitation && <InvitationFooter />}
 
             {/* Add to calendar, from the bar's Save date */}
             {phase.active && phase.calendar.available && (

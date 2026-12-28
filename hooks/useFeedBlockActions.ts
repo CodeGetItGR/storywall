@@ -17,6 +17,8 @@ import {
 } from '@/lib/feedEditing';
 import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection, type TileModuleKey } from '@/lib/feedModuleBlocks';
+import type { FeedThemeSwitchTarget } from '@/lib/feedThemes';
+import { themedSection } from '@/lib/feedThemeSection';
 import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
@@ -24,17 +26,20 @@ import { createSection, type NewSectionType } from '@/lib/invitation/newSection'
 import type { SectionEdit } from '@/lib/invitation/sectionActions';
 import { sectionFrame } from '@/lib/invitation/sectionFrame';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { withPartnerNames } from '@/lib/invitationSetup/extras';
 
 // The Add sheet that is open, and the place it adds at.
 export type FeedAdding = { at: FeedAddPlace };
 
-// What the tools on the feed's blocks do, and the Add section sheet. onAdded: a new block is on the page.
+// What the tools on the feed's blocks do, and the Add section sheet. onAdded: a new block is on the page. theme: the one
+// the invitation is on, whose look a new block takes.
 export function useFeedBlockActions(
     store: InvitationEditorStore,
     document: InvitationDocument,
-    event: Pick<EventDetailResponseDto, 'eventType' | 'modules'>,
+    event: Pick<EventDetailResponseDto, 'eventType' | 'modules' | 'title'>,
     options: HostBlockOptions,
     onAdded: (id: string) => void,
+    theme: FeedThemeSwitchTarget | null = null,
 ) {
     const edit = useCallback<SectionEdit>((recipe) => store.getState().edit(recipe), [store]);
     const remove = useDeleteSectionConfirm(edit, document);
@@ -83,16 +88,16 @@ export function useFeedBlockActions(
     // Puts a new block after the one selected when the sheet opened.
     const place = useCallback(
         (section: InvitationSection) => {
-            edit(insertFeedSection(section, adding?.at ?? null, options));
+            edit(insertFeedSection(themedSection(section, store.getState().document, theme), adding?.at ?? null, options));
             setAdding(null);
             added.current = section.id;
             onAdded(section.id);
         },
-        [adding, edit, onAdded, options],
+        [adding, edit, onAdded, options, store, theme],
     );
     const add = useCallback(
-        (type: NewSectionType) => place(createSection(type, event.eventType, undefined, text)),
-        [event.eventType, place, text],
+        (type: NewSectionType) => place(withPartnerNames(createSection(type, event.eventType, undefined, text), event, text)),
+        [event, place, text],
     );
     // A Premium tile that adds: RSVP's own block, or the module's block (lib/feedModuleBlocks), in the sheet's place.
     const addModule = useCallback(

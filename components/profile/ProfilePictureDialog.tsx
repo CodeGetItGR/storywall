@@ -6,6 +6,7 @@ import type { ChangeEvent } from 'react';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { Button } from '@/components/ui/button';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { Modal } from '@/components/ui/modal';
 import { useUploadAccept } from '@/hooks/useUploadAccept';
 import { INCIDENT_MODE } from '@/lib/incident';
@@ -49,9 +50,8 @@ export function ProfilePictureDialog({ open, previewUrl, error, isUploading, onF
                         >
                             {t('chooseAnother')}
                         </label>
-                        <input
+                        <MediaFileInput
                             id="profile-picture-dialog-input"
-                            type="file"
                             accept={uploadAccept.profilePicture}
                             className="sr-only"
                             disabled={isUploading || INCIDENT_MODE}
