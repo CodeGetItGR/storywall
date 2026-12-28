@@ -749,7 +749,7 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
 
 describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     it('lets the host drag and delete RSVP on a Save my date event', async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
         expect(toolsOf(rsvp).queryAllByRole('button')).toHaveLength(0);
@@ -886,7 +886,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     });
 
     it('leaves for Social Feed from the switch while editing, asking first with changes', async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
         expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
@@ -942,7 +942,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     });
 
     it('lists every block while editing, and Cancel leaves at once with no changes', async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         expect(await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK)).toBeTruthy();
         expect(screen.getByRole('group', { name: 'sectionNames.feedRsvp' })).toBeTruthy();
@@ -952,7 +952,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     });
 
     it("draws a place for every block's tools while editing, and nowhere once done", async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD });
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         await screen.findByRole('group', { name: 'sectionNames.feedCover' }, LAZY_LOOK);
         for (const type of [dressCode.type, 'feedRsvp']) {
@@ -977,7 +977,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
 
     it('hides a block and saves the layout with its revision', async () => {
         api.put.mockResolvedValue({ revision: 2, updatedAt: '2026-11-22T10:00:00Z' });
-        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD_RSVP });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
         fireEvent.click(rsvp);
@@ -1018,7 +1018,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     });
 
     it('asks before Cancel drops changes', async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD_RSVP });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
         fireEvent.click(rsvp);
@@ -1049,7 +1049,7 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
     });
 
     it("keeps the tools from opening the block's settings", async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD });
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD_RSVP });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
         const rsvp = await screen.findByRole('group', { name: 'sectionNames.feedRsvp' }, LAZY_LOOK);
         fireEvent.click(rsvp);

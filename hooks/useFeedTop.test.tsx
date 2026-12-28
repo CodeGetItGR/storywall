@@ -604,6 +604,17 @@ describe("useFeedTop on a new event's invitation", () => {
             expect(server.asked.every((id) => id === null)).toBe(true);
         });
 
+        it('leaves RSVP out of edit mode too without its module, still in the layout for when the event gets it', () => {
+            const from = shown(all.filter((key) => key !== 'rsvp'));
+            const view = asHost(() => renderHook(() => useFeedTop(from, editing), { wrapper: wrapperWith(layout) }).result.current);
+            expect(view.frame.middle.map(({ id }) => id)).toEqual(['gallery', 'quiz_polls']);
+            expect(view.sections.map(({ id }) => id)).toContain('feed-feedRsvp');
+        });
+
+        it("keeps RSVP in the admin's theme editor, whose sample event has only the invitation", () => {
+            expect(read(shown(['save_my_date']), { ...editing, ofTheme: true }).ids).toContain('feed-feedRsvp');
+        });
+
         it("leaves RSVP out without its module and for the event's vendors, but keeps its place while the role loads", () => {
             const without = read(shown(all.filter((key) => key !== 'rsvp')));
             expect(without.ids).toEqual(['gallery', 'quiz_polls']);
