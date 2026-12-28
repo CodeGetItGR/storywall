@@ -179,6 +179,7 @@ export function FeedEditTop({
         slotTones,
         asGuest: previewing,
         wallTheme: session.wallTheme,
+        ofTheme: themeOnly,
     });
     const { defaultLook } = view;
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));

@@ -71,7 +71,7 @@ export type FeedTopView = {
 
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
 // blocks guests will see. wallTheme: the app's own theme edit mode shows, when it isn't the event's (a held pick).
-// typedGift: the gift account as typed in the setup guide.
+// typedGift: the gift account as typed in the setup guide. ofTheme: an admin's theme, on its sample event.
 export type FeedTopEditing = {
     document: InvitationDocument;
     theme: ThemeDesign;
@@ -81,6 +81,7 @@ export type FeedTopEditing = {
     asGuest?: boolean;
     wallTheme?: EventThemeDto | null;
     typedGift?: TypedGiftAccount;
+    ofTheme?: boolean;
 };
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
@@ -178,10 +179,15 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
         [onFeed, plain, backdrop, details],
     );
 
+    const ofTheme = editing?.ofTheme;
     const frame = useMemo(() => {
         const edited = isEditing ? feedEditFrame(document, { rsvpMoves }) : null;
-        // Edit mode draws everything on Save my date.
-        if (edited && saveMyDate) return edited;
+        // Edit mode draws everything on Save my date but an RSVP the event has no module for: guests never get it. It stays
+        // in the layout for when the event has one.
+        if (edited && saveMyDate) {
+            const hasRsvp = ofTheme || isModuleAvailable(event.modules, 'rsvp');
+            return hasRsvp ? edited : { ...edited, middle: edited.middle.filter((section) => section.type !== 'feedRsvp') };
+        }
         const split = feedFrame(document, { ended, rsvpMoves });
         const over = (section: InvitationSection) => now !== null && scheduleIsOver(section, event, new Date(now));
         // A schedule with no sessions draws only the hosts' card, and only until the event; one that is over, nothing.
@@ -197,7 +203,7 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
             return !isEmptyForGuests(section, pageCtx);
         };
         return { ...split, middle: split.middle.filter(draws), feed: edited?.feed ?? split.feed.filter(drawsSchedule) };
-    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now, isEmptyBlock]);
+    }, [isEditing, saveMyDate, document, ended, rsvpMoves, event, eventData, asHost, pageCtx, now, isEmptyBlock, ofTheme]);
 
     const ctx = useMemo(() => {
         // Its place pictures are for every kind of event.
