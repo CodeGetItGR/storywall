@@ -4,8 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DesignSection } from '@/components/designs/DesignSection';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
 import { compileSmall } from '@/lib/designs/compile/testDesign';
-import { peopleValues } from '@/lib/designs/values/people';
-import type { DesignedSection } from '@/lib/designs/values/types';
+import { type PeopleSection, peopleValues } from '@/lib/designs/values/people';
 import type { TextRenderer } from '@/lib/invitation/textEditing';
 
 // A text drawn letter by letter (data-letters), so each can have its own colour and movement.
@@ -70,7 +69,7 @@ describe('a name of the event', () => {
     async function drawNames(renderText?: TextRenderer, color?: string) {
         const body = '<section data-section="godparents"><div data-each="people"><b data-item data-text="name" data-letters></b></div></section>';
         const { pack } = await compileSmall({ body, json: { texts: {} } });
-        const section = proofDocument().sections.find((one): one is DesignedSection => one.type === 'godparents')!;
+        const section = proofDocument().sections.find((one): one is PeopleSection => one.type === 'godparents')!;
         const [first] = section.type === 'godparents' ? section.data.godparents : [];
         if (color) section.textStyles = { [`godparents.${first.id}.name`]: { color } };
         const values = peopleValues(section, {}, 'el', Boolean(renderText));

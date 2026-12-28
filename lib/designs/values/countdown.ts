@@ -1,5 +1,5 @@
 import type { DesignWords } from '@/lib/designs/format';
-import type { DesignValues } from '@/lib/designs/values/types';
+import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
 import { ownTexts } from '@/lib/designs/values/words';
 import type { CountdownParts } from '@/lib/invitation/countdown';
 import type { InvitationLabels } from '@/lib/invitation/labels';
@@ -10,9 +10,10 @@ export function countdownValues(
     labels: InvitationLabels,
     words: Record<string, DesignWords>,
     lang: 'el' | 'en',
+    section?: DesignedSection,
 ): DesignValues {
     const texts = {
-        ...ownTexts(words, lang),
+        ...ownTexts(words, lang, section),
         days: { shown: days },
         hours: { shown: hours },
         minutes: { shown: mins },

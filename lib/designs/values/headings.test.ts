@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+
+import { headingText, STARTING_WORDS } from '@/lib/designs/values/headings';
+import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
+import type { InvitationSection } from '@/lib/invitation/sections';
+import el from '@/messages/el.json';
+import en from '@/messages/en.json';
+
+const WORDS = { el: 'Ο θίασός μας', en: 'Our troupe' };
+// Every section with a heading of its own from before designs, and where that is.
+const OWN = { parentsPhoto: 'parentsTitle', godparents: 'godparentsTitle', countdown: 'label', gallery: 'title', gift: 'title' } as const;
+const TYPES = Object.keys(OWN) as (keyof typeof OWN)[];
+const MESSAGES = { el: el.SectionStart.text, en: en.SectionStart.text } as Record<'el' | 'en', Record<string, string>>;
+
+const made = (type: NewSectionType, eventType: string, lang: 'el' | 'en'): InvitationSection => {
+    let next = 0;
+    return createSection(
+        type,
+        eventType,
+        () => `id-${next++}`,
+        (key) => MESSAGES[lang][key] ?? '',
+    );
+};
+const titled = (type: keyof typeof OWN, title: string) => {
+    const section = made(type, 'BAPTISM', 'el');
+    return { ...section, data: { ...section.data, [OWN[type]]: title } } as InvitationSection;
+};
+
+describe('headingText', () => {
+    // A section made in either language, for any event: each says one of the starting words, so the design's own show.
+    it.each(
+        TYPES.flatMap((type) =>
+            ['BAPTISM', 'WEDDING', 'BIRTHDAY'].flatMap((event) => (['el', 'en'] as const).map((lang) => [type, event, lang] as const)),
+        ),
+    )('shows the design’s heading on a new %s of a %s made in %s, in the viewer’s language', (type, event, lang) => {
+        const section = made(type, event, lang);
+        expect(headingText(section, WORDS, 'el')).toEqual({ shown: 'Ο θίασός μας', path: OWN[type] });
+        expect(headingText(section, WORDS, 'en')).toEqual({ shown: 'Our troupe', path: OWN[type] });
+    });
+
+    it.each(TYPES)('shows what the host wrote on a %s in every language, and nothing where they emptied it', (type) => {
+        expect(headingText(titled(type, 'Δικά μας λόγια'), WORDS, 'en')?.shown).toBe('Δικά μας λόγια');
+        expect(headingText(titled(type, ''), WORDS, 'el')?.shown).toBe('');
+    });
+
+    it('keeps the section’s own heading where the design has none', () => {
+        expect(headingText(titled('gallery', 'Οι φωτογραφίες μας'), undefined, 'en')?.shown).toBe('Οι φωτογραφίες μας');
+        expect(headingText(made('invitation', 'BAPTISM', 'el'), undefined, 'el')).toBeUndefined();
+    });
+
+    it('keeps any other section’s heading with the design’s own texts', () => {
+        const rsvp = made('invitation', 'BAPTISM', 'el');
+        expect(headingText(rsvp, WORDS, 'en')).toEqual({ shown: 'Our troupe', path: 'texts.heading' });
+        expect(headingText({ ...rsvp, texts: { heading: 'Θα έρθετε;' } }, WORDS, 'en')?.shown).toBe('Θα έρθετε;');
+        expect(headingText({ ...rsvp, texts: { heading: '' } }, WORDS, 'el')?.shown).toBe('');
+    });
+
+    it('takes the wording that sections started with before for untouched too', () => {
+        expect(headingText(titled('gift', 'Προαιρετική Λίστα βάπτισης'), WORDS, 'el')?.shown).toBe('Ο θίασός μας');
+    });
+
+    it('knows no word that no section starts with', () => {
+        const spoken = new Set([...Object.values(MESSAGES.el), ...Object.values(MESSAGES.en), 'Προαιρετική Λίστα βάπτισης']);
+        expect(
+            Object.values(STARTING_WORDS)
+                .flat()
+                .filter((word) => !spoken.has(word)),
+        ).toEqual([]);
+    });
+});

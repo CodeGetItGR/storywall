@@ -1,11 +1,11 @@
 import type { InvitationSection } from '@/lib/invitation/sections';
 
-// What each place of a designed section shows. Whoever draws a section makes these from the event (words.ts, people.ts),
+// What each place of a designed section shows. Whoever draws a section makes these from the event (words.ts, cover.ts and the others),
 // so the drawing itself knows nothing about events.
 
 export type DesignText = {
     shown: string;
-    // Where it is saved. None for a text only the design has, which nobody can edit yet.
+    // Where it is saved. None for what the app works out itself, such as the time left.
     path?: string;
     // For a clock: what a screen reader calls it, with the number in it. It never says it by itself.
     timer?: string;
@@ -32,6 +32,5 @@ export type DesignValues = {
     flags?: readonly string[];
 };
 
-type SectionOf<T extends InvitationSection['type']> = Extract<InvitationSection, { type: T }>;
-// The saved sections whose texts a host can type in.
-export type DesignedSection = SectionOf<'parentsPhoto'> | SectionOf<'godparents'>;
+// The saved section, for the texts a host types in.
+export type DesignedSection = InvitationSection;

@@ -22,7 +22,7 @@ export function GameSection({ words, eventId, still, secondsLeft, ...section }: 
     const { pack, lang } = section;
     const options = useMemo(() => gameOptions(pack.sections.game), [pack]);
     const game = useDesignGame({ ...options, still, eventId });
-    const values = gameValues(game, words, lang, secondsLeft);
+    const values = gameValues(game, words, lang, secondsLeft, section.section);
     const { start, again } = values.texts;
     const label = (game.state === 'over' ? again : start)?.shown ?? '';
     const parts: DesignParts = {

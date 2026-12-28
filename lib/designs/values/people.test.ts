@@ -1,21 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { peopleValues, STARTING_WORDS } from '@/lib/designs/values/people';
-import type { DesignedSection } from '@/lib/designs/values/types';
+import { type PeopleSection, peopleValues } from '@/lib/designs/values/people';
 import { createSection } from '@/lib/invitation/newSection';
-import el from '@/messages/el.json';
-import en from '@/messages/en.json';
 
 const WORDS = { heading: { el: 'Ο θίασός μας', en: 'Our troupe' }, hint: { el: 'Πατήστε τους!', en: 'Tap them!' } };
 
-function section(type: DesignedSection['type'], change: (section: DesignedSection) => void = () => {}): DesignedSection {
+function section(type: PeopleSection['type'], change: (section: PeopleSection) => void = () => {}): PeopleSection {
     let next = 0;
     const made = createSection(
         type,
         'BAPTISM',
         () => `id-${next++}`,
         (key) => (key === 'myParents' ? 'Οι γονείς μου' : key === 'godparents' ? 'Οι νονοί' : ''),
-    ) as DesignedSection;
+    ) as PeopleSection;
     change(made);
     return made;
 }
@@ -33,8 +30,8 @@ describe('peopleValues', () => {
         expect(peopleValues(named(''), WORDS, 'en', false).texts.heading.shown).toBe('');
     });
 
-    it('shows the design’s other texts, which have no place of their own yet', () => {
-        expect(peopleValues(section('parentsPhoto'), WORDS, 'el', true).texts.hint).toEqual({ shown: 'Πατήστε τους!' });
+    it('shows the design’s other texts, and where the host’s own would be saved', () => {
+        expect(peopleValues(section('parentsPhoto'), WORDS, 'el', true).texts.hint).toEqual({ shown: 'Πατήστε τους!', path: 'texts.hint' });
     });
 
     it('leaves out a person with nothing in it for guests, and keeps it for the host', () => {
@@ -62,12 +59,4 @@ describe('peopleValues', () => {
             },
         ]);
     });
-});
-
-// The words are in the messages too; if those change, a heading nobody touched would stop taking the design's.
-it('knows the starting words of both languages', () => {
-    const { text: greek } = el.SectionStart;
-    const { text: english } = en.SectionStart;
-    expect([...STARTING_WORDS.parentsPhoto].sort()).toEqual([greek.parents, greek.myParents, english.parents, english.myParents].sort());
-    expect([...STARTING_WORDS.godparents].sort()).toEqual([greek.godparents, english.godparents].sort());
 });

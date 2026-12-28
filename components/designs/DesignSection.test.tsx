@@ -15,8 +15,7 @@ import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
 import type { DesignNode } from '@/lib/designs/format';
 import { play } from '@/lib/designs/runtime/play';
-import { peopleValues } from '@/lib/designs/values/people';
-import type { DesignedSection } from '@/lib/designs/values/types';
+import { type PeopleSection, peopleValues } from '@/lib/designs/values/people';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { TextStyle } from '@/lib/invitation/primitives';
 import en from '@/messages/en.json';
@@ -64,12 +63,12 @@ async function packOf(children: DesignNode[]): Promise<ProofDesign> {
     return { ...design, pack: { ...design.pack!, sections: { parents: { tag: 'section', children } } } };
 }
 
-const only = ({ sections }: InvitationDocument, type: DesignedSection['type']) =>
-    sections.filter((section): section is DesignedSection => section.type === type);
+const only = ({ sections }: InvitationDocument, type: PeopleSection['type']) =>
+    sections.filter((section): section is PeopleSection => section.type === type);
 
 const DESIGN_SECTION_OF = { parentsPhoto: 'parents', godparents: 'godparents' } as const;
 // A guest's page that is given its sections anew, as one fed by the event is.
-const guestPage = ({ pack, urls }: ProofDesign, sections: DesignedSection[]) => (
+const guestPage = ({ pack, urls }: ProofDesign, sections: PeopleSection[]) => (
     <DesignRoot pack={pack!} urls={urls} lang="el" titleFont="Georgia" bodyFont="Georgia" still={false} editing={false}>
         {sections.map((section) => {
             const name = DESIGN_SECTION_OF[section.type];
@@ -543,7 +542,7 @@ describe('while a guest has the page open', () => {
         const page = (names: string[]) => {
             const people = names.map((name) => ({ id: name, name }));
             const section = { ...godparents, textStyles: { 'godparents.Bill.name': { size: 60 } }, data: { ...godparents.data, godparents: people } };
-            return guestPage(design, [section as DesignedSection]);
+            return guestPage(design, [section as PeopleSection]);
         };
         const drawn = () => screen.getByText('Bill').getAttribute('style');
         render(page(['Bill', 'Cleo']));
@@ -752,8 +751,10 @@ describe('while the host edits', { timeout: 30_000 }, () => {
         expect(names()).toEqual(['dz-star', 'dz-star']);
     });
 
-    it('keeps a text only the design has out of reach', () => {
+    // The host may word it another way, like every heading (lib/designs/values/words.ts).
+    it('opens a text the design brought for typing, at its own name', () => {
         draw({ editing: true });
-        expect(screen.getByText('Οι πρωταγωνιστές της ημέρας. Πατήστε τους!').closest('.smd-text')).toBeNull();
+        const text = screen.getByText('Οι πρωταγωνιστές της ημέρας. Πατήστε τους!').closest<HTMLElement>('[data-smd-text]');
+        expect(text?.dataset.smdText).toMatch(/:texts\.hint$/);
     });
 });

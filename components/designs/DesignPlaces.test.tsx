@@ -10,7 +10,7 @@ import { proofDocument } from '@/components/designs/proof/proofDocument';
 import { compileSmall } from '@/lib/designs/compile/testDesign';
 import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract';
 import type { DesignNode, DesignPack } from '@/lib/designs/format';
-import { peopleValues } from '@/lib/designs/values/people';
+import { type PeopleSection, peopleValues } from '@/lib/designs/values/people';
 import type { DesignedSection, DesignItem, DesignText, DesignValues } from '@/lib/designs/values/types';
 import type { TextRenderer } from '@/lib/invitation/textEditing';
 
@@ -229,7 +229,7 @@ describe('what is only there sometimes', () => {
     // A frame around an empty text is where the host types it.
     it('is there for a text the host can type in, and not for a blank one nobody can', async () => {
         const start = proofDocument();
-        const [parents] = start.sections as DesignedSection[];
+        const [parents] = start.sections as PeopleSection[];
         if (parents.type === 'parentsPhoto') parents.data.parentA.label = '';
         const pack = await packOf(
             'parents',

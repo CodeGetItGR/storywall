@@ -21,7 +21,7 @@ import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
 import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract';
 import type { DesignWords } from '@/lib/designs/format';
 import { coverValues } from '@/lib/designs/values/cover';
-import { peopleValues } from '@/lib/designs/values/people';
+import { type PeopleSection, peopleValues } from '@/lib/designs/values/people';
 import { photosValues } from '@/lib/designs/values/photos';
 import { placesValues } from '@/lib/designs/values/places';
 import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
@@ -48,9 +48,9 @@ type Shown = {
 type Filling = { values: DesignValues; parts?: DesignParts; section?: DesignedSection };
 
 const family =
-    (type: DesignedSection['type']) =>
+    (type: PeopleSection['type']) =>
     ({ words, lang, document, editing }: Shown): Filling | undefined => {
-        const section = document.sections.find((one): one is DesignedSection => one.type === type);
+        const section = document.sections.find((one): one is PeopleSection => one.type === type);
         return section && { values: peopleValues(section, words, lang, editing), section };
     };
 

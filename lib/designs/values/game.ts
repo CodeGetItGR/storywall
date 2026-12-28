@@ -1,6 +1,6 @@
 import type { DesignGame } from '@/hooks/useDesignGame';
 import type { DesignNode, DesignWords } from '@/lib/designs/format';
-import type { DesignText, DesignValues } from '@/lib/designs/values/types';
+import type { DesignedSection, DesignText, DesignValues } from '@/lib/designs/values/types';
 import { ownTexts } from '@/lib/designs/values/words';
 
 const SECONDS = 20;
@@ -27,8 +27,9 @@ export function gameValues(
     words: Record<string, DesignWords>,
     lang: 'el' | 'en',
     secondsLeft: string,
+    section?: DesignedSection,
 ): DesignValues {
-    const own = ownTexts(words, lang);
+    const own = ownTexts(words, lang, section);
     const record = best > 0 ? withNumber((isRecord && own.newRecord) || own.record, best) : '';
     const result = withNumber(score === 1 ? own.resultOne : own.result, score);
     const texts = {

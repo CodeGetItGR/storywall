@@ -1,5 +1,5 @@
 import type { DesignWords } from '@/lib/designs/format';
-import type { DesignItem, DesignValues } from '@/lib/designs/values/types';
+import type { DesignedSection, DesignItem, DesignValues } from '@/lib/designs/values/types';
 import { ownTexts } from '@/lib/designs/values/words';
 import { FEED_WISH_CARDS } from '@/lib/feedModuleContent';
 
@@ -12,6 +12,7 @@ export function wishesValues(
     sent: readonly string[],
     words: Record<string, DesignWords>,
     lang: 'el' | 'en',
+    section?: DesignedSection,
 ): DesignValues {
     const isSent = ({ id }: DesignWish) => sent.includes(id);
     const inFront = wishes.filter(isSent).length;
@@ -27,5 +28,5 @@ export function wishesValues(
             fresh: isSent(wish),
         };
     });
-    return { texts: ownTexts(words, lang), items };
+    return { texts: ownTexts(words, lang, section), items };
 }

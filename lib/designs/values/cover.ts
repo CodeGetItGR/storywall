@@ -1,5 +1,5 @@
 import type { DesignWords } from '@/lib/designs/format';
-import type { DesignText, DesignValues } from '@/lib/designs/values/types';
+import type { DesignedSection, DesignText, DesignValues } from '@/lib/designs/values/types';
 import { ownTexts } from '@/lib/designs/values/words';
 import { dateTimeFormat } from '@/lib/format';
 import { localDateTime } from '@/lib/invitation/eventLinks';
@@ -17,7 +17,7 @@ function whenOf({ startAt, timeZone }: CoverEvent, lang: 'el' | 'en'): Record<st
 }
 
 // The first screen: the event's name, when and where, and the design's own words.
-export function coverValues(event: CoverEvent, words: Record<string, DesignWords>, lang: 'el' | 'en'): DesignValues {
-    const texts = { ...ownTexts(words, lang), title: { shown: event.title }, ...whenOf(event, lang) };
+export function coverValues(event: CoverEvent, words: Record<string, DesignWords>, lang: 'el' | 'en', section?: DesignedSection): DesignValues {
+    const texts = { ...ownTexts(words, lang, section), title: { shown: event.title }, ...whenOf(event, lang) };
     return { texts: event.place ? { ...texts, place: { shown: event.place } } : texts, items: [] };
 }
