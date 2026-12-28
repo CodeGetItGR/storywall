@@ -166,6 +166,19 @@ describe('stars', () => {
         expect([...new Set(stars().map((star) => star.style.backgroundColor))]).toEqual([1, 2, 3, 4, 5].map((n) => `rgb(${n}, ${n}, ${n})`));
     });
 
+    it.each([
+        ['34', 34],
+        ['16', 16],
+        // Nobody would see more, and a slow phone would stand still.
+        ['5000', 60],
+        ['0', 20],
+        ['many', 20],
+    ])('are as many as the design says: %s', async (count, flying) => {
+        lion.style.setProperty('--burst-count', count);
+        await play(lion, 'toss');
+        expect(stars()).toHaveLength(flying);
+    });
+
     // The hat goes up, and the stars come when it has landed at the lion's feet.
     it.each(['1.1s', '1100ms'])('wait as long as the design says: %s', (wait) => {
         vi.useFakeTimers();

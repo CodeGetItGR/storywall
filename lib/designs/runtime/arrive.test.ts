@@ -23,7 +23,10 @@ beforeEach(() => {
     // Where the wish is when it is asked: its movement starts it somewhere else.
     wish.scrollIntoView = (options) => scrollIntoView(options, wish.hasAttribute('data-new'));
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+});
 
 const moves = ({ always = [], rise = [], pop = [] }: Partial<Record<'always' | 'rise' | 'pop', Fake[]>>) => {
     wish.getAnimations = () =>
@@ -44,6 +47,22 @@ describe('a wish that was just sent', () => {
         await done;
         expect(isNew()).toBe(false);
         expect(throwStars).toHaveBeenCalledExactlyOnceWith(wish);
+    });
+
+    // The designer's burst while the balloon still settles.
+    it('throws its stars when the design says, once', async () => {
+        vi.useFakeTimers();
+        wish.style.setProperty('--burst-delay', '1.5s');
+        const rise = movement();
+        moves({ rise: [rise] });
+        const done = arrive(wish, false);
+        vi.advanceTimersByTime(1499);
+        expect(throwStars).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect([isNew(), vi.mocked(throwStars).mock.calls.length]).toEqual([true, 1]);
+        rise.end();
+        await done;
+        expect([isNew(), vi.mocked(throwStars).mock.calls.length]).toEqual([false, 1]);
     });
 
     it('doesn’t wait for one that never ends', async () => {

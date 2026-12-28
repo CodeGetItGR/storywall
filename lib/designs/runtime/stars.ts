@@ -2,8 +2,11 @@
 const COLORS = ['--burst-1', '--burst-2', '--burst-3', '--burst-4', '--burst-5'];
 // How far down the element they come from, unless the design says (--burst-y: 80%).
 const FROM_Y = 45;
+// Whatever the design asks for: more would hold up a slow phone.
+const MOST = 60;
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 
+// count: how many, unless the design says (--burst-count: 26).
 // at: where they come from, as a point on the screen. Without it, the middle of the element.
 type StarsOptions = { count?: number; at?: { x: number; y: number } };
 
@@ -18,12 +21,13 @@ export function throwStars(element: HTMLElement, { count = 20, at }: StarsOption
     const styles = getComputedStyle(element);
     const down = Number.parseFloat(styles.getPropertyValue('--burst-y')) || FROM_Y;
     const y = (at?.y ?? box.top + (box.height * down) / 100) - edges.top;
+    const many = Math.min(Math.max(Number.parseInt(styles.getPropertyValue('--burst-count'), 10) || count, 1), MOST);
     const colors = COLORS.map((name) => styles.getPropertyValue(name)).filter((color, index) => color || index < 3);
     // Cuts them at the design's edges: one that falls past its end would make the page longer.
     const sky = document.createElement('div');
     sky.style.cssText = 'position:absolute;inset:0;isolation:isolate;overflow:clip;pointer-events:none';
     frame.append(sky);
-    for (let index = 0; index < count; index += 1) {
+    for (let index = 0; index < many; index += 1) {
         const star = document.createElement('i');
         const size = between(10, 24);
         const angle = between(0, Math.PI * 2);
