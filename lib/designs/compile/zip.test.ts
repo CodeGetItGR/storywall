@@ -35,13 +35,20 @@ describe('readDesignZip', () => {
     });
 
     it('names every file that has no business there', () => {
-        const other = { 'script.js': text(), 'img/Lion.webp': text(), 'img/lion.svg': text(), 'img/more/lion.webp': text(), 'font.woff2': text() };
+        const other = {
+            'script.js': text(),
+            'img/λιοντάρι.webp': text(),
+            'img/a lion.webp': text(),
+            'img/lion.svg': text(),
+            'img/more/lion.webp': text(),
+            'font.woff2': text(),
+        };
         expect(codes({ ...DESIGN, ...other }).sort()).toEqual(
             Object.keys(other)
                 .map((path) => `fileUnknown ${path}`)
                 .sort(),
         );
-        expect(codes({ ...DESIGN, 'design-kit.js': text(), 'looks.css': text(), 'img/a_b-2.jpeg': text() })).toEqual([]);
+        expect(codes({ ...DESIGN, 'design-kit.js': text(), 'looks.css': text(), 'img/a_b-2.jpeg': text(), 'img/armL.webp': text() })).toEqual([]);
     });
 
     it.each(['../index.html', '/index.html', 'img/../../a.webp', 'C:/a.webp', '..\\a.webp'])('refuses the place %s', (path) => {

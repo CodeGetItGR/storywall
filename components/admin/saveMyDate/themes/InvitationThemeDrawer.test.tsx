@@ -135,6 +135,28 @@ describe('InvitationThemeDrawer', () => {
         expect(props.onDuplicateAction).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
     });
 
+    it('leaves an uploaded design to its file: no copy, no editor, no other event type', async () => {
+        server.get.mockResolvedValue({ ...THEME, eventType: 'BAPTISM', kind: 'PACK', liveVersion: null });
+        renderDrawer();
+        const link = await screen.findByRole('link', { name: 'Preview' });
+        expect(link).toHaveAttribute('href', '/admin/save-my-date/designs/t1');
+        expect(screen.queryByRole('button', { name: 'Duplicate' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Edit design' })).toBeNull();
+        expect(screen.getByLabelText(/^Event type/)).toBeDisabled();
+        // Nothing to pick before its first version is published.
+        expect(screen.queryByRole('button', { name: 'Live' })).toBeNull();
+
+        fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Changed' } });
+        expect(screen.getByRole('link', { name: 'Preview' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('can hide and show a published design', async () => {
+        server.get.mockResolvedValue({ ...THEME, status: 'ACTIVE', kind: 'PACK', liveVersion: 2 });
+        renderDrawer();
+        expect(await screen.findByRole('button', { name: 'Live' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Hidden' })).toBeInTheDocument();
+    });
+
     it('opens the design editor, once the details are saved', async () => {
         renderDrawer();
         const link = await screen.findByRole('link', { name: 'Edit design' });

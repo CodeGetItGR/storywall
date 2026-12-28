@@ -53,6 +53,14 @@ const showDrawer = async () => {
 
 export const Live: Story = { play: showDrawer };
 
+// An uploaded design: its file is its editor.
+export const UploadedDesign: Story = {
+    beforeEach({ msw }) {
+        msw.use(serve(storyTheme({ eventType: 'BAPTISM', status: 'DRAFT', kind: 'PACK', liveVersion: null })));
+    },
+    play: showDrawer,
+};
+
 export const Draft: Story = {
     beforeEach({ msw }) {
         msw.use(serve(storyTheme({ status: 'DRAFT', seoTitle: null, seoDescription: null })));

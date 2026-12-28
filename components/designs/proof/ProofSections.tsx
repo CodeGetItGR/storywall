@@ -8,11 +8,11 @@ import type { DesignParts } from '@/components/designs/parts/parts';
 import { RsvpLinkPart } from '@/components/designs/parts/RsvpLinkPart';
 import { RsvpPart } from '@/components/designs/parts/RsvpPart';
 import { ScrollButtons } from '@/components/designs/parts/ScrollButtons';
+import { playpenSans } from '@/components/designs/playpenFont';
 import { CountdownSheet, type SheetProps } from '@/components/designs/proof/CountdownSheet';
 import { GameSheet } from '@/components/designs/proof/GameSheet';
-import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
+import type { DrawnProof } from '@/components/designs/proof/loadProofDesign';
 import type { ProofEvent } from '@/components/designs/proof/proofEvent';
-import { proofFont } from '@/components/designs/proof/proofFont';
 import { PROOF_WORDS } from '@/components/designs/proof/proofWords';
 import { ScheduleSheet } from '@/components/designs/proof/ScheduleSheet';
 import { WishesSheet } from '@/components/designs/proof/WishesSheet';
@@ -113,7 +113,7 @@ const SHEETS: Partial<Record<DesignSectionName, (props: SheetProps) => ReactNode
 };
 
 type ProofSectionsProps = {
-    design: ProofDesign;
+    design: DrawnProof;
     event: ProofEvent;
     document: InvitationDocument;
     ctx: RenderContext;
@@ -130,18 +130,9 @@ type ProofSectionsProps = {
 export function ProofSections({ design, event, document, ctx: plain, lang, editing, still, waiting, only = DESIGN_SECTIONS }: ProofSectionsProps) {
     const ctx = useEditableRenderContext(plain);
     const { pack, urls } = useDrawnVersion(design.pack!, design.urls);
-    const { fontFamily } = proofFont.style;
+    const { title, body } = design.fonts ?? { title: playpenSans.style.fontFamily, body: playpenSans.style.fontFamily };
     return (
-        <DesignRoot
-            pack={pack}
-            urls={urls}
-            lang={lang}
-            titleFont={fontFamily}
-            bodyFont={fontFamily}
-            still={still}
-            editing={editing}
-            waiting={waiting}
-        >
+        <DesignRoot pack={pack} urls={urls} lang={lang} titleFont={title} bodyFont={body} still={still} editing={editing} waiting={waiting}>
             {DESIGN_SECTIONS.filter((name) => only.includes(name)).map((name) => {
                 const words = pack.texts[name] ?? {};
                 const drawing = { pack, urls, name, lang, ctx };

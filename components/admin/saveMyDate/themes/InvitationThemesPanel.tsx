@@ -1,9 +1,10 @@
 'use client';
 
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { adminInputClass } from '@/components/admin/AdminField';
+import { DesignUploadDrawer } from '@/components/admin/saveMyDate/designs/DesignUploadDrawer';
 import { InvitationThemeDrawer } from '@/components/admin/saveMyDate/themes/InvitationThemeDrawer';
 import { InvitationThemeNameModal } from '@/components/admin/saveMyDate/themes/InvitationThemeNameModal';
 import { InvitationThemePreviewOverlay } from '@/components/admin/saveMyDate/themes/InvitationThemePreviewOverlay';
@@ -27,14 +28,24 @@ export function InvitationThemesPanel() {
                     <p className="text-[11px] font-bold tracking-[0.14em] text-primary-dark uppercase">{tAdmin('eyebrow')}</p>
                     <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{t('title')}</h1>
                 </div>
-                <button
-                    type="button"
-                    onClick={catalog.openCreate}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
-                >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    {t('create')}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        onClick={catalog.openUpload}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                    >
+                        <Upload className="h-4 w-4" aria-hidden="true" />
+                        {t('designs.upload')}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={catalog.openCreate}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
+                    >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        {t('create')}
+                    </button>
+                </div>
             </header>
 
             {/* Themes */}
@@ -107,6 +118,9 @@ export function InvitationThemesPanel() {
                     onNamedAction={catalog.handleNamed}
                 />
             )}
+
+            {/* Upload design */}
+            {catalog.isUploadOpen && <DesignUploadDrawer design={null} onCloseAction={catalog.closeUpload} onSavedAction={catalog.handleUploaded} />}
 
             {/* Preview */}
             {catalog.previewThemeId && (

@@ -14,6 +14,7 @@ import {
     type InvitationThemeDetails,
     type InvitationThemeSaveFailure,
     type InvitationThemeStatus,
+    isUploadedDesign,
     themeDetails,
     themeDetailsChanged,
     themeSaveFailure,
@@ -79,7 +80,13 @@ export function useInvitationThemeDrawer(theme: AdminInvitationThemeDto, eventTy
 
     // An untouched theme shows no errors: there is nothing to save yet.
     const shownErrors = isDirty ? errors : {};
-    const statusOptions = useMemo(() => INVITATION_THEME_STATUSES.map((value) => ({ value, label: t(`status.${value}`) })), [t]);
+    const isDesign = isUploadedDesign(saved);
+    // Hosts have nothing to pick before a design's first version is published.
+    const canBeLive = !isDesign || typeof saved.liveVersion === 'number';
+    const statusOptions = useMemo(
+        () => INVITATION_THEME_STATUSES.filter((value) => canBeLive || value !== 'ACTIVE').map((value) => ({ value, label: t(`status.${value}`) })),
+        [canBeLive, t],
+    );
     // A theme imported for a type outside the list keeps its own.
     const eventTypeOptions = eventTypes.some((option) => option.key === details.eventType)
         ? eventTypes
@@ -89,6 +96,7 @@ export function useInvitationThemeDrawer(theme: AdminInvitationThemeDto, eventTy
 
     return {
         saved,
+        isDesign,
         details,
         errors: shownErrors,
         statusOptions,

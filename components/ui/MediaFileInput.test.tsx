@@ -10,8 +10,8 @@ import { MediaFileInput } from '@/components/ui/MediaFileInput';
 
 const TYPES = 'image/jpeg,image/png,image/webp';
 
-// The one upload that isn't an image: a font.
-const NOT_IMAGES = ['ThemeFontDrawer.tsx'];
+// The uploads that aren't images: a font and a design's zip.
+const NOT_IMAGES = ['ThemeFontDrawer.tsx', 'DesignUploadDrawer.tsx'];
 
 function componentFiles(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

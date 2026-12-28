@@ -11,6 +11,7 @@ vi.mock('next-intl', () => ({
     useLocale: () => 'en',
 }));
 vi.mock('@/hooks/useInvitationThemesCatalog', () => ({ useInvitationThemesCatalog: () => catalog.current }));
+vi.mock('@/components/admin/saveMyDate/designs/DesignUploadDrawer', () => ({ DesignUploadDrawer: () => <div data-testid="upload" /> }));
 vi.mock('@/components/common/ProtectedImage', () => ({ ProtectedImage: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
 vi.mock('@/components/admin/saveMyDate/themes/InvitationThemeDrawer', () => ({
     InvitationThemeDrawer: ({ themeId }: { themeId: string }) => <div data-testid="drawer">{themeId}</div>,
@@ -75,6 +76,10 @@ function state(overrides: Record<string, unknown> = {}) {
         previewThemeId: null,
         openPreview: vi.fn(),
         closePreview: vi.fn(),
+        isUploadOpen: false,
+        openUpload: vi.fn(),
+        closeUpload: vi.fn(),
+        handleUploaded: vi.fn(),
         ...overrides,
     };
 }
@@ -106,6 +111,28 @@ describe('InvitationThemesPanel', () => {
         expect(screen.getByRole('link', { name: 'editDesign:Γάμος 001' })).toHaveAttribute('href', '/admin/save-my-date/themes/t1/feed');
         // One editor: no second way in.
         expect(screen.queryByRole('link', { name: 'editOnFeed:Γάμος 001' })).not.toBeInTheDocument();
+    });
+
+    it('tells an uploaded design apart, and opens its own page', () => {
+        state({ visibleThemes: [{ ...THEME, kind: 'PACK', liveVersion: 1 }] });
+        render(<InvitationThemesPanel />);
+        expect(screen.getByText('designs.badge')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'preview:Γάμος 001' })).toHaveAttribute('href', '/admin/save-my-date/designs/t1');
+        expect(screen.queryByRole('link', { name: 'editDesign:Γάμος 001' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'edit:Γάμος 001' })).toBeInTheDocument();
+    });
+
+    it('uploads a design', () => {
+        state();
+        const { unmount } = render(<InvitationThemesPanel />);
+        expect(screen.queryByText('designs.badge')).toBeNull();
+        expect(screen.queryByTestId('upload')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'designs.upload' }));
+        expect((catalog.current as Record<string, ReturnType<typeof vi.fn>>).openUpload).toHaveBeenCalled();
+        unmount();
+        state({ isUploadOpen: true });
+        render(<InvitationThemesPanel />);
+        expect(screen.getByTestId('upload')).toBeInTheDocument();
     });
 
     it('moves a theme with its arrows once they are on, and says why they are off', () => {

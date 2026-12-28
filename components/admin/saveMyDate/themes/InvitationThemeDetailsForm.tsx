@@ -21,6 +21,8 @@ import {
 import { routes } from '@/lib/routes';
 
 const FORM_ID = 'invitation-theme-form';
+const ACTION =
+    'inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold whitespace-nowrap text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent';
 
 export function InvitationThemeDetailsForm({
     theme,
@@ -49,8 +51,8 @@ export function InvitationThemeDetailsForm({
         onDuplicateAction(form.saved);
     }
 
-    // Unsaved details would be lost on the way to the editor.
-    function handleEditDesign(event: MouseEvent<HTMLAnchorElement>) {
+    // Unsaved details would be lost on the way out.
+    function handleLeave(event: MouseEvent<HTMLAnchorElement>) {
         if (form.duplicateBlocked) event.preventDefault();
     }
 
@@ -58,35 +60,47 @@ export function InvitationThemeDetailsForm({
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
             {/* Actions */}
             <div className="flex flex-wrap gap-2">
-                <button
-                    type="button"
-                    onClick={handlePreview}
-                    className="inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas"
-                >
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                    {t('preview')}
-                </button>
-                <button
-                    type="button"
-                    onClick={handleDuplicate}
-                    // aria-disabled, not disabled: a disabled button gets no hover, so "Save first" would never show.
-                    aria-disabled={form.duplicateBlocked}
-                    title={form.isDirty ? t('duplicateUnsaved') : undefined}
-                    className="inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
-                >
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                    {t('duplicate')}
-                </button>
-                <AppLink
-                    href={routes.saveMyDateAdmin.themeFeed(form.saved.id)}
-                    onClick={handleEditDesign}
-                    aria-disabled={form.duplicateBlocked}
-                    title={form.isDirty ? t('duplicateUnsaved') : undefined}
-                    className="inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
-                >
-                    <Paintbrush className="h-4 w-4" aria-hidden="true" />
-                    {t('editDesign')}
-                </AppLink>
+                {/* An uploaded design is changed by its next file, on its own page */}
+                {form.isDesign ? (
+                    <AppLink
+                        href={routes.saveMyDateAdmin.design(form.saved.id)}
+                        onClick={handleLeave}
+                        aria-disabled={form.duplicateBlocked}
+                        title={form.isDirty ? t('duplicateUnsaved') : undefined}
+                        className={ACTION}
+                    >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        {t('preview')}
+                    </AppLink>
+                ) : (
+                    <>
+                        <button type="button" onClick={handlePreview} className={ACTION}>
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                            {t('preview')}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleDuplicate}
+                            // aria-disabled, not disabled: a disabled button gets no hover, so "Save first" would never show.
+                            aria-disabled={form.duplicateBlocked}
+                            title={form.isDirty ? t('duplicateUnsaved') : undefined}
+                            className={ACTION}
+                        >
+                            <Copy className="h-4 w-4" aria-hidden="true" />
+                            {t('duplicate')}
+                        </button>
+                        <AppLink
+                            href={routes.saveMyDateAdmin.themeFeed(form.saved.id)}
+                            onClick={handleLeave}
+                            aria-disabled={form.duplicateBlocked}
+                            title={form.isDirty ? t('duplicateUnsaved') : undefined}
+                            className={ACTION}
+                        >
+                            <Paintbrush className="h-4 w-4" aria-hidden="true" />
+                            {t('editDesign')}
+                        </AppLink>
+                    </>
+                )}
             </div>
 
             {/* Save */}
@@ -134,7 +148,14 @@ export function InvitationThemeDetailsForm({
                 />
             </AdminField>
             <AdminField label={t('eventType')} required>
-                <select name="eventType" value={details.eventType} onChange={form.handleFieldChange} className={adminInputClass()}>
+                <select
+                    name="eventType"
+                    value={details.eventType}
+                    onChange={form.handleFieldChange}
+                    // A design's file says who it is for.
+                    disabled={form.isDesign}
+                    className={adminInputClass('disabled:opacity-60')}
+                >
                     {form.eventTypeOptions.map((option) => (
                         <option key={option.key} value={option.key}>
                             {option.label}

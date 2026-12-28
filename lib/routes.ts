@@ -135,6 +135,9 @@ export const routes = {
         themes: '/admin/save-my-date/themes',
         // The one theme editor: the theme on a sample feed, with its design at the side.
         themeFeed: (themeId: string) => `/admin/save-my-date/themes/${themeId}/feed`,
+        // An uploaded design: its preview and versions.
+        designs: '/admin/save-my-date/designs',
+        design: (designId: string) => `/admin/save-my-date/designs/${designId}`,
         fonts: '/admin/save-my-date/fonts',
         fontPairings: '/admin/save-my-date/font-pairings',
         texts: '/admin/save-my-date/texts',

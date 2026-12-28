@@ -3978,6 +3978,8 @@
                 "INVITATION_THEME_UPDATED": "Invitation theme changed",
                 "INVITATION_THEME_IMAGE_UPLOADED": "Invitation theme image added",
                 "INVITATION_THEME_IMAGE_DELETED": "Invitation theme image deleted",
+                "INVITATION_DESIGN_VERSION_ADDED": "Invitation design version added",
+                "INVITATION_DESIGN_PUBLISHED": "Invitation design published",
                 "INVITATION_FONT_PAIRING_CREATED": "Font pairing created",
                 "INVITATION_FONT_PAIRING_UPDATED": "Font pairing changed",
                 "INVITATION_TEXT_CREATED": "Invitation text created",
@@ -5612,6 +5614,39 @@
             }
         },
         "invitationThemes": {
+            "designs": {
+                "badge": "Design",
+                "upload": "Upload design",
+                "newVersion": "New version",
+                "saveVersion": "Save version",
+                "publish": "Publish",
+                "goBack": "Go back to version {number}",
+                "copyReport": "Copy report",
+                "file": "Zip file",
+                "checking": "Checking the file…",
+                "uploaded": "{done} of {total} pictures uploaded",
+                "noProblems": "No problems found.",
+                "problems": "Must be fixed",
+                "notZip": "The file can't be read as a zip.",
+                "unknownFont": "The font {name} isn't in the library.",
+                "preview": "Preview",
+                "versions": "Versions",
+                "columns": {
+                    "version": "Version",
+                    "date": "Date",
+                    "size": "Size",
+                    "status": "Status"
+                },
+                "state": {
+                    "DRAFT": "Draft",
+                    "LIVE": "Live",
+                    "EARLIER": "Earlier"
+                },
+                "noVersions": "No version yet.",
+                "publishTitle": "Publish version {number}?",
+                "publishFirst": "Hosts will be able to pick it.",
+                "publishEvents": "{count, plural, =0 {No event uses it yet.} one {# event will show it.} other {# events will show it.}}"
+            },
             "editDesign": "Edit design of {name}",
             "title": "Themes",
             "create": "New theme",

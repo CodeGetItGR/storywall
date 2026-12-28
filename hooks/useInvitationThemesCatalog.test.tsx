@@ -8,6 +8,8 @@ import { useInvitationThemesCatalog } from '@/hooks/useInvitationThemesCatalog';
 import type { AdminInvitationThemeDto, AdminInvitationThemeSummaryDto } from '@/lib/adminInvitationThemes';
 import messages from '@/messages/en.json';
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
 const server = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 vi.mock('@/lib/api/client', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/api/client')>()),
@@ -58,6 +60,15 @@ function respond() {
 afterEach(() => vi.clearAllMocks());
 
 describe('useInvitationThemesCatalog', () => {
+    it('goes on to an uploaded design’s own page', async () => {
+        server.get.mockResolvedValue([]);
+        const { result } = renderHook(() => useInvitationThemesCatalog(), { wrapper });
+        act(() => result.current.openUpload());
+        expect(result.current.isUploadOpen).toBe(true);
+        act(() => result.current.handleUploaded('design-1'));
+        expect(router.push).toHaveBeenCalledWith('/admin/save-my-date/designs/design-1');
+    });
+
     it('labels event types from the registry and filters the list', async () => {
         respond();
         const { result } = renderHook(useInvitationThemesCatalog, { wrapper });

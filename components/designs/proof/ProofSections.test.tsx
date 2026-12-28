@@ -15,7 +15,7 @@ import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
-vi.mock('@/components/designs/proof/proofFont', () => ({ proofFont: { style: { fontFamily: 'Playpen Sans' } } }));
+vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { style: { fontFamily: 'Playpen Sans' } } }));
 vi.mock('@/lib/designs/values/cover', { spy: true });
 vi.mock('@/lib/designs/runtime/stars', () => ({ throwStars: vi.fn() }));
 

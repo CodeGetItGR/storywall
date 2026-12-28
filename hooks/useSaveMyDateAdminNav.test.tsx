@@ -35,6 +35,12 @@ describe('useSaveMyDateAdminNav', () => {
         expect(result.current.activeLabel).toBe('Fonts');
     });
 
+    it('marks the themes on an uploaded design’s page', () => {
+        nav.pathname = '/admin/save-my-date/designs/design-1';
+        const { result } = renderHook(useSaveMyDateAdminNav, { wrapper });
+        expect(result.current.activeLabel).toBe('Themes');
+    });
+
     it('marks nothing on an address outside its sections', () => {
         nav.pathname = '/admin/save-my-date/themes-old';
         const { result } = renderHook(useSaveMyDateAdminNav, { wrapper });

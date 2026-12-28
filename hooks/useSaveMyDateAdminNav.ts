@@ -16,12 +16,14 @@ export function useSaveMyDateAdminNav() {
     const pathname = usePathname();
 
     const groups = useMemo<SaveMyDateAdminNavGroup[]>(() => {
+        const isAt = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
         const item = (key: string, href: string, label: string, icon: LucideIcon): SaveMyDateAdminNavItem => ({
             key,
             href,
             label,
             icon,
-            active: pathname === href || pathname.startsWith(`${href}/`),
+            // An uploaded design's page is under Themes, where its row is.
+            active: isAt(href) || (key === 'themes' && isAt(routes.saveMyDateAdmin.designs)),
         });
         return [
             {

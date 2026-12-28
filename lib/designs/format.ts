@@ -253,7 +253,16 @@ const stylesIn = ({ style = [], draw = {}, children = [] }: DesignNode): DesignD
     ...children.flatMap(stylesIn),
 ];
 // Everything the design sets, on whatever it is.
-const allStyles = ({ rules, movements, sections }: { rules: DesignRule[]; movements: DesignMovement[]; sections: object }): DesignDeclarations => [
+// Every style in a design, the ones its movements go through too.
+export const designStyles = ({
+    rules,
+    movements,
+    sections,
+}: {
+    rules: DesignRule[];
+    movements: DesignMovement[];
+    sections: object;
+}): DesignDeclarations => [
     ...[...rules, ...movements.flatMap(({ steps }) => steps)].flatMap(({ style }) => style),
     ...Object.values(sections).flatMap(stylesIn),
 ];
@@ -330,7 +339,7 @@ export const designPackSchema = z
     })
     .strict()
     .superRefine((pack, { addIssue }) => {
-        const styles = allStyles(pack);
+        const styles = designStyles(pack);
         const name = tooLongVariable(styles);
         if (name) addIssue({ code: 'custom', message: 'Variables too long', path: ['rules', name] });
         // It goes from one variable to the next, so none may be too long.

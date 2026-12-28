@@ -31,9 +31,15 @@ const THEME_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_TAKEN_CODE = 5200;
 const REVISION_STALE_CODE = 5201;
 
+// PAINTED: drawn from colours, fonts and pictures an admin picks. PACK: an uploaded design (lib/adminDesigns.ts).
+export type InvitationThemeKind = 'PAINTED' | 'PACK';
+
 // InvitationThemeSummaryDto: one row of the list.
 export type AdminInvitationThemeSummaryDto = {
     id: string;
+    // Absent before guestwall-be KAN-365, like the version hosts and guests see now.
+    kind?: InvitationThemeKind;
+    liveVersion?: number | null;
     eventType: string;
     status: InvitationThemeStatus;
     name: string;
@@ -58,6 +64,8 @@ export type AdminInvitationThemeAssetDto = {
 // InvitationThemeAdminDto: a whole theme. Send `revision` back with the next save.
 export type AdminInvitationThemeDto = {
     id: string;
+    kind?: InvitationThemeKind;
+    liveVersion?: number | null;
     eventType: string;
     status: InvitationThemeStatus;
     name: string;
@@ -109,6 +117,8 @@ export type AdminInvitationThemeRequestDto = {
 
 // InvitationThemeDuplicateRequestDto.
 export type AdminInvitationThemeDuplicateDto = { name: string; slug: string };
+
+export const isUploadedDesign = ({ kind }: { kind?: InvitationThemeKind }) => kind === 'PACK';
 
 // ---- List ----
 

@@ -49,7 +49,7 @@ export function useInvitationFonts(enabled: boolean) {
     });
 }
 
-function useRefreshInvitationThemes() {
+export function useRefreshInvitationThemes() {
     const queryClient = useQueryClient();
     return useCallback(
         (saved: AdminInvitationThemeDto) => {

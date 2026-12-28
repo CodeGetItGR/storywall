@@ -556,6 +556,12 @@ export const endpoints = {
             feedDocument: (id: string) => `/api/admin/invitation-themes/${id}/feed-document`,
             assets: (id: string) => `/api/admin/invitation-themes/${id}/assets`,
             asset: (id: string, assetId: string) => `/api/admin/invitation-themes/${id}/assets/${encodeURIComponent(assetId)}`,
+            // Uploaded designs (KAN-365). A picture's id is made from its bytes.
+            designs: '/api/admin/invitation-themes/designs',
+            picture: (id: string, pictureId: string) => `/api/admin/invitation-themes/${id}/assets?assetId=${encodeURIComponent(pictureId)}`,
+            versions: (id: string) => `/api/admin/invitation-themes/${id}/versions`,
+            version: (id: string, number: number) => `/api/admin/invitation-themes/${id}/versions/${number}`,
+            publish: (id: string, number: number) => `/api/admin/invitation-themes/${id}/versions/${number}/publish`,
         },
         qrCardTemplates: {
             list: '/api/admin/qr-card-templates',

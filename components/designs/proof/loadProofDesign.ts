@@ -3,6 +3,8 @@ import { type CompiledDesign, compileDesign } from '@/lib/designs/compile/compil
 import { measurePicture } from '@/lib/designs/compile/measurePicture';
 
 export type ProofDesign = CompiledDesign & { urls: Record<string, string> };
+// What drawing it takes. `fonts`: their CSS names, for a design in other fonts than the circus.
+export type DrawnProof = Pick<ProofDesign, 'pack'> & { urls: Readonly<Record<string, string>>; fonts?: { title: string; body: string } };
 
 async function read(path: string): Promise<Uint8Array<ArrayBuffer>> {
     const response = await fetch(`${PROOF_FOLDER}/${path}`);

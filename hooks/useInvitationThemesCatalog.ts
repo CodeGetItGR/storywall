@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ChangeEvent, useCallback, useMemo, useState } from 'react';
 
@@ -21,6 +22,7 @@ import {
 } from '@/lib/adminInvitationThemes';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
+import { routes } from '@/lib/routes';
 
 export type InvitationThemeNameModalState = { mode: 'create' } | { mode: 'duplicate'; sourceId: string; sourceName: string } | null;
 
@@ -100,6 +102,13 @@ export function useInvitationThemesCatalog() {
     const openPreview = useCallback((themeId: string) => setPreviewThemeId(themeId), []);
     const closePreview = useCallback(() => setPreviewThemeId(null), []);
 
+    // An uploaded design has a page of its own, which a first upload goes on to.
+    const router = useRouter();
+    const [isUploadOpen, setIsUploadOpen] = useState(false);
+    const openUpload = useCallback(() => setIsUploadOpen(true), []);
+    const closeUpload = useCallback(() => setIsUploadOpen(false), []);
+    const handleUploaded = useCallback((designId: string) => router.push(routes.saveMyDateAdmin.design(designId)), [router]);
+
     return {
         themes,
         visibleThemes: move.arrange(visibleThemes),
@@ -132,5 +141,9 @@ export function useInvitationThemesCatalog() {
         previewThemeId,
         openPreview,
         closePreview,
+        isUploadOpen,
+        openUpload,
+        closeUpload,
+        handleUploaded,
     };
 }

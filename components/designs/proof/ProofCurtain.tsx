@@ -1,11 +1,11 @@
 import { CurtainOpening } from '@/components/designs/CurtainOpening';
-import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
-import { proofFont } from '@/components/designs/proof/proofFont';
+import { playpenSans } from '@/components/designs/playpenFont';
+import type { DrawnProof } from '@/components/designs/proof/loadProofDesign';
 import { PROOF_WORDS } from '@/components/designs/proof/proofWords';
 import { lookVars } from '@/lib/designs/styles';
 
 type ProofCurtainProps = {
-    design: ProofDesign;
+    design: DrawnProof;
     lang: 'el' | 'en';
     title: string;
     still: boolean;
@@ -17,7 +17,7 @@ type ProofCurtainProps = {
 export function ProofCurtain({ design: { pack, urls }, lang, title, still, onOpen, onEnd }: ProofCurtainProps) {
     const { opening, sections } = pack!;
     if (!opening) return null;
-    const { fontFamily } = proofFont.style;
+    const { fontFamily } = playpenSans.style;
     const { curtain, trim } = opening.pictures;
     return (
         <div style={lookVars(pack!, fontFamily, fontFamily)}>

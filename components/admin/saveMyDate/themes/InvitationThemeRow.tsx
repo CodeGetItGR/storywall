@@ -8,11 +8,12 @@ import { AdminSortableRow } from '@/components/admin/AdminSortableRow';
 import { InvitationThemeStatusPill } from '@/components/admin/saveMyDate/themes/InvitationThemeStatusPill';
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { AppLink } from '@/components/ui/AppLink';
-import type { AdminInvitationThemeSummaryDto } from '@/lib/adminInvitationThemes';
+import { type AdminInvitationThemeSummaryDto, isUploadedDesign } from '@/lib/adminInvitationThemes';
 import { formatDate } from '@/lib/datetime';
 import { routes } from '@/lib/routes';
 import type { MoveDirection } from '@/lib/sortOrder';
 
+const ACTION = 'rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink';
 const DATE_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
 
 export function InvitationThemeRow({
@@ -42,6 +43,7 @@ export function InvitationThemeRow({
     const editLabel = t('edit', { name: theme.name });
     const previewLabel = t('preview', { name: theme.name });
     const designLabel = t('editDesign', { name: theme.name });
+    const isDesign = isUploadedDesign(theme);
 
     function handleEdit() {
         onEditAction(theme.id);
@@ -68,6 +70,11 @@ export function InvitationThemeRow({
                         )}
                     </span>
                     <span className="truncate text-sm font-semibold text-ink">{theme.name}</span>
+                    {isDesign && (
+                        <span className="rounded-full bg-status-neutral-wash px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-status-neutral">
+                            {t('designs.badge')}
+                        </span>
+                    )}
                 </button>
             </td>
             {/* Event type */}
@@ -97,30 +104,26 @@ export function InvitationThemeRow({
             {/* Actions */}
             <td className="px-3 py-2">
                 <div className="flex justify-end gap-1">
-                    <button
-                        type="button"
-                        onClick={handlePreview}
-                        aria-label={previewLabel}
-                        title={previewLabel}
-                        className="rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink"
-                    >
-                        <Eye className="h-4 w-4" />
-                    </button>
-                    <AppLink
-                        href={routes.saveMyDateAdmin.themeFeed(theme.id)}
-                        aria-label={designLabel}
-                        title={designLabel}
-                        className="rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink"
-                    >
-                        <Paintbrush className="h-4 w-4" />
-                    </AppLink>
-                    <button
-                        type="button"
-                        onClick={handleEdit}
-                        aria-label={editLabel}
-                        title={editLabel}
-                        className="rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink"
-                    >
+                    {isDesign ? (
+                        <AppLink href={routes.saveMyDateAdmin.design(theme.id)} aria-label={previewLabel} title={previewLabel} className={ACTION}>
+                            <Eye className="h-4 w-4" />
+                        </AppLink>
+                    ) : (
+                        <>
+                            <button type="button" onClick={handlePreview} aria-label={previewLabel} title={previewLabel} className={ACTION}>
+                                <Eye className="h-4 w-4" />
+                            </button>
+                            <AppLink
+                                href={routes.saveMyDateAdmin.themeFeed(theme.id)}
+                                aria-label={designLabel}
+                                title={designLabel}
+                                className={ACTION}
+                            >
+                                <Paintbrush className="h-4 w-4" />
+                            </AppLink>
+                        </>
+                    )}
+                    <button type="button" onClick={handleEdit} aria-label={editLabel} title={editLabel} className={ACTION}>
                         <Pencil className="h-4 w-4" />
                     </button>
                 </div>

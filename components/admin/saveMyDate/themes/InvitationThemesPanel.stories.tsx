@@ -5,7 +5,7 @@ import { userEvent, within } from 'storybook/test';
 import { withAdminShell } from '@/.storybook/adminShell';
 import { copyFor } from '@/.storybook/copy';
 import { InvitationThemesPanel } from '@/components/admin/saveMyDate/themes/InvitationThemesPanel';
-import { storyEventTypes, storyThemeList } from '@/components/admin/saveMyDate/themes/invitationThemeStoryData';
+import { storyEventTypes, storyThemeList, storyThemeSummary } from '@/components/admin/saveMyDate/themes/invitationThemeStoryData';
 
 const meta = {
     title: 'Admin/SaveMyDate/Themes/InvitationThemesPanel',
@@ -23,6 +23,28 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Loaded: Story = {};
+
+// An uploaded design among the painted themes.
+export const WithADesign: Story = {
+    beforeEach({ msw }) {
+        msw.use(
+            http.get('*/api/admin/invitation-themes', () =>
+                HttpResponse.json([
+                    storyThemeSummary({
+                        id: 'design-1',
+                        eventType: 'BAPTISM',
+                        name: 'Το τσίρκο',
+                        slug: 'to-tsirko',
+                        code: null,
+                        kind: 'PACK',
+                        liveVersion: 2,
+                    }),
+                    ...storyThemeList,
+                ]),
+            ),
+        );
+    },
+};
 
 // Only live wedding themes, from the filters.
 export const Filtered: Story = {

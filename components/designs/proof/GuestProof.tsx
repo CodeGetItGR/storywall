@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
+import type { DrawnProof } from '@/components/designs/proof/loadProofDesign';
 import { ProofCurtain } from '@/components/designs/proof/ProofCurtain';
 import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
 import { ProofSections } from '@/components/designs/proof/ProofSections';
@@ -10,7 +10,7 @@ import type { DesignSectionName } from '@/lib/designs/contract';
 import type { InvitationDocument } from '@/lib/invitation/document';
 
 export type ProofProps = {
-    design: ProofDesign;
+    design: DrawnProof;
     lang: 'el' | 'en';
     // The design's opening comes first, as for a guest who arrives.
     opening?: boolean;

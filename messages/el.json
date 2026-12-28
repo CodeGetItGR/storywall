@@ -4105,6 +4105,8 @@
                 "INVITATION_THEME_UPDATED": "Αλλαγή θέματος πρόσκλησης",
                 "INVITATION_THEME_IMAGE_UPLOADED": "Προσθήκη εικόνας θέματος πρόσκλησης",
                 "INVITATION_THEME_IMAGE_DELETED": "Διαγραφή εικόνας θέματος πρόσκλησης",
+                "INVITATION_DESIGN_VERSION_ADDED": "Νέα έκδοση σχεδίου πρόσκλησης",
+                "INVITATION_DESIGN_PUBLISHED": "Δημοσίευση σχεδίου πρόσκλησης",
                 "INVITATION_FONT_PAIRING_CREATED": "Δημιουργία συνδυασμού γραμματοσειρών",
                 "INVITATION_FONT_PAIRING_UPDATED": "Αλλαγή συνδυασμού γραμματοσειρών",
                 "INVITATION_TEXT_CREATED": "Δημιουργία κειμένου πρόσκλησης",
@@ -5324,6 +5326,39 @@
             }
         },
         "invitationThemes": {
+            "designs": {
+                "badge": "Σχέδιο",
+                "upload": "Ανέβασμα σχεδίου",
+                "newVersion": "Νέα έκδοση",
+                "saveVersion": "Αποθήκευση έκδοσης",
+                "publish": "Δημοσίευση",
+                "goBack": "Επιστροφή στην έκδοση {number}",
+                "copyReport": "Αντιγραφή αναφοράς",
+                "file": "Αρχείο zip",
+                "checking": "Έλεγχος αρχείου…",
+                "uploaded": "Ανέβηκαν {done} από {total} εικόνες",
+                "noProblems": "Δεν βρέθηκαν προβλήματα.",
+                "problems": "Πρέπει να διορθωθούν",
+                "notZip": "Το αρχείο δεν διαβάζεται ως zip.",
+                "unknownFont": "Η γραμματοσειρά {name} δεν είναι στη βιβλιοθήκη.",
+                "preview": "Προεπισκόπηση",
+                "versions": "Εκδόσεις",
+                "columns": {
+                    "version": "Έκδοση",
+                    "date": "Ημερομηνία",
+                    "size": "Μέγεθος",
+                    "status": "Κατάσταση"
+                },
+                "state": {
+                    "DRAFT": "Πρόχειρη",
+                    "LIVE": "Δημοσιευμένη",
+                    "EARLIER": "Παλιότερη"
+                },
+                "noVersions": "Δεν υπάρχει έκδοση ακόμη.",
+                "publishTitle": "Να δημοσιευτεί η έκδοση {number};",
+                "publishFirst": "Οι διοργανωτές θα μπορούν να το επιλέξουν.",
+                "publishEvents": "{count, plural, =0 {Δεν το χρησιμοποιεί καμία εκδήλωση ακόμη.} one {Θα τη δει # εκδήλωση.} other {Θα τη δουν # εκδηλώσεις.}}"
+            },
             "editDesign": "Επεξεργασία σχεδίου {name}",
             "title": "Θέματα",
             "create": "Νέο θέμα",

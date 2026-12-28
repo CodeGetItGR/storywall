@@ -10,7 +10,7 @@ const MAX_UNPACKED_BYTES = 40 * 1024 * 1024;
 // What Windows and macOS put in by themselves.
 const ADDED_BY_SYSTEM = /(^|\/)(__MACOSX(\/|$)|\.|Thumbs\.db$|desktop\.ini$)/i;
 const OUTSIDE = /^\/|^[a-z]:|(^|\/)\.\.?(\/|$)/i;
-const EXPECTED = /^(index\.html|design\.json|design-kit\.js|[a-z\d_-]+\.css|img\/[a-z\d_-]+\.(webp|png|jpe?g))$/;
+const EXPECTED = /^(index\.html|design\.json|design-kit\.js|[\w-]+\.css|img\/[\w-]+\.(webp|png|jpe?g))$/;
 
 export class DesignZipError extends Error {
     name = 'DesignZipError';
