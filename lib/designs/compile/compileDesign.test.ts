@@ -24,6 +24,7 @@ describe('the circus', () => {
             'godparents',
             'schedule',
             'places',
+            'game',
             'photos',
             'wishes',
             'gift',

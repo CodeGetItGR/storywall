@@ -5,7 +5,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DesignProof } from '@/components/designs/proof/DesignProof';
 import { loadProofDesign, type ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
-import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
+import { PROOF_EVENT, PROOF_EVENT_ID, type ProofEvent } from '@/components/designs/proof/proofEvent';
+import { saveBest } from '@/lib/designs/bestScore';
 import type { DesignSectionName } from '@/lib/designs/contract';
 import type { InvitationDocument } from '@/lib/invitation/document';
 
@@ -138,6 +139,33 @@ export const OnePlace: Story = {
             sessions: null,
             location: { name: 'Κτήμα Μεγάλη Σκηνή', address: 'Λεωφόρος Κωνσταντινουπόλεως 128, Παλαιό Φάληρο', mapsUrl: null },
         },
+    },
+};
+
+// The balloon game before it starts: its sky with nothing in it, the score and the clock.
+export const Game: Story = { args: { still: true, sections: ['game'] } };
+
+// At its end, with two popped. The rest of its twenty seconds is over at once.
+export const GameOver: Story = {
+    args: { still: true, sections: ['game'] },
+    play: async ({ canvasElement }) => {
+        const find = (selector: string) =>
+            waitFor(() => {
+                const found = canvasElement.querySelector<HTMLElement>(selector);
+                expect(found).not.toBeNull();
+                return found!;
+            });
+        // A better score from before would be the record.
+        saveBest(PROOF_EVENT_ID, 0);
+        await userEvent.click(await find('.dz_app-game-start button'));
+        for (const _ of [1, 2]) await userEvent.click(await find('[data-flying]'));
+        const now = performance.now.bind(performance);
+        performance.now = () => now() + 20_000;
+        try {
+            await find('.dz_app-game-start button');
+        } finally {
+            performance.now = now;
+        }
     },
 };
 

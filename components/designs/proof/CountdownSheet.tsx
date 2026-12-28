@@ -13,6 +13,8 @@ export type SheetProps = Omit<ComponentProps<typeof DesignSection>, 'values'> & 
     event: ProofEvent;
     // Drawn for the hosts, while they edit.
     editing: boolean;
+    // Movement is off.
+    still: boolean;
 };
 
 // The countdown, with its own clock: a tick draws this section again and nothing else.

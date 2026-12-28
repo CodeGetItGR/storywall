@@ -26,6 +26,17 @@
             }
         },
         "places": { "heading": { "el": "Πού θα μας βρείτε", "en": "Where to find us" } },
+        "game": {
+            "heading": { "el": "Σκάστε τα μπαλόνια!", "en": "Pop the balloons!" },
+            "hint": { "el": "Έχετε 20 δευτερόλεπτα. Παίζουν μικροί και μεγάλοι.", "en": "You have 20 seconds. For all ages." },
+            "ask": { "el": "Πόσα θα προλάβετε;", "en": "How many can you pop?" },
+            "start": { "el": "Παίζουμε!", "en": "Let's play!" },
+            "again": { "el": "Πάλι!", "en": "Again!" },
+            "result": { "el": "Σκάσατε {n} μπαλόνια!", "en": "You popped {n} balloons!" },
+            "resultOne": { "el": "Σκάσατε 1 μπαλόνι!", "en": "You popped 1 balloon!" },
+            "record": { "el": "Ρεκόρ: {n}", "en": "Best: {n}" },
+            "scoreWord": { "el": "μπαλόνια", "en": "balloons" }
+        },
         "photos": { "heading": { "el": "Το άλμπουμ μου", "en": "My album" } },
         "wishes": {
             "heading": { "el": "Μια ευχή στον ουρανό", "en": "A wish in the sky" },
@@ -44,6 +55,7 @@
         "lion": { "el": "Λιοντάρι, πετάει το καπέλο", "en": "Lion, tosses its hat" },
         "clown": { "el": "Κλόουν, κάνει τούμπα", "en": "Clown, does a somersault" },
         "tent": { "el": "Σκηνή τσίρκου", "en": "Circus tent" },
+        "balloon": { "el": "Μπαλόνι", "en": "Balloon" },
         "carousel": { "el": "Καρουζέλ, γυρίζει πιο γρήγορα", "en": "Carousel, spins faster" },
         "gift": { "el": "Άνοιγμα δώρου", "en": "Open the gift" }
     },
@@ -90,6 +102,7 @@
         "img/tiger.webp": { "el": "Σώμα τίγρη", "en": "Tiger's body" },
         "img/trunk.webp": { "el": "Προβοσκίδα", "en": "Elephant's trunk" },
         "img/w_album.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
+        "img/w_game.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_gift.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_night.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },
         "img/w_poem.webp": { "el": "Ζωγραφισμένο φόντο", "en": "Painted background" },

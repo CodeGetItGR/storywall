@@ -13,6 +13,9 @@ export type ProofEvent = InvitationEventData & {
     gift: { holder: string; bank: string; iban: string };
 };
 
+// The best score of its game is kept on the phone under this.
+export const PROOF_EVENT_ID = 'design-proof';
+
 const CHAPEL = 'Ξωκλήσι Αγίου Γεωργίου';
 const ESTATE = 'Κτήμα Μεγάλη Σκηνή';
 

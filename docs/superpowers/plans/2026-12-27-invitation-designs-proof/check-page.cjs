@@ -4,13 +4,14 @@
 const [, , playwright, address, out] = process.argv;
 const { chromium, webkit } = require(playwright);
 const checkAlbum = require('./check-album.cjs');
+const checkGame = require('./check-game.cjs');
 const checkRsvp = require('./check-rsvp.cjs');
 const checkTrain = require('./check-train.cjs');
 const checkWishes = require('./check-wishes.cjs');
 require('fs').mkdirSync(out, { recursive: true });
 
 // Grows with the page, in the page's order.
-const SECTIONS = ['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'photos', 'wishes', 'gift', 'rsvp'];
+const SECTIONS = ['cover', 'invitation', 'countdown', 'parents', 'godparents', 'schedule', 'places', 'game', 'photos', 'wishes', 'gift', 'rsvp'];
 const HEADINGS = {
     el: [
         'Ευάγγελος',
@@ -19,6 +20,7 @@ const HEADINGS = {
         'Οι νονοί',
         'Το πρόγραμμα',
         'Πού θα μας βρείτε',
+        'Σκάστε τα μπαλόνια!',
         'Το άλμπουμ μου',
         'Μια ευχή στον ουρανό',
         'Για το δώρο μου',
@@ -31,6 +33,7 @@ const HEADINGS = {
         'Godparents',
         'The schedule',
         'Where to find us',
+        'Pop the balloons!',
         'My album',
         'A wish in the sky',
         'For my gift',
@@ -143,6 +146,7 @@ async function inBrowser(name, type, width) {
 
     await checkTrain(page, say);
     if (name === 'chromium' && width < 700) await checkTrain.checkFinger(page, say);
+    await checkGame(page, say);
     await checkAlbum(page, say);
     await checkWishes(page, say);
     await checkAlbum.checkGift(page, say);
@@ -180,6 +184,7 @@ async function inBrowser(name, type, width) {
     const inEnglish = await headings(english.page);
     say('the headings in English', JSON.stringify(inEnglish) === JSON.stringify(HEADINGS.en), inEnglish);
     say('with movement off nothing moves', (await english.page.evaluate(() => document.getAnimations().length)) === 0);
+    await checkGame.atRest(english.page, say);
     await checkWishes.atRest(english.page, say);
     await checkAlbum.checkGiftAtRest(english.page, say);
     await checkRsvp.atRest(english.page, say);

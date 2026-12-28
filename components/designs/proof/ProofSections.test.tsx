@@ -57,6 +57,7 @@ describe('the page of the circus', () => {
             'godparents',
             'schedule',
             'places',
+            'game',
             'photos',
             'wishes',
             'gift',
@@ -275,6 +276,57 @@ describe('the album', () => {
         }
         draw({ event: { ...PROOF_EVENT, photos: [] } });
         expect(sections()).not.toContain('photos');
+    });
+});
+
+describe('the balloon game', () => {
+    const game = () => within(section('game'));
+    const said = () => section('game').querySelector('.dz-ready > p')!.textContent;
+    const tally = () => [...section('game').querySelectorAll('.dz-tally p')].map((one) => one.textContent);
+    const balloons = () => game().queryAllByRole('button', { name: 'Μπαλόνι' });
+
+    it('asks how many, with the score and the clock over its sky, in the guest’s language', () => {
+        draw({ sections: ['game'] });
+        expect([said(), ...tally()]).toEqual(['Πόσα θα προλάβετε;', '0 μπαλόνια', '20']);
+        expect(game().getByRole('timer', { name: 'Δευτερόλεπτα που απομένουν: 20' })).toBeTruthy();
+        expect(game().getByRole('group', { name: 'Σκάστε τα μπαλόνια!' })).toBeTruthy();
+        cleanup();
+        draw({ sections: ['game'], lang: 'en' });
+        expect([said(), ...tally()]).toEqual(['How many can you pop?', '0 balloons', '20']);
+        expect(game().getByRole('timer', { name: 'Seconds left: 20' })).toBeTruthy();
+        expect(game().getByRole('button', { name: "Let's play!" })).toBeTruthy();
+    });
+
+    it.each([true, false])('sends his five balloons for twenty seconds, and says how many went (movement off: %s)', (still) => {
+        vi.useFakeTimers();
+        vi.mocked(throwStars).mockClear();
+        window.localStorage.clear();
+        draw({ sections: ['game'], still });
+        fireEvent.click(game().getByRole('button', { name: 'Παίζουμε!' }));
+        const colors = new Set<string | null>();
+        for (let count = 1; count <= 30; count += 1) {
+            while (!balloons().length) act(() => vi.advanceTimersByTime(20));
+            const [balloon] = balloons();
+            colors.add(within(balloon).getByRole('img', { hidden: true }).getAttribute('alt'));
+            fireEvent.pointerDown(balloon);
+            expect(tally()[0]).toBe(`${count} μπαλόνια`);
+        }
+        expect([...colors].every((color) => /^(Κόκκινο|Πορτοκαλί|Μπλε|Πράσινο|Μοβ) μπαλόνι$/.test(color!))).toBe(true);
+        expect(section('game').querySelector('.dz-ready')).toBeNull();
+        act(() => vi.advanceTimersByTime(20_000));
+        expect([said(), ...tally()]).toEqual(['Σκάσατε 30 μπαλόνια! Ρεκόρ: 30', '30 μπαλόνια', '0']);
+        expect(throwStars).toHaveBeenCalledTimes(still ? 0 : 31);
+    });
+
+    // Balloons come and go all the time.
+    it('draws nothing else again while it runs', () => {
+        vi.useFakeTimers({ now: Date.parse('2027-05-08T18:58:50+03:00') });
+        draw({ sections: ['cover', 'game'] });
+        vi.mocked(coverValues).mockClear();
+        fireEvent.click(game().getByRole('button', { name: 'Παίζουμε!' }));
+        act(() => vi.advanceTimersByTime(5000));
+        expect(balloons().length).toBeGreaterThan(2);
+        expect(coverValues).not.toHaveBeenCalled();
     });
 });
 

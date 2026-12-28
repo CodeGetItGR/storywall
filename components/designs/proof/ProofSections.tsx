@@ -9,6 +9,7 @@ import { RsvpLinkPart } from '@/components/designs/parts/RsvpLinkPart';
 import { RsvpPart } from '@/components/designs/parts/RsvpPart';
 import { ScrollButtons } from '@/components/designs/parts/ScrollButtons';
 import { CountdownSheet, type SheetProps } from '@/components/designs/proof/CountdownSheet';
+import { GameSheet } from '@/components/designs/proof/GameSheet';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import type { ProofEvent } from '@/components/designs/proof/proofEvent';
 import { proofFont } from '@/components/designs/proof/proofFont';
@@ -107,6 +108,7 @@ const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | un
 const SHEETS: Partial<Record<DesignSectionName, (props: SheetProps) => ReactNode>> = {
     countdown: CountdownSheet,
     schedule: ScheduleSheet,
+    game: GameSheet,
     wishes: WishesSheet,
 };
 
@@ -133,7 +135,7 @@ export function ProofSections({ design, event, document, ctx: plain, lang, editi
                 const words = pack.texts[name] ?? {};
                 const drawing = { pack, urls, name, lang, ctx };
                 const Sheet = SHEETS[name];
-                if (Sheet) return <Sheet key={name} id={name} words={words} event={event} editing={editing} {...drawing} />;
+                if (Sheet) return <Sheet key={name} id={name} words={words} event={event} editing={editing} still={still} {...drawing} />;
                 const filling = FILLINGS[name]?.({ words, lang, event, document, editing });
                 if (!filling) return null;
                 const id = filling.section?.id ?? name;
