@@ -52,6 +52,8 @@ export function stepGalleryIndex(index: number, direction: 1 | -1, count: number
 // editor shows an empty photo, frame or gallery, with its camera, so the host can fill it.
 export function isEmptyForGuests(section: InvitationSection, ctx: RenderContext): boolean {
     if (section.type === 'gallery') return !ctx.canvasTools?.gallery && galleryImages(section.data, ctx).length === 0;
+    // Only an uploaded design draws its game.
+    if (section.type === 'game') return true;
     if (section.type === 'photo') return !ctx.canvasTools?.photo && !resolveImage(section.data.photo, ctx);
     // On the feed these read the event (KAN-293): nothing to show without its date, or without a place.
     const details = ctx.eventDetails;

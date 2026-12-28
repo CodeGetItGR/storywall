@@ -12,6 +12,7 @@ import {
     INVITATION_FONTS,
     isEmptyAddedText,
     readText,
+    readTextField,
     sameFont,
     textMergeKey,
     textSectionId,
@@ -66,6 +67,45 @@ describe('readText', () => {
     it("reads a date's optional text it doesn't have yet as empty", () => {
         expect(readText(SAMPLE_DOCUMENT, field('s-date', 'periodLabel'))).toEqual({ text: '', style: {} });
         expect(readText(SAMPLE_DOCUMENT, field('s-date', 'missing'))).toBeUndefined();
+    });
+});
+
+describe("a design's words", () => {
+    const HINT = field('s-invitation', 'texts.hint');
+    const written = (text: string) => edit((draft) => writeText(draft, HINT, text));
+    const read = (document: InvitationDocument, path = 'texts.hint') => readTextField(sectionOf(document, 's-invitation'), path);
+
+    it("are the host's once written, and may be empty", () => {
+        // Nothing stored: whoever draws it shows the design's own.
+        expect(read(SAMPLE_DOCUMENT)).toBeUndefined();
+        expect(readText(SAMPLE_DOCUMENT, HINT)).toEqual({ text: '', style: {} });
+        expect(sectionOf(written('Σκάστε τα!'), 's-invitation').texts).toEqual({ hint: 'Σκάστε τα!' });
+        expect(readText(written('Σκάστε τα!'), HINT)?.text).toBe('Σκάστε τα!');
+        expect(read(written(''))).toBe('');
+        expect(read(edit((draft) => deleteText(draft, HINT)))).toBe('');
+        expect(read(written('x'.repeat(2001)))).toHaveLength(2000);
+    });
+
+    it('are coloured and styled without being written', () => {
+        const styled = edit((draft) => writeStyle(draft, HINT, { bold: true }));
+        expect(readText(styled, HINT)).toEqual({ text: '', style: { bold: true } });
+        expect(sectionOf(styled, 's-invitation').texts).toBeUndefined();
+        const coloured = edit((draft) => writeColor(draft, INVITATION_TEXT, '#112233', 'section', ['text', 'texts.hint']));
+        expect(sectionOf(coloured, 's-invitation').textStyles['texts.hint']).toEqual({ color: '#112233' });
+        const cleared = edit((draft) => {
+            writeStyle(draft, HINT, { bold: true });
+            writeStyle(draft, HINT, { bold: undefined });
+        });
+        expect(sectionOf(cleared, 's-invitation').textStyles).toEqual({});
+    });
+
+    it('are left alone under a name no design can have', () => {
+        for (const path of ['texts.', 'texts.a b', 'texts.a.b', 'texts.constructor.name']) {
+            expect(readText(SAMPLE_DOCUMENT, field('s-invitation', path))).toBeUndefined();
+            expect(edit((draft) => writeText(draft, field('s-invitation', path), 'x'))).toEqual(SAMPLE_DOCUMENT);
+        }
+        // An object has it, and the host didn't write it.
+        expect(read(written('x'), 'texts.constructor')).toBeUndefined();
     });
 });
 

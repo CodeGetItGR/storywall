@@ -450,7 +450,7 @@ describe('designPackSchema', () => {
 });
 
 describe('designFileSchema', () => {
-    const file = { ...pack, pictures: { 'img/a.webp': words } };
+    const file = { ...pack, eventTypes: ['BAPTISM'], pictures: { 'img/a.webp': words } };
 
     it('takes what a designer writes', () => {
         expect(designFileSchema.safeParse(file).success).toBe(true);

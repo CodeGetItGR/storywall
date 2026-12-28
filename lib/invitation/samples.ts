@@ -199,6 +199,7 @@ export const SAMPLE_SECTIONS: { [T in SectionType]: SectionOf<T> } = {
     feedPrompt: section('feedPrompt', { text: '' }),
     feedHeOrShe: section('feedHeOrShe', {}),
     feedPinned: section('feedPinned', { photos: [] }),
+    game: section('game', {}, { texts: { hint: 'Σκάστε τα μπαλόνια!' }, textStyles: { 'texts.title': { color: '#7a5c61' } } }),
 };
 
 export const SAMPLE_THEME: ThemeDesign = {
@@ -222,6 +223,6 @@ export const SAMPLE_DOCUMENT: InvitationDocument = {
     schemaVersion: INVITATION_SCHEMA_VERSION,
     themeId: 'theme-1',
     overrides: {},
-    // The feed's own blocks belong to a feed layout, not to an invitation.
-    sections: Object.values(SAMPLE_SECTIONS).filter((section) => isSaveMyDateSectionType(section.type)),
+    // The feed's own blocks belong to a feed layout, not to an invitation, and the game to an uploaded design.
+    sections: Object.values(SAMPLE_SECTIONS).filter((section) => isSaveMyDateSectionType(section.type) && section.type !== 'game'),
 };

@@ -267,6 +267,7 @@ const DEFAULTS: { [T in NewSectionType]: Make<T> } = {
             },
         ],
     }),
+    game: () => ({ name: 'Παιχνίδι', data: {} }),
 };
 
 export const newSectionId = () => crypto.randomUUID();

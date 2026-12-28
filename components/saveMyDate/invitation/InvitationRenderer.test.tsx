@@ -40,7 +40,7 @@ stubIntersectionObserver();
 
 // Where each section type's story is, from this folder. The file must use
 // storySection('<type>') from .storybook/invitation.tsx.
-const SECTION_STORIES: Record<Exclude<SectionType, FeedSectionType | FeedModeSectionType | 'feedModule'>, string> = {
+const SECTION_STORIES: Record<Exclude<SectionType, FeedSectionType | FeedModeSectionType | 'feedModule' | 'game'>, string> = {
     top: 'sections/TopSection.stories.tsx',
     blank: 'sections/CustomSection.stories.tsx',
     photo: 'sections/media/PhotoSection.stories.tsx',
@@ -268,10 +268,17 @@ describe('RSVP through the whole invitation', () => {
 });
 
 describe('Section coverage', () => {
-    it.each(SECTION_TYPES.filter((type) => isSaveMyDateSectionType(type)))('%s is drawn', (type) => {
+    const drawnIds = (type: SectionType) => {
         const section = SAMPLE_SECTIONS[type] as InvitationSection;
-        const { container } = renderInvitation({ ...SAMPLE_DOCUMENT, sections: [section] });
-        expect(renderedIds(container)).toEqual([section.id]);
+        return renderedIds(renderInvitation({ ...SAMPLE_DOCUMENT, sections: [section] }).container);
+    };
+
+    it.each(SECTION_TYPES.filter((type) => isSaveMyDateSectionType(type) && type !== 'game'))('%s is drawn', (type) => {
+        expect(drawnIds(type)).toEqual([SAMPLE_SECTIONS[type].id]);
+    });
+
+    it("leaves out a design's game, which only its design draws", () => {
+        expect(drawnIds('game')).toEqual([]);
     });
 
     it.each(Object.entries(SECTION_STORIES))('%s has a story', (type, file) => {

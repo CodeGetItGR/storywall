@@ -10946,7 +10946,8 @@
             "feedDetails": "Details",
             "feedRsvp": "RSVP",
             "feedPrompt": "Photo prompt",
-            "feedPinned": "Pinned photos"
+            "feedPinned": "Pinned photos",
+            "game": "Game"
         },
         "eventPhotos": {
             "title": "Event photos",

@@ -5,7 +5,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { MAX_TEXT, type TextStyle } from '@/lib/invitation/primitives';
 import { isRowTextPath, rowTextMax } from '@/lib/invitation/rowText';
-import { type InvitationSection, resolveTextField } from '@/lib/invitation/sections';
+import { designTextName, type InvitationSection, MAX_DESIGN_TEXT, resolveTextField } from '@/lib/invitation/sections';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 
@@ -119,8 +119,8 @@ export function readText(document: InvitationDocument, target: TextTarget): Text
         const element = findTextElement(section, target.elementId);
         return element ? { text: element.text, style: element.style } : undefined;
     }
-    const value = readTextField(section, target.path);
-    return value === undefined ? undefined : { text: value, style: section.textStyles[target.path] ?? {} };
+    if (!hasTextField(section, target.path)) return undefined;
+    return { text: readTextField(section, target.path) ?? '', style: section.textStyles[target.path] ?? {} };
 }
 
 // The record a field lives in and the field's name, read the way resolveTextField reads it:
@@ -137,8 +137,11 @@ const OPTIONAL_TEXT_FIELDS: Partial<Record<InvitationSection['type'], readonly s
     date: ['monthGenitive', 'periodLabel'],
 };
 
-// A field's text. An optional text the host never filled in reads as empty.
-export function readTextField(section: Pick<InvitationSection, 'type' | 'data'>, path: string): string | undefined {
+// A field's text. An optional text the host never filled in reads as empty; a design's own words the host never wrote
+// over as undefined (KAN-363).
+export function readTextField(section: Pick<InvitationSection, 'type' | 'data' | 'texts'>, path: string): string | undefined {
+    const name = designTextName(path);
+    if (name !== null) return section.texts && Object.hasOwn(section.texts, name) ? section.texts[name] : undefined;
     const field = fieldParent(section.data, path);
     if (!field) return undefined;
     const value = field.parent[field.name];
@@ -146,11 +149,19 @@ export function readTextField(section: Pick<InvitationSection, 'type' | 'data'>,
     return value === undefined && OPTIONAL_TEXT_FIELDS[section.type]?.includes(path) ? '' : undefined;
 }
 
-function setTextField(section: Draft<InvitationSection>, path: string, value: string): boolean {
+// Whether a section has such a text, written or not.
+function hasTextField(section: Pick<InvitationSection, 'type' | 'data' | 'texts'>, path: string): boolean {
+    return designTextName(path) !== null || readTextField(section, path) !== undefined;
+}
+
+function setTextField(section: Draft<InvitationSection>, path: string, value: string) {
+    const name = designTextName(path);
+    if (name !== null) {
+        section.texts = { ...section.texts, [name]: value.slice(0, MAX_DESIGN_TEXT) };
+        return;
+    }
     const field = fieldParent(section.data, path);
-    if (!field || readTextField(section, path) === undefined) return false;
-    field.parent[field.name] = value;
-    return true;
+    if (field && hasTextField(section, path)) field.parent[field.name] = value;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -183,7 +194,7 @@ export function writeStyle(draft: Draft<InvitationDocument>, target: TextTarget,
         if (element) patchStyle(element.style, patch);
         return;
     }
-    if (readTextField(section, target.path) === undefined) return;
+    if (!hasTextField(section, target.path)) return;
     const style = section.textStyles[target.path] ?? {};
     section.textStyles[target.path] = style;
     patchStyle(section.textStyles[target.path], patch);
@@ -216,7 +227,7 @@ function colorSectionExtras(section: Draft<InvitationSection>, color: string) {
 function colorSection(section: Draft<InvitationSection>, color: string, fieldPaths: Iterable<string>) {
     for (const path of fieldPaths) {
         // A list row's colour is its style group's (colorSectionExtras); a style of its own would never be drawn.
-        if (isRowTextPath(section.type, path) || readTextField(section, path) === undefined) continue;
+        if (isRowTextPath(section.type, path) || !hasTextField(section, path)) continue;
         section.textStyles[path] = { ...section.textStyles[path], color };
     }
     for (const element of section.elements) {

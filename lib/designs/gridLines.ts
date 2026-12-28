@@ -31,7 +31,7 @@ const UNSET = same(1, 1);
 // The name before a bracket. The longest that counts is "clamp".
 const BEFORE = /[a-z-]{0,20}$/i;
 const SUM = /^(calc|min|max|clamp|abs|)$/i;
-// "#3" stands for brackets that have been read.
+// "#3" stands for brackets that have been read. Any other is a colour, and no number of lines.
 const PARTS = /[*/,]|[+-](?=\s)|#(\d+)|([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z%]*)|[a-z_-][\w-]*/gi;
 
 const sizeOf = ({ low, high }: Range) => Math.max(Math.abs(low), Math.abs(high));
@@ -72,7 +72,7 @@ function workOut(text: string, brackets: readonly Read[]): Range {
             continue;
         }
         const terms = sums[sums.length - 1];
-        const range = at ? brackets[Number(at)].inSum : rangeOf(word, number, unit);
+        const range = at ? (brackets[Number(at)]?.inSum ?? NOTHING) : rangeOf(word, number, unit);
         const before = (sign === '*' || sign === '/') && terms.pop();
         if (before) terms.push(sign === '*' ? times(before, range) : dividedBy(before, range));
         else terms.push(sign === '-' ? times(range, { low: -1, high: -1 }) : range);
@@ -84,7 +84,7 @@ function workOut(text: string, brackets: readonly Read[]): Range {
 // Outside a sum every number is lines of its own.
 function addUp(text: string, brackets: readonly Read[]): Range {
     const sizes = [...text.matchAll(PARTS)].map(([word, at, number, unit]) =>
-        sizeOf(at ? brackets[Number(at)].outside : rangeOf(word, number, unit)),
+        sizeOf(at ? (brackets[Number(at)]?.outside ?? NOTHING) : rangeOf(word, number, unit)),
     );
     return { low: 0, high: sizes.reduce((sum, size) => sum + size, 0) };
 }

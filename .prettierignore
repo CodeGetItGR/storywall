@@ -8,3 +8,4 @@ docs
 .claude
 next-env.d.ts
 components/designs/proof/keptDesign.json
+lib/designs/__fixtures__/packCases.json

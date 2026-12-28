@@ -57,6 +57,7 @@ export const PAID_FEED_SECTION_TYPES = [
     'parentsPhoto',
     'graduates',
     'photoFrame',
+    'game',
 ] as const satisfies readonly SectionType[];
 
 // Shared with the server prefetch, so it lives here rather than in the 'use client' hook.

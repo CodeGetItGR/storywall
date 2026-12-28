@@ -17,8 +17,8 @@ import { themeDesignSchema } from '@/lib/invitation/theme';
 const clone = <T>(value: T): T => structuredClone(value);
 
 describe('invitation document format', () => {
-    it('covers the 30 section types of the old editor, the 3 feed blocks, the module block and the 4 Feed mode sections', () => {
-        expect(SECTION_TYPES).toHaveLength(39);
+    it("covers the 30 section types of the old editor, the 3 feed blocks, the module block, the 4 Feed mode sections and a design's game", () => {
+        expect(SECTION_TYPES).toHaveLength(40);
     });
 
     it.each(SECTION_TYPES)('accepts the %s sample', (type) => {
@@ -130,6 +130,36 @@ describe('invitation document format', () => {
         const section = clone(SAMPLE_SECTIONS.feedDetails) as unknown as { data: Record<string, unknown> };
         section.data.title = 'X';
         expect(sectionSchema.safeParse(section).success).toBe(false);
+    });
+});
+
+describe("a design's words, written over by the host (KAN-363)", () => {
+    const invitation = (more: object) => sectionSchema.safeParse({ ...SAMPLE_SECTIONS.invitation, ...more });
+
+    it('keeps them by their name, an emptied one too', () => {
+        const texts = { hint: 'Σκάστε τα!', title: '' };
+        const layout = { ...SAMPLE_DOCUMENT, sections: [{ ...SAMPLE_SECTIONS.invitation, texts }, SAMPLE_SECTIONS.game] };
+        expect(invitationDocumentSchema.parse(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
+    });
+
+    it('takes a style for words the host left as they are', () => {
+        expect(invitation({ textStyles: { 'texts.hint': { color: '#112233' } } }).success).toBe(true);
+        for (const path of ['texts.', 'texts.a b', 'texts.1a', 'texts.a.b', 'texts'])
+            expect(invitation({ textStyles: { [path]: {} } }).success).toBe(false);
+    });
+
+    it('refuses other names, longer words and anything that is no text', () => {
+        for (const name of ['', 'a b', '1a', 'a.b', 'a'.repeat(62)]) expect(invitation({ texts: { [name]: 'x' } }).success).toBe(false);
+        expect(invitation({ texts: { ['a'.repeat(61)]: 'x'.repeat(2000) } }).success).toBe(true);
+        expect(invitation({ texts: { hint: 'x'.repeat(2001) } }).success).toBe(false);
+        expect(invitation({ texts: { hint: 5 } }).success).toBe(false);
+    });
+
+    it('holds one game, with nothing of its own', () => {
+        const sections = [SAMPLE_SECTIONS.game, { ...SAMPLE_SECTIONS.game, id: 'another' }];
+        expect(invitationDocumentSchema.safeParse({ ...SAMPLE_DOCUMENT, sections: sections.slice(1) }).success).toBe(true);
+        expect(invitationDocumentSchema.safeParse({ ...SAMPLE_DOCUMENT, sections }).success).toBe(false);
+        expect(sectionSchema.safeParse({ ...SAMPLE_SECTIONS.game, data: { score: 1 } }).success).toBe(false);
     });
 });
 

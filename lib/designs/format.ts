@@ -52,10 +52,11 @@ function outsideBrackets(text: string): string | null {
 
 // No character that could end a rule or the style element, nothing left open that would swallow the rules after it, and
 // no address. A picture is always var(--p1). In a quoted text the compiler writes such a character by its number, "\3e ".
+// The pattern says what a style may not hold: the server runs it too, and Java stops at a group repeated 4,000 times.
 const cssValueSchema = z
     .string()
     .max(4000)
-    .regex(/^([^<>{};@\\]|\\(3b|3c|3e|40|7b|7d) )*$/)
+    .regex(/^(?![\s\S]*([<>{};@]|\\(?!(3b|3c|3e|40|7b|7d) )))/)
     .refine((value) => !/url\(|image-set|expression\(/i.test(value), 'Address in a style')
     .refine((value) => outsideBrackets(value) !== null && !withoutQuotes(value).includes('/*'), 'Style left open');
 // React writes an element's own styles as fields of the browser's style object. That one has more fields than styles:
@@ -340,10 +341,13 @@ export const designPackSchema = z
     });
 export type DesignPack = z.infer<typeof designPackSchema>;
 
-// design.json, as the designer writes it. Names of fields the proof doesn't read yet are let through.
+// design.json, as the designer writes it. A field with a name we don't know is let through.
 export const designFileSchema = z.object({
     format: z.literal(DESIGN_FORMAT),
     name: z.string().min(1).max(80),
+    eventTypes: z.array(z.string()).min(1),
+    // What hosts see before they pick the design: a picture's path, and the colour behind it.
+    card: z.object({ picture: z.string(), color: colorSchema }).optional(),
     fonts: designPackSchema.shape.fonts,
     colors: designPackSchema.shape.colors,
     texts: designPackSchema.shape.texts,

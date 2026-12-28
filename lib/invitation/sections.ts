@@ -422,6 +422,8 @@ export const SECTION_DATA_SCHEMAS = {
     feedHeOrShe: z.object({ textColor: colorSchema.optional() }).strict(),
     // A small row of photos the host uploads just for it (KAN-261).
     feedPinned: z.object({ photos: z.array(pinnedPhotoSchema).max(FEED_PINNED_MAX_PHOTOS) }).strict(),
+    // The game an uploaded design draws (KAN-363). Nothing without such a design.
+    game: z.object({}).strict(),
 } as const;
 
 export type SectionType = keyof typeof SECTION_DATA_SCHEMAS;
@@ -457,6 +459,15 @@ export function isSaveMyDateSectionType(type: SectionType): boolean {
     return !isFeedSectionType(type) && !isFeedModeSectionType(type) && type !== 'feedModule';
 }
 
+const DESIGN_TEXT_NAME = /^[a-zA-Z][\w-]{0,60}$/;
+export const MAX_DESIGN_TEXT = 2000;
+
+// The name in "texts.hint", or null for the path of anything else.
+export function designTextName(path: string): string | null {
+    const name = path.startsWith('texts.') ? path.slice('texts.'.length) : '';
+    return DESIGN_TEXT_NAME.test(name) ? name : null;
+}
+
 function sectionSchemaFor<T extends SectionType>(type: T) {
     return z
         .object({
@@ -472,6 +483,9 @@ function sectionSchemaFor<T extends SectionType>(type: T) {
             // (guestwall-be FeedLayoutRules.forPublic). Never on the feed's cover, details or RSVP.
             membersOnly: z.boolean().optional(),
             data: SECTION_DATA_SCHEMAS[type],
+            // What the host wrote over an uploaded design's own words, by their name in it (KAN-363). Empty: the host
+            // took them out. Kept through a switch to another theme.
+            texts: z.record(z.string().regex(DESIGN_TEXT_NAME), z.string().max(MAX_DESIGN_TEXT)).optional(),
             textStyles: z.record(z.string().max(200), textStyleSchema),
             elements: z.array(elementSchema).max(100),
             style: sectionStyleSchema,
@@ -495,7 +509,8 @@ export type InvitationSection = {
 
 export const sectionSchema = sectionUnion.superRefine((section, ctx) => {
     for (const path of Object.keys(section.textStyles)) {
-        if (typeof resolveTextField(section.data, path) !== 'string') {
+        // A host may colour a design's words and leave them as they are, so nothing is stored under the path.
+        if (designTextName(path) === null && typeof resolveTextField(section.data, path) !== 'string') {
             ctx.addIssue({ code: 'custom', path: ['textStyles', path], message: 'Style for a field that does not exist' });
         }
     }
