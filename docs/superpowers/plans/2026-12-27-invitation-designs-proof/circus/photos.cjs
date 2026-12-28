@@ -6,7 +6,8 @@ const { words, PAINTED } = require('./shared.cjs');
 // one bobs with the same step, so a movement that goes on by two of them ends as it began.
 const APART = 52.5;
 const LAP = `${-2 * APART}%`;
-// A lap further on, and one more when it goes round faster, there is still a horse in the window.
+// It goes round by two movements on top of each other, and with each of them a lap further on there is still a horse in the
+// window.
 const horses = [0, 1, 2, 3, 4, 5].map((index) => `<img src="img/horse.webp" style="left: ${8.5 + index * APART}%" data-decor>`);
 
 const css = `/* The album */
@@ -30,14 +31,19 @@ const css = `/* The album */
 .merry { position: relative; display: block; width: min(82%, 340px); aspect-ratio: 1; margin: 26px auto 0; }
 .merry > img { position: absolute; inset: 0; width: 100%; }
 .window { position: absolute; inset: 38% 9% 13%; overflow: hidden; }
-.herd { position: absolute; inset: 0; animation: ride 6s linear infinite; }
+/* After a tap "hurry" adds three times the speed. Then it waits where it is, so the horses never jump back. */
+.herd { position: absolute; inset: 0; animation: ride 6s linear infinite, hurry 2s linear infinite; animation-play-state: running, paused; }
 .herd img { position: absolute; top: 12%; height: 84%; animation: bob 1.1s ease-in-out infinite alternate; }
 .herd img:nth-child(2n) { animation-delay: -0.6s; }
 .merry[data-play="faster"] { animation: wobble 0.7s; }
-.merry[data-play="faster"] .herd { animation: ride 6s linear infinite, hurry 1.45s linear; }
+.merry[data-play="faster"] .herd { animation-play-state: running; }
+/* They hop faster too, over the slow bobbing that goes on: ten times 0.26 s, and that is how long it hurries. */
+.merry[data-play="faster"] .herd img { animation-name: bob, hop; animation-duration: 1.1s, 0.26s; animation-iteration-count: infinite, 10; }
+.merry[data-play="faster"] .herd img:nth-child(2n) { animation-delay: -0.6s, 0s; }
 @keyframes ride { to { transform: translateX(${LAP}); } }
 @keyframes hurry { to { translate: ${LAP} 0; } }
 @keyframes bob { from { translate: 0 -6%; } to { translate: 0 7%; } }
+@keyframes hop { to { transform: translateY(-10%); } }
 ${frames('wobble', [T(), T(0, -2), T(0, 2), T(0, -2), T()])}`;
 
 const html = `<section data-section="photos" data-burst="dust" class="sheet album">

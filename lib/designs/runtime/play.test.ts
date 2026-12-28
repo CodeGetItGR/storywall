@@ -4,7 +4,14 @@ import { play } from '@/lib/designs/runtime/play';
 import { throwStars } from '@/lib/designs/runtime/stars';
 
 // jsdom has no animations: an element here gets the ones a test gives it once its mark is on.
-type FakeAnimation = { effect: { getComputedTiming: () => { endTime: number } }; finished: Promise<void>; end: () => void; stop: () => void };
+type FakeAnimation = {
+    effect: { getComputedTiming: () => { endTime: number } };
+    playState: string;
+    finished: Promise<void>;
+    play: () => void;
+    end: () => void;
+    stop: () => void;
+};
 
 function animation(endTime: number): FakeAnimation {
     let end = () => {};
@@ -13,7 +20,18 @@ function animation(endTime: number): FakeAnimation {
         end = resolve;
         stop = () => reject(new Error('stopped'));
     });
-    return { effect: { getComputedTiming: () => ({ endTime }) }, finished, end, stop };
+    const one: FakeAnimation = {
+        effect: { getComputedTiming: () => ({ endTime }) },
+        playState: 'running',
+        finished,
+        play: vi.fn(() => void (one.playState = 'running')),
+        end: () => {
+            one.playState = 'finished';
+            end();
+        },
+        stop,
+    };
+    return one;
 }
 
 function figure(always: FakeAnimation[], onPlay: FakeAnimation[]) {
@@ -56,6 +74,23 @@ it('ignores a second tap while it plays', async () => {
     expect(tiger.dataset.play).toBe('jump');
     jump.end();
     await first;
+});
+
+// A carousel that rocks for a moment and hurries for longer.
+it('starts what is already over again at a tap while the rest goes on, and lasts no longer for it', async () => {
+    const [ride, rock, hurry] = [animation(Infinity), animation(700), animation(2600)];
+    const carousel = figure([], [ride, rock, hurry]);
+    const first = play(carousel, 'faster');
+    await play(carousel, 'faster');
+    expect(rock.play).not.toHaveBeenCalled();
+    rock.end();
+    await play(carousel, 'faster');
+    expect(rock.play).toHaveBeenCalledTimes(1);
+    expect(hurry.play).not.toHaveBeenCalled();
+    expect(ride.play).not.toHaveBeenCalled();
+    hurry.end();
+    await first;
+    expect(carousel.dataset.play).toBeUndefined();
 });
 
 it('ends when a movement is stopped halfway', async () => {
@@ -122,6 +157,18 @@ describe('stars', () => {
         lion.style.setProperty('--burst-1', 'rgb(9,9,9)');
         await play(lion, 'toss');
         expect([...new Set(stars().map((star) => star.style.backgroundColor))]).toEqual(['rgb(9, 9, 9)', 'rgb(2, 2, 2)', 'rgb(3, 3, 3)']);
+    });
+
+    it('fly again with what a tap starts again, and only then', async () => {
+        const [rock, hurry] = [animation(700), animation(2600)];
+        lion.getAnimations = () => (lion.dataset.play === undefined ? [] : [rock, hurry]) as unknown as Animation[];
+        void play(lion, 'faster');
+        void play(lion, 'faster');
+        expect(stars()).toHaveLength(20);
+        rock.end();
+        void play(lion, 'faster');
+        expect(stars()).toHaveLength(40);
+        hurry.end();
     });
 
     it('are cut at the design’s edges, and leave nothing behind', async () => {

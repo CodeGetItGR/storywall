@@ -27,46 +27,77 @@ module.exports = async function checkAlbum(page, say) {
     const merry = section.locator('button.dz-merry');
     await see(merry);
     await page.waitForTimeout(600);
-    // How far the horses go in a quarter of a second, before the tap and after it.
-    const speed = () =>
-        merry.evaluate(async (one) => {
-            const left = () => one.querySelector('.dz-herd').getBoundingClientRect().left / one.offsetWidth;
-            const [from, start] = [left(), performance.now()];
-            await new Promise((done) => setTimeout(done, 250));
-            return (from - left()) / (performance.now() - start);
-        });
-    const calm = await speed();
-    await merry.click({ force: true });
-    const [played, stars] = [await merry.getAttribute('data-play'), await page.locator('.dz_star').count()];
-    const fast = await speed();
-    say('the carousel hurries and throws stars', played === 'faster' && stars > 0 && fast > calm * 3.5 && fast < calm * 7, { played, stars, calm, fast });
-
-    // Stopped at every part of its way, at both speeds.
-    const ride = await merry.evaluate((one) => {
-        const herd = one.querySelector('.dz-herd');
+    // Where the horses are at every frame: half a second before a tap, and until well after it. Another tap comes in between.
+    const run = await merry.evaluate(async (one) => {
+        const [view, herd] = ['.dz-window', '.dz-herd'].map((name) => one.querySelector(name));
         const [first, , third] = [...herd.children];
+        const place = (each) => each.getBoundingClientRect();
+        // What stands in the window after so much of the way is what stood there before.
+        const lap = (third.offsetLeft - first.offsetLeft) / view.offsetWidth;
+        const stars = () => document.querySelectorAll('.dz_star').length;
+        const start = document.timeline.currentTime;
+        const frames = [];
+        const taps = [];
+        for (let at = 0; at < 4_100; ) {
+            await new Promise(requestAnimationFrame);
+            at = document.timeline.currentTime - start;
+            const [edge, { left }] = [place(view), place(herd)];
+            // The horse in the middle, for how it hops
+            const shown = [...herd.children].map(place).find((each) => each.right > edge.left + edge.width / 2);
+            frames.push({ at, way: (edge.left - left) / view.offsetWidth, height: shown.top / shown.height });
+            if (taps.length < 2 && at >= [500, 1_700][taps.length]) {
+                const before = stars();
+                one.click();
+                taps.push({ at, stars: stars() - before, rocks: one.getAnimations().length > 0 });
+            }
+        }
+        const steps = frames.slice(1).map((frame, index) => {
+            const { at, way, height } = frames[index];
+            const time = frame.at - at;
+            const gone = (((frame.way - way) % lap) + lap) % lap;
+            return { since: at - taps[0].at, time, gone, pace: gone / time, hop: Math.abs(frame.height - height) };
+        });
+        const during = (from, to, what) => {
+            const some = steps.filter(({ since }) => since >= from && since < to);
+            return some.reduce((sum, step) => sum + step[what], 0) / some.reduce((sum, { time }) => sum + time, 0);
+        };
+        const calm = during(-500, -20, 'gone');
+        const hurries = steps.filter(({ pace }) => pace > calm * 2);
+        const times = (value) => Number((value / calm).toFixed(2));
+        return {
+            taps: taps.map(({ stars: thrown, rocks }) => [thrown, rocks].join()),
+            pace: [during(100, 1_200, 'gone'), during(1_300, 2_400, 'gone'), during(2_900, 3_500, 'gone')].map(times),
+            most: times(Math.max(...steps.map(({ pace }) => pace))),
+            from: Math.round(hurries[0].since),
+            to: Math.round(hurries.at(-1).since + hurries.at(-1).time),
+            hops: Number((during(800, 2_500, 'hop') / during(2_900, 3_500, 'hop')).toFixed(1)),
+            mark: one.dataset.play,
+        };
+    });
+    const isFourTimes = run.pace.slice(0, 2).every((pace) => pace > 3.8 && pace < 4.2);
+    say('a tap makes the carousel go four times as fast at once, for 2.6 s', isFourTimes && run.from < 120 && Math.abs(run.to - 2_600) < 150, run);
+    say('its horses hop faster too', run.hops > 1.8, run.hops);
+    say('then it goes on as before, and no horse jumps', Math.abs(run.pace[2] - 1) < 0.1 && run.most < 5 && !run.mark, run);
+    say('each tap throws stars and rocks it, and a second one makes it hurry no longer', run.taps.join(' ') === '20,true 20,true', run.taps);
+
+    // Stopped at every part of both its movements.
+    const fewest = await merry.evaluate((one) => {
+        const herd = one.querySelector('.dz-herd');
         const view = one.querySelector('.dz-window').getBoundingClientRect();
-        const lefts = () => [...herd.children].map((horse) => horse.getBoundingClientRect());
         const movements = herd.getAnimations();
-        const hurry = movements.find(({ animationName }) => /hurry/.test(animationName));
-        movements.forEach((movement) => movement.pause());
-        for (const movement of one.getAnimations()) movement.cancel();
+        const was = movements.map(({ currentTime }) => currentTime);
+        const put = (movement, part) => (movement.currentTime = (movement.effect.getComputedTiming().duration * part) / 20.001);
         const shows = [];
         for (let step = 0; step <= 20; step += 1)
             for (let faster = 0; faster <= 20; faster += 1) {
-                for (const movement of movements)
-                    movement.currentTime = (movement.effect.getComputedTiming().duration * (movement === hurry ? faster : step)) / 20.001;
-                shows.push(lefts().filter(({ left, right }) => right > view.left + 1 && left < view.right - 1).length);
+                movements.forEach((movement, index) => put(movement, [step, faster][index]));
+                const horses = [...herd.children].map((horse) => horse.getBoundingClientRect());
+                shows.push(horses.filter(({ left, right }) => right > view.left + 1 && left < view.right - 1).length);
             }
-        for (const movement of movements) movement.currentTime = 0;
-        const [from, apart] = [first.getBoundingClientRect().left, third.getBoundingClientRect().left - first.getBoundingClientRect().left];
-        hurry.currentTime = hurry.effect.getComputedTiming().duration * 0.99999;
-        const gone = from - first.getBoundingClientRect().left;
-        movements.forEach((movement) => movement.play());
-        hurry.finish();
-        return { fewest: Math.min(...shows), jump: Math.abs(gone - apart) };
+        movements.forEach((movement, index) => (movement.currentTime = was[index]));
+        return movements.length === 2 ? Math.min(...shows) : 0;
     });
-    say('there is always a horse, and none jumps when it slows down', ride.fewest >= 1 && ride.jump < 0.5, ride);
+    say('there is always a horse', fewest >= 1, fewest);
     await page.waitForFunction(() => !document.querySelector('.dz-merry[data-play], .dz_star'), undefined, { timeout: 8_000 });
 };
 
