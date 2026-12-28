@@ -16,7 +16,7 @@ import { useEventPosts } from '@/hooks/usePosts';
 import { setMemberRsvpIdInCaches, useRsvp } from '@/hooks/useRsvps';
 import { ApiError } from '@/lib/api/client';
 import { EVENT_MODULE_KEYS, type ModuleKeyConvention } from '@/lib/api/types';
-import { uniqueById } from '@/lib/postQueries';
+import { feedPostCount, uniqueById } from '@/lib/postQueries';
 import { useActiveMember, useEventContextLoading, useIsHost } from '@/providers/EventProvider';
 
 import { FeedPageContent } from './FeedPageContent';
@@ -89,6 +89,7 @@ export function FeedPageBoundary({ eventId }: { eventId: string }) {
                 loadMoreRef,
                 loadingMoreLabel: t('loadingMore'),
                 moduleFlags,
+                postCount: feedPostCount(postPages?.pages, posts.length, hasNextPage),
                 posts,
                 currentMemberRsvpId,
             }}

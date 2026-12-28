@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Page } from '@/lib/api/pagination';
 import type { PostResponseDto } from '@/lib/api/types';
-import { uniqueById, withFreshFirstPage } from '@/lib/postQueries';
+import { feedPostCount, uniqueById, withFreshFirstPage } from '@/lib/postQueries';
 
 // Pages of three, so a new post visibly pushes one across a page boundary.
 function page(number: number, ids: string[], totalElements: number): Page<PostResponseDto> {
@@ -65,5 +65,21 @@ describe('withFreshFirstPage', () => {
 describe('uniqueById', () => {
     it('keeps the first occurrence of each id, in order', () => {
         expect(uniqueById([{ id: 'a' }, { id: 'b' }, { id: 'a' }, { id: 'c' }, { id: 'b' }])).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    });
+});
+
+describe('feedPostCount', () => {
+    const pages = (total: number) => [{ content: [], page: { number: 0, size: 20, totalElements: total, totalPages: 2 } }];
+
+    it("is the event's total while older posts are still to load", () => {
+        expect(feedPostCount(pages(34), 20, true)).toBe(34);
+    });
+
+    it('is the posts on the page once all have loaded, so a deleted one counts out at once', () => {
+        expect(feedPostCount(pages(3), 2, false)).toBe(2);
+    });
+
+    it('is none before the feed loads', () => {
+        expect(feedPostCount(undefined, 0, false)).toBe(0);
     });
 });
