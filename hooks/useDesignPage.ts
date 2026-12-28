@@ -35,18 +35,22 @@ export function useDesignPage(designId: string) {
     const cannotShow = (broken !== null && broken === shownNumber) || Boolean(shownQuery.data && design && !shown);
 
     const publish = usePublishDesignVersion(designId);
-    const [publishing, setPublishing] = useState<number | null>(null);
+    // Kept while the question fades out, which must not change its words on the way.
+    const [question, setQuestion] = useState<{ number: number; isFirst: boolean } | null>(null);
+    const [isAsking, setIsAsking] = useState(false);
+    const publishing = question?.number ?? null;
     // The version goes behind the question, so nobody publishes one they haven't seen drawn.
     const { reset } = publish;
     const askPublish = useCallback(
         (number: number) => {
             setPicked(number);
             reset();
-            setPublishing(number);
+            setQuestion({ number, isFirst: design !== undefined && isFirstPublish(design) });
+            setIsAsking(true);
         },
-        [reset],
+        [design, reset],
     );
-    const closePublish = useCallback(() => setPublishing(null), []);
+    const closePublish = useCallback(() => setIsAsking(false), []);
     const isDrawn = shown !== null && !cannotShow && !fontsQuery.isLoading;
     const canPublish = isDrawn && shownNumber === publishing && !designQuery.isFetching;
     const confirmPublish = useCallback(() => {
@@ -77,8 +81,9 @@ export function useDesignPage(designId: string) {
             handleBroken,
         },
         publishing: {
+            isOpen: isAsking,
             number: publishing,
-            body: design && (isFirstPublish(design) ? t('publishFirst') : t('publishEvents', { count: versionsQuery.data?.events ?? 0 })),
+            body: question && (question.isFirst ? t('publishFirst') : t('publishEvents', { count: versionsQuery.data?.events ?? 0 })),
             error: errorText(publish.error),
             isPending: publish.isPending,
             canConfirm: canPublish,

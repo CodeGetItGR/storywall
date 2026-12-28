@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 
 type DesignPublishDialogProps = {
-    // The version to publish. Closed without one.
+    open: boolean;
+    // The version to publish. None before the first question.
     number: number | null;
     // Who will see it
     body: string;
@@ -17,11 +18,11 @@ type DesignPublishDialogProps = {
     onConfirmAction: () => void;
 };
 
-export function DesignPublishDialog({ number, body, error, isPending, canConfirm, onCloseAction, onConfirmAction }: DesignPublishDialogProps) {
+export function DesignPublishDialog({ open, number, body, error, isPending, canConfirm, onCloseAction, onConfirmAction }: DesignPublishDialogProps) {
     const t = useTranslations('AdminPage.invitationThemes');
     return (
         <ConfirmActionModal
-            open={number !== null}
+            open={open}
             title={t('designs.publishTitle', { number: number ?? 0 })}
             body={
                 <>

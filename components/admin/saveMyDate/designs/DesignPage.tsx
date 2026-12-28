@@ -112,6 +112,7 @@ export function DesignPage({ designId, still }: { designId: string; still?: bool
 
                     {/* Publish */}
                     <DesignPublishDialog
+                        open={publishing.isOpen}
                         number={publishing.number}
                         body={publishing.body ?? ''}
                         error={publishing.error}
