@@ -110,7 +110,7 @@ The overview planned `lists: Record<string, DesignItem[]>`. No section has two l
 
 ## Words
 
-The owner said yes to every line below in a popup on 27 December 2026, the sample bank details included. The designer's Greek is his own, unchanged. The English and the lines marked • are new.
+The owner said yes to every line below in a popup on 27 December 2026, the sample bank details included, and to `newRecord` and `scoreWordOne` on 28 December. The designer's Greek is his own, unchanged. The English and the lines marked • are new.
 
 | Where | Greek | English |
 |---|---|---|
@@ -126,8 +126,8 @@ The owner said yes to every line below in a popup on 27 December 2026, the sampl
 | Game, `ask` | Πόσα θα προλάβετε; | How many can you pop? |
 | Game, `start` · `again` | Παίζουμε! · Πάλι! | Let's play! · Again! |
 | Game, `result` · `resultOne` | Σκάσατε {n} μπαλόνια! · Σκάσατε 1 μπαλόνι! | You popped {n} balloons! · You popped 1 balloon! |
-| Game, `record` | Ρεκόρ: {n} | Best: {n} |
-| Game, `scoreWord` | μπαλόνια | balloons |
+| Game, `record` · `newRecord` | Ρεκόρ: {n} · Νέο ρεκόρ! | Best: {n} · New best! |
+| Game, `scoreWord` · `scoreWordOne` | μπαλόνια · μπαλόνι | balloons · balloon |
 | Photos, heading | Το άλμπουμ μου | My album |
 | Wishes, heading | Μια ευχή στον ουρανό | A wish in the sky |
 | Wishes, `hint` | Γράψτε μια ευχή και θα γίνει μπαλόνι. | Write a wish and it becomes a balloon. |
@@ -557,13 +557,30 @@ waiting?: boolean; // nothing appears yet: the guest hasn't opened the curtain
 
 **Files:** `check.cjs` for the whole page, `docs/designs/guide.md` and the spec where building showed a rule was wrong or missing (the online guide first), the overview's table *What the trial build found*, the two plans.
 
-- [ ] The carousel goes 4 times as fast for 2.6 s after a tap, as his does.
-- [ ] The lion performs once more after a yes: 0.5 s after a reply that says yes was sent, the reply section's `data-on-seen` elements play again, with their stars. Not after a no, not with movement off, not for a host.
-- [ ] Compare every section with his once more, all at once, at 360, 390, 768 and 1280 px, in both browsers. A list of what still differs, each either fixed or named with its reason.
-- [ ] One pass as a guest with a screen reader's eyes: the order of headings, every button's name, nothing said twice, the tab order.
-- [ ] One pass on weight and smoothness: how many bytes the page loads before and after scrolling, how long a slow phone (6× slower) needs for a frame while scrolling each section.
-- [ ] A review of the whole difference since `14b2cd4c` by fresh eyes, then what it finds settled.
+- [x] The carousel goes 4 times as fast for 2.6 s after a tap, as his does.
+- [x] The lion performs once more after a yes: 0.5 s after a reply that says yes was sent, the reply section's `data-on-seen` elements play again, with their stars. Not after a no, not with movement off, not for a host.
+- [x] Compare every section with his once more, all at once, at 360, 390, 768 and 1280 px, in both browsers. A list of what still differs, each either fixed or named with its reason.
+- [x] One pass as a guest with a screen reader's eyes: the order of headings, every button's name, nothing said twice, the tab order.
+- [x] One pass on weight and smoothness: how many bytes the page loads before and after scrolling, how long a slow phone (6× slower) needs for a frame while scrolling each section.
+- [x] A review of the whole difference since `14b2cd4c` by fresh eyes, then what it finds settled.
 - [ ] *Checks*, a push, the new address, the 20-odd checks on the live address, and a message to the owner that says at the top what is on the page and what isn't.
+
+**What it taught**
+
+- A result says «Νέο ρεκόρ!» in place of the record when the guest has just beaten it, as his page does. One balloon has a word of its own beside the number.
+- The game's clock has to look whether a game is still on before each frame. One frame after the stop left balloons hanging in the sky.
+- The page takes the focus in the same moment the curtain leaves it (`useLayoutEffect`). A step later, a Tab pressed in between goes astray in Safari.
+- A copy button selects the account number when the browser refuses the clipboard, and the reply doesn't take the focus by itself.
+- After a change to the designer's files: run the maker, then `npx vitest run components/designs/proof/keptDesign.test.ts -u`, and give the server's tests the new pack.
+
+**Still different from his, each on purpose or his to decide**
+
+- It starts a little slower than his page, because the app checks and draws it. The game drops more frames on a phone six times slower than this computer.
+- The lion's stars fly as it starts. His come 1.1 s later.
+- The carousel's horses hop in step.
+- The labels over the parents' names are the app's own, «Ο μπαμπάς» and «Η μαμά». The godparents have none.
+- Light words on light backgrounds: «Σας κρατάμε θέση;» has a contrast of about 2.6, the green letters 3.0, the orange ones 2.3, white on balloons 1.9 to 3.9.
+- The floating «Θα έρθετε;» button is left out.
 
 ## Checks
 

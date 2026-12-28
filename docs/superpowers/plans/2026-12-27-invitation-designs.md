@@ -39,7 +39,7 @@ The owner's order: the proof goes on real phones first, and the rest waits for t
 
 - `CLAUDE.md` of the repository. In guestwall-be, work in a worktree of your own: its main folder belongs to other sessions.
 - **Words:** nothing from the spec's *Copy for approval* is approved yet. Each part asks for its own words in a popup, as a table with both languages, before they go in. The table under each part says which.
-- **Tickets:** there are none for the parts. Before part 3a starts, ask the owner whether to make an epic with one per part. Then branches, PR titles and commits carry the keys.
+- **Tickets:** epic KAN-363. KAN-364 reads a design's files and draws the circus, KAN-365 is the server, KAN-366 admin, KAN-367 hosts and guests, KAN-368 the twelve other sections, KAN-369 the worded report, the checker and the starter page, KAN-370 the curtain as one of the openings (after KAN-347), KAN-371 the circus and a second design. Branches, PR titles and commits carry the key of their part.
 - **Stories:** next to their component, with `visual-*` tags written on each story. Moving pictures are held still or tagged `visual-skip`.
 - **Images:** `alt` is never optional. A pack without a picture's words in both languages doesn't compile.
 - **SEO:** no part adds a public address. Each PR says that it checked `docs/seo-guidelines.md`.
@@ -76,12 +76,12 @@ The proof was built once as a throwaway, and the code around the later parts was
 | 24 | Two designs on one page, an invitation and a preview over it, mixed their rules and movements. A pack now carries an `id`, and its styles only count inside its own frame | 2; the server's shape in 4 |
 | 25 | A text box grows with its longest word, as in the designer's own browser. So `data-fit` must measure the room around the text, not the text's own box | 3b |
 | 26 | An invitation open on a phone can get another person or another version of its design. The movements follow whatever is added, so nothing has to tell them | 2 |
-| 27 | The JSON Schema can't express these checks of the pack either: a selector that starts with `>`, `+` or `~`, a grid's numbers together, the length of variables written out, a list in a list, the number and depth of elements. The server needs the same code for them, or a pack sent straight to it could crash a guest's page | 4 |
+| 27 | The JSON Schema can't express these checks of the pack either: a selector that starts with `>`, `+` or `~`, a grid's numbers together with its sums and variables, the length of variables written out, a list in a list, the number and depth of elements. The server needs the same code for them, or a pack sent straight to it could crash a guest's page | 4 |
 | 28 | Some styles that no rule catches still take a browser minutes, for example columns one pixel high around something very tall. Only an admin could upload one, and only on purpose. Drawing the design before Publish finds them, so that drawing gets a time limit. Big grids are slow only in Safari | 6 |
 | 29 | On a page the server drew, what is on screen when the scripts start counts as seen, or it would flash and come in again. The cover's `data-appear` behind a closed opening must not be counted then | 5 |
 | 30 | A text under something the design paints over it couldn't be tapped by the host. While editing, taps go through what is only painted. An element with content of its own still takes the tap, so the guide asks for `data-decor` on it. The report could name such texts | 2; 6 |
 | 31 | On paper, sections the reader never scrolled to have no painted background: the browser prints before those pictures arrive. If the invitation gets a print button, it has to load them all first | not planned |
-| 32 | The frame's cut (`clip-path` in `design.css`) is measured in Chromium only. If scrolling is not smooth on a real iPhone, use `overflow: clip` with 80 px of padding and as much negative margin | 2, phone trial |
+| 32 | The frame's cut was first made with `clip-path`, measured in Chromium only. It is now `overflow: clip` with 80 px of padding above and as much negative margin (`design.css`) | 2 |
 | 33 | A new version of a design waits until the host closes the text they are typing in, or their caret would jump. The code knows a new version from another design by the pack's name (`useDrawnVersion`). If two designs may have the same name, give `DesignRoot` the theme's id as its key | 3b |
 
 ## The shapes the parts share
@@ -224,10 +224,11 @@ The session «Envelope opening invitation animation» owns it: 68 commits here a
 
 The owner opened the link on 27 December 2026: "it looks nothing like the one we gave you. It only has a couple sections." The trial held one of the page's eleven sections. Their decision: build the whole circus on the trial page first, with sample details (`2026-12-27-invitation-designs-circus.md`). That plan pulls the drawing halves of parts 3b and 5 forward. What stays in those parts: reading a real event, saving, the checker, and the shared openings layer.
 
-One row per phone goes here, first after the circus's Task 4, then after its last. No row yet.
+On 28 December 2026 the owner answered for both, about the whole circus: "Everything looked great on our phones." The part is done, and the first working version (KAN-364 to KAN-367, for the circus only) may start.
 
 | Date | Phone | Who | Result |
 |---|---|---|---|
+| 28 December 2026 | Theirs, models not named | The owner and the designer | Yes |
 
 ## Part 3a: the stored shapes
 

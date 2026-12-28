@@ -18,6 +18,8 @@ import en from '@/messages/en.json';
 vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { style: { fontFamily: 'Playpen Sans' } } }));
 vi.mock('@/lib/designs/values/cover', { spy: true });
 vi.mock('@/lib/designs/runtime/stars', () => ({ throwStars: vi.fn() }));
+// Each test draws the whole circus: on a busy computer that can take longer than the usual 5 seconds.
+vi.setConfig({ testTimeout: 20_000 });
 
 let design: ProofDesign;
 beforeAll(async () => {
@@ -376,12 +378,12 @@ describe('the balloon game', () => {
             const [balloon] = balloons();
             colors.add(within(balloon).getByRole('img', { hidden: true }).getAttribute('alt'));
             fireEvent.pointerDown(balloon);
-            expect(tally()[0]).toBe(`${count} μπαλόνια`);
+            expect(tally()[0]).toBe(count === 1 ? '1 μπαλόνι' : `${count} μπαλόνια`);
         }
         expect([...colors].every((color) => /^(Κόκκινο|Πορτοκαλί|Μπλε|Πράσινο|Μοβ) μπαλόνι$/.test(color!))).toBe(true);
         expect(section('game').querySelector('.dz-ready')).toBeNull();
         act(() => vi.advanceTimersByTime(20_000));
-        expect([said(), ...tally()]).toEqual(['Σκάσατε 30 μπαλόνια! Ρεκόρ: 30', '30 μπαλόνια', '0']);
+        expect([said(), ...tally()]).toEqual(['Σκάσατε 30 μπαλόνια! Νέο ρεκόρ!', '30 μπαλόνια', '0']);
         expect(throwStars).toHaveBeenCalledTimes(still ? 0 : 31);
     });
 

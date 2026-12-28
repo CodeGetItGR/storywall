@@ -1,10 +1,10 @@
 # Storywall invitation designs: specs for the designer’s agent
 
-> A copy of https://claude.ai/artifact/RDQpxMNJQFivtUUMCLb1LP, taken on 27 December 2026. Change the document first, then this file.
+> A copy of https://claude.ai/artifact/RDQpxMNJQFivtUUMCLb1LP, taken on 28 December 2026. Change the document first, then this file.
 
 A Storywall design is a web page in a zip file, with no code in it. The app fills the page with each event’s names, dates, texts and photos, and plays the movement. One design serves hundreds of events, so nothing in it may belong to one family.
 
-This is format 1. The upload check is being built to these rules. If the first trial on real phones changes one, this document changes with it, so read it again before each new design.
+This is format 1. The first design built to these rules was tried on real phones in December 2026. The upload check follows them. When a rule changes, this document changes with it, so read it again before each new design.
 
 ## The ten rules
 
@@ -58,11 +58,11 @@ circus.zip
 | One picture | 5 MB and 4096 px at most. Aim under 80 KB |
 | All pictures together | 6 MB at most. Aim under 3 MB |
 | How many | 120 at most |
-| Size | About twice the size it shows on the page |
+| Size | About three times as wide as it shows on a phone 390 px wide, and no larger. A phone keeps every picture open at its full size: one of 1100 × 1300 px takes 5.5 MB of its memory |
 | Movement inside the file | None. Animated pictures can’t be paused |
 | Words inside the picture | None. They can’t be translated, edited or read aloud |
 
-The circus has 66 pictures and weighs 1.4 MB. Its page has 323 elements and 222 style rules. The limits are 2,000 elements, 100 levels deep, 1,500 rules, and 300 KB for the page and its styles together. Long drawings inside the page use that up first.
+The circus has 66 pictures and weighs 1.4 MB. Its page has 323 elements and 222 style rules. The limits are 2,000 elements, 100 levels deep, 1,500 rules, 300 movements, 500 letters for one text of your own, and 300 KB for the page and its styles together. Long drawings inside the page use that up first.
 
 ## design.json
 
@@ -72,7 +72,7 @@ An example with every field:
 {
     "format": 1,
     "name": "Τσίρκο",
-    "eventTypes": ["BAPTISM", "BIRTHDAY"],
+    "eventTypes": ["BAPTISM"],
     "fonts": { "title": "Playpen Sans", "body": "Playpen Sans" },
     "colors": {
         "text": "#4a2a22",
@@ -109,11 +109,11 @@ An example with every field:
 |---|---|---|
 | `format` | Yes | Always `1` |
 | `name` | Yes | The name hosts see. One name for both languages |
-| `eventTypes` | Yes | One or more of `WEDDING`, `BAPTISM`, `BIRTHDAY`, `BABY_SHOWER`, `GENDER_REVEAL` |
+| `eventTypes` | Yes | One, in a list. A design takes a single event type for now: `WEDDING`, `BAPTISM`, `BIRTHDAY`, `BABY_SHOWER`, `GENDER_REVEAL` |
 | `fonts` | Yes | The title and body font, by their names in Storywall’s font library. Send a new font to us first. It needs Greek letters and a licence for websites |
 | `colors` | Yes | Six colours as `#rrggbb`. The app dresses its own parts with them: the RSVP form, buttons, sections you don’t draw, and the Social Feed page |
 | `card` | Yes | A square picture, 800 × 800 px, that hosts see when they choose a theme, and the colour behind it |
-| `opening` | No | The curtain the guest taps to enter. `curtain` is one half, drawn as the left side and mirrored on the right. `trim` hangs along the top. A short text on the curtain is optional, and hosts can’t change it |
+| `opening` | No | The curtain the guest taps to enter. `curtain` is one half, drawn as the left side and mirrored on the right. `trim` hangs along the top. A short text on the curtain is optional, and hosts can’t change it. The app adds a line that says to tap, and a Skip button, in your primary colour on your secondary one |
 | `texts` | Yes | Your own words, per section. Hosts can change every one |
 | `labels` | If anything can be tapped | Names of tappable things, for people who use a screen reader. Hosts don’t see them |
 | `pictures` | Yes | What each picture in the zip shows, in a few words |
@@ -194,6 +194,8 @@ A place is an empty element the app fills. Everything a guest reads or sees of t
 | `data-if="photo"` | Keeps this element only when that text, photo or list has something |
 | `data-unless="photo"` | Keeps this element only when it has nothing |
 
+A place or a list stands inside its section, never on the `<section>` itself.
+
 ### Texts
 
 ```html
@@ -234,12 +236,13 @@ A place is an empty element the app fills. Everything a guest reads or sees of t
 - In `places`, `data-item="ceremony"`, `data-item="welcome"` and `data-item="reception"` are the looks for those places. Always add one plain `data-item` for any other place.
 - The app sets two numbers you can use in styles: `--i` on each item, from 0, and `--count` on the list.
 - A list can hold one item or its most: 20 people, 50 questions, 30 places to stay, 12 colours, 10 photos, 5 wishes. The schedule has no set limit. Try 12.
+- Write the texts of an item in the order a person would say them. A screen reader follows the page, not the place your styles give them.
 
 | List | Extra |
 |---|---|
 | `items` in `schedule` | `day` has a value only on the first item of each day, and only when there are several days. The item happening now has `data-now` |
 | `colors` in `dress-code` | Each item gets its colour as `--item-color`. Use `background: var(--item-color)` |
-| `items` in `wishes` | A wish that was just sent has `data-new` while it arrives. Limit long ones with `-webkit-line-clamp` |
+| `items` in `wishes` | A wish that was just sent comes first, in your last look. It has `data-new` until its movement ends, and doesn’t also appear. A row cuts what leaves it, so the row must reach as far as the wish flies. Limit long ones with `-webkit-line-clamp` |
 | `items` in `places` | `sessions` is what happens there, such as “Baptism”. It can be empty |
 
 ### The app’s own parts
@@ -264,13 +267,14 @@ Forms, links and anything that saves or opens something is drawn by the app. You
 
 - Leave the element empty, and leave it room to grow. The RSVP form gets long when the event has several parts to reply to.
 - A part with nothing to show isn’t drawn. A place without a map link has no map button.
+- Put `data-app` on a `div` of its own. It can’t stand on or inside a `p`, a heading or a `button`.
 
 You dress them by name:
 
 ```css
 .reply [data-part="form"] { background: #fffdf7; border-radius: 28px; padding: 22px; }
 .reply [data-part="button"] { background: #c43a2c; color: #fff; border-radius: 999px; }
-.reply [data-part="choice"][data-selected] { background: #ffd257; }
+.reply [data-part="choice"][data-selected] { background: #ffd257; color: #4a2a22; }
 ```
 
 | `data-part` | What it is |
@@ -287,6 +291,20 @@ You dress them by name:
 
 On these you may set colours, background, border, corners, shadow, fonts and padding, also with `:hover`, `:active`, `:focus-visible` and `:disabled`. Nothing else: no size, position, display, opacity or transform. Keep the contrast at 4.5 to 1.
 
+| `data-app` | The parts in it |
+|---|---|
+| `rsvp` | One `form` around everything, with `label`, `field`, `choice` and `button`. The reply-by date, the errors and the thanks are each a `message` in it |
+| `rsvp-link`, `map`, `game-start` | One `button` |
+| `calendar` | A `label` and four `button`, one per calendar |
+| `scroll-buttons` | Two `button`, each with an arrow |
+| `gift-details` | A `message` per line, and a `button` that copies the IBAN |
+| `wish-form` | A `form` with a `label`, a `field` and a `button`. What became of the wish is a `message` |
+
+- **A part can’t move.** To make a button sink when it is pressed, move the element around it: `.go:active { transform: translateY(4px); }`. Where a part has several buttons, give the pressed one `border-top: 4px solid transparent`, `background-clip: padding-box` and 4 px less padding below.
+- **The chosen answer** has a border, a light tint and dark words from the app. If you dress `choice`, dress `choice` with `[data-selected]` too, with a `color` beside its `background`.
+- **A button that is off** is faded, and answers neither `:hover` nor `:active`.
+- **The keyboard’s focus** is a white and black ring that the app draws. Only on a `field` can you draw your own, with `:focus-visible` and a `box-shadow`.
+
 ## Page and styles
 
 ### The page
@@ -302,6 +320,8 @@ Everything else blocks publishing: scripts, `on…` attributes, `form`, `input`,
 - Leave out `alt`, `width`, `height`, `role` and `aria-…`. The app adds them from `design.json` and from the pictures.
 - Everything sits inside a `<section>`. Nothing is drawn from outside one. The html and body tags take only lang.
 - A picture that is only decoration gets `data-decor`. It still needs its description in `design.json`. Every `svg` gets either `data-decor` or `data-label`.
+- What drawing programs add to an `svg` by themselves, `xmlns`, `version`, `xml:space` and `clip-rule`, is ignored. One attribute, such as the `d` of a path, holds at most 4,000 characters.
+- Sizes in the attributes of an `svg` are plain numbers, `px`, `em` or `%`. `rem`, `vw` and `vh` block publishing there.
 
 ### Styles that work
 
@@ -325,7 +345,7 @@ Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions,
 | `url(…)` to anything but `img/…` | Put the picture in `img/` |
 | `attr()`, or words in `content`, `quotes`, `list-style` or a variable | A place. Quoted names for a grid go straight in `grid-template-areas`, not in a variable |
 | `cursor` pictures | The normal cursor |
-| A grid style whose plain numbers add up to more than 120 | Fewer lines. 24 columns are fine |
+| A grid style whose numbers come to more than 120, also through a variable or a sum | Fewer lines. 24 columns are fine |
 | Variables that hold other variables, until one style comes to more than 10,000 characters or all of them to more than 300,000 | Shorter values. A shadow of five layers may be used hundreds of times |
 
 ### How styles are read
@@ -336,9 +356,10 @@ Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions,
 - `z-index` counts only inside its own section. A blend mode mixes only with what is in its own section.
 - Rules without a class, such as `h2 { … }`, work, but never reach inside the app’s own parts.
 - Inline `style="…"` follows the same rules. It is handy for a variable on one element.
-- Nothing shows outside your design. It is cut at its sides, at its bottom, and 80 px above its first section.
+- Nothing shows outside your design. It is cut at its sides, 80 px above its first section, and at the end of its last one. Any section can be the last, so nothing important may hang below one.
 - `:hover` on a picture does nothing, because the mouse goes through pictures. Put it on the button or box around the picture.
 - `touch-action` does nothing, and neither does `overscroll-behavior` up and down. A finger always scrolls the page.
+- Each `button` of yours gets a white and black ring when the keyboard reaches it. Never take it away with `outline: none`. If you draw another one, it needs a light and a dark line too, so it shows on any background.
 
 ### Text styles
 
@@ -346,7 +367,7 @@ Colours, gradients, sizes, spacing, grid, flex, absolute and relative positions,
 - Sizes in `px`, or `clamp()` with `vw`. Body text at least 16 px, small notes at least 13 px.
 - Line height as a number, such as `1.4`. Hosts change text sizes, and a height in `px` would cut the letters.
 - Never `white-space: nowrap`, a fixed `height`, or `overflow: hidden` on a text, except a line limit on wishes.
-- Text over a picture needs a contrast of 4.5 to 1 everywhere it can sit, or a panel behind it.
+- Text over a picture needs a contrast of 4.5 to 1 everywhere it can sit, or a panel behind it. Large letters, from 24 px or from 19 px in bold, need 3 to 1.
 - Anything that lies over a text needs `data-decor`. Without it, a host can’t tap the text to change it.
 
 ## Movement and interactions
@@ -355,18 +376,20 @@ You write the movement as `@keyframes`. The app decides when it plays, by settin
 
 | You write | The app sets | When |
 |---|---|---|
-| `data-on-tap="jump"` on a `button` | `data-play="jump"`, until its movements end | On tap, Enter or Space. Taps during the movement are ignored |
-| `data-on-seen="jump"` | `data-play="jump"`, once | The first time it is nearly all on screen |
+| `data-on-tap="jump"` on a `button` | `data-play="jump"`, until its movements end | On tap, Enter or Space. A tap while it still moves starts again only what is already over |
+| `data-on-seen="jump"` | `data-play="jump"`, once | The first time it is nearly all on screen. In the reply also once more, after a guest’s yes |
 | `data-appear="pop"` | `data-seen`, and it stays | When a fifth of it is on screen. Until then the app hides it |
 | `data-box` on a `button`, `data-box-inside` on what opens | `data-open` on both | Each tap opens or closes |
 | `data-letters` with `data-text` | A `data-letter` element per letter, each with `--i` | Always |
 | `data-fit` with `data-text` | A smaller size, down to half, until the longest word fits | Always |
 | `data-scroll` | Swipe, arrow keys and `scroll-buttons` | Always |
-| `data-burst="stars"` | Small stars fly out, in the design’s colours. Set `--burst-1`, `--burst-2` and `--burst-3` for others | When the element plays, opens, arrives or is tapped in the game |
-| `data-burst="dust"` on a `section` | Specks drift over it | While it is on screen |
+| `data-burst="stars"` | Small stars fly out, in the design’s colours. See Stars and specks | When the element plays, opens, arrives or is tapped in the game |
+| `data-burst="dust"` on a `section` | Gold specks drift over it | While it is on screen |
 | `data-game="tap"` | The game | See below |
 
 The names in quotes, such as `jump` and `pop`, are yours. If you need something this table can’t do, ask us. Don’t work around it: a new kind of interaction is built once in the app, and then every design can use it.
+
+**Names that block publishing.** Never name a movement after a colour, such as `gold` or `snow`, or after a word that styles already use, such as `left`, `center`, `linear`, `reverse`, `both` or `infinite`. The app couldn’t tell the two apart. `gold-shine` and `snow-fall` are fine.
 
 ### Tap and first look
 
@@ -391,6 +414,28 @@ The names in quotes, such as `jump` and `pop`, are yours. If you need something 
 
 Everything that moves together goes inside the button. To move something elsewhere in the section, use `:has()`: `.scene:has(.tiger[data-play="jump"]) .dust { … }`.
 
+**A second tap.** A tap while it still moves starts again only the movements that are already over, with their stars. The rest goes on and ends when it would have.
+
+**Something that also appears** keeps its arrival in the `animation` list of every later rule. Without it, the arrival plays again after each tap:
+
+```css
+.tiger[data-seen] { animation: pop 0.6s ease-out both; }
+.tiger[data-play="jump"] { animation: pop 0.6s ease-out both, tiger-jump 0.8s ease-in-out; }
+```
+
+**Something that always moves and hurries after a tap,** such as a carousel, gets a second endless movement that waits. A new speed on the first one would make it jump:
+
+```css
+.horses { animation: ride 6s linear infinite, hurry 2s linear infinite; animation-play-state: running, paused; }
+.carousel[data-play="faster"] { animation: rock 2.6s ease-in-out; }
+.carousel[data-play="faster"] .horses { animation-play-state: running; }
+@keyframes ride { to { transform: translateX(-600px); } }
+@keyframes hurry { to { translate: -600px 0; } }
+@keyframes rock { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+```
+
+The two move with different properties, `transform` and `translate`, or only one of them would count. Endless movements don’t keep the mark on, so here `rock` says how long the horses hurry.
+
 ### Appearing
 
 ```css
@@ -402,6 +447,8 @@ Everything that moves together goes inside the button. To move something elsewhe
 
 Never hide it yourself with `opacity: 0`. If the app’s scripts don’t load, it would stay hidden. To move a whole group in, such as a train, put `data-appear` on the group and animate its children from `[data-seen]`. On the cover, movements start when the guest opens the curtain. Without a curtain, what is already on the screen when the page loads shows at once.
 
+In a row that scrolls sideways, `data-appear` goes on the row, never on the items that stop in it. The browser follows items that move, so nobody would see them arrive.
+
 ### Opening a box
 
 ```html
@@ -411,9 +458,43 @@ Never hide it yourself with `opacity: 0`. If the app’s scripts don’t load, i
 
 A `data-box` opens the `data-box-inside` in the same `data-item`, or else in the same section. Closed, the inside takes no space. Animate it from `[data-open]`. Use the same pair for questions and answers in `faq`.
 
+- Two boxes in the same section, outside a list, would open together. Put each in its own `data-item`.
+- A second box inside the `data-box-inside` can close it. The one that opens it stands outside.
+- Stars fly when it opens, not when it closes.
+
 ### Side scroll
 
 Put `data-scroll` on the element that scrolls and give it `overflow-x: auto`. Let the next item show a little at the edge, so guests see there is more. Add `<div data-app="scroll-buttons"></div>` in the same section for people with a mouse.
+
+- Write `overflow-x: auto`, never `overflow: auto`. The second one also catches swipes up and down.
+- With `scroll-snap-align` on the items, the arrows go from one item to the next. Without it, they go by most of the width.
+- The row cuts what leaves it, above and below too. Give it padding for whatever moves in it.
+
+### Letters and sizes
+
+```css
+.name [data-letter] { display: inline-block; animation: wave 1.6s ease-in-out calc(var(--i) * 0.1s) infinite alternate; }
+@keyframes wave { to { transform: translateY(-8%); } }
+```
+
+- A letter moves only with `display: inline-block`.
+- `--i` counts through the whole text. `:nth-child` starts again at every word.
+- `data-fit` is for headings, names and short words inside a picture of a fixed size. A `span` with it gets a line of its own.
+- **A countdown jumps** when its font has a narrow 1 and a wide 8, as many do. Give the seconds `data-letters`, and each letter a `min-width` as wide as the widest. No `data-fit` on the seconds: they would be measured again every second.
+
+### Stars and specks
+
+Set these on the element with `data-burst`, or on something around it:
+
+| Variable | What it sets | Without it |
+|---|---|---|
+| `--burst-1` to `--burst-5` | The stars’ colours | Your `primary`, `secondary` and `buttonBg` |
+| `--burst-count` | How many, from 1 to 60 | 20 after a tap or from a box, 34 for something that appears, 9 for a tap in the game, 30 at its end |
+| `--burst-y` | How far down the element they start, such as `80%` | `45%` |
+| `--burst-delay` | How long they wait after a tap or the arrival of a wish, such as `1.1s` for a hat that has to land first | None after a tap. A wish throws them when it has arrived |
+
+- Something with `data-appear` throws its stars when its movement has ended.
+- The specks are gold in every design.
 
 ### The game
 
@@ -431,7 +512,7 @@ Put `data-scroll` on the element that scrolls and give it `overflow-x: auto`. Le
 ```
 
 ```css
-.sky { position: relative; height: 430px; overflow: hidden; }
+.sky { position: relative; height: 430px; overflow: clip; }
 .balloon {
     position: absolute; width: 79px;
     left: calc(var(--x) * (100% - 79px));
@@ -444,9 +525,16 @@ Put `data-scroll` on the element that scrolls and give it `overflow-x: auto`. Le
 }
 ```
 
-- Each `data-item` is one look. The app adds copies, sets `--x` (0 to 1, left to right), `--y` (1 at the bottom) and `--time` on each, and removes it when it is tapped or its movement ends.
+- Each `data-item` is one look. The app adds copies, sets `--x` (0 to 1, left to right), `--y` (1 at the bottom) and `--time`, such as `3200ms`, on each, and removes it when it is tapped or its movement ends.
+- For guests with animations off, each one stands still for two seconds at the height `--y` says. For everyone else `--y` is 1.
+- The play area is always there, so it can’t have a `data-if` or `data-unless`, and nothing around it can. Put the score, the result and the start button beside it, all in one box.
+- `data-seconds` is how long a game lasts, from 5 to 60.
+- It cuts with `overflow: clip`. The keyboard would move one with `hidden`.
+- `data-burst` on a look is for each tap, and on the play area for the end of the game. A look has no `data-appear`.
 - `score` and `seconds` are numbers. `playing` is true during a game. The start button isn’t drawn while one runs.
-- The section needs these texts: `start`, `again`, `result`, `resultOne` for exactly one, and `record`. `{n}` in the last three becomes the number.
+- The section needs these texts: `start`, `again`, `result`, `resultOne` for exactly one, and `record`. `result` and `record` hold `{n}`, which becomes the number.
+- Two more texts are optional. `newRecord` takes the place of `record` when the guest has just beaten their best. `scoreWordOne` takes the place of a `scoreWord` you put beside the score, for exactly one: “1 balloon”, not “1 balloons”.
+- Three more are optional: `newRecord`, said in place of `record` when a guest beats their best, `scoreWord` for a word beside the score, such as “balloons”, and `scoreWordOne`, which takes its place at exactly one.
 
 ### Rules for all movement
 
@@ -454,7 +542,7 @@ Put `data-scroll` on the element that scrolls and give it `overflow-x: auto`. Le
 2. **Move only `transform`, `translate`, `rotate`, `scale` and `opacity`.** Anything else is slow on phones and gives a warning.
 3. **Movement that never stops** is fine for small things, such as a swaying flag. The app pauses it off screen.
 4. **Nothing flashes** more than three times a second.
-5. **Movements after a tap** last under 1.5 seconds. Appearing takes under 1 second.
+5. **Movements after a tap** last under 3 seconds. Appearing takes under 2 seconds.
 6. **Tappable things** are at least 44 × 44 px, are `button` elements, and have a `data-label` when they hold no text.
 7. **Never put information only behind a tap,** except in a box that clearly opens.
 
@@ -549,7 +637,7 @@ h2 { font-size: clamp(28px, 8vw, 44px); margin-bottom: 24px; }
 .small { font-size: 14px; }
 
 .reply [data-part="form"] { background: #ffffff; border-radius: 28px; padding: 22px; }
-.reply [data-part="choice"][data-selected] { background: var(--sun); }
+.reply [data-part="choice"][data-selected] { background: var(--sun); color: #4a2a22; }
 [data-part="button"] { border-radius: 999px; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -671,7 +759,7 @@ For a page that already works as a web page with its own code, such as the circu
 
 - [ ] No script, no outside address, no `fixed` or `sticky`, no `!important`, no font names
 - [ ] Every text wraps. Nothing has a fixed height around a text
-- [ ] Contrast is 4.5 to 1 for every text
+- [ ] Contrast is 4.5 to 1 for every text, and 3 to 1 for large letters
 
 **Movement**
 

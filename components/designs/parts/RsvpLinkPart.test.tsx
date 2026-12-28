@@ -50,6 +50,17 @@ it('takes the focus along', async () => {
     expect(document.activeElement).toBe(document.querySelector('[data-dz-section="rsvp"]'));
 });
 
+// Left focusable, the section would take the focus from a click on an empty place in it, and the next Tab would start from
+// its top.
+it('and only until the guest presses something there', async () => {
+    render(design(await replyPack()));
+    fireEvent.click(screen.getByRole('link'));
+    const reply = document.querySelector('[data-dz-section="rsvp"]')!;
+    expect(reply).toHaveAttribute('tabindex', '-1');
+    fireEvent.pointerDown(reply);
+    expect(reply).not.toHaveAttribute('tabindex');
+});
+
 it('is there at once with movement off', async () => {
     render(design(await replyPack(), true));
     fireEvent.click(screen.getByRole('link'));

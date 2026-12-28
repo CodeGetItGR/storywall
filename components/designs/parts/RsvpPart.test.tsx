@@ -106,6 +106,50 @@ describe('the reply in a design', () => {
         expect(scrolledTo.mock.calls).toEqual([[thanks(), { block: 'end', behavior }]]);
     });
 
+    // The answer to a reply can come late, and the guest has gone on to something else.
+    describe('with an answer that comes late', () => {
+        const sendSlowly = async () => {
+            let save = () => {};
+            draw({ send: () => new Promise((resolve) => (save = () => resolve({ ok: true }))) });
+            fill();
+            await send();
+            return () => act(async () => save());
+        };
+        const box = () => document.querySelector('[data-part="form"]')!;
+
+        // At the button, under a form taller than the screen: the thanks come in far above.
+        it('takes along a guest who waited for it', async () => {
+            const save = await sendSlowly();
+            box().getBoundingClientRect = () => ({ top: -600, bottom: document.querySelector('form') ? 700 : -300 }) as DOMRect;
+            await save();
+            expect(document.activeElement).toBe(thanks());
+            expect(scrolledTo).toHaveBeenCalledTimes(1);
+        });
+
+        it('leaves a guest who writes something else', async () => {
+            const save = await sendSlowly();
+            const wish = document.body.appendChild(document.createElement('textarea'));
+            wish.focus();
+            await save();
+            expect(thanks()).not.toBeNull();
+            expect(document.activeElement).toBe(wish);
+            expect(scrolledTo).not.toHaveBeenCalled();
+            wish.remove();
+        });
+
+        it.each([
+            ['up', 900, 1500],
+            ['down', -800, -200],
+        ])('leaves a guest who has scrolled %s, away from it', async (_, top, bottom) => {
+            const save = await sendSlowly();
+            box().getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+            await save();
+            expect(thanks()).not.toBeNull();
+            expect(document.activeElement).toBe(document.body);
+            expect(scrolledTo).not.toHaveBeenCalled();
+        });
+    });
+
     it('stays where it is when the reply wasn’t saved', async () => {
         draw({ send: vi.fn<RsvpSender>().mockResolvedValue({ ok: false, message: 'No more places' }) });
         fill();

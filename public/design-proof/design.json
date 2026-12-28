@@ -40,7 +40,9 @@
             "result": { "el": "Σκάσατε {n} μπαλόνια!", "en": "You popped {n} balloons!" },
             "resultOne": { "el": "Σκάσατε 1 μπαλόνι!", "en": "You popped 1 balloon!" },
             "record": { "el": "Ρεκόρ: {n}", "en": "Best: {n}" },
-            "scoreWord": { "el": "μπαλόνια", "en": "balloons" }
+            "newRecord": { "el": "Νέο ρεκόρ!", "en": "New best!" },
+            "scoreWord": { "el": "μπαλόνια", "en": "balloons" },
+            "scoreWordOne": { "el": "μπαλόνι", "en": "balloon" }
         },
         "photos": { "heading": { "el": "Το άλμπουμ μου", "en": "My album" } },
         "wishes": {

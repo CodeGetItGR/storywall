@@ -15,7 +15,7 @@ import { compileDesign } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, compileSmall, measure } from '@/lib/designs/compile/testDesign';
 import type { DesignNode } from '@/lib/designs/format';
 import { play } from '@/lib/designs/runtime/play';
-import { DESIGN_SECTION_OF, peopleValues } from '@/lib/designs/values/people';
+import { peopleValues } from '@/lib/designs/values/people';
 import type { DesignedSection } from '@/lib/designs/values/types';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { TextStyle } from '@/lib/invitation/primitives';
@@ -67,6 +67,7 @@ async function packOf(children: DesignNode[]): Promise<ProofDesign> {
 const only = ({ sections }: InvitationDocument, type: DesignedSection['type']) =>
     sections.filter((section): section is DesignedSection => section.type === type);
 
+const DESIGN_SECTION_OF = { parentsPhoto: 'parents', godparents: 'godparents' } as const;
 // A guest's page that is given its sections anew, as one fed by the event is.
 const guestPage = ({ pack, urls }: ProofDesign, sections: DesignedSection[]) => (
     <DesignRoot pack={pack!} urls={urls} lang="el" titleFont="Georgia" bodyFont="Georgia" still={false} editing={false}>

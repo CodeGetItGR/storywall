@@ -206,7 +206,7 @@ What compiling does:
 | In the file | In the pack | Why |
 |---|---|---|
 | Tags and attributes | A tree of allowed elements only | React draws it, so there is no raw HTML |
-| Classes, ids, keyframe names | The same names with a `dz-` prefix | `card` or `hidden` can't meet a class of the app. The classes the app itself gives inside a design start with `dz_`, so a designer's `frame` or `star` can't meet those either. When it is drawn, every rule and movement also carries the pack's `id`, made from its content, so two designs on one page never mix |
+| Classes, ids, keyframe names | The same names with a `dz-` prefix | `card` or `hidden` can't meet a class of the app. The classes the app itself gives inside a design start with `dz_`, so a designer's `frame` or `star` can't meet those either. Variables of the design get `--my-`, so `--time` or `--x` of its own never meets one the app sets. When it is drawn, every rule and movement also carries the pack's `id`, made from its content, so two designs on one page never mix |
 | A mark in a selector, such as `[data-text="name"]` | A class | A text keeps only its class while the host types in it |
 | `h2`, `*` and other selectors without a class | Match only elements with the class `dz`, through `:where()`, which keeps their strength | The design's styles never touch the app's forms inside it |
 | `:root`, `html`, `body` | The design's own outer element | |
@@ -296,8 +296,8 @@ Shared code, built once. A design chooses the pictures and the movement. Movemen
 
 | Mark | What the app does | With a keyboard | With animations off |
 |---|---|---|---|
-| `data-on-tap="jump"` | Sets `data-play="jump"` on the element until its movements end. The design's styles say what moves | A real button: Enter and Space | Nothing moves |
-| `data-on-seen="jump"` | Plays the same movement once by itself, the first time the element is nearly all on screen | Not needed | Nothing moves |
+| `data-on-tap="jump"` | Sets `data-play="jump"` on the element until its movements end. The design's styles say what moves. A tap while it moves starts again only what is over, with its stars, so the whole lasts no longer | A real button: Enter and Space | Nothing moves |
+| `data-on-seen="jump"` | Plays the same movement once by itself, the first time the element is nearly all on screen. In the reply's section it plays again half a second after a guest says yes | Not needed | Nothing moves |
 | `data-appear="pop"` | Keeps the element unseen until a fifth of it is on screen, then shows it and sets `data-seen`. On the cover it waits for the opening. On a page the server drew, what is on screen already shows at once, as with today's themes. The app hides it, not the design, so nothing stays hidden if interactions don't load | Not needed | Visible from the start |
 | `data-scroll` | Side scroll by swipe, with the app's arrow buttons | Arrow keys | Jumps without gliding |
 | `data-letters` | Splits a text into `data-letter` elements, each with its number in `--i`. Words don't break | Screen readers read the whole text | Whole text |
@@ -305,8 +305,8 @@ Shared code, built once. A design chooses the pictures and the movement. Movemen
 | Countdown | Fills days, hours, minutes and seconds from the event's date, by today's rules | Not needed | The same |
 | `data-box` | A button that opens and closes the `data-box-inside` of the same item, or else of the same section. Both get `data-open`. Closed, the inside takes no space | Enter and Space, and it says open or closed | Opens at once |
 | Wishes | Puts each wish in the design's look and adds a new one at the front, with `data-new` until its movement ends | Not needed | No flight |
-| `data-game="tap"` | Its `data-item` looks rise, the guest taps as many as possible in `data-seconds`. Each gets `--x`, `--y` and `--time`, and goes when its movement ends or on tap. The best score stays on the device, per event. `{n}` in `result`, `resultOne` and `record` is the number | Each picture is a button | Pictures appear in place and go after two seconds |
-| `data-burst="stars"` or `"dust"` | Stars fly out of the element when it plays, opens, arrives or is tapped in the game. Dust drifts over its section. Colours: `--burst-1` to `--burst-3`, else the design's | Not needed | None |
+| `data-game="tap"` | Its `data-item` looks rise, the guest taps as many as possible in `data-seconds`. Each gets `--x`, `--y` and `--time`, and goes when its movement ends or on tap. The best score stays on the device, per event. `{n}` in `result`, `resultOne` and `record` is the number. Optional: `newRecord` in place of `record` after a new best, `scoreWordOne` in place of `scoreWord` at exactly one | Each picture is a button | Pictures appear in place and go after two seconds |
+| `data-burst="stars"` or `"dust"` | Stars fly out of the element when it plays, opens, arrives or is tapped in the game. Dust drifts over its section. Colours: `--burst-1` to `--burst-5`, else the design's | Not needed | None |
 
 - **Pause.** Each section is watched. Off screen, all its movement stops. The circus has 29 movements that never end, so this is what keeps older phones smooth.
 - **Wishes** can be long or voice only. The text is cut at the number of lines the design sets, and a tap opens the wishbook page. A voice wish shows the app's player. The number shown stays `FEED_WISH_CARDS` (5).
@@ -341,7 +341,7 @@ A design is an `invitation_themes` row of a new kind, so the picker, status, ord
 |---|---|
 | `invitation_themes` | `kind` (`PAINTED` or `PACK`, default `PAINTED`) and `live_version_id` |
 | `invitation_theme_event_types` | New: theme and event type. Filled with today's one type per theme. Lists and checks read this table |
-| `invitation_design_versions` | New: id, theme, number, pack, report, key of the original zip, size, who and when, `published_at` |
+| `invitation_design_versions` | New: id, theme, number, pack, report, size, who and when, `published_at`. The original zip is not kept in the first version |
 | `theme_fonts` | `variable`: the file holds every weight. Only then does the app offer it for all of them. False for fonts there today, so none changes its look |
 
 One migration, numbered when it is written (V244 is next on staging today).
@@ -448,6 +448,8 @@ Its characters move by lists of poses in its script. They are rewritten once as 
 This work is done with Claude from the current page, and the designer approves the result.
 
 ## Copy for approval
+
+The owner approved the admin words on 28 December 2026: they are in `messages/*.json`. The report's worded lines, the opening's name and what is only in later parts still need a yes.
 
 Hosts and guests:
 

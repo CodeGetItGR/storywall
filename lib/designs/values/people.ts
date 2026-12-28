@@ -1,12 +1,9 @@
-import type { DesignSectionName } from '@/lib/designs/contract';
 import type { DesignWords } from '@/lib/designs/format';
 import type { DesignedSection, DesignText, DesignValues } from '@/lib/designs/values/types';
 import { ownTexts } from '@/lib/designs/values/words';
 import { personHasContent } from '@/lib/invitation/listContent';
 
 // The parents and the godparents, from the event's saved section and the design's own words.
-
-export const DESIGN_SECTION_OF: Record<DesignedSection['type'], DesignSectionName> = { parentsPhoto: 'parents', godparents: 'godparents' };
 
 // The words a new section starts with, in both languages: a heading still saying them was never touched by the host,
 // so the design's own shows (SectionStart.text in messages; people.test.ts keeps them equal).
