@@ -241,6 +241,18 @@ His line under the album («Εδώ μπαίνουν οι φωτογραφίες 
 - The app fades hovered buttons to 0.85 (`globals.css`). `.dz` and `.dz_button` are left out of that.
 - A picture of a section taller than the screen makes Chromium turn hover on: the album's arrows appear and push what follows down by 47 px. It isn't on the page.
 
+**From tasks 8 to 10** (28 December 2026):
+
+- Every new page or check on the trial page meets the curtain first: `openCurtain` from `check-curtain.cjs`, or `?edit=1`. Pages that open at the same time on a busy computer can lose the curtain, because its two seconds run out.
+- The form's box (`data-part="form"`) is drawn by `RsvpPart` around the reply-by date, the form with its errors, and the thanks. It stays after sending.
+- A page-wide `:has()` rule in `design.css` restyles the whole page at every change and broke four checks. The game's rules hang on `[data-dz-section='game']`.
+- The app cuts every transition to 1 ms when the visitor wants less movement. A fade that must stay needs `!important`.
+- The specks (`data-burst="dust"`) are one more child of their section. The compiler rewrites `:last-child` and its kind so the designer's own elements count.
+- Tests that type letter by letter through the whole circus take 1.5 to 2 s each and get 30 s: jsdom reads the design's styles again for every letter.
+- The real page passes the event's own id to `GameSection` (the best score is kept per event) and says when replies are closed: `RsvpPart` can't say that yet. Part 3b.
+- Chromium, emulated: a tap that comes right after the train was flicked can be swallowed, because it ends the glide. Try it on a phone.
+- The two files `lib/focusOnce.ts` and `lib/openings/loadPicture.ts` are the same files as on `claude/kan-350-openings`.
+
 **For the guide, all at once in Task 11** (the online one first, then the copy and the spec):
 
 - Rule 5 (a movement after a tap ends within 1.5 s, an arrival within 1 s) is stricter than his own page: the train arrives in 1.9 s, a wish rises for 1.7 s, the carousel goes 2.6 s after a tap. The rule becomes 3 s after a tap and 2 s for an arrival, and the carousel goes back to his 4 times for 2.6 s.
@@ -258,6 +270,13 @@ His line under the album («Εδώ μπαίνουν οι φωτογραφίες 
 - Stars take three colours and start at 0.45 of the height.
 - Many fonts have no figures of equal width. A countdown that must not jump needs `data-letters` and a smallest width per figure.
 - The guide promises a photo "with the crop the host chose". `DesignPhoto` holds only an address and words: part 3b adds the crop.
+
+- The reply: the examples that colour the chosen answer need a `color` beside the `background`. A design that says nothing gets a 4 px border, a light tint and dark words. A design that dresses `choice` also dresses `choice` with `data-selected`. `:focus-visible` on `choice` never matches; the app draws that ring. The reply-by date, the errors and the thanks all stand inside `form`, and share the name `message`.
+- `data-on-seen` plays the first time, and in the reply once more after a guest's yes.
+- The game: the play area is always there, so no `data-if` or `data-unless` on it or around it. The sample `.sky` says `overflow: clip`, because the keyboard moves a box that is `hidden`. `data-burst` on the play area is for the end of the game, on a look for each pop. `--y` counts only with movement off, `--time` comes in ms, and `data-appear` doesn't stand on a look.
+- The curtain writes a dark shade of `primary` on `secondary`; the app changes the shade when it can't be read.
+- An arrival stays in the `animation` list of every later rule for the same element (such as `[data-play]`), or it plays again after each tap. Stars on something with `data-appear` fly when its movement ends, 34 of them.
+- The specks are gold in every design. The spec says they take `--burst-1` to `--burst-3`: it changes.
 
 ---
 
@@ -538,6 +557,8 @@ waiting?: boolean; // nothing appears yet: the guest hasn't opened the curtain
 
 **Files:** `check.cjs` for the whole page, `docs/designs/guide.md` and the spec where building showed a rule was wrong or missing (the online guide first), the overview's table *What the trial build found*, the two plans.
 
+- [ ] The carousel goes 4 times as fast for 2.6 s after a tap, as his does.
+- [ ] The lion performs once more after a yes: 0.5 s after a reply that says yes was sent, the reply section's `data-on-seen` elements play again, with their stars. Not after a no, not with movement off, not for a host.
 - [ ] Compare every section with his once more, all at once, at 360, 390, 768 and 1280 px, in both browsers. A list of what still differs, each either fixed or named with its reason.
 - [ ] One pass as a guest with a screen reader's eyes: the order of headings, every button's name, nothing said twice, the tab order.
 - [ ] One pass on weight and smoothness: how many bytes the page loads before and after scrolling, how long a slow phone (6× slower) needs for a frame while scrolling each section.
