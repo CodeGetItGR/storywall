@@ -198,7 +198,7 @@ module.exports.afterNo = async function afterNo(page, say) {
 
 // With movement off, in English and on the smallest phone.
 module.exports.atRest = async function atRest(page, say) {
-    const { section, name, phone, thanks } = partsOf(page);
+    const { section, name, phone, send, thanks } = partsOf(page);
     const { height, width } = page.viewportSize();
     if (width < 700) await page.setViewportSize({ width: 360, height });
     await page.waitForTimeout(200);
@@ -213,6 +213,8 @@ module.exports.atRest = async function atRest(page, say) {
     say('at 360 everything fits on the paper', out.length === 0, out);
     await name.fill('Maria');
     await phone.fill('6900000000');
+    // WebKit fills a field that is off screen, and only a guest who still is at the reply is taken to its thanks.
+    await see(send);
     const show = await sendAndWatch({ section });
     say('with movement off the lion sits still after a yes', isQuiet(show), show);
     const seen = await thanks.evaluate((one) => one === document.activeElement && one.getBoundingClientRect().top >= 0 && one.getBoundingClientRect().bottom <= innerHeight);

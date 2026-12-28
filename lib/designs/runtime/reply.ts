@@ -1,4 +1,5 @@
 import { play } from '@/lib/designs/runtime/play';
+import { focusOnce } from '@/lib/focusOnce';
 
 // The reply section's address on the page, for a link that also works before the scripts run.
 export const REPLY_ID = 'dz_rsvp';
@@ -8,8 +9,14 @@ const CELEBRATES_AFTER_MS = 500;
 // The keyboard goes on from there, and a screen reader says it.
 function goTo(element: HTMLElement, from: HTMLElement, block: ScrollLogicalPosition) {
     element.scrollIntoView({ block, behavior: from.closest('.dz_still') ? 'auto' : 'smooth' });
-    element.tabIndex = -1;
-    element.focus({ preventScroll: true });
+    focusOnce(element);
+}
+
+// Whether the guest is still at their reply: some of it is on screen, and nothing elsewhere on the page has the focus.
+export function isAtReply(around: HTMLElement): boolean {
+    const { top, bottom } = around.getBoundingClientRect();
+    const focused = document.activeElement;
+    return bottom >= 0 && top <= window.innerHeight && (!focused || focused.contains(around) || around.contains(focused));
 }
 
 // Takes a guest from a link to the reply of the same design, as a browser does for any link inside a page: it scrolls
