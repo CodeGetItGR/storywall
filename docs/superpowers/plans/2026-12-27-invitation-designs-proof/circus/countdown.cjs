@@ -12,8 +12,9 @@ const css = `/* The countdown */
 .unit img { position: absolute; inset: 0; width: 100%; }
 .number, .word { position: relative; display: block; }
 .number { padding-top: 27%; font-size: clamp(25px, 7.6vw, 46px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
-/* His font has no figures of one width, so each stands in a place as wide as its widest and the numbers don't jump. */
-.number [data-letter] { display: inline-block; min-width: 0.74em; margin: 0 -0.03em; }
+/* His font has no figures of one width. The seconds change all the time, so each of theirs stands in a place as wide as the
+   widest and they don't jump. The others stand as close as his. */
+.unit:last-child [data-letter] { display: inline-block; min-width: 0.74em; margin: 0 -0.03em; }
 .word { font-size: clamp(13px, 3.4vw, 17px); font-weight: 600; }
 .wheel { position: absolute; z-index: -1; bottom: 168px; left: 50%; width: 290px; height: 250px; translate: -50% 0; }
 .wheel img { position: absolute; }

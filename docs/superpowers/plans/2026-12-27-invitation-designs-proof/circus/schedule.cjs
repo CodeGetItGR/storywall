@@ -4,6 +4,11 @@ const { figure } = require('./figures.cjs');
 
 const css = `/* The schedule */
 .train { --paint: url(img/w_train.webp); padding: 64px 0 0; }
+/* His ends under the arrows. The calendar makes this one so much taller, and the paint stays as large and where it is
+   without it. */
+.train:has(.calendar) { --more: 198px; }
+@media (min-width: 688px) { .train:has(.calendar) { --more: 136px; } }
+.train::before { bottom: var(--more, 0px); }
 /* The hills reach a little under the rails, however much stands below them. */
 .line { position: relative; }
 .line .land { bottom: -76px; opacity: 0.75; }
@@ -41,7 +46,7 @@ const css = `/* The schedule */
 /* The rails on their sleepers, and the ground with the buttons. The next sheet's wet edge covers the last of it. */
 .track {
     position: relative; margin-top: -8px; padding: 34px 12px 92px;
-    background: repeating-linear-gradient(90deg, #a9774f 0 12px, #0000 12px 34px) 0 5px / auto 14px repeat-x, linear-gradient(#7a3326 6px, #0000 0), url(img/w_where.webp) center / cover;
+    background: repeating-linear-gradient(90deg, #a9774f 0 12px, #0000 12px 34px) 0 5px / auto 14px repeat-x, linear-gradient(#7a3326 6px, #0000 0), url(img/w_where.webp) center max(100%, 50% - var(--more, 0px) / 2) / cover;
 }
 .arrows [data-part="button"] { padding: 9.5px 24.5px; font-size: 24px; line-height: 29px; }
 .arrows [data-part="button"]:active { padding-bottom: 5.5px; }

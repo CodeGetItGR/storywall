@@ -30,9 +30,13 @@ async function inBrowser(name, type) {
             window.plays = [];
             new MutationObserver((all) =>
                 all.forEach(({ target }) => {
-                    if (target.dataset?.play !== undefined && target.closest('.dz-cast'))
+                    if (target.dataset?.play !== undefined && target.closest('.dz-cast')) {
                         window.plays.push(target.className.match(/dz-(tiger|horse|elephant|lion)/)?.[1]);
-                    if (document.querySelector('.dz_star')) window.stars = true;
+                        window.playedAt = performance.now();
+                    }
+                    const stars = [...document.querySelectorAll('.dz_star')];
+                    if (stars.length)
+                        window.stars ||= { after: performance.now() - window.playedAt, colors: new Set(stars.map((star) => star.style.background)).size };
                 }),
             ).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-play'], childList: true });
         });
@@ -81,7 +85,9 @@ async function inBrowser(name, type) {
     }
     const tapped = await guest.page.evaluate(() => window.plays.splice(0));
     say('a tap plays a figure, and a second one meanwhile does nothing', JSON.stringify(tapped) === JSON.stringify(FIGURES), tapped);
-    say('the lion throws stars', await guest.page.evaluate(() => window.stars === true));
+    const stars = await guest.page.evaluate(() => window.stars);
+    say('the lion throws stars in five colours', stars.colors === 5, stars);
+    say('and only when its hat lands', stars.after > 1_050 && stars.after < 1_400, stars);
     await guest.page.locator('.dz-cast .dz-lion').press('Enter');
     say('Enter plays a figure', (await guest.page.evaluate(() => window.plays.splice(0)))[0] === 'lion');
     await guest.page.evaluate(() => scrollTo(0, 0));
@@ -97,10 +103,15 @@ async function inBrowser(name, type) {
     await guest.close();
 
     // Other widths, drawn whole
-    for (const width of [360, 1280]) {
+    for (const [width, card] of [
+        [360, 153],
+        [1280, 225],
+    ]) {
         const other = await open('', { viewport: { width, height: 900 }, isMobile: false });
         await scrollThrough(other.page);
         say(`nothing sticks out at ${width} px`, (await wide(other.page)) <= 0, await wide(other.page));
+        const cards = await other.page.locator('.dz-cast > *').evaluateAll((all) => all.map((one) => one.offsetWidth));
+        say(`the cards are as wide as the designer’s at ${width} px`, cards.length === 4 && cards.every((wide) => Math.abs(wide - card) <= 1), cards);
         await other.page.screenshot({ path: `${out}/${name}-${width}.png`, fullPage: true });
         await other.close();
     }

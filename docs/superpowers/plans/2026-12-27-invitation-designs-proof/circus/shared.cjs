@@ -9,7 +9,7 @@ const PAINTED = words('Ζωγραφισμένο φόντο', 'Painted background
 const cloud = (file, { top, width, seconds, ahead }) =>
     `    <img class="cloud" src="img/${file}.webp" data-decor style="top: ${top}%; width: ${width}px; animation-duration: ${seconds}s; animation-delay: -${ahead}s">`;
 
-const css = `:root { --ink: #4a2a22; --red: #c43a2c; --deep: #8f281d; --heading: #a32a2c; --burst-1: #d5432f; --burst-2: #f6ab3b; --burst-3: #3d93b5; }
+const css = `:root { --ink: #4a2a22; --red: #c43a2c; --deep: #8f281d; --heading: #a32a2c; --burst-1: #d5432f; --burst-2: #f6ab3b; --burst-3: #3d93b5; --burst-4: #5fa65a; --burst-5: #c48ad6; }
 body { background: #bfe4f1; color: var(--ink); font: 17px/1.55 var(--body-font); text-align: center; }
 h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: var(--title-font); font-size: clamp(34px, 8.4vw, 52px); font-weight: 800; line-height: 1.08; text-wrap: balance; }
 .hint { max-width: 30em; margin: 0 auto; font-size: 18px; text-wrap: balance; }

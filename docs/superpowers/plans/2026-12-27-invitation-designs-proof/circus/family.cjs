@@ -4,8 +4,16 @@ const { words, PAINTED } = require('./shared.cjs');
 
 const css = `/* The parents and the godparents */
 .troupe { --paint: url(img/w_who.webp); }
+/* On a phone his four stand in one tall sheet. The paint stays that large: its top behind the parents, its bottom
+   behind the godparents. */
+@media (max-width: 661px) {
+    .troupe::before { background-size: auto max(100%, 878px); background-position: center top; }
+    .sponsors::before { background-position: center bottom; }
+}
 .troupe .hint { color: #5c1f1c; font-weight: 600; }
 .cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 18px 14px; max-width: 480px; margin: 30px auto 0; }
+/* On a wide screen his four stand in one row: two here are as wide as two of those. */
+@media (min-width: 662px) { .cast:has(> :nth-child(2):last-child) { max-width: min(463px, 50% - 7px); } }
 .card { margin-top: 34px; padding: 0 8px 16px; line-height: 1.3; }
 .ring {
     position: relative; display: flex; align-items: flex-end; justify-content: center; height: 170px; margin: -34px 0 10px;
@@ -30,7 +38,7 @@ ${card('#bfe4f1', 102, 'horse', LABEL)}
     </div>
 </section>
 
-<section data-section="godparents" data-burst="dust" class="sheet troupe">
+<section data-section="godparents" data-burst="dust" class="sheet troupe sponsors">
     <h2 data-text="heading" data-appear="pop"></h2>
     <div class="cast" data-each="people">
 ${card('#c6e6b4', 124, 'elephant')}

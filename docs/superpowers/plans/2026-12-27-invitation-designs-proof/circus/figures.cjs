@@ -83,6 +83,10 @@ const css = `/* The troupe */
 :is(.lion, .tent) .body { animation: breathe 0.9s ease-in-out infinite alternate; }
 .elephant, .clown { animation: sway 1.05s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 
+/* The stars come from under the tent, and when the lion's hat lands at its feet */
+.tent { --burst-y: 80%; }
+.lion { --burst-delay: 1.1s; }
+
 /* On a tap, and once when they come on screen */
 .tiger[data-play="jump"] .body { animation: tiger-jump 0.8s; }
 .tiger[data-play="jump"] .head { animation: nod 0.95s ease-in-out infinite alternate, head-jump 0.8s; }

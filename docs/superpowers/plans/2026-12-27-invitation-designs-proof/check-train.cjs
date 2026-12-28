@@ -30,14 +30,21 @@ module.exports = async function checkTrain(page, say) {
     say('the train rolls in from beyond the right edge', from > page.viewportSize().width && to < 100, { from, to });
     const wheels = await section.evaluate((one) => one.getAnimations({ subtree: true }).filter(({ animationName }) => /spin/.test(animationName)).length);
     say('all ten wheels turn', wheels === 10, wheels);
+    const paint = await section.evaluate((one) => {
+        const end = one.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(one, '::before').bottom);
+        return end - one.querySelector('.dz-rail').getBoundingClientRect().bottom;
+    });
+    say('the paint behind the train ends where the designer’s does, whatever the calendar adds', Math.abs(paint - 142) <= 1, paint);
 
     say('before the first wagon only “next” answers', (await previous.isDisabled()) && (await next.isEnabled()));
     await next.click();
     await settled();
     const one = await pulled();
-    say('“next” pulls the train', one > 50 && one <= 264, one);
+    // A wagon is 264px: less where the row centres the first one, a little more where the browser stops at the second.
+    say('“next” pulls the train about a wagon on', one >= 190 && one <= 300, one);
     const opacity = await next.evaluate((it) => getComputedStyle(it).opacity);
-    say('and keeps the design’s look under the mouse', opacity === '1', opacity);
+    // On a wide screen the first pull brings the whole train in, and the button rests.
+    say('and keeps the design’s look under the mouse', opacity === (one < end ? '1' : '0.4'), { opacity, one, end });
     await previous.click();
     await settled();
     say('“previous” pushes it back', (await pulled()) === 0, await pulled());

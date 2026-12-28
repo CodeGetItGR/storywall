@@ -134,6 +134,8 @@ async function inBrowser(name, type, width) {
     say('the countdown is right', first.length === 4 && Math.abs(told - left) <= 2, { first, left });
     await page.waitForTimeout(2_100);
     say('the countdown goes on', JSON.stringify(await read()) !== JSON.stringify(first), first);
+    const places = await countdown.locator('.dz-unit').evaluateAll((all) => all.map((one) => getComputedStyle(one.querySelector('[data-letter]')).minWidth));
+    say('only the seconds stand in places of one width', places.length === 4 && places.every((least, index) => Number.parseFloat(least) > 0 === (index === 3)), places);
 
     // The maps
     const maps = await page
