@@ -14,6 +14,25 @@
 
 The owner's order: the proof goes on real phones first, and the rest waits for their yes. If the phones say no, the drawing changes, and with it the code of every later part. What can't wait is here: each part's files, the shapes the parts share, the order, and what the trial build found.
 
+## What is built, 28 December 2026
+
+The first working version covers the circus only: upload, publish, pick, edit, save, guest view. Its plan is `2026-12-28-invitation-designs-first-version.md`, with everything that was tried and the results. It cuts across the parts below, so none of parts 3a to 9 is finished except where the table says so. Nothing is pushed or merged: storywall `claude/kan-366-design-first-version`, guestwall-be `claude/kan-365-invitation-designs`.
+
+| Part | Built | Left |
+|---|---|---|
+| 1 | | The other session's openings, not on `staging` yet (KAN-347 to KAN-351) |
+| 2 | All of it, with the yes from the phones | Take the trial page and the `vercel.json` line away before a pull request |
+| 3a | The shapes of the pack, `texts`, the `game` section, the exported schemas and the row of a design | The marks of the other 12 sections (KAN-368) |
+| 3b | The zip, the 12 sections of the circus with an event's own data as member, signed out and in English, empty sections, a section or a design that fails | The other 12 sections (KAN-368). The checker and the starter page (KAN-369) |
+| 4 | Versions, publishing and going back, pictures by their hash, the pack in the layout and public answers, the masks' route, the server's own checks, the kinds and event types in the lists | A `variable` mark for uploaded fonts. The circus uses a font inside the app, so nothing needed it |
+| 5 | The game, the box, the wishes, the scenes and the curtain, in the design's own code | The curtain as a choice among the openings (KAN-370, after part 1) |
+| 6 | The upload drawer, the versions' table, the preview at two widths, the publish question | The measured half of the report and its lines in words (KAN-369), full screen on a phone, deleting a design, the kit's download |
+| 7 | Picking in the Theme sheet, the way back, typing, hiding, moving, photos, the game in the Add list, colours and fonts from a design | Picking a design in the event wizard |
+| 8 | | All of it (KAN-369) |
+| 9 | The circus is a zip that compiles with no problems | A picture for its card, its font cut to Latin and Greek, a second design (KAN-371) |
+
+**Measured** on the signed-out page of a finished build, circus against a painted theme: the pack adds 21 KB compressed to the page's HTML (the limit is 60). A design's own code is 48 KB of scripts and 7 KB of styles, compressed, loaded only where there is a design. Pictures 510 KB against 263 KB. Fonts 573 KB against 177 KB: Playpen Sans as Google cuts it, 544 KB in three files. Cutting it ourselves is in part 9.
+
 ## Order
 
 | Part | What | Repository | Branch, from the latest `staging` | Needs |
