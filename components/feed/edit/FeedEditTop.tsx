@@ -3,6 +3,7 @@
 import { closestCenter, DndContext } from '@dnd-kit/core';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import * as Sentry from '@sentry/nextjs';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, type Ref, Suspense, useCallback, useMemo } from 'react';
 
@@ -444,16 +445,19 @@ export function FeedEditTop({
                         <div className={cn('isolate', view.ctx.themeLook && FEED_BANDS_CLASS)}>
                             <FeedEventTitleContext.Provider value={themeOnly ? null : { text: eventText.titleText, editable: !previewing }}>
                                 {/* A design made of files (KAN-363) draws its own page. While previewing it takes no taps. The app's
-                                    own look stands there while the design's code loads, right after the host picks one */}
+                                    own look stands there while the design's code loads, right after the host picks one, and if it can't
+                                    be loaded: what the host changed is only on this page */}
                                 {view.design ? (
                                     <div inert={previewing}>
-                                        <Suspense fallback={canvas}>
-                                            <LazyFeedDesignTop
-                                                {...top}
-                                                edit={previewing ? undefined : { ctx: blockTools.ctx, parts: typedParts, wrap, noReply }}
-                                                fallback={canvas}
-                                            />
-                                        </Suspense>
+                                        <Sentry.ErrorBoundary fallback={canvas}>
+                                            <Suspense fallback={canvas}>
+                                                <LazyFeedDesignTop
+                                                    {...top}
+                                                    edit={previewing ? undefined : { ctx: blockTools.ctx, parts: typedParts, wrap, noReply }}
+                                                    fallback={canvas}
+                                                />
+                                            </Suspense>
+                                        </Sentry.ErrorBoundary>
                                     </div>
                                 ) : (
                                     canvas

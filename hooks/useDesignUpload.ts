@@ -51,9 +51,9 @@ export function useDesignUpload({
     const [state, setState] = useState<DesignUploadState>({ step: 'idle' });
     // The file, once nothing is wrong with it.
     const [checked, setChecked] = useState<CheckedDesign | null>(null);
-    // The design a first upload made, and what its file called it. After a failed picture, Save goes on with it instead of
-    // making another, unless another design is picked by then.
-    const made = useRef<{ id: string; from: string } | null>(null);
+    // The designs first uploads made, by what their files called them. After a failed picture, Save goes on with the file's own
+    // instead of making another.
+    const made = useRef(new Map<string, string>());
     // A file that is still being read has nothing to say once another is picked, or once the drawer is gone.
     const turn = useRef(0);
     // Set synchronously: a fast double click would otherwise make two designs.
@@ -125,8 +125,8 @@ export function useDesignUpload({
                 list.map(({ slug }) => slug),
             );
             const { id } = await api.post<AdminInvitationThemeDto>(themes.designs, request);
-            made.current = { id, from: designOf(from) };
-            return made.current;
+            made.current.set(designOf(from), id);
+            return id;
         },
         [queryClient],
     );
@@ -138,8 +138,7 @@ export function useDesignUpload({
         const isGone = () => turn.current !== mine;
         setState({ step: 'uploading', done: 0, total: 0 });
         try {
-            const goingOn = made.current?.from === designOf(checked) ? made.current : null;
-            const { id } = design ?? goingOn ?? (await makeDesign(checked));
+            const id = design?.id ?? made.current.get(designOf(checked)) ?? (await makeDesign(checked));
             const { assets } = await api.get<AdminInvitationThemeDto>(themes.byId(id));
             const there = new Set(assets.map(({ assetId }) => assetId));
             const missing = Object.entries(checked.design.files).filter(([pictureId]) => !there.has(pictureId));

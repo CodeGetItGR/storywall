@@ -369,6 +369,22 @@ The browser's compiler refuses all of these. The server must too, or a pack sent
 
 ### Task 10: a review of everything, and the state for the owner
 
-- [ ] One review of each repository's whole change, by a helper that didn't write it. Every finding is fixed or answered.
+- [x] One review of each repository's whole change, by a helper that didn't write it. Every finding is fixed or answered.
+
+**The review, 28 December 2026** (three helpers, one after the other: the server, reading and admin, hosts and guests). 20 findings, none refuted when checked again.
+
+| Part | Findings | Fixed in |
+|---|---|---|
+| Server | 6. The ones that mattered: a design could name a font the app doesn't have, and the card's picture changed at upload, before publishing | `83239772`, `c1ddcb8b` |
+| Reading a file and admin | 8. Among them: a second zip after a failed upload went into the first one's design, a rule could name the app's own classes, a file without a cover or a reply section was accepted, a file in an old encoding was read as garbage | `3a53fb86` |
+| Hosts and guests | 6, listed below | `0cb32b3a` |
+
+The six for hosts and guests: picking a design dropped a host's own picture that stood beside a theme's frame; a framed photo for members only became public; the role question could open before the curtain when the page was reached from inside the app; after a design that broke, the next one picked wasn't drawn; a signed-out guest wasn't always taken to the thanks; edit mode of every painted theme loaded the design's code.
+
+One finding was answered and not changed: the masks' route also serves pictures of a version that isn't published yet. The admin preview needs it, and an id can't be guessed.
+
+The fixes were then read by a fourth helper, which found two more things, both fixed. If a design's code couldn't be downloaded while a host was editing (no connection), the error page replaced the editor and unsaved changes were lost: now the app's own look stands in and the host goes on. And an admin whose uploads failed for two designs in a row got a second copy of the first one when picking its file again.
+
+Noted and left: a NUL character in a pack gets a misleading 409 (nothing is stored); nothing stops an admin from archiving a library font that a live design uses (it is still drawn).
 - [ ] Final checks on the final commits of both. The local path of Task 8 once more.
 - [ ] The overview's parts 3a to 7 say what is built and what is left. The owner gets a way to try it on this computer, and the list of what is left out.

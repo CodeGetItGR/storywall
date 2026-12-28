@@ -172,6 +172,25 @@ describe('useDesignUpload', () => {
         expect(posted(`${THEMES}/designs`)[1]).toMatchObject('name' in json ? { name: 'Sea' } : { eventTypes: ['WEDDING'] });
     });
 
+    it('goes back to the first design when its file is picked again after both failed', async () => {
+        const { result, onSavedAction } = renderUpload();
+        vi.mocked(api.post).mockImplementation(async (path: string, body) =>
+            path.endsWith('/designs') ? { ...CIRCUS, id: `design-${(body as { name: string }).name}` } : { id: 'version-1', number: 1 },
+        );
+        fileProblem = new Error('No connection');
+        for (const name of ['Circus', 'Sea']) {
+            await check(result, zip(smallDesign({ json: { name } })));
+            await act(async () => result.current.handleSave());
+            await waitFor(() => expect(result.current.state.step).toBe('failed'));
+        }
+
+        fileProblem = null;
+        await check(result, zip(smallDesign({ json: { name: 'Circus' } })));
+        await act(async () => result.current.handleSave());
+        await waitFor(() => expect(onSavedAction).toHaveBeenCalledWith('design-Circus', 1));
+        expect(posted(`${THEMES}/designs`)).toHaveLength(2);
+    });
+
     it('makes one design however often Save is pressed', async () => {
         const { result, onSavedAction } = renderUpload();
         await check(result, zip(smallDesign()));

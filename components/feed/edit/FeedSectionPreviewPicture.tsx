@@ -1,5 +1,6 @@
 'use client';
 
+import * as Sentry from '@sentry/nextjs';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
@@ -11,7 +12,7 @@ import { designDraws } from '@/lib/designs/savedDesign';
 import type { FeedSectionPreview } from '@/lib/feedSectionPreview';
 import type { RenderContext } from '@/lib/invitation/render';
 
-// Loaded only for a design made of files, like the page itself (LazyFeedDesignTop).
+// Loaded only for a design made of files, like the page itself (LazyFeedDesignTop). If that fails, the app's own picture stands.
 const DesignSectionPicture = dynamic(() => import('@/components/designs/feed/DesignSectionPicture').then((module) => module.DesignSectionPicture));
 
 type FeedSectionPreviewPictureProps = {
@@ -41,9 +42,11 @@ export function FeedSectionPreviewPicture({ preview, ctx: shared, lang, fontFace
             ) : (
                 <div className="[zoom:0.5]">
                     {design && designDraws(design, section) ? (
-                        <Suspense fallback={plain}>
-                            <DesignSectionPicture design={design} section={section} ctx={ctx} lang={lang} plain={plain} />
-                        </Suspense>
+                        <Sentry.ErrorBoundary fallback={plain}>
+                            <Suspense fallback={plain}>
+                                <DesignSectionPicture design={design} section={section} ctx={ctx} lang={lang} plain={plain} />
+                            </Suspense>
+                        </Sentry.ErrorBoundary>
                     ) : (
                         plain
                     )}
