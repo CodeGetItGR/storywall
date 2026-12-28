@@ -46,6 +46,7 @@
         "clsx": "^2.1.1",
         "css-tree": "^3.2.1",
         "embla-carousel-react": "^8.6.0",
+        "fflate": "^0.8.4",
         "framer-motion": "^13.2.0",
         "immer": "^11.2.9",
         "lucide-react": "^1.16.0",

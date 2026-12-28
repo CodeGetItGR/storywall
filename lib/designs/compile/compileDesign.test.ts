@@ -12,6 +12,65 @@ const problemsOf = async (design: Parameters<typeof compileSmall>[0]) =>
 const withFile = (path: string, text: string, design?: Parameters<typeof compileSmall>[0]) =>
     new Map(smallDesign(design)).set(path, new Uint8Array(new TextEncoder().encode(text)));
 
+describe('what design.json says about the design', () => {
+    const detailsOf = async (json: object) => (await compileSmall({ json })).details;
+
+    it('gives its name, its event type and its card', async () => {
+        const card = { picture: 'img/a.webp', color: '#bfe4f1' };
+        const { details, files } = await compileSmall({ json: { card } });
+        expect(details).toEqual({ name: 'Small', eventType: 'BAPTISM', card: { picture: Object.keys(files)[0], color: '#bfe4f1' } });
+        expect(await detailsOf({})).toEqual({ name: 'Small', eventType: 'BAPTISM', card: null });
+        expect((await compileDesign(circusFiles(), { measure })).details).toEqual({ name: 'Το τσίρκο', eventType: 'BAPTISM', card: null });
+    });
+
+    it('takes one event type, and one that exists', async () => {
+        expect(await problemsOf({ json: { eventTypes: ['BAPTISM', 'BIRTHDAY'] } })).toEqual([['oneEventType', 'BAPTISM, BIRTHDAY']]);
+        expect(await problemsOf({ json: { eventTypes: ['CIRCUS'] } })).toEqual([['eventType', 'CIRCUS']]);
+        expect(await problemsOf({ json: { eventTypes: [] } })).toEqual([['designFile', 'eventTypes']]);
+        expect(await problemsOf({ json: { eventTypes: undefined } })).toEqual([['designFile', 'eventTypes']]);
+        expect(await detailsOf({ eventTypes: ['CIRCUS'] })).toEqual({ name: 'Small', eventType: null, card: null });
+    });
+
+    it('needs the picture its card names', async () => {
+        const card = { picture: 'img/card.webp', color: '#bfe4f1' };
+        expect(await problemsOf({ json: { card } })).toEqual([['cardPicture', 'img/card.webp']]);
+        expect(await problemsOf({ json: { card: { ...card, color: 'red' } } })).toEqual([['designFile', 'card.color']]);
+    });
+
+    it('gives nothing when it can not be read', async () => {
+        expect(await detailsOf({ name: '' })).toBeNull();
+    });
+});
+
+describe('how much a design may weigh', () => {
+    const MB = 1024 * 1024;
+    const withPictures = (sizes: number[]) => {
+        const paths = sizes.map((_, at) => `img/b${at}.webp`);
+        const files = new Map(
+            smallDesign({ json: { pictures: Object.fromEntries(['img/a.webp', ...paths].map((path) => [path, { el: 'Λέξη', en: 'Word' }])) } }),
+        );
+        paths.forEach((path, at) => files.set(path, new Uint8Array(sizes[at]).fill(at + 1)));
+        return compileDesign(files, { measure });
+    };
+    const problemsWith = async (sizes: number[]) => (await withPictures(sizes)).problems.map(({ code, detail }) => [code, detail]);
+
+    it('takes a picture of 5 MB, pictures of 6 MB together, and 120 of them', async () => {
+        expect(await problemsWith([5 * MB, MB - 'a picture'.length])).toEqual([]);
+        expect(await problemsWith(Array.from({ length: 119 }, () => 10))).toEqual([]);
+        expect(await problemsWith([5 * MB + 1])).toEqual([['pictureWeight', 'img/b0.webp']]);
+        expect(await problemsWith([4 * MB, 3 * MB])).toEqual([['pictureWeight', '7.0 MB']]);
+        expect(await problemsWith(Array.from({ length: 120 }, () => 10))).toEqual([['pictureCount', '121']]);
+    });
+
+    // Long drawings are what fills it.
+    it('takes 300 KB for the page and its styles together', async () => {
+        const drawing = (count: number) =>
+            section(`<svg data-decor viewBox="0 0 9 9">${`<path d="M0 0${'L1.25 2.25'.repeat(350)}"/>`.repeat(count)}</svg>`);
+        expect(await problemsOf({ body: drawing(80) })).toEqual([]);
+        expect(await problemsOf({ body: drawing(90) })).toEqual([['tooBig', expect.stringMatching(/^3\d\d KB$/)]]);
+    });
+});
+
 describe('the circus', () => {
     it('compiles without a problem', async () => {
         const { pack, problems, files } = await compileDesign(circusFiles(), { measure });

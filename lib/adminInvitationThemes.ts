@@ -17,6 +17,7 @@ export type InvitationThemeStatus = (typeof INVITATION_THEME_STATUSES)[number];
 
 // The event types a theme can be made for; the editor has section lists for each.
 export const INVITATION_THEME_EVENT_TYPES = ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION'] as const;
+export type InvitationThemeEventType = (typeof INVITATION_THEME_EVENT_TYPES)[number];
 
 // The backend's limits (InvitationThemeRequestDto, InvitationThemeAdminService).
 export const THEME_NAME_MAX = 120;

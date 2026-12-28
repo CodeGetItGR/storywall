@@ -1,7 +1,13 @@
 // What is wrong with a designer's file. A code and the detail it is about, never a sentence: admin words them.
 export const PROBLEM_CODES = [
+    'zipTooBig',
+    'fileName',
+    'fileUnknown',
     'fileMissing',
     'designFile',
+    'oneEventType',
+    'eventType',
+    'cardPicture',
     'sectionUnknown',
     'sectionTwice',
     'outsideSection',
@@ -23,6 +29,8 @@ export const PROBLEM_CODES = [
     'pictureMissing',
     'pictureWords',
     'pictureSize',
+    'pictureWeight',
+    'pictureCount',
     'cssSyntax',
     'atRule',
     'nested',

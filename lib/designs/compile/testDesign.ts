@@ -41,6 +41,7 @@ export function smallDesign({
     const design = {
         format: 1,
         name: 'Small',
+        eventTypes: ['BAPTISM'],
         fonts: { title: 'Playpen Sans', body: 'Playpen Sans' },
         colors: { text: '#111111', primary: '#222222', secondary: '#333333', buttonBg: '#444444', buttonText: '#ffffff', page: '#eeeeee' },
         texts: { parents: { heading: words, hint: words }, godparents: { heading: words } },

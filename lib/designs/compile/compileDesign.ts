@@ -1,8 +1,9 @@
+import { INVITATION_THEME_EVENT_TYPES, type InvitationThemeEventType } from '@/lib/adminInvitationThemes';
 import { asWritten, type StyleReader } from '@/lib/designs/compile/declarations';
 import { readPage } from '@/lib/designs/compile/page';
 import { type DesignProblem, type ProblemList, problemList } from '@/lib/designs/compile/problems';
 import { movementNames, notTooDeep, readStyles, rootPictures } from '@/lib/designs/compile/styles';
-import { DESIGN_FORMAT, designFileSchema, type DesignPack, designPackSchema } from '@/lib/designs/format';
+import { DESIGN_FORMAT, type DesignFile, designFileSchema, type DesignPack, designPackSchema } from '@/lib/designs/format';
 
 export type DesignFiles = ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
 export type PictureSize = { width: number; height: number };
@@ -12,13 +13,30 @@ type CompileOptions = {
     measure: (bytes: Uint8Array<ArrayBuffer>, path: string) => Promise<PictureSize>;
 };
 
+// What design.json says about the design itself: a first upload makes the design in admin with it.
+export type DesignDetails = {
+    name: string;
+    eventType: InvitationThemeEventType | null;
+    // The picture's id in the pack
+    card: { picture: string; color: string } | null;
+};
+
 export type CompiledDesign = {
     // None while something is wrong.
     pack: DesignPack | null;
     problems: DesignProblem[];
     // Each picture's place in the file, by its id in the pack.
     files: Record<string, string>;
+    // None when design.json can't be read.
+    details: DesignDetails | null;
 };
+
+const MB = 1024 * 1024;
+const MAX_PICTURE = 5 * MB;
+const MAX_ALL_PICTURES = 6 * MB;
+const MAX_PICTURES = 120;
+// The server refuses a longer one.
+const MAX_PACK_BYTES = 300 * 1024;
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
@@ -36,6 +54,14 @@ function readJson(bytes: Uint8Array): unknown {
     } catch {
         return null;
     }
+}
+
+// One for now: a theme belongs to one type of event.
+function readEventType({ eventTypes }: DesignFile, problems: ProblemList): DesignDetails['eventType'] {
+    if (eventTypes.length > 1) problems.add('oneEventType', eventTypes.join(', '));
+    const known = INVITATION_THEME_EVENT_TYPES.find((type) => type === eventTypes[0]);
+    if (!known) problems.add('eventType', eventTypes[0]);
+    return known ?? null;
 }
 
 // The styles of a <style>, or of the .css file next to the page that a <link> names.
@@ -65,20 +91,26 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     const json = files.get('design.json');
     if (!page) problems.add('fileMissing', 'index.html');
     if (!json) problems.add('fileMissing', 'design.json');
-    if (!page || !json) return { pack: null, problems: problems.all, files: {} };
+    if (!page || !json) return { pack: null, problems: problems.all, files: {}, details: null };
 
     const parsed = designFileSchema.safeParse(readJson(json));
     if (!parsed.success) {
         parsed.error.issues.forEach((issue) => problems.add('designFile', issue.path.join('.')));
-        return { pack: null, problems: problems.all, files: {} };
+        return { pack: null, problems: problems.all, files: {}, details: null };
     }
     const design = parsed.data;
+    const details: DesignDetails = { name: design.name, eventType: readEventType(design, problems), card: null };
 
     // Pictures
     const pictures: DesignPack['pictures'] = {};
     const pictureIds = new Map<string, string>();
     const numbers = new Map<string, number>();
     const paths = [...files.keys()].filter((path) => path.startsWith('img/')).sort();
+    const weights = paths.map((path) => files.get(path)!.length);
+    paths.forEach((path, at) => weights[at] > MAX_PICTURE && problems.add('pictureWeight', path));
+    const weight = weights.reduce((sum, one) => sum + one, 0);
+    if (weight > MAX_ALL_PICTURES) problems.add('pictureWeight', `${(weight / MB).toFixed(1)} MB`);
+    if (paths.length > MAX_PICTURES) problems.add('pictureCount', String(paths.length));
     const measured = await Promise.all(
         paths.map(async (path) => {
             const bytes = files.get(path)!;
@@ -96,6 +128,13 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
         pictureIds.set(path, id);
         numbers.set(path, number);
         if (alt && size) pictures[id] ??= { number, width: size.width, height: size.height, alt };
+    }
+
+    // The card
+    if (design.card) {
+        const picture = pictureIds.get(design.card.picture);
+        if (picture) details.card = { picture, color: design.card.color };
+        else problems.add('cardPicture', design.card.picture);
     }
 
     // The opening
@@ -129,7 +168,7 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     const root = rootPictures(rules);
     for (const picture of Object.values(pictures)) if (root.has(picture.number)) picture.root = true;
 
-    if (problems.all.length) return { pack: null, problems: problems.all, files: {} };
+    if (problems.all.length) return { pack: null, problems: problems.all, files: {}, details };
     const content = {
         format: DESIGN_FORMAT,
         name: design.name,
@@ -148,7 +187,12 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     const pack = designPackSchema.safeParse({ ...content, id });
     if (!pack.success) {
         pack.error.issues.forEach((issue) => problems.add('tooBig', asWritten(issue.path.join('.'))));
-        return { pack: null, problems: problems.all, files: {} };
+        return { pack: null, problems: problems.all, files: {}, details };
     }
-    return { pack: pack.data, problems: [], files: Object.fromEntries([...pictureIds].map(([path, id]) => [id, path])) };
+    const bytes = new TextEncoder().encode(JSON.stringify(pack.data)).length;
+    if (bytes > MAX_PACK_BYTES) {
+        problems.add('tooBig', `${Math.ceil(bytes / 1024)} KB`);
+        return { pack: null, problems: problems.all, files: {}, details };
+    }
+    return { pack: pack.data, problems: [], files: Object.fromEntries([...pictureIds].map(([path, id]) => [id, path])), details };
 }
