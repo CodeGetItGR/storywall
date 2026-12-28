@@ -330,13 +330,35 @@ Desktop first, as `CLAUDE.md` says for admin: slate, table, right-side drawer, o
 
 By the skill `checking-signed-in-ui-locally`, with a throwaway database, **never the real storage**: `.env` of guestwall-be is not read. A small S3 server in node (scratchpad) keeps the files in a folder: PUT, GET, HEAD, COPY, DELETE and presigned addresses.
 
-- [ ] The circus zipped as the designer would send it.
-- [ ] Admin: upload, report, save, preview at both widths, publish. Then a second version with one picture changed: only that picture is sent. Go back.
-- [ ] Host (a baptism with every section on): pick the circus in the Theme sheet, type in three texts, hide one section, move one, change a photo, Save, reload.
-- [ ] Guest, member and signed out, 390 px in Chromium and WebKit: the curtain once, every section with the event's own data, reply, wish, game, English.
-- [ ] Back to a painted theme: nothing the host wrote is lost.
-- [ ] A painted theme and the plain feed of another event look and save as before.
-- [ ] Record each as pass or fail with a picture, in `docs/superpowers/plans/2026-12-28-invitation-designs-first-version.md`.
+- [x] The circus zipped as the designer would send it.
+- [x] Admin: upload, report, save, preview at both widths, publish. Then a second version with one picture changed: only that picture is sent. Go back.
+- [x] Host (a baptism with every section on): pick the circus in the Theme sheet, type in three texts, hide one section, move one, change a photo, Save, reload.
+- [x] Guest, member and signed out, 390 px in Chromium and WebKit: the curtain once, every section with the event's own data, reply, wish, game, English.
+- [x] Back to a painted theme: nothing the host wrote is lost.
+- [x] A painted theme and the plain feed of another event look and save as before.
+- [x] Record each as pass or fail with a picture, in `docs/superpowers/plans/2026-12-28-invitation-designs-first-version.md`.
+
+**Recorded on 28 December 2026** (app `fda02bfa`, server `47ffd804`, a throwaway database and a small file store on this computer; the app ran as a development server).
+
+| # | What was tried | Where | Result |
+|---|---|---|---|
+| 1 | A file that isn't a zip, and a design with faults: refused, with the faults listed | Chromium 1440 | pass |
+| 2 | The circus as a Windows zip with a folder in it: no problems found, saved, previewed at both widths, published. Hosts can't pick it before publishing, and can after | Chromium 1440 and 390 | pass |
+| 3 | A second version with one picture changed sends one picture; going back and forth between versions | Chromium 1440 | pass |
+| 4 | A fourth version while an event uses the design: the question says «Θα τη δει 1 εκδήλωση», the guest gets the new heading and picture, the host's own heading and texts stay | Chromium 1440 and 390 | pass |
+| 5 | Host picks the circus in the Theme sheet, saves, reloads. The game's section is added | Chromium 390 | pass |
+| 6 | Host types in three texts, hides the countdown, moves the gift, replaces a photo, saves, reloads; a guest sees all of it | Chromium 390 | pass |
+| 7 | Member: the curtain once, all 12 sections with the event's own data, no picture missing | Chromium 390 Greek, WebKit 390 English | pass |
+| 8 | Member: the game to its end, a wish, the gift's account, a reply that is still there after a reload | WebKit 390 | pass |
+| 9 | Signed out, from the Join link: the curtain once, every section, no picture missing | Chromium and WebKit 390 | pass |
+| 10 | Signed out: a reply without an account is stored | WebKit 390 | pass |
+| 11 | Circus, painted theme, circus, saved each time: the host's words and photos show on both, and the saved sections come back identical | Chromium 390 | pass |
+| 12 | A painted theme and a plain feed on another event, compared with the code this branch started from (`c1701fc6`): 30 of 32 recordings identical (pictures at 390 and 1440, edit mode, what is sent on Save). The other two are the Theme sheet, which now lists «Το τσίρκο» | Chromium 390 and 1440 | pass |
+| 13 | A guest without a role: only the curtain at first, the questions after it | Chromium 390 | failed at first, fixed in `fda02bfa`, pass |
+
+Found on the way: the tip about the two views, the role question and the vendor prompt opened behind the curtain (fixed in `fda02bfa`), and the publish question said «έκδοση 0» while it closed (fixed in `e6cb1f1b`). The tip and the role question still open on top of each other once the curtain has gone. Painted themes do the same today, so it is not part of this work.
+
+Playwright's WebKit is not Safari: real iPhones were tried by the owner on the trial page, not on this path.
 
 ### Task 9: the server's own checks of a pack (guestwall-be, KAN-365)
 
