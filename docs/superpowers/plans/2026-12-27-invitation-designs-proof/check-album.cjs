@@ -78,7 +78,7 @@ module.exports = async function checkAlbum(page, say) {
     say('a tap makes the carousel go four times as fast at once, for 2.6 s', isFourTimes && run.from < 120 && Math.abs(run.to - 2_600) < 150, run);
     say('its horses hop faster too', run.hops > 1.8, run.hops);
     say('then it goes on as before, and no horse jumps', Math.abs(run.pace[2] - 1) < 0.1 && run.most < 5 && !run.mark, run);
-    say('each tap throws stars and rocks it, and a second one makes it hurry no longer', run.taps.join(' ') === '20,true 20,true', run.taps);
+    say('each tap throws stars and rocks it, and a second one makes it hurry no longer', run.taps.join(' ') === '26,true 26,true', run.taps);
 
     // Stopped at every part of both its movements.
     const fewest = await merry.evaluate((one) => {
@@ -116,7 +116,8 @@ module.exports.checkGift = async function checkGift(page, say) {
     say('its button says what it opens', leads && (await box.getAttribute('aria-expanded')) === 'false');
 
     await box.click({ force: true });
-    say('a tap throws stars', (await page.locator('.dz_star').count()) > 0);
+    const stars = await page.locator('.dz_star').count();
+    say('a tap throws as many stars as his', stars === 34, stars);
     await page.waitForTimeout(900);
     const lifted = closed.lid - (await top());
     say('and opens it: the lid flies off and it shakes no more', (await isOpen()) && lifted > 20 && (await moves()).length === 0, lifted);

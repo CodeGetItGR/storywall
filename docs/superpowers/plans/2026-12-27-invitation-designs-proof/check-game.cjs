@@ -28,8 +28,8 @@ const follow = (area) =>
                 const { top } = balloon.getBoundingClientRect();
                 if (!last.has(balloon)) {
                     seen.balloons += 1;
-                    // One that was only noticed late has risen a little already.
-                    if (top < bottom && balloon.getAnimations()[0]?.currentTime < 100) seen.shown += 1;
+                    // One that was only noticed late has risen a little already: the quickest is over the edge after 90 milliseconds.
+                    if (top < bottom && balloon.getAnimations()[0]?.currentTime < 80) seen.shown += 1;
                 } else if (top > last.get(balloon) + 0.5) seen.down += 1;
                 last.set(balloon, top);
             }

@@ -426,6 +426,7 @@ describe('the wishes', () => {
 
     // jsdom moves nothing, so the way up is over as soon as it begins (runtime/arrive.test.ts has the waiting).
     it.each([true, false])('mark the new one only until it has arrived (movement off: %s)', async (still) => {
+        vi.useFakeTimers();
         vi.mocked(throwStars).mockClear();
         const lost: Node[] = [];
         draw({ sections: ['wishes'], still });
@@ -434,11 +435,16 @@ describe('the wishes', () => {
         await send('Να ζήσεις!');
         expect(section('wishes').querySelector('[data-new]')).toBeNull();
         expect(new Set(lost)).toEqual(new Set([balloons()[0]]));
+        // The circus throws its stars 1.5 seconds after it left.
+        act(() => vi.advanceTimersByTime(1499));
+        expect(throwStars).not.toHaveBeenCalled();
+        act(() => vi.advanceTimersByTime(1));
         expect(vi.mocked(throwStars).mock.calls).toEqual(still ? [] : [[balloons()[0]]]);
         marks.disconnect();
     });
 
     it('each finish their own way up when a second is sent before the first has arrived', async () => {
+        vi.useFakeTimers();
         vi.mocked(throwStars).mockClear();
         // Every new one rises until it is told to end.
         const ends = new Map<Element, () => void>();
@@ -450,13 +456,17 @@ describe('the wishes', () => {
         draw({ sections: ['wishes'], still: false });
         await send('Πρώτη');
         const [first] = balloons();
+        act(() => vi.advanceTimersByTime(600));
         await send('Δεύτερη');
         const [second] = balloons();
         expect(balloons()[1]).toBe(first);
         expect([first, second].map((one) => one.hasAttribute('data-new'))).toEqual([true, true]);
-        await act(async () => ends.get(first)!());
+        act(() => vi.advanceTimersByTime(900));
         expect(vi.mocked(throwStars).mock.calls).toEqual([[first]]);
+        await act(async () => ends.get(first)!());
         expect([first, second].map((one) => one.hasAttribute('data-new'))).toEqual([false, true]);
+        act(() => vi.advanceTimersByTime(600));
+        expect(vi.mocked(throwStars).mock.calls).toEqual([[first], [second]]);
         await act(async () => ends.get(second)!());
         // And one that has arrived doesn't rise again with the next.
         await send('Τρίτη');

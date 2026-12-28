@@ -18,6 +18,12 @@ const balloons = (row) =>
         .evaluateAll((all) =>
             all.map((one) => ({ picture: one.querySelector('img').src.replace(/.*\/|\..*/g, ''), text: one.querySelector('p').textContent })),
         );
+// How large the letters and the balloon behind them are.
+const lettersOf = (row) =>
+    row
+        .locator('.dz-wish')
+        .last()
+        .evaluate((one) => ({ size: Number.parseFloat(getComputedStyle(one.querySelector('p')).fontSize), balloon: one.offsetWidth }));
 const pictures = (all) => all.map(({ picture }) => picture).join();
 const LONG = 'Να ζήσεις μικρέ μου, να σε χαίρονται οι γονείς σου. '.repeat(6).slice(0, 300).trim();
 const NAMES = ['Ξάδερφος Άρης Παπαδόπουλος', 'Κωνσταντίνος Παπαδόπουλος', 'Αλεξάνδρα Παπαδημητρίου', 'Θείος Κώστας και θεία Ελένη'];
@@ -31,6 +37,7 @@ module.exports = async function checkWishes(page, say) {
     const isWide = page.viewportSize().width > 900;
     const lines = await row.locator('.dz-wish').evaluateAll((all) => new Set(all.map((one) => one.offsetTop)).size);
     say('in one row on a wide page, two and two on a phone', lines === (isWide ? 1 : 2), lines);
+    const four = await lettersOf(row);
 
     const asked = [];
     const hear = (request) => asked.push(request.url());
@@ -61,11 +68,21 @@ module.exports = async function checkWishes(page, say) {
             size: width / balloon.offsetWidth,
         };
         if (lift) lift.currentTime = now;
-        while (balloon.hasAttribute('data-new') && performance.now() - start < 4_000) await new Promise(requestAnimationFrame);
-        return { ...seen, took: Math.round(performance.now() - start), stars: document.querySelectorAll('.dz_star').length };
+        let [stars, thrown] = [0, 0];
+        while (balloon.hasAttribute('data-new') && performance.now() - start < 4_000) {
+            await new Promise(requestAnimationFrame);
+            stars = Math.max(stars, document.querySelectorAll('.dz_star').length);
+            if (stars && !thrown) thrown = Math.round(performance.now() - start);
+        }
+        return { ...seen, took: Math.round(performance.now() - start), stars, thrown };
     });
     say('a wish starts small under the form', flight.isMarked && flight.below > 0 && flight.size < 0.5, flight);
-    say('and is up in 1.7 seconds: the mark goes and stars fly', flight.took > 1_600 && flight.took < 2_100 && flight.stars > 0, flight);
+    say('and is up in 1.7 seconds: the mark goes', flight.took > 1_600 && flight.took < 2_100, flight);
+    say('its sixteen stars fly at 1.5 seconds, just before', flight.stars === 16 && flight.thrown >= 1_490 && flight.thrown < flight.took, flight);
+    // So what is written breaks where it did. On a wide page all five fit, and his letters stay as they are.
+    const five = await lettersOf(row);
+    const isAsLarge = isWide ? five.size === 15 : Math.abs(five.size / five.balloon / (four.size / four.balloon) - 1) < 0.01;
+    say('with a fifth the letters get as much smaller as the balloons', four.size === 15 && isAsLarge, { four, five });
     const after = await balloons(row);
     say('it stands in front, and the others keep their colours', pictures(after) === 'b0,b2,b3,b4,b1' && after[0].text === LONG, pictures(after));
     const place = await first.evaluate((one) => {

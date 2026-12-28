@@ -4,7 +4,7 @@ const { words, PAINTED } = require('./shared.cjs');
 
 const css = `/* The gift */
 .present-sheet { --paint: url(img/w_gift.webp); padding-top: 150px; padding-bottom: 120px; }
-.present { position: relative; display: block; width: min(66%, 270px); aspect-ratio: 1; margin: 70px auto 0; }
+.present { --burst-count: 34; position: relative; display: block; width: min(66%, 270px); aspect-ratio: 1; margin: 70px auto 0; }
 .present:not([data-open]) { animation: shake 2.4s infinite; }
 .present img { position: absolute; bottom: 0; left: 0; width: 100%; }
 .present .lid { top: 0; bottom: auto; transition: transform 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 90% 90%; }

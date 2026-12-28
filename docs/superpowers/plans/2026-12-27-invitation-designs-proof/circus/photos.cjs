@@ -28,7 +28,7 @@ const css = `/* The album */
 .album .arrows { display: none; }
 @media (hover: hover) { .album .arrows { display: block; } }
 
-.merry { position: relative; display: block; width: min(82%, 340px); aspect-ratio: 1; margin: 26px auto 0; }
+.merry { --burst-count: 26; --burst-y: 40%; position: relative; display: block; width: min(82%, 340px); aspect-ratio: 1; margin: 26px auto 0; }
 .merry > img { position: absolute; inset: 0; width: 100%; }
 .window { position: absolute; inset: 38% 9% 13%; overflow: hidden; }
 /* After a tap "hurry" adds three times the speed. Then it waits where it is, so the horses never jump back. */

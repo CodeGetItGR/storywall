@@ -99,6 +99,13 @@ module.exports = async function checkRsvp(page, say) {
     await page.keyboard.press('Tab');
     say('the keyboard goes on from there', await section.evaluate((one) => one !== document.activeElement && one.contains(document.activeElement)));
 
+    const paint = await section.evaluate((one) => {
+        const { backgroundSize: size, height } = getComputedStyle(one, '::after');
+        const paper = one.querySelector('.dz-reply').getBoundingClientRect().top - one.getBoundingClientRect().top;
+        return { size, height: Number.parseFloat(height), paper };
+    });
+    say('down to the paper the night’s paint is as large as the designer’s', /^max\(100%, 1333px\)/.test(paint.size) && paint.height > paint.paper, paint);
+
     // The lion
     const lion = section.locator('button.dz-lion');
     await see(lion);

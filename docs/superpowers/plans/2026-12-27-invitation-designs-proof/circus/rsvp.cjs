@@ -12,6 +12,14 @@ const stars = Array.from({ length: 26 }, (_, index) => {
 
 const css = `/* The reply */
 .night { --paint: linear-gradient(#0000 70%, #1f2658 96%), url(img/w_night.webp); --heading: #ffe08a; padding-top: 170px; padding-bottom: 360px; }
+/* The app asks for more than he does, so the sheet is longer. Down to the paper its paint is as large as his, and from
+   there it goes over into one as long as the sheet. */
+.night::after {
+    content: ""; position: absolute; z-index: -3; inset: -62px 0 auto; height: min(1250px, 100% + 62px);
+    background: url(img/w_night.webp) center min(0px, 785px - 59.09vw) / max(100%, 1333px) auto;
+    -webkit-mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 800px, #0000) 0 89px / 100% calc(100% - 89px) no-repeat;
+    mask: url(img/edge.webp) top center / max(100%, 900px) 90px no-repeat, linear-gradient(#000 800px, #0000) 0 89px / 100% calc(100% - 89px) no-repeat;
+}
 .night h2 { text-shadow: 0 2px 12px #1b2050, 0 0 4px #1b2050; }
 /* However long the reply gets, the hills stay at the end. */
 .night .land { bottom: 34px; }

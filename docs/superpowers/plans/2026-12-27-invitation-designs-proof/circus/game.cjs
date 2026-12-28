@@ -9,7 +9,7 @@ const css = `/* The balloon game. The sky cuts with "clip": one that is "hidden"
     background: url(img/w_poem.webp) center / cover; box-shadow: inset 0 0 40px #fff8, 0 0 0 7px #fffdf7cc, 0 12px 30px #35398a33;
     font-weight: 800; user-select: none; -webkit-user-select: none;
 }
-.taps { position: absolute; inset: 0; border-radius: inherit; }
+.taps { --burst-y: 50%; position: absolute; inset: 0; border-radius: inherit; }
 /* It rises from under the sky's edge to over it. How far it leans and to which side comes from where it is. With movement
    off it stands where --y says, under the score. */
 .loose {

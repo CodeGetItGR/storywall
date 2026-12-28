@@ -9,11 +9,12 @@ const css = `/* The wishes */
 .sky { margin: -64px -20px -110px; padding: 64px 20px 110px; overflow: clip; }
 /* Two next to each other on a phone and all of them on a wide page. A fifth without room goes on sideways: the others get
    a little smaller, so its edge shows. A row that scrolls cuts what leaves it, so it has room over it to float in, and
-   reaches down behind the form, and past the note under it, for one that comes. Below 390px what is written gets smaller
-   with the balloon, so it breaks as it does there. */
+   reaches down behind the form, and past the note under it, for one that comes. What is written gets smaller with its
+   balloon, so it breaks where it does on his: under 354px, and with a fifth that goes on sideways. The name does so
+   from 373px down, for a long one to stay whole. */
 .air {
     --behind: 26px;
-    --letters: clamp(12px, 4.72vw - 2.6px - clamp(0px, var(--count) * 1px - 4px, 0.8px), 15px);
+    --less: clamp(0px, var(--count) * 1px - 4px, 0.8px);
     display: grid; grid-auto-columns: minmax(calc(50vw - 36px), 204.5px); justify-content: safe center; gap: 20px 14px;
     margin: -10px -20px calc(-1 * var(--behind)); padding: 36px max(20px, calc(50vw - 430px)) var(--behind); overflow-x: auto;
 }
@@ -34,12 +35,14 @@ const css = `/* The wishes */
     .air { grid-auto-flow: column; grid-auto-columns: minmax(159px, 204.5px); }
     .wish:nth-child(n) { grid-area: auto; }
 }
+/* From here all five fit, as large as his. */
+@media (min-width: 891px) { .air { --less: 0px; } }
 /* As tall as its balloon in every browser: Safari would add to it for what is written on it. */
-.wish { --late: 0s; position: relative; min-height: 0; aspect-ratio: 180 / 222; isolation: isolate; animation: float 1.9s ease-in-out var(--late) infinite alternate; }
+.wish { --late: 0s; --burst-count: 16; --burst-y: 50%; --burst-delay: 1.5s; position: relative; min-height: 0; aspect-ratio: 180 / 222; isolation: isolate; animation: float 1.9s ease-in-out var(--late) infinite alternate; }
 .wish.late { --late: -1.1s; }
 .wish[data-new] { animation: float 1.9s ease-in-out var(--late) infinite alternate, lift 1.7s; }
 .said {
-    display: grid; place-content: center; height: 100%; padding: 0 13% 17%; color: #fff; font-size: var(--letters); font-weight: 600; line-height: 1.3;
+    display: grid; place-content: center; height: 100%; padding: 0 13% 17%; color: #fff; font-size: calc(clamp(12.8px, 5vw - 2.7px, 15px) - var(--less)); font-weight: 600; line-height: 1.3;
     text-shadow: 0 1px 3px #0007;
 }
 .said img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
@@ -48,7 +51,7 @@ const css = `/* The wishes */
     display: -webkit-box; margin: -3px -3px 0; padding: 3px 3px 0; overflow: hidden; overflow-wrap: anywhere;
     -webkit-box-orient: vertical; -webkit-line-clamp: 4;
 }
-.said b { margin-top: 1px; font-size: calc(var(--letters) - 1px); font-weight: 800; -webkit-line-clamp: 2; }
+.said b { margin-top: 1px; font-size: calc(min(4.4vw - 2.4px, 14px) - var(--less)); font-weight: 800; -webkit-line-clamp: 2; }
 /* A finger needs no buttons. They stand on the rest of the row, like the form. */
 .wishes .arrows { display: none; position: relative; }
 @media (hover: hover) { .wishes .arrows { display: block; } }
