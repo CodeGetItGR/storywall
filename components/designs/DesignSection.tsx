@@ -1,5 +1,6 @@
 import { DesignNode } from '@/components/designs/DesignNode';
 import type { DesignParts } from '@/components/designs/parts/parts';
+import type { DesignGame } from '@/hooks/useDesignGame';
 import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useNearScreen } from '@/hooks/useNearScreen';
 import type { DesignSectionName } from '@/lib/designs/contract';
@@ -18,6 +19,8 @@ type DesignSectionProps = {
     // Made with the words of the version that is drawn (useDrawnVersion): another one's would change a text being typed.
     values: DesignValues;
     parts?: DesignParts;
+    // The balloon game that runs in it (GameSection).
+    game?: DesignGame;
     // The saved section, for the texts a host types in.
     section?: DesignedSection;
     lang: 'el' | 'en';
@@ -27,7 +30,7 @@ type DesignSectionProps = {
 const NO_PARTS: DesignParts = {};
 
 // One section of the invitation, drawn by the design.
-export function DesignSection({ name, id, values, parts = NO_PARTS, section, lang, ctx, ...latest }: DesignSectionProps) {
+export function DesignSection({ name, id, values, parts = NO_PARTS, game, section, lang, ctx, ...latest }: DesignSectionProps) {
     const { pack, urls } = useDrawnVersion(latest.pack, latest.urls);
     const node = pack.sections[name];
     const { ref, near } = useNearScreen();
@@ -41,7 +44,7 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, section, lan
         style: near ? pictureVars(pack, urls) : undefined,
         attributes: { 'data-dz-section': name, 'data-section-id': id, ...reply },
     };
-    const scene = { name, pack, urls, values, parts, section, lang, ctx, isTyping: Boolean(section && ctx.renderText), isNear: near };
+    const scene = { name, pack, urls, values, parts, game, section, lang, ctx, isTyping: Boolean(section && ctx.renderText), isNear: near };
     // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.
     return <DesignNode key={pack.id} node={node} scene={scene} extra={extra} />;
 }

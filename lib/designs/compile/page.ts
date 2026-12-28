@@ -3,7 +3,7 @@ import { checkSection, knownPlaces } from '@/lib/designs/compile/places';
 import { readInlineStyle } from '@/lib/designs/compile/styles';
 import { isOutOfPlace, readDrawingAttribute } from '@/lib/designs/compile/svg';
 import { type DesignSectionName, isDesignMark, isDesignSection, isDesignTag, isDrawingTag, markClass, SECTION_RULES } from '@/lib/designs/contract';
-import type { DesignFile, DesignNode } from '@/lib/designs/format';
+import { type DesignFile, type DesignNode, secondsSchema } from '@/lib/designs/format';
 
 type PageReader = StyleReader & {
     design: DesignFile;
@@ -18,14 +18,16 @@ const PLACES = ['text', 'photo', 'app'] as const;
 // button out of a button. It ends a <p> where a form begins, and all of a part in a heading would be read as one.
 const NO_PART = new Set(['button', 'p', 'h1', 'h2', 'h3', 'h4']);
 
-// Where an element stands: somewhere in an item, straight inside a list, inside a drawing, and in or as which of NO_PART.
-type Where = { inItem: boolean; inList: boolean; inDrawing: boolean; noPart?: string };
+// Where an element stands: somewhere in an item, straight inside a list or the game, inside a drawing, and in or as which
+// of NO_PART.
+type Where = { inItem: boolean; inList: boolean; inGame: boolean; inDrawing: boolean; noPart?: string };
 
 // Reads one section's elements into the pack's own tree. Whatever isn't on the lists is left out and reported.
 function readSection(section: DesignSectionName, element: Element, reader: PageReader): DesignNode | null {
     const { problems, design, pictureIds } = reader;
     const rule = SECTION_RULES[section];
-    const places = knownPlaces(rule, Object.keys(design.texts[section] ?? {}), element.querySelector('[data-scroll]') !== null);
+    const texts = design.texts[section] ?? {};
+    const places = knownPlaces(rule, Object.keys(texts), element.querySelector('[data-scroll]') !== null);
     const add: typeof problems.add = (code, detail) => problems.add(code, detail, section);
     const styleReader: StyleReader = { ...reader, problems: { all: problems.all, add } };
 
@@ -50,7 +52,8 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
                 else add(value && !value.startsWith('img/') ? 'address' : 'pictureMissing', value);
             } else if (name.startsWith('data-') && isDesignMark(name.slice(5))) {
                 const mark = name.slice(5) as keyof typeof marks;
-                if (value && !NAME.test(value)) add('mark', `${name}="${value}"`);
+                const isKnown = mark === 'seconds' ? secondsSchema.safeParse(value).success : !value || NAME.test(value);
+                if (!isKnown) add('mark', `${name}="${value}"`);
                 else {
                     marks[mark] = value;
                     classes.push(markClass(mark), ...(value ? [markClass(mark, value)] : []));
@@ -67,17 +70,23 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
     };
 
     // Whether each mark can stand on this element, and here.
-    const checkMarks = ({ tag, marks = {} }: DesignNode, { inItem, inList, noPart }: Where) => {
+    const checkMarks = ({ tag, marks = {} }: DesignNode, { inItem, inList, inGame, noPart }: Where) => {
         const isDrawing = isDrawingTag(tag);
         // Nothing can stand in a picture or a line break, and in a drawing only its shapes. A section also takes what the
         // host adds to it.
         if (tag === 'img' || tag === 'br' || tag === 'section' || isDrawing)
-            for (const mark of [...PLACES, 'each'] as const)
+            for (const mark of [...PLACES, 'each', 'game'] as const)
                 if (marks[mark] !== undefined) add(isDrawing ? 'drawing' : 'attribute', `data-${mark} (${tag})`);
         // In an item, everybody would be drawn again for everybody.
         if (marks.each !== undefined && (marks.each !== rule.list?.name || inItem)) add('list', marks.each || 'data-each');
-        if (marks.item !== undefined && !inList) add('mark', 'data-item');
-        if ((marks['on-tap'] !== undefined || marks.box !== undefined) && tag !== 'button') add('tapButton', tag);
+        if (marks.item !== undefined && !inList && !inGame) add('mark', 'data-item');
+        // The looks of a game take turns, and none is for a kind of its own.
+        if (inGame && marks.item) add('mark', `data-item="${marks.item}"`);
+        if (marks.game !== undefined && (section !== 'game' || marks.game !== 'tap'))
+            add('mark', section === 'game' ? `data-game="${marks.game}"` : 'data-game');
+        if (marks.seconds !== undefined && marks.game === undefined) add('mark', 'data-seconds');
+        const isTapped = marks['on-tap'] !== undefined || marks.box !== undefined || (inGame && marks.item !== undefined);
+        if (isTapped && tag !== 'button') add('tapButton', tag);
         if (marks.app !== undefined && noPart) add('mark', `data-app="${marks.app}" (${noPart})`);
         if (marks.label && !Object.hasOwn(design.labels, marks.label)) add('label', marks.label);
         if (tag === 'svg' && !marks.label && marks.decor === undefined) add('label', '<svg>');
@@ -119,7 +128,7 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         }
         if (tag === 'img' && !node.picture && !source.hasAttribute('src')) add('pictureMissing', '<img>');
 
-        const inside: Where = { inItem, inList: marks.each !== undefined, inDrawing: isDrawingTag(tag), noPart };
+        const inside: Where = { inItem, inList: marks.each !== undefined, inGame: marks.game !== undefined, inDrawing: isDrawingTag(tag), noPart };
         const children: DesignNode[] = [];
         let space = false;
         for (const child of [...source.childNodes]) {
@@ -129,7 +138,7 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
                 // Between two shapes it shows nothing.
                 space = children.length > 0 && !inside.inDrawing;
             } else if (child.nodeType === 1) {
-                if (marks.each !== undefined && !(child as Element).hasAttribute('data-item')) add('itemOnly', marks.each);
+                if ((inside.inList || inside.inGame) && !(child as Element).hasAttribute('data-item')) add('itemOnly', marks.each ?? 'data-game');
                 const next = read(child as Element, inside);
                 if (next) children.push(space ? { ...next, space } : next);
                 space = false;
@@ -139,8 +148,8 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         return node;
     };
 
-    const node = read(element, { inItem: false, inList: false, inDrawing: false });
-    checkSection(element, rule, add);
+    const node = read(element, { inItem: false, inList: false, inGame: false, inDrawing: false });
+    checkSection(element, rule, texts, add);
     return node;
 }
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { play } from '@/lib/designs/runtime/play';
+import { throwStars } from '@/lib/designs/runtime/stars';
 
 // jsdom has no animations: an element here gets the ones a test gives it once its mark is on.
 type FakeAnimation = { effect: { getComputedTiming: () => { endTime: number } }; finished: Promise<void>; end: () => void; stop: () => void };
@@ -134,6 +135,25 @@ describe('stars', () => {
         others.forEach((flight) => flight.stop());
         await new Promise((resolve) => setTimeout(resolve));
         expect([...frame.children]).toEqual([root]);
+    });
+
+    // A balloon throws nine from under the finger, and the end of a game thirty.
+    it('are as many as asked, from the point that was tapped', () => {
+        const starts: string[] = [];
+        HTMLElement.prototype.animate = (steps) => {
+            starts.push(String((steps as Keyframe[])[0].transform));
+            return animation(1300) as unknown as Animation;
+        };
+        const box = (left: number, top: number, width: number, height: number) => () => new DOMRect(left, top, width, height);
+        frame.getBoundingClientRect = box(10, -200, 370, 4000);
+        lion.getBoundingClientRect = box(110, 300, 80, 100);
+        throwStars(lion, { count: 9, at: { x: 120, y: 340 } });
+        expect(stars()).toHaveLength(9);
+        expect(new Set(starts)).toEqual(new Set(['translate(110px,540px) scale(.2)']));
+        starts.length = 0;
+        throwStars(lion, { count: 30 });
+        expect(stars()).toHaveLength(39);
+        expect(new Set(starts)).toEqual(new Set(['translate(140px,545px) scale(.2)']));
     });
 
     // Among the sections, their box would be the last one: "section:last-child" would let go of its style while they fly.

@@ -4,13 +4,21 @@ import { compileSmall } from '@/lib/designs/compile/testDesign';
 import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract';
 
 const words = { el: 'Λέξη', en: 'Word' };
-const texts = Object.fromEntries(DESIGN_SECTIONS.map((name) => [name, { heading: words, hint: words }]));
+const numbered = { el: 'Σκάσατε {n}!', en: 'You popped {n}!' };
+const GAME_WORDS = { start: words, again: words, result: numbered, resultOne: words, record: numbered };
+const texts = {
+    ...Object.fromEntries(DESIGN_SECTIONS.map((name) => [name, { heading: words, hint: words }])),
+    game: { heading: words, hint: words, ...GAME_WORDS },
+};
 
 const text = (name: string) => `<p data-text="${name}"></p>`;
 const app = (name: string) => `<div data-app="${name}"></div>`;
 const PHOTO = '<div data-photo="photo"></div>';
 const look = (inside: string, kind = '') => `<div data-item="${kind}">${inside}</div>`;
 const list = (name: string, ...looks: string[]) => `<div data-each="${name}">${looks.join('')}</div>`;
+
+const BALLOON = '<button data-item data-label="tiger"></button>';
+const play = (inside = BALLOON, marks = '') => `<div data-game="tap"${marks}>${inside}</div>`;
 
 const VISIT = text('name') + text('sessions') + app('map');
 const PERSON = text('name');
@@ -24,7 +32,7 @@ const SECTIONS: Record<DesignSectionName, string> = {
     godparents: list('people', look(PERSON + PHOTO)),
     schedule: app('calendar') + list('items', look(text('title') + app('session-reply') + text('time') + text('place') + text('day'))),
     places: list('items', look(VISIT, 'ceremony'), look(VISIT, 'welcome'), look(VISIT, 'reception'), look(VISIT + text('address'))),
-    game: app('game-start') + text('result') + text('score') + text('seconds'),
+    game: play() + app('game-start') + text('result') + text('score') + text('seconds'),
     photos: list('items', look(PHOTO)),
     wishes: app('wish-form') + app('wish-links') + list('items', look(text('text') + text('author'))),
     gift: app('gift-details'),
@@ -303,6 +311,78 @@ describe('letters, sizes and boxes', () => {
 
     it('takes a box only on a button', async () => {
         expect(await problemsWith('gift', `<div data-box></div>${inside}`)).toEqual([['tapButton', 'div']]);
+    });
+});
+
+describe('the game', () => {
+    const REST = app('game-start') + text('result');
+    const withWords = async (own: object) => {
+        const all = { ...texts, game: { heading: words, ...own } };
+        const { problems } = await compileSmall({ body: inSection('game', play() + REST), json: { texts: all } });
+        return problems.map(({ code, detail }) => [code, detail]);
+    };
+
+    it.each(['', ' data-seconds="5"', ' data-seconds="20"', ' data-seconds="60"', ' data-burst="stars"'])(
+        'takes a play area with%s',
+        async (marks) => {
+            expect(await problemsOf('game', play(BALLOON + BALLOON, marks) + REST)).toEqual([]);
+        },
+    );
+
+    it.each(['4', '61', '020', '7.5', 'twenty', ''])('refuses a game of "%s" seconds', async (seconds) => {
+        expect(await problemsOf('game', play(BALLOON, ` data-seconds="${seconds}"`) + REST)).toEqual([['mark', `data-seconds="${seconds}"`]]);
+    });
+
+    it.each<[string, string, [string, string][]]>([
+        ['without a play area', '', [['placeMissing', 'data-game']]],
+        ['with two', play() + play(), [['mark', 'data-game']]],
+        ['with nothing to tap', play(''), [['placeMissing', 'data-item']]],
+        ['of another kind', play().replace('tap', 'catch'), [['mark', 'data-game="catch"']]],
+        ['with seconds that belong to nothing', `${play()}<i data-seconds="20"></i>`, [['mark', 'data-seconds']]],
+        ['with something else in it', play(`${BALLOON}<i></i>`), [['itemOnly', 'data-game']]],
+        ['with a look that is no button', play('<div data-item data-label="tiger"></div>'), [['tapButton', 'div']]],
+        ['with a look without a name', play('<button class="red" data-item></button>'), [['buttonName', 'red']]],
+        ['with a look of a kind', play(BALLOON.replace('data-item', 'data-item="gold"')), [['mark', 'data-item="gold"']]],
+        ['with a text in a look', play('<button data-item data-label="tiger"><b data-text="score"></b></button>'), [['placeUnknown', 'score']]],
+        // It would stand still for the whole game, and count for nothing.
+        ['with a look outside it', play() + BALLOON, [['mark', 'data-item']]],
+        [
+            'with a look deeper in it',
+            play(`${BALLOON}<div>${BALLOON}</div>`),
+            [
+                ['itemOnly', 'data-game'],
+                ['mark', 'data-item'],
+            ],
+        ],
+    ])('refuses one %s', async (_, area, problems) => {
+        expect(await problemsOf('game', area + REST)).toEqual(problems);
+    });
+
+    it('refuses a play area in any other section, and on the section itself', async () => {
+        expect((await problemsWith('invitation', play()))[0]).toEqual(['mark', 'data-game']);
+        const body = `<section data-section="game" data-game="tap">${BALLOON}</section>`;
+        const { problems } = await compileSmall({ body, json: { texts } });
+        expect(problems).toContainEqual({ code: 'attribute', section: 'game', detail: 'data-game (section)' });
+    });
+
+    it.each(Object.keys(GAME_WORDS))('needs the design’s own text for "%s"', async (name) => {
+        expect(await withWords(Object.fromEntries(Object.entries(GAME_WORDS).filter(([key]) => key !== name)))).toEqual([['gameWords', name]]);
+    });
+
+    // Without it the guest would read how many there were, and not the number.
+    it.each(['result', 'record'])('needs the number in "%s", in both languages', async (name) => {
+        expect(await withWords({ ...GAME_WORDS, [name]: { ...numbered, en: 'You popped some!' } })).toEqual([['gameWords', `${name} {n}`]]);
+    });
+
+    it('goes into the pack as it is written, and a style can ask for its marks', async () => {
+        const css = '[data-game="tap"][data-seconds="20"] > [data-item] { color: red }';
+        const { pack, problems } = await compileSmall({ body: inSection('game', play(BALLOON, ' data-seconds="20"') + REST), css, json: { texts } });
+        expect(problems).toEqual([]);
+        expect(pack?.sections.game?.children?.[0]).toMatchObject({
+            marks: { game: 'tap', seconds: '20' },
+            classes: ['dz_game', 'dz_game-tap', 'dz_seconds', 'dz_seconds-20'],
+        });
+        expect(pack?.rules[0].selector).toBe('.dz_game-tap.dz_seconds-20:where(.dz) > .dz_item:where(.dz)');
     });
 });
 

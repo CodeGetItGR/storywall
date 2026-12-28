@@ -261,6 +261,19 @@ describe('designPackSchema', () => {
         expect(takesSection({ tag: 'section', children: [list([{ tag: 'i', children: [list([])] }])] })).toBe(false);
     });
 
+    it('takes a game with its seconds, and none inside another', () => {
+        const game = (inside: DesignNode[], seconds = '20'): DesignNode => ({
+            tag: 'div',
+            marks: { game: 'tap', seconds },
+            classes: ['dz_game-tap', `dz_seconds-${seconds}`],
+            children: [{ tag: 'button', marks: { item: '' }, children: inside }],
+        });
+        expect(takesSection(game([]))).toBe(true);
+        expect(takesSection(game([game([])]))).toBe(false);
+        for (const seconds of ['4', '61', '020', '-9', 'ten', '']) expect(takesSection(game([], seconds))).toBe(false);
+        expect(takesSection({ tag: 'div', marks: { text: '20' } })).toBe(false);
+    });
+
     describe('drawings', () => {
         const drawing = (inside: DesignNode, draw?: DesignNode['draw']): DesignNode => ({
             tag: 'section',
@@ -318,6 +331,7 @@ describe('designPackSchema', () => {
         { tag: 'img', marks: { text: 'heading' } },
         { tag: 'br', marks: { text: 'heading' } },
         { tag: 'img', marks: { each: 'people' } },
+        { tag: 'img', marks: { game: 'tap' } },
         { tag: 'br', children: [{ tag: 'b' }] },
     ])('refuses an element that can’t hold anything with something in it: %j', (node) => {
         expect(takesSection({ tag: 'section', children: [node] })).toBe(false);

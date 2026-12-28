@@ -26,7 +26,9 @@ beforeEach(() => vi.stubGlobal('IntersectionObserver', QuietObserver));
 afterEach(cleanup);
 
 const words = { el: 'Λέξη', en: 'Word' };
-const texts = Object.fromEntries(DESIGN_SECTIONS.map((name) => [name, { hint: words }]));
+const numbered = { el: '{n}', en: '{n}' };
+const game = { start: words, again: words, result: numbered, resultOne: words, record: numbered };
+const texts = { ...Object.fromEntries(DESIGN_SECTIONS.map((name) => [name, { hint: words }])), game: { hint: words, ...game } };
 const PHOTO = { url: '/photo.webp', alt: 'Ο Ευάγγελος' };
 const says = (all: Record<string, string>): Record<string, DesignText> =>
     Object.fromEntries(Object.entries(all).map(([name, shown]) => [name, { shown }]));
@@ -203,11 +205,12 @@ describe('what is only there sometimes', () => {
         draw(wishes, 'wishes', { values: { items: [item('a')] } });
         expect(shown()).toBe('if');
         cleanup();
-        const game = await packOf('game', `${asks('playing')}<p data-text="result"></p><div data-app="game-start"></div>`);
-        draw(game, 'game', { values: { flags: [] } });
+        const area = '<div data-game="tap"><button data-item data-label="tiger"></button></div>';
+        const pack = await packOf('game', `${asks('playing')}${area}<p data-text="result"></p><div data-app="game-start"></div>`);
+        draw(pack, 'game', { values: { flags: [] } });
         expect(shown()).toBe('unless');
         cleanup();
-        draw(game, 'game', { values: { flags: ['playing'] } });
+        draw(pack, 'game', { values: { flags: ['playing'] } });
         expect(shown()).toBe('if');
     });
 

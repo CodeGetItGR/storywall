@@ -175,6 +175,8 @@ export const DESIGN_MARKS = [
     'box-inside',
     'label',
     'decor',
+    'game',
+    'seconds',
 ] as const;
 export type DesignMark = (typeof DESIGN_MARKS)[number];
 // The last two are only on the app's own parts.

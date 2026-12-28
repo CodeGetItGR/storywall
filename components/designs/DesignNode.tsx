@@ -1,7 +1,9 @@
 import { type CSSProperties, Fragment, type RefCallback } from 'react';
 
+import { GameArea } from '@/components/designs/GameArea';
 import { LetterText } from '@/components/designs/LetterText';
 import type { DesignParts } from '@/components/designs/parts/parts';
+import type { DesignGame } from '@/hooks/useDesignGame';
 import { useTypedText } from '@/hooks/useTypedText';
 import type { DrawingTag } from '@/lib/designs/contract';
 import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
@@ -19,6 +21,8 @@ export type DesignScene = ShownScene & {
     // Each picture's address, by its id in the pack.
     urls: Readonly<Record<string, string>>;
     parts: DesignParts;
+    // What runs in the play area (data-game).
+    game?: DesignGame;
     // The saved section, for the texts a host types in and the look the host gave them.
     section?: DesignedSection;
     ctx: Pick<RenderContext, 'renderText' | 'hint'>;
@@ -71,8 +75,9 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
                 <HostText section={section} ctx={ctx} path={text.path} shown={text.shown} tag={Tag} id={node.id} className={classes} style={own} />
             );
         if (!text.shown.trim()) return null;
+        const clock = text.timer ? { role: 'timer', 'aria-label': text.timer } : undefined;
         return (
-            <Tag className={classes} style={own} {...attributes}>
+            <Tag className={classes} style={own} {...attributes} {...clock}>
                 {marks.letters === undefined ? text.shown : <LetterText text={text.shown} hasOwnColor={'color' in chosen} />}
             </Tag>
         );
@@ -147,6 +152,27 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
                     </Fragment>
                 ))}
             </Tag>
+        );
+    }
+
+    // The game: a copy of a look for each balloon in the air, and none before it starts
+    if (marks.game !== undefined) {
+        const { children: looks = [] } = node;
+        const played = { game: scene.game, looks, urls, isNear: scene.isNear, result: textOf('result', scene)?.shown ?? '' };
+        return (
+            <GameArea tag={Tag} className={className} style={style} attributes={attributes} {...played}>
+                {scene.game?.flying.map(({ key, look, x, y, time }) => (
+                    <DesignNode
+                        key={key}
+                        node={looks[look]}
+                        scene={scene}
+                        extra={{
+                            style: { '--x': x, '--y': y, '--time': `${time}ms` } as CSSProperties,
+                            attributes: { 'data-flying': String(key) },
+                        }}
+                    />
+                ))}
+            </GameArea>
         );
     }
 

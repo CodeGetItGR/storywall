@@ -58,10 +58,15 @@ export function attributesOf(node: DesignNode, scene: ShownScene, item?: DesignI
     const label = marks.label && ownOf(scene.pack.labels, marks.label)?.[scene.lang];
     if (label) attributes['aria-label'] = label;
     if (marks.decor !== undefined) attributes['aria-hidden'] = 'true';
-    // A row that goes sideways is reached by the keyboard too, and read by the section's heading.
-    if (marks.scroll !== undefined) {
+    // A row that goes sideways is reached by the keyboard too, and read by the section's heading. So is the play area of a
+    // game, which only takes the focus of a balloon that goes (useGameArea).
+    if (marks.scroll !== undefined || marks.game !== undefined) {
         const heading = textOf('heading', scene)?.shown.trim();
-        Object.assign(attributes, { tabIndex: '0', role: LISTS.includes(tag) ? undefined : 'group', 'aria-label': label || heading || undefined });
+        Object.assign(attributes, {
+            tabIndex: marks.game === undefined ? '0' : '-1',
+            role: LISTS.includes(tag) ? undefined : 'group',
+            'aria-label': label || heading || undefined,
+        });
     }
     if (tag === 'svg') {
         // A drawing is one picture with one name, or nothing at all: its shapes would be read one by one.

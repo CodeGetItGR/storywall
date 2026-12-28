@@ -14,6 +14,7 @@ export const PROBLEM_CODES = [
     'placeNotEmpty',
     'drawing',
     'headingWords',
+    'gameWords',
     'list',
     'itemOnly',
     'tapButton',

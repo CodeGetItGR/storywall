@@ -7,6 +7,8 @@ export type DesignText = {
     shown: string;
     // Where it is saved. None for a text only the design has, which nobody can edit yet.
     path?: string;
+    // For a clock: what a screen reader calls it, with the number in it. It never says it by itself.
+    timer?: string;
 };
 export type DesignPhoto = { url: string; alt: string };
 export type DesignItem = {

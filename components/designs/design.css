@@ -128,8 +128,8 @@
     .dz_scroll::-webkit-scrollbar {
         display: none;
     }
-    /* Inside its edge, where a row that reaches across the page is still seen */
-    .dz_scroll:focus-visible {
+    /* Inside its edge, where a row that reaches across the page is still seen, and a play area that cuts what leaves it */
+    :is(.dz_scroll, .dz_game):focus-visible {
         outline: 3px solid currentcolor;
         outline-offset: -3px;
     }
@@ -151,6 +151,20 @@
 }
 .dz_root button.dz {
     touch-action: manipulation !important;
+}
+/* Around a game too: a child still taps when it is over, and two quick taps would make the page larger. */
+.dz_root > [data-dz-section='game'],
+.dz_root > [data-dz-section='game'] .dz {
+    touch-action: manipulation !important;
+}
+/* Only while a game runs does a finger on its play area tap and nothing else: one that slips a little would move the page
+   instead, and a held one would mark what is written there. */
+.dz_root .dz_game[data-playing] {
+    touch-action: none !important;
+}
+.dz_root .dz_game {
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 /* Only for screen readers: the whole text beside its letters */

@@ -1,5 +1,6 @@
 import type { ProblemList } from '@/lib/designs/compile/problems';
 import type { Place, SectionRule } from '@/lib/designs/contract';
+import type { DesignWords } from '@/lib/designs/format';
 
 // Where the places of a section may stand, and what the section must have (SECTION_RULES in contract.ts).
 
@@ -60,8 +61,32 @@ function checkBoxes(section: Element, add: ProblemList['add']) {
     if ([...insides].some((item) => opened.has(item) && !opening.has(item))) add('mark', 'data-box (data-box-inside)');
 }
 
-export function checkSection(section: Element, { must, list }: SectionRule, add: ProblemList['add']) {
+// What a guest taps in the game. What each of its looks may be is said where it is read (page.ts).
+function checkGame(section: Element, add: ProblemList['add']) {
+    const [area, ...others] = section.querySelectorAll('[data-game]');
+    if (!area) add('placeMissing', 'data-game');
+    if (others.length) add('mark', 'data-game');
+    if (area && ![...area.children].some((child) => child.hasAttribute('data-item'))) add('placeMissing', 'data-item');
+}
+
+// Texts the app says by itself, so nothing in the page shows that one is missing. {n} becomes a number in two of them.
+const WITH_NUMBER = ['result', 'record'];
+function checkWords(needed: readonly string[], texts: Record<string, DesignWords>, add: ProblemList['add']) {
+    for (const name of needed) {
+        const words = texts[name];
+        if (!words) add('gameWords', name);
+        else if (WITH_NUMBER.includes(name) && !(words.el.includes('{n}') && words.en.includes('{n}'))) add('gameWords', `${name} {n}`);
+    }
+}
+
+export function checkSection(section: Element, rule: SectionRule, texts: Record<string, DesignWords>, add: ProblemList['add']) {
+    const { must, list, words } = rule;
     for (const place of must) if (!allIn(section, markOf(place)).some((one) => !itemOf(one))) add('placeMissing', place.name);
     if (list) checkList(section, list, add);
     checkBoxes(section, add);
+    // Only the game has words of its own that it can't do without.
+    if (words) {
+        checkGame(section, add);
+        checkWords(words, texts, add);
+    }
 }

@@ -27,8 +27,10 @@ const nameSchema = z.string().regex(/^[a-zA-Z][\w-]{0,60}$/);
 const pictureIdSchema = z.string().regex(/^p-[0-9a-f]{20}$/);
 const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const classSchema = z.string().regex(/^dz-[\w-]{1,80}$/);
+// How long a game lasts: 5 to 60.
+export const secondsSchema = z.string().regex(/^([5-9]|[1-5]\d|60)$/);
 // The class of a mark, such as dz_text-name. The app's other classes, such as dz_frame, are never in a pack.
-const markClassSchema = z.string().regex(new RegExp(`^dz_(${DESIGN_MARKS.join('|')})(-[a-zA-Z][\\w-]{0,60})?$`));
+const markClassSchema = z.string().regex(new RegExp(`^dz_(${DESIGN_MARKS.join('|')})(-([a-zA-Z][\\w-]{0,60}|\\d\\d?))?$`));
 
 // A quoted part may hold any sign, so it is taken out before anything is looked for.
 const withoutQuotes = (text: string) => text.replace(/"[^"\n\r\f]*"|'[^'\n\r\f]*'/g, '');
@@ -161,9 +163,16 @@ export type DesignNode = {
     children?: DesignNode[];
 };
 
-// Whether the app puts something in the element: a text, a photo, a part of its own or a list.
-const isFilled = (marks: DesignNode['marks'] = {}) => (['text', 'photo', 'app', 'each'] as const).some((mark) => marks[mark] !== undefined);
-const holdsList = (nodes: DesignNode[] = []): boolean => nodes.some(({ marks, children }) => marks?.each !== undefined || holdsList(children));
+// Whether the app puts something in the element: a text, a photo, a part of its own, a list or a game.
+const FILLED = ['text', 'photo', 'app', 'each', 'game'] as const;
+const isFilled = (marks: DesignNode['marks'] = {}) => FILLED.some((mark) => marks[mark] !== undefined);
+const holds = (mark: 'each' | 'game', nodes: DesignNode[] = []): boolean =>
+    nodes.some(({ marks, children }) => marks?.[mark] !== undefined || holds(mark, children));
+
+const marksSchema = z
+    .partialRecord(z.enum(DESIGN_MARKS), z.union([z.literal(''), nameSchema, secondsSchema]))
+    // Only the seconds are a number.
+    .refine((marks) => Object.entries(marks).every(([mark, value]) => (mark === 'seconds') === secondsSchema.safeParse(value).success), 'Seconds');
 
 const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
     z
@@ -175,7 +184,7 @@ const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
                 .optional(),
             id: classSchema.optional(),
             style: declarationsSchema.optional(),
-            marks: z.partialRecord(z.enum(DESIGN_MARKS), z.union([z.literal(''), nameSchema])).optional(),
+            marks: marksSchema.optional(),
             picture: pictureIdSchema.optional(),
             draw: z.partialRecord(z.enum(DRAWING_ATTRIBUTES), drawingValueSchema).optional(),
             space: z.literal(true).optional(),
@@ -193,7 +202,9 @@ const nodeSchema: z.ZodType<DesignNode> = z.lazy(() =>
             'Drawing out of place',
         )
         // Everybody would be drawn again for everybody, at every level.
-        .refine(({ marks, children }) => marks?.each === undefined || !holdsList(children), 'List inside a list'),
+        .refine(({ marks, children }) => marks?.each === undefined || !holds('each', children), 'List inside a list')
+        // Every balloon would hold all the balloons.
+        .refine(({ marks, children }) => marks?.game === undefined || !holds('game', children), 'Game inside a game'),
 );
 
 const MAX_ELEMENTS = 2000;
