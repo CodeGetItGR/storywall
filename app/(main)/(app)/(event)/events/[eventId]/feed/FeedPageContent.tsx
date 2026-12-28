@@ -58,7 +58,6 @@ import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { feedEndsWithPost } from '@/lib/feed/feedEnd';
-import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
 import { feedColumnClass } from '@/lib/feedColumn';
 import { coverGraduates } from '@/lib/feedGraduates';
 import { drawsInvitationBlocks, feedPlaceHref, showsEmptyInvitation } from '@/lib/feedMode';
@@ -83,6 +82,7 @@ export function FeedPageContent() {
         loadMoreRef,
         loadingMoreLabel,
         moduleFlags,
+        postCount,
         posts,
     } = useFeedPage();
     const member = useActiveMember();
@@ -96,7 +96,7 @@ export function FeedPageContent() {
     const canEditPrompt = useCanEditFeedPrompt(event, isHost);
     const { pencil: promptPencil, ...promptEdit } = useFeedPromptEdit(event, promptText ?? '', canEditPrompt);
     const hasPromptPost = promptText !== null || canEditPrompt;
-    const feedItems = useFeedItems(posts, event.partnerBranding, hasPromptPost);
+    const feedItems = useFeedItems(posts, event.partnerBranding, { shown: hasPromptPost, postCount, always: canEditPrompt });
     const endsWithPost = feedEndsWithPost(feedItems, hasNextPage);
     const [storyId, setStoryId] = useState<string | null>(null);
     const shouldShowRSVP = useRsvpPromptVisible({
@@ -146,20 +146,9 @@ export function FeedPageContent() {
     });
     // The bar slides away while scrolling down, and is back when editing starts or ends.
     useHideMobileTabBarOnScroll(phase.active);
-    // Drawn at each of its places; only the place being edited shows the text box.
-    function promptPost(slot: string) {
-        return (
-            hasPromptPost && (
-                <FeedPromptPost
-                    author={event.title}
-                    text={promptText}
-                    edit={canEditPrompt ? promptEdit : null}
-                    pencilRef={promptPencil}
-                    slot={slot}
-                />
-            )
-        );
-    }
+    const promptPost = hasPromptPost && (
+        <FeedPromptPost author={event.title} text={promptText} edit={canEditPrompt ? promptEdit : null} pencilRef={promptPencil} />
+    );
     const phaseCard = phase.card && <FeedPhaseCard kind={phase.card} event={event} promptText={phase.promptText} />;
     // Edit mode is the Invitation's (KAN-344): the Overview's Start editing (?edit=blocks) and a Graduation event's empty
     // top on Social Feed switch to it first.
@@ -341,7 +330,8 @@ export function FeedPageContent() {
                             <div className="flex flex-col">
                                 {posts.length === 0 ? (
                                     <>
-                                        {promptPost(PROMPT_ONLY_SLOT)}
+                                        {/* Photo prompt: only for the host, who writes it here */}
+                                        {canEditPrompt && promptPost}
                                         <FeedEmptyState />
                                     </>
                                 ) : (

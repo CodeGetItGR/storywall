@@ -125,7 +125,7 @@ vi.mock('@/components/feed/EventSessionActionButtons', () => ({ EventSessionActi
 vi.mock('@/components/feed/FeedEmptyState', () => ({ FeedEmptyState: () => null }));
 vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => <div data-testid="date-row" /> }));
 vi.mock('@/components/feed/FeedPageSkeleton', () => ({ FeedPageSkeleton: () => <div data-testid="skeleton" /> }));
-vi.mock('@/components/feed/FeedPostRenderer', () => ({ FeedPostRenderer: () => null }));
+vi.mock('@/components/feed/FeedPostRenderer', () => ({ FeedPostRenderer: ({ post }: { post: { id: string } }) => <div data-post={post.id} /> }));
 vi.mock('@/components/feed/Header', () => ({
     Header: ({ modeSwitch, countdown }: { modeSwitch?: React.ReactNode; countdown?: React.ReactNode }) => (
         <div data-testid="header">
@@ -233,6 +233,10 @@ const SMD_RSVP = [...SMD, { moduleKey: 'rsvp', isAvailable: true, isEnabled: tru
 
 const toolsOf = (group: HTMLElement) => within(group.querySelector('[data-feed-block-tools]') as HTMLElement);
 
+const somePosts = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `post-${index + 1}`, type: 'TEXT' }));
+// The fewest posts that bring the host's photo prompt to guests.
+const threePosts = somePosts(3);
+
 type FeedOptions = {
     description?: string | null;
     endAt?: string | null;
@@ -244,6 +248,8 @@ type FeedOptions = {
     startAt?: string | null;
     posts?: boolean;
     feedPosts?: unknown[];
+    // How many posts the event has; feedPosts are the ones loaded.
+    postCount?: number;
     hasNextPage?: boolean;
     takesGuests?: boolean;
     eventType?: string;
@@ -264,6 +270,7 @@ function renderFeed(
         startAt = null,
         posts = false,
         feedPosts = [],
+        postCount = feedPosts.length,
         hasNextPage = false,
         takesGuests = true,
         eventType = 'WEDDING',
@@ -303,6 +310,7 @@ function renderFeed(
         loadingMoreLabel: '',
         moduleFlags: { rsvp: modules.some((module) => module.moduleKey === 'rsvp'), stories, posts, wishlist },
         posts: feedPosts,
+        postCount,
     } as unknown as Parameters<typeof FeedPageProvider>[0]['value'];
     const wrap = (children: ReactNode) => (
         <QueryClientProvider client={queryClient}>
@@ -614,7 +622,7 @@ describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
     const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
 
     it("shows the host's photo prompt once with the posts on the day, with no phase card for now", async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, startAt: new Date().toISOString() });
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts: threePosts, startAt: new Date().toISOString() });
         const posts = document.querySelector('#posts') as HTMLElement;
         await waitFor(() => expect(posts.textContent).toContain('Show us'));
         expect(screen.getAllByText('Show us')).toHaveLength(1);
@@ -655,7 +663,7 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
 
     it('draws the photo prompt with the posts, as a post from the event, and RSVP above the posts on the one page', async () => {
         rsvpVisible.value = true;
-        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true });
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts: threePosts });
         const posts = document.querySelector('#posts') as HTMLElement;
         const card = screen.getByTestId('feed-prompt-post');
         expect(posts.contains(card)).toBe(true);
@@ -667,7 +675,7 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
     });
 
     it('draws the photo prompt in Social Feed mode only, with Save my date', async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(prompt), modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true, posts: true });
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true, posts: true, feedPosts: threePosts });
         const line = await screen.findByText('Show us', {}, LAZY_LOOK);
         expect((document.querySelector('#posts') as HTMLElement).contains(line)).toBe(true);
         fireEvent.click(screen.getByRole('button', { name: 'invitation' }));
@@ -693,22 +701,32 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
     });
 
     it('shows a guest no photo prompt without one, and no pencil with one (KAN-344)', () => {
-        const { unmount } = renderFeed(null, { flag: true, layout: savedLayout(), posts: true });
+        const { unmount } = renderFeed(null, { flag: true, layout: savedLayout(), posts: true, feedPosts: threePosts });
         expect(screen.queryByTestId('feed-prompt-post')).toBeNull();
         unmount();
-        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true });
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts: threePosts });
         const card = screen.getByTestId('feed-prompt-post');
         expect(within(card).queryByRole('button', { name: 'edit' })).toBeNull();
     });
 
-    it('places the photo prompt after post 2, then every 5 posts', () => {
-        const feedPosts = Array.from({ length: 8 }, (_, index) => ({ id: `post-${index + 1}`, type: 'TEXT' }));
-        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts });
-        expect(screen.getAllByTestId('feed-prompt-post')).toHaveLength(2);
+    it('draws one photo prompt in a long feed, in the place all its posts give it and not only the loaded ones', () => {
+        renderFeed(null, { flag: true, layout: savedLayout(prompt), posts: true, feedPosts: somePosts(20), postCount: 34, hasNextPage: true });
+        const card = screen.getByTestId('feed-prompt-post');
+        // 34 posts: after post 2 (20 would put it after post 3).
+        expect((card.previousElementSibling as HTMLElement).dataset.post).toBe('post-2');
+    });
+
+    it.each([0, 1, 2])('asks guests for no photos while the feed has %i posts, and still gives the host the prompt to change', (count) => {
+        const feed = { flag: true, layout: savedLayout(prompt), posts: true, feedPosts: somePosts(count) };
+        const { unmount } = renderFeed(null, feed);
+        expect(screen.queryByTestId('feed-prompt-post')).toBeNull();
+        unmount();
+        renderFeed(null, { ...feed, isHost: true });
+        expect(within(screen.getByTestId('feed-prompt-post')).getByRole('button', { name: 'edit' })).toBeTruthy();
     });
 
     it("leaves Save my date's sections out of the one page", () => {
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode, prompt), posts: true });
+        renderFeed(null, { flag: true, layout: savedLayout(dressCode, prompt), posts: true, feedPosts: threePosts });
         expect(screen.getByText('Show us')).toBeTruthy();
         // Without them the layout needs no invitation look, so the feed draws plainly.
         expect(document.querySelector('.smd-invitation')).toBeNull();

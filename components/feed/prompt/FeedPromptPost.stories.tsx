@@ -34,7 +34,6 @@ function PromptPostStory({ viewer, withPrompt, language }: PromptPostStoryProps)
         viewer === 'guest'
             ? null
             : ({
-                  slot: editing ? 'prompt' : null,
                   draft: editing ? (text ?? '') : null,
                   failed: false,
                   saving: false,

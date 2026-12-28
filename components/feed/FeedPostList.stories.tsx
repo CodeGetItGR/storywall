@@ -34,11 +34,8 @@ const branding: PartnerBrandingDto = {
 // The page's end as the feed draws it: nothing below a last post, room below any other card. prompt: the host's photo
 // prompt, drawn between the posts.
 function FeedEnd({ posts, partnerBranding, prompt = null }: { posts: PostResponseDto[]; partnerBranding: PartnerBrandingDto | null; prompt?: string | null }) {
-    const items = useFeedItems(posts, partnerBranding, prompt !== null);
+    const items = useFeedItems(posts, partnerBranding, { shown: prompt !== null, postCount: posts.length, always: false });
     const endsWithPost = feedEndsWithPost(items, false);
-    function promptPost(slot: string) {
-        return <FeedPromptPost author="Maria & Nikos" text={prompt} edit={null} slot={slot} />;
-    }
     return (
         <div className={cn('flow-root', !endsWithPost && 'pb-24 md:pb-16')}>
             <FeedPostList
@@ -46,7 +43,7 @@ function FeedEnd({ posts, partnerBranding, prompt = null }: { posts: PostRespons
                 partnerBranding={partnerBranding}
                 eventId="evt-story"
                 endsWithPost={endsWithPost}
-                prompt={prompt ? promptPost : undefined}
+                prompt={prompt && <FeedPromptPost author="Maria & Nikos" text={prompt} edit={null} />}
             />
         </div>
     );
@@ -90,7 +87,7 @@ async function cardsAlign({ canvasElement }: { canvasElement: HTMLElement }) {
 
 export const PostsOnly: Story = {};
 
-// The host's photo prompt as a post from the event: after post 2, then every 5 posts (owner, 2026-12-11).
+// The host's photo prompt as a post from the event: one in the whole feed, here after post 1 (owner, 2026-12-28).
 export const WithPhotoPrompt: Story = {
     args: { posts: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => text(id)), prompt: 'Show us the first dance!' },
     play: cardsAlign,
