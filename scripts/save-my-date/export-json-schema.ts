@@ -4,7 +4,7 @@
 // second folder, it also writes the sample theme and invitation there, for
 // guestwall-be's tests (src/test/resources/invitation/).
 //
-//   npx jiti scripts/save-my-date/export-json-schema.ts <output folder> [samples folder]
+//   JITI_TSCONFIG_PATHS=true npx jiti scripts/save-my-date/export-json-schema.ts <output folder> [samples folder]
 //
 // JSON Schema cannot express the cross-field rules (unique ids, the footer
 // last, text style paths); the backend checks those in code, and for an uploaded
@@ -21,6 +21,7 @@ import { z } from 'zod';
 
 import keptDesign from '@/components/designs/proof/keptDesign.json';
 import { designTheme } from '@/lib/designs/designTheme';
+import { BUILT_IN_FONTS } from '@/lib/designs/fonts';
 import { designPackSchema } from '@/lib/designs/format';
 import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { SAMPLE_DOCUMENT, SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -39,6 +40,8 @@ for (const [name, schema] of Object.entries(schemas)) {
     writeFileSync(join(outDir, `${name}.schema.json`), `${JSON.stringify(json, null, 2)}\n`);
 }
 
+writeFileSync(join(outDir, 'design-fonts.json'), `${JSON.stringify(BUILT_IN_FONTS, null, 2)}\n`);
+
 // The row of an uploaded design holds what a painted theme's does. The backend puts each design's own colours, fonts and id in it.
 const noColor = '#333333';
 const colors = { text: noColor, primary: noColor, secondary: '#cccccc', buttonBg: noColor, buttonText: '#ffffff', page: '#ffffff' };
@@ -51,8 +54,6 @@ writeFileSync(join(outDir, 'design-row.json'), `${JSON.stringify(designRow, null
 if (samplesDir) {
     mkdirSync(samplesDir, { recursive: true });
     writeFileSync(join(samplesDir, 'circus-pack.json'), `${JSON.stringify(designPackSchema.parse(keptDesign.pack))}\n`);
-    writeFileSync(join(samplesDir, 'sample-design.json'), `${JSON.stringify(SAMPLE_THEME, null, 2)}
-`);
-    writeFileSync(join(samplesDir, 'sample-document.json'), `${JSON.stringify(SAMPLE_DOCUMENT, null, 2)}
-`);
+    writeFileSync(join(samplesDir, 'sample-design.json'), `${JSON.stringify(SAMPLE_THEME, null, 2)}\n`);
+    writeFileSync(join(samplesDir, 'sample-document.json'), `${JSON.stringify(SAMPLE_DOCUMENT, null, 2)}\n`);
 }

@@ -139,7 +139,7 @@ public record InvitationDesignPublishDto(@NotNull Integer revision) {}
 | `InvitationThemeCardDto` | `kind`, `titleFont`, `titleColor` (null for a painted theme) |
 | `InvitationThemeAdminDto`, `InvitationThemeSummaryDto` | `kind`, `liveVersion` (number or null) |
 | `GET /api/invitation-themes?eventType=…&designs=true`, `GET /api/invitation-themes/{slug}?designs=true` | Only with `designs=true` does a design appear, or answer anything but 404 |
-| `GET /api/invitation-designs/{slug}/pictures/{pictureId}` | New, public: the bytes, `Cache-Control` a year and immutable, `nosniff`. Only a picture of a version that was published |
+| `GET /api/invitation-designs/{slug}/pictures/{pictureId}` | New, public: the bytes, `Cache-Control` a year and immutable, `nosniff`. Also a picture of a version that isn't published yet: the admin preview draws from here, and nobody can guess its id, which is made from its bytes |
 
 ### Drawing (storywall)
 
@@ -233,7 +233,7 @@ ALTER TABLE invitation_themes
 - `toDto` sends `pack` and every picture of it. The live version is read with one query. A design without a live version (it can't be on a feed) sends null.
 - `InvitationDraftService`: a draft can't start on a design (404, as for an unknown theme) or switch to one.
 - Without `designs=true`: the list leaves designs out, and a design's own page is 404. The public pages of the app don't ask for them.
-- The picture route answers 404 for a painted theme, for a picture that no published version names, and for anything malformed, before any lookup.
+- The picture route answers 404 for a painted theme, for a picture the design doesn't have, and for anything malformed, before any lookup.
 
 - [x] Failing tests: one per line above; a layout answer before a publish, after it, and after going back; the public feed's answer has the pack; an anonymous request reads a masked picture.
 - [x] Build it, both repositories. All tests of both. Commit in each.

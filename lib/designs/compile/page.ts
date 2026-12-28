@@ -1,5 +1,6 @@
 import type { StyleReader } from '@/lib/designs/compile/declarations';
 import { checkSection, knownPlaces } from '@/lib/designs/compile/places';
+import type { ProblemList } from '@/lib/designs/compile/problems';
 import { readInlineStyle } from '@/lib/designs/compile/styles';
 import { isOutOfPlace, readDrawingAttribute } from '@/lib/designs/compile/svg';
 import {
@@ -10,6 +11,7 @@ import {
     isDrawingTag,
     isOtherMark,
     markClass,
+    REQUIRED_SECTIONS,
     SECTION_RULES,
 } from '@/lib/designs/contract';
 import { type DesignFile, type DesignNode, secondsSchema } from '@/lib/designs/format';
@@ -163,6 +165,11 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
     const node = read(element, { inItem: false, inList: false, inGame: false, inDrawing: false });
     checkSection(element, rule, texts, add);
     return node;
+}
+
+export function checkRequired(body: Element, problems: ProblemList) {
+    const names = new Set([...body.children].map((element) => element.getAttribute('data-section')));
+    for (const name of REQUIRED_SECTIONS) if (!names.has(name)) problems.add('sectionMissing', name);
 }
 
 export function readPage(body: Element, reader: PageReader): Partial<Record<DesignSectionName, DesignNode>> {

@@ -179,6 +179,8 @@ export const DESIGN_MARKS = [
     'seconds',
 ] as const;
 export type DesignMark = (typeof DESIGN_MARKS)[number];
+// Without a cover there is no name on the page, and without the other nobody can answer.
+export const REQUIRED_SECTIONS: readonly DesignSectionName[] = ['cover', 'rsvp'];
 // The last two are only on the app's own parts.
 export const APP_MARKS = ['data-play', 'data-seen', 'data-open', 'data-now', 'data-new', 'data-letter', 'data-part', 'data-selected'] as const;
 

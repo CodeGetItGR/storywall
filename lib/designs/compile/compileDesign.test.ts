@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
-import { circusFiles, compileSmall, guideFiles, measure, PLAIN_SECTION, smallDesign } from '@/lib/designs/compile/testDesign';
+import { circusFiles, compileSmall, guideFiles, measure, PLAIN_SECTION, smallDesign, withRequired } from '@/lib/designs/compile/testDesign';
 
 const section = (inside: string) => PLAIN_SECTION.replace('</section>', `${inside}</section>`);
 const people = (looks: string, after = '') =>
@@ -26,6 +26,8 @@ describe('what design.json says about the design', () => {
     it('takes one event type, and one that exists', async () => {
         expect(await problemsOf({ json: { eventTypes: ['BAPTISM', 'BIRTHDAY'] } })).toEqual([['oneEventType', 'BAPTISM, BIRTHDAY']]);
         expect(await problemsOf({ json: { eventTypes: ['CIRCUS'] } })).toEqual([['eventType', 'CIRCUS']]);
+        // Not yet for graduations (KAN-359), though a painted theme can be.
+        expect(await problemsOf({ json: { eventTypes: ['GRADUATION'] } })).toEqual([['eventType', 'GRADUATION']]);
         expect(await problemsOf({ json: { eventTypes: [] } })).toEqual([['designFile', 'eventTypes']]);
         expect(await problemsOf({ json: { eventTypes: undefined } })).toEqual([['designFile', 'eventTypes']]);
         expect(await detailsOf({ eventTypes: ['CIRCUS'] })).toEqual({ name: 'Small', eventType: null, card: null });
@@ -39,6 +41,45 @@ describe('what design.json says about the design', () => {
 
     it('gives nothing when it can not be read', async () => {
         expect(await detailsOf({ name: '' })).toBeNull();
+    });
+});
+
+describe('what every design has', () => {
+    it.each(['cover', 'rsvp'])('names the %s when it is missing', async (name) => {
+        const files = new Map(smallDesign());
+        const page = new TextDecoder().decode(files.get('index.html')).replace(`<section data-section="${name}">`, '<section data-section="wishes">');
+        const { problems, pack } = await compileDesign(files.set('index.html', new TextEncoder().encode(page) as Uint8Array<ArrayBuffer>), {
+            measure,
+        });
+        expect(problems).toContainEqual({ code: 'sectionMissing', detail: name });
+        expect(pack).toBeNull();
+    });
+
+    it('names both when the page holds nothing', async () => {
+        const { problems } = await compileDesign(withFile('index.html', ''), { measure });
+        expect(problems.map(({ code, detail }) => [code, detail])).toEqual([
+            ['sectionMissing', 'cover'],
+            ['sectionMissing', 'rsvp'],
+        ]);
+    });
+});
+
+describe('a file that isn’t saved as UTF-8', () => {
+    // «Λέξη» as an old Greek Windows saves it
+    const greek = new Uint8Array([0xcb, 0xdd, 0xee, 0xe7]);
+    const joined = (before: string, after: string) =>
+        new Uint8Array([...new TextEncoder().encode(before), ...greek, ...new TextEncoder().encode(after)]);
+
+    it.each([
+        ['design.json', joined('{"name":"', '"}')],
+        ['index.html', joined('<section data-section="cover">', '</section>')],
+        ['looks.css', joined('/* ', ' */')],
+    ])('is named: %s', async (path, bytes) => {
+        const files = new Map(smallDesign({ head: '<link rel="stylesheet" href="looks.css">' }));
+        files.set('looks.css', new Uint8Array()).set(path, bytes);
+        const { problems, pack } = await compileDesign(files, { measure });
+        expect(problems).toContainEqual({ code: 'notUtf8', detail: path });
+        expect(pack).toBeNull();
     });
 });
 
@@ -143,7 +184,8 @@ it('reads the family’s sections as it did when they were the only two', async 
     const { pack, problems } = await compileSmall({ css, body });
     expect(problems).toEqual([]);
     const [picture] = Object.keys(pack!.pictures);
-    expect(pack!.sections).toEqual({
+    expect(Object.keys(pack!.sections)).toEqual(['parents', 'cover', 'rsvp']);
+    expect(pack!.sections).toMatchObject({
         parents: {
             tag: 'section',
             classes: ['dz_section', 'dz_section-parents', 'dz-sheet'],
@@ -212,7 +254,7 @@ describe('the opening', () => {
     // An invitation keeps the id of the design it was made with.
     it('changes nothing of a design without one', async () => {
         const [without, withOne] = await Promise.all([compileSmall({}), compileSmall(opening({ curtain: 'img/a.webp' }))]);
-        expect(without.pack!.id).toBe('5b9123c667');
+        expect(without.pack!.id).toBe('cb8341eea3');
         expect(without.pack).not.toHaveProperty('opening');
         expect(withOne.pack!.id).not.toBe(without.pack!.id);
     });
@@ -361,7 +403,7 @@ describe('elements', () => {
     });
 
     it('takes nothing on html and body but their language', async () => {
-        const page = (html: string, body: string) => `<!doctype html><html ${html}><body ${body}>${PLAIN_SECTION}</body></html>`;
+        const page = (html: string, body: string) => `<!doctype html><html ${html}><body ${body}>${withRequired(PLAIN_SECTION)}</body></html>`;
         const compile = (text: string) => compileDesign(withFile('index.html', text), { measure });
         expect((await compile(page('lang="el"', ''))).problems).toEqual([]);
         expect((await compile(page('lang="el" id="top"', 'class="night" style="color: red" onload="alert(1)"'))).problems).toEqual(

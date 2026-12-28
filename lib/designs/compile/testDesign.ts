@@ -30,6 +30,14 @@ export function guideFiles(): DesignFiles {
 export const PLAIN_SECTION =
     '<section data-section="godparents"><h2 data-text="heading"></h2><div data-each="people"><p data-item><b data-text="name"></b></p></div></section>';
 
+// What every design has: added to a small one that is about something else.
+const REQUIRED = {
+    cover: '<section data-section="cover"><h1 data-text="title"></h1><p data-text="date"></p></section>',
+    rsvp: '<section data-section="rsvp"><div data-app="rsvp"></div></section>',
+};
+export const withRequired = (body: string) =>
+    Object.entries(REQUIRED).reduce((all, [name, section]) => (body.includes(`data-section="${name}"`) ? all : all + section), body);
+
 const words = { el: 'Λέξη', en: 'Word' };
 
 export function smallDesign({
@@ -50,7 +58,7 @@ export function smallDesign({
         ...json,
     };
     return new Map([
-        ['index.html', bytes(`<!doctype html><html><head>${head}<style>${css}</style></head><body>${body}</body></html>`)],
+        ['index.html', bytes(`<!doctype html><html><head>${head}<style>${css}</style></head><body>${withRequired(body)}</body></html>`)],
         ['design.json', bytes(JSON.stringify(design))],
         ['img/a.webp', bytes('a picture')],
     ]);

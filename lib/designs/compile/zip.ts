@@ -4,7 +4,8 @@ import type { DesignFiles } from '@/lib/designs/compile/compileDesign';
 import { type DesignProblem, problemList } from '@/lib/designs/compile/problems';
 
 export const MAX_ZIP_BYTES = 10 * 1024 * 1024;
-// A few kilobytes can unpack to gigabytes. fflate makes room for the size the zip states and never writes past it.
+// A few kilobytes can unpack to gigabytes. fflate makes room for the size the zip states and never writes past it, but a
+// file that was stored as it is comes out whole, whatever the zip states.
 const MAX_UNPACKED_BYTES = 40 * 1024 * 1024;
 
 // What Windows and macOS put in by themselves.
@@ -31,14 +32,16 @@ export function readDesignZip(zip: Uint8Array): DesignZip {
     if (problems.all.length) return { files: new Map(), problems: problems.all };
 
     let unpacked = 0;
+    const places = new Set<string>();
     const kept = new Map<string, Uint8Array<ArrayBuffer>>();
     try {
         const entries = unzipSync(zip, {
-            filter: ({ name, originalSize }) => {
+            filter: ({ name, size, originalSize }) => {
                 const path = name.replaceAll('\\', '/');
-                if (OUTSIDE.test(path)) problems.add('fileName', path);
+                if (OUTSIDE.test(path) || places.has(path)) problems.add('fileName', path);
                 else if (!path.endsWith('/') && !ADDED_BY_SYSTEM.test(path)) {
-                    unpacked += originalSize;
+                    places.add(path);
+                    unpacked += Math.max(size, originalSize);
                     return unpacked <= MAX_UNPACKED_BYTES;
                 }
                 return false;

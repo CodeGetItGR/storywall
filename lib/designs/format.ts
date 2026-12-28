@@ -31,7 +31,8 @@ const classSchema = z.string().regex(/^dz-[\w-]{1,80}$/);
 // How long a game lasts: 5 to 60.
 export const secondsSchema = z.string().regex(/^([5-9]|[1-5]\d|60)$/);
 // The class of a mark, such as dz_text-name. The app's other classes, such as dz_frame, are never in a pack.
-const markClassSchema = z.string().regex(new RegExp(`^dz_(${DESIGN_MARKS.join('|')})(-([a-zA-Z][\\w-]{0,60}|\\d\\d?))?$`));
+const MARK_CLASS = `dz_(${DESIGN_MARKS.join('|')})(-([a-zA-Z][\\w-]{0,60}|\\d\\d?))?`;
+const markClassSchema = z.string().regex(new RegExp(`^${MARK_CLASS}$`));
 
 // A quoted part may hold any sign, so it is taken out before anything is looked for.
 const withoutQuotes = (text: string) => text.replace(/"[^"\n\r\f]*"|'[^'\n\r\f]*'/g, '');
@@ -90,7 +91,10 @@ const PART_STYLES =
     /^(color|background(-.+)?|border(-.+)?|box-shadow|font(-.+)?|letter-spacing|line-height|text-transform|text-shadow|text-decoration(-.+)?|padding(-.+)?)$/;
 export const isPartStyle = (property: string) => PART_STYLES.test(property);
 
-// Whether the element a selector ends on is one only a design has: it has a dz- or dz_ name, or is held by :where(.dz)
+// A name of the app's own, such as .dz_cut, the box that cuts what leaves the page. A design names only its marks and its root.
+const APP_NAME = new RegExp(`[.#]dz_(?!root(?![\\w-]))(?!${MARK_CLASS.slice(3)}(?![\\w-]))`);
+
+// Whether the element a selector ends on is one only a design has: it has a dz- name or a mark's, or is held by :where(.dz)
 // or :where(.dz_root). A name anywhere else, as in "nav:not(.dz-a)" or ".dz-a button", says nothing about that element.
 // Or it is one of the app's own parts, by its name.
 function endsInDesign(selector: string): boolean {
@@ -98,6 +102,7 @@ function endsInDesign(selector: string): boolean {
     if (/^\s*[>+~|]/.test(selector)) return false;
     const outside = outsideBrackets(selector.replace(/:where\(\.dz(_root)?\)/g, '.dz-'));
     if (outside === null || outside.includes(',')) return false;
+    if (APP_NAME.test(withoutQuotes(isPartSelector(selector) ? selector.slice(0, -IN_PART.length) : selector))) return false;
     return isPartSelector(selector) ? PART.test(selector) : /[.#]dz[-_][^\s>+~|]*$/.test(outside);
 }
 

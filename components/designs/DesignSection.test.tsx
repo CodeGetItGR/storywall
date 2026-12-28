@@ -610,7 +610,7 @@ describe('while the host edits', { timeout: 30_000 }, () => {
         const [first, second, other] = await Promise.all([made('red', 'One'), made('blue', 'One'), made('green', 'Two')]);
         const page = (shown: ProofDesign) => (
             <NextIntlClientProvider locale="en" messages={en}>
-                <DesignProof design={shown} lang="el" still editing />
+                <DesignProof design={shown} lang="el" still editing sections={['parents', 'godparents']} />
             </NextIntlClientProvider>
         );
         const { rerender } = render(page(first));
@@ -645,7 +645,7 @@ describe('while the host edits', { timeout: 30_000 }, () => {
         const [first, second] = [await made('Ο θίασός μας'), await made('Το τσίρκο μας')];
         const page = (shown: ProofDesign) => (
             <NextIntlClientProvider locale="en" messages={en}>
-                <DesignProof design={shown} lang="el" still editing />
+                <DesignProof design={shown} lang="el" still editing sections={['parents', 'godparents']} />
             </NextIntlClientProvider>
         );
         const { rerender } = render(page(first));

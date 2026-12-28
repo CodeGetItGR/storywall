@@ -10,6 +10,9 @@ import { designCss, inlineStyle, lookVars, pictureVars, styleOver } from '@/lib/
 
 const cssOf = async (css: string) => designCss({ ...(await compileSmall({ css })).pack!, id: '0a' });
 
+// The design's own frame, which the app writes before each selector
+const FRAME_BEFORE = /^(?::where\(\.dz_frame-\w+(?:[.:][^ ]*)?\)|(?:\.dz_frame-\w+)+(?::where\(\.dz_still\))?) (.+)$/;
+
 describe('designCss', () => {
     it('writes a rule for when it counts', async () => {
         expect(await cssOf('.a { color: red }')).toBe(':where(.dz_frame-0a) .dz-a{color:red}');
@@ -75,7 +78,9 @@ describe('designCss', () => {
         const rules = lines.filter((line) => !line.startsWith('@keyframes'));
         const selectors = rules.map((rule) => rule.slice(0, rule.lastIndexOf('{')).replace(/^@[^{]*\{/, ''));
         expect(selectors).toHaveLength(pack!.rules.length);
-        expect(selectors.filter((selector) => !selectorSchema.safeParse(selector).success)).toEqual([]);
+        const parts = selectors.flatMap((selector) => selector.split(', '));
+        const held = parts.map((part) => part.match(FRAME_BEFORE)?.[1] ?? `no frame: ${part}`);
+        expect(held.filter((selector) => !selectorSchema.safeParse(selector).success)).toEqual([]);
     });
 });
 

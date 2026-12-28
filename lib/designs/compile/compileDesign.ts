@@ -1,6 +1,6 @@
 import { INVITATION_THEME_EVENT_TYPES, type InvitationThemeEventType } from '@/lib/adminInvitationThemes';
 import { asWritten, type StyleReader } from '@/lib/designs/compile/declarations';
-import { readPage } from '@/lib/designs/compile/page';
+import { checkRequired, readPage } from '@/lib/designs/compile/page';
 import { type DesignProblem, type ProblemList, problemList } from '@/lib/designs/compile/problems';
 import { movementNames, notTooDeep, readStyles, rootPictures } from '@/lib/designs/compile/styles';
 import { DESIGN_FORMAT, type DesignFile, designFileSchema, type DesignPack, designPackSchema } from '@/lib/designs/format';
@@ -38,7 +38,15 @@ const MAX_PICTURES = 120;
 // The server refuses a longer one.
 const MAX_PACK_BYTES = 300 * 1024;
 
-const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
+// Null for a file saved in another encoding, as an old Windows saves Greek: read as it is, its words would be broken letters.
+function readText(bytes: Uint8Array, path: string, problems: ProblemList): string | null {
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+        problems.add('notUtf8', path);
+        return null;
+    }
+}
 
 async function fingerprint(bytes: Uint8Array<ArrayBuffer>, length: number): Promise<string> {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -48,18 +56,21 @@ async function fingerprint(bytes: Uint8Array<ArrayBuffer>, length: number): Prom
 // The same picture has the same id in every version of a design.
 const pictureId = async (bytes: Uint8Array<ArrayBuffer>) => `p-${await fingerprint(bytes, 10)}`;
 
-function readJson(bytes: Uint8Array): unknown {
+function readJson(text: string): unknown {
     try {
-        return JSON.parse(decode(bytes));
+        return JSON.parse(text);
     } catch {
         return null;
     }
 }
 
+// Not yet for graduations (KAN-359), though a painted theme can be.
+const EVENT_TYPES = INVITATION_THEME_EVENT_TYPES.filter((type) => type !== 'GRADUATION');
+
 // One for now: a theme belongs to one type of event.
 function readEventType({ eventTypes }: DesignFile, problems: ProblemList): DesignDetails['eventType'] {
     if (eventTypes.length > 1) problems.add('oneEventType', eventTypes.join(', '));
-    const known = INVITATION_THEME_EVENT_TYPES.find((type) => type === eventTypes[0]);
+    const known = EVENT_TYPES.find((type) => type === eventTypes[0]);
     if (!known) problems.add('eventType', eventTypes[0]);
     return known ?? null;
 }
@@ -77,7 +88,7 @@ function readSheet(element: Element, files: DesignFiles, problems: ProblemList):
         const more = [...element.attributes].filter(({ name }) => !['rel', 'href', 'type'].includes(name));
         more.forEach(({ name }) => problems.add('attribute', `${name} (link)`));
         const file = files.get(href);
-        if (file) return decode(file);
+        if (file) return readText(file, href, problems) ?? '';
         problems.add('fileMissing', href);
     }
     return '';
@@ -91,9 +102,11 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     const json = files.get('design.json');
     if (!page) problems.add('fileMissing', 'index.html');
     if (!json) problems.add('fileMissing', 'design.json');
-    if (!page || !json) return { pack: null, problems: problems.all, files: {}, details: null };
+    const pageText = page ? readText(page, 'index.html', problems) : null;
+    const jsonText = json ? readText(json, 'design.json', problems) : null;
+    if (pageText === null || jsonText === null) return { pack: null, problems: problems.all, files: {}, details: null };
 
-    const parsed = designFileSchema.safeParse(readJson(json));
+    const parsed = designFileSchema.safeParse(readJson(jsonText));
     if (!parsed.success) {
         parsed.error.issues.forEach((issue) => problems.add('designFile', issue.path.join('.')));
         return { pack: null, problems: problems.all, files: {}, details: null };
@@ -150,7 +163,8 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     const opening = design.opening && readOpening(design.opening);
 
     // Styles and elements
-    const document = new DOMParser().parseFromString(notTooDeep(decode(page), problems), 'text/html');
+    const html = notTooDeep(pageText, problems);
+    const document = new DOMParser().parseFromString(html, 'text/html');
     const sheets = [...document.querySelectorAll('style, link')];
     const css = notTooDeep(sheets.map((element) => readSheet(element, files, problems)).join('\n'), problems);
     sheets.forEach((element) => element.remove());
@@ -165,6 +179,8 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
     const reader: StyleReader = { problems, pictures: numbers, movements: movementNames(css) };
     const { rules, movements } = readStyles(css, reader);
     const sections = readPage(document.body, { ...reader, design, pictureIds });
+    // Nothing was read of a page that is too deep, and that is said already.
+    if (html || !pageText) checkRequired(document.body, problems);
     const root = rootPictures(rules);
     for (const picture of Object.values(pictures)) if (root.has(picture.number)) picture.root = true;
 

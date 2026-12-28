@@ -8,6 +8,25 @@ const DESIGN = { 'index.html': text('<section>'), 'design.json': text('{}'), 'im
 const paths = (entries: Parameters<typeof zipSync>[0]) => [...readDesignZip(zipSync(entries)).files.keys()].sort();
 const codes = (entries: Parameters<typeof zipSync>[0]) => readDesignZip(zipSync(entries)).problems.map(({ code, detail }) => `${code} ${detail}`);
 
+// The one file of a stored zip listed as many times, each time as 0 bytes long.
+function repeated(zip: Uint8Array, times: number) {
+    const read = new DataView(zip.buffer, zip.byteOffset, zip.length);
+    const end = zip.length - 22;
+    const start = read.getUint32(end + 16, true);
+    const names = Array.from({ length: times }, (_, at) => {
+        const entry = zip.slice(start, end);
+        new DataView(entry.buffer).setUint32(24, 0, true);
+        entry.set(strToU8(`img/${at}.webp`), 46);
+        return entry;
+    });
+    const last = zip.slice(end);
+    const write = new DataView(last.buffer);
+    write.setUint16(8, times, true);
+    write.setUint16(10, times, true);
+    write.setUint32(12, names.length * names[0].length, true);
+    return new Uint8Array([zip.slice(0, start), ...names, last].flatMap((part) => [...part]));
+}
+
 describe('readDesignZip', () => {
     it('gives the files by their place, whether they are at the top or in one folder', () => {
         const all = ['design.json', 'img/lion.webp', 'index.html'];
@@ -63,6 +82,23 @@ describe('readDesignZip', () => {
         const bomb = zipSync({ ...DESIGN, 'img/a.webp': new Uint8Array(41 * 1024 * 1024) });
         expect(bomb.length).toBeLessThan(100 * 1024);
         expect(readDesignZip(bomb)).toEqual({ files: new Map(), problems: [{ code: 'zipTooBig', detail: '42 MB' }] });
+    });
+
+    it('counts what a zip holds, also where the zip says it is nothing', () => {
+        const zip = zipSync({
+            ...DESIGN,
+            ...Object.fromEntries(Array.from({ length: 5 }, (_, at) => [`img/b${at}.webp`, new Uint8Array(9 * 1024 * 1024)])),
+        });
+        // Five pictures that all point to the first one's bytes, as stored and of no size.
+        const stored = zipSync({ 'img/a.webp': new Uint8Array(9 * 1024 * 1024) }, { level: 0 });
+        expect(readDesignZip(zip).problems).toEqual([{ code: 'zipTooBig', detail: '46 MB' }]);
+        expect(readDesignZip(repeated(stored, 5)).problems).toEqual([{ code: 'zipTooBig', detail: '45 MB' }]);
+    });
+
+    it('names a place two files would have', () => {
+        const { files, problems } = readDesignZip(zipSync({ ...DESIGN, 'img\\lion.webp': text('another lion') }));
+        expect(problems).toEqual([{ code: 'fileName', detail: 'img/lion.webp' }]);
+        expect(new TextDecoder().decode(files.get('img/lion.webp'))).toBe('lion');
     });
 
     it('throws on what is no zip', () => {

@@ -35,6 +35,8 @@ function pictureForm(path: string, bytes: Uint8Array<ArrayBuffer>): FormData {
     return body;
 }
 
+const designOf = ({ design: { details } }: CheckedDesign) => `${details?.eventType} ${details?.name}`;
+
 // A designer's zip, from the file an admin picks to a saved version. design: the one it is a new version of, or null for
 // a first upload, which makes the design too.
 export function useDesignUpload({
@@ -49,8 +51,9 @@ export function useDesignUpload({
     const [state, setState] = useState<DesignUploadState>({ step: 'idle' });
     // The file, once nothing is wrong with it.
     const [checked, setChecked] = useState<CheckedDesign | null>(null);
-    // The design a first upload made. After a failed picture, Save goes on with it instead of making another.
-    const made = useRef<Pick<AdminInvitationThemeDto, 'id' | 'eventType'> | null>(null);
+    // The design a first upload made, and what its file called it. After a failed picture, Save goes on with it instead of
+    // making another, unless another design is picked by then.
+    const made = useRef<{ id: string; from: string } | null>(null);
     // A file that is still being read has nothing to say once another is picked, or once the drawer is gone.
     const turn = useRef(0);
     // Set synchronously: a fast double click would otherwise make two designs.
@@ -76,7 +79,7 @@ export function useDesignUpload({
             try {
                 // The compiler is only loaded for whoever uploads.
                 const { checkDesignFile } = await import('@/lib/designs/compile/checkDesignFile');
-                const result = await checkDesignFile(file, (design ?? made.current)?.eventType ?? null);
+                const result = await checkDesignFile(file, design?.eventType ?? null);
                 if (!result) {
                     say({ step: 'unreadable' });
                     return;
@@ -87,6 +90,7 @@ export function useDesignUpload({
                     ? await queryClient.fetchQuery({
                           queryKey: adminInvitationThemeKeys.fonts,
                           queryFn: () => api.get<InvitationFontDto[]>('/api/invitation-fonts/files'),
+                          staleTime: 0,
                       })
                     : [];
                 const fonts = pack ? unknownFonts(pack.fonts, uploaded) : [];
@@ -120,7 +124,8 @@ export function useDesignUpload({
                 from,
                 list.map(({ slug }) => slug),
             );
-            made.current = await api.post<AdminInvitationThemeDto>(themes.designs, request);
+            const { id } = await api.post<AdminInvitationThemeDto>(themes.designs, request);
+            made.current = { id, from: designOf(from) };
             return made.current;
         },
         [queryClient],
@@ -133,7 +138,8 @@ export function useDesignUpload({
         const isGone = () => turn.current !== mine;
         setState({ step: 'uploading', done: 0, total: 0 });
         try {
-            const { id } = design ?? made.current ?? (await makeDesign(checked));
+            const goingOn = made.current?.from === designOf(checked) ? made.current : null;
+            const { id } = design ?? goingOn ?? (await makeDesign(checked));
             const { assets } = await api.get<AdminInvitationThemeDto>(themes.byId(id));
             const there = new Set(assets.map(({ assetId }) => assetId));
             const missing = Object.entries(checked.design.files).filter(([pictureId]) => !there.has(pictureId));

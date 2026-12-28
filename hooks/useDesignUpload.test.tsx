@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { zipSync } from 'fflate';
 import type { ChangeEvent, ReactNode } from 'react';
@@ -8,6 +8,7 @@ import { useDesignUpload } from '@/hooks/useDesignUpload';
 import { api } from '@/lib/api/client';
 import type { DesignFiles } from '@/lib/designs/compile/compileDesign';
 import { circusFiles, smallDesign } from '@/lib/designs/compile/testDesign';
+import { makeQueryClient } from '@/lib/queryClient';
 
 vi.mock('@/lib/api/client', () => ({ api: { get: vi.fn(), post: vi.fn(), postForm: vi.fn() } }));
 
@@ -29,7 +30,8 @@ const posted = (path: string) =>
         .map(([, body]) => body);
 
 function renderUpload(design: typeof CIRCUS | null = null) {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The app's own: it keeps an answer for ten minutes.
+    const client = makeQueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     const onSavedAction = vi.fn();
     return { onSavedAction, ...renderHook(() => useDesignUpload({ design, onSavedAction }), { wrapper }) };
@@ -150,6 +152,24 @@ describe('useDesignUpload', () => {
         await act(async () => result.current.handleSave());
         await waitFor(() => expect(onSavedAction).toHaveBeenCalledWith('design-1', 1));
         expect(posted(`${THEMES}/designs`)).toHaveLength(1);
+    });
+
+    it.each([
+        ['another design', { name: 'Sea' }],
+        ['a design for another event type', { eventTypes: ['WEDDING'] }],
+    ])('makes a new design when %s is picked after a failed upload', async (_, json) => {
+        const { result } = renderUpload();
+        await check(result, zip(smallDesign()));
+        fileProblem = new Error('No connection');
+        await act(async () => result.current.handleSave());
+        await waitFor(() => expect(result.current.state.step).toBe('failed'));
+
+        fileProblem = null;
+        await check(result, zip(smallDesign({ json })));
+        expect(result.current.state).toEqual({ step: 'report', problems: [], fonts: [] });
+        await act(async () => result.current.handleSave());
+        await waitFor(() => expect(posted(`${THEMES}/designs`)).toHaveLength(2));
+        expect(posted(`${THEMES}/designs`)[1]).toMatchObject('name' in json ? { name: 'Sea' } : { eventTypes: ['WEDDING'] });
     });
 
     it('makes one design however often Save is pressed', async () => {
