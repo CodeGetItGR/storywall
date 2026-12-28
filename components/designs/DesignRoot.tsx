@@ -39,9 +39,12 @@ export function DesignRoot({ lang, titleFont, bodyFont, still, editing, waiting 
     return (
         <div lang={lang} className={cn('dz_frame', frameClass(pack.id), still && 'dz_still')}>
             <style>{css}</style>
-            {/* Taps on figures, and the keyboard in a row that scrolls; each one is a button or can be focused itself */}
-            <div ref={root} className="dz_root" style={style} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
-                {children}
+            {/* What hangs out of the design ends here */}
+            <div className="dz_cut">
+                {/* Taps on figures, and the keyboard in a row that scrolls; each one is a button or can be focused itself */}
+                <div ref={root} className="dz_root" style={style} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
+                    {children}
+                </div>
             </div>
             {/* Where stars fly (runtime/stars.ts) */}
             <div className="dz_sky" />

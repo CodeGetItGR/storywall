@@ -34,7 +34,7 @@ export function goToThanks(around: HTMLElement): void {
 // for a guest who leaves before that.
 export function celebrate(around: HTMLElement): () => void {
     const timer = setTimeout(() => {
-        const section = around.closest('.dz_frame:not(.dz_still) > .dz_root[data-live] [data-dz-section]');
+        const section = around.closest('.dz_frame:not(.dz_still) .dz_root[data-live] [data-dz-section]');
         section?.querySelectorAll<HTMLElement>('[data-on-seen]').forEach((element) => void play(element, element.dataset.onSeen ?? ''));
     }, CELEBRATES_AFTER_MS);
     return () => clearTimeout(timer);

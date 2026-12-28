@@ -183,6 +183,16 @@ async function inBrowser(name, type, width) {
         await page.waitForFunction(() => !document.querySelector('[data-dz-section="cover"] [data-play]'), undefined, { timeout: 8_000 });
     }
     say('nothing sticks out', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    // As a designer might hang a moon out of the last section.
+    const under = await page.evaluate(() => {
+        const [frame, root] = ['.dz_frame', '.dz_root'].map((name) => document.querySelector(name));
+        const moon = root.lastElementChild.appendChild(document.createElement('i'));
+        moon.style.cssText = 'position:absolute;bottom:-120px;right:-120px;width:240px;height:240px';
+        const { scrollWidth, scrollHeight } = document.documentElement;
+        moon.remove();
+        return { wider: scrollWidth - innerWidth, longer: scrollHeight - Math.ceil(frame.getBoundingClientRect().bottom + scrollY) };
+    });
+    say('what hangs out of the last section adds nothing to the page', under.wider <= 0 && under.longer <= 0, under);
     const zooming = await page.locator('.dz_root button, .dz_root a').evaluateAll((all) => all.filter((one) => getComputedStyle(one).touchAction !== 'manipulation').map((one) => one.textContent));
     say('two quick taps on a button never zoom the page', zooming.length === 0, zooming);
     say('nothing is asked of another address', guest.away.size === 0, [...guest.away]);

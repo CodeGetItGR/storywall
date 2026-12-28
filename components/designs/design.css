@@ -4,11 +4,16 @@
     position: relative;
     container: dz / inline-size;
     --dz-vh: 1svh;
-    /* A design can style everything inside this box and never the box, so the app's limits stand here: nothing of a
-       design covers the app's bars, or what comes before and after it. The 80 px are its first section's painted edge. */
     isolation: isolate;
-    overflow-x: clip;
-    clip-path: inset(-80px 0 0);
+}
+/* A design can style everything inside this box and never the box, so the app's limits stand here: nothing of a design
+   covers the app's bars, or what comes before and after it, or leaves an empty strip under its last section. The 80 px are
+   its first section's painted edge, and a tap on them is for what is under them. */
+.dz_cut {
+    margin-top: -80px;
+    padding-top: 80px;
+    overflow: clip;
+    pointer-events: none;
 }
 
 /* A hundredth of the invitation's width. As a length it is worked out once, on the root, and everything inside gets that
@@ -25,6 +30,7 @@
     isolation: isolate;
     /* Full-width sheets never make the page scroll sideways */
     overflow-x: clip;
+    pointer-events: auto;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }
@@ -223,7 +229,7 @@
 /* What appears waits unseen, once the page can show it (watch.ts), and what a box holds takes no space until it is opened
    (box.ts). On paper all of it is there. */
 @media not print {
-    .dz_frame:not(.dz_still) > .dz_root[data-live] [data-appear]:not([data-seen]) {
+    .dz_frame:not(.dz_still) .dz_root[data-live] [data-appear]:not([data-seen]) {
         opacity: 0;
     }
     .dz_root[data-live] .dz_box-inside:not([data-open]) {

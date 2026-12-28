@@ -275,8 +275,10 @@ describe('a designed section', () => {
     it('keeps to its own frame, and each section to its own layers', () => {
         addSheet('components/designs/design.css');
         draw();
-        const frame = getComputedStyle(document.querySelector('.dz_frame')!);
-        expect([frame.isolation, frame.overflowX, frame.clipPath]).toEqual(['isolate', 'clip', 'inset(-80px 0 0)']);
+        expect(getComputedStyle(document.querySelector('.dz_frame')!).isolation).toBe('isolate');
+        // Not clip-path: it hides what hangs below the last section, and the page would still scroll down to it.
+        const cut = getComputedStyle(document.querySelector('.dz_frame > .dz_cut')!);
+        expect([cut.overflow, cut.marginTop, cut.paddingTop, cut.clipPath || 'none']).toEqual(['clip', '-80px', '80px', 'none']);
         const sections = [...document.querySelectorAll('.dz_root > section')];
         expect(sections.map((section) => getComputedStyle(section).isolation)).toEqual(['isolate', 'isolate']);
     });
