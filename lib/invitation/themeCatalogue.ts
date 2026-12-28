@@ -9,6 +9,11 @@ export type InvitationThemeCardDto = {
     cardColor: string | null;
     // Null when the theme has no card image. The URL may expire.
     cardThumbUrl: string | null;
+    // PACK: a design made of files (KAN-363), with its title's font, as people name it, and colour. A painted theme's are in
+    // its design. All absent before guestwall-be KAN-365.
+    kind?: 'PAINTED' | 'PACK';
+    titleFont?: string | null;
+    titleColor?: string | null;
 };
 
 // The event types the public catalogue lists, in its order.
@@ -33,8 +38,9 @@ export function hostThemeListTypes(eventType: HostThemeEventType): readonly Host
     return isCatalogueEventType(eventType) ? CATALOGUE_EVENT_TYPES : [eventType];
 }
 
-export function invitationThemesEndpoint(eventType: HostThemeEventType): string {
-    return `/api/invitation-themes?eventType=${eventType}`;
+// designs: with the designs made of files too (KAN-363), for a page that dresses the feed. Nothing else can draw one.
+export function invitationThemesEndpoint(eventType: HostThemeEventType, { designs = false }: { designs?: boolean } = {}): string {
+    return `/api/invitation-themes?eventType=${eventType}${designs ? '&designs=true' : ''}`;
 }
 
 export const invitationThemeKeys = {
@@ -43,6 +49,8 @@ export const invitationThemeKeys = {
     // Where a host's theme cards are cached. Under catalogue(), so refreshing that refreshes these too.
     hostThemes: (eventType: HostThemeEventType) =>
         isCatalogueEventType(eventType) ? invitationThemeKeys.catalogue() : ([...invitationThemeKeys.catalogue(), eventType] as const),
+    // The list the feed's own theme cards are in, designs made of files included.
+    feedThemes: (eventType: HostThemeEventType) => [...invitationThemeKeys.catalogue(), eventType, 'feed'] as const,
     page: (slug: string) => [...invitationThemeKeys.all, 'page', slug] as const,
     // The theme's public answer as it comes: for the editor's theme switch, and for its sample content (KAN-84).
     publicTheme: (slug: string) => [...invitationThemeKeys.all, 'public', slug] as const,

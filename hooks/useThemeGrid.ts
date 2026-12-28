@@ -23,7 +23,7 @@ export function useThemeGrid(event: EventDetailResponseDto, canWrite: boolean, o
     const layout = useFeedLayout(event, { enabled: picker.available });
     const onInvitationTheme = layout.themeSlug !== null;
     const wallOptions = useWallThemeOptions(picker, { checkable: !onInvitationTheme });
-    const themeCards = useInvitationThemeCards(event.eventType, { enabled: picker.available });
+    const themeCards = useInvitationThemeCards(event.eventType, { enabled: picker.available, designs: true });
     const feed = useFeedThemeSwitch(event, layout);
     // Only the main host can buy Save my date.
     const canBuy = usePlanUpgradeHref(event.id) !== null;

@@ -51,12 +51,22 @@ const LISTS: Record<string, readonly NewSectionType[]> = { WEDDING, BAPTISM, BAB
 const COVERED_BY: Partial<Record<NewSectionType, string>> = { gift: 'wishlist' };
 
 // Every type any list holds: these are the Save my date blocks the feed may add.
-export const FEED_ADD_TYPES: readonly NewSectionType[] = [...new Set([...WEDDING, ...BAPTISM, ...SHOWER, ...BIRTHDAY, ...GRADUATION])];
+export const FEED_ADD_TYPES: readonly NewSectionType[] = [
+    ...new Set([...WEDDING, ...BAPTISM, ...SHOWER, ...BIRTHDAY, ...GRADUATION, 'game' as const]),
+];
 
-export function feedAddList(document: Pick<InvitationDocument, 'sections'>, eventType: string, modules: readonly EventModuleResponseDto[]): NewSectionType[] {
+// hasGame: the invitation is on a design with a game (KAN-363), the only kind that draws one.
+export function feedAddList(
+    document: Pick<InvitationDocument, 'sections'>,
+    eventType: string,
+    modules: readonly EventModuleResponseDto[],
+    { hasGame = false }: { hasGame?: boolean } = {},
+): NewSectionType[] {
     if (document.sections.length >= MAX_SECTIONS) return [];
     const used = new Set(document.sections.map((section) => section.type));
-    return (LISTS[eventType] ?? BIRTHDAY).filter((type) => {
+    const list = LISTS[eventType] ?? BIRTHDAY;
+    const offered = hasGame ? list.toSpliced(-AFTER.length, 0, 'game') : list;
+    return offered.filter((type) => {
         const covering = COVERED_BY[type];
         if (covering && isModuleAvailable([...modules], covering)) return false;
         return MULTI_INSTANCE_SECTION_TYPES.has(type) || !used.has(type);

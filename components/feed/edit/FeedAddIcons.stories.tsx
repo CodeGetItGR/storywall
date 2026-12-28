@@ -26,6 +26,7 @@ const SECTIONS = [
     'baby',
     'parentsPhoto',
     'godparents',
+    'game',
     'feedSchedule',
     'feedPrompt',
     'feedHeOrShe',

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
     resolveServerEventDetail: vi.fn(),
     serverGet: vi.fn(),
     serverGetOrNull: vi.fn(),
-    fetchHostThemes: vi.fn(),
+    fetchFeedThemes: vi.fn(),
     showsFeedEditor: vi.fn(),
     redirect: vi.fn(() => {
         throw new Error('NEXT_REDIRECT');
@@ -22,11 +22,13 @@ vi.mock('@/lib/api/serverFetch', () => ({
     serverGet: mocks.serverGet,
     serverGetOrNull: mocks.serverGetOrNull,
 }));
-vi.mock('@/lib/invitation/serverThemeCatalogue', () => ({ fetchHostThemes: mocks.fetchHostThemes }));
+vi.mock('@/lib/invitation/serverThemeCatalogue', () => ({ fetchFeedThemes: mocks.fetchFeedThemes }));
 vi.mock('@/lib/feedEditorRelease', () => ({ showsFeedEditor: mocks.showsFeedEditor }));
 vi.mock('@/i18n/serverLocale', () => ({ getServerLocale: async () => 'en' }));
 vi.mock('../PageClient', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+
+import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 
 import Page from './page';
 
@@ -254,6 +256,22 @@ describe('ManagePage (server)', () => {
         expect(mocks.serverGet).not.toHaveBeenCalled();
     });
 
+    // The list the Theme page's own cards read (useThemeGrid), designs made of files included (KAN-363).
+    it("seeds the Theme page's Save my date themes", async () => {
+        mocks.showsFeedEditor.mockReturnValue(true);
+        mocks.resolveServerEventDetail.mockResolvedValue({
+            ...themedEvent,
+            eventType: 'BAPTISM',
+            modules: [{ moduleKey: 'theme', isAvailable: true, isEnabled: true }],
+        });
+        mocks.fetchFeedThemes.mockResolvedValue([]);
+
+        const keys = seededKeys(await visit({ tab: 'theme' }));
+
+        expect(mocks.fetchFeedThemes).toHaveBeenCalledWith('BAPTISM');
+        expect(keys).toContainEqual(invitationThemeKeys.feedThemes('BAPTISM'));
+    });
+
     it("fetches nothing for the Overview's feed banner, which has no picture", async () => {
         mocks.showsFeedEditor.mockReturnValue(true);
         mocks.resolveServerEventDetail.mockResolvedValue({
@@ -265,6 +283,6 @@ describe('ManagePage (server)', () => {
         await visit();
 
         expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/feed-layout', 'token-1');
-        expect(mocks.fetchHostThemes).not.toHaveBeenCalled();
+        expect(mocks.fetchFeedThemes).not.toHaveBeenCalled();
     });
 });

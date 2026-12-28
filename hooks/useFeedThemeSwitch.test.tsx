@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { circusLayout, circusTheme } from '@/components/designs/feed/designedFeedData';
 import { useFeedThemeSwitch } from '@/hooks/useFeedThemeSwitch';
 import { ApiError } from '@/lib/api/client';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
@@ -38,7 +39,8 @@ beforeEach(() => {
     api.get.mockReset();
     api.put.mockReset();
     api.get.mockImplementation(async (path: string) => {
-        if (path === '/api/invitation-themes/rose') return ROSE;
+        if (path === '/api/invitation-themes/rose?designs=true') return ROSE;
+        if (path === '/api/invitation-themes/to-tsirko?designs=true') return circusTheme;
         if (path === '/api/events/e1/feed-layout') return savedOnRose(4);
         throw new Error(`unexpected ${path}`);
     });
@@ -94,6 +96,38 @@ describe('useFeedThemeSwitch', () => {
         const since = renderHook(() => useFeedThemeSwitch(EVENT, readFeedLayout({ ...savedOnRose(5), document }, null)), { wrapper });
         await act(() => since.result.current.switchTo('rose'));
         expect(api.put).toHaveBeenCalledOnce();
+    });
+
+    describe('a design made of files (KAN-363)', () => {
+        it('is saved with its game, and a painted theme after it hides the game', async () => {
+            const { result } = renderHook(() => useFeedThemeSwitch({ ...EVENT, eventType: 'BAPTISM' }, readFeedLayout(null, null)), { wrapper });
+            await act(() => result.current.switchTo('to-tsirko'));
+            const [, body] = api.put.mock.calls[0];
+            expect(body).toMatchObject({ themeSlug: 'to-tsirko', document: { themeId: 'design-circus' } });
+            const gameIn = ({ document }: { document: { sections: { type: string }[] } }) => document.sections.find(({ type }) => type === 'game');
+            expect(gameIn(body)).toMatchObject({ visible: true });
+            await act(() => result.current.switchTo('rose'));
+            expect(gameIn(api.put.mock.calls[1][1])).toBeUndefined();
+            const saved = renderHook(() => useFeedThemeSwitch({ ...EVENT, eventType: 'BAPTISM' }, readFeedLayout(circusLayout(), null)), { wrapper });
+            await act(() => saved.result.current.switchTo('rose'));
+            expect(gameIn(api.put.mock.calls[2][1])).toMatchObject({ visible: false, hiddenByTheme: true });
+        });
+
+        it('is not saved again when it is on already', async () => {
+            const { result } = renderHook(() => useFeedThemeSwitch({ ...EVENT, eventType: 'BAPTISM' }, readFeedLayout(circusLayout(), null)), {
+                wrapper,
+            });
+            await act(() => result.current.switchTo('to-tsirko'));
+            expect(api.put).not.toHaveBeenCalled();
+        });
+
+        it("is refused, with the layout left as it is, when this app can't read it", async () => {
+            api.get.mockImplementation(async () => ({ ...circusTheme, pack: { format: 99 } }));
+            const { result } = renderHook(() => useFeedThemeSwitch(EVENT, readFeedLayout(null, null)), { wrapper });
+            await act(() => result.current.switchTo('to-tsirko'));
+            expect(api.put).not.toHaveBeenCalled();
+            expect(result.current.error).not.toBeNull();
+        });
     });
 
     it('shows a refusal and reads the layout again', async () => {

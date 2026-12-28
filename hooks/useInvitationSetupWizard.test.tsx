@@ -94,7 +94,7 @@ function setup({ event = wedding(), layout = opened(event), theme, stored = even
     const onClose = vi.fn();
     let settings = stored;
     mocks.get.mockImplementation(async (url: string) => {
-        if (theme && url === invitationThemeEndpoint(layout.themeSlug ?? '')) return theme;
+        if (theme && url === invitationThemeEndpoint(layout.themeSlug ?? '', { designs: true })) return theme;
         return url === endpoints.events.byId(event.id) ? { ...event, brandingSettings: settings } : {};
     });
     mocks.patch.mockImplementation(async (url: string, patch: EventPatchDto) => {
@@ -525,7 +525,7 @@ describe('extras', () => {
         const green = { ...faq, style: { ...faq.style, background: { kind: 'color', color: '#dfe6d8' } } };
         const theme = { slug: 'rose', design: SAMPLE_THEME, document: { ...opened(wedding()).document, sections: [green] }, assetUrls: {} };
         const { wizard, skipTo } = setup({ layout: { ...opened(wedding()), themeSlug: 'rose' }, theme });
-        await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith(invitationThemeEndpoint('rose')));
+        await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith(invitationThemeEndpoint('rose', { designs: true })));
         await act(async () => undefined);
         skipTo(4);
         tap(wizard, 'faq');

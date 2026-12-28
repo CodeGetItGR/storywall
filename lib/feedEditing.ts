@@ -7,12 +7,7 @@ import { isFeedTypeOn } from '@/lib/feedPinned';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
 import type { NewSectionType } from '@/lib/invitation/newSection';
 import { deleteSection, type MoveDirection, setSectionVisible } from '@/lib/invitation/sectionActions';
-import {
-    type InvitationSection,
-    isFeedModeSectionType,
-    isFeedSectionType,
-    type SectionType,
-} from '@/lib/invitation/sections';
+import { type InvitationSection, isFeedModeSectionType, isFeedSectionType, type SectionType } from '@/lib/invitation/sections';
 import { groupsOfKind, type SettingsGroup } from '@/lib/invitation/sectionSettings';
 import type { SettingsPart } from '@/lib/settingsPreview';
 
@@ -172,7 +167,9 @@ export type FeedAddPlace = { after: string } | null;
 export function insertFeedSection(section: InvitationSection, place: FeedAddPlace, options: HostBlockOptions) {
     return (draft: DocumentDraft) => {
         if (draft.sections.length >= MAX_SECTIONS) return;
-        const anchor = place ? draft.sections.findIndex((item) => item.id === place.after && (item.type === 'feedCover' || isHostBlock(item, options))) : -1;
+        const anchor = place
+            ? draft.sections.findIndex((item) => item.id === place.after && (item.type === 'feedCover' || isHostBlock(item, options)))
+            : -1;
         if (anchor === -1 || isFeedModeBlock(section)) return appendFeedSection(section, options)(draft);
         draft.sections.splice(anchor + 1, 0, section as Draft<InvitationSection>);
     };
@@ -180,8 +177,13 @@ export function insertFeedSection(section: InvitationSection, place: FeedAddPlac
 
 // The feed's Add section list (lib/feedAddList): the event type's own list, minus what is on the page or covered by
 // a module the event has.
-export function addableFeedSectionTypes(document: InvitationDocument, eventType: string, modules: readonly EventModuleResponseDto[]): NewSectionType[] {
-    return feedAddList(document, eventType, modules);
+export function addableFeedSectionTypes(
+    document: InvitationDocument,
+    eventType: string,
+    modules: readonly EventModuleResponseDto[],
+    options?: { hasGame: boolean },
+): NewSectionType[] {
+    return feedAddList(document, eventType, modules, options);
 }
 
 // The event's own fields each feed block shows, edited on the event as the Settings page does.

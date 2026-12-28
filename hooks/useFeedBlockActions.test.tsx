@@ -28,12 +28,12 @@ const OFF = { rsvpMoves: false };
 const onAdded = vi.fn();
 afterEach(() => onAdded.mockClear());
 
-function setup(extra: InvitationSection[] = [dressCode], on = event, theme: FeedThemeSwitchTarget | null = null) {
+function setup(extra: InvitationSection[] = [dressCode], on = event, theme: FeedThemeSwitchTarget | null = null, hasGame = false) {
     const base = defaultFeedLayout();
     const store = createInvitationEditorStore({ ...base, sections: [...base.sections, ...extra] });
     const hook = renderHook(() => {
         const document = useStore(store, (state) => state.document);
-        return useFeedBlockActions(store, document, on, OFF, onAdded, theme);
+        return useFeedBlockActions(store, document, on, OFF, onAdded, theme, hasGame);
     });
     return { store, ...hook };
 }
@@ -51,6 +51,17 @@ vi.mock('@/hooks/useSectionHinter', async () => {
 });
 
 describe('useFeedBlockActions', () => {
+    it('offers the game on a design that has one, and adds it (KAN-363)', () => {
+        expect(setup().result.current.addable).not.toContain('game');
+        const { store, result } = setup([dressCode], event, null, true);
+        expect(result.current.addable).toContain('game');
+        act(() => result.current.openAdd({ after: 'dress' }));
+        act(() => result.current.add('game'));
+        const { sections } = store.getState().document;
+        expect(sections[sections.findIndex(({ id }) => id === 'dress') + 1].type).toBe('game');
+        expect(result.current.addable).not.toContain('game');
+    });
+
     it('hides and shows a block', () => {
         const { store, result } = setup();
         act(() => result.current.toggleVisible('feed-feedRsvp'));
@@ -117,7 +128,12 @@ describe('useFeedBlockActions', () => {
         const { store, result } = setup();
         act(() => result.current.openAdd({ after: 'feed-feedCover' }));
         act(() => result.current.add('faq'));
-        expect(store.getState().document.sections.map((section) => section.type).slice(0, 2)).toEqual(['feedCover', 'faq']);
+        expect(
+            store
+                .getState()
+                .document.sections.map((section) => section.type)
+                .slice(0, 2),
+        ).toEqual(['feedCover', 'faq']);
     });
 
     it("adds a module's block from its tile, and RSVP's own block", () => {

@@ -60,7 +60,7 @@ describe('useWizardThemePreview', () => {
         const { result } = preview(THEME_PUBLIC_DTO.slug);
         expect(result.current.state.status).toBe('loading');
         await waitFor(() => expect(result.current.state.status).toBe('ready'));
-        expect(server.get).toHaveBeenCalledWith(`/api/invitation-themes/${THEME_PUBLIC_DTO.slug}`);
+        expect(server.get).toHaveBeenCalledWith(`/api/invitation-themes/${THEME_PUBLIC_DTO.slug}?designs=true`);
         const { state } = result.current;
         if (state.status !== 'ready') throw new Error('not ready');
         expect(state.event.id).toBe(WIZARD_PREVIEW_EVENT_ID);

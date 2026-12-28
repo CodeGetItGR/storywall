@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { circusCard } from '@/components/designs/feed/designedFeedData';
 import { useInvitationThemeCards } from '@/hooks/useInvitationThemeCards';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 
@@ -26,8 +27,10 @@ beforeEach(() => {
         if (path === '/api/invitation-themes?eventType=WEDDING') return [ROSE];
         if (path === '/api/invitation-themes?eventType=BAPTISM') return [DINO];
         if (path === '/api/invitation-themes?eventType=GRADUATION') return [CAPS];
-        if (path === '/api/invitation-themes/caps') return { ...CAPS, design: SAMPLE_THEME, document: {}, assetUrls: {} };
-        if (path === '/api/invitation-themes/rose') return { ...ROSE, design: ROSE_DESIGN, document: {}, assetUrls: {} };
+        if (path === '/api/invitation-themes?eventType=BAPTISM&designs=true') return [DINO, circusCard];
+        if (path === '/api/invitation-themes/dino?designs=true') return { ...DINO, design: SAMPLE_THEME, document: {}, assetUrls: {} };
+        if (path === '/api/invitation-themes/caps?designs=true') return { ...CAPS, design: SAMPLE_THEME, document: {}, assetUrls: {} };
+        if (path === '/api/invitation-themes/rose?designs=true') return { ...ROSE, design: ROSE_DESIGN, document: {}, assetUrls: {} };
         if (path === '/api/invitation-fonts/files') return [LUMIERE];
         throw new Error(`unexpected ${path}`);
     });
@@ -38,7 +41,14 @@ describe('useInvitationThemeCards', () => {
         const { result } = renderHook(() => useInvitationThemeCards('WEDDING', { enabled: true }), { wrapper });
         await waitFor(() => expect(result.current.cards[0]?.titleFontFamily).toBe('Lumiere'));
         expect(result.current.cards).toEqual([
-            { slug: 'rose', name: 'Rose', cardColor: '#FBE6E4', illustrationUrl: 'https://media.example/rose.webp', titleFontFamily: 'Lumiere', titleColor: '#9C4A5A' },
+            {
+                slug: 'rose',
+                name: 'Rose',
+                cardColor: '#FBE6E4',
+                illustrationUrl: 'https://media.example/rose.webp',
+                titleFontFamily: 'Lumiere',
+                titleColor: '#9C4A5A',
+            },
         ]);
     });
 
@@ -57,6 +67,41 @@ describe('useInvitationThemeCards', () => {
         const { result } = renderHook(() => useInvitationThemeCards('SOCIAL_EVENT', { enabled: true }), { wrapper });
         expect(result.current).toMatchObject({ cards: [], isLoading: false });
         expect(apiGet).not.toHaveBeenCalled();
+    });
+
+    describe('with the designs made of files (KAN-363)', () => {
+        it("draws a design's card from the list alone", async () => {
+            const { result } = renderHook(() => useInvitationThemeCards('BAPTISM', { enabled: true, designs: true }), { wrapper });
+            await waitFor(() => expect(result.current.cards[0]?.titleFontFamily).toBe(SAMPLE_THEME.fonts.title));
+            expect(result.current.cards[1]).toEqual({
+                slug: 'to-tsirko',
+                name: 'Το τσίρκο',
+                cardColor: '#bfe4f1',
+                illustrationUrl: null,
+                titleFontFamily: "'Playpen Sans','Playpen Sans Fallback',sans-serif",
+                titleColor: '#c43a2c',
+            });
+            expect(apiGet).not.toHaveBeenCalledWith(expect.stringContaining('to-tsirko'));
+        });
+
+        it("declares an uploaded font a design's card uses", async () => {
+            apiGet.mockImplementation(async (path: string) =>
+                path === '/api/invitation-fonts/files' ? [LUMIERE] : [{ ...circusCard, titleFont: 'Lumiere' }],
+            );
+            const { result } = renderHook(() => useInvitationThemeCards('BAPTISM', { enabled: true, designs: true }), { wrapper });
+            await waitFor(() => expect(result.current.cards[0]?.titleFontFamily).toBe("'Lumiere',serif"));
+            expect(result.current.fontFaces).toContain('font-family:"Lumiere"');
+        });
+
+        it('keeps them out of the lists that ask without them', async () => {
+            const both = renderHook(
+                () => [useInvitationThemeCards('BAPTISM', { enabled: true, designs: true }), useInvitationThemeCards('BAPTISM', { enabled: true })],
+                { wrapper },
+            );
+            await waitFor(() => expect(both.result.current[1].cards).toHaveLength(1));
+            expect(both.result.current[0].cards.map(({ slug }) => slug)).toEqual(['dino', 'to-tsirko']);
+            expect(both.result.current[1].cards.map(({ slug }) => slug)).toEqual(['dino']);
+        });
     });
 
     it('asks for nothing while off', () => {

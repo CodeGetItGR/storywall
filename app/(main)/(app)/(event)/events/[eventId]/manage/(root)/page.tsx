@@ -31,7 +31,7 @@ import { canPickTheme, eventThemeKeys } from '@/lib/eventTheme';
 import { showsFeedEditor } from '@/lib/feedEditorRelease';
 import { galleryArchiveKeys } from '@/lib/galleryArchive';
 import { giftKeys } from '@/lib/gift';
-import { fetchHostThemes } from '@/lib/invitation/serverThemeCatalogue';
+import { fetchFeedThemes } from '@/lib/invitation/serverThemeCatalogue';
 import { hasHostThemes, type HostThemeEventType, invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import { parseManageSection } from '@/lib/manageSections';
 import { makeQueryClient } from '@/lib/queryClient';
@@ -82,9 +82,9 @@ async function prefetchBilling(event: EventDetailResponseDto, eventId: string, a
 // The Theme section with the feed editor on (useThemeGrid): the Save my date catalogue; layout.tsx
 // seeds the feed layout. Not the themes' designs: they are large, and the cards draw without them.
 async function prefetchThemeGrid(eventType: HostThemeEventType) {
-    const catalogue = await fetchHostThemes(eventType).catch(() => null);
+    const catalogue = await fetchFeedThemes(eventType).catch(() => null);
     return (queryClient: ReturnType<typeof makeQueryClient>) => {
-        if (catalogue) queryClient.setQueryData(invitationThemeKeys.hostThemes(eventType), catalogue);
+        if (catalogue) queryClient.setQueryData(invitationThemeKeys.feedThemes(eventType), catalogue);
     };
 }
 

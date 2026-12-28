@@ -12,6 +12,7 @@ vi.mock('@/providers/createEvent/CreateEventFormContext', () => ({ useCreateEven
 vi.mock('@/components/event/create/EventThemeStep', () => ({ EventThemeStep: () => <div data-testid="wall-themes" /> }));
 vi.mock('@/components/common/ProtectedImage', () => ({ ProtectedImage: () => null }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
+vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { variable: '' } }));
 vi.mock('@/components/event/create/wizard/theme/ThemePreviewModal', () => ({
     ThemePreviewModal: ({ slug, name, onPick }: { slug: string | null; name: string; onPick: (slug: string) => void }) => {
         function pick() {

@@ -32,7 +32,7 @@ import { withPartnerNames } from '@/lib/invitationSetup/extras';
 export type FeedAdding = { at: FeedAddPlace };
 
 // What the tools on the feed's blocks do, and the Add section sheet. onAdded: a new block is on the page. theme: the one
-// the invitation is on, whose look a new block takes.
+// the invitation is on, whose look a new block takes. hasGame: that theme draws the game section.
 export function useFeedBlockActions(
     store: InvitationEditorStore,
     document: InvitationDocument,
@@ -40,12 +40,13 @@ export function useFeedBlockActions(
     options: HostBlockOptions,
     onAdded: (id: string) => void,
     theme: FeedThemeSwitchTarget | null = null,
+    hasGame = false,
 ) {
     const edit = useCallback<SectionEdit>((recipe) => store.getState().edit(recipe), [store]);
     const remove = useDeleteSectionConfirm(edit, document);
     const addable = useMemo(
-        () => addableFeedSectionTypes(document, event.eventType, event.modules ?? []),
-        [document, event.eventType, event.modules],
+        () => addableFeedSectionTypes(document, event.eventType, event.modules ?? [], { hasGame }),
+        [document, event.eventType, event.modules, hasGame],
     );
     // At the section limit nothing more fits, so + is off. Otherwise the sheet opens even with
     // an empty list: the Premium tiles may still be there.

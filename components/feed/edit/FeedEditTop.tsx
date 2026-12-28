@@ -66,6 +66,7 @@ import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import { useUndoShortcuts } from '@/hooks/useUndoShortcuts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { defaultLookWash } from '@/lib/defaultLook';
+import { hasDesignGame } from '@/lib/designs/savedDesign';
 import { eventCapabilities } from '@/lib/eventCapabilities';
 import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
 import { feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
@@ -179,6 +180,7 @@ export function FeedEditTop({
         slotTones,
         asGuest: previewing,
         wallTheme: session.wallTheme,
+        design: session.design,
     });
     const { defaultLook } = view;
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));
@@ -218,12 +220,15 @@ export function FeedEditTop({
     });
     const { selected, selectedId, select } = selection;
     const hostOptions = useMemo(() => ({ rsvpMoves: view.rsvpMoves }), [view.rsvpMoves]);
-    const addedLook = useFeedThemeTarget(themeOnly ? null : session.themeSlug);
-    const actions = useFeedBlockActions(session.store, session.document, event, hostOptions, selection.selectAdded, addedLook);
+    // A design made of files (KAN-363) has no look or samples to give a section: it draws each one itself.
+    const borrowedSlug = session.design ? '' : session.themeSlug;
+    const addedLook = useFeedThemeTarget(themeOnly ? null : borrowedSlug);
+    const drawsGame = session.design !== null && hasDesignGame(session.design);
+    const actions = useFeedBlockActions(session.store, session.document, event, hostOptions, selection.selectAdded, addedLook, drawsGame);
     const addingInvitation = actions.adding !== null;
     const sectionPreviews = useFeedSectionPreviews({
         types: actions.addable,
-        themeSlug: session.themeSlug,
+        themeSlug: borrowedSlug,
         document: session.document,
         theme: design,
         media: designMedia,

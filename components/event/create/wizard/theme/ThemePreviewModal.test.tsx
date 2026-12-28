@@ -39,6 +39,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
     api: { get: server.get },
 }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
+vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { variable: '' } }));
 // Signed in, as the wizard's host is by the Theme step: the cover's event reads would run for a real id.
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true, user: null }) }));
 

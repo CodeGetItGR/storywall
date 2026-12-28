@@ -52,7 +52,7 @@ export function useFeedThemeSwitch(
         async (slug: string | null): Promise<boolean> => {
             if (inFlight.current) return false;
             // The theme it is on is picked again only where it was saved before the finished look.
-            if (slug === current.themeSlug && (slug === null || hasThemeDesign(current.document))) return true;
+            if (slug === current.themeSlug && (slug === null || current.design || hasThemeDesign(current.document))) return true;
             inFlight.current = true;
             setIsSaving(true);
             setIsSaved(false);

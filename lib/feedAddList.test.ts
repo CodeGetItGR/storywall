@@ -102,6 +102,18 @@ describe('feedAddList', () => {
         expect(feedAddList(layout, 'WEDDING', [on('schedule')])).toContain('gift');
     });
 
+    // Only a design made of files draws the game (KAN-363).
+    it('offers the game only while the invitation is on a design with one, and has none', () => {
+        for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GRADUATION']) {
+            expect(feedAddList(layout, type, [])).not.toContain('game');
+            const list = feedAddList(layout, type, [], { hasGame: true });
+            expect(list.slice(-3)).toEqual(['game', 'photo', 'blank']);
+            expect(list.filter((name) => name !== 'game')).toEqual(feedAddList(layout, type, []));
+        }
+        const withGame = { ...layout, sections: [...layout.sections, createSection('game', 'BAPTISM')] };
+        expect(feedAddList(withGame, 'BAPTISM', [], { hasGame: true })).not.toContain('game');
+    });
+
     it('offers nothing once the page is full', () => {
         const full = { ...layout, sections: Array.from({ length: MAX_SECTIONS }, () => createSection('blank', 'WEDDING')) };
         expect(feedAddList(full, 'WEDDING', [])).toEqual([]);

@@ -7,7 +7,23 @@ import type { ThemeDesign } from '@/lib/invitation/theme';
 import { type InvitationThemePublicDto, readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
 
-export type FeedLayoutState = Pick<FeedLayoutView, 'document' | 'revision' | 'themeSlug'>;
+export type FeedLayoutState = Pick<FeedLayoutView, 'document' | 'revision' | 'themeSlug'> & Partial<Pick<FeedLayoutView, 'design'>>;
+
+// Puts a layout on the picked theme.
+export type ThemePlan = (current: InvitationDocument, oldThemeImageIds: ReadonlySet<string>) => InvitationDocument;
+
+// How a picked theme takes over a layout. Throws when this version of the app can't draw it. What a design made of files
+// takes (KAN-363) loads only when one is picked, so the plan is made before the layout is read.
+export async function themePlan(dto: InvitationThemePublicDto, eventType: string): Promise<ThemePlan> {
+    const preview = readThemePreview(dto);
+    if (!preview.design) {
+        const target = { ...preview, imageIds: themeImageIds(dto.assetUrls), feedDocument: readFeedVersion(dto) };
+        return (current, oldIds) => planFeedThemeSwitch(current, target, oldIds);
+    }
+    const [{ designPackSchema }, { planDesignSwitch }] = await Promise.all([import('@/lib/designs/format'), import('@/lib/designs/switchToDesign')]);
+    const target = { pack: designPackSchema.parse(preview.design.pack), themeId: preview.document.themeId, eventType };
+    return (current, oldIds) => planDesignSwitch(current, target, oldIds);
+}
 
 // What a switch needs from its caller: the themes' public answers, the save, a fresh read of the layout, and the
 // event's wall look for a move back.
@@ -29,8 +45,8 @@ export async function planFeedLayoutSwitch(layout: FeedLayoutState, slug: string
           )
         : new Set<string>();
     if (slug === null) return planFeedWallSwitch(layout.document, deps.wall, deps.eventType, oldIds);
-    const target = await deps.loadTheme(slug);
-    return planFeedThemeSwitch(layout.document, { ...readThemePreview(target), imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) }, oldIds);
+    const plan = await themePlan(await deps.loadTheme(slug), deps.eventType);
+    return plan(layout.document, oldIds);
 }
 
 // Plans and saves the switch. A save another tab made first is read and the switch made again on top of it, once;

@@ -26,7 +26,7 @@ export function useFeedEditThemeGrid(event: EventDetailResponseDto, session: The
     const picker = useThemePicker(event, true);
     const onWall = session.themeSlug === '';
     const wallCards = useWallThemeOptions(picker, { checkable: onWall });
-    const themeCards = useInvitationThemeCards(event.eventType, { enabled: hasHostThemes(event.eventType) });
+    const themeCards = useInvitationThemeCards(event.eventType, { enabled: hasHostThemes(event.eventType), designs: true });
     const held = onWall ? session.heldWall : undefined;
     const ownLook = useNoThemeCard(event.theme, onWall);
     // "No theme" is the plain white page.

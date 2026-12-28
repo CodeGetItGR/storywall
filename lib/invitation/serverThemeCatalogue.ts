@@ -4,7 +4,6 @@ import { serverPublicCachedGet, serverPublicCachedGetOrNull } from '@/lib/api/se
 import {
     CATALOGUE_EVENT_TYPES,
     type HostThemeEventType,
-    hostThemeListTypes,
     type InvitationThemeCardDto,
     type InvitationThemePage,
     invitationThemesEndpoint,
@@ -22,15 +21,16 @@ export function fetchThemeCatalogue(): Promise<InvitationThemeCardDto[]> {
     return fetchThemeLists(CATALOGUE_EVENT_TYPES);
 }
 
-// Server-only: the active themes a host of this event type picks from. Throws when the backend fails.
-export function fetchHostThemes(eventType: HostThemeEventType): Promise<InvitationThemeCardDto[]> {
-    return fetchThemeLists(hostThemeListTypes(eventType));
+// Server-only: the active themes a host of this event type can dress the feed in, designs made of files included. Throws
+// when the backend fails.
+export function fetchFeedThemes(eventType: HostThemeEventType): Promise<InvitationThemeCardDto[]> {
+    return fetchThemeLists([eventType], { designs: true });
 }
 
-async function fetchThemeLists(eventTypes: readonly HostThemeEventType[]): Promise<InvitationThemeCardDto[]> {
+async function fetchThemeLists(eventTypes: readonly HostThemeEventType[], options?: { designs: boolean }): Promise<InvitationThemeCardDto[]> {
     const lists = await Promise.all(
         eventTypes.map((eventType) =>
-            serverPublicCachedGet<InvitationThemeCardDto[]>(invitationThemesEndpoint(eventType), THEME_CATALOGUE_REVALIDATE_SECONDS),
+            serverPublicCachedGet<InvitationThemeCardDto[]>(invitationThemesEndpoint(eventType, options), THEME_CATALOGUE_REVALIDATE_SECONDS),
         ),
     );
     return mergeCatalogue(lists);

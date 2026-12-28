@@ -1,3 +1,5 @@
+import { designFonts } from '@/lib/designs/fonts';
+import type { SavedDesign } from '@/lib/designs/savedDesign';
 import { type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver, SlotTones } from '@/lib/invitation/render';
@@ -27,6 +29,8 @@ export type InvitationThemePublicDto = {
     pageTone?: PhotoTone | null;
     // How light each of the design's backgrounds is; absent before the backend measured all three.
     slotTones?: SlotTones | null;
+    // What a design made of files is drawn from (KAN-363); null on a painted theme, absent before guestwall-be KAN-365.
+    pack?: unknown;
 };
 
 export type ThemePreview = {
@@ -35,14 +39,17 @@ export type ThemePreview = {
     media: MediaResolver;
     pageTone: PhotoTone | null;
     slotTones: SlotTones | null;
+    // Set for a design made of files (KAN-363), whose document has no sections of its own.
+    design: SavedDesign | null;
 };
 
 // The backend's slug rule (InvitationThemeRequestDto).
 const THEME_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const THEME_SLUG_MAX = 120;
 
-export function invitationThemeEndpoint(slug: string): string {
-    return `/api/invitation-themes/${encodeURIComponent(slug)}`;
+// designs: a design made of files may answer too (KAN-363); without it, one is not found.
+export function invitationThemeEndpoint(slug: string, { designs = false }: { designs?: boolean } = {}): string {
+    return `/api/invitation-themes/${encodeURIComponent(slug)}${designs ? '?designs=true' : ''}`;
 }
 
 // The theme a preview link names (?theme=<slug>): undefined without one, null when it can't be a slug.
@@ -56,12 +63,16 @@ export function previewThemeSlug(params: { theme?: string | string[] }): string 
 // Throws when the theme isn't in the format the renderer draws.
 export function readThemePreview(dto: InvitationThemePublicDto): ThemePreview {
     const assetUrls = dto.assetUrls ?? {};
+    const theme = themeDesignSchema.parse(dto.design);
+    const design = dto.pack ? { slug: dto.slug, pack: dto.pack, urls: assetUrls } : null;
     return {
         document: upgradeInvitationDocument(dto.document),
-        theme: themeDesignSchema.parse(dto.design),
+        // An uploaded design names its fonts as people do.
+        theme: design ? { ...theme, fonts: designFonts(theme.fonts) } : theme,
         media: (mediaId) => assetUrls[mediaId],
         pageTone: dto.pageTone ?? null,
         slotTones: dto.slotTones ?? null,
+        design,
     };
 }
 

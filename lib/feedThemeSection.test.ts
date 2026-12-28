@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { circusTheme } from '@/components/designs/feed/designedFeedData';
 import { defaultFeedLayout, PLAIN_FEED_STYLE } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
-import { themedSection } from '@/lib/feedThemeSection';
+import { feedThemeTarget, themedSection } from '@/lib/feedThemeSection';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -51,8 +52,9 @@ describe('themedSection', () => {
         expect(themedSection(block, onTheme, TARGET)).toEqual(there);
     });
 
-    it('leaves it as it is without a theme', () => {
+    it('leaves it as it is without a theme, and on a design made of files (KAN-363)', () => {
         const faq = made('faq');
         expect(themedSection(faq, layout(), null)).toBe(faq);
+        expect(feedThemeTarget(circusTheme)).toBeNull();
     });
 });

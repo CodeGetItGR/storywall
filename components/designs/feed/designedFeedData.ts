@@ -10,6 +10,8 @@ import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { invitationDocumentSchema } from '@/lib/invitation/document';
 import { createSection, type NewSectionType } from '@/lib/invitation/newSection';
 import type { FeedModuleKey, InvitationSection } from '@/lib/invitation/sections';
+import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
+import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
 import el from '@/messages/el.json';
 
 // A baptism whose host picked the circus, for stories and tests: the trial page's family, as an event saves it.
@@ -25,7 +27,13 @@ export function circusEvent(overrides: Partial<EventDetailResponseDto> = {}): Ev
         id: CIRCUS_EVENT_ID,
         eventType: 'BAPTISM',
         title,
-        schedule: { ...storyEvent().schedule, startAt, endAt: '2027-05-10T02:00:00+03:00', timezone: timezone!, rsvpDeadline: '2027-04-20T20:00:00Z' },
+        schedule: {
+            ...storyEvent().schedule,
+            startAt,
+            endAt: '2027-05-10T02:00:00+03:00',
+            timezone: timezone!,
+            rsvpDeadline: '2027-04-20T20:00:00Z',
+        },
         location: { name: location.name, address: null, mapsUrl: null },
         modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp', 'schedule', 'wishbook', 'wishlist']),
         sessions: sessions!.map((session) => storySession({ ...session, eventId: CIRCUS_EVENT_ID, rsvpEnabled: session.isSecondary })),
@@ -36,7 +44,12 @@ export function circusEvent(overrides: Partial<EventDetailResponseDto> = {}): Ev
 // One saved section, with what the host has typed in it.
 export function saved(type: NewSectionType, data: object = {}, more: Partial<InvitationSection> = {}): InvitationSection {
     let next = 0;
-    const made = createSection(type, 'BAPTISM', () => `${type}-${next++}`, (key) => WORDS[key] ?? '');
+    const made = createSection(
+        type,
+        'BAPTISM',
+        () => `${type}-${next++}`,
+        (key) => WORDS[key] ?? '',
+    );
     return { ...made, id: type, ...more, data: { ...made.data, ...data } } as InvitationSection;
 }
 export const savedModule = (module: FeedModuleKey): InvitationSection => feedModuleSection(module, () => module);
@@ -75,6 +88,27 @@ export function circusLayout(sections: InvitationSection[] = circusSections(), p
     };
 }
 
+// The circus as a host's list of themes has it, and as it answers when it is picked.
+export const circusCard: InvitationThemeCardDto = {
+    slug: 'to-tsirko',
+    name: 'Το τσίρκο',
+    eventType: 'BAPTISM',
+    cardColor: '#bfe4f1',
+    cardThumbUrl: null,
+    kind: 'PACK',
+    titleFont: 'Playpen Sans',
+    titleColor: '#c43a2c',
+};
+export const circusTheme: InvitationThemePublicDto = {
+    slug: circusCard.slug,
+    name: circusCard.name,
+    eventType: 'BAPTISM',
+    design: { ...designTheme(keptDesign.pack!), fonts: keptDesign.pack!.fonts },
+    document: { ...defaultFeedLayout(), themeId: 'design-circus', sections: [] },
+    assetUrls: keptDesign.urls,
+    pack: keptDesign.pack,
+};
+
 export const circusGift: EventGiftAccountResponseDto = {
     id: 'gift',
     eventId: CIRCUS_EVENT_ID,
@@ -98,7 +132,10 @@ export const circusWishes: WishbookEntryResponseDto[] = PROOF_EVENT.wishes.map((
 }));
 
 // What the page asks the server for. A guest reads only their own wishes.
-export function circusHandlers({ wishes = circusWishes, gift = circusGift }: { wishes?: WishbookEntryResponseDto[]; gift?: EventGiftAccountResponseDto | null } = {}) {
+export function circusHandlers({
+    wishes = circusWishes,
+    gift = circusGift,
+}: { wishes?: WishbookEntryResponseDto[]; gift?: EventGiftAccountResponseDto | null } = {}) {
     return [
         http.get('*/api/events/:eventId/wishbook', () => HttpResponse.json(storyPage(wishes))),
         http.get('*/api/events/:eventId/wishbook/count', () => HttpResponse.json(wishes.length)),

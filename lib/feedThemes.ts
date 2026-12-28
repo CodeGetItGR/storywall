@@ -106,10 +106,11 @@ function themeTemplate(target: ThemeSwitchTarget): InvitationSection[] {
 
 // A look for each of the host's blocks whose kind the theme has nowhere: their own content in the plain look on the
 // page, with no theme pictures, text colour or font, so the switch keeps them shown (KAN-334). One per block, so blocks
-// of a kind that may appear more than once each pair with their own.
+// of a kind that may appear more than once each pair with their own. The game has none: only a design made of files
+// draws it, so it is hidden until the next one that does (KAN-363).
 function standIns(current: InvitationDocument, template: readonly InvitationSection[]): InvitationSection[] {
     const kinds = new Set(template.map((section) => section.type));
-    return current.sections.filter((section) => !takesNoTheme(section) && !kinds.has(section.type)).map(plainStandIn);
+    return current.sections.filter((section) => !takesNoTheme(section) && section.type !== 'game' && !kinds.has(section.type)).map(plainStandIn);
 }
 
 function plainStandIn(section: InvitationSection): InvitationSection {
@@ -175,24 +176,39 @@ function withoutPicture(section: InvitationSection): InvitationSection {
     return section.style.background.kind === 'image' ? withStyle(section, { ...section.style, background: PAGE_BACKGROUND }) : section;
 }
 
-// The layout back on the event's wall theme: feed blocks in the plain style, Save my date blocks in a
-// new block's look, without the old theme's images, frames and transitions.
+// The layout back on the event's wall theme.
 export function planFeedWallSwitch(
     current: InvitationDocument,
     wall: ThemeDesign,
     eventType: string,
     oldThemeImageIds: ReadonlySet<string>,
 ): InvitationDocument {
+    return planPlainSwitch(current, { themeId: WALL_THEME_ID, theme: wall, eventType, hasGame: false }, oldThemeImageIds);
+}
+
+// hasGame: the theme draws the game section (KAN-363). Without it that one is hidden, like any the theme has no kind for.
+type PlainTheme = { themeId: string; theme: ThemeDesign; eventType: string; hasGame: boolean };
+
+// The layout on a theme with no look of its own for any section: feed blocks in the plain style, Save my date blocks in a
+// new block's look, without the old theme's images, frames and transitions.
+export function planPlainSwitch(
+    current: InvitationDocument,
+    { themeId, theme, eventType, hasGame }: PlainTheme,
+    oldThemeImageIds: ReadonlySet<string>,
+): InvitationDocument {
     const sections = current.sections.flatMap((section) => {
         if (!isSaveMyDateSectionType(section.type)) return [withStyle(section, PLAIN_FEED_STYLE)];
-        if (section.type === 'footer' || section.type === 'photoFrame') return [];
+        if (section.type === 'footer' || section.type === 'photoFrame' || (section.type === 'game' && !hasGame)) return [];
         return [createSection(section.type as NewSectionType, eventType)];
     });
-    const template: InvitationDocument = { ...current, themeId: WALL_THEME_ID, overrides: {}, sections };
-    const switched = planThemeSwitch(current, { document: template, theme: wall, imageIds: new Set() }, oldThemeImageIds).document;
+    const template: InvitationDocument = { ...current, themeId, overrides: {}, sections };
+    const switched = planThemeSwitch(current, { document: template, theme, imageIds: new Set() }, oldThemeImageIds).document;
     const keepOwn = keepOwnBackgrounds(current, oldThemeImageIds);
-    // The wall theme has no frames or title of its own: the last theme's go.
-    return withThemeDesign(withCoverFrame({ ...switched, sections: switched.sections.map((section) => keepOwn(section, section.style.background)) }, null), null);
+    // No frames or title of its own: the last theme's go.
+    return withThemeDesign(
+        withCoverFrame({ ...switched, sections: switched.sections.map((section) => keepOwn(section, section.style.background)) }, null),
+        null,
+    );
 }
 
 type ThemeCardTitle = {

@@ -289,10 +289,10 @@ Desktop first, as `CLAUDE.md` says for admin: slate, table, right-side drawer, o
 - Playpen Sans joins `invitationFonts.ts` with weights 400, 600 and 800, Greek and Latin, not preloaded. It isn't added to the hosts' font list.
 - A pack that can't be read, or a section that throws, never takes the page down: the plain look with all the content, and Sentry hears of it.
 
-- [ ] Failing tests: the table above, one test per row, for a member and signed out; a heading untouched, changed, removed, in both languages; locks; empty sections for a guest and for a host; Social Feed mode has no design; a broken pack; `maskedPictures` through a variable; the curtain's «once».
-- [ ] Build it, with stories: the circus as a member, signed out, in English, and with sections it doesn't have.
-- [ ] Check the painted looks didn't move: their stories and tests unchanged, and the page of a painted theme loads no new file.
-- [ ] All checks. Commit.
+- [x] Failing tests: the table above, one test per row, for a member and signed out; a heading untouched, changed, removed, in both languages; locks; empty sections for a guest and for a host; Social Feed mode has no design; a broken pack; `maskedPictures` through a variable; the curtain's «once».
+- [x] Build it, with stories: the circus as a member, signed out, in English, and with sections it doesn't have.
+- [x] Check the painted looks didn't move: their stories and tests unchanged, and the page of a painted theme loads no new file.
+- [x] All checks. Commit.
 
 ### Task 6: a host picks a design (storywall, KAN-367)
 
@@ -309,8 +309,8 @@ Desktop first, as `CLAUDE.md` says for admin: slate, table, right-side drawer, o
 - The picked design is held until Save with the same undo as a painted theme, and is drawn at once.
 - «Παιχνίδι» is in Add section only while the event's design has a game and the layout has none.
 
-- [ ] Failing tests: each numbered rule; painted → circus → painted and wall → circus → wall lose no text, list or photo, for a baptism with every section on; undo; saving sends what the server's rules accept (`FeedLayoutSaveRequest` with `themeSlug`).
-- [ ] Build it. All checks. Commit.
+- [x] Failing tests: each numbered rule; painted → circus → painted and wall → circus → wall lose no text, list or photo, for a baptism with every section on; undo; saving sends what the server's rules accept (`FeedLayoutSaveRequest` with `themeSlug`).
+- [x] Build it. All checks. Commit.
 
 ### Task 7: a host edits on a design (storywall, KAN-367)
 

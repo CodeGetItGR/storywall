@@ -88,6 +88,7 @@ vi.mock('@/components/feed/Banner', () => ({
 }));
 // next/font only works when Next compiles the file.
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
+vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { variable: '' } }));
 // The translator also answers `has`, which the Settings labels ask before reading a key.
 vi.mock('next-intl', () => ({
     useTranslations: () => Object.assign((key: string) => key, { has: () => false, rich: (key: string) => key }),

@@ -7,6 +7,7 @@ import type { FontPairings } from '@/components/saveMyDate/editor/typography/Fon
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
+vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { variable: '' } }));
 
 afterEach(cleanup);
 

@@ -54,7 +54,12 @@ export function useFeedEditSession(
         () => !source && layout.revision === 0 && !sameDocument(readFeedLayout(null, event.theme, guestStart).document, layout.document),
     );
     // The layout the server holds as far as this visit knows: what it opened on, then each layout save that went through.
-    const [base, setBase] = useState(() => ({ revision: opened.revision, document: opened.document, themeSlug: opened.themeSlug ?? '', content: opened.content }));
+    const [base, setBase] = useState(() => ({
+        revision: opened.revision,
+        document: opened.document,
+        themeSlug: opened.themeSlug ?? '',
+        content: opened.content,
+    }));
     const {
         store,
         document,
@@ -171,7 +176,23 @@ export function useFeedEditSession(
         } finally {
             inFlight.current = false;
         }
-    }, [base.revision, content, contentDirty, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveTitle, saveWallTheme, source, store, typesTitle, unsent]);
+    }, [
+        base.revision,
+        content,
+        contentDirty,
+        dirty,
+        heldWall,
+        isSwitching,
+        layoutDirty,
+        onDone,
+        saveLayout,
+        saveTitle,
+        saveWallTheme,
+        source,
+        store,
+        typesTitle,
+        unsent,
+    ]);
 
     // Someone saved the layout elsewhere: fetch theirs and leave edit mode on it. The held theme goes with it.
     // A source brings in its stored copy itself, and edit mode stays open on that.
@@ -203,6 +224,8 @@ export function useFeedEditSession(
         content,
         media: themes.media,
         pageTone: samePicture ? themes.pageTone : null,
+        // Set while the theme on screen is a design made of files (KAN-363).
+        design: themes.design,
         // The theme as stored, and how light its backgrounds are: a held design may show others (useHeldSlotTones).
         storedLook: themes.look,
         heldWall,

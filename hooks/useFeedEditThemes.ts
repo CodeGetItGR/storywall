@@ -6,19 +6,24 @@ import { useStore } from 'zustand';
 
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { SavedDesign } from '@/lib/designs/savedDesign';
 import { clearFeedBackground, feedHeld, holdWallPick, replaceFeedDocument, type WallPick } from '@/lib/feedEditTheme';
 import { type FeedLayoutView, wallThemeDesign } from '@/lib/feedLayout';
 import { hasThemeDesign } from '@/lib/feedThemeLook';
-import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
+import { planFeedWallSwitch } from '@/lib/feedThemes';
+import { themePlan } from '@/lib/feedThemeSwitch';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { PhotoTone } from '@/lib/invitation/photoContrast';
 import type { MediaResolver, SlotTones } from '@/lib/invitation/render';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
-import { readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
+import { readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
 
-type ThemeLook = { theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone | null; slotTones: SlotTones | null };
+// design: set on a design made of files (KAN-363).
+type ThemeLook = { theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone | null; slotTones: SlotTones | null; design: SavedDesign | null };
+
+const lookOf = ({ theme, media, pageTone, slotTones, design }: ThemeLook): ThemeLook => ({ theme, media, pageTone, slotTones, design });
 
 // The theme edit mode shows, held until Save. A Save my date theme lives in the editor store (its slug and the
 // planned document); its design and images are kept here per theme, like the old editor's. A wall preset is held
@@ -33,9 +38,7 @@ export function useFeedEditThemes(
     saveInFlight: RefObject<boolean>,
 ) {
     const queryClient = useQueryClient();
-    const [looks, setLooks] = useState<Record<string, ThemeLook>>(() =>
-        opened.themeSlug ? { [opened.themeSlug]: { theme: opened.theme, media: opened.media, pageTone: opened.pageTone, slotTones: opened.slotTones } } : {},
-    );
+    const [looks, setLooks] = useState<Record<string, ThemeLook>>(() => (opened.themeSlug ? { [opened.themeSlug]: lookOf(opened) } : {}));
     const heldWall = useStore(store, (state) => feedHeld(state.held).wall);
     const [switching, setSwitching] = useState(false);
     // Set synchronously: two taps in one tick both see switching false.
@@ -85,25 +88,22 @@ export function useFeedEditThemes(
             run(async () => {
                 const current = store.getState();
                 const again = slug === current.themeSlug;
-                if (again && hasThemeDesign(current.document)) {
+                if (again && (looks[slug]?.design || hasThemeDesign(current.document))) {
                     clearColor();
                     return;
                 }
                 const [target, oldIds] = await Promise.all([loadTheme(slug), leavingImageIds()]);
                 const preview = readThemePreview(target);
-                const document = planFeedThemeSwitch(
-                    store.getState().document,
-                    { ...preview, imageIds: themeImageIds(target.assetUrls), feedDocument: readFeedVersion(target) },
-                    oldIds,
-                );
+                const plan = await themePlan(target, event.eventType);
+                const document = plan(store.getState().document, oldIds);
                 // The host's own photos keep resolving through the saved layout's images.
                 const media: MediaResolver = (mediaId) => preview.media(mediaId) ?? opened.media(mediaId);
-                setLooks((current) => ({ ...current, [slug]: { theme: preview.theme, media, pageTone: preview.pageTone, slotTones: preview.slotTones } }));
+                setLooks((current) => ({ ...current, [slug]: { ...lookOf(preview), media } }));
                 // A theme saved before the finished look, picked again: the same theme, now with its design.
                 if (again) store.getState().edit(replaceFeedDocument(document));
                 else store.getState().switchTheme(slug, replaceFeedDocument(document), holdWallPick(undefined));
             }),
-        [clearColor, leavingImageIds, loadTheme, opened, run, store],
+        [clearColor, event.eventType, leavingImageIds, loadTheme, looks, opened, run, store],
     );
 
     // The plan back to a wall look, from the Save my date theme on screen.
@@ -134,8 +134,8 @@ export function useFeedEditThemes(
     const wallTheme = heldWall ? heldWall.theme : event.theme;
     const wallLook = useMemo(() => wallThemeDesign(wallTheme), [wallTheme]);
     const look: ThemeLook = themeSlug
-        ? (looks[themeSlug] ?? { theme: opened.theme, media: opened.media, pageTone: opened.pageTone, slotTones: opened.slotTones })
-        : { theme: wallLook, media: opened.media, pageTone: null, slotTones: null };
+        ? (looks[themeSlug] ?? lookOf(opened))
+        : { theme: wallLook, media: opened.media, pageTone: null, slotTones: null, design: null };
 
     return { ...look, look, heldWall, wallTheme, switching, isSwitching, pickInvitation, pickWall };
 }

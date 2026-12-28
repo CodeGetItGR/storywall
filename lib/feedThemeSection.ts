@@ -4,8 +4,10 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 import { type InvitationThemePublicDto, readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
 
-// What a switch to a theme takes from its public answer; null when it isn't in the format the renderer draws.
+// What a switch to a theme takes from its public answer; null when it isn't in the format the renderer draws, and for a
+// design made of files (KAN-363), which gives a section no look of its own.
 export function feedThemeTarget(dto: InvitationThemePublicDto): FeedThemeSwitchTarget | null {
+    if (dto.pack) return null;
     try {
         return { ...readThemePreview(dto), imageIds: themeImageIds(dto.assetUrls), feedDocument: readFeedVersion(dto) };
     } catch {
