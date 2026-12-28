@@ -14,6 +14,8 @@ export function designPageColor({ pack }: SavedDesign): string | undefined {
     return typeof color === 'string' ? color : undefined;
 }
 
+export const hasDesignCurtain = ({ pack }: SavedDesign): boolean => partOf(pack, 'opening') !== undefined;
+
 export const hasDesignGame = ({ pack }: SavedDesign): boolean => partOf(partOf(pack, 'sections'), 'game') !== undefined;
 
 // The design has a look of its own for a saved section. The app draws any other.

@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from '
 import { eventKeys } from '@/hooks/useEvent';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { feedBarSnapshot } from '@/lib/feedBar';
+import { isFeedClear } from '@/lib/feedClearStore';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { saveFeedModePick } from '@/lib/feedModeStore';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
@@ -154,7 +155,9 @@ vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => f
 vi.mock('@/components/feed/StoriesRow', () => ({ StoriesRow: () => null }));
 vi.mock('@/components/pwa/InstallAppBanner', () => ({ InstallAppBanner: () => null }));
 vi.mock('@/components/story/StoryModal', () => ({ StoryModal: () => null }));
-vi.mock('@/components/vendors/VendorProfilePrompt', () => ({ VendorProfilePrompt: () => null }));
+vi.mock('@/components/vendors/VendorProfilePrompt', () => ({ VendorProfilePrompt: () => <p data-testid="vendor-question" /> }));
+const curtain = vi.hoisted(() => ({ isInFront: false }));
+vi.mock('@/hooks/useCurtainInFront', () => ({ useCurtainInFront: () => curtain.isInFront }));
 vi.mock('@/components/feed/guestOffer/GuestOfferCard', () => ({ GuestOfferCard: () => null }));
 // The real viewer needs an IntersectionObserver, which jsdom doesn't have.
 vi.mock('@/components/feed/post/MediaViewer', () => ({ MediaViewer: () => <div data-testid="photo-viewer" /> }));
@@ -361,6 +364,38 @@ describe("FeedPageContent's own questions around the setup wizard", { timeout: 1
         renderFeed(null, host);
         expect(await screen.findByText(TIP, {}, { timeout: 10_000 })).toBeTruthy();
         expect(screen.getByTestId('partner-question')).toBeTruthy();
+    });
+});
+
+describe('FeedPageContent behind the curtain of a design (KAN-367)', { timeout: 15_000 }, () => {
+    const guest = { flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' };
+    afterEach(() => {
+        curtain.isInFront = false;
+    });
+
+    it('opens nothing by itself until the curtain has gone', async () => {
+        curtain.isInFront = true;
+        renderFeed(null, guest);
+        await screen.findByTestId('rsvp-form', {}, { timeout: 10_000 });
+        await act(() => new Promise((resolve) => setTimeout(resolve, EDITOR_TOUR_DELAY_MS + 100)));
+        expect(screen.queryByText('modeSwitchTip.title')).toBeNull();
+        expect(screen.queryByTestId('vendor-question')).toBeNull();
+        expect(isFeedClear('e-1')).toBe(false);
+        cleanup();
+
+        curtain.isInFront = false;
+        renderFeed(null, guest);
+        expect(await screen.findByText('modeSwitchTip.title', {}, { timeout: 10_000 })).toBeTruthy();
+        expect(screen.getByTestId('vendor-question')).toBeTruthy();
+        expect(isFeedClear('e-1')).toBe(true);
+    });
+
+    it('waits for nothing on Social Feed, which has no curtain', async () => {
+        curtain.isInFront = true;
+        renderFeed(null, guest);
+        fireEvent.click(await screen.findByRole('button', { name: 'socialFeed' }));
+        expect(await screen.findByText('modeSwitchTip.title', {}, { timeout: 10_000 })).toBeTruthy();
+        expect(isFeedClear('e-1')).toBe(true);
     });
 });
 

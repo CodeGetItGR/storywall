@@ -1,18 +1,19 @@
-import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { storyModules } from '@/.storybook/fixtures';
 import { useMyRoleSheet } from '@/hooks/useMyRoleSheet';
+import { reportFeedClear } from '@/lib/feedClearStore';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 
 const vendor = vi.hoisted(() => ({ value: { data: null as unknown, isLoading: false }, eventId: vi.fn() }));
 const prompt = vi.hoisted(() => ({ active: vi.fn() }));
-const nav = vi.hoisted(() => ({ search: '' }));
+const nav = vi.hoisted(() => ({ search: '', path: '/events/e1/feed' }));
 const host = vi.hoisted(() => ({ value: false }));
 const url = vi.hoisted(() => ({ replace: vi.fn() }));
 const active = vi.hoisted(() => ({ event: { id: 'e1' } as object }));
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/events/e1/feed', useSearchParams: () => new URLSearchParams(nav.search) }));
+vi.mock('next/navigation', () => ({ usePathname: () => nav.path, useSearchParams: () => new URLSearchParams(nav.search) }));
 vi.mock('@/hooks/useVendors', () => ({
     useMyVendorRole: (eventId: string | null) => {
         vendor.eventId(eventId);
@@ -38,7 +39,16 @@ vi.mock('@/providers/EventProvider', () => ({
     useIsHost: () => host.value,
 }));
 
+// The feed has said nothing is in the way, as it does for most visits.
+let takeBack = () => {};
+afterEach(() => {
+    cleanup();
+    takeBack();
+});
+
 beforeEach(() => {
+    takeBack = reportFeedClear('e1');
+    nav.path = '/events/e1/feed';
     prompt.active.mockReset();
     vendor.eventId.mockReset();
     url.replace.mockReset();
@@ -149,11 +159,65 @@ describe('useMyRoleSheet ?sheet=role', () => {
         expect(result.current.open).toBe(false);
     });
 
-    it('waits for the vendor check before consuming the param', () => {
+    it('waits for the vendor check before opening the sheet', () => {
         nav.search = 'sheet=role';
         vendor.value = { data: undefined, isLoading: true };
-        const { result } = renderHook(() => useMyRoleSheet());
-        expect(url.replace).not.toHaveBeenCalled();
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        act(() => rerender());
+        expect(url.replace).toHaveBeenCalled();
         expect(result.current.open).toBe(false);
+        vendor.value = { data: null, isLoading: false };
+        act(() => rerender());
+        expect(result.current.open).toBe(true);
+    });
+});
+
+// On the feed the invitation's opening may be up, and the sheet would open under it.
+describe('useMyRoleSheet on the feed, until the feed is clear', () => {
+    beforeEach(() => takeBack());
+
+    it('asks nothing until then', () => {
+        renderHook(() => useMyRoleSheet());
+        expect(prompt.active).toHaveBeenLastCalledWith(false);
+        act(() => {
+            takeBack = reportFeedClear('e1');
+        });
+        expect(prompt.active).toHaveBeenLastCalledWith(true);
+    });
+
+    it('takes ?sheet=role out of the address at once, and opens the sheet after', () => {
+        nav.search = 'sheet=role';
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        expect(url.replace).toHaveBeenCalledWith('/events/e1/feed');
+        act(() => rerender());
+        expect(result.current.open).toBe(false);
+        act(() => {
+            takeBack = reportFeedClear('e1');
+        });
+        expect(result.current.open).toBe(true);
+        expect(prompt.active).not.toHaveBeenCalledWith(true);
+    });
+
+    it('forgets ?sheet=role when the feed is left first', () => {
+        nav.search = 'sheet=role';
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        act(() => rerender());
+        nav.path = '/events/e1/tools';
+        act(() => rerender());
+        expect(result.current.open).toBe(false);
+        nav.path = '/events/e1/feed';
+        act(() => rerender());
+        act(() => {
+            takeBack = reportFeedClear('e1');
+        });
+        expect(result.current.open).toBe(false);
+    });
+
+    it('opens from ?sheet=role at once on every other page', () => {
+        nav.path = '/events/e1/gallery';
+        nav.search = 'sheet=role';
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        act(() => rerender());
+        expect(result.current.open).toBe(true);
     });
 });

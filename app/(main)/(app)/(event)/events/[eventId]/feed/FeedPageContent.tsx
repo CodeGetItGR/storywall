@@ -36,6 +36,8 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
 import { useCanEditFeedPrompt } from '@/hooks/useCanEditFeedPrompt';
+import { useCurtainInFront } from '@/hooks/useCurtainInFront';
+import { useReportFeedClear } from '@/hooks/useFeedClear';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import { useFeedEditStartOn } from '@/hooks/useFeedEditStartOn';
@@ -127,6 +129,10 @@ export function FeedPageContent() {
     // null while the mode isn't known yet: the page keeps its loading state. Edit mode is the Invitation's (KAN-344): while
     // the host edits, a Social Feed pick from elsewhere (a link, the stored pick) can't swap the page under the editor.
     const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
+    // What opens by itself waits for the curtain of the invitation's design: it would come up behind it.
+    const isCurtainAhead = useCurtainInFront(top.design, isLinked);
+    const isCurtainInFront = pageMode === 'invitation' && isCurtainAhead;
+    useReportFeedClear(eventId, pageMode !== null && !isCurtainInFront);
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
     const wash = invitation && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
@@ -178,7 +184,7 @@ export function FeedPageContent() {
     const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
     // The first time this browser shows the switch, a tip lights it up and says what it does. Not right after the wizard, whose
     // last screen says it.
-    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.quiet);
+    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.quiet && !isCurtainInFront);
     // The Edit pencil: desktop only, over the Invitation's cover (phones have it in the bar).
     const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
     // A host's invitation with nothing on it yet asks them to press Edit.
@@ -391,7 +397,7 @@ export function FeedPageContent() {
             {isHost && !setup.quiet && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
             {/* Vendor profile prompt */}
-            {!isHost && <VendorProfilePrompt eventId={eventId} />}
+            {!isHost && !isCurtainInFront && <VendorProfilePrompt eventId={eventId} />}
         </div>
     );
 }

@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
-import { Fragment, type ReactElement, type ReactNode, useEffect, useMemo } from 'react';
+import { Fragment, type ReactElement, type ReactNode, useCallback, useEffect, useMemo } from 'react';
 
 import { DesignCurtain } from '@/components/designs/DesignCurtain';
 import { DESIGN_FONT_CLASSES } from '@/components/designs/designFonts';
@@ -15,6 +15,7 @@ import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
 import type { FeedTopDesign } from '@/hooks/useFeedTop';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { giveUpCurtain } from '@/lib/designs/curtainSeen';
 import { type FeedDesign, readFeedDesign } from '@/lib/designs/feedDesign';
 import { lookVars } from '@/lib/designs/styles';
 import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
@@ -47,16 +48,23 @@ type FeedDesignTopProps = FeedTopProps & {
 export function FeedDesignTop({ fallback, ...props }: FeedDesignTopProps) {
     const saved = props.view.design;
     const { slug, pack, urls } = saved ?? {};
+    const eventId = saved?.event.id;
     const design = useMemo(() => (slug && urls ? readFeedDesign(slug, pack, urls) : null), [slug, pack, urls]);
     const isUnreadable = saved !== null && design === null;
+    // What waits for its curtain (useCurtainInFront) goes on without it.
+    const giveUp = useCallback(() => {
+        if (eventId) giveUpCurtain(eventId);
+    }, [eventId]);
     useEffect(() => {
-        if (isUnreadable) Sentry.captureException(new Error(`This app can't read the design "${slug}"`));
-    }, [isUnreadable, slug]);
+        if (!isUnreadable) return;
+        Sentry.captureException(new Error(`This app can't read the design "${slug}"`));
+        giveUp();
+    }, [giveUp, isUnreadable, slug]);
 
     const plain = fallback ?? <FeedLookTop {...props} />;
     if (!saved || !design) return plain;
     return (
-        <Sentry.ErrorBoundary fallback={plain}>
+        <Sentry.ErrorBoundary fallback={plain} onError={giveUp}>
             <DesignedTop key={design.slug} {...props} saved={saved} design={design} />
         </Sentry.ErrorBoundary>
     );

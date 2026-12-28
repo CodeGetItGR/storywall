@@ -4,9 +4,18 @@ import { http, HttpResponse } from 'msw';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { storyModules } from '@/.storybook/fixtures';
-import { circusEvent, circusHandlers, circusLayout, circusSections, saved, savedModule } from '@/components/designs/feed/designedFeedData';
+import {
+    CIRCUS_EVENT_ID,
+    circusEvent,
+    circusHandlers,
+    circusLayout,
+    circusSections,
+    saved,
+    savedModule,
+} from '@/components/designs/feed/designedFeedData';
 import { designServer, drawDesigned, drawnSections, sectionOf, stubBrowser } from '@/components/designs/feed/testDesignedFeed';
 import { keptDesign } from '@/components/designs/proof/keptDesign';
+import { curtainSeen } from '@/lib/designs/curtainSeen';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The whole of an invitation with a design made of files, drawn for each viewer with the real hooks.
@@ -70,7 +79,11 @@ describe('who draws each saved section', () => {
 
     it("keeps the app's own drawing for what the design has no look for, in its place", () => {
         drawDesigned({
-            layout: layoutWith(saved('invitation', { text: 'Ελάτε!' }), saved('faq', { items: [{ id: 'q', question: 'Πάρκινγκ;', answer: 'Ναι.' }] }), saved('locations')),
+            layout: layoutWith(
+                saved('invitation', { text: 'Ελάτε!' }),
+                saved('faq', { items: [{ id: 'q', question: 'Πάρκινγκ;', answer: 'Ναι.' }] }),
+                saved('locations'),
+            ),
         });
         const [, invitation, faq, places] = [...document.querySelectorAll('.dz_root > *')];
         expect(invitation).toHaveAttribute('data-dz-section', 'invitation');
@@ -90,7 +103,8 @@ describe('what the sections say', () => {
             cleanup();
             return found;
         };
-        const words = (lang: 'el' | 'en') => ['parents', 'godparents', 'places', 'photos', 'rsvp'].map((name) => (keptDesign.pack!.texts as never)[name]['heading'][lang]);
+        const words = (lang: 'el' | 'en') =>
+            ['parents', 'godparents', 'places', 'photos', 'rsvp'].map((name) => (keptDesign.pack!.texts as never)[name]['heading'][lang]);
         expect(headings('el')).toEqual(words('el'));
         expect(headings('en')).toEqual(words('en'));
     });
@@ -165,6 +179,7 @@ describe('a design this app can not draw', () => {
         expect(screen.getByText('The reply')).toBeInTheDocument();
         expect(Sentry.captureException).toHaveBeenCalledOnce();
         expect(String(vi.mocked(Sentry.captureException).mock.calls[0][0])).toContain('to-tsirko');
+        expect(curtainSeen(CIRCUS_EVENT_ID)).toBe(true);
     });
 
     it('does the same when a section breaks while it is drawn', () => {
