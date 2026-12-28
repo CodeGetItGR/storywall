@@ -30,6 +30,8 @@ type FeedSectionPreviewsInput = {
     eventDetails?: RenderContext['eventDetails'];
     // The event, for the Date card's date.
     eventData?: InvitationEventData;
+    // The one colour the page has behind a design made of files (KAN-363).
+    pageColor?: string;
 };
 
 // The Add section cards' pictures, drawn in the theme edit mode shows; Date, Countdown and Places with the event's
@@ -46,6 +48,7 @@ export function useFeedSectionPreviews({
     enabled,
     eventDetails,
     eventData,
+    pageColor,
 }: FeedSectionPreviewsInput): FeedSectionPreviews | null {
     const locale = useLocale();
     const text = useSectionCopy();
@@ -55,8 +58,25 @@ export function useFeedSectionPreviews({
     const fontList = fonts.data;
 
     const live = useMemo(
-        () => (enabled ? buildFeedSectionPreviews({ types, document, theme, media, eventType, samples, fonts: fontList ?? [], locale, text, hint, eventDetails, eventData }) : null),
-        [enabled, types, document, theme, media, eventType, samples, fontList, locale, text, hint, eventDetails, eventData],
+        () =>
+            enabled
+                ? buildFeedSectionPreviews({
+                      types,
+                      document,
+                      theme,
+                      media,
+                      eventType,
+                      samples,
+                      fonts: fontList ?? [],
+                      locale,
+                      text,
+                      hint,
+                      eventDetails,
+                      eventData,
+                      pageColor,
+                  })
+                : null,
+        [enabled, types, document, theme, media, eventType, samples, fontList, locale, text, hint, eventDetails, eventData, pageColor],
     );
     const [last, setLast] = useState(live);
     if (live && live !== last) setLast(live);

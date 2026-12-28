@@ -1,3 +1,4 @@
+import { designThemeLook } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { hasReceptionPlaces, type InvitationEventData, resolveEventDates, type SampleSections } from '@/lib/invitation/eventLinks';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
@@ -42,13 +43,26 @@ export function previewPlaces(
         const address = data[addressField]?.trim() || hint?.(section, addressField) || '';
         if (!name && !address) continue;
         const art = eventType && hasReceptionPlaces(eventType) ? nameField : undefined;
-        places.push({ key: nameField, sessions: [], name, address, mapUrl: data[mapField]?.trim() || mapsUrl(name, address), source: 'settings', art });
+        places.push({
+            key: nameField,
+            sessions: [],
+            name,
+            address,
+            mapUrl: data[mapField]?.trim() || mapsUrl(name, address),
+            source: 'settings',
+            art,
+        });
     }
     return places;
 }
 
 // A Places card's context: the feed draws Places from the event, never from the section's own fields.
-function placesContext(ctx: RenderContext, section: InvitationSection, details: EventDetails | undefined, eventType: string | undefined): RenderContext {
+function placesContext(
+    ctx: RenderContext,
+    section: InvitationSection,
+    details: EventDetails | undefined,
+    eventType: string | undefined,
+): RenderContext {
     return { ...ctx, eventDetails: { iso: details?.iso ?? null, places: previewPlaces(section, details, ctx.hint, eventType) } };
 }
 
@@ -63,7 +77,8 @@ export function withEventPreview(
     const { section } = item;
     if (section.type === 'locations') return { ...item, ctx: placesContext(ctx, section, event.details, event.eventType ?? event.data?.eventType) };
     if (section.type === 'countdown' && event.details?.iso) return { ...item, ctx: { ...ctx, eventIso: event.details.iso } };
-    if (section.type === 'date' && event.data?.startAt) return { ...item, section: resolveEventDates({ ...document, sections: [section] }, event.data).sections[0] };
+    if (section.type === 'date' && event.data?.startAt)
+        return { ...item, section: resolveEventDates({ ...document, sections: [section] }, event.data).sections[0] };
     return item;
 }
 export type FeedSectionPreviews = { items: FeedSectionPreview[]; ctx: RenderContext; lang: string; fontFaces: string };
@@ -78,7 +93,12 @@ export function stillSection(section: InvitationSection): InvitationSection {
 
 // One Add section card's picture: the theme's own sample of that type (its look and sample content), else a
 // new section, still. A date reads in the language the added one will have.
-export function feedSectionPreview(type: NewSectionType, samples: SampleSections | null, eventType: string, text: SectionCopy = NO_COPY): InvitationSection {
+export function feedSectionPreview(
+    type: NewSectionType,
+    samples: SampleSections | null,
+    eventType: string,
+    text: SectionCopy = NO_COPY,
+): InvitationSection {
     const sample = samples ? [...samples.values()].find((section) => section.type === type) : undefined;
     const section = sample ?? createSection(type, eventType, undefined, text);
     return stillSection(inDateLanguage({ ...section, id: `preview-${type}`, visible: true } as InvitationSection, text.dateLanguage));
@@ -104,6 +124,8 @@ type FeedSectionPreviewsInput = {
     // The event's date and places, and the event itself for its Date, as the feed draws them.
     eventDetails?: EventDetails;
     eventData?: InvitationEventData;
+    // The one colour the page has behind a design made of files (KAN-363).
+    pageColor?: string;
 };
 
 // Every Add section card's picture, drawn in the given theme with no text animation, and the uploaded fonts
@@ -121,16 +143,22 @@ export function buildFeedSectionPreviews({
     hint,
     eventDetails,
     eventData,
+    pageColor,
 }: FeedSectionPreviewsInput): FeedSectionPreviews {
     const sampleMedia: MediaResolver = (mediaId) => samples?.imageUrls[mediaId] ?? media(mediaId);
     const ctx: RenderContext = {
         ...buildRenderContext(document, { ...theme, textAnimation: 'none' }, sampleMedia),
         labels: INVITATION_LABELS[locale === 'en' ? 'en' : 'el'],
         hint,
+        ...(pageColor && { backgroundColor: pageColor, ...designThemeLook(pageColor) }),
     };
     const items = types.map((type) => {
         const section = feedSectionPreview(type, samples?.sections ?? null, eventType, text);
-        return withEventPreview({ type, section, placeholder: feedPreviewNeedsPlaceholder(section, ctx) }, document, ctx, { details: eventDetails, data: eventData, eventType });
+        return withEventPreview({ type, section, placeholder: feedPreviewNeedsPlaceholder(section, ctx) }, document, ctx, {
+            details: eventDetails,
+            data: eventData,
+            eventType,
+        });
     });
     const fontFaces = uploadedFontFaceCss(fonts, [document, theme, items.map((item) => item.section)]);
     return { items, ctx, lang: locale, fontFaces };

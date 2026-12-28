@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
-import { buildFeedSectionPreviews, feedPreviewNeedsPlaceholder, feedSectionPreview, previewPlaces, withEventPreview } from '@/lib/feedSectionPreview';
+import {
+    buildFeedSectionPreviews,
+    feedPreviewNeedsPlaceholder,
+    type FeedSectionPreview,
+    feedSectionPreview,
+    previewPlaces,
+    withEventPreview,
+} from '@/lib/feedSectionPreview';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import type { EventPlace } from '@/lib/invitation/eventPlaces';
-import { buildRenderContext } from '@/lib/invitation/render';
+import type { NewSectionType } from '@/lib/invitation/newSection';
+import { buildRenderContext, type RenderContext, sectionBackground } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
@@ -27,7 +35,11 @@ describe('feedSectionPreview', () => {
     it("shows a date in the language it is added in, over the theme's sample", () => {
         const sample = { ...(SAMPLE_SECTIONS.date as InvitationSection), id: 'theme-date' };
         const samples = new Map([[sample.id, sample]]);
-        expect(feedSectionPreview('date', samples, 'WEDDING', sectionCopy('en')).data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', monthName: 'July' });
+        expect(feedSectionPreview('date', samples, 'WEDDING', sectionCopy('en')).data).toMatchObject({
+            displayLanguage: 'en',
+            day: 'Sunday',
+            monthName: 'July',
+        });
         expect(feedSectionPreview('date', samples, 'WEDDING', sectionCopy('el')).data).toEqual(sample.data);
     });
 
@@ -89,6 +101,27 @@ describe('buildFeedSectionPreviews', () => {
         expect(previews.ctx.theme.textAnimation).toBe('none');
     });
 
+    it("stands every card on the one page colour of a design made of files, whatever the theme's colours", () => {
+        const theme = wallThemeDesign(null);
+        const input = {
+            types: ['faq', 'locations'] as NewSectionType[],
+            document: defaultFeedLayout(),
+            theme,
+            media: () => undefined,
+            eventType: 'BAPTISM',
+            samples: null,
+            fonts: [],
+            locale: 'el',
+        };
+        const background = ({ section, ctx }: FeedSectionPreview, shared: RenderContext) =>
+            sectionBackground(section, 1, ctx ?? shared).style.background;
+        const plain = buildFeedSectionPreviews(input);
+        expect(background(plain.items[0], plain.ctx)).not.toBe('#bfe3f0');
+        const onDesign = buildFeedSectionPreviews({ ...input, pageColor: '#bfe3f0' });
+        expect(onDesign.items.map((item) => background(item, onDesign.ctx))).toEqual(['#bfe3f0', '#bfe3f0']);
+        expect(onDesign.ctx.themeLook?.page).toBe('#bfe3f0');
+    });
+
     it('declares uploaded fonts that only the samples name', () => {
         const sample = {
             ...(SAMPLE_SECTIONS.faq as InvitationSection),
@@ -101,7 +134,14 @@ describe('buildFeedSectionPreviews', () => {
 });
 
 describe('the Places card (KAN-330)', () => {
-    const church: EventPlace = { key: 'church', sessions: ['Ceremony'], name: 'Agios Nikolaos', address: 'Athens', mapUrl: 'https://maps.test/1', source: 'schedule' };
+    const church: EventPlace = {
+        key: 'church',
+        sessions: ['Ceremony'],
+        name: 'Agios Nikolaos',
+        address: 'Athens',
+        mapUrl: 'https://maps.test/1',
+        source: 'schedule',
+    };
     const places = feedSectionPreview('locations', null, 'WEDDING');
     const hint = (_section: InvitationSection, path: string) => `hint:${path}`;
 

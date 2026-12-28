@@ -242,6 +242,32 @@ describe('the block tools', () => {
         expect((await save()).sections.filter(({ type }) => type === 'game')).toHaveLength(1);
     });
 
+    // The eye in the Add section list, with nothing else on the page.
+    async function pictureOf(name: string) {
+        edit(circusLayout([]));
+        fireEvent.click(button('Προσθήκη ενότητας'));
+        fireEvent.click(await screen.findByRole('button', { name: `Προεπισκόπηση: ${name}` }));
+        return screen.findByRole('dialog', { name });
+    }
+
+    it.each([
+        ['Παιχνίδι', 'game', 'Σκάστε τα μπαλόνια!'],
+        ['Νονοί', 'godparents', 'Οι νονοί'],
+        ['Αντίστροφη μέτρηση', 'countdown', 'Η παράσταση αρχίζει σε'],
+    ])('show %s in Add section as the design draws it', async (name, section, words) => {
+        const picture = await pictureOf(name);
+        expect(picture.querySelector(`[data-dz-section="${section}"]`)).not.toBeNull();
+        expect(within(picture).getByText(words)).toBeTruthy();
+        // A picture: nothing in it can be tapped or typed in.
+        expect(picture.querySelector('.dz_root')!.closest('[inert]')).not.toBeNull();
+    });
+
+    it('show the app’s own picture of a section the design has no look for', async () => {
+        const picture = await pictureOf('Συχνές ερωτήσεις');
+        expect(picture.querySelector('.dz_root')).toBeNull();
+        expect(picture.querySelector('.smd-invitation')).not.toBeNull();
+    });
+
     it('open the settings that aren’t the design’s: no look, no background', async () => {
         edit();
         pick(idOf('gallery'));

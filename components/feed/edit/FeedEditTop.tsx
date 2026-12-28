@@ -241,8 +241,9 @@ export function FeedEditTop({
         enabled: addingInvitation,
         eventDetails: view.ctx.eventDetails,
         eventData,
+        pageColor: view.ctx.themeLook?.page,
     });
-    const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
+    const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType, view.design);
     const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && !themeOnly);
     const readyTexts = useFeedReadyTexts(session.store, sheet.section, design, event.eventType);

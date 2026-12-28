@@ -14,6 +14,7 @@ import type { FeedModeSectionType } from '@/lib/invitation/sections';
 import en from '@/messages/en.json';
 
 // next/font only works when Next compiles the file.
+vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { variable: '', className: '' } }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 
 afterEach(cleanup);

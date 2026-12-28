@@ -3,8 +3,10 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
+import { circusEvent, circusHandlers, circusLayout } from '@/components/designs/feed/designedFeedData';
 import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
+import type { FeedTopDesign } from '@/hooks/useFeedTop';
 import type { EventTypeConvention } from '@/lib/api/types';
 import { feedAddList } from '@/lib/feedAddList';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
@@ -40,11 +42,13 @@ type InvitationArgs = {
     elementKinds?: AddedElementKind[];
     eventDetails?: RenderContext['eventDetails'];
     eventData?: InvitationEventData;
+    // The invitation is on a design made of files (KAN-363).
+    design?: FeedTopDesign;
 };
 
 // Invitation mode's list, as edit mode hands it to the sheet.
-function InvitationSheet({ eventType, types, onAdd, onClose, elementKinds, eventDetails, eventData }: InvitationArgs) {
-    const items = useFeedInvitationAddItems(previews(types, eventType, eventDetails, eventData), eventType);
+function InvitationSheet({ eventType, types, onAdd, onClose, elementKinds, eventDetails, eventData, design }: InvitationArgs) {
+    const items = useFeedInvitationAddItems(previews(types, eventType, eventDetails, eventData), eventType, design);
     return <FeedAddSectionSheet kind="invitation" open items={items} tiles={null} elementKinds={elementKinds} onAdd={onAdd} onClose={onClose} />;
 }
 
@@ -81,6 +85,30 @@ export const PreviewOpen: Story = {
     play: async ({ globals }) => {
         const copy = copyFor(globals).InvitationEditor;
         await openPreview(copy.sectionNames.faq, copy);
+    },
+};
+
+// A design's own drawing of a section (KAN-363), as the page will have it.
+const circus = circusLayout();
+export const PreviewDesign: Story = {
+    args: {
+        eventType: 'BAPTISM',
+        types: ['game', 'godparents', 'faq'],
+        design: {
+            slug: 'to-tsirko',
+            pack: circus.pack,
+            urls: circus.imageUrls,
+            event: circusEvent(),
+            asHost: true,
+            signedOut: false,
+            isPreview: true,
+        },
+    },
+    parameters: { msw: { handlers: circusHandlers() } },
+    play: async ({ globals, canvasElement }) => {
+        const copy = copyFor(globals).InvitationEditor;
+        await openPreview(copy.sectionNames.game, copy);
+        await waitFor(() => expect(canvasElement.ownerDocument.querySelector('[data-dz-section="game"]')).not.toBeNull());
     },
 };
 
