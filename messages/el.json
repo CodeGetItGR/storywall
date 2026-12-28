@@ -10744,6 +10744,14 @@
             "close": "Κλείσιμο"
         }
     },
+    "InvitationDesign": {
+        "reply": "Θα έρθετε;",
+        "previous": "Προηγούμενο",
+        "next": "Επόμενο",
+        "openHint": "Πατήστε για να ανοίξετε",
+        "skip": "Παράλειψη",
+        "secondsLeft": "Δευτερόλεπτα που απομένουν: {n}"
+    },
     "InvitationRenderer": {
         "mainArtAlt": "Σχέδιο πρόσκλησης",
         "defaultLookAlt": {

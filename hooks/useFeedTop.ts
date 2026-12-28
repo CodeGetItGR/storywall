@@ -80,6 +80,8 @@ export type FeedTopDesign = SavedDesign & {
     signedOut: boolean;
     // Drawn for a look at it: in edit mode, a theme's preview or the wizard.
     isPreview: boolean;
+    // The gift account as typed in the setup guide, in place of the saved one.
+    typedGift?: TypedGiftAccount;
 };
 
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
@@ -252,6 +254,6 @@ export function useFeedTop(
         pageBackground: uploaded ? null : backgroundColor,
         backdrop,
         defaultLook,
-        design: uploaded && { ...uploaded, event, asHost, signedOut, isPreview: editing !== undefined },
+        design: uploaded && { ...uploaded, event, asHost, signedOut, isPreview: editing !== undefined, typedGift: editing?.typedGift },
     };
 }

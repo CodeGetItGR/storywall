@@ -1,0 +1,13 @@
+import { DesignSection } from '@/components/designs/DesignSection';
+import type { FeedDrawing } from '@/components/designs/feed/feedDrawing';
+import { useInvitationCountdown } from '@/hooks/useInvitationCountdown';
+import { countdownValues } from '@/lib/designs/values/countdown';
+import { INVITATION_LABELS } from '@/lib/invitation/labels';
+
+// The countdown, with its own clock: a tick draws this section again and nothing else.
+export function DesignCountdown({ base, words, design: { event } }: FeedDrawing) {
+    const { startAt } = event.schedule;
+    const left = useInvitationCountdown(startAt ?? undefined);
+    if (!startAt) return null;
+    return <DesignSection {...base} values={countdownValues(left, INVITATION_LABELS[base.lang], words, base.lang, base.section)} />;
+}

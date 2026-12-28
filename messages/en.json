@@ -10706,6 +10706,14 @@
             "close": "Close"
         }
     },
+    "InvitationDesign": {
+        "reply": "Will you come?",
+        "previous": "Previous",
+        "next": "Next",
+        "openHint": "Tap to open",
+        "skip": "Skip",
+        "secondsLeft": "Seconds left: {n}"
+    },
     "InvitationRenderer": {
         "mainArtAlt": "Invitation artwork",
         "defaultLookAlt": {

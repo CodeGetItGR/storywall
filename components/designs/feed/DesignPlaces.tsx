@@ -1,0 +1,16 @@
+import { DesignSection } from '@/components/designs/DesignSection';
+import type { FeedDrawing } from '@/components/designs/feed/feedDrawing';
+import { MapPart } from '@/components/designs/parts/MapPart';
+import type { DesignParts } from '@/components/designs/parts/parts';
+import { placesValues } from '@/lib/designs/values/places';
+
+// A card for each place of the event, with a map button where there is a map.
+export function DesignPlaces({ base, words, ctx }: FeedDrawing) {
+    const places = ctx.eventDetails?.places ?? [];
+    if (!places.length) return null;
+    const map: DesignParts['map'] = (item) => {
+        const place = places.find(({ key }) => key === item?.id);
+        return place?.mapUrl ? <MapPart href={place.mapUrl} label={ctx.labels.map} place={place.name || place.address} /> : null;
+    };
+    return <DesignSection {...base} values={placesValues(places, words, base.lang, base.section)} parts={{ map }} />;
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
 
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
@@ -18,7 +19,8 @@ type PublicFeedContentProps = { view: ReturnType<typeof usePublicFeedView> };
 // RSVP without an account, and one lock at the end for the photos and posts.
 export function PublicFeedContent({ view }: PublicFeedContentProps) {
     const t = useTranslations('FeedLayout.locked');
-    const { event, top, mode, rsvp, joinHref } = view;
+    const { event, eventId, top, mode, rsvp, joinHref } = view;
+    const arrival = useMemo(() => ({ seenAs: eventId }), [eventId]);
     const { cover, moduleBlock, locked } = usePublicFeedParts(view);
 
     return (
@@ -34,6 +36,7 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
                 rsvp={rsvp.view === 'none' ? null : <PublicFeedRsvpBlock event={event} rsvp={rsvp} />}
                 moduleBlock={moduleBlock}
                 locked={locked}
+                arrival={arrival}
             />
 
             {/* Photos and posts, behind joining */}

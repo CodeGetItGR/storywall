@@ -150,7 +150,7 @@ export function RsvpForm({
                 </p>
             )}
             {cancel && (
-                <button className="rsvp-cancel" type="button" onClick={cancel.onCancel} disabled={sending}>
+                <button data-part="link" className="rsvp-cancel" type="button" onClick={cancel.onCancel} disabled={sending}>
                     {cancel.label}
                 </button>
             )}

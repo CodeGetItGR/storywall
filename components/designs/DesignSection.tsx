@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
+
 import { DesignNode } from '@/components/designs/DesignNode';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import type { DesignGame } from '@/hooks/useDesignGame';
 import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useNearScreen } from '@/hooks/useNearScreen';
-import type { DesignSectionName } from '@/lib/designs/contract';
-import type { DesignPack } from '@/lib/designs/format';
+import type { AppPart, DesignSectionName } from '@/lib/designs/contract';
+import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
 import { REPLY_ID } from '@/lib/designs/runtime/reply';
 import { pictureVars } from '@/lib/designs/styles';
 import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
@@ -25,12 +27,17 @@ type DesignSectionProps = {
     section?: DesignedSection;
     lang: 'el' | 'en';
     ctx: Pick<RenderContext, 'renderText' | 'hint'>;
+    // What the host added to the section. It goes where the design keeps a place for it, or at the section's end.
+    added?: ReactNode;
 };
 
 const NO_PARTS: DesignParts = {};
 
+const hasPlaceFor = (part: AppPart, node: Node): boolean =>
+    node.marks?.app === part || Boolean(node.children?.some((child) => hasPlaceFor(part, child)));
+
 // One section of the invitation, drawn by the design.
-export function DesignSection({ name, id, values, parts = NO_PARTS, game, section, lang, ctx, ...latest }: DesignSectionProps) {
+export function DesignSection({ name, id, values, parts = NO_PARTS, game, section, lang, ctx, added, ...latest }: DesignSectionProps) {
     const { pack, urls } = useDrawnVersion(latest.pack, latest.urls);
     const node = pack.sections[name];
     const { ref, near } = useNearScreen();
@@ -43,8 +50,9 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, game, sectio
         ref,
         style: near ? pictureVars(pack, urls) : undefined,
         attributes: { 'data-dz-section': name, 'data-section-id': id, ...reply },
+        end: !hasPlaceFor('extras', node) && added,
     };
-    const scene = { name, pack, urls, values, parts, game, section, lang, ctx, isTyping: Boolean(section && ctx.renderText), isNear: near };
+    const scene = { name, pack, urls, values, parts: { extras: () => added, ...parts }, game, section, lang, ctx, isTyping: Boolean(section && ctx.renderText), isNear: near };
     // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.
     return <DesignNode key={pack.id} node={node} scene={scene} extra={extra} />;
 }

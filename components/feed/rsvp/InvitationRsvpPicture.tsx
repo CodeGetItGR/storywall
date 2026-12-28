@@ -26,7 +26,7 @@ export function InvitationRsvpPicture({ event, closed = false, note = false }: I
     return (
         <InvitationRsvp deadline={rsvpDeadlineLine(event.schedule.rsvpDeadline, event.schedule.timezone, language)}>
             {closed ? (
-                <p className="rsvp-closed">{labels.rsvpClosed}</p>
+                <p data-part="message" className="rsvp-closed">{labels.rsvpClosed}</p>
             ) : (
                 <RsvpForm labels={labels} sessions={memberRsvpSessions(event, language)} locked note={note ? t('hostNote') : undefined} />
             )}

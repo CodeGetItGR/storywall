@@ -4,7 +4,7 @@ import type { DesignParts } from '@/components/designs/parts/parts';
 import { ScrollButtons } from '@/components/designs/parts/ScrollButtons';
 import type { SheetProps } from '@/components/designs/proof/CountdownSheet';
 import type { ProofEvent } from '@/components/designs/proof/proofEvent';
-import { PROOF_WORDS } from '@/components/designs/proof/proofWords';
+import { useDesignWords } from '@/hooks/useDesignWords';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { scheduleValues } from '@/lib/designs/values/schedule';
 import { feedScheduleDays } from '@/lib/feedSchedule';
@@ -20,6 +20,7 @@ const detailOf = ({ startAt, timezone, sessions }: ProofEvent): Parameters<typeo
 // The schedule, with a clock of its own: once a minute it looks again what is under way.
 export function ScheduleSheet({ words, event, ...section }: SheetProps) {
     const { lang } = section;
+    const { previous, next } = useDesignWords();
     // Until the browser has the time, nothing has begun.
     const now = new Date(useMinuteClock() ?? 0);
     const days = feedScheduleDays(detailOf(event), now);
@@ -29,7 +30,7 @@ export function ScheduleSheet({ words, event, ...section }: SheetProps) {
     const { startAt } = event;
     const parts: DesignParts = {
         calendar: () => (startAt ? <CalendarPart startAt={startAt} title={labels.calendarEventTitle} labels={labels} /> : null),
-        'scroll-buttons': () => <ScrollButtons previous={PROOF_WORDS.previous[lang]} next={PROOF_WORDS.next[lang]} />,
+        'scroll-buttons': () => <ScrollButtons previous={previous} next={next} />,
     };
     return <DesignSection {...section} values={scheduleValues(days, words, lang)} parts={parts} />;
 }

@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment, type RefCallback } from 'react';
+import { type CSSProperties, Fragment, type ReactNode, type RefCallback } from 'react';
 
 import { Dust } from '@/components/designs/Dust';
 import { GameArea } from '@/components/designs/GameArea';
@@ -37,8 +37,8 @@ type DesignNodeProps = {
     scene: DesignScene;
     // The item it is drawn for, inside a list.
     item?: DesignItem;
-    // What the app adds to this element: an item's number, a section's name.
-    extra?: { ref?: RefCallback<HTMLElement>; style?: CSSProperties; attributes?: Record<string, string | undefined> };
+    // What the app adds to this element: an item's number, a section's name. end: something of the app's after all in it.
+    extra?: { ref?: RefCallback<HTMLElement>; style?: CSSProperties; attributes?: Record<string, string | undefined>; end?: ReactNode };
 };
 
 type HostTextProps = Pick<DesignScene, 'ctx'> &
@@ -185,6 +185,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
                     <DesignNode node={child} scene={scene} item={item} />
                 </Fragment>
             ))}
+            {extra?.end}
             {tag === 'section' && marks.burst === 'dust' && <Dust section={scene.name} />}
         </Tag>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { ComposerCard } from '@/components/feed/ComposerCard';
@@ -54,6 +54,7 @@ import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
 import { useInvitationSetup } from '@/hooks/useInvitationSetup';
+import { useLinkedArrival } from '@/hooks/useLinkedArrival';
 import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { defaultLookWash } from '@/lib/defaultLook';
@@ -87,6 +88,8 @@ export function FeedPageContent() {
     } = useFeedPage();
     const member = useActiveMember();
     const top = useFeedTop(event);
+    const isLinked = useLinkedArrival();
+    const arrival = useMemo(() => ({ isLinked }), [isLinked]);
     // The theme the wizard couldn't save: tried again here, and said so once if it still fails (KAN-345).
     const pendingTheme = usePendingFeedTheme(event, isHost);
     // The host's photo prompt goes between the posts (owner, 2026-12-11). KAN-344: the host edits it in place, so a host
@@ -238,6 +241,7 @@ export function FeedPageContent() {
         moduleBlock,
         // Part of the last section. An empty invitation has it at the page's end, under the card that asks for sections.
         endLine: emptyInvitation ? null : <InvitationFooter />,
+        arrival,
     };
 
     // What guests see differently from the host editing, for edit mode's preview.

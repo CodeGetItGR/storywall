@@ -1,10 +1,12 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useCallback } from 'react';
 
 import { InvitationRsvp } from '@/components/feed/rsvp/InvitationRsvp';
 import { InvitationRsvpAnswer } from '@/components/feed/rsvp/InvitationRsvpAnswer';
 import { RsvpForm } from '@/components/saveMyDate/invitation/sections/info/RsvpForm';
+import { useDesignedReply } from '@/hooks/useDesignedReply';
 import { useMemberInvitationRsvp } from '@/hooks/useMemberInvitationRsvp';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { rsvpDeadlineLine } from '@/lib/invitationRsvp';
@@ -23,6 +25,16 @@ export function MemberInvitationRsvp({ event, memberId, rsvpId, closed }: Member
     const language = useLocale() === 'en' ? 'en' : 'el';
     const rsvp = useMemberInvitationRsvp({ event, memberId, rsvpId, canChange: !closed });
 
+    const designed = useDesignedReply();
+    const { onSent: showAnswer } = rsvp;
+    const onSent = useCallback(
+        (isYes: boolean) => {
+            designed?.onSent(isYes);
+            showAnswer();
+        },
+        [designed, showAnswer],
+    );
+
     if (rsvp.failed) return null;
 
     return (
@@ -39,7 +51,7 @@ export function MemberInvitationRsvp({ event, memberId, rsvpId, closed }: Member
                     initial={rsvp.initial}
                     contact={false}
                     cancel={rsvp.onCancel ? { label: t('cancel'), onCancel: rsvp.onCancel } : undefined}
-                    onSent={rsvp.onSent}
+                    onSent={onSent}
                 />
             )}
         </InvitationRsvp>

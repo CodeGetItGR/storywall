@@ -42,7 +42,7 @@
 
 /* Where the visitor's own colours take every background away, an edge shows what can be pressed. */
 @media (forced-colors: active) {
-    .dz_part :is(.dz_button, .rsvp-form .rsvp-btn),
+    .dz_part :is(.dz_button, .feed-rsvp-change.theme-btn, .rsvp-form .rsvp-btn),
     .dz_curtain-plate,
     .dz_curtain .dz_curtain-skip {
         border: 2px solid ButtonBorder !important;
@@ -261,7 +261,7 @@
    than what a design says. */
 
 /* A button or a link that looks like one */
-.dz_part :is(.dz_button, .rsvp-form .rsvp-btn) {
+.dz_part :is(.dz_button, .feed-rsvp-change.theme-btn, .rsvp-form .rsvp-btn) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -283,7 +283,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 /* White, and black around it: one of the two shows on any background. A design may give a button a shadow. */
-.dz_part :is(.dz_button, .rsvp-btn):focus-visible {
+.dz_part :is(.dz_button, .feed-rsvp-change, .rsvp-btn):focus-visible {
     outline: 2px solid #000;
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #fff !important;
@@ -514,6 +514,102 @@
     display: inline-block;
     max-width: 100%;
     white-space: nowrap;
+}
+
+/* The rest of the reply on a feed (components/feed/rsvp): who has answered, and who can't any more */
+.dz_part .rsvp-closed,
+.dz_part .rsvp-form .rsvp-note {
+    margin: 0;
+    font-size: inherit;
+    line-height: 1.4;
+}
+.dz_part .rsvp-form .rsvp-cancel {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.dz_part .rsvp-form .rsvp-cancel:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #fff;
+}
+.dz_part .feed-rsvp-answer {
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    margin-top: 18px;
+    line-height: 1.4;
+    text-align: center;
+}
+.dz_part .feed-rsvp-answer p {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+}
+.dz_part .feed-rsvp-answer :is(.feed-rsvp-answer-line, dd) {
+    font-weight: 600;
+}
+.dz_part .feed-rsvp-answer dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 14px;
+    margin: 6px 0 0;
+    text-align: left;
+}
+.dz_part .feed-rsvp-answer dt {
+    overflow-wrap: anywhere;
+}
+.dz_part .feed-rsvp-answer dd {
+    margin: 0;
+}
+.dz_part .feed-rsvp-change.theme-btn {
+    display: flex;
+    margin: 18px auto 0;
+}
+/* As tall as the form that comes, near enough */
+.dz_part .feed-rsvp-loading {
+    min-height: 180px;
+}
+
+/* A feed with a design on it (components/feed/layout/FeedDesignTop.tsx). The app's own buttons stand in a row of their own
+   over the cover, whose edge lies behind them. */
+.dz_row {
+    position: relative;
+    z-index: 10;
+}
+.dz_row > * {
+    position: relative;
+    top: 0;
+    padding-block: 16px 12px;
+}
+/* What the app draws between a design's sections ends as they do: with 80 px that the next one lies over */
+.dz_app {
+    position: relative;
+    isolation: isolate;
+    padding-bottom: 80px;
+}
+/* The closing line stands in the same empty end of whatever comes last, so it takes no room */
+.dz_end {
+    position: relative;
+    z-index: 1;
+    height: 0;
+}
+.dz_end > div {
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(8px + var(--dz-end-inset, 0px));
+}
+/* On phones the app's bar is gone by the time the page is scrolled this far, as on any other look (feedLayout.css) */
+@media (max-width: 767.98px) {
+    .dz_page:has(.dz_end):not(.smd-editor .dz_page) {
+        --dz-end-inset: env(safe-area-inset-bottom, 0px);
+        margin-bottom: calc(-1 * (var(--tab-bar-h, 0px) + var(--overview-fab-room, 0px)));
+    }
 }
 
 /* A section off screen rests */

@@ -6,7 +6,7 @@ import type { DesignParts } from '@/components/designs/parts/parts';
 import { ScrollButtons } from '@/components/designs/parts/ScrollButtons';
 import { WishForm } from '@/components/designs/parts/WishForm';
 import type { SheetProps } from '@/components/designs/proof/CountdownSheet';
-import { PROOF_WORDS } from '@/components/designs/proof/proofWords';
+import { useDesignWords } from '@/hooks/useDesignWords';
 import { type DesignWish, wishesValues } from '@/lib/designs/values/wishes';
 
 // What the wishbook allows until the app's settings say otherwise
@@ -15,6 +15,7 @@ const MAX_LENGTH = 2000;
 // The guests' wishes, and for a guest a form that puts one more in front. It stays on the page: nothing is sent.
 export function WishesSheet({ words, event, editing, ...section }: SheetProps) {
     const { lang } = section;
+    const { previous, next } = useDesignWords();
     const book = useTranslations('WishbookPage');
     const feed = useTranslations('FeedModuleBlocks');
     const [sent, setSent] = useState<readonly DesignWish[]>([]);
@@ -33,7 +34,7 @@ export function WishesSheet({ words, event, editing, ...section }: SheetProps) {
     };
     const parts: DesignParts = {
         'wish-form': () => !editing && <WishForm words={formWords} maxLength={MAX_LENGTH} onSend={send} />,
-        'scroll-buttons': () => <ScrollButtons previous={PROOF_WORDS.previous[lang]} next={PROOF_WORDS.next[lang]} />,
+        'scroll-buttons': () => <ScrollButtons previous={previous} next={next} />,
     };
     return (
         <DesignSection

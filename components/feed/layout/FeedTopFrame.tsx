@@ -57,6 +57,9 @@ export type FeedTopProps = {
     // sections, drawn after the block they followed (null: before the first one).
     signedOut?: boolean;
     locked?: (after: string | null) => ReactNode;
+    // How the guest came, for the curtain of a design made of files. seenAs: what this device remembers the event by, when
+    // the page draws it with an id of its own. isLinked: by a link to one part of the page.
+    arrival?: { seenAs?: string | null; isLinked?: boolean };
 };
 
 // How the frame draws its pieces: plainly, or in the invitation look (FeedLookTop).

@@ -1,7 +1,8 @@
 'use client';
 
+import { DesignCurtain } from '@/components/designs/DesignCurtain';
+import { playpenSans } from '@/components/designs/playpenFont';
 import type { DrawnProof } from '@/components/designs/proof/loadProofDesign';
-import { ProofCurtain } from '@/components/designs/proof/ProofCurtain';
 import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
 import { ProofSections } from '@/components/designs/proof/ProofSections';
 import { useBehindOpening } from '@/hooks/useBehindOpening';
@@ -26,6 +27,7 @@ export type ProofProps = {
 // The circus with a sample event, as a guest sees it. Nothing of the host's editing is imported here.
 export function GuestProof({ design, lang, opening = false, still = false, event = PROOF_EVENT, start, sections }: ProofProps) {
     const { document, ctx, calm } = useProofDrawing(design, still, start);
+    const { fontFamily } = playpenSans.style;
     const { page, isWaiting, isOver, open, end } = useBehindOpening(opening && design.pack!.opening !== undefined);
     return (
         <>
@@ -44,7 +46,19 @@ export function GuestProof({ design, lang, opening = false, still = false, event
                 />
             </div>
             {/* The curtain */}
-            {!isOver && <ProofCurtain design={design} lang={lang} title={event.title} still={calm} onOpen={open} onEnd={end} />}
+            {!isOver && (
+                <DesignCurtain
+                    pack={design.pack!}
+                    urls={design.urls}
+                    lang={lang}
+                    title={event.title}
+                    titleFont={fontFamily}
+                    bodyFont={fontFamily}
+                    still={calm}
+                    onOpen={open}
+                    onEnd={end}
+                />
+            )}
         </>
     );
 }

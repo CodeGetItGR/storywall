@@ -32,7 +32,7 @@ export function InvitationRsvpAnswer({ labels, answer, sessions, onChange }: Inv
             <RsvpThanks label={labels.rsvpThanks} />
 
             {/* Answer */}
-            <div className="feed-rsvp-answer">
+            <div data-part="message" className="feed-rsvp-answer">
                 <p className="feed-rsvp-answer-line">{answer.attending ? labels.rsvpYes : labels.rsvpNo}</p>
                 {answer.attending && <p>{counts.join(' · ')}</p>}
                 {answer.attending && answered.length > 0 && (
@@ -49,7 +49,7 @@ export function InvitationRsvpAnswer({ labels, answer, sessions, onChange }: Inv
 
             {/* Change */}
             {onChange && (
-                <button type="button" className="theme-btn feed-rsvp-change" onClick={onChange}>
+                <button type="button" data-part="button" className="theme-btn feed-rsvp-change" onClick={onChange}>
                     {t('changeAnswer')}
                 </button>
             )}

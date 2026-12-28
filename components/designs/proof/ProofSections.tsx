@@ -13,9 +13,9 @@ import { CountdownSheet, type SheetProps } from '@/components/designs/proof/Coun
 import { GameSheet } from '@/components/designs/proof/GameSheet';
 import type { DrawnProof } from '@/components/designs/proof/loadProofDesign';
 import type { ProofEvent } from '@/components/designs/proof/proofEvent';
-import { PROOF_WORDS } from '@/components/designs/proof/proofWords';
 import { ScheduleSheet } from '@/components/designs/proof/ScheduleSheet';
 import { WishesSheet } from '@/components/designs/proof/WishesSheet';
+import { type AppDesignWords, useDesignWords } from '@/hooks/useDesignWords';
 import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
 import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract';
@@ -38,6 +38,8 @@ import { rsvpDeadlineLine } from '@/lib/invitationRsvp';
 type Shown = {
     // The design's own words for the section.
     words: Record<string, DesignWords>;
+    // The app's.
+    app: AppDesignWords;
     lang: 'el' | 'en';
     event: ProofEvent;
     document: InvitationDocument;
@@ -66,12 +68,12 @@ function whereabouts({ words, lang, event }: Shown): Filling | undefined {
 }
 
 // The hosts' photos, counted among those that show, with buttons for whoever has no finger to pull them with.
-function album({ words, lang, event: { photos } }: Shown): Filling | undefined {
+function album({ words, app, lang, event: { photos } }: Shown): Filling | undefined {
     if (!photos.length) return undefined;
     const shown = photos
         .slice(0, GALLERY_MAX_PHOTOS)
         .map((photo, index, { length }) => ({ ...photo, alt: galleryPhotoAlt(index + 1, length, INVITATION_LABELS[lang]) }));
-    const buttons = () => <ScrollButtons previous={PROOF_WORDS.previous[lang]} next={PROOF_WORDS.next[lang]} />;
+    const buttons = () => <ScrollButtons previous={app.previous} next={app.next} />;
     return { values: photosValues(shown, words, lang), parts: { 'scroll-buttons': buttons } };
 }
 
@@ -91,9 +93,9 @@ function answer({ words, lang, event }: Shown): Filling {
 
 // What each section of the trial gets.
 const FILLINGS: Partial<Record<DesignSectionName, (shown: Shown) => Filling | undefined>> = {
-    cover: ({ words, lang, event }) => ({
+    cover: ({ words, app, lang, event }) => ({
         values: coverValues({ ...event, timeZone: event.timezone, place: event.location.name }, words, lang),
-        parts: { 'rsvp-link': () => <RsvpLinkPart label={PROOF_WORDS.reply[lang]} /> },
+        parts: { 'rsvp-link': () => <RsvpLinkPart label={app.reply} /> },
     }),
     invitation: ({ words, lang, event }) => ({ values: { texts: { ...ownTexts(words, lang), text: { shown: event.poem } }, items: [] } }),
     parents: family('parentsPhoto'),
@@ -128,6 +130,7 @@ type ProofSectionsProps = {
 
 // The event's sections, in the designer's order.
 export function ProofSections({ design, event, document, ctx: plain, lang, editing, still, waiting, only = DESIGN_SECTIONS }: ProofSectionsProps) {
+    const app = useDesignWords();
     const ctx = useEditableRenderContext(plain);
     const { pack, urls } = useDrawnVersion(design.pack!, design.urls);
     const { title, body } = design.fonts ?? { title: playpenSans.style.fontFamily, body: playpenSans.style.fontFamily };
@@ -138,7 +141,7 @@ export function ProofSections({ design, event, document, ctx: plain, lang, editi
                 const drawing = { pack, urls, name, lang, ctx };
                 const Sheet = SHEETS[name];
                 if (Sheet) return <Sheet key={name} id={name} words={words} event={event} editing={editing} still={still} {...drawing} />;
-                const filling = FILLINGS[name]?.({ words, lang, event, document, editing });
+                const filling = FILLINGS[name]?.({ words, app, lang, event, document, editing });
                 if (!filling) return null;
                 const id = filling.section?.id ?? name;
                 return <DesignSection key={id} id={id} {...drawing} {...filling} />;
