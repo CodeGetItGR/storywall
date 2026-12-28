@@ -130,7 +130,7 @@ export function FeedPageContent() {
     // the host edits, a Social Feed pick from elsewhere (a link, the stored pick) can't swap the page under the editor.
     const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
     // What opens by itself waits for the curtain of the invitation's design: it would come up behind it.
-    const isCurtainAhead = useCurtainInFront(top.design, isLinked);
+    const isCurtainAhead = useCurtainInFront(event, top, isLinked);
     const isCurtainInFront = pageMode === 'invitation' && isCurtainAhead;
     useReportFeedClear(eventId, pageMode !== null && !isCurtainInFront);
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).

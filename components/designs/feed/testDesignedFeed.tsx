@@ -96,7 +96,9 @@ export function drawDesigned({
     ...props
 }: DesignedPage = {}) {
     const { wrap } = aroundDesigned({ as, event, lang, isLoading });
-    return render(wrap(<Page as={as} event={event} layout={layout} {...props} />));
+    const page = (over: DesignedPage = {}) => wrap(<Page as={as} event={event} layout={layout} {...props} {...over} />);
+    const drawn = render(page());
+    return { ...drawn, redraw: (over: DesignedPage) => drawn.rerender(page(over)) };
 }
 
 // The design's own sections on the page, in order.

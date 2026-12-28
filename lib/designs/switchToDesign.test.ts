@@ -116,6 +116,23 @@ describe('planDesignSwitch', () => {
             expect(types(planDesignSwitch(holding(frame('a', 'old-photo'), frame('b')), CALM, OLD))).toEqual(['feedCover', 'feedRsvp']);
         });
 
+        it("leaves the host's own picture beside a frame where it is, and takes the theme's", () => {
+            const picture = (id: string, image: object) => ({ id, kind: 'image', image, width: 200 }) as InvitationElement;
+            const own = picture('own', media('mine'));
+            const theirs = [picture('art', { source: 'theme', assetId: 'leaf' }), picture('copy', media('old-photo'))];
+            const picked = planDesignSwitch(holding(own, ...theirs, frame('a', 'old-photo')), CALM, OLD);
+            expect(types(picked)).toEqual(['feedCover', 'blank', 'feedRsvp']);
+            expect(ofType(picked, 'blank').elements).toEqual([own]);
+            expect(types(planDesignSwitch(holding(...theirs, frame('a', 'old-photo')), CALM, OLD))).toEqual(['feedCover', 'feedRsvp']);
+        });
+
+        it('stays for members only in a section that was', () => {
+            const before = holding(frame('a', 'mine'));
+            expect(ofType(planDesignSwitch(before, CALM, OLD), 'photo')).not.toHaveProperty('membersOnly');
+            ofType(before, 'blank').membersOnly = true;
+            expect(ofType(planDesignSwitch(before, CALM, OLD), 'photo').membersOnly).toBe(true);
+        });
+
         it('stays hidden in a hidden section', () => {
             const before = holding(frame('a', 'mine'));
             ofType(before, 'blank').visible = false;

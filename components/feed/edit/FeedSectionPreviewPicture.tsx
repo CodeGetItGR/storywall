@@ -1,6 +1,8 @@
 'use client';
 
-import { DesignSectionPicture } from '@/components/designs/feed/DesignSectionPicture';
+import dynamic from 'next/dynamic';
+import { Suspense } from 'react';
+
 import { FeedGalleryPlaceholder } from '@/components/feed/edit/FeedGalleryPlaceholder';
 import { FeedLook } from '@/components/feed/layout/FeedLook';
 import { InvitationSection } from '@/components/saveMyDate/invitation/InvitationSection';
@@ -8,6 +10,9 @@ import type { FeedTopDesign } from '@/hooks/useFeedTop';
 import { designDraws } from '@/lib/designs/savedDesign';
 import type { FeedSectionPreview } from '@/lib/feedSectionPreview';
 import type { RenderContext } from '@/lib/invitation/render';
+
+// Loaded only for a design made of files, like the page itself (LazyFeedDesignTop).
+const DesignSectionPicture = dynamic(() => import('@/components/designs/feed/DesignSectionPicture').then((module) => module.DesignSectionPicture));
 
 type FeedSectionPreviewPictureProps = {
     preview: FeedSectionPreview;
@@ -36,7 +41,9 @@ export function FeedSectionPreviewPicture({ preview, ctx: shared, lang, fontFace
             ) : (
                 <div className="[zoom:0.5]">
                     {design && designDraws(design, section) ? (
-                        <DesignSectionPicture design={design} section={section} ctx={ctx} lang={lang} plain={plain} />
+                        <Suspense fallback={plain}>
+                            <DesignSectionPicture design={design} section={section} ctx={ctx} lang={lang} plain={plain} />
+                        </Suspense>
                     ) : (
                         plain
                     )}

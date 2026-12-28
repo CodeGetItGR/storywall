@@ -4,7 +4,9 @@ import type { DesignPack } from '@/lib/designs/format';
 import { designSectionFor } from '@/lib/designs/sectionFor';
 import { planPlainSwitch } from '@/lib/feedThemes';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
+import type { InvitationElement } from '@/lib/invitation/elements';
 import { createSection } from '@/lib/invitation/newSection';
+import type { ImageRef } from '@/lib/invitation/primitives';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 export type DesignTarget = { pack: DesignPack; themeId: string; eventType: string };
@@ -29,17 +31,20 @@ export function planDesignSwitch(
 // Only a painted theme has frames. A photo of the host's own in one becomes a photo section in its place; the theme's own
 // goes with its frame, and so does a section that held nothing else. The cover's frame holds no photo of its own.
 function withoutPhotoFrames(document: InvitationDocument, eventType: string, themeImageIds: ReadonlySet<string>): InvitationDocument {
+    const isHosts = (image: ImageRef | undefined): image is ImageRef => image?.source === 'media' && !themeImageIds.has(image.mediaId);
     const sections = document.sections.flatMap((section) => {
         const frames = section.elements.filter((element) => element.kind === 'photoFrame');
         if (section.type === 'feedCover' || frames.length === 0) return [section];
         const elements = section.elements.filter((element) => element.kind !== 'photoFrame');
-        const own = frames.flatMap(({ photo }) => (photo?.source === 'media' && !themeImageIds.has(photo.mediaId) ? [photo] : []));
-        const heldOnlyFrames = section.type === 'blank' && elements.every(({ kind }) => kind === 'image' || kind === 'spacer');
+        const own = frames.flatMap(({ photo }) => (isHosts(photo) ? [photo] : []));
+        const isThemes = (element: InvitationElement) => element.kind === 'spacer' || (element.kind === 'image' && !isHosts(element.image));
+        const heldOnlyFrames = section.type === 'blank' && elements.every(isThemes);
         const kept = heldOnlyFrames ? [] : [{ ...section, elements } as InvitationSection];
         const photos = own.map((photo) => {
             const made = createSection('photo', eventType);
-            const { visible, hiddenByTheme } = section;
-            return { ...made, visible, ...(hiddenByTheme && { hiddenByTheme }), data: { ...made.data, photo } } as InvitationSection;
+            const { visible, hiddenByTheme, membersOnly } = section;
+            const shown = { visible, ...(hiddenByTheme && { hiddenByTheme }), ...(membersOnly && { membersOnly }) };
+            return { ...made, ...shown, data: { ...made.data, photo } } as InvitationSection;
         });
         return [...kept, ...photos];
     });

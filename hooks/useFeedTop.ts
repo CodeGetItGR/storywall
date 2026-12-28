@@ -71,6 +71,9 @@ export type FeedTopView = {
     // The theme is a design made of files (KAN-363), and what drawing it takes besides. The Invitation is drawn with it
     // (FeedDesignTop); Social Feed keeps the app's own look, in the design's colours and fonts. Null on every other theme.
     design: FeedTopDesign | null;
+    // The event has an invitation and its saved layout isn't here yet: until then the app's own look stands in for it. Not
+    // so once reading it has failed.
+    isLoading: boolean;
 };
 
 export type FeedTopDesign = SavedDesign & {
@@ -256,5 +259,6 @@ export function useFeedTop(
         backdrop,
         defaultLook,
         design: uploaded && { ...uploaded, event, asHost, signedOut, isPreview: editing !== undefined, typedGift: editing?.typedGift },
+        isLoading: saveMyDate && layout.isLoading,
     };
 }

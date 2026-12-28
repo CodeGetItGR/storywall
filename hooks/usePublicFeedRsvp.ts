@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
 import type { PublicFeedDto } from '@/lib/api/types';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
-import type { RsvpSender } from '@/lib/invitation/rsvp';
+import type { RsvpReply, RsvpSender } from '@/lib/invitation/rsvp';
 import { isRsvpClosed, rsvpSessionChoices } from '@/lib/invitation/rsvpSessions';
 import { type InvitationRsvpView, invitationRsvpView } from '@/lib/invitationRsvp';
 import { sendPublicFeedRsvp } from '@/lib/publicFeedRsvp';
@@ -33,14 +33,9 @@ export function usePublicFeedRsvp({ token, eventId, feed, now, invitation }: Pub
     const sessions = useMemo(() => rsvpSessionChoices(feed.event, language), [feed.event, language]);
     const raw = useSyncExternalStore(subscribePublicRsvpAnswers, () => rawPublicRsvpAnswer(eventId), noStoredAnswer);
     const answered = useMemo(() => parsePublicRsvpAnswer(raw), [raw]);
-    const send = useMemo<RsvpSender>(
-        () => async (reply) => {
-            const outcome = await sendPublicFeedRsvp(token, language, reply);
-            if (outcome.ok && invitation) savePublicRsvpAnswer(eventId, reply);
-            return outcome;
-        },
-        [token, language, invitation, eventId],
-    );
+    const send = useCallback<RsvpSender>((reply) => sendPublicFeedRsvp(token, language, reply), [token, language]);
+    // Once a reply on an invitation is sent. From here on the answer stands where the form was.
+    const keep = useCallback((reply: RsvpReply) => savePublicRsvpAnswer(eventId, reply), [eventId]);
     // The answer the guest tapped on the strip: the form opens with it picked. Null while the sheet is shut.
     const [opened, setOpened] = useState<boolean | null>(null);
     const [sent, setSent] = useState(false);
@@ -61,5 +56,5 @@ export function usePublicFeedRsvp({ token, eventId, feed, now, invitation }: Pub
     }, [sent]);
     const markSent = useCallback(() => setSent(true), []);
 
-    return { view, deadline, labels, sessions, send, answered, opened, answer: setOpened, close, markSent };
+    return { view, deadline, labels, sessions, send, keep, answered, opened, answer: setOpened, close, markSent };
 }

@@ -6,8 +6,9 @@ import { circusEvent } from '@/components/designs/feed/designedFeedData';
 import { keptDesign } from '@/components/designs/proof/keptDesign';
 import { useCurtainInFront } from '@/hooks/useCurtainInFront';
 import { useDesignCurtain } from '@/hooks/useDesignCurtain';
-import type { FeedTopDesign } from '@/hooks/useFeedTop';
-import { giveUpCurtain } from '@/lib/designs/curtainSeen';
+import type { FeedTopDesign, FeedTopView } from '@/hooks/useFeedTop';
+import type { EventDetailResponseDto } from '@/lib/api/types';
+import { giveUpCurtain, markCurtainSeen } from '@/lib/designs/curtainSeen';
 import { EventContext, type EventContextValue } from '@/providers/EventProvider';
 
 // What the page knows of the curtain its design brings. The event is on 9 May 2027 in Athens.
@@ -24,10 +25,14 @@ const saved = (over: Partial<FeedTopDesign> = {}): FeedTopDesign => ({
     isPreview: false,
     ...over,
 });
-function inFront(design: FeedTopDesign | null, { isLinked = false, isLoading = false } = {}) {
-    const viewer = { value: { isLoading } as EventContextValue };
+// isLoading: the viewer's role isn't here yet. isLayoutLoading: nor is the saved layout.
+type Knows = { event?: EventDetailResponseDto; isLinked?: boolean; isLoading?: boolean; isHost?: boolean; isLayoutLoading?: boolean };
+function inFront(design: FeedTopDesign | null, { event, isLinked = false, isLoading = false, isHost = false, isLayoutLoading = false }: Knows = {}) {
+    const viewer = { value: { isLoading, isHost } as EventContextValue };
+    const shown = event ?? design?.event ?? circusEvent({ id: `evt-front-${next++}` });
     const wrapper = ({ children }: { children: ReactNode }) => <EventContext.Provider value={viewer.value}>{children}</EventContext.Provider>;
-    const hook = renderHook((shown: FeedTopDesign | null) => useCurtainInFront(shown, isLinked), { wrapper, initialProps: design });
+    const initialProps: Pick<FeedTopView, 'design' | 'isLoading'> = { design, isLoading: isLayoutLoading };
+    const hook = renderHook((top: typeof initialProps) => useCurtainInFront(shown, top, isLinked), { wrapper, initialProps });
     return { ...hook, viewer };
 }
 
@@ -83,8 +88,42 @@ describe('useCurtainInFront', () => {
         const { result, viewer, rerender } = inFront(design, { isLoading: true });
         expect(result.current).toBe(true);
         viewer.value = { isLoading: false } as EventContextValue;
-        rerender({ ...design, asHost: true });
+        rerender({ design: { ...design, asHost: true }, isLoading: false });
         expect(result.current).toBe(false);
+    });
+
+    // A guest who comes from another page of the app: the layout can bring any theme.
+    it('waits for the saved layout', () => {
+        const design = saved();
+        const { result, rerender } = inFront(null, { event: design.event, isLayoutLoading: true });
+        expect(result.current).toBe(true);
+        rerender({ design, isLoading: false });
+        expect(result.current).toBe(true);
+        rerender({ design: null, isLoading: false });
+        expect(result.current).toBe(false);
+    });
+
+    it.each<[string, Knows]>([
+        ['a host', { isHost: true }],
+        ['a link to one part of the page', { isLinked: true }],
+        [
+            'an event whose day has passed',
+            {
+                event: circusEvent({
+                    id: 'evt-front-over',
+                    schedule: { ...circusEvent().schedule, startAt: '2027-03-01T10:00:00Z', endAt: null },
+                    sessions: [],
+                }),
+            },
+        ],
+    ])('waits for no layout for %s', (_, more) => {
+        expect(inFront(null, { ...more, isLayoutLoading: true }).result.current).toBe(false);
+    });
+
+    it('waits for no layout once this device has seen the curtain', () => {
+        const { event } = saved();
+        markCurtainSeen(event.id);
+        expect(inFront(null, { event, isLayoutLoading: true }).result.current).toBe(false);
     });
 
     it("lets go when the design can't be drawn", () => {

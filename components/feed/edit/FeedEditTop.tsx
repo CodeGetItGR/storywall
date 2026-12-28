@@ -4,7 +4,7 @@ import { closestCenter, DndContext } from '@dnd-kit/core';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, type Ref, useCallback, useMemo } from 'react';
+import { type ReactNode, type Ref, Suspense, useCallback, useMemo } from 'react';
 
 import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet';
 import { FeedBlockPlaceholder } from '@/components/feed/edit/FeedBlockPlaceholder';
@@ -19,11 +19,11 @@ import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { feedPreviewParts } from '@/components/feed/edit/feedPreviewParts';
 import { FeedSectionHeightHandle } from '@/components/feed/edit/FeedSectionHeightHandle';
 import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
-import { FeedDesignTop } from '@/components/feed/layout/FeedDesignTop';
 import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
+import { LazyFeedDesignTop } from '@/components/feed/layout/LazyFeedDesignTop';
 import { LazyInvitationRsvpPicture } from '@/components/feed/rsvp/LazyInvitationRsvp';
 import { SettingsPartEditor } from '@/components/manage/settings/SettingsPartEditor';
 import { EditorConflictDialog } from '@/components/saveMyDate/editor/EditorConflictDialog';
@@ -443,14 +443,17 @@ export function FeedEditTop({
                         {/* Its own stacking context: the tools stay under the feed's sticky header. */}
                         <div className={cn('isolate', view.ctx.themeLook && FEED_BANDS_CLASS)}>
                             <FeedEventTitleContext.Provider value={themeOnly ? null : { text: eventText.titleText, editable: !previewing }}>
-                                {/* A design made of files (KAN-363) draws its own page. While previewing it takes no taps */}
+                                {/* A design made of files (KAN-363) draws its own page. While previewing it takes no taps. The app's
+                                    own look stands there while the design's code loads, right after the host picks one */}
                                 {view.design ? (
                                     <div inert={previewing}>
-                                        <FeedDesignTop
-                                            {...top}
-                                            edit={previewing ? undefined : { ctx: blockTools.ctx, parts: typedParts, wrap, noReply }}
-                                            fallback={canvas}
-                                        />
+                                        <Suspense fallback={canvas}>
+                                            <LazyFeedDesignTop
+                                                {...top}
+                                                edit={previewing ? undefined : { ctx: blockTools.ctx, parts: typedParts, wrap, noReply }}
+                                                fallback={canvas}
+                                            />
+                                        </Suspense>
                                     </div>
                                 ) : (
                                     canvas

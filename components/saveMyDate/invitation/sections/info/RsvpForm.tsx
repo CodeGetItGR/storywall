@@ -17,6 +17,7 @@ import {
     RSVP_MAX_PHONE,
     rsvpCountOptions,
     type RsvpFormValues,
+    type RsvpReply,
     type RsvpSender,
 } from '@/lib/invitation/rsvp';
 import type { RsvpSessionChoice } from '@/lib/invitation/rsvpSessions';
@@ -37,7 +38,7 @@ type RsvpFormProps = {
     note?: string;
     // The way out of changing an answer.
     cancel?: { label: string; onCancel: () => void };
-    onSent?: (isYes: boolean) => void;
+    onSent?: (isYes: boolean, reply: RsvpReply) => void;
 };
 
 const NO_SESSIONS: RsvpSessionChoice[] = [];

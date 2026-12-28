@@ -63,9 +63,10 @@ export function FeedDesignTop({ fallback, ...props }: FeedDesignTopProps) {
 
     const plain = fallback ?? <FeedLookTop {...props} />;
     if (!saved || !design) return plain;
+    // Another design starts afresh, also after one that broke. A new version of the same one doesn't: the page is open.
     return (
-        <Sentry.ErrorBoundary fallback={plain} onError={giveUp}>
-            <DesignedTop key={design.slug} {...props} saved={saved} design={design} />
+        <Sentry.ErrorBoundary key={design.slug} fallback={plain} onError={giveUp}>
+            <DesignedTop {...props} saved={saved} design={design} />
         </Sentry.ErrorBoundary>
     );
 }

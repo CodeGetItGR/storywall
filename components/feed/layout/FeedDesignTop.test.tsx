@@ -191,6 +191,17 @@ describe('a design this app can not draw', () => {
         expect(drawnSections()).toEqual([]);
         vi.restoreAllMocks();
     });
+
+    it('draws the next design a host picks after one that broke', () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        game.isBroken = true;
+        const { redraw } = drawDesigned();
+        game.isBroken = false;
+        expect(drawnSections()).toEqual([]);
+        redraw({ layout: { ...circusLayout(), themeSlug: 'another-one' } });
+        expect(drawnSections()).toContain('game');
+        vi.restoreAllMocks();
+    });
 });
 
 it('lets a guest write a wish while the server gives none', async () => {

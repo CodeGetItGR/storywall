@@ -80,6 +80,7 @@ function Page({ event, photo, mode }: PageProps) {
                     backdrop: null,
                     defaultLook: null,
                     design: null,
+                    isLoading: false,
                 }}
                 mode={mode}
                 cover={coverOf(event)}

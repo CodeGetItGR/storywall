@@ -63,6 +63,7 @@ const publicRsvp = (over: Partial<PublicRsvp>): Omit<PublicRsvp, 'labels'> => ({
     deadline: asked.schedule.rsvpDeadline ?? null,
     sessions: [],
     send: async () => ({ ok: true }),
+    keep: () => {},
     answered: null,
     opened: null,
     answer: () => undefined,

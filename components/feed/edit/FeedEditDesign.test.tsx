@@ -56,6 +56,14 @@ afterEach(() => {
 const EVENT = circusEvent();
 const onDone = vi.fn();
 
+// The design's code is loaded the first time one is edited; from then on it is there at once.
+beforeAll(async () => {
+    stubBrowser();
+    edit();
+    await waitFor(() => expect(document.querySelector('.dz_page')).not.toBeNull());
+    cleanup();
+});
+
 function edit(layout: FeedLayoutDto = circusLayout(), rsvp: ReactNode = <p>The reply</p>, event = EVENT) {
     const { client, wrap } = aroundDesigned({ as: 'host', event, lang: 'el', isLoading: false });
     client.setQueryData(feedLayoutKeys.detail(event.id), layout);
@@ -256,7 +264,7 @@ describe('the block tools', () => {
         ['Αντίστροφη μέτρηση', 'countdown', 'Η παράσταση αρχίζει σε'],
     ])('show %s in Add section as the design draws it', async (name, section, words) => {
         const picture = await pictureOf(name);
-        expect(picture.querySelector(`[data-dz-section="${section}"]`)).not.toBeNull();
+        await waitFor(() => expect(picture.querySelector(`[data-dz-section="${section}"]`)).not.toBeNull());
         expect(within(picture).getByText(words)).toBeTruthy();
         // A picture: nothing in it can be tapped or typed in.
         expect(picture.querySelector('.dz_root')!.closest('[inert]')).not.toBeNull();

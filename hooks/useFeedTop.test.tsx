@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { produce } from 'immer';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -80,6 +80,29 @@ vi.mock('@/hooks/useSectionHinter', async () => {
 });
 
 vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+
+describe('useFeedTop before the saved layout is here', () => {
+    const layoutOf = (shown: EventDetailResponseDto) => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const around = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={client}>
+                <FeedEditorFlagProvider enabled>{children}</FeedEditorFlagProvider>
+            </QueryClientProvider>
+        );
+        return renderHook(() => useFeedTop(shown), { wrapper: around }).result;
+    };
+
+    it('says so on an event with an invitation, until it is here or reading it has failed', async () => {
+        const answer = Promise.withResolvers<Response>();
+        vi.stubGlobal('fetch', () => answer.promise);
+        const waiting = layoutOf(smdEvent);
+        expect(waiting.current.isLoading).toBe(true);
+        expect(layoutOf(event).current.isLoading).toBe(false);
+        expect(renderHook(() => useFeedTop(smdEvent), { wrapper }).result.current.isLoading).toBe(false);
+        answer.reject(new TypeError('Failed to fetch'));
+        await waitFor(() => expect(waiting.current.isLoading).toBe(false));
+    });
+});
 
 describe('useFeedTop while editing', () => {
     const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };

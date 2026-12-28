@@ -41,27 +41,19 @@ describe('usePublicFeedRsvp on an invitation', () => {
             await result.current.send(reply);
         });
         expect(post).toHaveBeenCalledWith('tok', 'en', reply);
+        // The form stands there until it has said that the reply is sent.
+        expect(result.current.view).toBe('form');
+        act(() => result.current.keep(reply));
         expect(result.current.view).toBe('answer');
         expect(result.current.answered).toMatchObject({ attending: true, adultCount: 2, childCount: 1 });
         expect(mount().result.current.view).toBe('answer');
         expect(mount({ eventId: 'e2' }).result.current.view).toBe('form');
     });
 
-    it('keeps nothing when the reply is refused', async () => {
-        post.mockResolvedValue({ ok: false, message: 'No' });
-        const { result } = mount();
-        await act(async () => {
-            await result.current.send(reply);
-        });
-        expect(result.current.view).toBe('form');
-    });
-
-    it('says replies are closed after the date, or shows the answer given before it', async () => {
+    it('says replies are closed after the date, or shows the answer given before it', () => {
         expect(mount({ feed: feedWith(PASSED) }).result.current.view).toBe('closed');
         const { result } = mount();
-        await act(async () => {
-            await result.current.send(reply);
-        });
+        act(() => result.current.keep(reply));
         expect(mount({ feed: feedWith(PASSED) }).result.current.view).toBe('answer');
     });
 
