@@ -737,6 +737,14 @@
     }
 }
 
+/* Over the whole design, for its stars. Cuts them at its edges: one that falls past its end would make the page longer. */
+.dz_sky {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    overflow: clip;
+    pointer-events: none;
+}
 .dz_star {
     position: absolute;
     top: 0;

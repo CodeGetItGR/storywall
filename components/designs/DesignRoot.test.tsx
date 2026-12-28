@@ -31,6 +31,8 @@ it('gives a design its fonts, its colours and the pictures of its outer element'
         '#ffffff',
         'url("/a.webp")',
     ]);
+    // Where stars fly, in every design from the start.
+    expect(document.querySelector('.dz_frame')!.lastElementChild!.className).toBe('dz_sky');
     // The page around it can be in another language, and then a screen reader would read this with that one's voice.
     expect(document.querySelector('.dz_root')!.closest('[lang]')?.getAttribute('lang')).toBe('el');
 });

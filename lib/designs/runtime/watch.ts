@@ -118,7 +118,7 @@ export function watchDesign(
         [appearing, playing, resting].forEach((observer) => observer.disconnect());
         timers.forEach(clearTimeout);
         delete root.dataset.live;
-        // Nobody would wake a section that rests now.
-        root.querySelectorAll('[data-away]').forEach((element) => element.removeAttribute('data-away'));
+        // A section that rests now is left so, and the next watching says whether it still does. Awake in between, all of
+        // them would be styled anew at once: on a slow phone the curtain and a wish stood still for it.
     };
 }

@@ -43,6 +43,8 @@ export function DesignRoot({ lang, titleFont, bodyFont, still, editing, waiting 
             <div ref={root} className="dz_root" style={style} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
                 {children}
             </div>
+            {/* Where stars fly (runtime/stars.ts) */}
+            <div className="dz_sky" />
         </div>
     );
 }

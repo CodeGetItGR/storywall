@@ -129,6 +129,7 @@ describe('stars', () => {
     let flights: FakeAnimation[] = [];
     let frame: HTMLElement;
     let root: HTMLElement;
+    let sky: HTMLElement;
     let lion: HTMLElement;
     const stars = () => [...frame.querySelectorAll<HTMLElement>('.dz_star')];
 
@@ -146,7 +147,9 @@ describe('stars', () => {
         lion = figure([], []);
         lion.dataset.burst = 'stars';
         root.append(lion);
-        frame.append(root);
+        sky = document.createElement('div');
+        sky.className = 'dz_sky';
+        frame.append(root, sky);
         document.body.append(frame);
     });
     afterEach(() => {
@@ -211,17 +214,19 @@ describe('stars', () => {
         hurry.end();
     });
 
-    it('are cut at the design’s edges, and leave nothing behind', async () => {
+    // A box that came and went with them would have the browser style the whole page anew, twice.
+    it('fly in the box that is always there for them, and leave nothing behind', async () => {
         await play(lion, 'toss');
         expect(stars()).toHaveLength(20);
-        expect(stars().every((star) => star.parentElement?.style.overflow === 'clip')).toBe(true);
+        expect(stars().every((star) => star.parentElement === sky)).toBe(true);
+        expect([...frame.children]).toEqual([root, sky]);
         const [first, ...others] = flights;
         first.end();
         await new Promise((resolve) => setTimeout(resolve));
         expect(stars()).toHaveLength(19);
         others.forEach((flight) => flight.stop());
         await new Promise((resolve) => setTimeout(resolve));
-        expect([...frame.children]).toEqual([root]);
+        expect(sky.hasChildNodes()).toBe(false);
     });
 
     // A balloon throws nine from under the finger, and the end of a game thirty.
@@ -232,7 +237,7 @@ describe('stars', () => {
             return animation(1300) as unknown as Animation;
         };
         const box = (left: number, top: number, width: number, height: number) => () => new DOMRect(left, top, width, height);
-        frame.getBoundingClientRect = box(10, -200, 370, 4000);
+        sky.getBoundingClientRect = box(10, -200, 370, 4000);
         lion.getBoundingClientRect = box(110, 300, 80, 100);
         throwStars(lion, { count: 9, at: { x: 120, y: 340 } });
         expect(stars()).toHaveLength(9);

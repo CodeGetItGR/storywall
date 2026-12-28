@@ -215,7 +215,7 @@ it('plays a figure that still waited when the page is watched anew', () => {
 });
 
 it('only rests what is off screen while the host edits', () => {
-    const stop = watchDesign(root, { isEditing: true });
+    watchDesign(root, { isEditing: true });
     expect(root.dataset.live).toBeUndefined();
     show(find('h2'), 1);
     show(find('button'), 1);
@@ -224,8 +224,6 @@ it('only rests what is off screen while the host edits', () => {
     expect(find('h2').dataset.seen).toBeUndefined();
     expect(play).not.toHaveBeenCalled();
     expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(true);
-    stop();
-    expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(false);
 });
 
 it('starts nothing with movement off, and says that the scripts run', () => {
@@ -256,9 +254,14 @@ it('keeps what a page from the server already shows, and touches no other moveme
     expect(running.finish).not.toHaveBeenCalled();
 });
 
-it('leaves no section resting when it stops', () => {
+// Awake for that one moment, every section would be styled anew: a slow phone stands still for a third of a second.
+it('lets a section rest on while the page is watched anew', () => {
+    const section = find('[data-dz-section]');
     const stop = watchDesign(root);
-    show(find('[data-dz-section]'), 0);
+    show(section, 0);
     stop();
-    expect(find('[data-dz-section]').hasAttribute('data-away')).toBe(false);
+    expect(section.hasAttribute('data-away')).toBe(true);
+    watchDesign(root);
+    show(section, 0.1);
+    expect(section.hasAttribute('data-away')).toBe(false);
 });
