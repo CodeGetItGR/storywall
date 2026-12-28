@@ -12,7 +12,8 @@ import { shellsFeedBlock } from '@/lib/feedLayout';
 import type { InvitationSection as Section } from '@/lib/invitation/sections';
 
 // How the invitation look draws each piece of the frame. Edit mode wraps these in its tools.
-export function feedLookParts(view: FeedTopView): FeedTopParts {
+// coverBand: the theme's band on the cover's bottom edge.
+export function feedLookParts(view: FeedTopView, coverBand = true): FeedTopParts {
     const { ctx, sections, themeId, defaultLook } = view;
     const native = (content: ReactNode) => <FeedNative>{content}</FeedNative>;
     const closing = (endLine: ReactNode) => endLine && <FeedNative>{endLine}</FeedNative>;
@@ -26,6 +27,7 @@ export function feedLookParts(view: FeedTopView): FeedTopParts {
                     index={sections.indexOf(section)}
                     ctx={ctx}
                     bare={Boolean(defaultLook) && section.type === 'feedCover'}
+                    band={coverBand || section.type !== 'feedCover'}
                     endLine={closing(endLine)}
                 >
                     {native(content)}
@@ -62,9 +64,11 @@ export function FeedLookTop(props: FeedTopProps) {
     // The default look (KAN-346) is the Invitation's alone.
     const onPage = props.mode === 'feed' || (props.view.defaultLook !== null && props.mode !== 'invitation');
     const view = onPage ? { ...props.view, ctx: props.view.pageCtx, defaultLook: null } : props.view;
+    // Elsewhere the name and the shortcuts sit where the band would lie (owner, 2026-12-28).
+    const coverBand = props.mode === 'invitation';
     return (
         <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
-            <FeedTopFrame {...props} view={view} parts={feedLookParts(view)} />
+            <FeedTopFrame {...props} view={view} parts={feedLookParts(view, coverBand)} />
         </FeedLook>
     );
 }
