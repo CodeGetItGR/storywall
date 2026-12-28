@@ -234,6 +234,16 @@ const pictureSchema = z
     .strict();
 export type DesignPicture = z.infer<typeof pictureSchema>;
 
+// What the guest opens before the page: two halves of a curtain, what hangs along its top, and a line on it.
+const openingSchema = (picture: z.ZodString) =>
+    z
+        .object({
+            id: z.literal('curtain'),
+            pictures: z.object({ curtain: picture, trim: picture.optional() }).strict(),
+            text: words.optional(),
+        })
+        .strict();
+
 // Measured on 2,000 elements that all differ and all use them: 2 to 4 seconds on a computer at the most.
 const MAX_WRITTEN_OUT = 300_000;
 const MAX_IN_ONE_STYLE = 10_000;
@@ -301,11 +311,14 @@ export const designPackSchema = z
             .pipe(z.partialRecord(z.enum(DESIGN_SECTIONS), nodeSchema)),
         rules: z.array(ruleSchema).max(1500),
         movements: z.array(movementSchema).max(300),
+        opening: openingSchema(pictureIdSchema).optional(),
     })
     .strict()
     .superRefine((pack, { addIssue }) => {
         const name = tooLongVariable(pack);
         if (name) addIssue({ code: 'custom', message: 'Variables too long', path: ['rules', name] });
+        for (const [part, id] of Object.entries(pack.opening?.pictures ?? {}))
+            if (!Object.hasOwn(pack.pictures, id)) addIssue({ code: 'custom', message: 'Picture missing', path: ['opening', 'pictures', part] });
     });
 export type DesignPack = z.infer<typeof designPackSchema>;
 
@@ -318,5 +331,6 @@ export const designFileSchema = z.object({
     texts: designPackSchema.shape.texts,
     labels: z.record(nameSchema, words).default({}),
     pictures: z.record(z.string(), words),
+    opening: openingSchema(z.string()).optional(),
 });
 export type DesignFile = z.infer<typeof designFileSchema>;

@@ -16,7 +16,7 @@ const css = `/* The poem */
 .hanging > .middle { left: 28px; }
 .strings { position: absolute; top: 96px; left: 0; width: 100%; height: 150px; overflow: visible; }`;
 
-const html = `<section data-section="invitation" class="sheet poem">
+const html = `<section data-section="invitation" data-burst="dust" class="sheet poem">
 ${cloud('cloud2', { top: 64, width: 150, seconds: 46, ahead: 8 })}
 ${cloud('cloud1', { top: 82, width: 210, seconds: 70, ahead: 50 })}
     <div class="puff" data-if="text" data-appear="pop"><p data-text="text"></p></div>

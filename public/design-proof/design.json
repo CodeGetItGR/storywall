@@ -4,6 +4,11 @@
     "eventTypes": ["BAPTISM"],
     "fonts": { "title": "Playpen Sans", "body": "Playpen Sans" },
     "colors": { "text": "#4a2a22", "primary": "#c43a2c", "secondary": "#ffd257", "buttonBg": "#c43a2c", "buttonText": "#ffffff", "page": "#bfe4f1" },
+    "opening": {
+        "id": "curtain",
+        "pictures": { "curtain": "img/curtain.webp", "trim": "img/flags.webp" },
+        "text": { "el": "Κυρίες, κύριοι και παιδιά…", "en": "Ladies, gentlemen and children…" }
+    },
     "texts": {
         "cover": { "invite": { "el": "Σας προσκαλώ στη βάπτισή μου", "en": "You are invited to my baptism" } },
         "countdown": {
@@ -74,6 +79,7 @@
         "img/cloud1.webp": { "el": "Σύννεφο", "en": "Cloud" },
         "img/cloud2.webp": { "el": "Σύννεφο", "en": "Cloud" },
         "img/clown.webp": { "el": "Κλόουν", "en": "Clown" },
+        "img/curtain.webp": { "el": "Κόκκινη κουρτίνα", "en": "Red curtain" },
         "img/drum.webp": { "el": "Τύμπανο", "en": "Drum" },
         "img/edge.webp": { "el": "Άκρη νερομπογιάς", "en": "Watercolour edge" },
         "img/elephant.webp": { "el": "Ελέφαντας", "en": "Elephant" },

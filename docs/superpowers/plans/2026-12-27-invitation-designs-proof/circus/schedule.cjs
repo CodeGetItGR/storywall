@@ -63,7 +63,7 @@ const wagon = (number, animal, style) => `<div class="car wagon" data-item>
     ${WHEELS}
 </div>`;
 
-const html = `<section data-section="schedule" class="sheet train">
+const html = `<section data-section="schedule" data-burst="dust" class="sheet train">
     <h2 data-text="heading" data-appear="pop"></h2>
     <p class="hint" data-text="hint"></p>
     <div class="line">

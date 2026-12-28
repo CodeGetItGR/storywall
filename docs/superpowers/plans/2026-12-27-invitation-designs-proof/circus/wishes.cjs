@@ -68,7 +68,7 @@ const wish = (balloon, late = '') => `            <div class="wish${late}" data-
                 </div>
             </div>`;
 
-const html = `<section data-section="wishes" class="sheet wishes">
+const html = `<section data-section="wishes" data-burst="dust" class="sheet wishes">
     <div class="sky">
         <h2 data-text="heading" data-appear="pop"></h2>
         <p class="hint" data-text="hint"></p>

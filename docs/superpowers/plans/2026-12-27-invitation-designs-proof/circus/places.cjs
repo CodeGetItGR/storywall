@@ -27,7 +27,7 @@ const card = (picture, kind = '') => `        <div class="spot paper" data-item$
             <div class="pill" data-app="map"></div>
         </div>`;
 
-const html = `<section data-section="places" class="sheet where">
+const html = `<section data-section="places" data-burst="dust" class="sheet where">
     <h2 data-text="heading" data-appear="pop"></h2>
     <div class="spots" data-each="items">
 ${card('chapel', 'ceremony')}

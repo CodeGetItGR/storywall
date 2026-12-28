@@ -40,7 +40,7 @@ const css = `/* The album */
 @keyframes bob { from { translate: 0 -6%; } to { translate: 0 7%; } }
 ${frames('wobble', [T(), T(0, -2), T(0, 2), T(0, -2), T()])}`;
 
-const html = `<section data-section="photos" class="sheet album">
+const html = `<section data-section="photos" data-burst="dust" class="sheet album">
     <div class="bunting" data-decor></div>
     <h2 data-text="heading" data-appear="pop"></h2>
     <div class="pegs" data-each="items" data-scroll>

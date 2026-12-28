@@ -12,6 +12,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 
 type StoryProps = {
     editing?: boolean;
+    opening?: boolean;
     still?: boolean;
     event?: ProofEvent;
     start?: InvitationDocument;
@@ -69,6 +70,14 @@ async function rowOf(canvasElement: HTMLElement) {
     const [previous, next] = buttons();
     return { row, previous, next };
 }
+
+// What a guest sees first: the closed curtain.
+export const Curtain: Story = {
+    args: { still: true, opening: true, sections: ['cover'] },
+    play: async ({ canvasElement }) => {
+        await waitFor(() => expect(canvasElement.querySelector('.dz_curtain-tap')).toHaveFocus());
+    },
+};
 
 // The first screen, with the name in letters of its own colours.
 export const Cover: Story = { args: { still: true, sections: ['cover'] } };

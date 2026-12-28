@@ -14,7 +14,7 @@ const css = `/* The gift */
 @keyframes shake { 0%, 70%, 100% { rotate: 0deg; } 76%, 88% { rotate: -4deg; } 82%, 94% { rotate: 4deg; } }
 ${frames('out', ['translateY(-60px) scale(0.3)', 'scale(1.05)', 'none'])}`;
 
-const html = `<section data-section="gift" class="sheet present-sheet">
+const html = `<section data-section="gift" data-burst="dust" class="sheet present-sheet">
     <div class="bunting" data-decor></div>
     <h2 data-text="heading" data-appear="pop"></h2>
     <p class="hint" data-text="hint"></p>

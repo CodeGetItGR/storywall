@@ -26,7 +26,7 @@ const SAMPLE_LIMIT = 12;
 // UI marks an open surface with data-open; AccountPanelShell renders
 // data-open="false" when closed, so presence alone is not enough to test.
 const OPEN_OVERLAY_SELECTOR =
-    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-open]:not([data-open="false"])';
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-open]:not([data-open="false"])';
 
 // Controls the page has deliberately taken out of reach. Their own subtree is
 // inert (AccountPanelShell does this to the page behind the account panel) or

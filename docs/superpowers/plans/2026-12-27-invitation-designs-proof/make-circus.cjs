@@ -6,9 +6,10 @@ const prettier = require('prettier');
 const SECTIONS = ['cover', 'poem', 'countdown', 'family', 'schedule', 'places', 'game', 'photos', 'wishes', 'gift', 'rsvp'];
 
 const [, , out] = process.argv;
+const opening = require('./circus/opening.cjs');
 const sections = SECTIONS.map((name) => require(`./circus/${name}.cjs`));
 const parts = [require('./circus/shared.cjs'), require('./circus/figures.cjs'), ...sections];
-const all = (field) => Object.assign({}, ...parts.map((part) => part[field]));
+const all = (field) => Object.assign({}, ...[...parts, opening].map((part) => part[field]));
 const byName = (pictures) =>
     Object.keys(pictures)
         .sort()
@@ -39,6 +40,7 @@ const json = {
     eventTypes: ['BAPTISM'],
     fonts: { title: 'Playpen Sans', body: 'Playpen Sans' },
     colors: { text: '#4a2a22', primary: '#c43a2c', secondary: '#ffd257', buttonBg: '#c43a2c', buttonText: '#ffffff', page: '#bfe4f1' },
+    opening: opening.opening,
     texts: all('texts'),
     labels: all('labels'),
     pictures: Object.fromEntries(byName(all('pictures'))),

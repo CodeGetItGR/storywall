@@ -120,17 +120,19 @@ type ProofSectionsProps = {
     lang: 'el' | 'en';
     editing: boolean;
     still: boolean;
+    // The guest hasn't opened the curtain yet.
+    waiting?: boolean;
     // Only these, for a story of one part of the page.
     only?: readonly DesignSectionName[];
 };
 
 // The event's sections, in the designer's order.
-export function ProofSections({ design, event, document, ctx: plain, lang, editing, still, only = DESIGN_SECTIONS }: ProofSectionsProps) {
+export function ProofSections({ design, event, document, ctx: plain, lang, editing, still, waiting, only = DESIGN_SECTIONS }: ProofSectionsProps) {
     const ctx = useEditableRenderContext(plain);
     const { pack, urls } = useDrawnVersion(design.pack!, design.urls);
     const { fontFamily } = proofFont.style;
     return (
-        <DesignRoot pack={pack} urls={urls} titleFont={fontFamily} bodyFont={fontFamily} still={still} editing={editing}>
+        <DesignRoot pack={pack} urls={urls} titleFont={fontFamily} bodyFont={fontFamily} still={still} editing={editing} waiting={waiting}>
             {DESIGN_SECTIONS.filter((name) => only.includes(name)).map((name) => {
                 const words = pack.texts[name] ?? {};
                 const drawing = { pack, urls, name, lang, ctx };

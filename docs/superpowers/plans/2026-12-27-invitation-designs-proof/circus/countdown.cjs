@@ -26,7 +26,7 @@ const unit = (balloon, number, word) => `        <div class="unit">
             <span class="word" data-text="${word}"></span>
         </div>`;
 
-const html = `<section data-section="countdown" class="sheet countdown">
+const html = `<section data-section="countdown" data-burst="dust" class="sheet countdown">
     <div class="beams"><img src="img/wrays.webp" data-decor></div>
     <h2 data-text="heading" data-appear="pop"></h2>
     <div class="count">

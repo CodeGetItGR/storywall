@@ -344,6 +344,28 @@ describe('designPackSchema', () => {
         expect('#C43A2C').toMatch(new RegExp(pattern!));
     });
 
+    describe('the opening', () => {
+        const [curtain] = Object.keys(pack.pictures);
+        const takesOpening = (opening: object) => takes({ opening });
+
+        it('takes a curtain, with or without its trim and its line', () => {
+            expect(takesOpening({ id: 'curtain', pictures: { curtain } })).toBe(true);
+            expect(takesOpening({ id: 'curtain', pictures: { curtain, trim: curtain }, text: words })).toBe(true);
+        });
+
+        it.each([
+            ['of another kind', { id: 'doors', pictures: { curtain } }],
+            ['without its picture', { id: 'curtain', pictures: { trim: curtain } }],
+            ['with a picture the pack doesn’t have', { id: 'curtain', pictures: { curtain: 'p-99999999999999999999' } }],
+            ['with a trim the pack doesn’t have', { id: 'curtain', pictures: { curtain, trim: 'p-99999999999999999999' } }],
+            ['with an address', { id: 'curtain', pictures: { curtain: 'https://example.com/a.webp' } }],
+            ['with a line of spaces', { id: 'curtain', pictures: { curtain }, text: { el: ' ', en: ' ' } }],
+            ['with something else', { id: 'curtain', pictures: { curtain }, script: 'alert(1)' }],
+        ])('refuses one %s', (_, opening) => {
+            expect(takesOpening(opening)).toBe(false);
+        });
+    });
+
     it('refuses a picture described with spaces', () => {
         expect(takes({ pictures: { 'p-00112233445566778899': { number: 1, width: 100, height: 200, alt: { el: 'Λέξη', en: ' ' } } } })).toBe(false);
     });

@@ -13,7 +13,7 @@ export function DesignProofPage({ editing, lang }: { editing: boolean; lang: 'el
     }, []);
     return (
         <main style={{ minHeight: '100svh', background: '#bfe4f1' }}>
-            {design?.pack && <DesignProof design={design} lang={lang} editing={editing} />}
+            {design?.pack && <DesignProof design={design} lang={lang} editing={editing} opening={!editing} />}
             {/* What is wrong with the file, for whoever changes it */}
             {design && !design.pack && <pre>{JSON.stringify(design.problems, null, 2)}</pre>}
         </main>

@@ -98,6 +98,18 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
         if (alt && size) pictures[id] ??= { number, width: size.width, height: size.height, alt };
     }
 
+    // The opening
+    const openingPicture = (path: string) => {
+        const id = pictureIds.get(path);
+        if (id === undefined) problems.add(path.startsWith('img/') ? 'pictureMissing' : 'address', path);
+        return id ?? '';
+    };
+    const readOpening = ({ pictures: { curtain, trim }, ...rest }: NonNullable<typeof design.opening>) => ({
+        ...rest,
+        pictures: { curtain: openingPicture(curtain), ...(trim !== undefined && { trim: openingPicture(trim) }) },
+    });
+    const opening = design.opening && readOpening(design.opening);
+
     // Styles and elements
     const document = new DOMParser().parseFromString(notTooDeep(decode(page), problems), 'text/html');
     const sheets = [...document.querySelectorAll('style, link')];
@@ -129,6 +141,8 @@ export async function compileDesign(files: DesignFiles, { measure }: CompileOpti
         sections,
         rules,
         movements,
+        // Left out where there is none: a design from before openings keeps its id.
+        ...(opening && { opening }),
     };
     const id = await fingerprint(new Uint8Array(new TextEncoder().encode(JSON.stringify(content))), 5);
     const pack = designPackSchema.safeParse({ ...content, id });

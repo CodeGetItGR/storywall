@@ -21,7 +21,7 @@ const card = (color, width, name, label = '') => `        <div class="card paper
         </div>`;
 const LABEL = '\n            <span data-text="label"></span>';
 
-const html = `<section data-section="parents" class="sheet troupe">
+const html = `<section data-section="parents" data-burst="dust" class="sheet troupe">
     <h2 data-text="heading" data-appear="pop"></h2>
     <p class="hint" data-text="hint"></p>
     <div class="cast" data-each="people">
@@ -30,7 +30,7 @@ ${card('#bfe4f1', 102, 'horse', LABEL)}
     </div>
 </section>
 
-<section data-section="godparents" class="sheet troupe">
+<section data-section="godparents" data-burst="dust" class="sheet troupe">
     <h2 data-text="heading" data-appear="pop"></h2>
     <div class="cast" data-each="people">
 ${card('#c6e6b4', 124, 'elephant')}

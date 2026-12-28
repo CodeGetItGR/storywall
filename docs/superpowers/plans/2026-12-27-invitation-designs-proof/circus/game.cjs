@@ -32,7 +32,7 @@ const css = `/* The balloon game. The sky cuts with "clip": one that is "hidden"
 
 const look = (balloon) => `            <button class="loose" data-item data-label="balloon" data-burst="stars"><img src="img/${balloon}.webp"></button>`;
 
-const html = `<section data-section="game" class="sheet game">
+const html = `<section data-section="game" data-burst="dust" class="sheet game">
     <h2 data-text="heading" data-appear="pop"></h2>
     <p class="hint" data-text="hint"></p>
     <div class="fair">

@@ -94,6 +94,55 @@ describe('the page of the circus', () => {
     });
 });
 
+// CurtainOpening.test.tsx has what the curtain itself does.
+describe('the curtain before the page', () => {
+    beforeEach(() => {
+        vi.stubGlobal(
+            'Image',
+            class {
+                onload = () => {};
+                set src(_: string) {
+                    queueMicrotask(() => this.onload());
+                }
+            },
+        );
+    });
+    const drawBehindCurtain = (props: Parameters<typeof draw>[0]) => {
+        const urls = Object.fromEntries(Object.keys(design.pack!.pictures).map((id) => [id, `/${id}.webp`]));
+        draw({ design: { ...design, urls }, sections: ['cover'], opening: true, ...props });
+    };
+    const words = { el: 'Κυρίες, κύριοι και παιδιά… Πατήστε για να ανοίξετε', en: 'Ladies, gentlemen and children… Tap to open' };
+    const curtain = () => document.querySelector('dialog');
+
+    it.each(['el', 'en'] as const)('has the design’s line and the app’s hint (%s)', async (lang) => {
+        drawBehindCurtain({ lang });
+        expect(await screen.findByRole('button', { name: words[lang] })).toBeTruthy();
+        expect(screen.getByRole('button', { name: { el: 'Παράλειψη', en: 'Skip' }[lang] })).toBeTruthy();
+    });
+
+    it('gives the page its turn, and the focus once it is gone', async () => {
+        drawBehindCurtain({ still: false });
+        const tap = await screen.findByRole('button', { name: words.el });
+        vi.useFakeTimers();
+        fireEvent.click(tap);
+        expect(curtain()).not.toBeNull();
+        expect(document.activeElement!.contains(section('cover'))).toBe(false);
+        act(() => vi.advanceTimersByTime(1700));
+        expect(curtain()).toBeNull();
+        expect(document.activeElement!.contains(section('cover'))).toBe(true);
+        expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it('isn’t there for a host who edits, nor where nobody asked for it', () => {
+        drawBehindCurtain({ editing: true });
+        expect(curtain()).toBeNull();
+        cleanup();
+        draw({ sections: ['cover'] });
+        expect(curtain()).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+    });
+});
+
 describe('the countdown', () => {
     // As they are read aloud: a number is drawn figure by figure beside its text.
     const numbers = () =>
@@ -297,7 +346,8 @@ describe('the balloon game', () => {
         expect(game().getByRole('button', { name: "Let's play!" })).toBeTruthy();
     });
 
-    it.each([true, false])('sends his five balloons for twenty seconds, and says how many went (movement off: %s)', (still) => {
+    // Every balloon is looked up by its name, and jsdom reads all of the design's styles for each.
+    it.each([true, false])('sends his five balloons for twenty seconds, and says how many went (movement off: %s)', { timeout: 30_000 }, (still) => {
         vi.useFakeTimers();
         vi.mocked(throwStars).mockClear();
         window.localStorage.clear();

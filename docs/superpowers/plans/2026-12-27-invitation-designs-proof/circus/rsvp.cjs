@@ -34,7 +34,7 @@ const css = `/* The reply */
 .reply [data-part="choice"][data-selected] { border-color: var(--red); background: var(--red); color: #fff; }
 .reply [data-part="message"] { color: var(--red); font-weight: 700; }`;
 
-const html = `<section data-section="rsvp" class="sheet night">
+const html = `<section data-section="rsvp" data-burst="dust" class="sheet night">
     <div class="bunting lights" data-decor></div>
     <div class="stars" data-decor>
         ${stars.join('\n        ')}

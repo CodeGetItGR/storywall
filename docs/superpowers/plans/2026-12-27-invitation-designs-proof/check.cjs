@@ -3,6 +3,7 @@
 // node check.cjs <folder of playwright-core> <address of the page> <folder for pictures>
 const [, , playwright, address, out] = process.argv;
 const { chromium, webkit } = require(playwright);
+const { openCurtain } = require('./check-curtain.cjs');
 require('fs').mkdirSync(out, { recursive: true });
 
 const FIGURES = ['tiger', 'horse', 'elephant', 'lion'];
@@ -37,6 +38,7 @@ async function inBrowser(name, type) {
         });
         await page.goto(address + query);
         await page.waitForSelector('.dz_root section', { timeout: 60_000 });
+        if (!query.includes('edit')) await openCurtain(page);
         return { page, errors, close: () => context.close() };
     };
     const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -64,6 +66,9 @@ async function inBrowser(name, type) {
     const alone = await guest.page.evaluate(() => window.plays.splice(0).sort());
     say('each figure plays once by itself', JSON.stringify(alone) === JSON.stringify([...FIGURES].sort()), alone);
     say('everything has appeared', (await guest.page.locator('[data-appear]:not([data-seen])').count()) === 0);
+    // From here on only a tap throws some.
+    await guest.page.waitForFunction(() => !document.querySelector('.dz_star'));
+    await guest.page.evaluate(() => (window.stars = false));
     for (const figure of FIGURES) {
         const button = guest.page.locator(`.dz-cast .dz-${figure}`);
         // Not scrollIntoViewIfNeeded: it waits for the figure to hold still, and the elephant never does.
@@ -105,7 +110,8 @@ async function inBrowser(name, type) {
     await scrollThrough(still.page);
     await still.page.locator('.dz-cast .dz-tiger').tap({ force: true });
     const calm = await still.page.evaluate(() => ({
-        moving: document.getAnimations().length,
+        // Chromium lets a scrollbar's colour go over to the same colour, for a millisecond, when the focus moves.
+        moving: document.getAnimations().filter((one) => one.transitionProperty !== 'scrollbar-color').length,
         plays: window.plays.length,
         hidden: [...document.querySelectorAll('[data-appear]')].filter((one) => getComputedStyle(one).opacity !== '1').length,
     }));

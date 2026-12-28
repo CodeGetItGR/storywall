@@ -42,7 +42,8 @@ const jump = (h) => [
     T(+(-h * 0.18).toFixed(2), 0, 0.97, 1.06), T(),
 ];
 
-// A movement from its poses. places: when each pose is reached, evenly without them.
+// A movement from its poses, each a transform that other properties can follow ("rotate(5deg); opacity: 0"). places: when
+// each pose is reached, evenly without them.
 const frames = (name, poses, curve = EASE_IN_OUT, places) => {
     const cuts = poses
         .map((_, i) => (places ? places[i] : i / (poses.length - 1)))
@@ -55,4 +56,4 @@ const frames = (name, poses, curve = EASE_IN_OUT, places) => {
     return `@keyframes ${name} {\n${steps.join('\n')}\n}`;
 };
 
-module.exports = { EASE_OUT, T, jump, frames };
+module.exports = { EASE_IN_OUT, EASE_OUT, T, jump, frames };

@@ -40,9 +40,16 @@ describe('the circus', () => {
         const pictures = Object.values(pack!.pictures);
         expect(pictures).toHaveLength([...files.keys()].filter((path) => path.startsWith('img/')).length);
         expect(pictures.filter(({ alt }) => !alt.el.trim() || !alt.en.trim())).toEqual([]);
-        const drawn = JSON.stringify([pack!.sections, pack!.rules]);
+        const drawn = JSON.stringify([pack!.sections, pack!.rules, pack!.opening]);
         const unused = Object.entries(pack!.pictures).filter(([id, { number }]) => !drawn.includes(id) && !drawn.includes(`var(--p${number})`));
         expect(unused).toEqual([]);
+    });
+
+    it('opens with its red curtain, the flags along the top and his line', async () => {
+        const { pack, files } = await compileDesign(circusFiles(), { measure });
+        const { id, pictures, text } = pack!.opening!;
+        expect([id, files[pictures.curtain], files[pictures.trim!]]).toEqual(['curtain', 'img/curtain.webp', 'img/flags.webp']);
+        expect(text).toEqual({ el: 'Κυρίες, κύριοι και παιδιά…', en: 'Ladies, gentlemen and children…' });
     });
 
     // A guest's screen reader says what the page is about once.
@@ -130,6 +137,36 @@ it('reads the family’s sections as it did when they were the only two', async 
         { selector: '.dz-tiger[data-play="jump"] img:where(.dz)', style: [['rotate', '1deg']] },
         { selector: '.dz_appear-pop[data-seen]:where(.dz), h2:where(.dz)', style: [['color', 'red']] },
     ]);
+});
+
+describe('the opening', () => {
+    const word = { el: 'Λέξη', en: 'Word' };
+    const opening = (pictures: object, more: object = {}) => ({ json: { opening: { id: 'curtain', pictures, ...more } } });
+
+    it('names its pictures as the rest of the pack does', async () => {
+        const { pack, problems } = await compileSmall(opening({ curtain: 'img/a.webp', trim: 'img/a.webp' }, { text: word }));
+        expect(problems).toEqual([]);
+        const [picture] = Object.keys(pack!.pictures);
+        expect(pack!.opening).toEqual({ id: 'curtain', pictures: { curtain: picture, trim: picture }, text: word });
+    });
+
+    // An invitation keeps the id of the design it was made with.
+    it('changes nothing of a design without one', async () => {
+        const [without, withOne] = await Promise.all([compileSmall({}), compileSmall(opening({ curtain: 'img/a.webp' }))]);
+        expect(without.pack!.id).toBe('5b9123c667');
+        expect(without.pack).not.toHaveProperty('opening');
+        expect(withOne.pack!.id).not.toBe(without.pack!.id);
+    });
+
+    it.each([
+        [opening({ curtain: 'img/typo.webp' }), 'pictureMissing', 'img/typo.webp'],
+        [opening({ curtain: 'img/a.webp', trim: 'img/typo.webp' }), 'pictureMissing', 'img/typo.webp'],
+        [opening({ curtain: 'https://example.com/a.webp' }), 'address', 'https://example.com/a.webp'],
+        [opening({ trim: 'img/a.webp' }), 'designFile', 'opening.pictures.curtain'],
+        [opening({ curtain: 'img/a.webp' }, { id: 'doors' }), 'designFile', 'opening.id'],
+    ])('refuses %j', async (design, code, detail) => {
+        expect(await problemsOf(design)).toEqual([[code, detail]]);
+    });
 });
 
 describe('elements', () => {

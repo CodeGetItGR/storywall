@@ -4,6 +4,7 @@
 const [, , playwright, address, out] = process.argv;
 const { chromium, webkit } = require(playwright);
 const checkAlbum = require('./check-album.cjs');
+const checkCurtain = require('./check-curtain.cjs');
 const checkGame = require('./check-game.cjs');
 const checkRsvp = require('./check-rsvp.cjs');
 const checkTrain = require('./check-train.cjs');
@@ -50,7 +51,8 @@ async function inBrowser(name, type, width) {
         lines.push(`${fine ? 'pass' : 'FAIL'}  ${name} ${width}  ${what}${fine ? '' : `  (${JSON.stringify(seen)})`}`);
     };
     const browser = await type.launch();
-    const open = async (query, options) => {
+    // A page as it arrives, its curtain closed. prepare: what to do before it is asked for.
+    const arrive = async (query, options, prepare) => {
         const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 700, ...options });
         const page = await context.newPage();
         const errors = [];
@@ -66,9 +68,15 @@ async function inBrowser(name, type, width) {
             const toolbar = url.hostname === 'vercel.live' && address.includes('.vercel.app');
             if (/^https?:$/.test(url.protocol) && url.origin !== new URL(address).origin && !toolbar) away.add(url.origin);
         });
+        await prepare?.(page);
         const answer = await page.goto(address + query);
         await page.waitForSelector('.dz_root section', { timeout: 60_000 });
         return { page, errors, away, answer, close: () => context.close() };
+    };
+    const open = async (query, options) => {
+        const arrived = await arrive(query, options);
+        if (!query.includes('edit')) await checkCurtain.openCurtain(arrived.page);
+        return arrived;
     };
     const scrollThrough = async (page) => {
         const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -82,6 +90,8 @@ async function inBrowser(name, type, width) {
         page
             .locator('.dz_root')
             .evaluate((root) => [...root.querySelectorAll('h1, h2')].map((one) => (one.querySelector('.dz_sr') ?? one).textContent.trim()));
+
+    await checkCurtain(arrive, say, name);
 
     const guest = await open('');
     const { page } = guest;
