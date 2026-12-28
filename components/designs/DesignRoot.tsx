@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 type DesignRootProps = {
     pack: DesignPack;
     urls: Readonly<Record<string, string>>;
+    // Of its words. The page around it can be in another one.
+    lang: 'el' | 'en';
     // The fonts' CSS names: the design's, or the pair the host picked.
     titleFont: string;
     bodyFont: string;
@@ -22,10 +24,10 @@ type DesignRootProps = {
 };
 
 // The outer element of a design: its styles, its fonts and everything in it that moves.
-export function DesignRoot({ titleFont, bodyFont, still, editing, waiting = false, children, ...latest }: DesignRootProps) {
+export function DesignRoot({ lang, titleFont, bodyFont, still, editing, waiting = false, children, ...latest }: DesignRootProps) {
     const { pack, urls } = useDrawnVersion(latest.pack, latest.urls);
     const root = useRef<HTMLDivElement>(null);
-    const { onClick, onKeyDown } = useDesignRuntime({ root, still, editing, waiting });
+    const { onClick, onKeyDown, onFocus } = useDesignRuntime({ root, still, editing, waiting });
     const css = useMemo(() => designCss(pack), [pack]);
     const style = {
         // A picture that isn't there yet is "none": a style with a missing variable is dropped whole, its plain colour too
@@ -35,10 +37,10 @@ export function DesignRoot({ titleFont, bodyFont, still, editing, waiting = fals
     } as CSSProperties;
 
     return (
-        <div className={cn('dz_frame', frameClass(pack.id), still && 'dz_still')}>
+        <div lang={lang} className={cn('dz_frame', frameClass(pack.id), still && 'dz_still')}>
             <style>{css}</style>
-            {/* Taps on figures and keys in a row that scrolls; each one is a button or can be focused itself */}
-            <div ref={root} className="dz_root" style={style} onClick={onClick} onKeyDown={onKeyDown}>
+            {/* Taps on figures, and the keyboard in a row that scrolls; each one is a button or can be focused itself */}
+            <div ref={root} className="dz_root" style={style} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
                 {children}
             </div>
         </div>

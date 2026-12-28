@@ -42,6 +42,8 @@ module.exports = async function checkTrain(page, say) {
     const one = await pulled();
     // A wagon is 264px: less where the row centres the first one, a little more where the browser stops at the second.
     say('“next” pulls the train about a wagon on', one >= 190 && one <= 300, one);
+    const said = await section.getByRole('status').first().textContent();
+    say('and what came into view is said', page.viewportSize().width > 900 ? /^23:00, Τούρτα/.test(said) : /^20:00, Το μυστήριο/.test(said), said);
     const opacity = await next.evaluate((it) => getComputedStyle(it).opacity);
     // On a wide screen the first pull brings the whole train in, and the button rests.
     say('and keeps the design’s look under the mouse', opacity === (one < end ? '1' : '0.4'), { opacity, one, end });
@@ -57,6 +59,24 @@ module.exports = async function checkTrain(page, say) {
         keys.push(await pulled());
     }
     say('the arrow keys, Home and End move it', keys[0] === one && keys[1] === end && keys[2] < end && keys[3] === 0, { keys, end });
+
+    // A browser is content when a corner of a figure shows.
+    const reached = [];
+    for (const [key, count] of [['Tab', 4], ['Shift+Tab', 3]]) {
+        if (key === 'Tab') await row.focus();
+        for (let press = 0; press < count; press += 1) {
+            await page.keyboard.press(key);
+            await settled();
+            reached.push(
+                await page.evaluate(() => {
+                    const { left, right } = document.activeElement.getBoundingClientRect();
+                    return document.activeElement.closest('.dz-rail') !== null && left >= 0 && right <= innerWidth;
+                }),
+            );
+        }
+    }
+    say('the keyboard always has all of an animal in view, there and back', reached.length === 7 && reached.every(Boolean), reached);
+    await row.evaluate((it) => it.scrollTo({ left: 0, behavior: 'instant' }));
 
     for (const [animal, trick] of Object.entries(TRICKS)) {
         const figure = section.locator(`button.dz-${animal}`);

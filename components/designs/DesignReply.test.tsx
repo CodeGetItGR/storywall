@@ -52,7 +52,7 @@ const Page = ({ send, sessions, still = false, editing = false }: PageProps) => 
     const drawing = { pack, urls: {}, lang: 'en', ctx: {} } as const;
     const parts = { rsvp: () => <RsvpPart labels={labels} send={send} sessions={sessions} /> };
     return (
-        <DesignRoot pack={pack} urls={{}} titleFont="Georgia" bodyFont="Georgia" still={still} editing={editing}>
+        <DesignRoot pack={pack} urls={{}} lang="el" titleFont="Georgia" bodyFont="Georgia" still={still} editing={editing}>
             <DesignSection {...drawing} name="parents" id="parents" values={{ texts: {}, items: [{ id: 'a', texts: { name: { shown: 'Ann' } } }] }} />
             <DesignSection {...drawing} name="rsvp" id="rsvp" values={{ texts: {}, items: [] }} parts={parts} />
         </DesignRoot>

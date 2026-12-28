@@ -101,8 +101,11 @@ export function useGameArea({ game, looks, urls, isNear, result }: GameAreaOptio
     useEffect(() => {
         const section = area.current?.closest('[data-dz-section]');
         if (state !== 'playing' || !section) return;
+        // A screen reader presses its button while the page is still on its way there.
+        let hasArrived = false;
         const observer = new IntersectionObserver((entries) => {
-            if (!entries.at(-1)?.isIntersecting) stop?.();
+            if (entries.at(-1)?.isIntersecting) hasArrived = true;
+            else if (hasArrived) stop?.();
         });
         observer.observe(section);
         return () => observer.disconnect();

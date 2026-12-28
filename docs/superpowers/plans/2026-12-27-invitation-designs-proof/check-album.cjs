@@ -133,11 +133,14 @@ module.exports.checkGift = async function checkGift(page, say) {
     say('the account’s number stands on one line, inside, all zeros', isRight, account);
     if (page.context().browser().browserType().name() === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await section.getByRole('button', { name: 'Αντιγραφή', exact: true }).click();
-    const said = await section
-        .getByRole('button', { name: 'Αντιγράφηκε ✓' })
-        .waitFor({ timeout: 1_400 })
+    const isSaid = await section
+        .getByRole('status')
+        .filter({ hasText: 'Αντιγράφηκε ✓' })
+        .waitFor({ state: 'attached', timeout: 1_400 })
         .then(() => true, () => false);
-    say('the button copies it and says so', said);
+    // Its name stays, or a screen reader would say the new one too.
+    const written = await section.getByRole('button', { name: 'Αντιγραφή', exact: true }).textContent();
+    say('the button copies it and says so, once', isSaid && written === 'Αντιγράφηκε ✓', { isSaid, written });
 
     await page.waitForFunction(() => !document.querySelector('.dz_star'), undefined, { timeout: 8_000 });
     await box.click({ force: true });

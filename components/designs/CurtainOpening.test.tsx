@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CurtainOpening } from '@/components/designs/CurtainOpening';
 
+const TITLE = 'Ευάγγελος';
 const LINE = 'Κυρίες, κύριοι και παιδιά…';
 const HINT = 'Πατήστε για να ανοίξετε';
 const SKIP = 'Παράλειψη';
@@ -43,6 +44,8 @@ const draw = (props: Partial<ComponentProps<typeof CurtainOpening>> = {}) =>
         <CurtainOpening
             curtain="/curtain.webp"
             trim="/flags.webp"
+            lang="el"
+            title={TITLE}
             text={LINE}
             hint={HINT}
             skip={SKIP}
@@ -71,13 +74,24 @@ describe('the curtain', () => {
         await ready();
         expect(curtain()).toHaveFocus();
         expect(screen.getByRole('button', { name: SKIP })).toBeTruthy();
+        // Its line is the button's: as the dialog's name too, it would be read twice.
+        expect(screen.getByRole('dialog', { name: TITLE })).toHaveAttribute('lang', 'el');
         await wait(60_000);
         expect(calls()).toEqual([0, 0]);
     });
 
     it('isn’t there without scripts', () => {
         document.body.innerHTML = renderToString(
-            <CurtainOpening curtain="/curtain.webp" text={LINE} hint={HINT} skip={SKIP} still={false} {...{ onOpen, onEnd }} />,
+            <CurtainOpening
+                curtain="/curtain.webp"
+                lang="el"
+                title={TITLE}
+                text={LINE}
+                hint={HINT}
+                skip={SKIP}
+                still={false}
+                {...{ onOpen, onEnd }}
+            />,
         );
         expect(dialog().open).toBe(false);
         expect(dialog()).toBeEmptyDOMElement();

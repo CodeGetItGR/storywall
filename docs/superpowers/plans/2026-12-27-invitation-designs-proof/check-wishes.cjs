@@ -94,7 +94,7 @@ module.exports = async function checkWishes(page, say) {
     say('it is in view, a long wish cut at four lines', place.shows && place.isInside && place.lines === 4, place);
     const more = await row.evaluate((one) => [one.scrollWidth - one.clientWidth, one.scrollHeight - one.clientHeight]);
     say('a fifth goes on sideways where it doesn’t fit', (isWide ? more[0] <= 0 : more[0] > 100) && more[1] <= 0, more);
-    say('the field is empty and the note is there', (await field.inputValue()) === '' && (await section.getByRole('status').innerText()).trim() !== '');
+    say('the field is empty and the note is there', (await field.inputValue()) === '' && (await section.locator('.dz-write').getByRole('status').innerText()).trim() !== '');
 
     // With the note there. Where the row ends before the section, a wide window shows the balloon cut on its way up.
     const ends = await section.evaluate((one) => {

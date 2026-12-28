@@ -7,13 +7,14 @@ import { lookVars } from '@/lib/designs/styles';
 type ProofCurtainProps = {
     design: ProofDesign;
     lang: 'el' | 'en';
+    title: string;
     still: boolean;
     onOpen: () => void;
     onEnd: () => void;
 };
 
 // The trial design's own curtain, in its fonts and colours.
-export function ProofCurtain({ design: { pack, urls }, lang, still, onOpen, onEnd }: ProofCurtainProps) {
+export function ProofCurtain({ design: { pack, urls }, lang, title, still, onOpen, onEnd }: ProofCurtainProps) {
     const { opening, sections } = pack!;
     if (!opening) return null;
     const { fontFamily } = proofFont.style;
@@ -23,6 +24,8 @@ export function ProofCurtain({ design: { pack, urls }, lang, still, onOpen, onEn
             <CurtainOpening
                 curtain={urls[curtain]}
                 trim={trim && urls[trim]}
+                lang={lang}
+                title={title}
                 text={opening.text?.[lang]}
                 hint={PROOF_WORDS.hint[lang]}
                 skip={PROOF_WORDS.skip[lang]}

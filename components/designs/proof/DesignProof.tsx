@@ -74,12 +74,12 @@ export function DesignProof({
     if (!editing)
         return (
             <>
-                {/* The page, which takes the focus once the curtain is gone */}
-                <div ref={page} className="outline-none">
+                {/* The page, which takes the focus once the curtain is gone. Without a name all of it would be read then. */}
+                <div ref={page} role="group" aria-label={event.title} className="outline-none">
                     {sheets}
                 </div>
                 {/* The curtain */}
-                {!isOver && <ProofCurtain design={design} lang={lang} still={calm} onOpen={open} onEnd={end} />}
+                {!isOver && <ProofCurtain design={design} lang={lang} title={event.title} still={calm} onOpen={open} onEnd={end} />}
             </>
         );
     return (

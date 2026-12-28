@@ -34,7 +34,7 @@ async function packWith(marks: string): Promise<DesignPack> {
     return (await compileSmall({ body, json: { texts: { invitation: { heading: word } } } })).pack!;
 }
 const page = (pack: DesignPack, still = false) => (
-    <DesignRoot pack={pack} urls={{}} titleFont="Georgia" bodyFont="Georgia" still={still} editing={false}>
+    <DesignRoot pack={pack} urls={{}} lang="el" titleFont="Georgia" bodyFont="Georgia" still={still} editing={false}>
         <DesignSection
             pack={pack}
             urls={{}}

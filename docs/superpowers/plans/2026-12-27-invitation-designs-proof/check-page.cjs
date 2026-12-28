@@ -6,6 +6,7 @@ const { chromium, webkit } = require(playwright);
 const checkAlbum = require('./check-album.cjs');
 const checkCurtain = require('./check-curtain.cjs');
 const checkGame = require('./check-game.cjs');
+const checkKeys = require('./check-keys.cjs');
 const checkRsvp = require('./check-rsvp.cjs');
 const checkTrain = require('./check-train.cjs');
 const checkWishes = require('./check-wishes.cjs');
@@ -203,6 +204,10 @@ async function inBrowser(name, type, width) {
     await english.page.evaluate(() => scrollTo(0, 0));
     await english.page.screenshot({ path: `${out}/${name}-${width}-whole.png`, fullPage: true });
     await english.close();
+
+    const keys = await open('?lang=en', { reducedMotion: 'reduce', hasTouch: false });
+    await checkKeys(keys.page, say, name);
+    await keys.close();
 
     const absent = await open('');
     await checkRsvp.afterNo(absent.page, say);

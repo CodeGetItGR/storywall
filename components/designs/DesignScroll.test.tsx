@@ -37,7 +37,7 @@ const items: DesignItem[] = ['a', 'b'].map((id) => ({ id, texts: { title: { show
 const HEADING = { heading: { shown: 'Το πρόγραμμα' } };
 const draw = (pack: DesignPack, { texts = HEADING, still = false, reply }: { texts?: object; still?: boolean; reply?: React.ReactNode } = {}) =>
     render(
-        <DesignRoot pack={pack} urls={{}} titleFont="Georgia" bodyFont="Georgia" still={still} editing={false}>
+        <DesignRoot pack={pack} urls={{}} lang="el" titleFont="Georgia" bodyFont="Georgia" still={still} editing={false}>
             <DesignSection
                 pack={pack}
                 urls={{}}
@@ -122,6 +122,31 @@ describe('the keyboard', () => {
         const moved = await drawTrain({ still: true });
         fireEvent.keyDown(row(), { key: 'End' });
         expect(moved).toHaveBeenLastCalledWith({ left: 970, behavior: 'instant' });
+    });
+
+    it('has all of a figure it reaches in view, and leaves the row alone for a finger', async () => {
+        const moved = await drawTrain();
+        const [figure] = screen.getAllByRole('button');
+        const stands = (left: number) => vi.spyOn(figure, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 0, 104, 200));
+        vi.spyOn(row(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 467));
+        for (const [name, value] of [
+            ['offsetLeft', 600],
+            ['offsetWidth', 104],
+        ] as const)
+            Object.defineProperty(figure, name, { value });
+        const byKey = vi.spyOn(figure, 'matches').mockImplementation((selector) => selector === ':focus-visible');
+        const reach = async (left: number) => {
+            stands(left);
+            fireEvent.focus(figure);
+            await new Promise(requestAnimationFrame);
+        };
+        await reach(364);
+        expect(moved).toHaveBeenLastCalledWith({ left: 457, behavior: 'smooth' });
+        moved.mockClear();
+        await reach(140);
+        byKey.mockReturnValue(false);
+        await reach(364);
+        expect(moved).not.toHaveBeenCalled();
     });
 
     // Alt with an arrow goes back a page, and in a field the arrows move the caret.

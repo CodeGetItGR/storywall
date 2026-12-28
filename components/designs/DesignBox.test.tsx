@@ -45,7 +45,7 @@ const person = (name: string): DesignItem => ({ id: name, texts: { name: { shown
 
 type PageProps = { pack: DesignPack; people?: string[]; lang?: 'el' | 'en'; still?: boolean; editing?: boolean };
 const Page = ({ pack, people = ['Σταύρος', 'Σέβη'], lang = 'el', still = false, editing = false }: PageProps) => (
-    <DesignRoot pack={pack} urls={{}} titleFont="Georgia" bodyFont="Georgia" still={still} editing={editing}>
+    <DesignRoot pack={pack} urls={{}} lang="el" titleFont="Georgia" bodyFont="Georgia" still={still} editing={editing}>
         <DesignSection
             pack={pack}
             urls={{}}

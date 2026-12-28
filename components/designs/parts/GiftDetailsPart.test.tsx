@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { GiftDetailsPart } from '@/components/designs/parts/GiftDetailsPart';
@@ -40,15 +40,20 @@ it('is made of parts a design can dress: who, which bank, the number and a butto
 
 it('copies the number and says so', async () => {
     draw();
-    fireEvent.click(screen.getByRole('button', { name: 'Αντιγραφή' }));
-    expect(await screen.findByRole('button', { name: 'Αντιγράφηκε ✓' })).toBeTruthy();
+    const button = screen.getByRole('button', { name: 'Αντιγραφή' });
+    expect(screen.getByRole('status').textContent).toBe('');
+    fireEvent.click(button);
+    expect(await within(button).findByText('Αντιγράφηκε ✓')).toBeTruthy();
+    // Aloud once: a button that has the focus and changes its name would be read a second time.
+    expect(screen.getByRole('status').textContent).toBe('Αντιγράφηκε ✓');
+    expect(button).toHaveAccessibleName('Αντιγραφή');
     expect(writeText).toHaveBeenCalledExactlyOnceWith(IBAN);
 });
 
 it('says it in the guest’s language', async () => {
     draw({}, 'en');
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(await screen.findByRole('button', { name: 'Copied ✓' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Copied ✓'));
 });
 
 it('writes a number in fours, however the host typed it', () => {

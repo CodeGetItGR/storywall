@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { scrollByKey, scrollByOne, type ScrollEnds, watchEnds } from '@/lib/designs/runtime/scroll';
+import { scrollByKey, scrollByOne, type ScrollEnds, showInRow, watchEnds } from '@/lib/designs/runtime/scroll';
 import { layRow, stubScrolling } from '@/lib/designs/runtime/testScroll';
 
 let section: HTMLElement;
@@ -181,5 +181,25 @@ describe('watchEnds', () => {
         scroller.dispatchEvent(new Event('animationend', { bubbles: true }));
         await changed();
         expect(told).toHaveLength(before);
+    });
+});
+
+describe('showInRow', () => {
+    const reach = (left: number) => {
+        const { scroller } = train(4);
+        const figure = scroller.querySelectorAll('i')[2].appendChild(document.createElement('button'));
+        vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 467));
+        vi.spyOn(figure, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 0, 104, 200));
+        showInRow(figure, scroller, false);
+        return scroller.scrollLeft;
+    };
+
+    it('brings the whole wagon of a figure that is cut at either edge', () => {
+        const middle = 20 + 264 * 2 + 132 - 195;
+        expect([reach(364), reach(-50)]).toEqual([middle, middle]);
+    });
+
+    it('stays where it is when all of the figure shows', () => {
+        expect(reach(140)).toBe(0);
     });
 });

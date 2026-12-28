@@ -11,7 +11,7 @@ type ScrollButtonsProps = {
 // For whoever has a mouse: moves the row of its own section (data-scroll) one item back or on. Gone when all of it shows.
 // One at its end says that it is off and stays a button: "disabled" would take the keyboard's focus away from it.
 export function ScrollButtons({ previous, next }: ScrollButtonsProps) {
-    const { place, ends, goBack, goOn } = useScrollButtons<HTMLDivElement>();
+    const { place, ends, toSay, goBack, goOn } = useScrollButtons<HTMLDivElement>();
     const isNeeded = !ends || ends.before || ends.after;
     const arrows = [
         { arrow: '‹', label: previous, isOff: !ends?.before, onClick: goBack },
@@ -33,6 +33,10 @@ export function ScrollButtons({ previous, next }: ScrollButtonsProps) {
                         <span aria-hidden>{arrow}</span>
                     </button>
                 ))}
+            {/* What came into view, for whoever hears the page */}
+            <span role="status" className="dz_sr">
+                {toSay}
+            </span>
         </div>
     );
 }

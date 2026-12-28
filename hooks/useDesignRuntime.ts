@@ -1,11 +1,11 @@
-import { type KeyboardEvent, type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { arrive } from '@/lib/designs/runtime/arrive';
 import { readyBoxes, toggleBox } from '@/lib/designs/runtime/box';
 import { fitTexts } from '@/lib/designs/runtime/fit';
 import { play } from '@/lib/designs/runtime/play';
-import { scrollByKey } from '@/lib/designs/runtime/scroll';
+import { scrollByKey, showInRow } from '@/lib/designs/runtime/scroll';
 import { watchDesign } from '@/lib/designs/runtime/watch';
 
 type DesignRuntimeOptions = {
@@ -86,5 +86,16 @@ export function useDesignRuntime({ root, still, editing, waiting }: DesignRuntim
         },
         [still],
     );
-    return { onClick, onKeyDown };
+
+    // What the keyboard reaches in such a row. A finger or a mouse is already on what it touches, and the row stays put.
+    const onFocus = useCallback(
+        ({ target }: FocusEvent<HTMLElement>) => {
+            const row = target.closest<HTMLElement>('.dz_scroll');
+            if (!row || row === target || !target.matches(':focus-visible')) return;
+            // A frame later: the browser scrolls to it after telling us, and in Safari that would be the last word.
+            requestAnimationFrame(() => showInRow(target, row, still));
+        },
+        [still],
+    );
+    return { onClick, onKeyDown, onFocus };
 }

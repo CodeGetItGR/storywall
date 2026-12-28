@@ -69,7 +69,7 @@ const only = ({ sections }: InvitationDocument, type: DesignedSection['type']) =
 
 // A guest's page that is given its sections anew, as one fed by the event is.
 const guestPage = ({ pack, urls }: ProofDesign, sections: DesignedSection[]) => (
-    <DesignRoot pack={pack!} urls={urls} titleFont="Georgia" bodyFont="Georgia" still={false} editing={false}>
+    <DesignRoot pack={pack!} urls={urls} lang="el" titleFont="Georgia" bodyFont="Georgia" still={false} editing={false}>
         {sections.map((section) => {
             const name = DESIGN_SECTION_OF[section.type];
             const values = peopleValues(section, pack!.texts[name] ?? {}, 'el', false);

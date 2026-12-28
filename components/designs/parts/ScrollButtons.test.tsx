@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScrollButtons } from '@/components/designs/parts/ScrollButtons';
 import { layRow, stubScrolling } from '@/lib/designs/runtime/testScroll';
@@ -81,4 +81,41 @@ it('is gone when all of the row shows, and comes back when it doesn’t', async 
         await new Promise((done) => setTimeout(done));
     });
     expect(off()).toEqual([true, false]);
+});
+
+describe('for a guest who hears the page', () => {
+    // As a wagon is drawn: its texts, a picture, and what is only there to look at or to press.
+    function drawTrain(more?: Parameters<typeof draw>[0]) {
+        const drawn = draw(more);
+        section.querySelectorAll('.list > i').forEach((item, index) => {
+            item.setAttribute('data-dz-item', '');
+            item.innerHTML = `<b>2${index}:00</b> <p> Χορός </p><img alt="Φωτογραφία ${index}"><img alt="Ρόδα" aria-hidden="true"><button>Τίγρης</button>`;
+        });
+        return drawn;
+    }
+    const said = () => screen.getByRole('status').textContent;
+
+    it('says what has come into view, once', () => {
+        vi.useFakeTimers();
+        const { scroller, max } = drawTrain();
+        expect(said()).toBe('');
+        fireEvent.click(button('Επόμενο'));
+        expect(said()).toBe('20:00, Χορός, Φωτογραφία 0');
+        fireEvent.click(button('Επόμενο'));
+        expect(said()).toBe('21:00, Χορός, Φωτογραφία 1');
+        // It isn't there to be read again later.
+        act(() => void vi.advanceTimersByTime(10_000));
+        expect(said()).toBe('');
+        scroller.scrollLeft = max;
+        act(() => void scroller.dispatchEvent(new Event('scroll')));
+        fireEvent.click(button('Προηγούμενο'));
+        expect(said()).toBe('22:00, Χορός, Φωτογραφία 2');
+        vi.useRealTimers();
+    });
+
+    it('says nothing of what was already there', () => {
+        drawTrain({ width: 700 });
+        fireEvent.click(button('Επόμενο'));
+        expect(said()).toBe('21:00, Χορός, Φωτογραφία 1');
+    });
 });

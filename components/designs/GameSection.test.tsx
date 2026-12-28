@@ -379,6 +379,16 @@ describe('the keyboard’s focus', () => {
 });
 
 describe('a game nobody sees', () => {
+    // A screen reader presses a button that the page is still scrolling to.
+    it('goes on when it starts before its section is on the screen', () => {
+        draw();
+        start();
+        const section = watching.filter(({ element }) => element === one('[data-dz-section="game"]')).at(-1)!;
+        act(() => section.tell(false));
+        wait(1_500);
+        expect(balloons().length).toBeGreaterThan(0);
+    });
+
     it('stops when its section leaves the screen, and waits for the button', () => {
         draw();
         start();

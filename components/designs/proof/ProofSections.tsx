@@ -132,7 +132,16 @@ export function ProofSections({ design, event, document, ctx: plain, lang, editi
     const { pack, urls } = useDrawnVersion(design.pack!, design.urls);
     const { fontFamily } = proofFont.style;
     return (
-        <DesignRoot pack={pack} urls={urls} titleFont={fontFamily} bodyFont={fontFamily} still={still} editing={editing} waiting={waiting}>
+        <DesignRoot
+            pack={pack}
+            urls={urls}
+            lang={lang}
+            titleFont={fontFamily}
+            bodyFont={fontFamily}
+            still={still}
+            editing={editing}
+            waiting={waiting}
+        >
             {DESIGN_SECTIONS.filter((name) => only.includes(name)).map((name) => {
                 const words = pack.texts[name] ?? {};
                 const drawing = { pack, urls, name, lang, ctx };

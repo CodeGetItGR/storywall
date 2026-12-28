@@ -15,7 +15,7 @@ it('gives a design its fonts, its colours and the pictures of its outer element'
         },
     );
     render(
-        <DesignRoot pack={pack!} urls={urls} titleFont="Georgia" bodyFont="Verdana" still editing={false}>
+        <DesignRoot pack={pack!} urls={urls} lang="el" titleFont="Georgia" bodyFont="Verdana" still editing={false}>
             {null}
         </DesignRoot>,
     );
@@ -31,4 +31,6 @@ it('gives a design its fonts, its colours and the pictures of its outer element'
         '#ffffff',
         'url("/a.webp")',
     ]);
+    // The page around it can be in another language, and then a screen reader would read this with that one's voice.
+    expect(document.querySelector('.dz_root')!.closest('[lang]')?.getAttribute('lang')).toBe('el');
 });

@@ -11,6 +11,9 @@ type CurtainOpeningProps = {
     // Its pictures' addresses: the left half, which the right one mirrors, and what hangs along the top.
     curtain: string;
     trim?: string;
+    lang: 'el' | 'en';
+    // What a screen reader calls it: the event's title. Its line is read as the button's.
+    title: string;
     // The design's own line.
     text?: string;
     // The app's words.
@@ -28,13 +31,14 @@ type CurtainOpeningProps = {
 
 // A design's curtain over the whole screen, which the guest taps to come in. It has the design's colours and fonts from the
 // element around it (lookVars).
-export function CurtainOpening({ curtain, trim, text, hint, skip, still, dust, onOpen, onEnd }: CurtainOpeningProps) {
+export function CurtainOpening({ curtain, trim, lang, title, text, hint, skip, still, dust, onOpen, onEnd }: CurtainOpeningProps) {
     const { dialog, stage, hasKeys, onKeyDown, open, end } = useCurtain({ curtain, trim, still, onOpen, onEnd });
     const half = { backgroundImage: cssUrl(curtain) };
     return (
         <dialog
             ref={dialog}
-            aria-label={text ?? hint}
+            lang={lang}
+            aria-label={title}
             className={cn('dz_curtain', still && 'dz_still')}
             data-open={stage === 'opening' ? '' : undefined}
             data-keys={hasKeys ? '' : undefined}

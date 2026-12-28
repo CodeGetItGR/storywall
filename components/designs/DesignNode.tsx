@@ -147,7 +147,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
                             item={one}
                             extra={{
                                 style: { '--i': index } as CSSProperties,
-                                attributes: { 'data-now': one.now ? '' : undefined, 'data-new': one.fresh ? '' : undefined },
+                                attributes: { 'data-dz-item': '', 'data-now': one.now ? '' : undefined, 'data-new': one.fresh ? '' : undefined },
                             }}
                         />
                     </Fragment>

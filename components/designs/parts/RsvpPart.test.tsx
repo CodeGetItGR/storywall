@@ -197,7 +197,7 @@ describe.each([[['invitation.css', 'design.css']], [['design.css', 'invitation.c
         vi.stubGlobal('ResizeObserver', QuietObserver);
         const { pack } = await compileDesign(guideFiles(), { measure });
         render(
-            <DesignRoot pack={pack!} urls={{}} titleFont="Georgia" bodyFont="Georgia" still editing={false}>
+            <DesignRoot pack={pack!} urls={{}} lang="el" titleFont="Georgia" bodyFont="Georgia" still editing={false}>
                 <DesignSection
                     pack={pack!}
                     urls={{}}

@@ -27,6 +27,8 @@ async function checkCurtain(open, say, name) {
     const { width, height } = page.viewportSize();
     const words = await page.locator('.dz_curtain-tap').textContent();
     say('the curtain has his line and the app’s hint', words === 'Κυρίες, κύριοι και παιδιά… Πατήστε για να ανοίξετε', words);
+    const named = await page.locator('.dz_curtain').evaluate((one) => [one.getAttribute('aria-label'), one.lang].join());
+    say('a screen reader calls it by the event’s title, in the page’s language', named === 'Ευάγγελος,el', named);
     const halves = await page.locator('.dz_curtain-half').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()));
     const [left, right] = halves;
     say('it covers the whole screen', left.left <= 0 && right.right >= width && left.right > right.left && halves.every((one) => one.top <= 0 && one.bottom >= height), halves);
@@ -63,8 +65,11 @@ async function checkCurtain(open, say, name) {
     say('stars fly', (await page.locator('.dz_star').count()) > 20, await page.locator('.dz_star').count());
     await isGone(page);
     await page.waitForTimeout(50);
-    const after = await page.evaluate(() => ({ focus: Boolean(document.activeElement.querySelector('.dz_root')), top: scrollY }));
-    say('then it is gone, and the focus is on the page', after.focus && after.top === 0, after);
+    const after = await page.evaluate(() => {
+        const { activeElement: here } = document;
+        return { focus: Boolean(here.querySelector('.dz_root')), name: here.getAttribute('aria-label'), top: scrollY };
+    });
+    say('then it is gone, and the focus is on the page, which has a name', after.focus && after.name === 'Ευάγγελος' && after.top === 0, after);
     await page.waitForTimeout(2_600);
     const cover = await page.locator('.dz-cover').evaluate((one) => {
         const box = (selector) => [...one.querySelectorAll(selector)].map((each) => each.getBoundingClientRect().toJSON());

@@ -6,6 +6,8 @@ const ROW = '.dz_scroll';
 const PART = 0.8;
 // A tap that comes sooner than this counts from where the one before it is going.
 const ON_ITS_WAY_MS = 600;
+// The keyboard's ring around something, in px.
+const RING = 8;
 
 // Whether there is more of the row to the left and to the right of what shows. Neither: nothing scrolls.
 export type ScrollEnds = { before: boolean; after: boolean };
@@ -48,10 +50,15 @@ function go(row: HTMLElement, left: number, still: boolean) {
     row.scrollTo({ left: to, behavior: still ? 'instant' : 'smooth' });
 }
 
+// Where the row is, or will be in a moment.
+export function placeOf(row: HTMLElement): number {
+    const last = goingTo.get(row);
+    return last && Date.now() - last.at < ON_ITS_WAY_MS ? last.left : row.scrollLeft;
+}
+
 // Moves the row to the next thing that stops in it, or by most of its width.
 export function scrollByOne(row: HTMLElement, by: 1 | -1, still: boolean): void {
-    const last = goingTo.get(row);
-    const from = last && Date.now() - last.at < ON_ITS_WAY_MS ? last.left : row.scrollLeft;
+    const from = placeOf(row);
     const stops = [...row.querySelectorAll('*')].flatMap((one) => stopOf(one, row));
     if (!stops.length) return go(row, from + by * row.clientWidth * PART, still);
     // The first stop can be a few pixels from the end of the row: a tap that only goes there seems to do nothing.
@@ -70,6 +77,28 @@ export function scrollByKey(row: HTMLElement, key: string, still: boolean): bool
     else if (key === 'Home' || key === 'End') go(row, key === 'Home' ? 0 : lengthOf(row), still);
     else return false;
     return true;
+}
+
+// Something in the row has the keyboard's focus. A browser is content when a corner of it shows, and lets the row stop there.
+export function showInRow(element: HTMLElement, row: HTMLElement, still: boolean): void {
+    const [here, around] = [element, row].map((one) => one.getBoundingClientRect());
+    if (here.left - RING >= around.left && here.right + RING <= around.right) return;
+    // With all of its item, or by itself in the middle.
+    for (let one: Element | null = element; one && one !== row; one = one.parentElement) {
+        const [stop] = stopOf(one, row);
+        if (stop) return go(row, stop.left, still);
+    }
+    go(row, leftOf(element) - leftOf(row) - row.clientLeft + (element.offsetWidth - row.clientWidth) / 2, still);
+}
+
+// The items of the row that all show now and didn't when it was somewhere else.
+export function newInView(row: HTMLElement, was: number): HTMLElement[] {
+    const now = placeOf(row);
+    return [...row.querySelectorAll<HTMLElement>('[data-dz-item]')].filter((item) => {
+        const left = leftOf(item) - leftOf(row) - row.clientLeft;
+        const shows = (from: number) => left >= from - 1 && left + item.offsetWidth <= from + row.clientWidth + 1;
+        return shows(now) && !shows(was);
+    });
 }
 
 // Tells which way a section's row has more, now and whenever that changes. Returns the way to stop.

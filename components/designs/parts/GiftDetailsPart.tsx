@@ -33,9 +33,13 @@ export function GiftDetailsPart({ holder, bank, iban, labels }: GiftDetailsPartP
             <p ref={numberRef} data-part="message" className="dz_message dz_iban">
                 <span className="text-block">{number}</span>
             </p>
-            <button type="button" onClick={copy} data-part="button" className="dz_button">
+            {/* The button, whose name stays: a new one would be read again beside what is said below it */}
+            <button type="button" onClick={copy} data-part="button" className="dz_button" aria-label={labels.copy}>
                 {copied ? labels.copied : labels.copy}
             </button>
+            <span role="status" className="dz_sr">
+                {copied && labels.copied}
+            </span>
         </>
     );
 }
