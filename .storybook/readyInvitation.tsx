@@ -9,6 +9,7 @@ import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
+import { FeedDesignTop } from '@/components/feed/layout/FeedDesignTop';
 import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTopRow';
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
@@ -272,6 +273,7 @@ function ReadyRsvp({ event, isHost }: { event: EventDetailResponseDto; isHost: b
 // FeedTop without its lazy loading: a story's page is drawn before its play function starts, so no wait has to cover
 // loading it.
 function ReadyTop(props: FeedTopProps & { mode: FeedPageMode }) {
+    if (props.view.design && props.mode === 'invitation') return <FeedDesignTop {...props} />;
     return drawsLook(props.view, props.mode) ? <FeedLookTop {...props} /> : <FeedTopFrame {...props} parts={PLAIN_PARTS} />;
 }
 
@@ -304,7 +306,8 @@ type ReadyFeedProps = {
     closingLine: boolean;
 };
 
-function ReadyFeed({ event, layout, mode, bare, editing, rsvp, coverRow, closingLine }: ReadyFeedProps) {
+// The page around an invitation, with a layout as the server sends it.
+export function ReadyFeed({ event, layout, mode, bare, editing, rsvp, coverRow, closingLine }: ReadyFeedProps) {
     const endLine = closingLine ? <InvitationFooter /> : null;
     const isHost = useIsHost();
     const view = useFeedTop(event, undefined, layout, false);

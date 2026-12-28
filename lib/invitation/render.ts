@@ -107,6 +107,8 @@ export type ThemeLook = {
     measuring?: boolean;
     // The look of an event without a theme (KAN-346).
     isDefault?: boolean;
+    // The one colour everything stands on, in a design made of files (KAN-363).
+    page?: string;
 };
 
 // What a schedule section draws under its rows for the host.
@@ -351,6 +353,7 @@ function slotTextColor(section: InvitationSection, index: number, ctx: RenderCon
 // What the theme look draws behind the section: a colour, or how light the theme's picture is. None for the host's own
 // photo (the tint takes over, sectionPhotoTint) and for a picture not measured yet.
 function themeLookSurface(section: InvitationSection, index: number, ctx: RenderContext): string | PhotoTone | undefined {
+    if (ctx.themeLook?.page) return ctx.themeLook.page;
     const color = solidBackgroundColor(section, index, ctx);
     if (color) return color;
     if (section.style.background.kind === 'image') return undefined;

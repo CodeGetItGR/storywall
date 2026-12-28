@@ -10,7 +10,7 @@ type AppSectionProps = { view: Pick<FeedTopView, 'ctx' | 'lang'>; children: Reac
 // that (design.css).
 export function AppSection({ view: { ctx, lang }, children }: AppSectionProps) {
     return (
-        <div className="dz_app">
+        <div className="dz_between">
             <FeedLook ctx={ctx} lang={lang} fontFaces="">
                 {children}
             </FeedLook>

@@ -323,6 +323,10 @@
 .dz_part .dz_message + .dz_button {
     margin-top: 12px;
 }
+/* The way to all the wishes, under them or under the form */
+.dz_part > .dz_wish-link {
+    margin-top: 16px;
+}
 /* A form (WishForm): words over a field, the field, a button as wide as it, and what became of it */
 .dz_part .dz_form > .dz_label {
     display: block;
@@ -587,11 +591,14 @@
     top: 0;
     padding-block: 16px 12px;
 }
-/* What the app draws between a design's sections ends as they do: with 80 px that the next one lies over */
-.dz_app {
+/* What the app draws between a design's sections meets them as they meet each other: it fades in over the empty end of the
+   one before, and ends with 80 px that the next one lies over */
+.dz_between {
     position: relative;
     isolation: isolate;
-    padding-bottom: 80px;
+    margin-top: -80px;
+    padding-block: 80px;
+    background: linear-gradient(transparent, var(--dz-page) 80px);
 }
 /* The closing line stands in the same empty end of whatever comes last, so it takes no room */
 .dz_end {
@@ -603,6 +610,20 @@
     position: absolute;
     inset-inline: 0;
     bottom: calc(8px + var(--dz-end-inset, 0px));
+}
+/* On the page's own colour, because the end of a design may be as dark as the night */
+.dz_end a {
+    position: relative;
+    isolation: isolate;
+    padding-inline: 14px;
+}
+.dz_end a::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 5px 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--dz-page) 88%, transparent);
 }
 /* On phones the app's bar is gone by the time the page is scrolled this far, as on any other look (feedLayout.css) */
 @media (max-width: 767.98px) {

@@ -24,7 +24,7 @@ import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { feedBackdropSurface, type FeedPageBackdrop, feedPageBackdrop, plainPageBackdrop } from '@/lib/feedPageBackdrop';
 import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
-import { defaultThemeLook, feedThemeLook, hasThemeDesign } from '@/lib/feedThemeLook';
+import { defaultThemeLook, designThemeLook, feedThemeLook, hasThemeDesign } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
@@ -237,8 +237,9 @@ export function useFeedTop(
     const ctx = useMemo(() => {
         // Its place pictures are for every kind of event.
         if (lookPlain) return { ...onFeed(lookPlain, feedEventDetails(eventData, true)), ...defaultThemeLook(lookPlain, document, frame) };
+        if (pageColor) return { ...pageCtx, ...designThemeLook(pageColor) };
         return themed ? { ...pageCtx, ...feedThemeLook(plain, document, frame, tones) } : pageCtx;
-    }, [lookPlain, onFeed, eventData, themed, pageCtx, plain, document, frame, tones]);
+    }, [lookPlain, onFeed, eventData, pageColor, themed, pageCtx, plain, document, frame, tones]);
 
     return {
         look,

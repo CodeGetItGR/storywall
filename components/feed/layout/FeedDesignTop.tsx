@@ -16,6 +16,7 @@ import { useEditableRenderContext } from '@/hooks/useEditableRenderContext';
 import type { FeedTopDesign } from '@/hooks/useFeedTop';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { type FeedDesign, readFeedDesign } from '@/lib/designs/feedDesign';
+import { lookVars } from '@/lib/designs/styles';
 import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
 import { feedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -136,7 +137,7 @@ function DesignedTop({ view, saved, design, cover, coverRow, coverTools, graduat
 
                 {/* Closing line, over the empty end of the last section */}
                 {endLine && (
-                    <div className="dz_end section-end-line" style={{ color: pack.colors.text }}>
+                    <div className="dz_end section-end-line" style={{ ...lookVars(pack, titleFont, bodyFont), color: pack.colors.text }}>
                         <div>{endLine}</div>
                     </div>
                 )}

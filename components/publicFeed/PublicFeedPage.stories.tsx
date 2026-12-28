@@ -3,10 +3,12 @@ import { userEvent, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { waitForOpen } from '@/.storybook/waitForOpen';
+import { circusEvent, circusHandlers, circusLayout } from '@/components/designs/feed/designedFeedData';
 import { PublicFeedPage } from '@/components/publicFeed/PublicFeedPage';
 import type { PublicFeedDto, QrLinkResolutionDto } from '@/lib/api/types';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
@@ -81,6 +83,40 @@ type Story = StoryObj<typeof meta>;
 
 // With Save my date: the invitation, a members-only section locked in its place, the RSVP form and a module block.
 export const Invitation: Story = {};
+
+// A baptism with a design made of files. The wishes and the photos are for members only.
+const circus = circusEvent();
+const designed = circusLayout();
+const { sections: designedSections, ...designedDocument } = designed.document as InvitationDocument;
+const forMembers = ({ id, type }: InvitationSection) => type === 'gallery' || id === 'wishbook';
+export const Designed: Story = {
+    parameters: { layout: 'fullscreen', msw: { handlers: circusHandlers() } },
+    args: {
+        feed: feedOf({
+            layout: {
+                ...designed,
+                document: {
+                    ...designedDocument,
+                    sections: designedSections.map((section) => (forMembers(section) ? stub(section.id, section.type) : section)),
+                },
+            },
+            event: {
+                eventType: 'BAPTISM',
+                title: circus.title,
+                timezone: 'Europe/Athens',
+                startAt: circus.schedule.startAt,
+                rsvp: { deadline: circus.schedule.rsvpDeadline },
+                cover: null,
+                location: circus.location,
+                sessions: circus.sessions,
+                joinUrl: null,
+            },
+            description: null,
+            imageUrls: designed.imageUrls,
+            modules: ['save_my_date', 'schedule', 'wishlist'],
+        }),
+    },
+};
 
 // Without Save my date: today's one page. Its Save my date sections and module blocks stay saved but don't draw, as on
 // the member feed.

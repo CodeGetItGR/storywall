@@ -191,7 +191,8 @@ h2 { max-width: 14em; margin: 0 auto 8px; color: var(--heading); font-family: va
 
 /* The cover */
 .cover { --paint: url(img/w_top.webp); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: min(100svh, 900px); padding: 0 0 74px; }
-.cover::before { inset: 0; -webkit-mask: none; mask: none; }
+/* Its sky flows out of the page's colour, behind the app's own row above it */
+.cover::before { inset: -80px 0 0; -webkit-mask: linear-gradient(#0000, #000 80px); mask: linear-gradient(#0000, #000 80px); }
 .cover .land { bottom: 21%; }
 .sun { position: absolute; z-index: -1; top: 62px; right: -18px; width: min(38vw, 210px); aspect-ratio: 1; }
 .sun img { position: absolute; }

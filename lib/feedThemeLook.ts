@@ -100,6 +100,12 @@ export function feedThemeLook(
 
 const ON_WHITE = { kind: 'theme', slot: 'top' } as const;
 
+// The same for a design made of files (KAN-363), on any event: what the app draws in it stands on the design's one page
+// colour, whatever background a section kept from another theme.
+export function designThemeLook(page: string): Partial<RenderContext> {
+    return { ownBackgrounds: undefined, themeLook: { autoSlots: new Map(), slotText: {}, page } };
+}
+
 // The same for the default look (KAN-346), whose design has colours only: the cover on the page, so the first section
 // after it is on the light colour.
 export function defaultThemeLook(
