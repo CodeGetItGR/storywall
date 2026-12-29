@@ -7,21 +7,21 @@ The designer's new site ("StoryWall — Νέο site") replaces every landing pag
 - Code read: storywall `staging` 792ef27b, guestwall-be `staging` a1d763ac.
 - **No code until the owner approves this document.**
 
-## 1. Decisions still open
+## 1. Decisions from the check against the code
 
-Each has a recommendation. The rest of the document assumes it.
+All answered by the owner on 2026-12-29. Only the wording file is still to approve.
 
-| # | Question | What I found | Recommendation |
+| # | Question | What I found | Decision |
 |---|---|---|---|
-| 1 | Can a host design the invitation before paying? | **No, not today.** The app sends an unpaid host back to the manage page (`DraftEventRouteGuard`). Before paying they can only pick a theme and preview it with their title. The home and invitation pages promise "Free until you publish" throughout, and so does the invitation's Google description. The server already accepts an unpaid event's design. | Build it (piece 8). Otherwise the promise has to go from the pages. |
-| 2 | Which events is the invitation for? | Your decision of 2026-12-22 is weddings and baptisms. The server also allows birthdays, baby showers, gender reveals and graduations. It never allows private parties, social events or reunions, which the page lists. | Start with weddings and baptisms. The page lists whatever has an invitation plan on sale, so adding a type later needs only its approved word. |
+| 1 | Can a host design the invitation before paying? | **No, not today.** The app sends an unpaid host back to the manage page (`DraftEventRouteGuard`). Before paying they can only pick a theme and preview it with their title. The home and invitation pages promise "Free until you publish" throughout, and so does the invitation's Google description. The server already accepts an unpaid event's design. | Build it (piece 8). The pages wait for it. |
+| 2 | Which events is the invitation for? | The decision of 2026-12-22 was weddings and baptisms. The server also allows birthdays, baby showers, gender reveals and graduations. It never allows private parties, social events or reunions, which the page lists. | Start with weddings and baptisms. The page lists whatever has an invitation plan on sale, so adding a type later needs only its approved word. |
 | 3 | Which price is struck through on "all four"? | The design adds up four prices (272€). A Social Feed plan already includes QR and wishbook, so nobody would pay that. | Strike invitation + Social Feed. With the example prices: 75 + 89 = 164€, now 139€, saving 25€. |
 | 4 | "Only you see the QR photos" | True on screen, unless a plan has the setting that opens the album to guests after the event. The server itself also answers any member who asks it directly. | Keep the setting off in the new plans, and make the server refuse guests (piece 6). |
-| 5 | Designs in the showcase | 21 are drawn. Staging has 9 themes and production has none. Only Γάμος 001, Κύκνος, Safari and Πριγκίπισσα match a drawn name (the last is misspelled «Πριγίπισσα» on staging). | Show only designs a host can really pick. The rest appear on their own as they are added in admin. |
+| 5 | Designs in the showcase | 21 are drawn. Staging has 9 themes and production has none. Only Γάμος 001, Κύκνος, Safari and Πριγκίπισσα match a drawn name (the last is misspelled «Πριγίπισσα» on staging). | Show only designs a host can really pick. The rest appear on their own as they are added in admin. Some must be active on production before launch. |
 | 6 | Where does "See a live example" go? | The demo can't show a designed invitation. Its data doesn't include one, and production's demo wedding has the invitation switched off. | Add a designed invitation to the demo wedding (piece 9). |
 | 7 | English prices | The design writes €69. The app writes 69€ in both languages. | €69 in English everywhere on the public site, so a visitor never sees both. |
-| 8 | Footer | The design leaves out the newsletter, the social links and five legal links we show today: withdrawal, contact, community guidelines, report content, cookie settings. | Keep the legal links in the bottom line. Keep the social links. Drop the newsletter form. |
-| 9 | Decorative pictures | 482 of 539 pictures in the designs have no description. The repo's rule is that every picture has one. Describing every petal and heart makes a screen reader unusable. | Every picture that shows something gets a real description. Pure decoration is drawn as a background, which has none. This needs your yes, because the rule allows no exceptions. |
+| 8 | Footer | The design leaves out the newsletter, the social links and five legal links we show today: withdrawal, contact, community guidelines, report content, cookie settings. | Keep all three. The newsletter form goes in the first column, under the contact line, with the social links below it. The legal links go in the bottom line. The owner sees a picture of it before it merges. |
+| 9 | Decorative pictures | 482 of 539 pictures in the designs have no description. The repo's rule is that every picture has one. Describing every petal and heart makes a screen reader unusable. | Every picture that shows something gets a real description. Pure decoration (hearts, petals, sparkles) is drawn as a background, which has none. The owner approved this exception. Piece 1 adds it to the Images rule in `CLAUDE.md`. |
 
 ## 2. Decisions already made
 
@@ -212,7 +212,7 @@ Each piece gets its own plan and PR.
 | 5 | App screens and capture workflow | – |
 | 6 | Server: company details, opens, album | – |
 | 7 | Create screen by product (own design) | – |
-| 8 | Design the invitation before paying (own design, open decision 1) | – |
+| 8 | Design the invitation before paying (own design, decision 1) | – |
 | 9 | Invitation in the demo (server and app) | – |
 | 10 | Old pages: plan names and plan cards | 1 |
 
@@ -250,8 +250,8 @@ Pieces 2 to 4 can be built with the designer's pictures and swap to the captured
 | Repost to Facebook, Instagram, TikTok | True, through the phone's share menu |
 | Extend after 12 months | True |
 | Guest book "on your own web page" | True in the sense that the event's guest book page plays the voices. It is not a separate site |
-| Free until you publish | **Not true today** (decision 1) |
-| Only you see the QR photos | True on screen, not enforced by the server (decision 4) |
+| Free until you publish | **Not true today.** True once piece 8 is built |
+| Only you see the QR photos | True on screen. Enforced by the server once piece 6 is built |
 | Song requests in the invitation, PDF, who opened it, two languages, corporate | Not true, removed or reworded |
 | "30+ more features" | **Not checked.** The owner confirms the number, or the line goes |
 

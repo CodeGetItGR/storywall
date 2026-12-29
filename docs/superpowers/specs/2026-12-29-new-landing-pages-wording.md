@@ -4,7 +4,7 @@ Part of [the design](2026-12-29-new-landing-pages-design.md). "Old" is the desig
 
 `{price}` and `{difference}` come from the server. "–" means the text is removed.
 
-Rows marked with a decision number follow the recommendation in the design. If the owner decides differently, those rows change.
+Rows marked with a decision number come from that decision in the design.
 
 Rows under decision 2 show the text with weddings and baptisms on sale. The page writes the list from what is on sale. Another event type is added to it only after its word is approved here.
 
@@ -131,7 +131,7 @@ The invitation plan row also applies to the same card on the Social Feed page.
 | Footer, added (decision 8) | – | Ακυρώσεις & Υπαναχώρηση · Επικοινωνία · Κανόνες Κοινότητας · Αναφορά περιεχομένου, and the cookie settings link |
 | | – | Cancellations & Withdrawal · Contact · Community Guidelines · Report content, and the cookie settings link |
 
-The added links use the words already on the site.
+The newsletter form and the social links are also added. Everything added uses the words already on the site.
 
 ## 6. Pages already live
 
