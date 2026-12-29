@@ -60,6 +60,7 @@ export function PlanModuleConfigPopover({
                                     fields={draft.fields}
                                     draft={draft.knownDraft}
                                     limitedKeys={draft.limitedKeys}
+                                    lockedOnKeys={draft.lockedOnKeys}
                                     errors={draft.fieldErrors}
                                     onLimitModeChangeAction={draft.handleLimitModeChange}
                                     onLimitValueChangeAction={draft.handleLimitValueChange}

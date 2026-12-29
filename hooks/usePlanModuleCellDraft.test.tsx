@@ -17,7 +17,14 @@ vi.mock('@/hooks/useAppConfig', async (importOriginal) => ({ ...(await importOri
 
 const VENDORS_CONFIG = { maxVendors: 5, accessDaysAfterEvent: 30, proStorageBytes: 5368709120, allowedTypes: ['PLANNER', 'PHOTOGRAPHER', 'MUSIC'] };
 
-const cell = { planId: 'p1', moduleKey: 'vendors', kind: 'included', config: VENDORS_CONFIG, seedConfig: VENDORS_CONFIG } as EditableCell;
+const cell: EditableCell = {
+    planId: 'p1',
+    moduleKey: 'vendors',
+    kind: 'included',
+    config: VENDORS_CONFIG,
+    seedConfig: VENDORS_CONFIG,
+    lockedOnKeys: [],
+};
 const plan = { id: 'p1', name: 'Plus', moduleKeys: ['vendors'] } as PlanTierResponseDto;
 
 function wrapper({ children }: { children: React.ReactNode }) {

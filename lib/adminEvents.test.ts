@@ -28,7 +28,7 @@ import {
     usageRatio,
     valueChoice,
 } from '@/lib/adminEvents';
-import type { AdminEventDetailDto, AdminEventModuleConfig } from '@/lib/api/types';
+import type { AdminEventDetailDto, AdminEventModuleConfig, AdminEventModuleSource } from '@/lib/api/types';
 
 const GB = 1024 ** 3;
 const EXPLANATION = 'Repeated insults aimed at one guest.';
@@ -185,6 +185,24 @@ describe('eventModuleRows', () => {
             moduleConfigs: [SECTIONS, QR],
         });
         expect(rows[0].configs).toEqual([SECTIONS]);
+    });
+
+    it.each<[string, AdminEventModuleSource, AdminEventModuleSource, string[]]>([
+        ['has a gallery and no Posts', 'PLAN', 'NONE', ['qrUploadEnabled']],
+        ['was granted a gallery and has no Posts', 'ADMIN_GRANT', 'NONE', ['qrUploadEnabled']],
+        ['has both', 'PLAN', 'PLAN', []],
+        ['was granted Posts', 'PLAN', 'ADMIN_GRANT', []],
+        ['has no gallery', 'NONE', 'NONE', []],
+    ])('locks guest upload on by the modules the event holds: it %s', (_name, gallery, posts, expected) => {
+        const rows = eventModuleRows({
+            modules: [
+                { moduleKey: 'gallery', enabled: gallery !== 'NONE', source: gallery },
+                { moduleKey: 'posts', enabled: posts !== 'NONE', source: posts },
+            ],
+            moduleGrants: [],
+            moduleConfigs: [QR],
+        });
+        expect(rows.map((row) => row.lockedOnKeys)).toEqual([expected, []]);
     });
 
     it("lists a module's settings in the plan grid's order", () => {

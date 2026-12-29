@@ -14,6 +14,7 @@ import {
     knownConfigFields,
     knownDraftFromConfig,
     limitedKeysFromDraft,
+    lockedOnKeys,
     mergeConfigDraft,
     readableConfigChanges,
     splitConfig,
@@ -35,6 +36,14 @@ describe('knownConfigFields', () => {
 
     it('returns nothing for an unknown module', () => {
         expect(knownConfigFields('posts')).toEqual([]);
+    });
+});
+
+describe('lockedOnKeys', () => {
+    it('locks guest upload on for a gallery without Posts', () => {
+        expect(lockedOnKeys('gallery', ['gallery', 'wishbook'])).toEqual(['qrUploadEnabled']);
+        expect(lockedOnKeys('gallery', ['posts', 'gallery'])).toEqual([]);
+        expect(lockedOnKeys('wishbook', ['wishbook'])).toEqual([]);
     });
 });
 
