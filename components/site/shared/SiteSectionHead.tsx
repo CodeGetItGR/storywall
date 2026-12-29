@@ -4,8 +4,8 @@ import { SITE_GRADIENT_TEXT, SITE_SERIF } from '@/components/site/shared/siteSty
 import { cn } from '@/lib/utils';
 
 // The coral-to-gold words of a heading. `block` puts them on a line of their own.
-export function SiteGradient({ block = false, children }: { block?: boolean; children: ReactNode }) {
-    return <span className={cn(SITE_GRADIENT_TEXT, block && 'block')}>{children}</span>;
+export function SiteGradient({ block = false, children, className }: { block?: boolean; children: ReactNode; className?: string }) {
+    return <span className={cn(SITE_GRADIENT_TEXT, block && 'block', className)}>{children}</span>;
 }
 
 type SiteSectionHeadProps = {

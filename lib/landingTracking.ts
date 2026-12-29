@@ -17,6 +17,7 @@ export type LandingPlacement =
     | 'stories'
     | 'themes'
     | 'demo'
+    | 'faq'
     | 'final_cta'
     | 'sale_button'
     // The phone create button, plain and during a sale.

@@ -11322,6 +11322,209 @@
             "body": "It will be removed from the schedule too."
         }
     },
+    "SiteHome": {
+        "meta": {
+            "title": "Digital Invitations, Guest Photos & Guest Book | StoryWall",
+            "description": "One private place for your event: digital invitation with RSVP, social feed, guest photos by QR code and a digital guest book. No app to download."
+        },
+        "h1": "Invitations,<br></br> guest photos<br></br> and guest book<br></br> <g>all in one place</g>",
+        "faq": {
+            "heading": "Good to know <g>before you start.</g>",
+            "intro": "Answers to the questions we hear most about StoryWall.",
+            "demo": "See the demo",
+            "items": [
+                {
+                    "q": "What is StoryWall?",
+                    "a": "One private place for your wedding, baptism or party: a digital invitation, a private Social Feed, guest photos by QR code and a digital guest book. Take all four or just the one you need."
+                },
+                {
+                    "q": "Do I need all four products?",
+                    "a": "No. Each one is sold on its own. You pay less when you take them together."
+                },
+                {
+                    "q": "Can I try the invitation for free?",
+                    "a": "Yes. You can design and preview your digital invitation for free, and pay only when you're ready to publish it. For the Social Feed, QR Photo Upload and guest book, there's a demo."
+                },
+                {
+                    "q": "Do guests need an app or an account?",
+                    "a": "No app. Everything opens on their phone. With the QR code there's no sign-up either. For the Social Feed they sign up once, so only your people get in."
+                },
+                {
+                    "q": "Can I change something after I've sent it?",
+                    "a": "Yes. Change the design or the details in one click and everyone sees the update right away, on the same link."
+                },
+                {
+                    "q": "Who can see the photos and posts?",
+                    "a": "Only your guests. The Social Feed is private. Anyone can choose to share their own photos on Facebook, Instagram or TikTok."
+                },
+                {
+                    "q": "How do I get my photos and messages?",
+                    "a": "Download all photos and videos in one click, in original quality. Your messages come ready to print or on your own web page."
+                },
+                {
+                    "q": "How long does everything stay online?",
+                    "a": "12 months from the day you pay."
+                },
+                {
+                    "q": "Does StoryWall replace our photographer?",
+                    "a": "No. Your photographer captures the official moments. StoryWall adds the behind-the-scenes, the spontaneous videos and everything your guests saw. Your photographer can post the official photos in the Social Feed too, so they're all together."
+                }
+            ]
+        }
+    },
+    "SiteInvitation": {
+        "meta": {
+            "title": "Digital Invitations with RSVP Tracking | StoryWall",
+            "description": "Create a digital invitation with RSVP, schedule and maps, and send it with one link. Free to design. Pay only when you publish."
+        },
+        "h1": "Digital<br></br> invitations<br></br> <g>for every event</g>",
+        "faq": {
+            "heading": "Everything you want to know <g>before you start.</g>",
+            "priceFrom": "From {amount}",
+            "items": [
+                {
+                    "q": "What is a digital invitation?",
+                    "a": "A small website for your event that you send as a link instead of an envelope. It has everything in one place: schedule, venues with maps, RSVP and gift details. It doubles as your event or wedding website: guests open it whenever they like, and if something changes, they see it right away."
+                },
+                {
+                    "q": "How much does it cost? Can I try it first?",
+                    "a": "{price}. You design and preview the whole invitation for free, and pay only when you want to publish it."
+                },
+                {
+                    "q": "How do I pay?",
+                    "a": "By card, when you place your order."
+                },
+                {
+                    "q": "Do I need computer or design skills?",
+                    "a": "No. Pick a ready-made design and fill in your details, like a form. The rest is done for you."
+                },
+                {
+                    "q": "Do guests need an app?",
+                    "a": "No. The link opens on any phone or computer, with no app."
+                },
+                {
+                    "q": "How do I send it to my guests?",
+                    "a": "With one link, wherever you already talk to them: WhatsApp, text, Messenger, Viber or email."
+                },
+                {
+                    "q": "Can I change something after I've sent it?",
+                    "a": "Yes. Everyone sees the change right away, with no need to resend. You can even switch the theme and fonts whenever you like."
+                },
+                {
+                    "q": "How do I track RSVPs?",
+                    "a": "Guests reply inside the invitation, with plus-ones and children. You see every reply in one list, with totals."
+                },
+                {
+                    "q": "Can guests add it to their calendar?",
+                    "a": "Yes. One button adds the event to their phone's calendar, so nobody forgets."
+                },
+                {
+                    "q": "Can I use it with printed invitations?",
+                    "a": "Yes. Download a free QR code that opens the digital version. Give paper to anyone you like and send the link to everyone."
+                },
+                {
+                    "q": "Which events is it for?",
+                    "a": "Weddings, baptisms and christenings, gender reveals, birthdays, private parties, reunions and graduations. There are ready-made designs for every occasion."
+                },
+                {
+                    "q": "Can I add guest photos and messages?",
+                    "a": "Yes. Add the Social Feed, QR Photo Upload and digital guest book to the same link, when you order or later."
+                },
+                {
+                    "q": "How long does it stay online?",
+                    "a": "12 months from the day you pay. You can extend it if you like."
+                }
+            ]
+        }
+    },
+    "SiteSocialFeed": {
+        "meta": {
+            "title": "Private Social Feed for Weddings & Events | StoryWall",
+            "description": "A private social feed for your guests: photos, videos, stories and comments in one place. Only the people you invite can see it."
+        },
+        "h1": "<brand>StoryWall</brand> <g>Social Feed</g> <line>A private feed for your event</line>",
+        "faq": {
+            "heading": "Everything you want to know <g>before you start.</g>",
+            "items": [
+                {
+                    "q": "Who can see what's posted?",
+                    "a": "Only people who have your link and have signed up. Guests can share their own photos on Facebook, Instagram or TikTok if they want to."
+                },
+                {
+                    "q": "Who sees photos uploaded with the QR code?",
+                    "a": "Only you. They go to your own album, not to the feed."
+                },
+                {
+                    "q": "What if someone joins who shouldn't?",
+                    "a": "Remove them with one tap and they no longer see the feed."
+                },
+                {
+                    "q": "Do guests need an app?",
+                    "a": "No. They open the link or scan the QR code on their phone."
+                },
+                {
+                    "q": "How many guests can join?",
+                    "a": "It depends on your package. Each one has its own guest limit."
+                },
+                {
+                    "q": "Are RSVP and QR Photo Upload extra?",
+                    "a": "No, both are included in every Social Feed package."
+                },
+                {
+                    "q": "Does it work with the digital invitation?",
+                    "a": "Yes. Add it when you order your invitation or later, on the same link."
+                },
+                {
+                    "q": "How do I get the photos, and how long do they stay online?",
+                    "a": "Download photos and videos all together, in original quality. The feed stays online for 12 months from the day you pay."
+                }
+            ]
+        }
+    },
+    "SiteQr": {
+        "meta": {
+            "title": "QR Code Photo Sharing for Events | StoryWall",
+            "description": "Put one QR code on the tables. Guests scan it and upload photos and videos from their phone, with no app and no sign-up."
+        },
+        "h1": "<b>QR CODE</b> photo sharing",
+        "faq": {
+            "heading": "Everything you want to know <g>before you start.</g>",
+            "items": [
+                {
+                    "q": "Do guests need an app or an account?",
+                    "a": "No. They scan with their phone camera and upload straight from the browser."
+                },
+                {
+                    "q": "Who can see the photos?",
+                    "a": "Only you. Everything uploaded with the QR code goes to your own gallery, and other guests don't see it."
+                },
+                {
+                    "q": "Do photos lose quality, like on WhatsApp?",
+                    "a": "No. Files aren't compressed. You get them in original quality."
+                },
+                {
+                    "q": "How many photos and videos can guests upload?",
+                    "a": "Thousands. Storage depends on your package, and each guest can upload up to 10 files at a time."
+                },
+                {
+                    "q": "Do we need Wi-Fi at the venue?",
+                    "a": "Guests need the venue's Wi-Fi or mobile data. Anyone without a signal can upload later."
+                },
+                {
+                    "q": "Where should I put the QR code?",
+                    "a": "On the tables and, if you like, at the entrance. It helps if the DJ mentions it during the night."
+                },
+                {
+                    "q": "Can guests upload after the event?",
+                    "a": "Yes. Send them the link by WhatsApp or text and collect whatever wasn't uploaded on the day."
+                },
+                {
+                    "q": "How long do photos stay online, and how do I download them?",
+                    "a": "They stay online for 12 months from the day you pay. Press \"Download all\" in your gallery to get everything together."
+                }
+            ]
+        }
+    },
     "SiteShared": {
         "plans": {
             "eyebrow": "Packages",
