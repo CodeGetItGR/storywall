@@ -6,7 +6,7 @@ Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not l
 
 ## 1. Changed words
 
-22 changes: 17 only drop words or swap a price, 5 have new words (marked **new**). Number 5 was withdrawn on 2026-12-29: every event stays, only corporate goes.
+25 changes: 19 only drop words or swap a price, 6 have new words (marked **new**). Number 5 was withdrawn on 2026-12-29: every event stays, only corporate goes.
 
 ### Home
 
@@ -62,6 +62,17 @@ The rest of the text in 8, 13 and 14 stays as it is. The amount in 12 is the dif
 | | Guest book as a PDF: Depends on your package. | Ready to print. |
 | 20 | Όχι. Περιλαμβάνονται σε όλα τα πακέτα Social Feed. Το ψηφιακό ευχολόγιο υπάρχει ανάλογα με το πακέτο. | Όχι. Περιλαμβάνονται σε όλα τα πακέτα Social Feed. |
 | | No, both are included in every Social Feed package. The digital guest book depends on the package. | No, both are included in every Social Feed package. |
+
+### General QR page (added 2026-12-29)
+
+| # | Old | New |
+|---|---|---|
+| 24 | Γάμος, βάπτιση, πάρτι ή εταιρικό. | Γάμος, βάπτιση ή πάρτι. |
+| | Wedding, baptism, party or company event. | Wedding, baptism or party. |
+| 25 | Corporate tile, card design and timeline tab: Εταιρικά, Εταιρικό | – (with their texts) |
+| | Company events | – (with their texts) |
+| 26 **new** | Comparison: Από το πακέτο STORY | Στα πακέτα με ευχολόγιο |
+| | From the STORY package | In packages with a guest book |
 
 ### Pages already live
 
