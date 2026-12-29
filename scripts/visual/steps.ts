@@ -29,8 +29,13 @@ export const print = (line: string) => process.stdout.write(`${line}\n`);
 
 export const git = (...gitArgs: string[]) => execFileSync('git', gitArgs, { encoding: 'utf8' }).trim();
 
+// VISUAL_FOOTPRINT has the build write visual-footprint.json, for the affected-only trial (footprintPlugin.ts).
 export function buildStorybook(cwd: string, outDir: string) {
-    execSync(`npx storybook build --quiet -o "${outDir}"`, { cwd, stdio: 'inherit', env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: '1' } });
+    execSync(`npx storybook build --quiet -o "${outDir}"`, {
+        cwd,
+        stdio: 'inherit',
+        env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: '1', VISUAL_FOOTPRINT: '1' },
+    });
     writeBuildCommit(cwd, outDir);
 }
 

@@ -4,9 +4,10 @@
 // Env: GITHUB_TOKEN, GITHUB_REPOSITORY, PR_NUMBER, HEAD_SHA, REPORT_DIR, RUN_URL,
 //      REPORTS_REPO, PAGES_BASE_URL, VISUAL_REPORTS_DEPLOY_KEY, VISUAL_APPROVERS
 
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import { parseTrial, TRIAL_FILE, trialCount, updateTrial, validateAffected } from './publish/affectedOnly.mjs';
 import { isTicked, parseState, renderComment } from './publish/comment.mjs';
 import { carryApproval, changeCount, parseApprovers, statusFor } from './publish/decisions.mjs';
 import { createGitHub } from './publish/github.mjs';
@@ -30,12 +31,24 @@ const shortSha = HEAD_SHA.slice(0, 7);
 const github = createGitHub({ token: GITHUB_TOKEN, repo: GITHUB_REPOSITORY });
 const manifest = validateManifest(JSON.parse(readFileSync(join(REPORT_DIR, 'manifest.json'), 'utf8')));
 const reportsOptions = { repo: REPORTS_REPO, deployKey: VISUAL_REPORTS_DEPLOY_KEY };
+const affected = validateAffected(manifest.affected);
 
 const pull = await github.getPull(PR_NUMBER);
 if (pull.state !== 'open') {
     // Cleanup may already have run, so publishing now would bring the report back.
     process.stdout.write(`PR ${PR_NUMBER} is closed, so nothing was published.\n`);
     process.exit(0);
+}
+
+// The affected-only trial count, as stored after this run's result was added. Called inside every reports repo change,
+// so a push that has to start again from a fresh clone also counts again from the latest file.
+let trial = null;
+function applyTrial(site) {
+    if (!affected) return;
+    const path = join(site, TRIAL_FILE);
+    const before = parseTrial(existsSync(path) ? readFileSync(path, 'utf8') : '');
+    trial = updateTrial(before, { pr: Number(PR_NUMBER), sha: HEAD_SHA, affected });
+    if (trial !== before) writeFileSync(path, JSON.stringify(trial));
 }
 
 async function publishReport() {
@@ -51,6 +64,7 @@ async function publishReport() {
         // The page comes from the base commit's checkout, not from the artifact.
         copyFileSync(new URL('./report/dist/index.html', import.meta.url), join(reportDir, 'index.html'));
         pruneReports(site, PR_NUMBER);
+        applyTrial(site);
     });
     const reportUrl = `${PAGES_BASE_URL}/pr-${PR_NUMBER}/${shortSha}/`;
     const live = await waitUntilLive(`${reportUrl}manifest.json`);
@@ -66,7 +80,10 @@ if (manifest.entries.length > 0) {
     if (earlier && parseState(earlier.body)?.reportUrl) {
         await updateReports({ ...reportsOptions, message: `Remove report for PR ${PR_NUMBER}` }, (site) => {
             rmSync(join(site, `pr-${PR_NUMBER}`), { recursive: true, force: true });
+            applyTrial(site);
         });
+    } else if (affected) {
+        await updateReports({ ...reportsOptions, message: `Affected-only trial for PR ${PR_NUMBER} at ${shortSha}`, only: [TRIAL_FILE] }, applyTrial);
     }
 }
 
@@ -85,7 +102,8 @@ const approvedBy =
           })
         : null;
 const state = { headSha: HEAD_SHA, fingerprint: manifest.fingerprint, approvedBy, reportUrl, changes: changeCount(manifest) };
-const body = renderComment({ manifest, state, deploying });
+const trialLine = trial ? { count: trialCount(trial), missed: affected.misses.length } : null;
+const body = renderComment({ manifest, state, deploying, trial: trialLine });
 
 if (existing) {
     await github.updateComment(existing.id, body);

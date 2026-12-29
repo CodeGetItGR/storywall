@@ -40,7 +40,7 @@ jobs:
         outputs:
             base-sha: ${{ steps.base.outputs.sha }}
             base-key: ${{ steps.lookup.outputs.cache-primary-key }}
-            base-state: ${{ steps.state.outputs.state }}
+            base-state: ${{ steps.store-save.outcome == 'success' && 'saved' || steps.state.outputs.state }}
             baseline-run: ${{ steps.state.outputs.run-id }}
         steps:
             - uses: actions/checkout@v7
@@ -135,6 +135,25 @@ jobs:
                   path: visual-output/base-storybook
                   retention-days: 1
                   if-no-files-found: error
+
+            # A base that left the cache may still be in the shot store (written only by the staging baseline run).
+            # Rebuilt and saved to the cache, it reaches the shares as a saved base, so none of them captures it.
+            - id: store
+              if: steps.state.outputs.state == 'missing' && vars.VISUAL_STORE_URL != ''
+              continue-on-error: true
+              run: npm run visual:ci -- base-from-store --sha "$BASE_SHA" --base-key "$BASE_KEY" --storybook visual-output/base-storybook --out visual-output/base
+              env:
+                  BASE_SHA: ${{ steps.base.outputs.sha }}
+                  BASE_KEY: ${{ steps.lookup.outputs.cache-primary-key }}
+                  VISUAL_STORE_URL: ${{ vars.VISUAL_STORE_URL }}
+
+            - id: store-save
+              if: steps.store.outcome == 'success'
+              continue-on-error: true
+              uses: actions/cache/save@v6
+              with:
+                  path: visual-output/base
+                  key: ${{ steps.lookup.outputs.cache-primary-key }}
 
     # Each share captures its planned stories, gets the base and compares its own captures on its own runner.
     capture:

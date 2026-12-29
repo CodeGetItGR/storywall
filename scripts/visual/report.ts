@@ -8,7 +8,7 @@ import { fingerprint } from './fingerprint';
 import { decodePng, diffImage, makePreview, rawToWebp } from './images';
 import { runPool } from './pool';
 import { changeSignature, groupChanges, type SignedCapture } from './sameChange';
-import type { CaptureRecord, CaptureState, CaptureTarget, Manifest, ReportEntry } from './types';
+import type { AffectedSummary, CaptureRecord, CaptureState, CaptureTarget, Manifest, ReportEntry } from './types';
 
 type ImageKind = keyof ReportEntry['images'];
 
@@ -34,7 +34,14 @@ export type Comparison = { entries: ReportEntry[]; signatures: SignedCapture[] }
 
 type CompareInput = Omit<BuildReportInput, 'baseSha' | 'headSha' | 'missingStories'>;
 
-type FinishInput = Comparison & { reportDir: string; baseSha: string; headSha: string; totalCaptures: number; missingStories: string[] };
+type FinishInput = Comparison & {
+    reportDir: string;
+    baseSha: string;
+    headSha: string;
+    totalCaptures: number;
+    missingStories: string[];
+    affected?: AffectedSummary;
+};
 
 const pngPath = (dir: string, id: string) => join(dir, `${id}.png`);
 
@@ -181,7 +188,7 @@ export async function compareCaptures(input: CompareInput): Promise<Comparison> 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 // Groups changes that look the same, counts, fingerprints and writes manifest.json. The same for one job or many shares.
-export function finishReport({ reportDir, entries, signatures, baseSha, headSha, totalCaptures, missingStories }: FinishInput): Manifest {
+export function finishReport({ reportDir, entries, signatures, baseSha, headSha, totalCaptures, missingStories, affected }: FinishInput): Manifest {
     const { groups, keys } = groupChanges(signatures);
     const keyed = [...entries].sort(byId).map((entry) => ({ ...entry, changeKey: keys.get(entry.id) ?? null }));
 
@@ -197,6 +204,7 @@ export function finishReport({ reportDir, entries, signatures, baseSha, headSha,
         entries: keyed,
         groups,
         missingStories,
+        ...(affected ? { affected } : {}),
     };
     mkdirSync(reportDir, { recursive: true });
     writeFileSync(join(reportDir, 'manifest.json'), JSON.stringify(manifest, null, 2));

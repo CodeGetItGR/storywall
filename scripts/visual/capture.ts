@@ -17,7 +17,7 @@ import {
 } from './config';
 import { decodePng, hashRaw } from './images';
 import { runPool } from './pool';
-import type { CaptureRecord, CaptureTarget } from './types';
+import type { CaptureRecord, CaptureTarget, CaptureTrace } from './types';
 
 // The CPU this runs on. Two runners can smooth edges differently, so the log names the machine behind each capture.
 const cpuModel = cpus()[0]?.model.trim();
@@ -36,6 +36,7 @@ type StoryChannel = {
 declare global {
     interface Window {
         __visualStatus: StoryStatus;
+        __visualMessageReads?: Set<string>;
         __STORYBOOK_ADDONS_CHANNEL__?: StoryChannel;
     }
 }
@@ -76,6 +77,33 @@ function keepFramesRunning() {
     requestAnimationFrame(frame);
 }
 
+// Turns on the preview's record of the message keys the story reads (.storybook/messageTrace.ts).
+function recordMessageReads() {
+    window.__visualMessageReads = new Set();
+}
+
+// What the capture depended on, for telling which captures a change can reach (footprint.ts): the class names on the
+// page, the message keys read, and the files fetched. Files from the build are kept as paths, since the port changes.
+async function traceOf(page: Page, origin: string, requested: Set<string>): Promise<CaptureTrace> {
+    const { classes, messages } = await page.evaluate(() => ({
+        classes: [
+            ...new Set(
+                [...document.querySelectorAll('[class]')].flatMap((element) =>
+                    (element.getAttribute('class') ?? '').split(/\s+/).filter((name) => name !== ''),
+                ),
+            ),
+        ],
+        messages: [...(window.__visualMessageReads ?? [])],
+    }));
+    const urls = new Set<string>();
+    for (const url of requested) {
+        if (url.startsWith('data:') || url.startsWith('blob:')) continue;
+        const parsed = new URL(url);
+        urls.add(parsed.origin === origin ? parsed.pathname : `${parsed.origin}${parsed.pathname}`);
+    }
+    return { classes: classes.sort(), messages: messages.sort(), urls: [...urls].sort() };
+}
+
 export const launchBrowser = () => chromium.launch({ args: [`--host-resolver-rules=${HOST_RESOLVER_RULES}`, ...CHROMIUM_ARGS] });
 
 const takeFrame = (page: Page) => page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
@@ -92,7 +120,7 @@ async function stableFrame(page: Page): Promise<Buffer | null> {
     return null;
 }
 
-type Shot = { png: Buffer } | { error: string; retry: boolean };
+type Shot = { png: Buffer; trace: CaptureTrace } | { error: string; retry: boolean };
 
 async function waitOrExplain(wait: Promise<unknown>, what: string) {
     try {
@@ -132,6 +160,9 @@ async function shoot(browser: Browser, origin: string, target: CaptureTarget): P
         page.on('pageerror', (error) => pageErrors.push(error.message));
         await page.addInitScript(watchStory);
         await page.addInitScript(keepFramesRunning);
+        await page.addInitScript(recordMessageReads);
+        const requested = new Set<string>();
+        page.on('request', (request) => requested.add(request.url()));
         await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(target.storyId)}&viewMode=story&globals=locale:${target.locale}`);
         await waitOrExplain(
             page.waitForFunction(() => window.__visualStatus.state !== 'pending'),
@@ -162,10 +193,11 @@ async function shoot(browser: Browser, origin: string, target: CaptureTarget): P
             'photo backgrounds to be measured',
         );
         const png = await stableFrame(page);
+        const trace = png ? await traceOf(page, origin, requested) : null;
         // A story can throw after it has rendered, and Storybook then replaces it with its error page.
         const late = await storyError(page, pageErrors);
         if (late) return { error: late, retry: false };
-        return png ? { png } : { error: 'Never stopped changing', retry: true };
+        return png && trace ? { png, trace } : { error: 'Never stopped changing', retry: true };
     } catch (error) {
         return { error: error instanceof Error ? error.message : String(error), retry: true };
     } finally {
@@ -182,7 +214,7 @@ export async function captureTarget(browser: Browser, origin: string, target: Ca
     const ms = Math.round(performance.now() - started);
     if ('error' in result) return { ...target, status: 'failed', hash: null, error: result.error, machine: MACHINE, ms };
     writeFileSync(join(outDir, `${target.id}.png`), result.png);
-    return { ...target, status: 'ok', hash: hashRaw(await decodePng(result.png)), error: null, machine: MACHINE, ms };
+    return { ...target, status: 'ok', hash: hashRaw(await decodePng(result.png)), error: null, machine: MACHINE, ms, trace: result.trace };
 }
 
 export const allFailedSoFar = (done: number, failed: number) => done === EARLY_STOP_AFTER && failed === done;

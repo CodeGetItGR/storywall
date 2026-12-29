@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -44,7 +44,8 @@ export function pruneReports(site, keepPr, limit = PAGES_SIZE_LIMIT) {
 
 // Clones the reports repo, applies `change` to its site folder and pushes. On a conflict it starts
 // again from a fresh clone. With `squash`, history is replaced by one commit so the repo stops growing.
-export async function updateReports({ repo, deployKey, message, squash = false }, change) {
+// With `only`, just those site paths are checked out, so changing one small file doesn't download every report.
+export async function updateReports({ repo, deployKey, message, squash = false, only }, change) {
     const workspace = mkdtempSync(join(tmpdir(), 'visual-reports-'));
     const keyFile = join(workspace, 'deploy-key');
     writeFileSync(keyFile, deployKey.endsWith('\n') ? deployKey : `${deployKey}\n`);
@@ -56,7 +57,13 @@ export async function updateReports({ repo, deployKey, message, squash = false }
     try {
         for (let attempt = 1; attempt <= PUSH_ATTEMPTS; attempt += 1) {
             rmSync(clone, { recursive: true, force: true });
-            execFileSync('git', ['clone', '--depth', '1', '--branch', 'main', `git@github.com:${repo}.git`, clone], { env, stdio: 'inherit' });
+            const sparse = only ? ['--filter=blob:none', '--no-checkout'] : [];
+            execFileSync('git', ['clone', '--depth', '1', ...sparse, '--branch', 'main', `git@github.com:${repo}.git`, clone], { env, stdio: 'inherit' });
+            if (only) {
+                git('sparse-checkout', 'set', '--no-cone', ...only.map((path) => `/${SITE_DIR}/${path}`));
+                git('checkout', 'main');
+                mkdirSync(join(clone, SITE_DIR), { recursive: true });
+            }
             await change(join(clone, SITE_DIR));
             git('add', '-A');
             if (git('status', '--porcelain') === '') return;

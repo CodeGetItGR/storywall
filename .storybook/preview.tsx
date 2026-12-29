@@ -16,13 +16,15 @@ import { MODE_SWITCH_TIP_SEEN_KEY } from '@/lib/feedMode';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
+import { traceMessages } from './messageTrace';
 import { waitForAssets } from './waitForAssets';
 
 // A gift card's QR holds a link built from the page's origin, which differs
 // between Storybook runs. hooks/__mocks__/useGiftClaimUrl.ts fixes it.
 sb.mock('../hooks/useGiftClaimUrl.ts');
 
-const messages = { en, el } as const;
+// Traced, so the visual check knows which keys each story reads (see messageTrace.ts).
+const messages = { en: traceMessages(en, 'en'), el: traceMessages(el, 'el') } as const;
 
 // A fixed zone and clock keep dates in snapshots the same on every machine.
 const STORY_TIME_ZONE = 'Europe/Athens';

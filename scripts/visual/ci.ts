@@ -12,6 +12,8 @@
 //   join-report --plan <file> --storybook <dir> --base <sha> --timings <file>  join the share reports into manifest.json
 //   join --storybook <dir> --dir <dir> --sha <sha> [--timings <file>]       join the shares' records into captures.json
 //   base-state --sha <sha> --cache-hit [true|false|<empty>]                 write state=saved|pending|missing and run-id to $GITHUB_OUTPUT
+//   store-base --dir <dir> --storybook <dir> --sha <sha> --base-key <key>   upload a joined base to the shot store (staging only)
+//   base-from-store --sha <sha> --base-key <key> --storybook <dir> --out <dir>  rebuild a saved base folder from the shot store
 //   wait-baseline --run <id> --minutes <n>                                  wait for that run to finish
 //   selfcheck                                                               load playwright-core and sharp, to test the runtime pack
 
@@ -21,11 +23,13 @@ import { parseArgs } from 'node:util';
 
 import { baseState, findPendingBaselineRun, runStatus, waitForRun } from './baseline';
 import { captureAll, captureTarget } from './capture';
+import { loadBuild, predict, type ShadowResult, shadowResult } from './footprint';
 import { findMissingStories } from './missingStories';
 import { compareCaptures } from './report';
 import { joinShareFiles, parseShare, writeShareRecords } from './shards';
 import { baseShareTargets, checkPlan, headShareTargets, planShares, readTimings, shareIdsToCompare, type SharePlan, timingsFrom } from './sharePlan';
 import { joinShareReports, writeShareReport } from './shareReport';
+import { httpReader, r2Writer, restoreBase, settingsFrom, storeBase } from './shotStore';
 import {
     BASE_RECHECK_DIR,
     BASE_STORYBOOK_DIR,
@@ -56,6 +60,7 @@ const { values: args, positionals } = parseArgs({
         timings: { type: 'string' },
         'base-records': { type: 'string' },
         'base-storybook': { type: 'string' },
+        'base-key': { type: 'string' },
         'cache-hit': { type: 'string' },
         run: { type: 'string' },
         minutes: { type: 'string' },
@@ -146,9 +151,26 @@ async function compareShare() {
                 baseRecheck,
             }),
         );
-        writeShareReport(REPORT_DIR, share.index, { ...comparison, headRecords });
+        const shadow = shadowFor(baseRecords, headRecords, comparison.entries);
+        writeShareReport(REPORT_DIR, share.index, { ...comparison, headRecords, shadow });
         print(`Share ${share.index + 1}: ${comparison.entries.length} entries`);
     });
+}
+
+// The affected-only trial: which of this share's captures the footprints of the two builds predict as affected, checked
+// against what the full capture found. It only reports; a broken prediction never fails the check.
+function shadowFor(baseRecords: CaptureRecord[], headRecords: CaptureRecord[], entries: { id: string; state: string }[]): ShadowResult | undefined {
+    try {
+        const prediction = predict(loadBuild(required('base-storybook')), loadBuild(STORYBOOK_DIR), baseRecords, headRecords);
+        const result = shadowResult(prediction, headRecords, baseRecords, entries);
+        const scope = result.everything ? `everything (${result.everything})` : `${result.predicted} of ${result.total}`;
+        print(`Affected-only trial: would capture ${scope}, ${result.misses.length} missed, ${result.traceDrift.length} drifted.`);
+        for (const id of result.misses) print(`MISSED ${id}`);
+        return result;
+    } catch (error) {
+        print(`Affected-only trial failed: ${error instanceof Error ? error.message : String(error)}`);
+        return undefined;
+    }
 }
 
 function joinReport() {
@@ -210,6 +232,34 @@ async function waitBaseline() {
     print(result === 'completed' ? 'The baseline run finished' : 'Stopped waiting: the share captures the base itself');
 }
 
+function env(name: string): string {
+    const value = process.env[name];
+    if (!value) throw new Error(`${name} is not set`);
+    return value;
+}
+
+// Uploads the base this baseline run joined. Run with continue-on-error: the cache still has the base without it.
+async function storeBaseStep() {
+    const sha = required('sha');
+    const store = r2Writer({
+        endpoint: env('VISUAL_STORE_ENDPOINT'),
+        bucket: env('VISUAL_STORE_BUCKET'),
+        keyId: env('VISUAL_STORE_KEY_ID'),
+        secret: env('VISUAL_STORE_SECRET'),
+    });
+    const { uploaded, total } = await storeBase({ dir: required('dir'), storybookDir: required('storybook'), sha, settings: settingsFrom(required('base-key'), sha), store });
+    print(`Stored the base for ${sha}: ${uploaded} new of ${total} images`);
+}
+
+// Rebuilds the saved base from the shot store. Fails when the store doesn't have it, and the shares then capture it.
+async function baseFromStore() {
+    const sha = required('sha');
+    const store = httpReader(env('VISUAL_STORE_URL'));
+    const count = await restoreBase({ sha, settings: settingsFrom(required('base-key'), sha), storybookDir: required('storybook'), outDir: required('out'), store });
+    if (count === null) throw new Error(`The shot store has no base for ${sha}`);
+    print(`Rebuilt the base for ${sha} from the shot store: ${count} captures`);
+}
+
 async function selfcheck() {
     const [{ chromium }, { default: sharp }] = await Promise.all([import('playwright-core'), import('sharp')]);
     print(`playwright-core ${typeof chromium.launch === 'function' ? 'ok' : 'broken'}, sharp ${sharp.versions.sharp}`);
@@ -218,6 +268,8 @@ async function selfcheck() {
 const steps: Record<string, () => unknown> = {
     build: () => buildStorybook('.', STORYBOOK_DIR),
     'build-base': buildBase,
+    'store-base': storeBaseStep,
+    'base-from-store': baseFromStore,
     plan,
     capture: () => captureShare('head'),
     'capture-base': () => captureShare('base'),
