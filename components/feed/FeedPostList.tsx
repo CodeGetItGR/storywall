@@ -13,8 +13,8 @@ interface FeedPostListProps {
     eventId: string;
     // The last card is a post and nothing comes after it.
     endsWithPost: boolean;
-    // The host's photo prompt, drawn at each of its places (lib/feed/promptCards.ts); slot: the place's card key.
-    prompt?: (slot: string) => ReactNode;
+    // The host's photo prompt, drawn in its place (lib/feed/promptCards.ts).
+    prompt?: ReactNode;
 }
 
 // The feed's posts, with the partner cards and the photo prompt between them.
@@ -35,7 +35,7 @@ export function FeedPostList({ items, partnerBranding, eventId, endsWithPost, pr
                     );
                 }
                 /* Photo prompt */
-                if (item.kind === 'prompt') return <Fragment key={item.key}>{prompt?.(item.key)}</Fragment>;
+                if (item.kind === 'prompt') return <Fragment key={item.key}>{prompt}</Fragment>;
                 /* Partner card */
                 return partnerBranding && <PartnerFeedCard key={item.key} branding={partnerBranding} eventId={eventId} />;
             })}

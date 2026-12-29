@@ -138,6 +138,7 @@ export function LitePageBar({ event, items, hidden }: LitePageBarProps) {
             <FeedSectionsSheet
                 open={sheet.open}
                 onClose={sheet.closeSheet}
+                title={labels.sheetTitle}
                 sections={NO_SECTIONS}
                 eventType={event.eventType}
                 onSelect={noSection}

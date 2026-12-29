@@ -3,7 +3,7 @@ import { Check, Download, type LucideIcon, QrCode, Share2, Sparkles } from 'luci
 import { WashCardIcon } from '@/components/ui/WashCardIcon';
 import type { LiteQuickActionKey } from '@/hooks/useLiteHome';
 
-// A lite quick action's icon, drawn like the feed's (FeedActionIcon). Decoration only: the label under it names the
+// A lite quick action's icon, on a paper card. Decoration only: the label under it names the
 // action. done swaps the sign for a check (the link was copied).
 export function LiteActionIcon({ action, done = false }: { action: LiteQuickActionKey; done?: boolean }) {
     const { icon, wash, ink } = ICONS[action];

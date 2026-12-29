@@ -34,7 +34,7 @@ export function ThemePreviewInvitation(props: Props) {
 function PreviewBody({ event, layout }: Props) {
     const { view, page, coverEvent } = useThemePreviewInvitation(event, layout);
 
-    // The guest's cover, as the admin's sample feed draws it. No place buttons: they open the event's pages, which the
+    // The guest's cover, as the admin's sample feed draws it. No round buttons: they open the event's pages, which the
     // sample event doesn't have.
     const cover = useCallback(
         (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
@@ -43,7 +43,7 @@ function PreviewBody({ event, layout }: Props) {
                 topArt={topArt}
                 isHost={false}
                 wishlist={false}
-                places={false}
+                buttons={false}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
             />

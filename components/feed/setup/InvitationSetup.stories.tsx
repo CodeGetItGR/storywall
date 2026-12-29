@@ -20,7 +20,7 @@ type InvitationSetupStoryProps = { event: EventDetailResponseDto; theme: ReadyTh
 function InvitationSetupStory({ event, theme, onClose }: InvitationSetupStoryProps) {
     return (
         <SavedInvitation event={event} theme={theme}>
-            <InvitationSetup event={event} onClose={onClose} />
+            <InvitationSetup event={event} hasSwitch onClose={onClose} />
         </SavedInvitation>
     );
 }

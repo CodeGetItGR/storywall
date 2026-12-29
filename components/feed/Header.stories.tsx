@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ComponentProps, CSSProperties } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
+import { Countdown } from '@/components/feed/Countdown';
 import { Header } from '@/components/feed/Header';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { eventThemeStyle } from '@/lib/eventTheme';
@@ -68,7 +69,15 @@ type Story = StoryObj<typeof meta>;
 // With the Invitation | Social Feed switch on the right.
 export const WithSwitch: Story = {};
 
-// The plain feed: the logo alone.
+// An event without an invitation: the countdown in the switch's place. At its widest, more than 99 days away.
+export const WithCountdown: Story = {
+    args: { modeSwitch: undefined, countdown: <Countdown eventId="evt-story" time={Date.UTC(2027, 5, 12, 11, 59, 59)} /> },
+};
+export const WithCountdownStarted: Story = {
+    args: { modeSwitch: undefined, countdown: <Countdown eventId="evt-story" time={Date.UTC(2020, 5, 12, 15)} /> },
+};
+
+// An event without an invitation and a date: the logo alone.
 export const LogoOnly: Story = { args: { modeSwitch: undefined } };
 
 // A solid bar with a thin line over what scrolls under it, on every kind of page.

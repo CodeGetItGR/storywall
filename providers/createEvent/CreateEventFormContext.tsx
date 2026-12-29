@@ -115,7 +115,7 @@ export interface CreateEventFormValue {
     checkoutCodeError: string | null;
     isCheckingCheckoutCode: boolean;
     onCheckoutCodeChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-    applyCheckoutCode: () => void;
+    applyCheckoutCode: () => Promise<void>;
     clearCheckoutCode: () => void;
 
     // Withdrawal consent and partner credit (both required to submit)

@@ -25,6 +25,8 @@ export function FeedModeSwitch({ mode, onSelect, className }: FeedModeSwitchProp
             className={cn(
                 'relative inline-grid h-9 content-center items-center rounded-full bg-white p-[3px] font-sans shadow-[0_6px_20px_rgba(0,0,0,0.14)]',
                 'grid-cols-2',
+                // The pill is white on every page, so its text keeps the app's own colours in the right sidebar of a dark theme.
+                '[--ink-muted:var(--color-ink-muted)] [--ink:var(--color-ink)]',
                 className,
             )}
         >

@@ -6,15 +6,17 @@ import { useFeedBlockActions } from '@/hooks/useFeedBlockActions';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { createFeedModeSection } from '@/lib/feedSections';
+import type { FeedThemeSwitchTarget } from '@/lib/feedThemes';
 import { MAX_SECTIONS } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
-import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
+import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 const dressCode = { ...(SAMPLE_SECTIONS.dressCode as InvitationSection), id: 'dress' };
 
 const event = {
     id: 'e-1',
+    title: '',
     eventType: 'WEDDING',
     sessions: [],
     schedule: { startAt: null, timezone: null },
@@ -26,12 +28,12 @@ const OFF = { rsvpMoves: false };
 const onAdded = vi.fn();
 afterEach(() => onAdded.mockClear());
 
-function setup(extra: InvitationSection[] = [dressCode], on = event) {
+function setup(extra: InvitationSection[] = [dressCode], on = event, theme: FeedThemeSwitchTarget | null = null) {
     const base = defaultFeedLayout();
     const store = createInvitationEditorStore({ ...base, sections: [...base.sections, ...extra] });
     const hook = renderHook(() => {
         const document = useStore(store, (state) => state.document);
-        return useFeedBlockActions(store, document, on, OFF, onAdded);
+        return useFeedBlockActions(store, document, on, OFF, onAdded, theme);
     });
     return { store, ...hook };
 }
@@ -87,6 +89,30 @@ describe('useFeedBlockActions', () => {
         expect(onAdded).toHaveBeenCalledExactlyOnceWith(store.getState().document.sections.find((section) => section.type === 'faq')?.id);
     });
 
+    it("names the couple's sections after the event's title, when it is two names", () => {
+        const couple = setup([dressCode], { ...event, title: 'Μαρία & Γιάννης' });
+        act(() => couple.result.current.openAdd());
+        act(() => couple.result.current.add('coupleProfiles'));
+        const named = couple.store.getState().document.sections.find((section) => section.type === 'coupleProfiles');
+        expect(named?.data).toMatchObject({ partnerA: { name: 'Μαρία', role: 'Η νύφη' }, partnerB: { name: 'Γιάννης', role: 'Ο γαμπρός' } });
+        const party = setup([dressCode], { ...event, title: 'Ο γάμος μας' });
+        act(() => party.result.current.openAdd());
+        act(() => party.result.current.add('coupleProfiles'));
+        const unnamed = party.store.getState().document.sections.find((section) => section.type === 'coupleProfiles');
+        expect(unnamed?.data).toMatchObject({ partnerA: { name: '' }, partnerB: { name: '' } });
+    });
+
+    it("adds it in the look of the invitation's theme", () => {
+        const faq = SAMPLE_SECTIONS.faq as InvitationSection;
+        const green = { ...faq, style: { ...faq.style, background: { kind: 'color', color: '#dfe6d8' } } } as InvitationSection;
+        const theme = { document: { ...defaultFeedLayout(), sections: [green] }, theme: SAMPLE_THEME, imageIds: new Set<string>() };
+        const { store, result } = setup([dressCode], event, theme);
+        act(() => result.current.openAdd());
+        act(() => result.current.add('faq'));
+        const added = store.getState().document.sections.find((section) => section.type === 'faq');
+        expect(added?.style.background).toEqual({ kind: 'color', color: '#dfe6d8' });
+    });
+
     it('adds right after the cover while it is selected', () => {
         const { store, result } = setup();
         act(() => result.current.openAdd({ after: 'feed-feedCover' }));
@@ -97,10 +123,10 @@ describe('useFeedBlockActions', () => {
     it("adds a module's block from its tile, and RSVP's own block", () => {
         const { store, result } = setup();
         act(() => result.current.openAdd({ after: 'dress' }));
-        act(() => result.current.addModule('playlist'));
+        act(() => result.current.addModule('quiz_polls'));
         const sections = store.getState().document.sections;
         const at = sections.findIndex((section) => section.id === 'dress');
-        expect(sections[at + 1]).toMatchObject({ type: 'feedModule', data: { module: 'playlist' } });
+        expect(sections[at + 1]).toMatchObject({ type: 'feedModule', data: { module: 'quiz_polls' } });
         expect(result.current.adding).toBeNull();
     });
 

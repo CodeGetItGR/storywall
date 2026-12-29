@@ -26,6 +26,12 @@ describe('FeedModeSwitch', () => {
         expect(document.querySelector('[data-feed-mode-thumb]')?.className).toContain('translate-x-full');
     });
 
+    // In the right sidebar of a dark theme the page's light text colour made the other half vanish on the white pill.
+    it("keeps the app's own text colours on a themed page", () => {
+        renderSwitch('invitation');
+        expect(document.querySelector('[data-feed-mode-switch]')).toHaveClass('[--ink:var(--color-ink)]', '[--ink-muted:var(--color-ink-muted)]');
+    });
+
     it('picks a mode', async () => {
         const onSelect = renderSwitch('invitation');
         await userEvent.click(screen.getByRole('button', { name: en.FeedLayout.socialFeed }));

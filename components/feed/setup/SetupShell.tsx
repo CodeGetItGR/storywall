@@ -10,13 +10,18 @@ import { SetupProgress } from '@/components/feed/setup/SetupProgress';
 import { SetupSheetBody } from '@/components/feed/setup/SetupSheetBody';
 import { SetupStage } from '@/components/feed/setup/SetupStage';
 import { ERROR_TEXT } from '@/components/feed/setup/setupStyles';
+import { SetupSwitchTip } from '@/components/feed/setup/SetupSwitchTip';
 import { useInvitationSetupFocus } from '@/hooks/useInvitationSetupFocus';
 import type { InvitationSetupPicture } from '@/hooks/useInvitationSetupPicture';
 import { useInvitationSetupTyping } from '@/hooks/useInvitationSetupTyping';
 import type { InvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
+import type { SetupStepId } from '@/lib/invitationSetup/config';
 import { cn } from '@/lib/utils';
 
 export const SETUP_TITLE = 'font-editorial text-[27px] leading-[1.15] font-normal tracking-[-0.015em] text-ink outline-none lg:text-[33px]';
+
+// The steps that fill in nothing the picture shows: on a phone their sheet may cover more of it, so the whole question fits.
+const ASIDE: readonly SetupStepId[] = ['role', 'partner'];
 
 type SetupShellProps = {
     wizard: InvitationSetupWizard;
@@ -35,7 +40,8 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
     const tEditor = useTranslations('InvitationEditor');
     const root = useRef<HTMLDivElement>(null);
     const formId = useId();
-    const { index, steps, form, preview, ready, saving, error, submit, removeExtra, close } = wizard;
+    const tipId = useId();
+    const { index, step, steps, form, preview, ready, showsSwitchTip, saving, error, submit, removeExtra, close } = wizard;
     useInvitationSetupFocus(root, wizard);
     const { typing, isLast, next, handlers } = useInvitationSetupTyping(root, ready || preview ? '' : (form ?? String(index)));
     const isTyping = typing !== null;
@@ -54,9 +60,11 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
                 <div className="relative z-10 -mt-6.5 flex flex-none flex-col items-center justify-center gap-4 rounded-t-[28px] bg-white px-5.5 pt-6 pb-[calc(env(safe-area-inset-bottom,0px)+1.375rem)] text-center shadow-[0_-10px_34px_rgba(0,0,0,0.09)] lg:mt-0 lg:flex-1 lg:rounded-none lg:p-8.5">
                     {/* Ready */}
                     <h2 className={SETUP_TITLE}>{t('ready')}</h2>
+                    {showsSwitchTip && <SetupSwitchTip id={tipId} />}
                     <button
                         type="button"
                         data-setup-see=""
+                        aria-describedby={showsSwitchTip ? tipId : undefined}
                         onClick={close}
                         className="min-h-13.5 w-full rounded-full bg-[linear-gradient(120deg,#ff8fb3,#ff9a7d_55%,#ffc27a)] px-8.5 text-[17px] font-bold text-ink focus-ring transition-transform active:scale-[0.985] lg:w-auto"
                     >
@@ -70,7 +78,8 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
                             ? 'absolute inset-x-0 bottom-0 z-10'
                             : cn(
                                   'relative z-10 -mt-6.5 flex flex-none flex-col overflow-hidden rounded-t-[28px] bg-white px-5.5 shadow-[0_-10px_34px_rgba(0,0,0,0.09)] lg:mt-0 lg:max-h-none lg:min-w-0 lg:flex-1 lg:justify-center lg:rounded-none lg:px-8.5 lg:pt-8.5',
-                                  isTyping ? 'pt-3 pb-2.5' : 'max-h-[max(55%,min(70%,20rem))] pt-6',
+                                  isTyping ? 'pt-3 pb-2.5' : 'pt-6',
+                                  !isTyping && (ASIDE.includes(step) ? 'max-h-[76%]' : 'max-h-[max(55%,min(70%,20rem))]'),
                               )
                     }
                 >
@@ -79,7 +88,7 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
                         {/* Title */}
                         <div className={cn('flex flex-none items-center gap-3', isTyping && 'hidden')}>
                             <SetupIcon src={icon} alt={title} className="size-7.5" />
-                            <h2 data-setup-title="" tabIndex={-1} className={cn(SETUP_TITLE, 'min-w-0 flex-1')}>
+                            <h2 data-setup-title="" tabIndex={-1} className={cn(SETUP_TITLE, 'min-w-0 flex-1 break-words')}>
                                 {title}
                             </h2>
                             {form && (

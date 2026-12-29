@@ -74,6 +74,11 @@ export const NoPhotos: Story = { args: { graduates: storyGraduates(3, false) } }
 // Long names wrap between words, two lines at most, and stay inside their tiles.
 export const LongNames: Story = { args: { graduates: LONG_NAMES } };
 
+// A name of three lines in the row with the most space under the names: it ends in "…", with no third line below.
+export const LongNamesOneRow: Story = {
+    args: { graduates: [LONG_NAMES[0], { ...LONG_NAMES[1], name: 'Μαρία-Ελένη Παπαγεωργίου Δημητρίου' }, LONG_NAMES[2]] },
+};
+
 const onAdd = fn();
 
 // The host's top before the first graduate.

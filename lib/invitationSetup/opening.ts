@@ -1,4 +1,5 @@
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { setupConfig } from '@/lib/invitationSetup/config';
 import { routes } from '@/lib/routes';
@@ -8,6 +9,8 @@ import { routes } from '@/lib/routes';
 export type SetupMarker = 'closed' | 'done';
 
 const MARKER_KEY = 'invitationSetup';
+// The members it asked for their role.
+const ASKED_KEY = 'invitationSetupAsked';
 // The same mark on this device, for when the event couldn't be saved.
 const DEVICE_KEY = 'storywall.invitationSetup';
 
@@ -36,13 +39,21 @@ export function rememberSetupOnDevice(eventId: string, marker: SetupMarker): voi
     }
 }
 
-// The event's settings with the mark, whole: the server replaces the map. null when there is nothing to change; a
-// wizard once finished stays finished.
-export function markedSettings(event: MarkedEvent, marker: SetupMarker): Record<string, unknown> | null {
+function askedMembers({ brandingSettings }: MarkedEvent): string[] {
+    const asked = brandingSettings?.[ASKED_KEY];
+    return Array.isArray(asked) ? asked.filter((id) => typeof id === 'string') : [];
+}
+
+// The event's settings with the mark and the host it asked for their role, whole: the server replaces the map. null when there is
+// nothing to change; a wizard once finished stays finished.
+export function markedSettings(event: MarkedEvent, marker: SetupMarker, askedMemberId: string | null): Record<string, unknown> | null {
     const settings = event.brandingSettings ?? {};
     const current = asMarker(settings[MARKER_KEY]);
-    if (current === marker || current === 'done') return null;
-    return { ...settings, [MARKER_KEY]: marker };
+    const next = current === 'done' ? current : marker;
+    const asked = askedMembers(event);
+    const isNew = askedMemberId !== null && !asked.includes(askedMemberId);
+    if (current === next && !isNew) return null;
+    return { ...settings, [MARKER_KEY]: next, ...(isNew && { [ASKED_KEY]: [...asked, askedMemberId] }) };
 }
 
 export function isNewSetupEvent({ createdAt }: Pick<EventDetailResponseDto, 'createdAt'>): boolean {
@@ -52,6 +63,15 @@ export function isNewSetupEvent({ createdAt }: Pick<EventDetailResponseDto, 'cre
 // Opens by itself: a new event, of a type that has the wizard, whose hosts never closed or finished it.
 export function opensByItself(event: MarkedEvent & Pick<EventDetailResponseDto, 'eventType' | 'createdAt'>): boolean {
     return setupConfig(event.eventType) !== null && isNewSetupEvent(event) && setupMarker(event) === null;
+}
+
+type RoleAskedEvent = MarkedEvent & Pick<EventDetailResponseDto, 'eventType' | 'createdAt' | 'modules'>;
+
+// Whether the wizard is where this host is asked for their role, so the feed's role pop-up stays away (owner, 2026-12-26): it
+// has asked them, or is about to. A host who comes after another one closed it never sees it, and gets the pop-up.
+export function guideAsksRole(event: RoleAskedEvent, memberId: string | null): boolean {
+    if (memberId !== null && askedMembers(event).includes(memberId)) return true;
+    return isModuleAvailable(event.modules, 'save_my_date') && opensByItself(event);
 }
 
 // ?setup=1 on the feed opens the wizard again (the Overview's button). Read once and replaced away, as ?edit=blocks.

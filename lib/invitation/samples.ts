@@ -194,7 +194,7 @@ export const SAMPLE_SECTIONS: { [T in SectionType]: SectionOf<T> } = {
     }),
     feedDetails: section('feedDetails', {}),
     feedRsvp: section('feedRsvp', {}),
-    feedModule: section('feedModule', { module: 'playlist' }),
+    feedModule: section('feedModule', { module: 'quiz_polls' }),
     feedSchedule: section('feedSchedule', {}),
     feedPrompt: section('feedPrompt', { text: '' }),
     feedHeOrShe: section('feedHeOrShe', {}),

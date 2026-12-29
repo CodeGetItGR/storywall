@@ -24,6 +24,19 @@ describe('InvitationFooter', () => {
         const link = screen.getByRole('link');
         expect(link.getAttribute('href')).toBe(routes.landing);
         expect(link.textContent).toBe(text);
-        expect(screen.getAllByAltText('StoryWall')).toHaveLength(2);
+        expect(screen.getAllByRole('img', { name: 'StoryWall' })).toHaveLength(2);
+    });
+
+    it('leaves its text colour to the section it ends', () => {
+        render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                <InvitationFooter />
+            </NextIntlClientProvider>,
+        );
+        const link = screen.getByRole('link');
+        expect(link.closest('.on-page')).toBeNull();
+        expect(link.className).not.toContain('text-ink');
+        // The wordmark is painted in that colour too, not in its file's dark one.
+        expect(document.querySelector('img[src*="LogoText"]')).toBeNull();
     });
 });

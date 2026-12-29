@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { copyFor } from '@/.storybook/copy';
+import { THEME_FONTS } from '@/.storybook/readyInvitation';
 import { ThemePresetRadioGroup, type ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
 
 // Preset names come from the server in each locale; these stand in for them.
@@ -103,6 +104,28 @@ export const GreekTitle: Story = { args: { previewTitle: 'Μαρία & Νίκο�
 
 // A title too long for the card is cut with an ellipsis.
 export const LongTitle: Story = { args: { previewTitle: 'The wedding of Alexandra Papadopoulou and Konstantinos' } };
+
+// A long name, with a title font that draws wide on the last two cards: it gets smaller where it needs to, and stays whole.
+export const WideThemeFont: Story = {
+    args: {
+        previewTitle: 'Κωνσταντίνα & Γιώργος',
+        extra: INVITATION_THEMES.map((theme) => ({ ...theme, titleFontFamily: '"GFSTheokritos", sans-serif' })),
+    },
+    decorators: [
+        (Story) => (
+            <>
+                <style>{THEME_FONTS}</style>
+                <Story />
+            </>
+        ),
+    ],
+    play: async ({ canvasElement }) => {
+        await document.fonts.load('14px GFSTheokritos', 'Κ');
+        const card = within(canvasElement).getByRole('radio', { name: 'Rose garden' });
+        const title = within(card).getByText('Κωνσταντίνα & Γιώργος');
+        await waitFor(() => expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth));
+    },
+};
 
 // Without a title the cards show just the theme name.
 export const WithoutTitle: Story = { args: { previewTitle: undefined } };

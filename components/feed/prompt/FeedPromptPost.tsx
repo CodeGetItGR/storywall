@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 
 import { HostPostMarker } from '@/components/feed/post/PostAuthorAvatar';
 import { FeedPromptEditForm } from '@/components/feed/prompt/FeedPromptEditForm';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useFeedPhotoPrompt } from '@/hooks/useFeedPhotoPrompt';
 import type { FeedPromptEdit } from '@/hooks/useFeedPromptEdit';
-import { PROMPT_ONLY_SLOT } from '@/lib/feed/promptCards';
 
 type FeedPromptPostProps = {
     // The event's name, as the post's author.
@@ -19,25 +19,19 @@ type FeedPromptPostProps = {
     edit: FeedPromptEdit | null;
     // The edit's callback ref for the pencil, which takes focus back as the text box closes.
     pencilRef?: (node: HTMLButtonElement | null) => void;
-    // Which of the feed's prompt places this is (lib/feed/promptCards.ts): only the place being edited shows the text box.
-    slot?: string;
 };
 
 // The host's photo prompt between the posts (owner, 2026-12-11), drawn as a post from the host: their prompt as its text
 // and a photo slot under it. A tap picks photos, then opens the post composer with them. A viewer who can't post sees
 // nothing, and nor does a guest without a prompt.
-// KAN-344: a host edits it in place with the pencil; without a prompt they see the question it answers. While one place
-// is edited, the others keep the post and hide their pencils.
-export function FeedPromptPost({ author, text, edit, pencilRef, slot = PROMPT_ONLY_SLOT }: FeedPromptPostProps) {
+// KAN-344: a host edits it in place with the pencil; without a prompt they see the question it answers.
+export function FeedPromptPost({ author, text, edit, pencilRef }: FeedPromptPostProps) {
     const t = useTranslations('FeedEditor');
     const tPrompt = useTranslations('FeedSections.prompt');
     const { canPost, accept, inputRef, pick, onFiles } = useFeedPhotoPrompt();
     const prompt = text?.trim() ?? '';
     if (!edit && (!canPost || !prompt)) return null;
-    const draft = edit?.slot === slot ? edit.draft : null;
-    function openHere() {
-        edit?.open(slot);
-    }
+    const draft = edit?.draft ?? null;
 
     return (
         <article
@@ -48,12 +42,11 @@ export function FeedPromptPost({ author, text, edit, pencilRef, slot = PROMPT_ON
             <div className="flex items-center gap-3 px-2 pt-4 pb-3">
                 <HostPostMarker name={author} />
                 <p className="min-w-0 truncate text-sm leading-tight font-semibold text-ink">{author}</p>
-                {edit && edit.slot === null && (
+                {edit && draft === null && (
                     <button
                         type="button"
                         ref={pencilRef}
-                        data-prompt-slot={slot}
-                        onClick={openHere}
+                        onClick={edit.open}
                         aria-label={t('edit')}
                         className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted focus-ring"
                     >
@@ -93,7 +86,7 @@ export function FeedPromptPost({ author, text, edit, pencilRef, slot = PROMPT_ON
             )}
 
             {/* Photo picker: opened by the slot's button only */}
-            <input ref={inputRef} type="file" accept={accept} multiple className="sr-only" onChange={onFiles} aria-hidden="true" tabIndex={-1} />
+            <MediaFileInput ref={inputRef} accept={accept} multiple className="sr-only" onChange={onFiles} aria-hidden="true" tabIndex={-1} />
         </article>
     );
 }

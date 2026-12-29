@@ -6,6 +6,7 @@ import type { MouseEvent } from 'react';
 import { useCallback } from 'react';
 
 import { PhotoUploadProgress } from '@/components/saveMyDate/editor/photos/PhotoUploadProgress';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useGalleryEditor } from '@/hooks/useGalleryEditor';
 import type { InvitationEditorState } from '@/lib/invitation/editorStore';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
@@ -51,7 +52,7 @@ export function GalleryEmptyTool({ sectionId, images, edit }: GalleryEmptyToolPr
                     <span>{t('gallery.add')}</span>
                 </button>
             )}
-            <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} multiple hidden onChange={onFiles} data-testid="gallery-empty-input" />
+            <MediaFileInput ref={inputRef} accept={PHOTO_ACCEPT} multiple hidden onChange={onFiles} data-testid="gallery-empty-input" />
 
             {/* Upload */}
             {percent !== undefined && <PhotoUploadProgress percent={percent} label={t('uploading')} />}

@@ -4,6 +4,7 @@ import { Music4 } from 'lucide-react';
 
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useUpgradeOptions } from '@/hooks/useBilling';
+import { useInvitationViewOpen } from '@/hooks/useFeedMode';
 import { useGallerySummary } from '@/hooks/useGalleryArchive';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
@@ -64,8 +65,10 @@ export function useRightContextPanel({ liteHome = false }: { liteHome?: boolean 
     const toolItems = useToolsMenuItems();
     // The shared tools menu leaves the playlist out because MobileTabBar gives
     // it its own tab; the desktop host actions have no such tab, so add it here.
+    // Not on the Invitation, as in the phone's ☰ (owner, 2026-12-27).
+    const invitationOpen = useInvitationViewOpen(activeEvent);
     const playlistItems: ToolMenuItem[] =
-        isLiveHost && !liteHome && activeEvent && availableModuleKeys.has('playlist')
+        isLiveHost && !liteHome && !invitationOpen && activeEvent && availableModuleKeys.has('playlist')
             ? [
                   {
                       key: 'playlist',

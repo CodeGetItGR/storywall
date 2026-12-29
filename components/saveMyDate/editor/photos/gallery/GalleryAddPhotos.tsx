@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { SECONDARY_BUTTON_CLASS } from '@/components/saveMyDate/editor/settings/SettingsControls';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import type { GalleryEditor } from '@/hooks/useGalleryEditor';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
 
@@ -26,7 +27,7 @@ export function GalleryAddPhotos({ gallery, extraSource }: GalleryAddPhotosProps
                 <Plus aria-hidden="true" />
                 {t('add')}
             </button>
-            <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} multiple hidden onChange={onFiles} data-testid="gallery-add-input" />
+            <MediaFileInput ref={inputRef} accept={PHOTO_ACCEPT} multiple hidden onChange={onFiles} data-testid="gallery-add-input" />
 
             {/* Other source */}
             {extraSource}

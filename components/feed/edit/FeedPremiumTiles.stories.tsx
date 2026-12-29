@@ -24,7 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const FourTiles: Story = {};
-export const EightTiles: Story = { args: { tiles: adds } };
+export const AllTiles: Story = { args: { tiles: adds } };
 
 export const Expanded: Story = {
     args: { tiles: adds },

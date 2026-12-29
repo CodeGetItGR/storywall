@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { STORY_EVENT_ID, storyMember, storyModules } from '@/.storybook/fixtures';
-import type { EventInvitationPreviewDto, MediaResponseDto, QrLinkResolutionDto } from '@/lib/api/types';
+import type { EventInvitationPreviewDto, QrLinkResolutionDto } from '@/lib/api/types';
 
 import QrCodeLandingBoundary from './QrCodeLandingBoundary';
 
@@ -69,14 +69,6 @@ type Story = StoryObj<typeof meta>;
 export const Visitor: Story = {};
 
 export const VisitorGreek: Story = { globals: { locale: 'el' } };
-
-// An event with a cover photo: the switcher floats over the photo's top-right corner.
-export const VisitorWithCover: Story = {
-    beforeEach({ msw }) {
-        const coverMedia = { id: 'cover', mediaUrl: '/images/banner.jpg', mediaType: 'IMAGE' } as unknown as MediaResponseDto;
-        msw.use(http.get('*/api/qr/:token', () => HttpResponse.json({ ...joinCode, coverMedia })));
-    },
-};
 
 // A signed-in member: open the event, upload as themselves, or open the wishbook.
 export const Member: Story = {

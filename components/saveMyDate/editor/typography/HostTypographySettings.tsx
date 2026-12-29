@@ -1,7 +1,8 @@
 'use client';
 
 import { TextColorSetting } from '@/components/saveMyDate/editor/TextColorSetting';
-import { type FontPairings, FontPairingSetting } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
+import type { FontPairings } from '@/components/saveMyDate/editor/typography/FontPairingList';
+import { FontPairingSetting } from '@/components/saveMyDate/editor/typography/FontPairingSetting';
 
 type HostTypographySettingsProps = {
     pairings: FontPairings;

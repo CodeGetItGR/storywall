@@ -17,10 +17,11 @@ export function useFeedPhaseBar(bar: FeedBar, items: MobileTabBarItems, canCompo
     const t = useTranslations('MobileTabBar');
     const tEditor = useTranslations('FeedEditor');
     const tLayout = useTranslations('FeedLayout');
+    const tLite = useTranslations('LiteHome');
     const steps = useTranslations('FeedBar.steps');
     const { user } = useAuth();
     const { open: accountOpen, openAccount } = useAccountPanel();
-    const sheetLinks = useFeedSheetLinks(items);
+    const sheetLinks = useFeedSheetLinks(items, bar.showsPlaylist);
     const [sheetOpen, setSheetOpen] = useState(false);
     const openSheet = useCallback(() => setSheetOpen(true), []);
     const closeSheet = useCallback(() => setSheetOpen(false), []);
@@ -47,6 +48,8 @@ export function useFeedPhaseBar(bar: FeedBar, items: MobileTabBarItems, canCompo
         labels: {
             home: t('items.home'),
             menu: t('menu'),
+            // Social Feed's ☰ lists no sections (owner, 2026-12-27).
+            sheetTitle: bar.sections.length > 0 ? tLite('tabsLabel') : t('menu'),
             compose: t('compose'),
             account: t('openAccount'),
             bar: t('eventNavigation'),

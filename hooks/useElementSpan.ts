@@ -16,6 +16,8 @@ export function useElementSpan() {
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(element);
+        // A centred column of a fixed width moves without a new size when a side panel comes or goes: its parent's size tells.
+        if (element.parentElement) observer.observe(element.parentElement);
         window.addEventListener('resize', measure);
         return () => {
             observer.disconnect();

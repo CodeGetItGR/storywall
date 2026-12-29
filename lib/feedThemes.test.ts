@@ -64,7 +64,7 @@ const FEED_MODE_SECTIONS = [
 ] as InvitationSection[];
 
 // Two module blocks around the feed's own blocks.
-const MODULE_BLOCKS = [feedModuleSection('playlist', () => 'playlist'), feedModuleSection('quiz_polls', () => 'quiz')];
+const MODULE_BLOCKS = [feedModuleSection('he_or_she', () => 'heOrShe'), feedModuleSection('quiz_polls', () => 'quiz')];
 const TWO_MODULES = [MODULE_BLOCKS[0], ...defaultFeedLayout().sections, MODULE_BLOCKS[1]];
 const moduleBlocks = (document: InvitationDocument) => document.sections.filter((section) => section.type === 'feedModule');
 // A section's content without its text colour and font, which the plain look leaves out.
@@ -216,11 +216,11 @@ describe('planFeedThemeSwitch', () => {
     });
 
     it('keeps a module block shown, with its module, in the plain feed style', () => {
-        const playlist = feedModuleSection('playlist', () => 'playlist');
-        const onAnotherLook = { ...playlist, style: FEED_BLOCK_FALLBACK_STYLE } as InvitationSection;
+        const heOrShe = feedModuleSection('he_or_she', () => 'heOrShe');
+        const onAnotherLook = { ...heOrShe, style: FEED_BLOCK_FALLBACK_STYLE } as InvitationSection;
         const current = { ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, onAnotherLook] };
         const next = planFeedThemeSwitch(current, target([styled('top', '#111111')]), new Set());
-        expect(byType(next, 'feedModule')).toEqual(playlist);
+        expect(byType(next, 'feedModule')).toEqual(heOrShe);
     });
 
     it('keeps two module blocks, each with its own module, at their places', () => {
@@ -230,7 +230,7 @@ describe('planFeedThemeSwitch', () => {
     });
 
     it('shows a module block an earlier switch hid, and leaves one the host hid', () => {
-        const hidden = { ...feedModuleSection('playlist', () => 'playlist'), visible: false };
+        const hidden = { ...feedModuleSection('he_or_she', () => 'heOrShe'), visible: false };
         const switchTo = (block: InvitationSection) =>
             byType(planFeedThemeSwitch({ ...defaultFeedLayout(), sections: [...defaultFeedLayout().sections, block] }, target([]), new Set()), 'feedModule');
         const restored = switchTo({ ...hidden, hiddenByTheme: true });
@@ -316,11 +316,11 @@ describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
 
 describe('planFeedWallSwitch', () => {
     it("keeps Feed mode's sections and the module blocks", () => {
-        const playlist = feedModuleSection('playlist', () => 'playlist');
-        const current = themeDocument([...defaultFeedLayout().sections, playlist, ...FEED_MODE_SECTIONS]);
+        const heOrShe = feedModuleSection('he_or_she', () => 'heOrShe');
+        const current = themeDocument([...defaultFeedLayout().sections, heOrShe, ...FEED_MODE_SECTIONS]);
         const next = planFeedWallSwitch(current, wallThemeDesign(null), 'WEDDING', new Set());
         expect(next.sections.slice(-3)).toEqual(FEED_MODE_SECTIONS);
-        expect(byType(next, 'feedModule')).toMatchObject({ id: 'playlist', visible: true, data: playlist.data });
+        expect(byType(next, 'feedModule')).toMatchObject({ id: 'heOrShe', visible: true, data: heOrShe.data });
     });
 
     it('keeps two module blocks, each with its own module, at their places', () => {

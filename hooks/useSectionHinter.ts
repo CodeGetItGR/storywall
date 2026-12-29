@@ -9,12 +9,14 @@ import { sectionHint, type SectionHinter } from '@/lib/invitation/sectionHints';
 export function useSectionHinter(eventType: string | null | undefined): SectionHinter {
     const locale = useLocale();
     const t = useTranslations('SectionStart.hints');
+    const tText = useTranslations('SectionStart.text');
     // A translator reads the same words for one language, so the language alone decides when this changes.
     return useCallback(
         (section, path) => {
             const hint = sectionHint(section, path, eventType);
             if (!hint) return undefined;
-            return 'time' in hint ? hint.time : t(hint.key);
+            if ('time' in hint) return hint.time;
+            return 'text' in hint ? tText(hint.text) : t(hint.key);
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [locale, eventType],

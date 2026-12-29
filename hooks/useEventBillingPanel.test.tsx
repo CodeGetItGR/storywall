@@ -126,6 +126,23 @@ describe('useEventBillingPanel', () => {
         expect(result.current.hasError).toBe(true);
     });
 
+    // Features are counted apart (featureAddonOffers), by what this event can really buy.
+    it('counts only storage packs as storage for sale', () => {
+        mocks.useAppConfig.mockReturnValue(
+            queryResult({
+                planTiers: [],
+                paidServices: [
+                    { id: 'svc-1', kind: 'STORAGE_PACK', planTierIds: [] },
+                    { id: 'svc-2', kind: 'MODULE_UNLOCK', planTierIds: [], grantsModuleKey: 'save_my_date' },
+                ],
+            }),
+        );
+
+        const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+        expect(result.current.paidAddonOffers.map((service) => service.id)).toEqual(['svc-1']);
+    });
+
     it('never requests upgrade options or offers add-ons for a deleted event', () => {
         mocks.useAppConfig.mockReturnValue(queryResult({ planTiers: [], paidServices: [{ id: 'svc-1', planTierIds: [] }] }));
         mocks.useUpgradeOptions.mockReturnValue(queryResult<UpgradeOptionResponseDto[] | undefined>(undefined));

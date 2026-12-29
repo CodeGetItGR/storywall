@@ -1,17 +1,15 @@
 'use client';
 
-import { Fragment, type KeyboardEvent, type ReactNode, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useState } from 'react';
 
 import { ThemeFontFace } from '@/components/event/ThemeFontFace';
 import { ThemePresetOption } from '@/components/manage/ThemePresetOption';
 import type { EventThemeFontDto } from '@/lib/api/types';
-import { pickedRowEnd, themeFontFaceCss } from '@/lib/eventTheme';
+import { themeFontFaceCss } from '@/lib/eventTheme';
 import { cn } from '@/lib/utils';
 
 const NEXT_KEYS = ['ArrowRight', 'ArrowDown'];
 const PREVIOUS_KEYS = ['ArrowLeft', 'ArrowUp'];
-// `large` draws two cards a row at every width.
-const LARGE_COLUMNS = 2;
 
 export type ThemeRadioOption = {
     id: string;
@@ -42,7 +40,6 @@ export function ThemePresetRadioGroup({
     size = 'default',
     onDark = false,
     previewTitle,
-    afterPickedRow,
     below,
     onSelectAction,
 }: {
@@ -57,9 +54,6 @@ export function ThemePresetRadioGroup({
     onDark?: boolean;
     // The event's title, previewed in each theme's font with the theme name below it.
     previewTitle?: string;
-    // A full-width row right under the picked card's row (`large` only; after the last card otherwise). The arrow keys
-    // pass over it. The feed's Theme sheet puts its font style here (KAN-338).
-    afterPickedRow?: ReactNode;
     // Drawn under each card, outside the radio (the arrow keys pass over it): the wizard's Preview button.
     below?: (option: ThemeRadioOption) => ReactNode;
     onSelectAction: (presetId: string | null) => void;
@@ -77,18 +71,10 @@ export function ThemePresetRadioGroup({
         if (font && themeFontFaceCss(font) !== null && !fontsByKey.has(font.key)) fontsByKey.set(font.key, font);
     }
     const fonts = [...fontsByKey.values()];
-    const rowEnd = afterPickedRow
-        ? pickedRowEnd(
-              options.map((option) => option.selected),
-              size === 'large' ? LARGE_COLUMNS : null,
-          )
-        : -1;
 
     function handleKeyDown(keyEvent: KeyboardEvent<HTMLDivElement>) {
         const { key } = keyEvent;
-        const radios = Array.from(keyEvent.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')).filter(
-            (radio) => !radio.closest('[data-picked-row]'),
-        );
+        const radios = Array.from(keyEvent.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'));
         const current = radios.indexOf(document.activeElement as HTMLElement);
         if (current === -1) return;
         let next: number;
@@ -111,7 +97,7 @@ export function ThemePresetRadioGroup({
             {fonts.map((font) => (
                 <ThemeFontFace key={font.key} font={font} />
             ))}
-            {options.map((option, index) => {
+            {options.map((option) => {
                 const optionProps = {
                     optionId: option.id,
                     presetId: option.presetId,
@@ -134,24 +120,13 @@ export function ThemePresetRadioGroup({
                     onSelectAction,
                     onFocusAction: setFocusedId,
                 };
+                if (!below) return <ThemePresetOption key={option.id} {...optionProps} />;
                 return (
-                    <Fragment key={option.id}>
-                        {below ? (
-                            <div className="flex flex-col gap-2">
-                                <ThemePresetOption {...optionProps} />
-                                {/* Under the card */}
-                                {below(option)}
-                            </div>
-                        ) : (
-                            <ThemePresetOption {...optionProps} />
-                        )}
-                        {/* After the picked row */}
-                        {index === rowEnd && (
-                            <div data-picked-row="" className={cn('col-span-full empty:hidden', size === 'large' && 'px-2')}>
-                                {afterPickedRow}
-                            </div>
-                        )}
-                    </Fragment>
+                    <div key={option.id} className="flex flex-col gap-2">
+                        <ThemePresetOption {...optionProps} />
+                        {/* Under the card */}
+                        {below(option)}
+                    </div>
                 );
             })}
         </div>

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { PhotoCameraButton } from '@/components/saveMyDate/editor/photos/PhotoCameraButton';
 import { PhotoUploadProgress } from '@/components/saveMyDate/editor/photos/PhotoUploadProgress';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { usePhotoSlot } from '@/hooks/usePhotoSlot';
 import type { PhotoSlot } from '@/lib/invitation/photoSlots';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
@@ -25,7 +26,7 @@ export function PhotoSlotTool({ slot, hasPhoto }: PhotoSlotToolProps) {
         <>
             {/* Camera */}
             {percent === null && <PhotoCameraButton hasPhoto={hasPhoto} onClick={pick} />}
-            <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} hidden onChange={onFile} data-testid="photo-slot-input" />
+            <MediaFileInput ref={inputRef} accept={PHOTO_ACCEPT} hidden onChange={onFile} data-testid="photo-slot-input" />
 
             {/* Upload */}
             {percent !== null && <PhotoUploadProgress percent={percent} label={t('uploading')} />}

@@ -69,25 +69,39 @@ export function eventHomeHref(event: CapabilitiesInput): string {
         case 'WISHBOOK':
             return routes.events.tools.wishbook(event.id);
         case 'MANAGE':
-            return routes.events.manage(event.id);
+            // Sold as an invitation alone: the invitation is its home.
+            return isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY) ? routes.events.feed(event.id) : routes.events.manage(event.id);
         default:
             return routes.events.feed(event.id);
     }
 }
 
-// Routes a live lite event's host can use: its module pages, the Schedule page with Save my date, manage (but not the guest invitation pages), a
-// QR card, the plan pages and checkout. Everything else goes home. Sibling of isDeletedEventRouteAllowed.
+// Routes a live lite event's host can use: its module pages, manage, a QR card, the plan pages and checkout. With Save
+// my date also the invitation (the feed), its places and schedule, its link, and its replies' reports with RSVP.
+// Everything else goes home. Sibling of isDeletedEventRouteAllowed.
 export function isLiteEventRouteAllowed(pathname: string, event: CapabilitiesInput): boolean {
     const id = event.id;
     const exact = [routes.events.manage(id)];
     for (const page of liteModulePages(event.modules)) exact.push(routes.events.tools[page](id));
-    // Save my date's host fills in the schedule its invitation shows (KAN-328).
-    if (isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY)) exact.push(routes.events.tools.schedule(id));
+    if (isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY)) {
+        exact.push(
+            routes.events.feed(id),
+            routes.events.location(id),
+            routes.events.location(id, 'main'),
+            routes.events.location(id, 'secondary'),
+            // The host fills in the schedule the invitation shows (KAN-328).
+            routes.events.tools.schedule(id),
+        );
+        // The only place a live event's gift account is set.
+        if (isModuleAvailable(event.modules, 'wishlist')) exact.push(routes.events.tools.gifts(id));
+    }
+    if (eventCapabilities(event)?.showsShareLinks) exact.push(routes.events.invitationsQr(id));
     if (exact.includes(pathname)) return true;
 
     const qrCard = /^\/manage\/qr\/[^/]+\/card$/;
     const base = routes.events.manage(id).replace(/\/manage$/, '');
     const rest = pathname.startsWith(base) ? pathname.slice(base.length) : null;
     if (rest === null) return false;
+    if (rest.startsWith('/manage/rsvp/reports/')) return isModuleAvailable(event.modules, 'rsvp');
     return qrCard.test(rest) || rest.startsWith('/settings/') || rest.startsWith('/checkout/');
 }

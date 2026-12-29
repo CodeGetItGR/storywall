@@ -45,6 +45,17 @@ describe('mergeSetupChanges', () => {
         expect(ids(merged).sort()).toEqual(ids(base).sort());
     });
 
+    it('takes out what the wizard took out, but not what someone else has changed since', () => {
+        const draft = { ...base, sections: base.sections.filter((item) => item.type !== 'faq') };
+        expect(ids(mergeSetupChanges(base, draft, write(base, 'Ελάτε')))).toEqual(ids(draft));
+
+        const changed = produce(base, (next) => {
+            const faq = next.sections.find((item) => item.type === 'faq');
+            if (faq?.type === 'faq') faq.data.items[0].question = 'Parking?';
+        });
+        expect(mergeSetupChanges(base, draft, changed)).toEqual(changed);
+    });
+
     it('changes nothing without changes', () => {
         expect(mergeSetupChanges(base, base, base)).toEqual(base);
     });

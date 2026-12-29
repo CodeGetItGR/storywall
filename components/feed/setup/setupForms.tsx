@@ -20,6 +20,7 @@ type SetupExtra = {
 };
 
 const section = (name: string) => `/icons/sections/${name}.svg`;
+const tool = (name: string) => `/icons/modules/${name}.svg`;
 
 // What each extra of the setup wizard draws: its icon, and the form its tile opens. An event type with an extra of its
 // own adds its form here (lib/invitationSetup/config).
@@ -37,4 +38,7 @@ export const SETUP_EXTRAS: Record<SetupExtraId, SetupExtra> = {
     story: { icon: section('ourStoryProposal'), Form: StoryForm },
     gallery: { icon: section('gallery'), Form: GalleryForm },
     faq: { icon: section('faq'), Form: FaqForm },
+    wishbook: { icon: tool('wishbook'), Form: null },
+    heOrShe: { icon: tool('he_or_she'), Form: null },
+    quizPolls: { icon: tool('quiz_polls'), Form: null },
 };

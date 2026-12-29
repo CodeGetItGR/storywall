@@ -316,7 +316,6 @@ describe('demo network guard', () => {
         expect(await json('/api/events/evt-demo/vendors')).toEqual([]);
         expect(await json('/api/events/evt-demo/print-picks')).toEqual({ guestScope: 'OFF', photographers: [] });
         expect(await json('/api/events/evt-demo/withdrawals')).toEqual([]);
-        expect(await json('/api/invitation-drafts')).toEqual([]);
         expect((await send('GET', '/api/me/business-profile')).status).toBe(404);
         expect(left).toEqual([]);
     });

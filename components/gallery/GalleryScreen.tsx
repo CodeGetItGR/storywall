@@ -299,6 +299,7 @@ export function GalleryScreen() {
                 canDelete={canDeleteMedia}
                 canReport={canReportMedia}
                 reportOpen={reportOpen}
+                deleteOpen={confirmDeleteOpen}
                 originalError={originalError}
                 isDownloadingOriginal={originalMedia.isPending}
                 printToggle={print.viewerToggle}

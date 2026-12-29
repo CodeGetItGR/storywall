@@ -18,11 +18,15 @@ export function useScrollEdges<T extends HTMLElement>() {
         };
         update();
         element.addEventListener('scroll', update, { passive: true });
-        const observer = new ResizeObserver(update);
-        observer.observe(element);
+        const resized = new ResizeObserver(update);
+        resized.observe(element);
+        // An item that arrives later changes what overflows, not the element's own size.
+        const itemsChanged = new MutationObserver(update);
+        itemsChanged.observe(element, { childList: true });
         return () => {
             element.removeEventListener('scroll', update);
-            observer.disconnect();
+            resized.disconnect();
+            itemsChanged.disconnect();
         };
     }, [element]);
 

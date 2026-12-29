@@ -29,7 +29,7 @@ describe('FeedPremiumTiles', () => {
     const tiles: PremiumTile[] = [
         { module: 'rsvp', action: 'add' },
         { module: 'wishbook', action: 'buy', addonCode: 'ADD_WB' },
-        { module: 'playlist', action: 'add' },
+        { module: 'gallery', action: 'add' },
         { module: 'he_or_she', action: 'add' },
         { module: 'quiz_polls', action: 'add' },
     ];
@@ -44,8 +44,8 @@ describe('FeedPremiumTiles', () => {
 
     it('adds a module the event has', () => {
         const on = renderTiles(tiles);
-        fireEvent.click(screen.getByRole('button', { name: en.Modules.playlist.name }));
-        expect(on.onAdd).toHaveBeenCalledWith('playlist');
+        fireEvent.click(screen.getByRole('button', { name: en.Modules.gallery.name }));
+        expect(on.onAdd).toHaveBeenCalledWith('gallery');
     });
 
     it("links a module the plan sells to its add-on's purchase", () => {

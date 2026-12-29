@@ -5,23 +5,16 @@ import { useStore } from 'zustand';
 
 import type { InvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { photoFieldSlot, photoSlotKey } from '@/lib/invitation/photoSlots';
-import { extraFormSection, setPartnerNames } from '@/lib/invitationSetup/extras';
+import { extraFormSection } from '@/lib/invitationSetup/extras';
 
-// One partner's photo in the couple's section. With a photo in it, the section also gets the partners' names.
+// One partner's photo in the couple's section.
 export function useInvitationSetupPersonPhoto({ draft, photos }: InvitationSetupWizard, partner: 'partnerA' | 'partnerB') {
-    const { store, document, values, context } = draft;
-    const section = extraFormSection(document, 'coupleProfiles');
+    const section = extraFormSection(draft.document, 'coupleProfiles');
     const sectionId = section?.id ?? '';
     const key = photoSlotKey(photoFieldSlot(sectionId, `${partner}.photo`));
     const uploading = useStore(photos.uploads, (state) => key in state.uploads);
 
-    const pick = useCallback(
-        async (file: File) => {
-            await photos.upload(photoFieldSlot(sectionId, `${partner}.photo`), file);
-            store.getState().sync(setPartnerNames(values.names, values.names, context));
-        },
-        [context, partner, photos, sectionId, store, values.names],
-    );
+    const pick = useCallback((file: File) => void photos.upload(photoFieldSlot(sectionId, `${partner}.photo`), file), [partner, photos, sectionId]);
 
     return {
         hasPhoto: Boolean(section?.data[partner].photo),

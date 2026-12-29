@@ -32,11 +32,11 @@ function layoutOf(sections: unknown[]): PublicFeedDto['layout'] {
 
 const countdown = { ...SAMPLE_SECTIONS.countdown, id: 'countdown' } as InvitationSection;
 const faq = { ...SAMPLE_SECTIONS.faq, id: 'faq' } as InvitationSection;
-const playlist = feedModuleSection('playlist', () => 'playlist');
+const quiz = feedModuleSection('quiz_polls', () => 'quiz');
 
 function feedOf(overrides: Partial<PublicFeedDto>): PublicFeedDto {
     return {
-        layout: layoutOf([countdown, stub('gallery', 'gallery'), faq, playlist]),
+        layout: layoutOf([countdown, stub('gallery', 'gallery'), faq, quiz]),
         event: {
             eventType: 'WEDDING',
             title: 'Maria & Nikos',
@@ -53,7 +53,7 @@ function feedOf(overrides: Partial<PublicFeedDto>): PublicFeedDto {
         wallTheme: null,
         imageUrls: { cover: COVER },
         rsvpOpen: true,
-        modules: ['save_my_date', 'playlist'],
+        modules: ['save_my_date', 'quiz_polls'],
         ...overrides,
     };
 }
@@ -100,7 +100,7 @@ export const Opening: Story = {
 // Without Save my date: today's one page. Its Save my date sections and module blocks stay saved but don't draw, as on
 // the member feed.
 export const OnePage: Story = {
-    args: { feed: feedOf({ layout: layoutOf([playlist]), modules: ['playlist'] }) },
+    args: { feed: feedOf({ layout: layoutOf([quiz]), modules: ['quiz_polls'] }) },
 };
 
 // RSVP closed and no modules: only the cover, details and the lock at the end.

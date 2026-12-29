@@ -8,6 +8,7 @@ import { AddImageButton } from '@/components/composer/AddImageButton';
 import { ComposerModeToggle } from '@/components/composer/ComposerModeToggle';
 import { IncidentPausedNote } from '@/components/incident/IncidentPausedNote';
 import { AddSongForm } from '@/components/playlist/AddSongForm';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { Modal } from '@/components/ui/modal';
 import type { ComposerController } from '@/hooks/useComposerController';
 import { useUploadAccept } from '@/hooks/useUploadAccept';
@@ -181,9 +182,8 @@ export function ComposerModal({
                                     disabled={INCIDENT_MODE || !canComposePost || images.length >= maxImages}
                                 />
                             )}
-                            <input
+                            <MediaFileInput
                                 ref={fileRef}
-                                type="file"
                                 accept={uploadAccept.media}
                                 multiple
                                 className="sr-only"

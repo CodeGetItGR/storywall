@@ -18,6 +18,7 @@ import { DraftStartDateModal } from '@/components/manage/DraftStartDateModal';
 import { GiftAccountSetup } from '@/components/manage/GiftAccountSetup';
 import { TargetedSection } from '@/components/manage/TargetedSection';
 import { DurationPicker } from '@/components/plan/DurationPicker';
+import { AppLink } from '@/components/ui/AppLink';
 import { useDraftActivationCheckout } from '@/hooks/useDraftActivationCheckout';
 import { useDraftDuration } from '@/hooks/useDraftDuration';
 import { useDraftEventDetails } from '@/hooks/useDraftEventDetails';
@@ -36,6 +37,7 @@ import { focusFirstUncheckedBox } from '@/lib/createEventSteps';
 import { trackFlow } from '@/lib/flowTracking';
 import { GIFT_ACCOUNT_SECTION_ID } from '@/lib/manageSectionTargets';
 import { getOptionPriceDetails } from '@/lib/planTiers';
+import { routes } from '@/lib/routes';
 
 // Shown where a price can't be worked out yet (the draft's duration is off sale).
 const UNKNOWN_AMOUNT = '—';
@@ -58,6 +60,7 @@ export function OverviewDraftPanel({
     canPurchase,
     currency,
     selectedAddons,
+    sellsAddons,
     activationTotal,
     wishlistAvailable,
     cancelledCheckout,
@@ -81,6 +84,8 @@ export function OverviewDraftPanel({
     canPurchase: boolean;
     currency: string;
     selectedAddons: EventBillingResponseDto['addons'];
+    // The plan has paid add-ons this draft can add or remove.
+    sellsAddons: boolean;
     activationTotal: number | null;
     wishlistAvailable: boolean;
     cancelledCheckout: boolean;
@@ -242,6 +247,16 @@ export function OverviewDraftPanel({
                         <div className="mt-3">
                             <PriceBreakdownSummary breakdown={breakdown} showTotal={false} />
                         </div>
+                    )}
+
+                    {/* Paid add-ons: like buying, only the main host may */}
+                    {sellsAddons && canPurchase && (
+                        <AppLink
+                            href={routes.events.settingsAddons(eventId)}
+                            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark underline underline-offset-2"
+                        >
+                            {tBilling('addons.manageTitle')}
+                        </AppLink>
                     )}
                 </section>
 

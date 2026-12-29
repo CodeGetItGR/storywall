@@ -1,15 +1,17 @@
 import '@/components/event/feedBackdrop.css';
 
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, useMemo } from 'react';
 import { within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
-import { storyHostMember, storyPhotos, storyPost } from '@/.storybook/fixtures';
+import { storyEvent, storyHostMember, storyModules, storyPhotos, storyPost } from '@/.storybook/fixtures';
 import { hostPanelHandlers } from '@/.storybook/handlers';
 import { STORY_THEME } from '@/.storybook/invitation';
 import { stagingSlot, stagingThemeMedia } from '@/.storybook/stagingThemes';
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
+import { Countdown } from '@/components/feed/Countdown';
+import { EventInfo } from '@/components/feed/EventInfo';
 import { FeedPostList } from '@/components/feed/FeedPostList';
 import { Header } from '@/components/feed/Header';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
@@ -17,12 +19,15 @@ import { FeedInvitationTopRow } from '@/components/feed/layout/FeedInvitationTop
 import { FeedLookTop } from '@/components/feed/layout/FeedLookTop';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { PostCard } from '@/components/feed/PostCard';
+import { FeedTopBar } from '@/components/feed/topBar/FeedTopBar';
 import { RightContextPanel } from '@/components/layout/RightContextPanel';
+import { usePublishFeedBar } from '@/hooks/useFeedBar';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { withPartnerCards } from '@/lib/feed/partnerBranding';
+import type { FeedBar } from '@/lib/feedBar';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
-import type { FeedPageMode } from '@/lib/feedMode';
+import type { FeedMode, FeedPageMode } from '@/lib/feedMode';
 import { feedBackdropClassName, feedBackdropStyle, feedBackdropSurface, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { type FeedPageTheme, feedPageTheme } from '@/lib/feedPageTheme';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
@@ -127,9 +132,19 @@ function pageOf({ theme, document = AUTO_LAYOUT }: PageProps): FeedPageTheme {
     return feedPageTheme(null, document.overrides.backgroundColor, backdrop);
 }
 
-type PageProps = { theme: ThemeDesign; document?: InvitationDocument; children?: ReactNode; whole?: boolean; mode?: FeedPageMode };
+type PageProps = {
+    theme: ThemeDesign;
+    document?: InvitationDocument;
+    children?: ReactNode;
+    whole?: boolean;
+    mode?: FeedPageMode;
+    // The countdown and quick actions above the stories, and the date and place row under them.
+    bar?: boolean;
+};
 
-function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps) {
+const barEvent = storyEvent({ uploadToken: 'up-story', modules: storyModules(['posts', 'stories', 'gallery', 'wishbook']) });
+
+function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode, bar = false }: PageProps) {
     const backdrop = feedPageBackdrop(document, theme, media, pageTones.get(theme));
     const plain = buildRenderContext(document, theme, media);
     const ctx = {
@@ -160,8 +175,12 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode }: PageProps
                 view={view}
                 mode={mode}
                 cover={<Box label="Cover + title" />}
+                coverRow={<FeedInvitationTopRow modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} className="md:hidden" />} />}
                 stories={<Box label="Stories" />}
                 rsvp={<Box label="RSVP" />}
+                endLine={mode === 'invitation' && <InvitationFooter />}
+                dateRow={bar && <EventInfo date={Date.UTC(2026, 8, 12)} place="Santorini" className="w-full px-4" />}
+                bar={bar && <FeedTopBar event={barEvent} isHost countdown={<Countdown eventId={barEvent.id} time={Date.UTC(2026, 8, 12, 15)} />} />}
             />
             {/* Posts, in a plain block as FeedPostList draws them */}
             <div>
@@ -194,6 +213,26 @@ function BackdropScope({ page, className, children }: { page: FeedPageTheme; cla
     );
 }
 
+// Publishes the switch the side panel draws, as the feed page does.
+function SidebarSwitch({ mode }: { mode: FeedMode }) {
+    const bar = useMemo(
+        (): FeedBar => ({
+            eventId: 'evt-story',
+            eventType: 'WEDDING',
+            main: null,
+            middle: null,
+            sections: [],
+            showsPlaylist: false,
+            onSelectSection: noop,
+            desktopSpan: null,
+            modeSwitch: { mode, onSelect: noop },
+        }),
+        [mode],
+    );
+    usePublishFeedBar(bar);
+    return null;
+}
+
 // `whole` draws the page as the app does: the sticky header and, on desktop, the side panel, in a
 // scrolling page, so the header strip and the panel can be checked against the page behind them.
 function ThemedPage({ whole = false, ...props }: PageProps) {
@@ -213,13 +252,12 @@ function ThemedPage({ whole = false, ...props }: PageProps) {
                     {/* Feed */}
                     <div className="min-w-0 flex-1">
                         <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', invitation && 'pb-8')}>
-                            {!invitation && <Header modeSwitch={<FeedModeSwitch mode="feed" onSelect={noop} />} />}
-                            {invitation && <FeedInvitationTopRow pencil={null} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} />} />}
+                            {!invitation && <Header modeSwitch={<FeedModeSwitch mode="feed" onSelect={noop} className="md:hidden" />} />}
                             <FeedColumn {...props} />
-                            {invitation && <InvitationFooter />}
                         </div>
                     </div>
-                    {/* Right panel */}
+                    {/* Right panel, with the switch at its top */}
+                    <SidebarSwitch mode={invitation ? 'invitation' : 'feed'} />
                     <RightContextPanel />
                 </div>
             </BackdropScope>
@@ -305,6 +343,14 @@ export const DarkColorSections: Story = { args: { document: inColor('#1B2A4A', F
 export const MiddleColor: Story = { args: { document: inColor('#FF7A59'), whole: true } };
 export const DarkThemeMobile: Story = { args: { theme: DARK, whole: true }, globals: { viewport: { value: 'mobile' } } };
 export const HostPanelDarkColor: Story = { ...hostPanel, tags: ['visual-desktop-only'], args: { document: inColor('#1B2A4A'), whole: true } };
+
+// The bar above the stories, straight on the page: dark text on a light theme, light text on a dark one.
+const withTopBar: Pick<Story, 'parameters' | 'globals'> = {
+    parameters: { app: { event: barEvent, member: storyHostMember } },
+    globals: { viewport: { value: 'mobile' } },
+};
+export const TopBarOnTheme: Story = { ...withTopBar, args: { theme: LIGHT, whole: true, mode: 'feed', bar: true } };
+export const TopBarOnDarkTheme: Story = { ...withTopBar, args: { theme: DARK, whole: true, mode: 'feed', bar: true } };
 
 // Invitation mode: no header, and the small footer at the end, on a light theme, a dark one and a dark colour.
 const toTheEnd = scrollPageTo(Number.MAX_SAFE_INTEGER);

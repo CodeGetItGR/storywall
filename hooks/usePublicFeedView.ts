@@ -14,7 +14,6 @@ import { splitMembersOnly } from '@/lib/feedMembersOnly';
 import type { FeedPageMode } from '@/lib/feedMode';
 import type { FeedModuleKey, SectionType } from '@/lib/invitation/sections';
 import { placeLocks, publicFeedEvent, publicFeedLayout, publicJoinHref, publicModuleHref } from '@/lib/publicFeed';
-import { routes } from '@/lib/routes';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
 type PublicFeedViewInput = {
@@ -42,12 +41,13 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken }: Publ
     const rsvp = usePublicFeedRsvp({ token, eventId: event.id, feed, now: useMinuteClock(), invitation: mode === 'invitation' });
     const { sectionName } = useFeedSectionName(event.eventType);
 
-    // The join link's invite page signs a guest up or in and joins them; without one, the link's own page.
-    const joinHref = inviteToken ? publicJoinHref(inviteToken) : routes.qrCode(token);
+    // The join link's invite page signs a guest up or in and joins them. Null where nobody can join: an event sold as
+    // an invitation alone.
+    const joinHref = inviteToken ? publicJoinHref(inviteToken) : null;
     const eventId = resolution.eventId ?? null;
     const moduleHref = useCallback(
-        (module: FeedModuleKey) => (inviteToken ? publicModuleHref(inviteToken, eventId, module) : joinHref),
-        [eventId, inviteToken, joinHref],
+        (module: FeedModuleKey) => (inviteToken ? publicModuleHref(inviteToken, eventId, module) : null),
+        [eventId, inviteToken],
     );
 
     const rawOrder = useMemo(() => {

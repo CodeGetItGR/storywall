@@ -13,7 +13,7 @@ afterEach(cleanup);
 function renderBlock(available: boolean, underTools?: boolean) {
     return render(
         <NextIntlClientProvider locale="en" messages={en}>
-            <FeedModuleBlock module="playlist" eventType="WEDDING" href="/events/e1/tools/playlist" available={available} underTools={underTools} />
+            <FeedModuleBlock module="quiz_polls" eventType="WEDDING" href="/events/e1/tools/quiz" available={available} underTools={underTools} />
         </NextIntlClientProvider>,
     );
 }
@@ -21,8 +21,8 @@ function renderBlock(available: boolean, underTools?: boolean) {
 describe('FeedModuleBlock', () => {
     it("shows the module's name and opens its tool", () => {
         renderBlock(true);
-        expect(screen.getByText(en.Modules.playlist.name)).toBeTruthy();
-        expect(screen.getByRole('link', { name: en.FeedEditor.moduleOpen }).getAttribute('href')).toBe('/events/e1/tools/playlist');
+        expect(screen.getByText(en.Modules.quiz_polls.name)).toBeTruthy();
+        expect(screen.getByRole('link', { name: en.FeedEditor.moduleOpen }).getAttribute('href')).toBe('/events/e1/tools/quiz');
     });
 
     it("leaves room for its tools while editing only", () => {

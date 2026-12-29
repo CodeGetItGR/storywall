@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import type { EventModuleResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, feedFrame, readFeedLayout } from '@/lib/feedLayout';
-import { EVERY_SECTION_SINCE, everySection, isReadyInvitation, STARTER_SECTIONS_SINCE, type StarterEvent, starterSections, starterSectionTypes } from '@/lib/feedStarterSections';
+import {
+    EVERY_SECTION_SINCE,
+    everySection,
+    isReadyInvitation,
+    readyPlace,
+    STARTER_SECTIONS_SINCE,
+    type StarterEvent,
+    starterSections,
+    starterSectionTypes,
+} from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import { invitationDocumentSchema } from '@/lib/invitation/document';
 
@@ -67,7 +76,6 @@ describe('everySection', () => {
             'invitation',
             'coupleNames',
             'coupleProfiles',
-            'parentsPhoto',
             'weddingSponsors',
             'date',
             'countdown',
@@ -81,7 +89,6 @@ describe('everySection', () => {
             'coupleContact',
             'contact',
             'wishbook',
-            'vendors',
         ]);
     });
 
@@ -104,7 +111,6 @@ describe('everySection', () => {
             'countdown',
             'locations',
             'coupleProfiles',
-            'parentsPhoto',
             'gallery',
             'weddingSponsors',
             'ourStoryProposal',
@@ -115,8 +121,6 @@ describe('everySection', () => {
             'faq',
             'gift',
             'wishbook',
-            'playlist',
-            'vendors',
             'coupleContact',
         ]);
     });
@@ -143,8 +147,38 @@ describe('everySection', () => {
         expect(style(starterSections(event('WEDDING'), sectionCopy('el')))).not.toContain('editorial');
     });
 
-    it('is what a new event starts with, valid and with one RSVP; an older one keeps its short list and RSVP last', () => {
-        expect(starterSections(fresh('WEDDING'), sectionCopy('el'))).toEqual(everySection(fresh('WEDDING'), sectionCopy('el')));
+    // The rest are the setup guide's tiles: in the invitation once the host picks them there, or adds them with + (owner, 2026-12-27).
+    it('gives a new event only the sections its guide has no tile for, and RSVP', () => {
+        const startOf = (type: string, ...tools: string[]) =>
+            typesOf(starterSections(fresh(type, 'rsvp', 'schedule', 'wishbook', 'playlist', ...tools), sectionCopy('el')));
+        expect(startOf('WEDDING', 'wishlist', 'quiz_polls')).toEqual(['invitation', 'date', 'countdown', 'locations', 'feedRsvp']);
+        expect(startOf('BAPTISM', 'wishlist', 'quiz_polls')).toEqual(['invitation', 'baby', 'date', 'countdown', 'locations', 'feedRsvp']);
+        expect(startOf('GRADUATION')).toEqual(['invitation', 'graduates', 'date', 'countdown', 'locations', 'feedRsvp']);
+        for (const [type, ...tools] of [['BIRTHDAY', 'wishlist'], ['BABY_SHOWER', 'wishlist'], ['GENDER_REVEAL', 'wishlist', 'he_or_she']]) {
+            expect(startOf(type, ...tools)).toEqual(['invitation', 'date', 'countdown', 'locations', 'feedRsvp']);
+        }
+    });
+
+    it('gives a type without a guide every section', () => {
+        const own = fresh('REUNION', 'rsvp', 'wishbook');
+        expect(starterSections(own, sectionCopy('el'))).toEqual(everySection(own, sectionCopy('el')));
+    });
+
+    it("places a section added later where a new event's order has it", () => {
+        const wedding = fresh('WEDDING', 'schedule', 'wishbook');
+        const every = everySection(wedding, sectionCopy('el'));
+        const start = starterSections(wedding, sectionCopy('el'));
+        const placed = (key: string, sections = start) => readyPlace(sections, every.find((section) => typesOf([section])[0] === key)!);
+        expect(placed('coupleProfiles')).toEqual({ after: 'feed-start-locations' });
+        expect(placed('schedule')).toEqual({ after: 'feed-start-locations' });
+        expect(placed('faq')).toEqual({ after: 'feed-feedRsvp' });
+        expect(placed('wishbook')).toEqual({ after: 'feed-feedRsvp' });
+        expect(placed('wishbook', every)).toEqual({ after: 'feed-start-gift' });
+        // Nothing that goes before it is there: the end.
+        expect(placed('faq', [])).toBeNull();
+    });
+
+    it('is valid with one RSVP on a new event; an older one keeps its short list and RSVP last', () => {
         expect(starterSections(event('WEDDING'), sectionCopy('el'))).toHaveLength(6);
         for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GRADUATION']) {
             const layout = defaultFeedLayout({ sections: everySection(event(type), sectionCopy('el')) });

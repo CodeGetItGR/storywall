@@ -55,10 +55,9 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
     const codeApplied = Boolean(appliedCheckoutCode && checkoutCodePreview);
     const previewAmount = checkoutCodePreview ? formatMoney(locale, checkoutCodePreview.payableAmountMinor, checkoutCodePreview.currency) : null;
     const finalTotalLabel = previewAmount ?? activationTotalLabel;
-    const discountAmountLabel =
-        codeApplied && checkoutCodePreview && planActivation
-            ? `-${formatMoney(locale, planActivation.amountMinor - checkoutCodePreview.payableAmountMinor, checkoutCodePreview.currency)}`
-            : null;
+    // Nothing when the current sale takes off as much as the code, or more: EventOverviewDiscountCode says when it's more.
+    const discountMinor = codeApplied && checkoutCodePreview && planActivation ? planActivation.amountMinor - checkoutCodePreview.payableAmountMinor : 0;
+    const discountAmountLabel = checkoutCodePreview && discountMinor > 0 ? `-${formatMoney(locale, discountMinor, checkoutCodePreview.currency)}` : null;
 
     return (
         <div className="flex h-full flex-col">
