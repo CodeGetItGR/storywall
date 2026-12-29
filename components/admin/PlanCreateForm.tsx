@@ -437,7 +437,7 @@ function PlanCreateNewForm({
             planId = created.data.id;
             setCreatedPlanId(planId);
         }
-        if (isEvent) await durations.createAll(planId);
+        if (isEvent) await durations.saveAll(planId);
         if (assignments.moduleKeys.length > 0) {
             await setPlanModules({
                 url: endpoints.admin.planTiers.modules(planId),

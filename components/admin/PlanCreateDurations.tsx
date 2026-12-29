@@ -36,9 +36,10 @@ export function PlanCreateDurations({ durations }: { durations: PlanCreateDurati
                             max={MAX_DURATION_MONTHS}
                             step={1}
                             required
+                            readOnly={row.isCreated}
                             value={row.months}
                             onChange={durations.updateRow}
-                            className={adminInputClass('font-mono')}
+                            className={adminInputClass('font-mono read-only:text-ink-faint')}
                         />
                         <input
                             aria-label={priceLabel}
@@ -52,7 +53,7 @@ export function PlanCreateDurations({ durations }: { durations: PlanCreateDurati
                             onChange={durations.updateRow}
                             className={adminInputClass('font-mono')}
                         />
-                        {durations.rows.length > 1 && (
+                        {durations.rows.length > 1 && !row.isCreated && (
                             <button
                                 type="button"
                                 data-row-id={row.rowId}

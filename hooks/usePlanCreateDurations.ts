@@ -3,8 +3,9 @@
 import type * as React from 'react';
 import { useState } from 'react';
 
-import { useCreateCoverageOption } from '@/hooks/useAdminCoverageOptions';
+import { useCreateCoverageOption, useUpdateCoverageOption } from '@/hooks/useAdminCoverageOptions';
 import { parseDurationMonths, parseDurationPrice } from '@/lib/adminPlanDurations';
+import type { CoverageOptionResponseDto } from '@/lib/api/types';
 
 type DurationRow = { rowId: string; months: string; price: string };
 
@@ -17,10 +18,11 @@ function makeRow(): DurationRow {
 // right after the plan itself.
 export function usePlanCreateDurations() {
     const createOption = useCreateCoverageOption();
+    const updateOption = useUpdateCoverageOption();
     const [rows, setRows] = useState<DurationRow[]>(() => [makeRow()]);
-    // Rows already created on the server, so a retry after a partial failure
-    // doesn't send them twice (the second would be a 409 duplicate).
-    const [createdRowIds, setCreatedRowIds] = useState<Set<string>>(() => new Set());
+    // What each row became on the server, so a retry after a partial failure
+    // doesn't send it twice (the second would be a 409 duplicate).
+    const [created, setCreated] = useState<Record<string, CoverageOptionResponseDto>>({});
 
     const parsedMonths = rows.map((row) => parseDurationMonths(row.months));
     const filledMonths = parsedMonths.filter((months): months is number => months !== null);
@@ -45,39 +47,40 @@ export function usePlanCreateDurations() {
     }
 
     // Sequential so a failure stops at the row that failed and the order the
-    // admin typed becomes the display order.
-    async function createAll(planTierId: string) {
+    // admin typed becomes the display order. A row that is already created only
+    // sends a changed price: its months are fixed.
+    async function saveAll(planTierId: string) {
         for (const [index, row] of rows.entries()) {
-            if (createdRowIds.has(row.rowId)) continue;
-            await createOption.mutateAsync({
-                planTierId,
-                option: {
-                    kind: 'INITIAL',
-                    months: parseDurationMonths(row.months) ?? 0,
-                    priceAmountMinor: parseDurationPrice(row.price) ?? 0,
-                    sortOrder: index,
-                },
-            });
-            setCreatedRowIds((current) => new Set(current).add(row.rowId));
+            const priceAmountMinor = parseDurationPrice(row.price) ?? 0;
+            const saved = created[row.rowId];
+            if (saved?.priceAmountMinor === priceAmountMinor) continue;
+            const option = saved
+                ? await updateOption.mutateAsync({ planTierId, optionId: saved.id, patch: { priceAmountMinor } })
+                : await createOption.mutateAsync({
+                      planTierId,
+                      option: { kind: 'INITIAL', months: parseDurationMonths(row.months) ?? 0, priceAmountMinor, sortOrder: index },
+                  });
+            setCreated((current) => ({ ...current, [row.rowId]: option }));
         }
     }
 
     function reset() {
         setRows([makeRow()]);
-        setCreatedRowIds(new Set());
+        setCreated({});
         createOption.reset();
+        updateOption.reset();
     }
 
     return {
-        rows,
+        rows: rows.map((row) => ({ ...row, isCreated: row.rowId in created })),
         isValid,
         hasDuplicateMonths,
-        isCreating: createOption.isPending,
-        error: createOption.error,
+        isCreating: createOption.isPending || updateOption.isPending,
+        error: createOption.error ?? updateOption.error,
         addRow,
         removeRow,
         updateRow,
-        createAll,
+        saveAll,
         reset,
     };
 }
