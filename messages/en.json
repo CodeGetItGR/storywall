@@ -4550,7 +4550,6 @@
             "discountEndsAt": "Promotion ends",
             "discountBoundHint": "Blank = live immediately",
             "discountEndsAtHint": "Exclusive. Blank = never expires",
-            "blankUnlimited": "Blank = unlimited",
             "codeHint": "Filled in from the name. Change it only if the backend expects a specific code.",
             "isDefault": "Default",
             "isDefaultHint": "Use this when no plan has been chosen yet.",
@@ -4665,7 +4664,7 @@
                 "addons": "Add-ons",
                 "danger": "Danger zone",
                 "addonsHint": "Sell modules that are not included in this plan as paid add-ons.",
-                "limitsHint": "Blank means no limit. These caps apply to every event on this plan.",
+                "limitsHint": "These caps apply to every event on this plan.",
                 "promotion": "Promotion",
                 "promotionHint": "A discount inside its window is charged, not just advertised. Leave the percentage blank to run no promotion.",
                 "availability": "Availability"

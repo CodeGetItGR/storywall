@@ -75,8 +75,6 @@ export function usePlanCreateDurations() {
         rows: rows.map((row) => ({ ...row, isCreated: row.rowId in created })),
         isValid,
         hasDuplicateMonths,
-        isCreating: createOption.isPending || updateOption.isPending,
-        error: createOption.error ?? updateOption.error,
         addRow,
         removeRow,
         updateRow,
