@@ -34,11 +34,11 @@ export function peopleValues(
     section: PeopleSection,
     words: Record<string, DesignWords>,
     lang: 'el' | 'en',
-    editing: boolean,
+    isHost: boolean,
     photoOf?: (person: Person, path: string) => DesignPhoto | undefined,
 ): DesignValues {
     // The host sees every person, so a new one can be typed in; guests see the ones with something in them.
-    const people = peopleOf(section).filter(({ person }) => editing || personHasContent({ id: '', ...person }));
+    const people = peopleOf(section).filter(({ person }) => isHost || personHasContent({ id: '', ...person }));
     const items = people.map(({ id, path, person, texts: own }) => ({ id, texts: own, photo: photoOf?.(person, `${path}.photo`) }));
     return { texts: ownTexts(words, lang, section), items };
 }

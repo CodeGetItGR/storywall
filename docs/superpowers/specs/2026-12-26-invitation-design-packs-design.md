@@ -173,7 +173,7 @@ An element with an empty text or photo isn't drawn for guests. `data-if` removes
 - The app part `rsvp` brings the reply-by date, the form, the thanks and the closed message. The heading is the design's.
 - `game` needs the texts `start`, `again`, `result`, `resultOne` and `record`. While a game runs, the condition `playing` is true and `game-start` isn't drawn.
 - `plain` draws the empty section, playlist, boy or girl, quiz, wishlist, vendors and the older types some events still have.
-- `cover`, `rsvp` and `plain` are required. Any other section left out is drawn with `plain`, except `game`, which only a design can draw. The report lists the sections of its event types that a design leaves to `plain`.
+- `cover`, `rsvp` and `plain` are required. The upload refuses a design without the first two. One without `plain` goes through until the circus has its own (KAN-371): what it doesn't draw stands on the page itself. Any other section left out is drawn with `plain`, except `game`, which only a design can draw. The report lists the sections of its event types that a design leaves to `plain`.
 - This table is data in the code (`lib/designs/contract.ts`), one entry per section. A new entry is a release.
 - **Nothing a host wrote is lost.** A photo or a link the design has no place for stays saved and returns with a design that has one. The report lists those places as warnings.
 

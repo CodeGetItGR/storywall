@@ -19,12 +19,9 @@ import { DesignSchedule } from '@/components/designs/feed/DesignSchedule';
 import { DesignStay } from '@/components/designs/feed/DesignStay';
 import { DesignWishes } from '@/components/designs/feed/DesignWishes';
 import type { FeedDrawing } from '@/components/designs/feed/feedDrawing';
-import type { DesignSectionName } from '@/lib/designs/contract';
-import { designSectionFor } from '@/lib/designs/sectionFor';
+import { designSectionFor, type SavedSectionName } from '@/lib/designs/sectionFor';
+import { isHostView } from '@/lib/invitation/listContent';
 import type { InvitationSection } from '@/lib/invitation/sections';
-
-// Every section but the sheet under the app's own drawings (DesignPlain), which no saved one is.
-type Drawn = Exclude<DesignSectionName, 'plain'>;
 
 // Each takes the kind of saved section that designSectionFor gives it.
 const DRAWINGS = {
@@ -46,9 +43,9 @@ const DRAWINGS = {
     faq: DesignFaq,
     contact: DesignContact,
     rsvp: DesignReply,
-} satisfies Record<Drawn, unknown> as Record<Drawn, ComponentType<FeedDrawing>>;
+} satisfies Record<SavedSectionName, unknown> as Record<SavedSectionName, ComponentType<FeedDrawing>>;
 
-export type FeedDesignSectionProps = Omit<FeedDrawing, 'section' | 'base' | 'words' | 'isEditing' | 'plain'> & {
+export type FeedDesignSectionProps = Omit<FeedDrawing, 'section' | 'base' | 'words' | 'isEditing' | 'isHost' | 'plain'> & {
     section: InvitationSection;
     pack: FeedDrawing['base']['pack'];
     urls: FeedDrawing['base']['urls'];
@@ -63,7 +60,6 @@ export function FeedDesignSection({ section, pack, urls, lang, plain, ctx, ...re
     const Drawing = DRAWINGS[name];
     const added = section.elements.length > 0 && <AddedItems elements={section.elements} ctx={ctx} />;
     const base = { pack, urls, name, id: section.id, section, lang, ctx, added };
-    return (
-        <Drawing section={section} base={base} words={pack.texts[name] ?? {}} ctx={ctx} isEditing={Boolean(ctx.renderText)} plain={plain} {...rest} />
-    );
+    const viewer = { ctx, isEditing: Boolean(ctx.renderText), isHost: isHostView(ctx) };
+    return <Drawing section={section} base={base} words={pack.texts[name] ?? {}} plain={plain} {...viewer} {...rest} />;
 }

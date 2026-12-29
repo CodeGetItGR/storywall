@@ -413,6 +413,7 @@ export function FeedEditTop({
                 eventType={event.eventType}
                 presets={textPresets.presets}
                 paused={previewing}
+                hasOwnLook={hasOwnLook}
             >
                 {/* The uploaded fonts the Style presets name */}
                 {textPresets.fontFaces && <style>{textPresets.fontFaces}</style>}

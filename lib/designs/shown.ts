@@ -11,6 +11,8 @@ export type ShownScene = {
     lang: 'el' | 'en';
     // The host is typing in the section, so an empty text is a place to type in.
     isTyping: boolean;
+    // What a host who isn't editing reads, in grey, where a text is empty. Guests have none.
+    hintOf?: (text: DesignText) => string | undefined;
     // What the design draws where there is no photo, when it has the host's camera over it (photoPlace.ts).
     photoArt?: readonly DesignNode[];
 };
@@ -35,7 +37,7 @@ function hasSomething(asked: string, scene: ShownScene, item?: DesignItem): bool
     // An item is asked about its own places. The design's own words belong to the section.
     const whose = [...(list?.must ?? []), ...(list?.may ?? [])].some(({ name }) => name === asked) ? item : undefined;
     const text = textOf(asked, scene, whose);
-    if (text) return text.shown.trim() !== '' || (scene.isTyping && text.path !== undefined);
+    if (text) return text.shown.trim() !== '' || (scene.isTyping && text.path !== undefined) || Boolean(scene.hintOf?.(text));
     if (asked === 'photo') return photoOf(scene, whose) !== undefined;
     return (asked === list?.name && scene.values.items.length > 0) || (scene.values.flags ?? []).includes(asked);
 }

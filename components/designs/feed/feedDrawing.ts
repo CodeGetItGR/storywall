@@ -21,6 +21,8 @@ export type FeedDrawing<T extends InvitationSection['type'] = InvitationSection[
     still: boolean;
     // The host is editing it.
     isEditing: boolean;
+    // The host looks at it, editing or not: what they left empty has its hint (isHostView).
+    isHost: boolean;
     // The guest's reply. Null when there is none to give, or its section is hidden.
     reply: ReactNode | null;
     // The app's own drawing of the section, for what a design has no look for.
@@ -28,4 +30,4 @@ export type FeedDrawing<T extends InvitationSection['type'] = InvitationSection[
 };
 
 // All that a section needs when everything in it is saved in the invitation. The preview for admins has no more than this.
-export type SavedDrawing<T extends InvitationSection['type']> = Pick<FeedDrawing<T>, 'section' | 'base' | 'words' | 'ctx' | 'isEditing'>;
+export type SavedDrawing<T extends InvitationSection['type']> = Pick<FeedDrawing<T>, 'section' | 'base' | 'words' | 'ctx' | 'isHost'>;

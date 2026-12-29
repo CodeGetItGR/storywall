@@ -5,10 +5,10 @@ import { contactPeople, contactValues } from '@/lib/designs/values/contact';
 import { contactLinks } from '@/lib/invitation/contactLinks';
 
 // Who a guest can reach: the hosts together, or each of the couple.
-export function DesignContact({ section, base, words, ctx, isEditing }: SavedDrawing<'contact' | 'coupleContact'>) {
+export function DesignContact({ section, base, words, ctx, isHost }: SavedDrawing<'contact' | 'coupleContact'>) {
     const links = (item?: { id: string }) => {
         const person = contactPeople(section).find(({ id }) => id === item?.id);
-        return person && (isEditing || contactLinks(person.fields).length > 0) && <ContactLinksPart section={section} person={person} ctx={ctx} />;
+        return person && (isHost || contactLinks(person.fields).length > 0) && <ContactLinksPart section={section} person={person} ctx={ctx} />;
     };
-    return <DesignSection {...base} values={contactValues(section, words, base.lang, isEditing)} parts={{ links }} />;
+    return <DesignSection {...base} values={contactValues(section, words, base.lang, isHost)} parts={{ links }} />;
 }

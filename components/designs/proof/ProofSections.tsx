@@ -166,7 +166,7 @@ export function ProofSections({ design, event, document, ctx: plain, lang, editi
                             base={base}
                             words={words}
                             ctx={ctx}
-                            isEditing={editing}
+                            isHost={editing}
                             design={{ event: { title, schedule: { startAt } } }}
                         />
                     );

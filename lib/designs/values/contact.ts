@@ -18,12 +18,12 @@ export function contactPeople(section: ContactSection): ContactPerson[] {
     }));
 }
 
-// The names. The ways to reach each one are a part of the app (LinksPart).
-export function contactValues(section: ContactSection, words: Record<string, DesignWords>, lang: 'el' | 'en', isEditing: boolean): DesignValues {
+// The names. The ways to reach each one are a part of the app (ContactLinksPart).
+export function contactValues(section: ContactSection, words: Record<string, DesignWords>, lang: 'el' | 'en', isHost: boolean): DesignValues {
     const nameOf = ({ partner, name }: ContactPerson): DesignItem['texts'] => (partner ? { name: { shown: name, path: `${partner}.name` } } : {});
     const items = contactPeople(section)
         // Guests see whoever has a name or can be reached.
-        .filter(({ name, fields }) => isEditing || name.trim() !== '' || contactLinks(fields).length > 0)
+        .filter(({ name, fields }) => isHost || name.trim() !== '' || contactLinks(fields).length > 0)
         .map((person) => ({ id: person.id, texts: nameOf(person) }));
     return { texts: ownTexts(words, lang, section), items };
 }

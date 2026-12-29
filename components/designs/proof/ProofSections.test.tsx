@@ -137,6 +137,23 @@ describe('a design with other sections', () => {
         const onSheet = section('plain').querySelector<HTMLElement>('.dz-sheet .smd-invitation section')!;
         expect(onSheet.style.backgroundColor).toBe('transparent');
     });
+
+    it('says the app’s own words in the language the admin looks at', () => {
+        draw({ design: other, lang: 'en' });
+        const { googleCalendar, map, contactPhone } = INVITATION_LABELS.en;
+        expect(within(section('date')).getByRole('link', { name: googleCalendar })).toBeTruthy();
+        expect(within(section('stay')).getByText(map)).toBeTruthy();
+        expect(within(section('contact')).getByRole('link', { name: contactPhone })).toBeTruthy();
+    });
+
+    // There is no event behind it to change, and a tap would call someone or open another page.
+    it('shows a host’s view with nothing in it that leaves the page', () => {
+        draw({ design: other, editing: true });
+        for (const name of ['stay', 'contact']) {
+            expect(section(name).querySelectorAll('[data-part="button"], [data-part="icon"]')).toHaveLength(2);
+            expect(section(name).querySelector('a[href]:not([inert] *)')).toBeNull();
+        }
+    });
 });
 
 // CurtainOpening.test.tsx has what the curtain itself does.

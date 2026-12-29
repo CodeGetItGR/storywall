@@ -10,7 +10,7 @@ import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
 import { photoArtIn } from '@/lib/designs/photoPlace';
 import { REPLY_ID } from '@/lib/designs/runtime/reply';
 import { pictureVars } from '@/lib/designs/styles';
-import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
+import type { DesignedSection, DesignText, DesignValues } from '@/lib/designs/values/types';
 import type { RenderContext } from '@/lib/invitation/render';
 
 type DesignSectionProps = {
@@ -53,7 +53,9 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, game, sectio
         attributes: { 'data-dz-section': name, 'data-section-id': id, ...reply },
         end: !hasPlaceFor('extras', node) && added,
     };
-    const hasEmptyPlace = [values, ...values.items].some(({ photo }) => photo?.artTools);
+    const photos = [values, ...values.items].map(({ photo }) => photo);
+    const isTyping = Boolean(section && ctx.renderText);
+    const hintOf = ({ path, shown, hint }: DesignText) => (path && !shown.trim() ? (hint ?? ctx.hint?.(section!, path)) : undefined);
     const scene = {
         name,
         pack,
@@ -64,8 +66,11 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, game, sectio
         section,
         lang,
         ctx,
-        isTyping: Boolean(section && ctx.renderText),
-        photoArt: hasEmptyPlace ? photoArtIn(node, name) : undefined,
+        isTyping,
+        // The editor has hints of its own.
+        hintOf: section && ctx.hint && !isTyping ? hintOf : undefined,
+        photoArt: photos.some((photo) => photo?.artTools) ? photoArtIn(node, name) : undefined,
+        hasPhotoTools: photos.some((photo) => photo?.tools),
         isNear: near,
     };
     // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.

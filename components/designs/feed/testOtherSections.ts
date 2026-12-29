@@ -17,15 +17,13 @@ const PAGES = {
     plain: '<div class="sheet" data-app="content"></div>',
 };
 
-// without: leave a section out of the design.
-export async function otherPack({ without = [] }: { without?: readonly (keyof typeof PAGES)[] } = {}) {
+// without: leave a section out of the design. pages: draw one another way.
+type Pages = typeof PAGES;
+export async function otherPack({ without = [], pages = {} }: { without?: readonly (keyof Pages)[]; pages?: Partial<Pages> } = {}) {
+    const drawn = { ...PAGES, ...pages };
     const names = (Object.keys(PAGES) as (keyof typeof PAGES)[]).filter((name) => !without.includes(name));
-    const body = names.map((name) =>
-        `<section data-section="${name}"><h2 data-text="heading"></h2>${PAGES[name]}</section>`.replace(
-            name === 'plain' ? '<h2 data-text="heading"></h2>' : '\0',
-            '',
-        ),
-    );
+    const titleOf = (name: string) => (name === 'plain' ? '' : '<h2 data-text="heading"></h2>');
+    const body = names.map((name) => `<section data-section="${name}">${titleOf(name)}${drawn[name]}</section>`);
     const texts = Object.fromEntries(names.filter((name) => name !== 'plain').map((name) => [name, { heading }]));
     const { pack, problems } = await compileSmall({ body: body.join(''), json: { texts } });
     if (!pack) throw new Error(problems.map((problem) => JSON.stringify(problem)).join('\n'));

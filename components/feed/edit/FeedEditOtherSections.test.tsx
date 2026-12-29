@@ -14,6 +14,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { NewSectionType } from '@/lib/invitation/newSection';
 import { type InvitationSection, isFeedModeSectionType, isFeedSectionType, SECTION_TYPES } from '@/lib/invitation/sections';
+import el from '@/messages/el.json';
 
 // A host's edit mode with the sections the circus has none of (testOtherSections), and with every kind there is.
 
@@ -101,6 +102,19 @@ describe('typing in place', () => {
     });
 });
 
+// On a theme they follow the style group of their section. A design has none, so each is styled like any other text.
+describe('the look of a question', () => {
+    it('is the host’s to change', async () => {
+        await edit(otherSections());
+        fireEvent.click(inside('faq').getByRole('button', { name: 'Πού θα μείνουμε;' }));
+        await textBox();
+        fireEvent.change(screen.getByRole('combobox', { name: el.InvitationEditor.fontSize }), { target: { value: '32' } });
+        expect(sectionOf('faq')!.querySelector<HTMLElement>('.dz_text-question')!.style.fontSize).not.toBe('');
+        const { sections } = await save();
+        expect(sections.find(({ type }) => type === 'faq')!.textStyles).toEqual({ 'items.q-1.question': { size: 32 } });
+    });
+});
+
 describe('the host’s links', () => {
     it('open their own fields and lead nowhere', async () => {
         await edit(otherSections());
@@ -131,6 +145,41 @@ describe('the host’s photos', () => {
         await edit(otherSections());
         for (const name of ['photo', 'baby']) expect(camera(name).length).toBeGreaterThan(0);
         expect(sectionOf('photo')!.querySelector('.dz-instead')).toBeNull();
+    });
+
+    const FACE = '<h3 data-text="name"></h3><div class="face" data-photo="photo"></div>';
+    const ICON = '<div class="instead" data-unless="photo"><i></i></div>';
+    const editBaby = async (baby: string, data?: object) => {
+        const usual = pack;
+        pack = await otherPack({ pages: { baby } });
+        await edit([saved('baby', data)]).finally(() => (pack = usual));
+        return camera('baby');
+    };
+
+    // What stands there without a photo may hold words, or not be there itself.
+    it.each([
+        ['a letter of the name', FACE + '<span class="instead" data-unless="photo" data-text="name"></span>'],
+        ['a drawing with other conditions around it', `${FACE}<div data-if="message"><p data-text="message"></p>${ICON}</div>`],
+        ['a drawing that shows with a message alone', FACE + ICON.replace('data-unless', 'data-if="message" data-unless')],
+    ])('are in their own place beside %s', async (_, baby) => {
+        expect((await editBaby(baby)).length).toBeGreaterThan(0);
+        expect(sectionOf('baby')!.querySelector('.dz-face .dz_photo-tools button')).not.toBeNull();
+    });
+
+    it('have a camera that is read aloud, also on what only decorates the page', async () => {
+        const [button] = await editBaby(FACE + ICON.replace('data-unless', 'data-decor data-unless'));
+        expect(button.closest('.dz-instead')).not.toBeNull();
+        expect(button.closest('[aria-hidden]')).toBeNull();
+    });
+
+    it('have no button of the host’s in a button of the design', async () => {
+        const inButton = (inside: string) => `<button class="tap" data-on-tap="wiggle"><b data-text="name"></b>${inside}</button>`;
+        for (const data of [undefined, { babyName: 'Άρης', babyPhoto: { source: 'media', mediaId: 'clown' } }]) {
+            const tools = await editBaby(inButton('<i class="face" data-photo="photo"></i>' + ICON), data);
+            expect(tools.length).toBeGreaterThan(0);
+            expect(document.querySelector('button button')).toBeNull();
+            cleanup();
+        }
     });
 });
 

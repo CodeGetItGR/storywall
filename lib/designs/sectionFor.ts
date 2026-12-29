@@ -2,10 +2,10 @@ import type { DesignSectionName } from '@/lib/designs/contract';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 
-// Not 'plain': that is under the app's own drawing of whatever isn't here.
-type Drawn = Exclude<DesignSectionName, 'plain'>;
+// Every section that a saved one can be. Not 'plain': that is under the app's own drawing of whatever isn't here.
+export type SavedSectionName = Exclude<DesignSectionName, 'plain'>;
 
-const SECTIONS: Partial<Record<SectionType, Drawn>> = {
+const SECTIONS: Partial<Record<SectionType, SavedSectionName>> = {
     feedCover: 'cover',
     invitation: 'invitation',
     date: 'date',
@@ -25,10 +25,10 @@ const SECTIONS: Partial<Record<SectionType, Drawn>> = {
     feedRsvp: 'rsvp',
 };
 // The event's gift account shows in the wishlist's block, and an event with that tool never gets a gift section.
-const MODULES: Partial<Record<string, Drawn>> = { schedule: 'schedule', wishbook: 'wishes', wishlist: 'gift' };
+const MODULES: Partial<Record<string, SavedSectionName>> = { schedule: 'schedule', wishbook: 'wishes', wishlist: 'gift' };
 
 // Which section of a design draws a saved one. Null: a design has none for it, and the app draws its own.
-export function designSectionFor(section: Pick<InvitationSection, 'type' | 'data'>): Drawn | null {
+export function designSectionFor(section: Pick<InvitationSection, 'type' | 'data'>): SavedSectionName | null {
     const tool = moduleOfBlock(section);
     return (tool ? MODULES[tool] : SECTIONS[section.type]) ?? null;
 }

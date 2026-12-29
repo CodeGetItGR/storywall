@@ -80,9 +80,16 @@
         display: inline;
         vertical-align: baseline;
     }
-    /* The host's buttons over a photo's place find their edges here. A design that places it another way still does. */
-    .dz_photo-place {
+    /* The host's buttons over a photo's place, or over what is drawn without one, find their edges here. A design that places
+       it another way still does. */
+    .dz_photo-place,
+    .dz_photo-art {
         position: relative;
+    }
+    /* A button that holds a photo's place is a box while the host edits (DesignNode), and still looks like one. */
+    .dz_was-button {
+        display: inline-block;
+        text-align: center;
     }
     /* A photo of the event takes the size and the corners of its element, and a tall one never makes that taller. In a
        plain box it does: Chrome in a column, and Safari inside a border, forget the element's aspect-ratio. */
@@ -242,22 +249,36 @@
 }
 
 /* A photo's place while the host edits: their buttons lie over it, whole also where the place is small and round. The
-   photo keeps the place's corners by itself. */
-.dz_photo-place {
+   photo keeps the place's corners by itself. What a design draws without a photo is cut as guests see it, but for the words
+   that say why a photo didn't upload. */
+.dz_photo-place,
+.dz_photo-art:has([role='alert']) {
     overflow: visible !important;
 }
 .dz_photo-tools {
     position: absolute;
     inset: 0;
     z-index: 5;
+    border-radius: inherit;
     pointer-events: none;
 }
 .dz_photo-tools > .relative {
     height: 100%;
+}
+.dz_photo-tools :is(.relative, [role='progressbar']) {
     border-radius: inherit;
 }
 .dz_photo-tools :is(button, [role='progressbar'], [role='alert']) {
     pointer-events: auto;
+}
+
+/* The hint of an empty text in a design, faded as in the invitation (.smd-text-hint in invitation.css). */
+.dz_root .smd-text-hint {
+    opacity: 0.45;
+    white-space: pre-wrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    font-size: calc(1em * var(--smd-hint-fit, 1));
 }
 
 /* The app's own parts. What a design says about [data-part] is stronger than all of this (lib/designs/styles.ts). */
@@ -362,7 +383,7 @@
     outline-offset: 3px;
     box-shadow: 0 0 0 3px #fff !important;
 }
-/* The ways to reach a place, one under the other: two may be long, and two are buttons */
+/* The ways to reach a place: next to each other, and under each other where there is no room */
 .dz_ways {
     display: flex;
     flex-wrap: wrap;
@@ -382,7 +403,7 @@
     color: inherit;
     overflow-wrap: anywhere;
 }
-.dz_part a.dz_link {
+.dz_part .dz_link:where([data-part='link']) {
     text-decoration: underline;
     text-underline-offset: 3px;
 }

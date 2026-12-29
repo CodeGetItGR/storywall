@@ -26,7 +26,7 @@ export type ProofProps = {
 
 // The circus with a sample event, as a guest sees it. Nothing of the host's editing is imported here.
 export function GuestProof({ design, lang, opening = false, still = false, event = PROOF_EVENT, start, sections }: ProofProps) {
-    const { document, ctx, calm } = useProofDrawing(design, still, start);
+    const { document, ctx, calm } = useProofDrawing(design, lang, still, start);
     const { fontFamily } = playpenSans.style;
     const { page, isWaiting, isOver, open, end } = useBehindOpening(opening && design.pack!.opening !== undefined);
     return (

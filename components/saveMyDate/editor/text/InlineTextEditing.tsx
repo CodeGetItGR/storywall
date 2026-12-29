@@ -22,6 +22,7 @@ import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { EventFieldLinks } from '@/lib/invitation/eventData';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import type { EditorMode } from '@/lib/invitation/sectionRules';
+import type { InvitationSection } from '@/lib/invitation/sections';
 import type { InvitationTextProps } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
@@ -45,6 +46,8 @@ type InlineTextEditingProps = {
     presets?: TextStylePresetDto[];
     // The canvas shows no text to edit for now: its toolbar is away too.
     paused?: boolean;
+    // A design made of files draws the section (KAN-363).
+    hasOwnLook?: (section: InvitationSection) => boolean;
     // The canvas: every text in it becomes editable in place.
     children: ReactNode;
 };
@@ -65,10 +68,11 @@ export function InlineTextEditing({
     variant = 'invitation',
     presets,
     paused = false,
+    hasOwnLook,
     children,
 }: InlineTextEditingProps) {
     const t = useTranslations('InvitationEditor');
-    const edit = useInlineTextEdit(store, document, event, mode);
+    const edit = useInlineTextEdit(store, document, event, mode, hasOwnLook);
     const hinter = useSectionHinter(eventType ?? event?.eventType);
     const toolbar = useTextToolbar(edit, document, theme, uploadedFonts, fieldLinks);
     const root = useRef<HTMLDivElement>(null);

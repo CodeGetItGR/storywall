@@ -13,6 +13,8 @@ type ContactLinksPartProps = { section: ContactSection; person: ContactPerson; c
 export function ContactLinksPart({ section, person: { partner, name, fields }, ctx }: ContactLinksPartProps) {
     const editLink = contactEditLink(ctx, section, fields, partner);
     const icons = contactIconKeys(fields, Boolean(editLink));
+    // A host without that tool only tries things out (HostProof): a tap would call someone.
+    const isStill = Boolean(ctx.renderText);
     return (
         <>
             {/* Icons */}
@@ -21,13 +23,13 @@ export function ContactLinksPart({ section, person: { partner, name, fields }, c
                     {icons.map(({ key, href }) => {
                         const label = contactLabel(ctx.labels, key);
                         const icon = <ContactIcon name={key} />;
-                        if (editLink) {
+                        if (editLink || isStill) {
                             const drawn = (
                                 <span data-part="icon" className="dz_icon" data-empty={href ? undefined : true}>
                                     {icon}
                                 </span>
                             );
-                            return <Fragment key={key}>{editLink(key, drawn, label)}</Fragment>;
+                            return <Fragment key={key}>{editLink ? editLink(key, drawn, label) : drawn}</Fragment>;
                         }
                         const whose = name.trim() ? `${label}, ${name.trim()}` : label;
                         return (

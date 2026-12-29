@@ -1,6 +1,6 @@
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { MAX_SHORT_TEXT, MAX_TEXT } from '@/lib/invitation/primitives';
-import type { SectionType } from '@/lib/invitation/sections';
+import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
 import type { TextTarget } from '@/lib/invitation/textEditing';
 
 // Lists whose rows take their look from the section's style group (faqStyle, programStyle), so every row matches.
@@ -19,9 +19,10 @@ export function rowTextMax(type: SectionType, path: string): number {
     return (type === 'program' || type === 'programIcons') && isRowTextPath(type, path) && path.endsWith('.time') ? MAX_SHORT_TEXT : MAX_TEXT;
 }
 
-// Whether the open text is a list row, so the toolbar offers words only.
-export function isRowText(document: InvitationDocument, target: TextTarget | null): boolean {
+// Whether the open text is a list row, so the toolbar offers words only. hasOwnLook: a design made of files draws the section
+// (KAN-363), where a row is a text like any other and there is no style group.
+export function isRowText(document: InvitationDocument, target: TextTarget | null, hasOwnLook?: (section: InvitationSection) => boolean): boolean {
     if (target?.kind !== 'field') return false;
     const section = document.sections.find((item) => item.id === target.sectionId);
-    return Boolean(section && isRowTextPath(section.type, target.path));
+    return Boolean(section && isRowTextPath(section.type, target.path) && !hasOwnLook?.(section));
 }

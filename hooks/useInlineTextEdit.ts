@@ -9,6 +9,7 @@ import { editedTextLock, type InvitationEventData } from '@/lib/invitation/event
 import { INVITATION_LABELS, invitationLanguage } from '@/lib/invitation/labels';
 import { isRowText } from '@/lib/invitation/rowText';
 import type { EditorMode } from '@/lib/invitation/sectionRules';
+import type { InvitationSection } from '@/lib/invitation/sections';
 import {
     addTextElement,
     canAddText,
@@ -48,6 +49,7 @@ export function useInlineTextEdit(
     document: InvitationDocument,
     event: InvitationEventData | null = null,
     mode: EditorMode = 'host',
+    hasOwnLook?: (section: InvitationSection) => boolean,
 ) {
     const [target, setTarget] = useState<TextTarget | null>(null);
     const [caret, setCaret] = useState<CaretRequest>('end');
@@ -64,7 +66,7 @@ export function useInlineTextEdit(
     // Where the host changes the open text's words, when the event fills them.
     const lock = useMemo(() => editedTextLock(document, active, event, mode), [active, document, event, mode]);
     // A list row's look comes from its section's style group: the toolbar offers its words only (KAN-326).
-    const wordsOnly = isRowText(document, active);
+    const wordsOnly = isRowText(document, active, hasOwnLook);
 
     const edit = useCallback<InvitationEditorState['edit']>((recipe, mergeKey) => store.getState().edit(recipe, mergeKey), [store]);
 

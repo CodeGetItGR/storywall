@@ -1,10 +1,11 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { circusLayout, saved, savedModule } from '@/components/designs/feed/designedFeedData';
+import { circusEvent, circusLayout, saved, savedModule } from '@/components/designs/feed/designedFeedData';
 import { designServer, drawDesigned, drawnSections, sectionOf, stubBrowser } from '@/components/designs/feed/testDesignedFeed';
 import { otherPack, otherSections, STAY } from '@/components/designs/feed/testOtherSections';
 import type { DesignPack } from '@/lib/designs/format';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -128,6 +129,36 @@ describe('the ways to reach the hosts', () => {
         draw([saved('coupleContact', { partnerA: { ...nobody, name: 'Άννα', phone: '6900000000' }, partnerB: { ...nobody, name: '' } })]);
         expect(sectionOf('contact')!.querySelectorAll('.dz_item')).toHaveLength(1);
         expect(inside('contact').getByRole('link', { name: `${labels.contactPhone}, Άννα` })).toBeInTheDocument();
+    });
+});
+
+// Nothing filled in yet: a host reads what goes there, as on any other theme (KAN-294), and nobody else does.
+describe('what the host left empty', () => {
+    const empty = () => [
+        saved('baby', { babyName: '', babyMessage: '' }),
+        saved('accommodation', { items: [{ ...STAY, name: '', address: '', phone: '', email: '', website: '' }] }),
+        saved('faq', { items: [{ id: 'q-1', question: '', answer: '' }] }),
+        saved('contact'),
+        saved('parentsPhoto'),
+    ];
+    // An older event has none.
+    const event = { ...circusEvent(), createdAt: EVERY_SECTION_SINCE };
+    const hints = (name: string) => [...sectionOf(name)!.querySelectorAll('.smd-text-hint')].map((hint) => hint.textContent);
+
+    it('has its hints on the host’s own page', () => {
+        draw(empty(), { as: 'host', event });
+        // A name and a few words, a name with an address, phone and email, a question with its answer, a phone, two parents.
+        expect(['baby', 'stay', 'faq', 'contact', 'parents'].map((name) => hints(name).length)).toEqual([2, 4, 2, 1, 2]);
+        expect(hints('baby').every(Boolean)).toBe(true);
+        // Its place is there for the words, as the design drew it.
+        expect(sectionOf('baby')!.querySelector('.dz-says .smd-text-hint')).not.toBeNull();
+        expect(document.querySelector('[contenteditable]')).toBeNull();
+    });
+
+    it('is read by no guest', () => {
+        draw(empty(), { event });
+        expect(drawnSections()).toEqual(['cover']);
+        expect(document.querySelector('.smd-text-hint')).toBeNull();
     });
 });
 

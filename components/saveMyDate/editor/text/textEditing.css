@@ -48,15 +48,6 @@
     pointer-events: auto !important;
 }
 
-/* The hint of an empty text in a design, faded as in the invitation (.smd-text-hint in invitation.css). */
-.dz_root .smd-text-hint {
-    opacity: 0.45;
-    white-space: pre-wrap;
-    overflow-wrap: normal;
-    word-break: normal;
-    font-size: calc(1em * var(--smd-hint-fit, 1));
-}
-
 /* An empty text being typed in shows its hint until the first letter (KAN-294). */
 .smd-text-editing :is(.smd-invitation, .dz_root) .smd-text-active.smd-text-hinted {
     position: relative;

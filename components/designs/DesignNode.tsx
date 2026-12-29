@@ -6,9 +6,10 @@ import { LetterText } from '@/components/designs/LetterText';
 import type { DesignParts } from '@/components/designs/parts/parts';
 import type { DesignGame } from '@/hooks/useDesignGame';
 import { useTypedText } from '@/hooks/useTypedText';
-import type { DrawingTag } from '@/lib/designs/contract';
+import type { DesignTag, DrawingTag } from '@/lib/designs/contract';
 import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
 import { looksOf } from '@/lib/designs/looks';
+import { takesPhoto } from '@/lib/designs/photoPlace';
 import { attributesOf, isThere, ownOf, photoOf, type ShownScene, textOf } from '@/lib/designs/shown';
 import { inlineStyle, styleOver } from '@/lib/designs/styles';
 import { hostTextStyle } from '@/lib/designs/textStyle';
@@ -27,6 +28,8 @@ export type DesignScene = ShownScene & {
     // The saved section, for the texts a host types in and the look the host gave them.
     section?: DesignedSection;
     ctx: Pick<RenderContext, 'renderText' | 'hint'>;
+    // The host's buttons are over its photos, or over what is drawn without them.
+    hasPhotoTools: boolean;
     // The section is on screen or about to be, so all its pictures are fetched. By itself a browser would wait for each in
     // a row that goes sideways until it is pulled into view, and it would come in late.
     isNear: boolean;
@@ -46,6 +49,15 @@ type DesignNodeProps = {
 // editor or send something.
 const WORKS_IN_EDIT: readonly string[] = ['extras', 'scroll-buttons', 'gift-details', 'links'];
 
+type BoxTag = Exclude<DesignTag, DrawingTag>;
+type Attributes = Record<string, string | undefined>;
+
+// The host's buttons can't stand in a button, so one is a plain box for as long as they are there.
+const boxOf = (Tag: BoxTag, attributes: Attributes): { Tag: BoxTag; attributes: Attributes; className?: string } =>
+    Tag === 'button'
+        ? { Tag: 'div', attributes: { ...attributes, type: undefined, 'aria-label': undefined }, className: 'dz_was-button' }
+        : { Tag, attributes };
+
 type HostTextProps = Pick<DesignScene, 'ctx'> &
     Pick<InvitationTextProps, 'tag' | 'id' | 'className' | 'style' | 'hint'> & { section: DesignedSection; path: string; shown: string };
 
@@ -63,10 +75,10 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     const loading = scene.isNear ? 'eager' : 'lazy';
     if (!isThere(node, scene, item)) return null;
     // A drawing is written here as any other element is. Typed as one, its ref and its styles would be another kind's.
-    const Tag = tag as Exclude<typeof tag, DrawingTag>;
+    const Tag = tag as BoxTag;
     const className = cn('dz', node.classes);
     const style = { ...inlineStyle(node.style, pack.id), ...extra?.style };
-    const attributes = { ...node.draw, ...attributesOf(node, scene, item), ...extra?.attributes };
+    const attributes: Attributes = { ...node.draw, ...attributesOf(node, scene, item), ...extra?.attributes };
 
     // A text of the event, typed in place while the host edits
     if (marks.text) {
@@ -86,7 +98,14 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
             const look = { tag: Tag, id: node.id, className: classes, style: own };
             return <HostText section={section} ctx={ctx} path={text.path} shown={text.shown} hint={text.hint} {...look} />;
         }
-        if (!text.shown.trim()) return null;
+        if (!text.shown.trim()) {
+            const hint = scene.hintOf?.(text);
+            return hint ? (
+                <Tag className={classes} style={own} {...attributes}>
+                    <span className="smd-text-hint">{hint}</span>
+                </Tag>
+            ) : null;
+        }
         const clock = text.timer ? { role: 'timer', 'aria-label': text.timer } : undefined;
         return (
             <Tag className={classes} style={own} {...attributes} {...clock}>
@@ -111,14 +130,12 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
                     {picture}
                 </Tag>
             );
-        // The host's buttons can't stand in a button, so one is a plain box for as long as they are there.
-        const Place = tag === 'button' ? 'div' : Tag;
-        const own = tag === 'button' ? { ...attributes, type: undefined, 'aria-label': undefined } : attributes;
+        const place = boxOf(Tag, attributes);
         return (
-            <Place className={cn(className, 'dz_photo-place')} style={style} {...own}>
+            <place.Tag className={cn(className, place.className, 'dz_photo-place')} style={style} {...place.attributes}>
                 {picture}
                 <div className="dz_photo-tools">{tools}</div>
-            </Place>
+            </place.Tag>
         );
     }
 
@@ -204,8 +221,12 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     }
 
     const artTools = scene.photoArt?.includes(node) && (item ?? values).photo?.artTools;
+    // What only decorates the page is read to nobody, but the camera on it is.
+    if (artTools) delete attributes['aria-hidden'];
+    const isPlace = tag === 'button' && scene.hasPhotoTools && takesPhoto(node, scene.photoArt);
+    const box = isPlace ? boxOf(Tag, attributes) : { Tag, attributes, className: undefined };
     return (
-        <Tag ref={extra?.ref} className={cn(className, artTools && 'dz_photo-place')} style={style} {...attributes}>
+        <box.Tag ref={extra?.ref} className={cn(className, box.className, artTools && 'dz_photo-art')} style={style} {...box.attributes}>
             {node.children?.map((child, index) => (
                 <Fragment key={index}>
                     {child.space && ' '}
@@ -215,6 +236,6 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
             {artTools && <div className="dz_photo-tools">{artTools}</div>}
             {extra?.end}
             {tag === 'section' && marks.burst === 'dust' && <Dust section={scene.name} />}
-        </Tag>
+        </box.Tag>
     );
 }
