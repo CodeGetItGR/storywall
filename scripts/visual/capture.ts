@@ -2,17 +2,19 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 
-import { type Browser, chromium, errors, type Page } from 'playwright-core';
+import { type Browser, type BrowserContext, chromium, errors, type Page } from 'playwright-core';
 
 import {
     BROWSER_LOCALES,
     CHROMIUM_ARGS,
     CONCURRENCY,
+    CONTEXT_REUSE_LIMIT,
     EARLY_STOP_AFTER,
     HOST_RESOLVER_RULES,
     RENDER_TIMEOUT_MS,
     STABLE_FRAME_ATTEMPTS,
     STABLE_FRAME_DELAY_MS,
+    WARM_CONTEXTS,
     WIDTHS,
 } from './config';
 import { decodePng, hashRaw } from './images';
@@ -76,15 +78,27 @@ function keepFramesRunning() {
     requestAnimationFrame(frame);
 }
 
+// Runs before the page's own scripts, so a story never starts with what the worker's previous story stored.
+// Only in the top page: a same-origin frame inside a story must not wipe what the story itself just stored.
+function clearStorage() {
+    if (window !== window.top) return;
+    try {
+        localStorage.clear();
+        sessionStorage.clear();
+    } catch {
+        // No storage: nothing to clear.
+    }
+}
+
 export const launchBrowser = () => chromium.launch({ args: [`--host-resolver-rules=${HOST_RESOLVER_RULES}`, ...CHROMIUM_ARGS] });
 
 const takeFrame = (page: Page) => page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
 
 // Two identical frames in a row. Never waits for network idle: some stories mock a request that never answers.
-async function stableFrame(page: Page): Promise<Buffer | null> {
+async function stableFrame(page: Page, settleMs: number): Promise<Buffer | null> {
     let previous = await takeFrame(page);
     for (let attempt = 0; attempt < STABLE_FRAME_ATTEMPTS; attempt += 1) {
-        await page.waitForTimeout(STABLE_FRAME_DELAY_MS);
+        await page.waitForTimeout(settleMs);
         const current = await takeFrame(page);
         if (current.equals(previous)) return current;
         previous = current;
@@ -113,11 +127,19 @@ async function storyError(page: Page, pageErrors: string[]): Promise<string | nu
     return errorPage ? 'Storybook is showing its error page' : null;
 }
 
-async function shoot(browser: Browser, origin: string, target: CaptureTarget): Promise<Shot> {
+// How a run takes its shots. CI uses CAPTURE_SETTINGS; they are a parameter so other values can be measured.
+export type CaptureSettings = { workers: number; warmContexts: boolean; settleMs: number };
+export const CAPTURE_SETTINGS: CaptureSettings = { workers: CONCURRENCY, warmContexts: WARM_CONTEXTS, settleMs: STABLE_FRAME_DELAY_MS };
+
+// Gives a capture a new page. `done` closes it. `broken` means the capture failed for a reason that isn't the story's,
+// so a kept context is dropped instead of handed to the next capture.
+type OpenedPage = { page: Page; done: (broken: boolean) => Promise<void> };
+export type PageSource = { open: (target: CaptureTarget) => Promise<OpenedPage>; close: () => Promise<void> };
+
+function newCaptureContext(browser: Browser, target: CaptureTarget) {
     const size = WIDTHS.find((width) => width.name === target.width);
-    if (!size) return { error: `Unknown width ${target.width}`, retry: false };
-    // A fresh context per capture, so nothing in localStorage leaks between stories.
-    const context = await browser.newContext({
+    if (!size) throw new Error(`Unknown width ${target.width}`);
+    return browser.newContext({
         viewport: { width: size.width, height: size.height },
         deviceScaleFactor: 1,
         reducedMotion: 'reduce',
@@ -125,8 +147,82 @@ async function shoot(browser: Browser, origin: string, target: CaptureTarget): P
         timezoneId: 'Europe/Athens',
         locale: BROWSER_LOCALES[target.locale],
     });
+}
+
+// A new context for every capture: nothing is shared, and every capture loads Storybook and its mock worker cold.
+export function freshPages(browser: Browser): PageSource {
+    return {
+        async open(target) {
+            const context = await newCaptureContext(browser, target);
+            try {
+                return { page: await context.newPage(), done: () => context.close() };
+            } catch (error) {
+                await context.close();
+                throw error;
+            }
+        },
+        close: async () => undefined,
+    };
+}
+
+// One worker's contexts, one per language and width, kept between its captures. Every capture still gets a new page,
+// so nothing in a page's memory carries over, and cookies and storage are cleared before it loads. What carries over
+// is the browser cache, compiled scripts and the registered mock worker, which only make loading faster.
+// A context is replaced after CONTEXT_REUSE_LIMIT captures, so memory can't build up over a share.
+export function warmPages(browser: Browser): PageSource {
+    const kept = new Map<string, { context: BrowserContext; uses: number }>();
+    async function drop(key: string) {
+        const slot = kept.get(key);
+        kept.delete(key);
+        await slot?.context.close().catch(() => undefined);
+    }
+    async function contextFor(target: CaptureTarget) {
+        const key = `${target.locale}/${target.width}`;
+        if ((kept.get(key)?.uses ?? 0) >= CONTEXT_REUSE_LIMIT) await drop(key);
+        let slot = kept.get(key);
+        if (!slot) {
+            const context = await newCaptureContext(browser, target);
+            await context.addInitScript(clearStorage);
+            slot = { context, uses: 0 };
+            kept.set(key, slot);
+        }
+        slot.uses += 1;
+        return { key, context: slot.context };
+    }
+    return {
+        async open(target) {
+            const { key, context } = await contextFor(target);
+            try {
+                await context.clearCookies();
+                const page = await context.newPage();
+                return {
+                    page,
+                    done: async (broken) => {
+                        await page.close().catch(() => undefined);
+                        if (broken) await drop(key);
+                    },
+                };
+            } catch (error) {
+                await drop(key);
+                throw error;
+            }
+        },
+        close: async () => {
+            await Promise.all([...kept.keys()].map(drop));
+        },
+    };
+}
+
+async function shoot(pages: PageSource, origin: string, target: CaptureTarget, settleMs: number): Promise<Shot> {
+    let opened: OpenedPage;
     try {
-        const page = await context.newPage();
+        opened = await pages.open(target);
+    } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error), retry: true };
+    }
+    const { page } = opened;
+    let broken = false;
+    try {
         page.setDefaultTimeout(RENDER_TIMEOUT_MS);
         const pageErrors: string[] = [];
         page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -161,24 +257,33 @@ async function shoot(browser: Browser, origin: string, target: CaptureTarget): P
             page.waitForFunction(() => !document.querySelector('[data-photo-tone="pending"]')),
             'photo backgrounds to be measured',
         );
-        const png = await stableFrame(page);
+        const png = await stableFrame(page, settleMs);
         // A story can throw after it has rendered, and Storybook then replaces it with its error page.
         const late = await storyError(page, pageErrors);
         if (late) return { error: late, retry: false };
         return png ? { png } : { error: 'Never stopped changing', retry: true };
     } catch (error) {
+        broken = true;
         return { error: error instanceof Error ? error.message : String(error), retry: true };
     } finally {
-        await context.close();
+        await opened.done(broken);
     }
 }
 
 // A thrown error is the story's fault, so it isn't retried. Anything else can be a busy runner or a network blip.
 // `ms` covers both attempts, because that is the time the capture costs a share.
-export async function captureTarget(browser: Browser, origin: string, target: CaptureTarget, outDir: string): Promise<CaptureRecord> {
+// Retakes and base rechecks pass no `pages`, so each gets a fresh context: the story with nothing before it.
+export async function captureTarget(
+    browser: Browser,
+    origin: string,
+    target: CaptureTarget,
+    outDir: string,
+    pages: PageSource = freshPages(browser),
+    settleMs: number = CAPTURE_SETTINGS.settleMs,
+): Promise<CaptureRecord> {
     const started = performance.now();
-    let result = await shoot(browser, origin, target);
-    if ('error' in result && result.retry) result = await shoot(browser, origin, target);
+    let result = await shoot(pages, origin, target, settleMs);
+    if ('error' in result && result.retry) result = await shoot(pages, origin, target, settleMs);
     const ms = Math.round(performance.now() - started);
     if ('error' in result) return { ...target, status: 'failed', hash: null, error: result.error, machine: MACHINE, ms };
     writeFileSync(join(outDir, `${target.id}.png`), result.png);
@@ -187,21 +292,32 @@ export async function captureTarget(browser: Browser, origin: string, target: Ca
 
 export const allFailedSoFar = (done: number, failed: number) => done === EARLY_STOP_AFTER && failed === done;
 
-export async function captureAll(browser: Browser, origin: string, targets: CaptureTarget[], outDir: string): Promise<CaptureRecord[]> {
+export async function captureAll(
+    browser: Browser,
+    origin: string,
+    targets: CaptureTarget[],
+    outDir: string,
+    settings: CaptureSettings = CAPTURE_SETTINGS,
+): Promise<CaptureRecord[]> {
     mkdirSync(outDir, { recursive: true });
     let done = 0;
     let failed = 0;
     let firstError = '';
-    return runPool(targets, CONCURRENCY, async (target) => {
-        const record = await captureTarget(browser, origin, target, outDir);
-        done += 1;
-        if (record.status === 'failed') {
-            failed += 1;
-            firstError = firstError || (record.error ?? '');
-        }
-        // Every capture failing means the build is broken, not the stories. Stopping here avoids running out the job's time limit.
-        if (allFailedSoFar(done, failed)) throw new Error(`The first ${done} captures all failed, so the run stopped. First error: ${firstError}`);
-        if (done % 100 === 0 || done === targets.length) process.stdout.write(`Captured ${done}/${targets.length}\n`);
-        return record;
-    });
+    const sources = Array.from({ length: settings.workers }, () => (settings.warmContexts ? warmPages(browser) : freshPages(browser)));
+    try {
+        return await runPool(targets, settings.workers, async (target, worker) => {
+            const record = await captureTarget(browser, origin, target, outDir, sources[worker], settings.settleMs);
+            done += 1;
+            if (record.status === 'failed') {
+                failed += 1;
+                firstError = firstError || (record.error ?? '');
+            }
+            // Every capture failing means the build is broken, not the stories. Stopping here avoids running out the job's time limit.
+            if (allFailedSoFar(done, failed)) throw new Error(`The first ${done} captures all failed, so the run stopped. First error: ${firstError}`);
+            if (done % 100 === 0 || done === targets.length) process.stdout.write(`Captured ${done}/${targets.length}\n`);
+            return record;
+        });
+    } finally {
+        await Promise.all(sources.map((source) => source.close()));
+    }
 }

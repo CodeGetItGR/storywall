@@ -28,6 +28,10 @@ export const MAX_RETAKEN_CAPTURES = 50;
 export const EARLY_STOP_AFTER = 20;
 
 export const CONCURRENCY = 4;
+// Each worker keeps a browser context per language and width between its captures, instead of a new one per capture.
+export const WARM_CONTEXTS = true;
+// A kept context is replaced after this many captures.
+export const CONTEXT_REUSE_LIMIT = 200;
 export const RENDER_TIMEOUT_MS = 30_000;
 export const STABLE_FRAME_ATTEMPTS = 10;
 export const STABLE_FRAME_DELAY_MS = 250;

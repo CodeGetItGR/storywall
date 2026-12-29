@@ -44,7 +44,12 @@ export async function serveStatic(root: string): Promise<{ origin: string; close
             response.end();
             return;
         }
-        response.writeHead(200, { 'content-type': CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream' });
+        // A server lives for one build, so its files never change. A browser context that captures one story after
+        // another then loads scripts from its cache and skips compiling them again.
+        response.writeHead(200, {
+            'content-type': CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+            'cache-control': 'max-age=3600',
+        });
         response.end(readFileSync(file));
     });
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
