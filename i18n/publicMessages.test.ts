@@ -19,6 +19,9 @@ const ENTRY_FILES = [
     'components/site/shared/SiteShell.tsx',
     'components/site/shared/SiteHeader.tsx',
     'components/site/shared/SiteFooter.tsx',
+    'components/site/shared/SitePlans.tsx',
+    'components/site/shared/SiteFaq.tsx',
+    'components/site/shared/SiteShowcase.tsx',
 ];
 // Loaded on demand with its own messages (see CreateEventWizardMessages); its namespaces are not
 // shipped with public pages, and i18n/createWizardMessages.test.ts checks them instead.

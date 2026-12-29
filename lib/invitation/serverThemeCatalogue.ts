@@ -1,6 +1,7 @@
 import { cache } from 'react';
 
 import { serverPublicCachedGet, serverPublicCachedGetOrNull } from '@/lib/api/serverFetch';
+import type { EventTypeConvention } from '@/lib/api/types';
 import {
     CATALOGUE_EVENT_TYPES,
     type HostThemeEventType,
@@ -12,6 +13,7 @@ import {
     readThemePage,
 } from '@/lib/invitation/themeCatalogue';
 import { invitationThemeEndpoint, type InvitationThemePublicDto, previewThemeSlug } from '@/lib/invitation/themePreview';
+import { SHOWCASE_EVENT_TYPES } from '@/lib/site/showcase';
 
 // The same for every visitor, so cached: uncached, every view would spend this server's one rate-limit
 // budget at the backend. Five minutes stays well inside the image URLs' lifetime.
@@ -27,13 +29,18 @@ export function fetchHostThemes(eventType: HostThemeEventType): Promise<Invitati
     return fetchThemeLists(hostThemeListTypes(eventType));
 }
 
+// Server-only: every active theme of every event type, for the landing pages' showcase. A list the backend can't give is
+// left out: the page never breaks over it.
+export async function fetchShowcaseThemes(): Promise<InvitationThemeCardDto[]> {
+    return mergeCatalogue(await Promise.all(SHOWCASE_EVENT_TYPES.map((eventType) => fetchThemeList(eventType).catch(() => []))));
+}
+
 async function fetchThemeLists(eventTypes: readonly HostThemeEventType[]): Promise<InvitationThemeCardDto[]> {
-    const lists = await Promise.all(
-        eventTypes.map((eventType) =>
-            serverPublicCachedGet<InvitationThemeCardDto[]>(invitationThemesEndpoint(eventType), THEME_CATALOGUE_REVALIDATE_SECONDS),
-        ),
-    );
-    return mergeCatalogue(lists);
+    return mergeCatalogue(await Promise.all(eventTypes.map(fetchThemeList)));
+}
+
+function fetchThemeList(eventType: EventTypeConvention): Promise<InvitationThemeCardDto[]> {
+    return serverPublicCachedGet<InvitationThemeCardDto[]>(invitationThemesEndpoint(eventType), THEME_CATALOGUE_REVALIDATE_SECONDS);
 }
 
 // Server-only: an active theme's page, or null when no active theme has this slug. Cached per request too,

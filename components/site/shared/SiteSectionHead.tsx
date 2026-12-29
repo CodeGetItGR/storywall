@@ -23,7 +23,7 @@ export function SiteSectionHead({ className, eyebrow, intro, size, title }: Site
 
     return (
         <div className={cn('text-center', isHome ? 'mb-8.5' : 'mx-auto mb-7 max-w-180 px-5 min-[901px]:mb-10 min-[901px]:px-0', className)}>
-            {eyebrow && <p className="text-[12px] tracking-[.02em] uppercase">{eyebrow}</p>}
+            {eyebrow && <p className={cn('tracking-[.02em] uppercase', isHome ? 'text-[15px] text-[#444]' : 'text-[12px]')}>{eyebrow}</p>}
             <h2
                 className={cn(
                     SITE_SERIF,

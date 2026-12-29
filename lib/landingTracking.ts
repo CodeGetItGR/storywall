@@ -31,6 +31,7 @@ export type LandingSection =
     | 'features'
     | 'feature_details'
     | 'reviews'
+    | 'themes'
     | 'pricing'
     | 'for_business'
     | 'faq'
@@ -40,7 +41,7 @@ export type LandingSection =
 export type LandingClick =
     | { event: 'create' | 'plans' | 'demo' | 'login'; placement: LandingPlacement }
     | { event: 'nav'; placement: LandingPlacement; target: string }
-    | { event: 'plan'; plan: string; months: number }
+    | { event: 'plan'; plan: string; months?: number }
     // A card in the business section: its vendor page, or 'all' for the business page.
     | { event: 'business'; target: VendorPageType | 'all' };
 

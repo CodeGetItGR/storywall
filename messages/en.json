@@ -11323,6 +11323,77 @@
         }
     },
     "SiteShared": {
+        "plans": {
+            "eyebrow": "Packages",
+            "heading": "Every event deserves <g>its own StoryWall.</g>",
+            "intro": "Pick one product or put them together. Everything stays online for 12 months.",
+            "from": "from",
+            "online": "Online for 12 months from the day you pay",
+            "choose": "Choose",
+            "chooseAll": "Choose all four",
+            "bestValue": "Best value",
+            "cards": {
+                "INVITATION": {
+                    "name": "INVITATION",
+                    "features": ["Ready-made designs for every occasion", "Schedule & maps", "RSVP tracking", "Send with one link"]
+                },
+                "FEED": {
+                    "name": "SOCIAL FEED",
+                    "features": ["Posts, comments & reactions", "Stories with photos and videos", "Song requests", "Private, for your guests only"]
+                },
+                "QR": {
+                    "name": "QR PHOTO UPLOAD",
+                    "features": [
+                        "One QR code for everything",
+                        "Ready-made cards to print",
+                        "No app, no sign-up",
+                        "Photos & videos in original quality"
+                    ]
+                },
+                "WISHBOOK": {
+                    "name": "GUEST BOOK",
+                    "features": ["Written and voice messages", "Ready to print", "PDF & web page"]
+                },
+                "ALL": {
+                    "name": "ALL FOUR TOGETHER",
+                    "features": ["Digital invitation", "Social Feed", "QR Photo Upload", "Digital guest book"]
+                }
+            }
+        },
+        "showcase": {
+            "home": {
+                "eyebrow": "Designs",
+                "heading": "Find an <g>invitation design you love.</g>",
+                "intro": "Ready-made designs for weddings, baptisms and parties.",
+                "change": "<b>Changed your mind? Switch designs in one click,</b> even after you've sent it. The link stays the same."
+            },
+            "invitation": {
+                "heading": "Ready in minutes!",
+                "intro": "An invitation for every event."
+            },
+            "all": "Browse all designs",
+            "occasionsLabel": "Designs by occasion",
+            "occasions": {
+                "WEDDING": "Weddings",
+                "BAPTISM": "Baptisms",
+                "GENDER_REVEAL": "Gender Reveals",
+                "BABY_SHOWER": "Baby Showers",
+                "BIRTHDAY": "Birthdays",
+                "SOCIAL_EVENT": "Private parties",
+                "PRIVATE_PARTY": "Parties",
+                "REUNION": "Reunions",
+                "GRADUATION": "Graduations"
+            },
+            "devicesLabel": "Preview on device",
+            "devices": {
+                "phone": "Phone",
+                "tablet": "Tablet",
+                "laptop": "Laptop"
+            },
+            "designLabel": "Design {name}",
+            "pictureAlt": "Invitation: {name}",
+            "more": "More designs"
+        },
         "homeLabel": "StoryWall home",
         "menuLabel": "Main menu",
         "menuButton": "Menu",

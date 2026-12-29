@@ -11361,6 +11361,82 @@
         }
     },
     "SiteShared": {
+        "plans": {
+            "eyebrow": "Πακέτα",
+            "heading": "Κάθε εκδήλωση αξίζει <g>το δικό της StoryWall.</g>",
+            "intro": "Πάρε ένα προϊόν ή συνδύασέ τα. Όλα μένουν online για 12 μήνες.",
+            "from": "από",
+            "online": "Online για 12 μήνες από την ημέρα πληρωμής",
+            "choose": "Επίλεξε",
+            "chooseAll": "Επίλεξε και τα 4",
+            "bestValue": "Η καλύτερη τιμή",
+            "cards": {
+                "INVITATION": {
+                    "name": "ΠΡΟΣΚΛΗΤΗΡΙΟ",
+                    "features": ["Έτοιμα σχέδια για κάθε περίσταση", "Πρόγραμμα & χάρτες", "RSVP, δήλωση παρουσίας", "Αποστολή με ένα link"]
+                },
+                "FEED": {
+                    "name": "SOCIAL FEED",
+                    "features": [
+                        "Posts, σχόλια & reactions",
+                        "Stories με φωτογραφίες και βίντεο",
+                        "Αιτήματα τραγουδιών",
+                        "Ιδιωτικό, μόνο για τους καλεσμένους"
+                    ]
+                },
+                "QR": {
+                    "name": "QR PHOTO UPLOAD",
+                    "features": [
+                        "Ένα QR για όλα",
+                        "Έτοιμες κάρτες για εκτύπωση",
+                        "Χωρίς app, χωρίς εγγραφή",
+                        "Φωτογραφίες & βίντεο σε αρχική ανάλυση"
+                    ]
+                },
+                "WISHBOOK": {
+                    "name": "ΕΥΧΟΛΟΓΙΟ",
+                    "features": ["Γραπτές και φωνητικές ευχές", "Έτοιμο για εκτύπωση", "PDF & ιστοσελίδα"]
+                },
+                "ALL": {
+                    "name": "ΚΑΙ ΤΑ 4 ΜΑΖΙ",
+                    "features": ["Ηλεκτρονικό προσκλητήριο", "Social Feed", "QR Photo Upload", "Ψηφιακό ευχολόγιο"]
+                }
+            }
+        },
+        "showcase": {
+            "home": {
+                "eyebrow": "Σχέδια",
+                "heading": "Βρες το <g>σχέδιο προσκλητηρίου που σου αρέσει.</g>",
+                "intro": "Έτοιμα σχέδια για γάμο, βάπτιση και πάρτι.",
+                "change": "<b>Άλλαξες γνώμη; Αλλάζεις θέμα με ένα κλικ,</b> ακόμα και αφού το στείλεις. Το link μένει το ίδιο."
+            },
+            "invitation": {
+                "heading": "Έτοιμο άμεσα!",
+                "intro": "Ένα προσκλητήριο για κάθε εκδήλωση."
+            },
+            "all": "Δες όλα τα σχέδια",
+            "occasionsLabel": "Σχέδια ανά περίσταση",
+            "occasions": {
+                "WEDDING": "Γάμος",
+                "BAPTISM": "Βάπτιση",
+                "GENDER_REVEAL": "Gender Reveal",
+                "BABY_SHOWER": "Baby Shower",
+                "BIRTHDAY": "Γενέθλια",
+                "SOCIAL_EVENT": "Κοινωνικά πάρτι",
+                "PRIVATE_PARTY": "Πάρτι",
+                "REUNION": "Reunions",
+                "GRADUATION": "Αποφοιτήσεις"
+            },
+            "devicesLabel": "Προβολή σε συσκευή",
+            "devices": {
+                "phone": "Κινητό",
+                "tablet": "Tablet",
+                "laptop": "Laptop"
+            },
+            "designLabel": "Σχέδιο {name}",
+            "pictureAlt": "Προσκλητήριο: {name}",
+            "more": "Περισσότερα σχέδια"
+        },
         "homeLabel": "StoryWall αρχική",
         "menuLabel": "Κύριο μενού",
         "menuButton": "Μενού",
