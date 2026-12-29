@@ -82,17 +82,29 @@ describe('resolveLandingCategoryPlans', () => {
         ['discountLabel', { discountLabel: 'Early bird' }],
         ['name', { name: 'Gold Plus' }],
         ['storage', { storageBytes: 5_000_000_000 }],
-        ['guests', { maxMembers: 150 }],
+        ['guests', { moduleKeys: ['posts', 'gallery'], maxMembers: 150 }],
         ['modules', { moduleKeys: ['gallery', 'rsvp'] }],
         ['moduleConfigs', { moduleConfigs: { gallery: { qrUploadEnabled: false } } }],
     ])('treats a difference in %s as drift, and names it', (field, difference) => {
+        // Only a plan with posts has a guest number to compare.
+        const moduleKeys = field === 'guests' ? ['posts', 'gallery'] : ['gallery'];
         const plans = [
-            plan({ code: 'a', eventTypeKey: 'SOCIAL_EVENT', sharedGroupKey: 'g1' }),
+            plan({ code: 'a', eventTypeKey: 'SOCIAL_EVENT', sharedGroupKey: 'g1', moduleKeys }),
             plan({ code: 'b', eventTypeKey: 'REUNION', sharedGroupKey: 'g1', ...difference }),
         ];
         const result = resolveLandingCategoryPlans(plans, ['SOCIAL_EVENT', 'REUNION'], {});
         expect(result.plans).toHaveLength(2);
         expect(result.driftedGroups).toEqual([{ sharedGroupKey: 'g1', planCodes: ['a', 'b'], differingFields: [field] }]);
+    });
+
+    it('shows copies without posts once, whatever their guest numbers say', () => {
+        const plans = [
+            plan({ code: 'a', eventTypeKey: 'SOCIAL_EVENT', sharedGroupKey: 'g1', maxMembers: 80 }),
+            plan({ code: 'b', eventTypeKey: 'REUNION', sharedGroupKey: 'g1', maxMembers: null }),
+        ];
+        const result = resolveLandingCategoryPlans(plans, ['SOCIAL_EVENT', 'REUNION'], {});
+        expect(result.plans.map((p) => p.code)).toEqual(['a']);
+        expect(result.driftedGroups).toEqual([]);
     });
 
     it('names every field that differs, and compares prices only of durations both sell', () => {
