@@ -311,22 +311,28 @@ describe('buildLandingPlan', () => {
     });
 
     it('hides a module whose count cap is 0', () => {
-        const plan = makePlan({ moduleKeys: ['gallery', 'co_hosts'], moduleConfigs: { gallery: {}, co_hosts: { maxCoHosts: 0 } } });
+        const plan = makePlan({ moduleKeys: ['posts', 'gallery', 'co_hosts'], moduleConfigs: { gallery: {}, co_hosts: { maxCoHosts: 0 } } });
 
         const card = buildLandingPlan(plan, undefined, MODULES, MEDIA, MODULE_NAME, COPY, 'en');
 
         expect(card?.features).toEqual(['Gallery']);
     });
 
+    it('says guests upload on a plan without posts, whatever its setting', () => {
+        const plan = makePlan({ moduleKeys: ['gallery'], moduleConfigs: { gallery: { qrUploadEnabled: false } } });
+
+        expect(buildLandingPlan(plan, undefined, MODULES, MEDIA, MODULE_NAME, COPY, 'en')?.features).toEqual(['Gallery · QR upload']);
+    });
+
     it('lists an inherited module again when the later tier raises its limit', () => {
         const previous = makePlan({
             name: 'START',
-            moduleKeys: ['gallery', 'schedule'],
+            moduleKeys: ['posts', 'gallery', 'schedule'],
             moduleConfigs: { gallery: { qrUploadEnabled: false }, schedule: { maxSections: 3 } },
         });
         const plan = makePlan({
             name: 'STORY',
-            moduleKeys: ['gallery', 'schedule', 'rsvp'],
+            moduleKeys: ['posts', 'gallery', 'schedule', 'rsvp'],
             moduleConfigs: { gallery: { qrUploadEnabled: false }, schedule: { maxSections: 10 }, rsvp: {} },
         });
 

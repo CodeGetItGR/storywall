@@ -36,4 +36,12 @@ describe('useInvitationsQrScreen', () => {
         expect(invitation.eventUsage).toBeNull();
         expect(invitation.qrLinkStats).toEqual([]);
     });
+
+    it('says guests can upload on an invitation with a gallery, whatever the setting', () => {
+        mocks.event = event(['save_my_date', 'gallery']);
+        expect(renderHook(() => useInvitationsQrScreen()).result.current.rows).toEqual(['upload']);
+
+        mocks.event = event(['posts', 'gallery']);
+        expect(renderHook(() => useInvitationsQrScreen()).result.current.rows).toEqual(['join']);
+    });
 });
