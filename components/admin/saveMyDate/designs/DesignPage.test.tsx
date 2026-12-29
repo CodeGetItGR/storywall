@@ -35,6 +35,8 @@ const version = (number: number, overrides: Partial<AdminDesignVersionDto> = {})
     ...overrides,
 });
 const live = { live: true, publishedAt: '2026-12-22T11:00:00Z' };
+// Its parents alone: these tests are of the page around the drawing, and all of the circus takes long to draw each time.
+const PACK = { ...keptDesign.pack, sections: { parents: keptDesign.pack!.sections.parents } };
 
 let design: AdminInvitationThemeDto;
 let versions: AdminDesignVersionDto[];
@@ -69,7 +71,7 @@ beforeEach(() => {
         if (path === `${THEME}/versions`) return { events, versions };
         if (path === '/api/invitation-fonts/files') return [];
         const number = Number(path.split('/').at(-1));
-        return { version: versions[0], pack: packs[number] ?? keptDesign.pack, report: { errors: [], warnings: [] }, pictureUrls: keptDesign.urls };
+        return { version: versions[0], pack: packs[number] ?? PACK, report: { errors: [], warnings: [] }, pictureUrls: keptDesign.urls };
     });
     server.post.mockImplementation(async () => design);
 });

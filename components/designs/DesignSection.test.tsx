@@ -594,7 +594,7 @@ describe('while the host edits', { timeout: 30_000 }, () => {
     });
 
     it('shows the hint of an empty name grey, not as a name', () => {
-        addSheet('components/saveMyDate/editor/text/textEditing.css');
+        addSheet('components/designs/design.css');
         const start = proofDocument();
         const [parents] = start.sections;
         if (parents.type === 'parentsPhoto') parents.data.parentA.name = '';
