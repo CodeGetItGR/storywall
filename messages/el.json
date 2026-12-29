@@ -11359,5 +11359,55 @@
             "title": "Να διαγραφεί η δεξίωση;",
             "body": "Θα αφαιρεθεί και από το πρόγραμμα."
         }
+    },
+    "SiteShared": {
+        "homeLabel": "StoryWall αρχική",
+        "menuLabel": "Κύριο μενού",
+        "menuButton": "Μενού",
+        "login": "Σύνδεση",
+        "getStarted": "Ξεκίνα τώρα",
+        "links": {
+            "products": "Προϊόντα",
+            "occasions": "Περιστάσεις",
+            "packages": "Πακέτα & τιμές",
+            "partners": "Συνεργάτες",
+            "faq": "Συχνές ερωτήσεις",
+            "becomePartner": "Γίνε συνεργάτης"
+        },
+        "products": {
+            "invitation": "Ηλεκτρονικό προσκλητήριο",
+            "socialFeed": "Social Feed",
+            "qr": "QR Photo Upload",
+            "wishbook": "Ψηφιακό ευχολόγιο"
+        },
+        "occasions": {
+            "WEDDING": "Γάμος",
+            "BAPTISM": "Βάπτιση",
+            "GENDER_REVEAL": "Gender Reveal",
+            "PRIVATE_PARTY": "Πάρτι"
+        },
+        "footer": {
+            "taglineHome": "Προσκλητήριο, φωτογραφίες και ευχές για κάθε γιορτή.",
+            "taglineProduct": "Προσκλητήριο, φωτογραφίες και ευχές για κάθε εκδήλωση.",
+            "contact": "Επικοινωνία",
+            "newsletter": "NEWSLETTER",
+            "socialLinks": {
+                "instagram": "Instagram",
+                "tiktok": "TikTok",
+                "facebook": "Facebook"
+            },
+            "copyright": "© 2026 StoryWall",
+            "vatNumber": "ΑΦΜ {number}",
+            "gemiNumber": "ΓΕΜΗ {number}",
+            "legalLinks": {
+                "terms": "Όροι χρήσης",
+                "privacy": "Πολιτική απορρήτου",
+                "cookies": "Πολιτική cookies",
+                "withdrawal": "Ακυρώσεις & Υπαναχώρηση",
+                "contact": "Επικοινωνία",
+                "communityGuidelines": "Κανόνες Κοινότητας",
+                "reportContent": "Αναφορά περιεχομένου"
+            }
+        }
     }
 }

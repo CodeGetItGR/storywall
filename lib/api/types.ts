@@ -707,6 +707,16 @@ export interface AppConfigResponseDto {
     eventDeletion: AppEventDeletionConfigDto;
     betaFeedback: AppBetaFeedbackConfigDto;
     errorTracking: AppErrorTrackingConfigDto;
+    // Null or missing on a server from before 2026-12-29.
+    company?: AppCompanyDto | null;
+}
+
+// GET /api/config → company: who runs the site, for the public footer. A value nobody has filled in is null.
+export interface AppCompanyDto {
+    name: string | null;
+    supportEmail: string | null;
+    vatNumber: string | null;
+    gemiNumber: string | null;
 }
 
 // Bug reports (beta-feedback-fe-integration.md). While `enabled` is false

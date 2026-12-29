@@ -16,6 +16,9 @@ const ENTRY_FILES = [
     'components/forBusiness/ForBusinessPage.tsx',
     'components/occasions/OccasionPage.tsx',
     'components/qrWedding/QrWeddingPage.tsx',
+    'components/site/shared/SiteShell.tsx',
+    'components/site/shared/SiteHeader.tsx',
+    'components/site/shared/SiteFooter.tsx',
 ];
 // Loaded on demand with its own messages (see CreateEventWizardMessages); its namespaces are not
 // shipped with public pages, and i18n/createWizardMessages.test.ts checks them instead.
@@ -87,6 +90,7 @@ describe('pickPublicMessages', () => {
             'PartnerCard',
             'SaveMyDateStorefront',
             'SiteNotice',
+            'SiteShared',
         ]);
         expect(Object.keys(picked.PageErrorState as object)).toEqual(['retry']);
         expect(Object.keys(picked.LandingPage as object).sort()).toEqual([

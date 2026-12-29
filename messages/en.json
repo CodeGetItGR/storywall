@@ -11321,5 +11321,55 @@
             "title": "Delete the reception?",
             "body": "It will be removed from the schedule too."
         }
+    },
+    "SiteShared": {
+        "homeLabel": "StoryWall home",
+        "menuLabel": "Main menu",
+        "menuButton": "Menu",
+        "login": "Log in",
+        "getStarted": "Get started",
+        "links": {
+            "products": "Products",
+            "occasions": "Occasions",
+            "packages": "Packages & pricing",
+            "partners": "Partners",
+            "faq": "FAQ",
+            "becomePartner": "Become a partner"
+        },
+        "products": {
+            "invitation": "Digital invitation",
+            "socialFeed": "Social Feed",
+            "qr": "QR Photo Upload",
+            "wishbook": "Digital guest book"
+        },
+        "occasions": {
+            "WEDDING": "Weddings",
+            "BAPTISM": "Baptisms",
+            "GENDER_REVEAL": "Gender Reveals",
+            "PRIVATE_PARTY": "Parties"
+        },
+        "footer": {
+            "taglineHome": "Invitations, guest photos and guest book for every celebration.",
+            "taglineProduct": "Invitations, guest photos and guest book for every event.",
+            "contact": "Contact",
+            "newsletter": "NEWSLETTER",
+            "socialLinks": {
+                "instagram": "Instagram",
+                "tiktok": "TikTok",
+                "facebook": "Facebook"
+            },
+            "copyright": "© 2026 StoryWall",
+            "vatNumber": "VAT No. {number}",
+            "gemiNumber": "Company Reg. No. {number}",
+            "legalLinks": {
+                "terms": "Terms of use",
+                "privacy": "Privacy policy",
+                "cookies": "Cookie policy",
+                "withdrawal": "Cancellations & Withdrawal",
+                "contact": "Contact",
+                "communityGuidelines": "Community Guidelines",
+                "reportContent": "Report content"
+            }
+        }
     }
 }

@@ -19,6 +19,7 @@ export const PUBLIC_CLIENT_NAMESPACES = [
     'LandingPage.stack',
     'LandingPage.imageAlts',
     'ImageAlt',
+    'SiteShared',
     'LanguageSwitcher',
     'SiteNotice',
     'Modules',
