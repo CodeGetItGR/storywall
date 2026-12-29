@@ -2345,8 +2345,9 @@ export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {
     planTierCode: PlanTierCode;
     // Required since 2026-09-23: one of that plan's options[].coverageOptionId.
     coverageOptionId: string;
-    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3122 without
-    // them); ignored otherwise. They reach the event only when the payment settles.
+    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3133 without
+    // them), with the place only when needsVenue is too; ignored otherwise. They reach the event only when the
+    // payment settles.
     details?: EventDetailsRequestDto;
 }
 // POST /api/events/{eventId}/extension-checkout — primary host, ACTIVE only
