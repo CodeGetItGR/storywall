@@ -5,7 +5,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { otherPack } from '@/components/designs/feed/testOtherSections';
 import { DesignProof } from '@/components/designs/proof/DesignProof';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
+import { BAPTISM_WORDS, SHARED_WORDS } from '@/components/designs/proof/proofDocument';
 import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
+import { proofSampleOf } from '@/components/designs/proof/proofSamples';
+import { WEDDING_WORDS } from '@/components/designs/proof/proofWedding';
 import { GUEST_MESSAGES } from '@/components/designs/proof/proofWords';
 import { pickNamespaces } from '@/i18n/publicMessages';
 import { compileDesign } from '@/lib/designs/compile/compileDesign';
@@ -144,6 +147,26 @@ describe('a design with other sections', () => {
         expect(within(section('date')).getByRole('link', { name: googleCalendar })).toBeTruthy();
         expect(within(section('stay')).getByText(map)).toBeTruthy();
         expect(within(section('contact')).getByRole('link', { name: contactPhone })).toBeTruthy();
+    });
+
+    it('has a wedding’s own sections for a design made for weddings', () => {
+        const { event, start } = proofSampleOf('WEDDING');
+        draw({ design: other, event, start });
+        const wedding = ['names', 'couple', 'sponsors', 'story', 'photo', 'dress-code'];
+        expect(sections()).toEqual(['cover', 'date', ...wedding, 'stay', 'faq', 'contact', 'rsvp', 'plain']);
+        const words = (name: string, selector: string) => [...section(name).querySelectorAll(selector)].map((one) => one.textContent);
+        expect(words('names', 'b')).toEqual(['Μαρία', 'Γιάννης']);
+        expect(words('couple', '[data-dz-item] i')).toEqual(['Η νύφη', 'Οικογένεια', 'Πέτρος & Σοφία', 'Ο γαμπρός', 'Οικογένεια', 'Νίκος & Ελένη']);
+        expect(within(section('couple')).getAllByRole('img')).toHaveLength(2);
+        expect(words('sponsors', 'b')).toEqual(['Κώστας', 'Δήμητρα']);
+        expect(section('story').querySelectorAll('[data-dz-item]')).toHaveLength(2);
+        expect(section('dress-code').querySelectorAll('li')).toHaveLength(5);
+        // Each of the two with ways to reach them
+        for (const name of ['Νύφη', 'Γαμπρός']) expect(within(section('contact')).getByText(name)).toBeTruthy();
+    });
+
+    it('starts its sections with the words that the app starts them with', () => {
+        for (const words of [SHARED_WORDS, BAPTISM_WORDS, WEDDING_WORDS]) expect(el.SectionStart.text).toMatchObject(words);
     });
 
     // There is no event behind it to change, and a tap would call someone or open another page.

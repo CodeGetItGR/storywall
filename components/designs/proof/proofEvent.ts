@@ -2,21 +2,19 @@ import type { DesignWish } from '@/lib/designs/values/wishes';
 import type { InvitationEventData, InvitationEventSession } from '@/lib/invitation/eventLinks';
 
 // The sample baptism the trial draws, as its hosts would have typed it: in Greek for both languages. The owner said yes to
-// every word of it on 27 December 2026.
+// every word of it on 27 December 2026. The sample wedding is in proofWedding.ts.
 
 export type ProofEvent = InvitationEventData & {
     poem: string;
-    parents: readonly string[];
-    godparents: readonly string[];
     wishes: readonly DesignWish[];
     photos: readonly { id: string; url: string }[];
     gift: { holder: string; bank: string; iban: string };
     // What a design may have a section for and the circus doesn't.
-    babyMessage: string;
     stay: { name: string; address: string; phone: string; website: string };
     faq: readonly { question: string; answer: string }[];
     phone: string;
 };
+type ProofBaptism = ProofEvent & { parents: readonly string[]; godparents: readonly string[]; babyMessage: string };
 
 // The best score of its game is kept on the phone under this.
 export const PROOF_EVENT_ID = 'design-proof';
@@ -25,7 +23,7 @@ const CHAPEL = 'Ξωκλήσι Αγίου Γεωργίου';
 const ESTATE = 'Κτήμα Μεγάλη Σκηνή';
 
 // Without a map address of its own, a place gets a search for its name (eventPlaces).
-const session = (order: number, clock: string, title: string, more: Partial<InvitationEventSession> = {}): InvitationEventSession => ({
+export const session = (order: number, clock: string, title: string, more: Partial<InvitationEventSession> = {}): InvitationEventSession => ({
     id: `session-${order}`,
     title,
     description: null,
@@ -39,9 +37,9 @@ const session = (order: number, clock: string, title: string, more: Partial<Invi
 });
 // His four animals as they pose in his page's album
 const photo = (id: string) => ({ id, url: `/design-proof/photos/${id}.webp` });
-const wish = (guestName: string, message: string) => ({ id: guestName, guestName, message });
+export const wish = (guestName: string, message: string) => ({ id: guestName, guestName, message });
 
-export const PROOF_EVENT: ProofEvent = {
+export const PROOF_EVENT: ProofBaptism = {
     eventType: 'BAPTISM',
     title: 'Ευάγγελος',
     timezone: 'Europe/Athens',

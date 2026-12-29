@@ -62,7 +62,7 @@ beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     vi.stubGlobal('ResizeObserver', Observer);
     vi.stubGlobal('IntersectionObserver', Observer);
-    design = storyTheme({ id: 'design-1', name: 'Το τσίρκο', slug: 'to-tsirko', kind: 'PACK', status: 'DRAFT', liveVersion: null, revision: 4 });
+    design = storyTheme({ id: 'design-1', name: 'Το τσίρκο', slug: 'to-tsirko', eventType: 'BAPTISM', kind: 'PACK', status: 'DRAFT', liveVersion: null, revision: 4 });
     versions = [version(1)];
     events = 0;
     packs = {};
@@ -105,6 +105,12 @@ describe('DesignPage', () => {
         expect(frame).toHaveClass('max-w-97.5');
         fireEvent.click(screen.getByRole('button', { name: 'Desktop' }));
         expect(frame).not.toHaveClass('max-w-97.5');
+    });
+
+    it('draws a design for weddings with a sample wedding', async () => {
+        design = { ...design, eventType: 'WEDDING' };
+        renderPage();
+        expect(await screen.findByRole('group', { name: 'Μαρία & Γιάννης' })).toBeInTheDocument();
     });
 
     it('says who will see a version before it goes out', async () => {

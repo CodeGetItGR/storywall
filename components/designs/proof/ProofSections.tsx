@@ -5,10 +5,13 @@ import { DesignSection } from '@/components/designs/DesignSection';
 import { DesignBaby } from '@/components/designs/feed/DesignBaby';
 import { DesignContact } from '@/components/designs/feed/DesignContact';
 import { DesignDate } from '@/components/designs/feed/DesignDate';
+import { DesignDressCode } from '@/components/designs/feed/DesignDressCode';
 import { DesignFaq } from '@/components/designs/feed/DesignFaq';
+import { DesignNames } from '@/components/designs/feed/DesignNames';
 import { DesignPeople } from '@/components/designs/feed/DesignPeople';
 import { DesignPhoto } from '@/components/designs/feed/DesignPhoto';
 import { DesignStay } from '@/components/designs/feed/DesignStay';
+import { DesignStory } from '@/components/designs/feed/DesignStory';
 import type { SavedDrawing } from '@/components/designs/feed/feedDrawing';
 import { GiftDetailsPart } from '@/components/designs/parts/GiftDetailsPart';
 import { LinkPart } from '@/components/designs/parts/LinkPart';
@@ -109,12 +112,18 @@ type Saved = SavedDrawing<SectionType> & { design: { event: { title: string; sch
 const SAVED = {
     parentsPhoto: DesignPeople,
     godparents: DesignPeople,
+    coupleNames: DesignNames,
+    coupleProfiles: DesignPeople,
+    weddingSponsors: DesignPeople,
+    ourStoryProposal: DesignStory,
+    dressCode: DesignDressCode,
     date: DesignDate,
     baby: DesignBaby,
     photo: DesignPhoto,
     accommodation: DesignStay,
     faq: DesignFaq,
     contact: DesignContact,
+    coupleContact: DesignContact,
 } as Partial<Record<SectionType, ComponentType<Saved>>>;
 
 // The sections that change by themselves while the page is open. Each is a component with a state of its own.

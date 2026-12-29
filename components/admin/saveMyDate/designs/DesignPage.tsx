@@ -101,6 +101,7 @@ export function DesignPage({ designId, still }: { designId: string; still?: bool
                                 <DesignPreview
                                     key={page.shownNumber}
                                     design={preview.design}
+                                    eventType={design.eventType}
                                     fonts={preview.fonts}
                                     width={width}
                                     still={still}

@@ -12,7 +12,7 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The circus with a sample event while its host types in it.
 export function HostProof({ design, lang, still = false, event = PROOF_EVENT, start, sections }: Omit<ProofProps, 'opening'>) {
-    const { store, document, theme, ctx, calm } = useProofDrawing(design, lang, still, start);
+    const { store, document, theme, ctx, calm } = useProofDrawing(design, lang, still, event, start);
     const { pack } = design;
     const hasOwnLook = useCallback(
         (section: InvitationSection) => {
@@ -22,7 +22,7 @@ export function HostProof({ design, lang, still = false, event = PROOF_EVENT, st
         [pack],
     );
     return (
-        <InlineTextEditing store={store} document={document} theme={theme} eventType="BAPTISM" variant="feed" hasOwnLook={hasOwnLook}>
+        <InlineTextEditing store={store} document={document} theme={theme} eventType={event.eventType} variant="feed" hasOwnLook={hasOwnLook}>
             <ProofSections
                 design={design}
                 event={event}
