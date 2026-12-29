@@ -101,4 +101,26 @@ describe('usePlanEditorCard', () => {
         // Hidden, it has no upgrades to lose. Fewer members reach the events that have paid.
         expect(result.current.pendingSave?.notices).toEqual(['This also changes 2 paid events.']);
     });
+
+    it('keeps the confirmation open when the save is refused', async () => {
+        const { result, submit } = renderEditor();
+        act(() => result.current.handleVisibilityChange('HIDDEN'));
+        submit();
+        // A new save starts without the last one's error.
+        expect(updatePlan.mutation.reset).toHaveBeenCalled();
+
+        updatePlan.mutateAsync.mockRejectedValueOnce(new Error('refused'));
+        await act(async () => {
+            await result.current.handleSaveConfirm();
+        });
+        expect(result.current.pendingSave).not.toBeNull();
+        expect(result.current.changeCount).toBeGreaterThan(0);
+        expect(onSavedAction).not.toHaveBeenCalled();
+
+        await act(async () => {
+            await result.current.handleSaveConfirm();
+        });
+        expect(result.current.pendingSave).toBeNull();
+        expect(onSavedAction).toHaveBeenCalledWith('Small');
+    });
 });

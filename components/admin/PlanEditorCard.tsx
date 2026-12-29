@@ -14,10 +14,10 @@ import { PlanEditorModulesSummary } from '@/components/admin/PlanEditorModulesSu
 import { PlanEditorPricingSection } from '@/components/admin/PlanEditorPricingSection';
 import { PlanNotices } from '@/components/admin/plans/PlanNotices';
 import { PlanProblemList } from '@/components/admin/plans/PlanProblemList';
+import { PlanRequestError } from '@/components/admin/plans/PlanRequestError';
 import { PlanSaveSummary } from '@/components/admin/PlanSaveSummary';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { usePlanEditorCard, type UsePlanEditorCardArgs } from '@/hooks/usePlanEditorCard';
-import { adminErrorMessageKey, adminServerDetail } from '@/lib/adminUtils';
 
 function noop() {}
 
@@ -95,8 +95,8 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                         />
                     </form>
 
-                    {/* Error */}
-                    {editor.error && <p className="mt-3 text-sm text-status-danger">{adminServerDetail(editor.error) ?? t(`errors.${adminErrorMessageKey(editor.error)}`)}</p>}
+                    {/* Error: an open confirmation shows its own */}
+                    {!editor.pendingSave && <PlanRequestError error={editor.error} className="mt-3" />}
                 </div>
             </div>
 
@@ -125,7 +125,12 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                 open={Boolean(editor.pendingSave)}
                 onCloseAction={editor.handleSaveClose}
                 title={t('plans.saveConfirmTitle', { plan: plan.name })}
-                body={<PlanSaveSummary pendingSave={editor.pendingSave} />}
+                body={
+                    <>
+                        <PlanSaveSummary pendingSave={editor.pendingSave} />
+                        <PlanRequestError error={editor.updatePlan.mutation.error} className="mt-4" />
+                    </>
+                }
                 cancelLabel={t('cancel')}
                 confirmLabel={t('save')}
                 isConfirming={editor.isSaving}

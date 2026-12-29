@@ -136,7 +136,12 @@ export function usePlanEditorCard({
     async function handleSaveConfirm() {
         if (!pendingSave) return;
         if (pendingSave.changes.length > 0) {
-            await updatePlan.mutateAsync({ resource: 'plan-tiers', id: plan.id, values: pendingSave.patch });
+            try {
+                await updatePlan.mutateAsync({ resource: 'plan-tiers', id: plan.id, values: pendingSave.patch });
+            } catch {
+                // The confirmation stays open and says why.
+                return;
+            }
         }
         editor.resetChanges();
         setPendingSave(null);
@@ -152,6 +157,7 @@ export function usePlanEditorCard({
     function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!editor.canSave) return;
+        updatePlan.mutation.reset();
         const patch = planPatchFromFormData(plan, new FormData(event.currentTarget), editor.controls);
         setPendingSave({
             patch,
