@@ -50,7 +50,7 @@ All answered by the owner on 2026-12-29. Only the wording file is still to appro
 
 One switch, `NEW_LANDING_LAUNCHED` in `lib/newLandingRelease.ts`, built like `lib/forBusinessRelease.ts`. While it is off, production keeps the old home page with its old title, and the two new addresses return 404 and stay out of the sitemap. Staging always shows the new pages. Turning it on changes all three pages and the home title at the same moment, so the home page and the invitation page never compete for the same search.
 
-**Merge order:** staging shows unreleased pages, so merging this would change the home page the December release is being tested on. Nothing here merges into `staging` until that release is live. The app screens also show parts of the feed that production only gets with it.
+**Merge order:** these pages are part of the December release, which waits for them (owner, 2026-12-29). They merge into `staging` as they are ready. The release commit then moves, so its checks, test cases and notes are redone for them.
 
 New addresses go into `i18n/publicLocale.ts` (`publicPageLocale`, `publicTwinPath`), `app/sitemap.ts` and the language alternates in `lib/seo.ts`, as the wedding QR page does.
 
@@ -213,7 +213,10 @@ Each piece gets its own plan and PR.
 | 8 | Design the invitation before paying (own design, decision 1) | – |
 | 9 | Invitation in the demo (server and app) | – |
 | 10 | Old pages: plan names and plan cards | 1 |
+| 12 | General QR page (added 2026-12-29) | 1 |
 | 11 | Private parties, social events and reunions can pick a design (app list) | – |
+
+Piece 1 is built first. Then 2, 3, 4 and 12 run in parallel. Pieces 5, 6 and 11 and the designs for 7 and 8 start at once.
 
 Pieces 2 to 4 can be built with the designer's pictures and swap to the captured screens when piece 5 is done.
 
@@ -228,8 +231,8 @@ Pieces 2 to 4 can be built with the designer's pictures and swap to the captured
 
 ## 14. Launch
 
-1. The December release is live.
-2. All the pieces are merged, tested on staging and released with the switch off. Server first.
+1. All the pieces are merged into `staging` and tested there.
+2. The December release goes live with them, switch off. Server first.
 3. In admin, the invitation is switched on for private parties, social events and reunions, and the wishbook for social events and reunions. Both start switched off, and the pages say every Social Feed plan includes the wishbook.
 4. Every event the pages name has at least one active design on production. It has none today; staging has 6 for weddings and 3 for baptisms.
 5. New plans are created in admin, for each event type, as **new** plans. Adding a feature to an existing plan gives it free to every event already on it.
@@ -261,4 +264,4 @@ The design's version is checked before each piece starts and before each PR. Whe
 
 ## 17. Not in this design
 
-General QR page, wishbook page, blog, occasion pages, partners page, designs catalogue, invitation PDF, corporate events, two-language invitation.
+Wishbook page, blog, occasion pages, partners page, designs catalogue, invitation PDF, corporate events, two-language invitation.
