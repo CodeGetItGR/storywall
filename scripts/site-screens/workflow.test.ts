@@ -10,7 +10,7 @@ const { devDependencies, scripts } = JSON.parse(readFileSync('package.json', 'ut
     Record<string, string>
 >;
 const workflow = readFileSync('.github/workflows/site-screens.yml', 'utf8').replace(/\r\n/g, '\n');
-const [setup, capture, openPr] = workflow.split(/\n {4}(?:capture|open-pr):\n/);
+const [setup, capture, openPr, closePr] = workflow.split(/\n {4}(?:capture|open-pr|close-pr):\n/);
 
 describe('site-screens workflow', () => {
     it('runs only after merges to staging, and not for its own pictures', () => {
@@ -35,5 +35,13 @@ describe('site-screens workflow', () => {
     it('opens its pull request into staging', () => {
         expect(openPr).toContain('gh pr create --base staging');
         expect(openPr).toContain(`git add -A -- ${PICTURES_DIR} ${MANIFEST_FILE}`);
+    });
+
+    // Its pictures would be older than staging's, and merging them starts no new run that puts them right.
+    it('closes its pull request when staging has the right pictures again', () => {
+        expect(closePr).toContain("if: needs.capture.outputs.changed != 'true'");
+        expect(closePr).toContain('gh pr close');
+        expect(closePr).not.toContain('npm ');
+        expect(closePr).not.toContain('contents: write');
     });
 });

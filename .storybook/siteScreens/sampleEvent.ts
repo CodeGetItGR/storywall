@@ -108,14 +108,15 @@ const media = {
 type SamplePost = Parameters<typeof storyPost>[0] & { said?: [AuthorDto, string][]; days: number };
 
 function post(id: string, author: AuthorDto, { said = [], days, ...overrides }: SamplePost) {
+    const createdAt = overrides.createdAt ?? daysAgo(days);
     return storyPost({
         id,
         author,
         authorMemberId: author.memberId,
-        createdAt: daysAgo(days),
+        createdAt,
         commentCount: said.length,
         recentComments: said.map(([by, content], index) =>
-            storyComment(`${id}-${index}`, { author: by, authorMemberId: by.memberId, content, createdAt: daysAgo(days) }),
+            storyComment(`${id}-${index}`, { author: by, authorMemberId: by.memberId, content, createdAt }),
         ),
         ...overrides,
     });
