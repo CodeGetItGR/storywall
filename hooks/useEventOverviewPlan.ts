@@ -38,11 +38,15 @@ export function useEventOverviewPlan({
     eventModules: EventModuleResponseDto[];
 }) {
     const billing = useEventBilling(eventId, eventStatus === 'DRAFT');
+    // A draft keeps its plan after the plan is hidden or archived; the public list doesn't.
+    const ownPlan = billing.data?.plan ?? null;
+    const planSource = useMemo(() => (ownPlan ? [ownPlan] : allPlanTiers), [allPlanTiers, ownPlan]);
     // The draft's price changes when a campaign starts or ends, so it is worked out again then.
-    const planTiers = useCampaignPriceClock(allPlanTiers) ?? allPlanTiers;
+    const planTiers = useCampaignPriceClock(planSource) ?? planSource;
 
     return useMemo(() => {
-        const currentPlan = eventUsage ? findPlanByCode(planTiers, 'EVENT', eventUsage.planTier) : undefined;
+        const listedPlan = eventUsage ? findPlanByCode(planTiers, 'EVENT', eventUsage.planTier) : undefined;
+        const currentPlan = ownPlan ?? listedPlan;
         const pickedAddons = billing.data?.addons ?? [];
         const activeAddonCodes = new Set(pickedAddons.map((addon) => addon.code));
         // An add-on picked before its feature joined the plan is no longer charged, so it is not listed either.
@@ -53,8 +57,8 @@ export function useEventOverviewPlan({
         );
         const selectedAddons = pickedAddons.filter((addon) => !includedCodes.has(addon.code));
         // The draft's duration comes from the billing view; the event response
-        // doesn't carry it. Public plans list live durations only, so a
-        // duration retired since it was picked is simply not found.
+        // doesn't carry it. A plan lists live durations only, so a duration
+        // retired since it was picked is simply not found.
         const durationOptions = currentPlan ? liveInitialOptions(currentPlan) : [];
         const savedOptionId = billing.data?.coverageOptionId ?? null;
         const currentOption = durationOptions.find((option) => option.id === savedOptionId) ?? null;
@@ -95,5 +99,5 @@ export function useEventOverviewPlan({
             includedModuleKeys:
                 currentPlan?.moduleKeys.filter((moduleKey) => enabledModuleKeys.has(moduleKey) && availableModuleKeys.has(moduleKey)) ?? [],
         };
-    }, [billing.data, billing.isLoading, eventModules, eventStatus, eventUsage, modules, paidServices, planTiers]);
+    }, [billing.data, billing.isLoading, eventModules, eventStatus, eventUsage, modules, ownPlan, paidServices, planTiers]);
 }
