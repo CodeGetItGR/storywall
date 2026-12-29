@@ -18,13 +18,16 @@ export function PlanModuleChangeList({ pending, moduleLabel }: { pending: Pendin
     const after = pending.planAfter.moduleKeys;
     // This module first, then the others.
     const changedKeys = [...new Set([...before, ...after])].filter((key) => before.includes(key) !== after.includes(key));
+    const { maxMembers } = pending;
+    // Unlimited is a change only for a plan that had a number.
+    const showsMembers = maxMembers !== undefined && (maxMembers !== null || pending.planBefore.maxMembers !== null);
     const others = changedKeys.filter((key) => key !== pending.moduleKey);
 
     const rows: { key: string; before: string | null; after: string }[] = [
         ...(pending.includedBefore !== pending.includedAfter ? [onOff(t('plans.grid.cell.included'), pending.includedAfter)] : []),
         ...others.map((key) => onOff(moduleLabel(key).name, after.includes(key))),
         // A plan without Posts had no number that meant anything, so there is no value before.
-        ...(pending.maxMembers !== null ? [{ key: t('fields.maxMembers'), before: null, after: pending.maxMembers.toLocaleString(locale) }] : []),
+        ...(showsMembers ? [{ key: t('fields.maxMembers'), before: null, after: maxMembers?.toLocaleString(locale) ?? t('unlimited') }] : []),
         ...pending.changes,
     ];
 

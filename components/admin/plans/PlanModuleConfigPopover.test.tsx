@@ -12,8 +12,8 @@ const api = vi.hoisted(() => ({ get: vi.fn().mockResolvedValue([]), patch: vi.fn
 vi.mock('@/lib/api/client', async (importOriginal) => ({ ...(await importOriginal<object>()), api }));
 vi.mock('@refinedev/core', () => ({ useInvalidate: () => vi.fn().mockResolvedValue(undefined) }));
 
-function openCell(moduleKey: string, moduleKeys: string[]) {
-    const plan = eventPlanFixture({ id: 'p1', name: 'Wishes', moduleKeys, maxMembers: null });
+function openCell(moduleKey: string, moduleKeys: string[], maxMembers: number | null = null) {
+    const plan = eventPlanFixture({ id: 'p1', name: 'Wishes', moduleKeys, maxMembers });
     const kind = moduleKeys.includes(moduleKey) ? 'included' : 'excluded';
     render(
         <QueryClientProvider client={new QueryClient()}>
@@ -77,6 +77,19 @@ describe('PlanModuleConfigPopover', () => {
         fireEvent.click(saveButton());
         await screen.findByText('Included');
         expect(changeRows()).toEqual([['Included', 'No', 'Yes']]);
+    });
+
+    it('lists Members when Unlimited takes a number off the plan', async () => {
+        openCell('posts', ['wishbook', 'gallery', 'schedule'], 80);
+        toggleIncluded();
+        expect(screen.getByRole('spinbutton', { name: 'Members' })).toHaveValue(80);
+        pickMembers('Unlimited');
+        fireEvent.click(saveButton());
+        await screen.findByText('Included');
+        expect(changeRows()).toEqual([
+            ['Included', 'No', 'Yes'],
+            ['Members', 'Unlimited'],
+        ]);
     });
 
     it('lists what leaves with the invitation', async () => {

@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { eventPlanFixture } from '@/components/admin/__fixtures__/extensionPlans';
 import { type PlanCreateDraft, usePlanCreateSave } from '@/hooks/usePlanCreateSave';
-import type { PlanScope } from '@/lib/api/types';
+import type { ModuleKey, PlanScope } from '@/lib/api/types';
+import { storedModules } from '@/lib/includedModules';
 
 vi.mock('@refinedev/core', () => ({ useInvalidate: () => vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/hooks/useAppConfig', async (importOriginal) => ({ ...(await importOriginal<object>()), invalidatePublicConfig: vi.fn() }));
@@ -25,11 +26,17 @@ const saved = eventPlanFixture({ id: 'plan-1', isPublic: false });
 const requests: Array<[method: string, path: string, body?: unknown]> = [];
 // The place in the list of the request the server refuses.
 let refused: number | null = null;
+// What the plan holds. A new one starts with Posts.
+let modulesOnPlan: ModuleKey[] = [];
 
 async function send(method: string, path: string, body?: unknown) {
     requests.push([method, path, body]);
     if (requests.length - 1 === refused) throw new Error('refused');
-    return saved;
+    if (method !== 'PUT') return saved;
+    const { moduleKeys } = body as { moduleKeys: ModuleKey[] };
+    const stored = storedModules(modulesOnPlan, moduleKeys);
+    modulesOnPlan = stored;
+    return { ...saved, moduleKeys: stored };
 }
 
 const saveDurations = vi.fn();
@@ -68,6 +75,7 @@ function renderSave(scope: PlanScope = 'EVENT') {
 beforeEach(() => {
     requests.length = 0;
     refused = null;
+    modulesOnPlan = ['posts', 'gallery', 'schedule'];
     saveDurations.mockReset().mockImplementation((planId: string) => send('LENGTHS', planId));
 });
 
@@ -141,6 +149,14 @@ describe('usePlanCreateSave', () => {
         const { save } = renderSave();
         await save(draft({ moduleKeys: [] }));
         expect(requests[2]).toEqual(['PUT', `${PLAN}/modules`, { moduleKeys: [] }]);
+    });
+
+    // Taking the new plan's own Posts off takes Schedule along, so the server must be asked again to judge what was ticked.
+    it('sends the modules once more when the plan lost one that was ticked', async () => {
+        const { save } = renderSave();
+        await save(draft({ moduleKeys: ['gallery', 'schedule'] }));
+        const modules = ['PUT', `${PLAN}/modules`, { moduleKeys: ['gallery', 'schedule'] }];
+        expect(requests.slice(2)).toEqual([modules, modules, ['PATCH', PLAN, { isPublic: true, isAssignable: true }]]);
     });
 
     it('sends nothing after the modules for a plan that stays hidden, unless it is the default', async () => {

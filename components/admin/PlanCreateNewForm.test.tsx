@@ -84,7 +84,7 @@ beforeEach(() => {
                 : eventPlanFixture({ id: 'plan-1', name: 'Classic', code: 'CLASSIC', isPublic: false }),
         );
     api.patch.mockReset().mockResolvedValue(eventPlanFixture({ id: 'plan-1', name: 'Classic', code: 'CLASSIC' }));
-    api.put.mockReset().mockResolvedValue({});
+    api.put.mockReset().mockImplementation(async (_path: string, body: object) => eventPlanFixture({ id: 'plan-1', ...body }));
     onCreatedAction.mockReset();
 });
 afterEach(cleanup);
@@ -137,6 +137,25 @@ describe('PlanCreateNewForm', () => {
         expect(api.post).toHaveBeenCalledTimes(2);
         expect(api.put).toHaveBeenLastCalledWith('/api/admin/plan-tiers/plan-1/modules', { moduleKeys: ['wishbook'] });
         expect(api.patch.mock.calls.at(-1)).toEqual(['/api/admin/plan-tiers/plan-1', { isPublic: true, isAssignable: true }]);
+    });
+
+    // The server can change a saved billing period but not empty it.
+    it('offers no billing period only until the plan is saved with one', async () => {
+        const saved = eventPlanFixture({ id: 'plan-1', name: 'Classic', code: 'CLASSIC', isPublic: false, billingPeriod: 'ONE_TIME' });
+        api.post.mockImplementation(async (path: string, body: object) => (path.endsWith('/coverage-options') ? { id: 'length-1', ...body } : saved));
+        renderForm();
+        fillIn();
+        pick('Storage', 'Unlimited');
+        const period = document.querySelector<HTMLSelectElement>('[name="billingPeriod"]')!;
+        const values = () => [...period.options].map((option) => option.value);
+        expect(values()).toContain('');
+        fireEvent.change(period, { target: { value: 'ONE_TIME' } });
+
+        api.patch.mockRejectedValueOnce(new Error('refused'));
+        create();
+        await screen.findByText("Classic was saved as hidden. It isn't on sale.");
+        expect(values()).not.toContain('');
+        expect(period.value).toBe('ONE_TIME');
     });
 
     it('gives its notices once the plan has a name', () => {

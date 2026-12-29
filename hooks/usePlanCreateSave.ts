@@ -38,7 +38,11 @@ export function usePlanCreateSave({ scope, saveDurations }: { scope: PlanScope; 
             if (scope === 'EVENT') {
                 await saveDurations(plan.id);
                 // Always, even with none ticked: a plan whose modules are never sent keeps every module.
-                await api.put(planTiers.modules(plan.id), { moduleKeys });
+                const saveModules = () => api.put<PlanTierResponseDto>(planTiers.modules(plan.id), { moduleKeys });
+                const stored = await saveModules();
+                // A new plan starts with Posts, and taking Posts off takes Schedule and RSVP along. Asked again, the plan keeps
+                // the ticked ones, and going on sale says what they need.
+                if (moduleKeys.some((key) => !stored.moduleKeys.includes(key))) await saveModules();
             }
 
             const isDefault = checked(formData, 'isDefault');

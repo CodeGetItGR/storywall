@@ -128,7 +128,8 @@ export function PlanCreateNewForm({ open, ...args }: { open: boolean } & UsePlan
                         </AdminField>
                         <AdminField label={t('fields.billingPeriod')} optional className="col-span-2">
                             <select name="billingPeriod" defaultValue="" className={adminInputClass('max-w-40')}>
-                                <option value="">{t('none')}</option>
+                                {/* A saved period can be changed but not emptied */}
+                                {!savedPlan?.billingPeriod && <option value="">{t('none')}</option>}
                                 {BILLING_PERIODS.map((item) => (
                                     <option key={item} value={item}>
                                         {item}

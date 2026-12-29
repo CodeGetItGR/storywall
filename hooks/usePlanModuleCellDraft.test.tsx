@@ -59,7 +59,12 @@ describe('usePlanModuleCellDraft with the vendors module', () => {
             draft.handleTypeChange('allowedTypes', 'PLANNER', false);
         });
         let [, body] = apiPatch.mock.calls[0] as [string, { defaultConfig: Record<string, unknown> }];
-        expect(body.defaultConfig).toEqual({ maxVendors: 5, accessDaysAfterEvent: 30, proStorageBytes: 5368709120, allowedTypes: ['PHOTOGRAPHER', 'MUSIC'] });
+        expect(body.defaultConfig).toEqual({
+            maxVendors: 5,
+            accessDaysAfterEvent: 30,
+            proStorageBytes: 5368709120,
+            allowedTypes: ['PHOTOGRAPHER', 'MUSIC'],
+        });
 
         await saveAfter((draft) => draft.handleTypeChange('allowedTypes', 'VENUE', true));
         [, body] = apiPatch.mock.calls[0] as [string, { defaultConfig: Record<string, unknown> }];
@@ -224,6 +229,34 @@ describe('usePlanModuleCellDraft confirming a save', () => {
         expect(apiPatch.mock.calls.map(([path]) => path)).toEqual(['/api/admin/plan-tiers/p1/modules/vendors']);
         expect(apiPatch.mock.invocationCallOrder[0]).toBeGreaterThan(apiPut.mock.invocationCallOrder[1]);
     });
+
+    it('can switch the module back off after its settings were refused', async () => {
+        const off = { ...cell, kind: 'excluded', unlock: null } as EditableCell;
+        const planWith = (moduleKeys: string[]) => ({ ...plan, moduleKeys }) as PlanTierResponseDto;
+        const { result, rerender } = renderHook(({ live }) => usePlanModuleCellDraft({ cell: off, plan: live, onSavedAction: vi.fn() }), {
+            wrapper,
+            initialProps: { live: planWith(['posts']) },
+        });
+        act(() => result.current.handleIncludedChange(true));
+        act(() => result.current.handleLimitValueChange('maxVendors', '2'));
+        act(() => result.current.requestSave());
+        apiPatch.mockRejectedValueOnce(new Error('refused'));
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        rerender({ live: planWith(['posts', 'vendors']) });
+
+        act(() => result.current.cancelSave());
+        act(() => result.current.handleIncludedChange(false));
+        act(() => result.current.handleLimitValueChange('maxVendors', '5'));
+        expect(result.current.canSave).toBe(true);
+        act(() => result.current.requestSave());
+        apiPut.mockClear();
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPut.mock.calls).toEqual([['/api/admin/plan-tiers/p1/modules', { moduleKeys: ['posts'] }]]);
+    });
 });
 
 describe('usePlanModuleCellDraft putting Posts on a plan', () => {
@@ -254,12 +287,66 @@ describe('usePlanModuleCellDraft putting Posts on a plan', () => {
         expect(result.current.canSave).toBe(false);
     });
 
-    it('asks nothing of a plan that has a number, or has Posts already', () => {
+    it('shows the number a plan without Posts still has, so it never becomes a limit unseen', () => {
         const numbered = openPosts(80);
         act(() => numbered.current.handleIncludedChange(true));
-        expect(numbered.current.members).toBeNull();
+        expect(numbered.current.members).toEqual({ limited: true, amount: '80' });
         expect(numbered.current.canSave).toBe(true);
+        act(() => numbered.current.requestSave());
+        expect(numbered.current.pending?.maxMembers).toBe(80);
 
+        // Nobody could join a plan for 0 members, so that one is asked afresh.
+        const none = openPosts(0);
+        act(() => none.current.handleIncludedChange(true));
+        expect(none.current.members).toEqual({ limited: null, amount: '' });
+        expect(none.current.canSave).toBe(false);
+    });
+
+    it('takes the old number off a plan for Unlimited, and sends nothing for the same number', async () => {
+        const result = openPosts(80);
+        act(() => result.current.handleIncludedChange(true));
+        act(() => result.current.requestSave());
+        apiPatch.mockClear();
+        apiPut.mockClear();
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPatch).not.toHaveBeenCalled();
+        expect(apiPut).toHaveBeenCalledTimes(1);
+
+        act(() => result.current.handleMembersChange({ limited: false, amount: '80' }));
+        act(() => result.current.requestSave());
+        expect(result.current.pending?.maxMembers).toBeNull();
+        expect(result.current.pending?.planAfter.maxMembers).toBeNull();
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPatch.mock.calls).toEqual([['/api/admin/plan-tiers/p1', { clearMaxMembers: true }]]);
+    });
+
+    it('still asks after the number was saved but the modules were refused', async () => {
+        const planWith = (maxMembers: number | null) => ({ id: 'p1', name: 'Plus', moduleKeys: ['wishbook'], maxMembers }) as PlanTierResponseDto;
+        const { result, rerender } = renderHook(({ live }) => usePlanModuleCellDraft({ cell: posts, plan: live, onSavedAction: vi.fn() }), {
+            wrapper,
+            initialProps: { live: planWith(null) },
+        });
+        act(() => result.current.handleIncludedChange(true));
+        act(() => result.current.handleMembersChange({ limited: true, amount: '80' }));
+        act(() => result.current.requestSave());
+        apiPut.mockRejectedValueOnce(new Error('refused'));
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        rerender({ live: planWith(80) });
+        act(() => result.current.cancelSave());
+
+        expect(result.current.members).toEqual({ limited: true, amount: '80' });
+        act(() => result.current.handleMembersChange({ limited: true, amount: '90' }));
+        act(() => result.current.requestSave());
+        expect(result.current.pending?.maxMembers).toBe(90);
+    });
+
+    it('asks nothing of a plan that has Posts already', () => {
         const unlimited = openPosts(null, { ...posts, kind: 'included' } as EditableCell, ['posts']);
         expect(unlimited.current.members).toBeNull();
     });
