@@ -38,6 +38,13 @@ beforeEach(() => {
 });
 
 describe('useBeforeJourney', () => {
+    it('counts no members on an invitation-only event, which has none', () => {
+        const { result } = renderHook(() => useBeforeJourney(event({ modules: modules(['save_my_date', 'rsvp']) }), counts, now));
+        const invitations = result.current.stops.find((stop) => stop.key === 'invitations');
+        expect(invitations).toBeDefined();
+        expect(invitations?.detail).toBeUndefined();
+    });
+
     it("puts the stops in the mockup's order and makes the first open one current", () => {
         const { result } = renderHook(() => useBeforeJourney(event(), counts, now));
         expect(result.current.stops.map((stop) => [stop.key, stop.status])).toEqual([

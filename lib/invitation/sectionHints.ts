@@ -1,12 +1,13 @@
-import { type EventKind, eventKind } from '@/lib/invitation/newSection';
+import { type EventKind, eventKind, type SectionTextKey } from '@/lib/invitation/newSection';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The grey hints the host sees in a section's empty fields (KAN-294). Only what was sample data once (names, numbers,
 // places, sample rows, the invitation's wording) gets one; headings are real text. Guests never see a hint: the
 // renderer draws one only while the host edits (RenderContext.hint).
 
-// A key under SectionStart.hints in messages, or a time, which reads the same in every language.
-export type SectionHint = { key: string } | { time: string };
+// A key under SectionStart.hints in messages, one of the words a new section starts with (SectionStart.text), or a time,
+// which reads the same in every language.
+export type SectionHint = { key: string } | { text: SectionTextKey } | { time: string };
 
 // The host's hint for one field, or undefined.
 export type SectionHinter = (section: InvitationSection, path: string) => string | undefined;
@@ -85,6 +86,14 @@ const FIELD_HINTS: Partial<Record<InvitationSection['type'], Readonly<Record<str
     ourStoryProposal: { block1Body: 'storyHowWeMet', block2Body: 'storyProposal' },
 };
 
+// The couple's own headings, for the invitations saved without them before 2026-12-27.
+const COUPLE_HEADINGS: Readonly<Record<string, SectionTextKey>> = {
+    'partnerA.role': 'bride',
+    'partnerB.role': 'groom',
+    'partnerA.familyLabel': 'family',
+    'partnerB.familyLabel': 'family',
+};
+
 // A text as a CSS string, for `content:` (the hint of a text being typed in).
 export function cssString(text: string): string {
     return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\A ')}"`;
@@ -125,6 +134,8 @@ export function sectionHint(section: InvitationSection, path: string, eventType:
             return key ? { key } : undefined;
         }
         default: {
+            const heading = section.type === 'coupleProfiles' || section.type === 'coupleProfilesSimple' ? COUPLE_HEADINGS[path] : undefined;
+            if (heading) return { text: heading };
             const field = path.split('.').pop() ?? path;
             const key = FIELD_HINTS[section.type]?.[field];
             return key ? { key } : undefined;

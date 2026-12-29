@@ -6,37 +6,21 @@ import { FeedInvitationTopRow } from './FeedInvitationTopRow';
 describe('FeedInvitationTopRow', () => {
     afterEach(cleanup);
 
-    it('puts the pencil left (desktop only) and the switch right', () => {
-        render(<FeedInvitationTopRow pencil={<button type="button">pencil</button>} modeSwitch={<div>switch</div>} />);
-        const pencil = screen.getByText('pencil').parentElement;
-        expect(pencil).toHaveClass('hidden', 'md:flex');
-        expect(screen.getByText('switch').parentElement).toHaveClass('ml-auto');
-    });
-
-    it('draws only the switch without a pencil', () => {
-        render(<FeedInvitationTopRow pencil={null} modeSwitch={<div>switch</div>} />);
-        expect(screen.queryByText('pencil')).toBeNull();
+    it('lies over the cover with the switch on the right, taking no room, and lets taps beside it through', () => {
+        const { container } = render(<FeedInvitationTopRow modeSwitch={<div>switch</div>} />);
         expect(screen.getByText('switch')).toBeTruthy();
+        expect(container.firstChild).toHaveClass('absolute', 'justify-end', 'pointer-events-none', '*:pointer-events-auto');
     });
 
-    it('draws only the desktop pencil without a switch', () => {
-        render(<FeedInvitationTopRow pencil={<button type="button">pencil</button>} modeSwitch={null} />);
-        expect(screen.getByText('pencil').parentElement).toHaveClass('hidden', 'md:flex');
+    // On a theme whose top is the plain cover photo it stood on the photo's edge (owner, 2026-12-29).
+    it("sits in the plain photo's corner, and at the band's edge only on a theme's own top", () => {
+        const { container } = render(<FeedInvitationTopRow modeSwitch={<div>switch</div>} />);
+        expect(container.firstChild).toHaveClass('top-0', 'px-5', 'pt-6');
+        expect(container.firstChild).toHaveClass('[.feed-themed_:not(:has([data-feed-banner]))>&]:top-[calc(var(--feed-band-space,0px)*-1)]');
     });
 
-    it('hides the whole row below md when it holds only the pencil', () => {
-        const { container } = render(<FeedInvitationTopRow pencil={<button type="button">pencil</button>} modeSwitch={null} />);
-        expect(container.firstChild).toHaveClass('hidden', 'md:flex');
-    });
-
-    it('keeps the row visible on phones when the switch is there', () => {
-        const { container } = render(<FeedInvitationTopRow pencil={<button type="button">pencil</button>} modeSwitch={<div>switch</div>} />);
-        expect(container.firstChild).toHaveClass('flex');
-        expect(container.firstChild).not.toHaveClass('hidden');
-    });
-
-    it('draws nothing with neither', () => {
-        const { container } = render(<FeedInvitationTopRow pencil={null} modeSwitch={null} />);
+    it('draws nothing without a switch', () => {
+        const { container } = render(<FeedInvitationTopRow modeSwitch={null} />);
         expect(container.firstChild).toBeNull();
     });
 });

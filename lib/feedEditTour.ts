@@ -75,7 +75,7 @@ export function feedTourSteps(photoTools: readonly FeedTourPhotoTool[], isOnPage
 }
 
 // The tools that came after the first tour (KAN-343), as rows under the step that covers them: the + sheet's Space and
-// Link button, the block's height bar, the invitation text's ready-made texts and the Theme sheet's font style. Each
+// Link button, the block's height bar, the invitation text's ready-made texts and the Theme sheet's fonts. Each
 // only when the page has it.
 export type FeedTourExtras = {
     // Add a section: what the + sheet offers besides sections.
@@ -84,7 +84,7 @@ export type FeedTourExtras = {
     heightBar: boolean;
     // Edit text: the ready-made texts in the invitation text's settings.
     readyTexts: boolean;
-    // Themes: the font style under the picked design.
+    // Themes: the picked design's fonts, the Theme sheet's second tab.
     fontStyle: boolean;
 };
 
@@ -96,7 +96,7 @@ type FeedTourExtrasInput = {
     look: boolean;
     // The event type has ready-made texts.
     hasReadyTexts: boolean;
-    // The feed wears a Save my date design, under which the Theme sheet offers the font style.
+    // The feed wears a Save my date design, for which the Theme sheet offers the fonts.
     onDesign?: boolean;
     // The event type has font pairings.
     hasFontPairings?: boolean;

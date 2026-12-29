@@ -216,7 +216,7 @@ describe('feed sections in the frame', () => {
         const shown = withoutSaveMyDateSections(
             layoutWith(
                 { ...faq, id: 'faq' },
-                feedModuleSection('playlist', () => 'module'),
+                feedModuleSection('quiz_polls', () => 'module'),
                 prompt,
             ),
         );

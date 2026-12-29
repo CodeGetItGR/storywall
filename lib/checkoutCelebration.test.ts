@@ -34,6 +34,11 @@ describe('celebrationInviteHref', () => {
         expect(celebrationInviteHref({ id: 'e1', suspended: false, capabilities: full })).toBe('/events/e1/manage/qr');
     });
 
+    it("opens the invitation's link on an invitation-only event", () => {
+        const invitation = capabilitiesOf([{ moduleKey: 'save_my_date', isEnabled: true }]);
+        expect(celebrationInviteHref({ id: 'e1', suspended: false, capabilities: invitation })).toBe('/events/e1/manage/qr');
+    });
+
     it('offers no invite for a lite event, which takes no guests', () => {
         expect(celebrationInviteHref({ id: 'e1', suspended: false, capabilities: lite })).toBeNull();
     });

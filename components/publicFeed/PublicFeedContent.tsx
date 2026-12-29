@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
 import { FeedPageSkeleton } from '@/components/feed/FeedPageSkeleton';
 import { FeedTop } from '@/components/feed/layout/FeedTop';
+import { PageEndLine } from '@/components/feed/layout/PageEndLine';
 import { MembersOnlyLock } from '@/components/feed/membersOnly/MembersOnlyLock';
 import { InvitationOpening } from '@/components/openings/InvitationOpening';
 import { OpeningAgainButton } from '@/components/openings/OpeningAgainButton';
@@ -76,10 +77,14 @@ export function PublicFeedContent({ view }: PublicFeedContentProps) {
                     />
 
                     {/* Watch the opening again */}
-                    {opening.playAgain && <OpeningAgainButton onPlay={opening.playAgain} />}
+                    {opening.playAgain && (
+                        <PageEndLine>
+                            <OpeningAgainButton onPlay={opening.playAgain} />
+                        </PageEndLine>
+                    )}
 
                     {/* Photos and posts, behind joining */}
-                    <MembersOnlyLock title={t('feed')} joinHref={joinHref} />
+                    {joinHref && <MembersOnlyLock title={t('feed')} joinHref={joinHref} />}
                 </div>
             </Suspense>
         </>

@@ -6,6 +6,7 @@ import { useRef } from 'react';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { SettingsSaveButton } from '@/components/manage/settings/SettingsSaveButton';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useCoverPhotoForm } from '@/hooks/useCoverPhotoForm';
 import { useUploadAccept } from '@/hooks/useUploadAccept';
 import type { EventDetailResponseDto } from '@/lib/api/types';
@@ -60,9 +61,8 @@ export function SettingsCoverForm({ event, canUpload, onSavedAction }: { event: 
                     <span className="text-xs">{t('formats')}</span>
                 </button>
             )}
-            <input
+            <MediaFileInput
                 ref={fileRef}
-                type="file"
                 accept={uploadAccept.images}
                 className="sr-only"
                 onChange={form.handleFile}

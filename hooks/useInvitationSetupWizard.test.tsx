@@ -1,21 +1,27 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
+import { produce } from 'immer';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { storyEvent, storyMedia, storyModules, storySession } from '@/.storybook/fixtures';
+import { storyEvent, storyHostMember, storyMedia, storyModules, storySession } from '@/.storybook/fixtures';
+import { eventKeys } from '@/hooks/useEvent';
+import type { SetupRoleInput } from '@/hooks/useInvitationSetupRole';
 import { useInvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import type { EventDetailResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto, MemberRoleOptionDto } from '@/lib/api/types';
 import { readFeedLayout } from '@/lib/feedLayout';
-import { everySection } from '@/lib/feedStarterSections';
+import { everySection, starterSections } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
+import { SAMPLE_THEME } from '@/lib/invitation/samples';
+import { invitationThemeEndpoint } from '@/lib/invitation/themePreview';
 import type { SetupExtraId } from '@/lib/invitationSetup/config';
 import { openNewItem, setItemField, setSetupText } from '@/lib/invitationSetup/sectionEdits';
+import { OTHER_CHOICE } from '@/lib/memberRoles';
 import en from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), del: vi.fn(), overlay: vi.fn() }));
@@ -47,7 +53,9 @@ const wedding = (over: Partial<EventDetailResponseDto> = {}) =>
     });
 
 const copy = sectionCopy('en');
-const opened = (event: EventDetailResponseDto) => readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, copy) });
+// every: an invitation with all the sections, instead of the ones a new event starts with.
+const opened = (event: EventDetailResponseDto, every = false) =>
+    readFeedLayout(null, event.theme, { promptText: '', sections: (every ? everySection : starterSections)(event, copy) });
 
 function answer(event: EventDetailResponseDto, patch: EventPatchDto) {
     return {
@@ -63,7 +71,18 @@ function answer(event: EventDetailResponseDto, patch: EventPatchDto) {
     };
 }
 
-function setup({ event = wedding(), sessions = [main] }: { event?: EventDetailResponseDto; sessions?: EventSessionResponseDto[] } = {}) {
+// stored: the event's settings on the server, when another host has changed them since this device read the event.
+type SetupOptions = {
+    event?: EventDetailResponseDto;
+    layout?: ReturnType<typeof opened>;
+    // What the server answers for the layout's theme.
+    theme?: object;
+    stored?: object;
+    sessions?: EventSessionResponseDto[];
+    role?: SetupRoleInput | null;
+};
+
+function setup({ event = wedding(), layout = opened(event), theme, stored = event.brandingSettings, sessions = [main], role = null }: SetupOptions = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>
@@ -73,22 +92,45 @@ function setup({ event = wedding(), sessions = [main] }: { event?: EventDetailRe
         </QueryClientProvider>
     );
     const onClose = vi.fn();
-    const layout = opened(event);
-    mocks.patch.mockImplementation(async (url: string, patch: never) =>
-        url === endpoints.events.byId(event.id) ? answer(event, patch) : { ...party, ...(patch as object) },
-    );
+    let settings = stored;
+    mocks.get.mockImplementation(async (url: string) => {
+        if (theme && url === invitationThemeEndpoint(layout.themeSlug ?? '')) return theme;
+        return url === endpoints.events.byId(event.id) ? { ...event, brandingSettings: settings } : {};
+    });
+    mocks.patch.mockImplementation(async (url: string, patch: EventPatchDto) => {
+        if (url !== endpoints.events.byId(event.id)) return { ...party, ...patch };
+        settings = patch.brandingSettings ?? settings;
+        return answer(event, patch);
+    });
     mocks.post.mockImplementation(async (_url: string, input: object) => ({ ...party, id: 'ses-new', ...input }));
-    const { result } = renderHook(() => useInvitationSetupWizard({ event, layout, sessions, account: null, canEditAccount: true, onClose }), { wrapper });
+    const { result, rerender, unmount } = renderHook(
+        (props: { event: EventDetailResponseDto; role: SetupRoleInput | null }) =>
+            useInvitationSetupWizard({ ...props, layout, sessions, account: null, canEditAccount: true, hasSwitch: true, onClose }),
+        { wrapper, initialProps: { event, role } },
+    );
     const wizard = () => result.current;
+    // The event as the feed reads it again meanwhile.
+    const reread = (over: Partial<EventDetailResponseDto>) => rerender({ event: { ...event, ...over }, role });
+    const reask = (now: SetupRoleInput | null) => rerender({ event, role: now });
     const next = () => act(async () => wizard().next());
     const skipTo = (index: number) => {
-        while (wizard().index < index) act(() => wizard().skip());
+        for (let step = wizard().index; step < index; step++) act(() => wizard().skip());
     };
-    return { wizard, next, skipTo, onClose, event };
+    // The event this device goes by from then on.
+    const cached = () => client.getQueryData<EventDetailResponseDto>(eventKeys.detail(event.id));
+    return { wizard, next, skipTo, reread, reask, unmount, cached, onClose, event };
+}
+
+function deferred() {
+    let resolve!: (value: unknown) => void;
+    const promise = new Promise((done) => (resolve = done));
+    return { promise, resolve };
 }
 
 const phoneBack = () => act(() => (mocks.overlay.mock.calls.at(-1) as [boolean, () => void])[1]());
 const patches = () => mocks.patch.mock.calls.map(([, body]) => body as EventPatchDto);
+const savedMarks = () => patches().flatMap(({ brandingSettings }) => brandingSettings ?? []);
+const saved = (settings: object) => vi.waitFor(() => expect(savedMarks()).toEqual([settings]));
 const sentLayouts = () => mocks.put.mock.calls.map(([, body]) => body as { revision: number; document: InvitationDocument });
 const text = (document: InvitationDocument) => document.sections.flatMap((section) => (section.type === 'invitation' ? [section.data.text] : []))[0];
 const visible = (document: InvitationDocument, type: string) => document.sections.find((section) => section.type === type)?.visible;
@@ -103,7 +145,7 @@ beforeEach(() => {
 
 describe('the main button', () => {
     it('saves the names, puts them in the sections that name the partners, and moves on', async () => {
-        const { wizard, next } = setup();
+        const { wizard, next } = setup({ layout: opened(wedding(), true) });
         act(() => wizard().draft.change({ names: ['Maria', 'John'] }));
         expect(wizard().draft.dirty).toBe(true);
         await next();
@@ -153,6 +195,149 @@ describe('the main button', () => {
         await next();
         expect(patches()).toEqual([{ coverMediaId: 'm-9' }]);
         expect(wizard().draft.dirty).toBe(false);
+    });
+});
+
+const option = (roleKey: string, over: Partial<MemberRoleOptionDto> = {}): MemberRoleOptionDto => ({
+    roleKey,
+    label: { en: roleKey, el: roleKey },
+    emoji: null,
+    maxHolders: 1,
+    holders: 0,
+    available: true,
+    ...over,
+});
+const askedRole = (over: Partial<SetupRoleInput['options'] & object> = {}, member = storyHostMember): SetupRoleInput => ({
+    member,
+    options: { allowCustom: true, customLocked: false, roles: [option('GROOM'), option('BRIDE')], ...over },
+    isLoading: false,
+    reload: vi.fn(),
+});
+
+describe("the host's role", () => {
+    const asked = askedRole;
+    const sentRoles = () => mocks.put.mock.calls.filter(([url]) => url === endpoints.eventMembers.role(storyHostMember.id)).map(([, body]) => body as object);
+    const pick = (wizard: ReturnType<typeof setup>['wizard'], choice: string) => act(() => wizard().role.pick(choice));
+
+    it('is the first step, saved once when it is picked', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        expect(wizard()).toMatchObject({ step: 'role', index: 0, canGoBack: false });
+        expect(wizard().steps).toHaveLength(6);
+        pick(wizard, 'GROOM');
+        await next();
+        expect(sentRoles()).toEqual([{ roleKey: 'GROOM' }]);
+        expect(wizard().step).toBe('names');
+        act(() => wizard().back());
+        expect(wizard().role.choice).toBe('GROOM');
+        await next();
+        expect(sentRoles()).toHaveLength(1);
+    });
+
+    it('is not there when it cannot be asked', () => {
+        expect(setup().wizard()).toMatchObject({ step: 'names', index: 0 });
+    });
+
+    it('can be left out', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        await next();
+        expect(wizard().step).toBe('names');
+        act(() => wizard().back());
+        pick(wizard, 'GROOM');
+        act(() => wizard().skip());
+        expect(wizard().step).toBe('names');
+        expect(wizard().role.choice).toBeNull();
+        expect(mocks.put).not.toHaveBeenCalled();
+    });
+
+    it("saves the host's own words, and takes empty ones for no answer", async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, OTHER_CHOICE);
+        await next();
+        expect(mocks.put).not.toHaveBeenCalled();
+        expect(wizard()).toMatchObject({ step: 'names', role: { choice: null } });
+        act(() => wizard().back());
+        pick(wizard, OTHER_CHOICE);
+        act(() => wizard().role.type('  The  aunt '));
+        await next();
+        expect(sentRoles()).toEqual([{ customRole: 'The aunt' }]);
+        expect(wizard().step).toBe('names');
+    });
+
+    it('stays and says why when the role was taken meanwhile', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        mocks.put.mockRejectedValueOnce(new ApiError(409, { errorCode: 5114 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'role', error: 'All 1 places for this role are taken.', role: { choice: 'GROOM' } });
+        pick(wizard, 'BRIDE');
+        expect(wizard().error).toBeNull();
+        await next();
+        expect(wizard().step).toBe('names');
+    });
+
+    it('takes back the own words that were locked meanwhile, with the note as the only message', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, OTHER_CHOICE);
+        act(() => wizard().role.type('Aunt'));
+        mocks.put.mockRejectedValueOnce(new ApiError(409, { errorCode: 4017 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'role', error: null, role: { choice: null, customLocked: true } });
+        await next();
+        expect(wizard().step).toBe('names');
+    });
+
+    it('moves on when a role can no longer be set', async () => {
+        const { wizard, next } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        mocks.put.mockRejectedValueOnce(new ApiError(409, { errorCode: 5113 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'names', error: null, role: { choice: null } });
+    });
+
+    it('drops a picked role that is gone from the list', async () => {
+        const role = asked({}, { ...storyHostMember, relationshipRole: 'RETIRED' });
+        const { wizard, next } = setup({ role });
+        expect(wizard().role.choice).toBeNull();
+        await next();
+        expect(mocks.put).not.toHaveBeenCalled();
+    });
+
+    it('keeps the pick that is being saved', async () => {
+        const { wizard } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        const saved = deferred();
+        mocks.put.mockReturnValueOnce(saved.promise);
+        act(() => void wizard().next());
+        pick(wizard, 'BRIDE');
+        act(() => wizard().role.type('Aunt'));
+        expect(wizard().role).toMatchObject({ choice: 'GROOM', customText: '' });
+        await act(async () => saved.resolve(undefined));
+        expect(wizard()).toMatchObject({ step: 'names', role: { choice: 'GROOM' } });
+        expect(sentRoles()).toEqual([{ roleKey: 'GROOM' }]);
+    });
+
+    it('still has its roles when the question no longer applies', () => {
+        const role = asked();
+        const { wizard, reask } = setup({ role });
+        reask(null);
+        expect(wizard().role).toMatchObject({ options: role.options, isLoading: false, reload: role.reload });
+    });
+
+    it('can be tried again however the last try ended', () => {
+        const role = { ...asked(), options: null };
+        const { wizard, reask } = setup({ role });
+        reask({ ...role, isLoading: true });
+        expect(wizard().role).toMatchObject({ options: null, isLoading: true });
+        reask(null);
+        expect(wizard().role).toMatchObject({ options: null, isLoading: false, reload: role.reload });
+    });
+
+    it('asks before leaving with a role not saved yet', () => {
+        const { wizard, onClose } = setup({ role: asked() });
+        pick(wizard, 'GROOM');
+        act(() => wizard().close());
+        expect(wizard().leaving).toBe(true);
+        expect(onClose).not.toHaveBeenCalled();
     });
 });
 
@@ -335,21 +520,207 @@ describe('extras', () => {
         expect(wizard()).toMatchObject({ form: null, index: 4, ready: false });
     });
 
-    it('hides what was left out, marks the event finished and shows the last screen', async () => {
+    it("adds a section in the look of the invitation's theme", async () => {
+        const [faq] = everySection(wedding(), copy).filter((section) => section.type === 'faq');
+        const green = { ...faq, style: { ...faq.style, background: { kind: 'color', color: '#dfe6d8' } } };
+        const theme = { slug: 'rose', design: SAMPLE_THEME, document: { ...opened(wedding()).document, sections: [green] }, assetUrls: {} };
+        const { wizard, skipTo } = setup({ layout: { ...opened(wedding()), themeSlug: 'rose' }, theme });
+        await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith(invitationThemeEndpoint('rose')));
+        await act(async () => undefined);
+        skipTo(4);
+        tap(wizard, 'faq');
+        const added = wizard().draft.document.sections.find((section) => section.type === 'faq');
+        expect(added?.style.background).toEqual({ kind: 'color', color: '#dfe6d8' });
+    });
+
+    // Owner, 2026-12-27: what isn't picked is not in the invitation at all, rather than in it and hidden.
+    it('adds only what was picked, marks the event finished and shows the last screen', async () => {
         const { wizard, next, skipTo } = setup();
         skipTo(4);
         tap(wizard, 'faq');
         act(() => wizard().removeExtra());
+        tap(wizard, 'program');
+        tap(wizard, 'program');
         tap(wizard, 'dressCode');
         act(() => wizard().back());
         await next();
         const [{ document }] = sentLayouts();
-        expect(visible(document, 'faq')).toBe(false);
-        expect(visible(document, 'gallery')).toBe(false);
+        const start = opened(wedding()).document.sections.map((section) => section.type);
+        expect(document.sections.map((section) => section.type).filter((type) => type !== 'dressCode')).toEqual(start);
         expect(visible(document, 'dressCode')).toBe(true);
-        expect(visible(document, 'feedRsvp')).toBe(true);
-        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'done' } }]);
+        await saved({ invitationSetup: 'done' });
         expect(wizard().ready).toBe(true);
+    });
+
+    it('takes RSVP out when it is unticked, and a section left out of an invitation that had it', async () => {
+        const { wizard, next, skipTo } = setup({ layout: opened(wedding(), true) });
+        skipTo(4);
+        tap(wizard, 'rsvp');
+        act(() => wizard().removeExtra());
+        await next();
+        const types = sentLayouts()[0].document.sections.map((section) => section.type);
+        expect(types).toEqual(opened(wedding()).document.sections.map((section) => section.type).filter((type) => type !== 'feedRsvp'));
+    });
+
+    const ask = (document: InvitationDocument, question: string) => {
+        const { id } = document.sections.find((section) => section.type === 'faq')!;
+        return setItemField(id, 'faq', (document.sections.find((section) => section.id === id)!.data as { items: { id: string }[] }).items[0].id, 'question', question);
+    };
+    const questions = (document: InvitationDocument) =>
+        document.sections.flatMap((section) => (section.type === 'faq' ? section.data.items.map((item) => item.question) : []));
+
+    it('hides one the host had written in before the guide, so nothing is lost', async () => {
+        const layout = opened(wedding(), true);
+        const { wizard, next, skipTo } = setup({ layout: { ...layout, document: produce(layout.document, ask(layout.document, 'Parking?')) } });
+        skipTo(4);
+        expect(wizard().draft.ticked).toContain('faq');
+        tap(wizard, 'faq');
+        act(() => wizard().removeExtra());
+        await next();
+        const [{ document }] = sentLayouts();
+        expect(visible(document, 'faq')).toBe(false);
+        expect(questions(document)).toEqual(['Parking?']);
+    });
+
+    it('brings back what was typed in this visit until the end, then leaves it out', async () => {
+        const { wizard, next, skipTo } = setup();
+        skipTo(4);
+        tap(wizard, 'faq');
+        act(() => wizard().draft.store.getState().sync(ask(wizard().draft.document, 'Parking?')));
+        await next();
+        tap(wizard, 'faq');
+        act(() => wizard().removeExtra());
+        tap(wizard, 'faq');
+        expect(questions(wizard().draft.document)).toEqual(['Parking?']);
+        act(() => wizard().removeExtra());
+        await next();
+        expect(visible(sentLayouts().at(-1)!.document, 'faq')).toBeUndefined();
+    });
+});
+
+describe('the partner question', () => {
+    const partnerBrandingPrompt = { displayName: 'Barn Venue', noticeVersion: 'v1' };
+    const asked = () => {
+        const wizard = setup({ event: wedding({ partnerBrandingPrompt }) });
+        wizard.skipTo(5);
+        return wizard;
+    };
+    const answers = () => mocks.post.mock.calls.map(([url, body]) => [url, body] as [string, unknown]);
+    const accepted = [endpoints.events.partnerBrandingAcceptance('evt-story'), { noticeVersion: 'v1' }];
+
+    it('comes after the extras, which finish the guide before it', async () => {
+        const { wizard, next, skipTo } = setup({ event: wedding({ partnerBrandingPrompt }) });
+        skipTo(4);
+        expect(wizard()).toMatchObject({ step: 'extras', isLast: false });
+        await next();
+        expect(wizard()).toMatchObject({ step: 'partner', index: 5, isLast: true, ready: false, partner: { choice: null, notice: partnerBrandingPrompt } });
+        await saved({ invitationSetup: 'done' });
+    });
+
+    it.each([
+        ['accept' as const, accepted],
+        ['decline' as const, [endpoints.events.partnerBrandingDecline('evt-story'), undefined]],
+    ])('sends the answer and shows the last screen: %s', async (choice, sent) => {
+        const { wizard, next } = asked();
+        act(() => wizard().partner.pick(choice));
+        await next();
+        expect(answers()).toEqual([sent]);
+        expect(wizard().ready).toBe(true);
+    });
+
+    it('asks nothing of the server without an answer', async () => {
+        const continued = asked();
+        await continued.next();
+        expect(continued.wizard().ready).toBe(true);
+        const skipped = asked();
+        act(() => skipped.wizard().partner.pick('accept'));
+        act(() => skipped.wizard().skip());
+        expect(skipped.wizard().ready).toBe(true);
+        expect(mocks.post).not.toHaveBeenCalled();
+    });
+
+    it('asks again with the new words when they changed meanwhile, and says nothing went wrong', async () => {
+        const { wizard, next, reread } = asked();
+        act(() => wizard().partner.pick('accept'));
+        mocks.post.mockRejectedValueOnce(new ApiError(409, { errorCode: 5153 }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'partner', ready: false, error: null, partner: { choice: null } });
+        const changed = { displayName: 'Barn Venue', noticeVersion: 'v2' };
+        reread({ partnerBrandingPrompt: changed });
+        expect(wizard().partner.notice).toEqual(changed);
+        act(() => wizard().partner.pick('accept'));
+        await next();
+        expect(answers().at(-1)).toEqual([accepted[0], { noticeVersion: 'v2' }]);
+        expect(wizard().ready).toBe(true);
+    });
+
+    it('stays with a message when the answer could not be sent', async () => {
+        const { wizard, next } = asked();
+        act(() => wizard().partner.pick('decline'));
+        mocks.post.mockRejectedValueOnce(new ApiError(500, { detail: 'down' }));
+        await next();
+        expect(wizard()).toMatchObject({ step: 'partner', ready: false, partner: { choice: 'decline' } });
+        expect(wizard().error).toBeTruthy();
+        act(() => wizard().partner.pick('accept'));
+        expect(wizard().error).toBeNull();
+    });
+
+    it('goes on when the question was settled meanwhile', async () => {
+        const { wizard, next } = asked();
+        act(() => wizard().partner.pick('accept'));
+        mocks.post.mockRejectedValueOnce(new ApiError(404, { detail: 'gone' }));
+        await next();
+        expect(wizard()).toMatchObject({ ready: true, error: null, partner: { choice: null } });
+    });
+
+    it('keeps the answer that is being sent', async () => {
+        const { wizard } = asked();
+        act(() => wizard().partner.pick('accept'));
+        const sent = deferred();
+        mocks.post.mockReturnValueOnce(sent.promise);
+        act(() => void wizard().next());
+        act(() => wizard().partner.pick('decline'));
+        expect(wizard().partner.choice).toBe('accept');
+        await act(async () => sent.resolve(undefined));
+        expect(wizard().ready).toBe(true);
+        expect(answers()).toEqual([accepted]);
+    });
+
+    it('keeps the question on screen once it is answered, here or by another host', () => {
+        const { wizard, reread } = asked();
+        reread({ partnerBrandingPrompt: null });
+        expect(wizard()).toMatchObject({ step: 'partner', partner: { notice: partnerBrandingPrompt } });
+    });
+
+    it('leaves a finished guide finished when it is closed here, and asks first only with an answer not sent', async () => {
+        const { wizard, next, skipTo, onClose, event } = setup({ event: wedding({ partnerBrandingPrompt }) });
+        skipTo(4);
+        await next();
+        act(() => wizard().partner.pick('accept'));
+        act(() => wizard().close());
+        expect(wizard().leaving).toBe(true);
+        act(() => wizard().leave());
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(window.localStorage.getItem('storywall.invitationSetup') ?? '{}')).toEqual({ [event.id]: 'done' });
+        await saved({ invitationSetup: 'done' });
+    });
+});
+
+describe("the switch's tip", () => {
+    const SEEN = 'storywall:feed-mode-switch-tip:seen:v1';
+
+    it('is on the last screen, once on this device', () => {
+        const first = setup();
+        first.skipTo(4);
+        expect(first.wizard().showsSwitchTip).toBe(false);
+        expect(window.localStorage.getItem(SEEN)).toBeNull();
+        act(() => first.wizard().skip());
+        expect(first.wizard()).toMatchObject({ ready: true, showsSwitchTip: true });
+        expect(window.localStorage.getItem(SEEN)).toBe('1');
+        const second = setup();
+        second.skipTo(4);
+        act(() => second.wizard().skip());
+        expect(second.wizard()).toMatchObject({ ready: true, showsSwitchTip: false });
     });
 });
 
@@ -358,6 +729,41 @@ describe('leaving', () => {
         const { wizard, onClose } = setup();
         act(() => wizard().close());
         expect(onClose).toHaveBeenCalledTimes(1);
+        expect(window.localStorage.getItem('storywall.invitationSetup')).toContain('closed');
+    });
+
+    it.each([
+        ['a host who saw the roles', askedRole(), { invitationSetupAsked: [storyHostMember.id] }],
+        ['nobody when the role was not asked', null, {}],
+        ["nobody when the roles couldn't be loaded", { ...askedRole(), options: null }, {}],
+    ])('counts as asked for their role: %s', async (_name, role, asked) => {
+        const { wizard } = setup({ role });
+        act(() => wizard().close());
+        await saved({ invitationSetup: 'closed', ...asked });
+    });
+
+    it('keeps what another host has saved on the event since it was read', async () => {
+        const { wizard, unmount } = setup({ stored: { other: 1, invitationSetup: 'done', invitationSetupAsked: ['m-2'] }, role: askedRole() });
+        act(() => wizard().close());
+        // The feed takes the wizard away at once.
+        unmount();
+        await saved({ other: 1, invitationSetup: 'done', invitationSetupAsked: ['m-2', storyHostMember.id] });
+    });
+
+    it('goes by what another host has finished, with nothing to save itself', async () => {
+        const { wizard, cached } = setup({ stored: { invitationSetup: 'done' } });
+        act(() => wizard().close());
+        await vi.waitFor(() => expect(cached()?.brandingSettings).toEqual({ invitationSetup: 'done' }));
+        expect(patches()).toEqual([]);
+    });
+
+    it("saves nothing over an event it can't read, and this device remembers", async () => {
+        const { wizard, event } = setup();
+        mocks.get.mockRejectedValue(new ApiError(500, {}));
+        act(() => wizard().close());
+        await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith(endpoints.events.byId(event.id)));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(patches()).toEqual([]);
         expect(window.localStorage.getItem('storywall.invitationSetup')).toContain('closed');
     });
 
@@ -371,7 +777,7 @@ describe('leaving', () => {
         act(() => wizard().close());
         await act(async () => wizard().leave());
         expect(onClose).toHaveBeenCalledTimes(1);
-        expect(patches()).toEqual([{ brandingSettings: { invitationSetup: 'closed' } }]);
+        await saved({ invitationSetup: 'closed' });
     });
 
     it("goes a step back with the phone's Back, and closes from the first one", () => {

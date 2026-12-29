@@ -40,6 +40,12 @@ export function withFreshFirstPage(feed: InfiniteData<Page<PostResponseDto>>, fi
     return { ...feed, pages };
 }
 
+// How many posts the event has: the server's total while older ones are still to load, then the posts on the page, which
+// drop a deleted one before the server's total does.
+export function feedPostCount(pages: Page<unknown>[] | undefined, loaded: number, hasNextPage: boolean): number {
+    return hasNextPage ? (pages?.[0]?.page.totalElements ?? loaded) : loaded;
+}
+
 // First occurrence wins, so a post keeps the place it was first shown in.
 export function uniqueById<T extends { id: string }>(items: T[]): T[] {
     const seen = new Set<string>();

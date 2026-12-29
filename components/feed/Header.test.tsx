@@ -26,17 +26,21 @@ describe('Header', () => {
         expect(fill.classList.contains('bg-event')).toBe(true);
     });
 
-    it("draws the logo on the left and the switch on the right, in the countdown's old place", () => {
+    it('draws the logo on the left and the switch on the right', () => {
         const { container } = render(<Header modeSwitch={<span>switch</span>} />);
         const row = container.querySelector('.justify-between')!;
         expect(row.firstElementChild).toHaveTextContent('Logo');
         expect(row.lastElementChild).toHaveTextContent('switch');
     });
 
-    it('is the logo alone without a switch', () => {
+    it('draws the countdown on the right on an event without an invitation', () => {
+        const { container } = render(<Header countdown={<span>countdown</span>} />);
+        expect(container.querySelector('.justify-between')!.lastElementChild).toHaveTextContent('countdown');
+    });
+
+    it('is the logo alone without a switch and a countdown', () => {
         const { container } = render(<Header />);
         expect(container.querySelector('.justify-between')!.children).toHaveLength(1);
-        expect(screen.queryByText('Countdown')).toBeNull();
     });
 
     it('keeps the full logo beside the switch at every width', () => {

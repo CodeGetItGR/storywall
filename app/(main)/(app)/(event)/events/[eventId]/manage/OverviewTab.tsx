@@ -59,6 +59,7 @@ export default function OverviewTab({
         durationOptions,
         durationUnavailable,
         selectedAddons,
+        sellsAddons,
         activationTotal,
         isBillingLoading,
         wishlistAvailable,
@@ -93,6 +94,7 @@ export default function OverviewTab({
                 canPurchase={canPurchase}
                 currency={currentPlan?.priceCurrency ?? 'EUR'}
                 selectedAddons={selectedAddons}
+                sellsAddons={sellsAddons}
                 activationTotal={currentPlan?.priceCurrency ? activationTotal : null}
                 wishlistAvailable={wishlistAvailable}
                 cancelledCheckout={cancelledCheckout}

@@ -18,7 +18,8 @@ export function EventInfo({
     placeHref,
     middle,
 }: {
-    date: number;
+    // Null while the event has no date.
+    date: number | null;
     place: string;
     className?: string;
     // Opens "add to calendar"; without it the date is plain text.
@@ -31,11 +32,15 @@ export function EventInfo({
 }) {
     const locale = useLocale();
 
-    const formatted = formatDate(locale, date, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    }).toUpperCase();
+    const formatted =
+        date !== null &&
+        formatDate(locale, date, {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+        }).toUpperCase();
+
+    if (!formatted && !place && !middle) return null;
 
     const DateIcon = onDateClick ? CalendarPlus : Calendar;
     const dateContent = (
@@ -60,26 +65,28 @@ export function EventInfo({
             className={cn(
                 className,
                 'on-page items-center gap-3',
-                // With a middle button, equal side columns keep it centred; the date never narrows, a long place shortens.
+                // With a middle button, equal side columns keep it centred, also without a date; the date never narrows, a
+                // long place shortens.
                 middle ? 'grid grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)]' : 'flex justify-between',
             )}
         >
             {/* Date */}
-            {onDateClick ? (
-                <button
-                    type="button"
-                    onClick={onDateClick}
-                    aria-label={dateLabel ? `${dateLabel}: ${formatted}` : undefined}
-                    className="-mx-1 flex shrink-0 items-center gap-1 justify-self-start rounded-md px-1 py-1 focus-ring transition-opacity hover:opacity-70"
-                >
-                    {dateContent}
-                </button>
-            ) : (
-                <div className="flex shrink-0 items-center gap-1 justify-self-start">{dateContent}</div>
-            )}
+            {formatted &&
+                (onDateClick ? (
+                    <button
+                        type="button"
+                        onClick={onDateClick}
+                        aria-label={dateLabel ? `${dateLabel}: ${formatted}` : undefined}
+                        className="-mx-1 flex shrink-0 items-center gap-1 justify-self-start rounded-md px-1 py-1 focus-ring transition-opacity hover:opacity-70"
+                    >
+                        {dateContent}
+                    </button>
+                ) : (
+                    <div className="flex shrink-0 items-center gap-1 justify-self-start">{dateContent}</div>
+                ))}
             {/* Middle button, drawn above the next block so its shadow isn't cut */}
             {middle && (
-                <div data-row-middle className="relative z-[1] flex justify-center">
+                <div data-row-middle className="relative z-[1] col-start-2 flex justify-center">
                     {middle}
                 </div>
             )}
@@ -88,12 +95,12 @@ export function EventInfo({
                 (placeHref ? (
                     <AppLink
                         href={placeHref}
-                        className="-mx-1 flex min-w-0 max-w-full items-center gap-1 justify-self-end rounded-md px-1 py-1 alegreya-light text-[1rem] focus-ring transition-opacity hover:opacity-70"
+                        className="col-start-3 -mx-1 flex min-w-0 max-w-full items-center gap-1 justify-self-end rounded-md px-1 py-1 alegreya-light text-[1rem] focus-ring transition-opacity hover:opacity-70"
                     >
                         {placeContent}
                     </AppLink>
                 ) : (
-                    <div className="flex min-w-0 max-w-full items-center gap-1 justify-self-end alegreya-light text-[1rem]">{placeContent}</div>
+                    <div className="col-start-3 flex min-w-0 max-w-full items-center gap-1 justify-self-end alegreya-light text-[1rem]">{placeContent}</div>
                 ))}
         </div>
     );

@@ -28,6 +28,8 @@ interface GalleryViewerProps {
     canDelete: boolean;
     canReport: boolean;
     reportOpen: boolean;
+    /** The delete question is on top. */
+    deleteOpen: boolean;
     originalError: string | null;
     isDownloadingOriginal: boolean;
     /** The print pick button for the open photo; absent while print picks are unavailable. */
@@ -50,6 +52,7 @@ export function GalleryViewer({
     canDelete,
     canReport,
     reportOpen,
+    deleteOpen,
     originalError,
     isDownloadingOriginal,
     printToggle,
@@ -108,17 +111,20 @@ export function GalleryViewer({
         [],
     );
 
+    // The photo behind a dialog stays the one it is about.
+    const dialogOpen = reportOpen || deleteOpen;
+
     const triggerPrevious = useCallback(() => {
-        if (!hasPrevious || reportOpen) return;
+        if (!hasPrevious || dialogOpen) return;
         setEnterOffset('-100%');
         onPrevious();
-    }, [hasPrevious, onPrevious, reportOpen]);
+    }, [dialogOpen, hasPrevious, onPrevious]);
 
     const triggerNext = useCallback(() => {
-        if (!hasNext || reportOpen) return;
+        if (!hasNext || dialogOpen) return;
         setEnterOffset('100%');
         onNext();
-    }, [hasNext, onNext, reportOpen]);
+    }, [dialogOpen, hasNext, onNext]);
 
     // A video must not keep playing behind the report dialog. Resume only what we paused.
     useEffect(() => {

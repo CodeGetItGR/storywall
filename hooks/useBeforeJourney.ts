@@ -54,7 +54,7 @@ export function useBeforeJourney(event: EventDetailResponseDto, counts: JourneyC
     const hasVenue = sessions.some((item) => item.isSecondary);
     // The same stop list the floating Overview button counts (KAN-236).
     const present = new Set(setupStepKeys(event));
-    const membersLine = counts.memberLimit === null ? undefined : tj('journey.members', { count: counts.memberCount, limit: counts.memberLimit });
+    const membersLine = !takesGuests || counts.memberLimit === null ? undefined : tj('journey.members', { count: counts.memberCount, limit: counts.memberLimit });
 
     const settingsHref = routes.events.manage(event.id, { tab: 'settings' });
     const scheduleHref = routes.events.tools.schedule(event.id);

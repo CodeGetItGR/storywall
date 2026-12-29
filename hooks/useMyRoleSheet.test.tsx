@@ -1,8 +1,10 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { storyModules } from '@/.storybook/fixtures';
 import { useMyRoleSheet } from '@/hooks/useMyRoleSheet';
 import { reportFeedClear } from '@/lib/feedClearStore';
+import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 
 const vendor = vi.hoisted(() => ({ value: { data: null as unknown, isLoading: false }, eventId: vi.fn() }));
 const prompt = vi.hoisted(() => ({ active: vi.fn() }));
@@ -10,6 +12,7 @@ const nav = vi.hoisted(() => ({ search: '', path: '/events/e1/feed' }));
 const host = vi.hoisted(() => ({ value: false }));
 const context = vi.hoisted(() => ({ loading: false }));
 const url = vi.hoisted(() => ({ replace: vi.fn() }));
+const active = vi.hoisted(() => ({ event: { id: 'e1' } as object }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => nav.path, useSearchParams: () => new URLSearchParams(nav.search) }));
 vi.mock('@/hooks/useVendors', () => ({
@@ -30,7 +33,7 @@ vi.mock('@/lib/memberRoles', async (importOriginal) => ({
     canEditOwnRole: () => true,
 }));
 vi.mock('@/providers/EventProvider', () => ({
-    useActiveEvent: () => ({ id: 'e1' }),
+    useActiveEvent: () => active.event,
     useActiveMember: () => ({ id: 'm1', relationshipRole: null, customRelationshipRole: null }),
     useContentAccessMode: () => 'member',
     useEventContextLoading: () => context.loading,
@@ -53,6 +56,7 @@ beforeEach(() => {
     vendor.value = { data: null, isLoading: false };
     host.value = false;
     context.loading = false;
+    active.event = { id: 'e1' };
     nav.search = '';
 });
 
@@ -72,6 +76,57 @@ describe('useMyRoleSheet role prompt', () => {
         vendor.value = { data: undefined, isLoading: true };
         renderHook(() => useMyRoleSheet());
         expect(prompt.active).toHaveBeenLastCalledWith(false);
+    });
+});
+
+// A new wedding with an invitation: its setup guide asks the host for their role.
+const guided = (over: object = {}) => ({
+    id: 'e1',
+    eventType: 'WEDDING',
+    createdAt: EVERY_SECTION_SINCE,
+    modules: storyModules(['save_my_date', 'member_roles']),
+    brandingSettings: {},
+    ...over,
+});
+
+describe('useMyRoleSheet and the invitation guide', () => {
+    it('leaves the question to the guide for a host', () => {
+        host.value = true;
+        active.event = guided();
+        renderHook(() => useMyRoleSheet());
+        expect(prompt.active).toHaveBeenLastCalledWith(false);
+    });
+
+    it('still asks a guest of the same event', () => {
+        active.event = guided();
+        renderHook(() => useMyRoleSheet());
+        expect(prompt.active).toHaveBeenLastCalledWith(true);
+    });
+
+    it.each([
+        ['asks a host once someone else has closed the guide', 'someone-else', true],
+        ['stays closed for the host who closed it', 'm1', false],
+    ])('%s', (_name, memberId, asks) => {
+        host.value = true;
+        active.event = guided({ brandingSettings: { invitationSetup: 'closed', invitationSetupAsked: [memberId] } });
+        renderHook(() => useMyRoleSheet());
+        expect(prompt.active).toHaveBeenLastCalledWith(asks);
+    });
+
+    it('waits while a link is opening the guide', () => {
+        host.value = true;
+        nav.search = 'setup=1';
+        renderHook(() => useMyRoleSheet());
+        expect(prompt.active).toHaveBeenLastCalledWith(false);
+    });
+
+    it('still opens the sheet from its own link', () => {
+        host.value = true;
+        active.event = guided();
+        nav.search = 'sheet=role';
+        const { result, rerender } = renderHook(() => useMyRoleSheet());
+        act(() => rerender());
+        expect(result.current.open).toBe(true);
     });
 });
 

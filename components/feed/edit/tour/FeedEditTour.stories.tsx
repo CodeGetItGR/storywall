@@ -104,7 +104,7 @@ export const TextWithReadyTexts: Story = {
     },
 };
 
-// Themes with the font style under the picked design (KAN-343).
+// Themes with the picked design's fonts (KAN-343).
 export const ThemesWithFontStyle: Story = {
     args: { tour: tourAt('themes'), extras: ALL_EXTRAS },
     play: async ({ canvasElement, globals }) => {
@@ -112,7 +112,7 @@ export const ThemesWithFontStyle: Story = {
         const rows = within(canvasElement.ownerDocument.body)
             .getAllByRole('listitem')
             .map((row) => row.textContent);
-        await expect(rows).toEqual([themeStyle.fontStyle]);
+        await expect(rows).toEqual([themeStyle.fonts]);
     },
 };
 

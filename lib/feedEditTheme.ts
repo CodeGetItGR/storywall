@@ -54,10 +54,7 @@ export function setFeedOpening(choice: OpeningChoice) {
     };
 }
 
-// The feed's one background colour; undefined goes back to the theme's backgrounds.
-export function setFeedBackground(color: string | undefined) {
-    return (draft: Draft<InvitationDocument>) => {
-        if (color === undefined) delete draft.overrides.backgroundColor;
-        else draft.overrides.backgroundColor = color;
-    };
+// Takes off the page colour a feed was saved with, back to the theme's backgrounds.
+export function clearFeedBackground(draft: Draft<InvitationDocument>) {
+    delete draft.overrides.backgroundColor;
 }

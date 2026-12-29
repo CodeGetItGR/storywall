@@ -8,9 +8,9 @@ export function showsCheckoutCelebration(wizardEnabled: boolean, paidOrder: { ki
     return wizardEnabled && paidOrder?.kind === 'ACTIVATION';
 }
 
-// Where a celebration's Invite guests button goes: none while the event loads, and none for an event that takes no
-// guests (a lite plan), so the button never shows there.
+// Where a celebration's Invite guests button goes: none while the event loads, and none for an event with no link to
+// share (a Wishbook, QR or Bundle plan), so the button never shows there.
 export function celebrationInviteHref(event: Pick<EventDetailResponseDto, 'id' | 'capabilities' | 'suspended'> | null | undefined): string | null {
-    if (!event || eventCapabilities(event)?.takesGuests !== true) return null;
+    if (!event || eventCapabilities(event)?.showsShareLinks !== true) return null;
     return routes.events.invitationsQr(event.id);
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,7 +8,7 @@ import { FeedPromptPost } from '@/components/feed/prompt/FeedPromptPost';
 import { useFeedPromptEdit } from '@/hooks/useFeedPromptEdit';
 import type { PartnerBrandingDto, PostResponseDto } from '@/lib/api/types';
 import { withPartnerCards } from '@/lib/feed/partnerBranding';
-import { withPromptCards } from '@/lib/feed/promptCards';
+import { withPromptCard } from '@/lib/feed/promptCards';
 
 vi.mock('@/components/feed/PostCard', () => ({
     PostCard: ({ isFirst, endsPage }: { isFirst?: boolean; endsPage?: boolean }) => (
@@ -30,7 +30,6 @@ const branding = { placement: { firstAfter: 2, every: 25 } } as PartnerBrandingD
 const list = (posts: PostResponseDto[], partner: PartnerBrandingDto | null = null, endsWithPost = false) => (
     <FeedPostList items={withPartnerCards(posts, partner?.placement ?? null)} partnerBranding={partner} eventId="e1" endsWithPost={endsWithPost} />
 );
-const slotName = (slot: string) => <article>{slot}</article>;
 const drawn = () => screen.getAllByRole('article').map((card) => card.textContent);
 
 describe('FeedPostList', () => {
@@ -57,66 +56,60 @@ describe('FeedPostList', () => {
         expect(drawn()).toEqual(['first post', 'post end']);
     });
 
-    it('draws the prompt at each of its places, telling it which place it is', () => {
-        const posts = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(post);
+    it('draws the prompt once, in its place', () => {
+        const posts = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(post);
         render(
             <FeedPostList
-                items={withPromptCards(withPartnerCards(posts, null), posts.length)}
+                items={withPromptCard(withPartnerCards(posts, null), posts.length, false)}
                 partnerBranding={null}
                 eventId="e1"
                 endsWithPost={false}
-                prompt={slotName}
+                prompt={<article>prompt</article>}
             />,
         );
-        expect(drawn()).toEqual(['first post', 'post', 'prompt-2', 'post', 'post', 'post', 'post', 'post', 'prompt-7']);
+        expect(drawn()).toEqual(['first post', 'prompt', 'post', 'post', 'post', 'post', 'post', 'post', 'post']);
     });
 });
 
 const promptEvent = { id: 'e-1', theme: null, eventType: 'WEDDING', modules: [], createdAt: '2026-01-01T00:00:00Z' } as never;
 
-// The feed as FeedPageContent draws it for a host: 7 posts, so the prompt shows after posts 2 and 7, with one edit.
-function HostFeed() {
-    const posts = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(post);
+// The feed as FeedPageContent draws it for a host, newest post first.
+function HostFeed({ ids }: { ids: string[] }) {
     const { pencil, ...edit } = useFeedPromptEdit(promptEvent, 'Show us', true);
-    function promptPost(slot: string) {
-        return <FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} pencilRef={pencil} slot={slot} />;
-    }
     return (
         <FeedPostList
-            items={withPromptCards(withPartnerCards(posts, null), posts.length)}
+            items={withPromptCard(withPartnerCards(ids.map(post), null), ids.length, true)}
             partnerBranding={null}
             eventId="e1"
             endsWithPost={false}
-            prompt={promptPost}
+            prompt={<FeedPromptPost author="Maria & Nikos" text="Show us" edit={edit} pencilRef={pencil} />}
         />
     );
 }
 
-function renderHostFeed() {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-    render(<HostFeed />, { wrapper });
-    return () => screen.getAllByTestId('feed-prompt-post');
-}
-
-describe('FeedPostList photo prompt places', () => {
+describe('FeedPostList photo prompt while the host edits it', () => {
     afterEach(cleanup);
 
-    it.each([0, 1])('opens only the tapped place (%i) and gives its own pencil focus back', (tapped) => {
-        const places = renderHostFeed();
-        expect(places()).toHaveLength(2);
-        fireEvent.click(within(places()[tapped]).getByRole('button', { name: 'FeedEditor.edit' }));
+    // 3 posts: after post 1. Then one place down with a new post, and from after post 5 back up with the next one.
+    it.each([
+        ['goes one place down', ['c', 'b', 'a'], ['d', 'c', 'b', 'a'], 2],
+        ['comes back up', ['g', 'f', 'e', 'd', 'c', 'b', 'a'], ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'], 1],
+    ])('keeps the text box, its text and its focus when a new post comes in and the prompt %s', (_name, before, after, place) => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+        const { rerender } = render(<HostFeed ids={before} />, { wrapper });
+        fireEvent.click(screen.getByRole('button', { name: 'FeedEditor.edit' }));
+        const box = screen.getByRole('textbox') as HTMLTextAreaElement;
+        fireEvent.change(box, { target: { value: 'The cake' } });
 
-        expect(screen.getAllByRole('textbox')).toHaveLength(1);
-        const box = within(places()[tapped]).getByRole('textbox');
+        rerender(<HostFeed ids={after} />);
+        const cards = screen.getAllByRole('article');
+        expect(cards.findIndex((card) => card.dataset.testid === 'feed-prompt-post')).toBe(place);
+        expect(screen.getByRole('textbox')).toBe(box);
+        expect(box.value).toBe('The cake');
         expect(document.activeElement).toBe(box);
-        const other = places()[1 - tapped];
-        expect(within(other).getByText('Show us')).toBeTruthy();
-        expect(within(other).queryByRole('button', { name: 'FeedEditor.edit' })).toBeNull();
 
-        fireEvent.click(within(places()[tapped]).getByRole('button', { name: 'InvitationEditor.cancel' }));
-        expect(screen.queryByRole('textbox')).toBeNull();
-        expect(screen.getAllByRole('button', { name: 'FeedEditor.edit' })).toHaveLength(2);
-        expect(document.activeElement).toBe(within(places()[tapped]).getByRole('button', { name: 'FeedEditor.edit' }));
+        fireEvent.click(screen.getByRole('button', { name: 'InvitationEditor.cancel' }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'FeedEditor.edit' }));
     });
 });

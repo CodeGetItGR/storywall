@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
-// The app's small drawn icon: a coloured wash with the sign on a tilted paper card, as in the feed's quick actions.
+// The app's small drawn icon: a coloured wash with the sign on a tilted paper card, as in the lite home's tiles.
 // Decoration only: the label next to it names the thing.
 export function WashCardIcon({ icon: Icon, wash, ink, className }: { icon: LucideIcon; wash: string; ink: string; className?: string }) {
     return (

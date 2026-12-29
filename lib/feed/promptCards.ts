@@ -1,23 +1,22 @@
 import type { FeedItem } from '@/lib/feed/partnerBranding';
 
-// The host's photo prompt between the posts (owner, 2026-12-11): after post 2, then every 5 posts, so it stays near
-// whatever the guest is reading.
-export const PROMPT_FIRST_AFTER = 2;
-export const PROMPT_EVERY = 5;
-// The slot of the one prompt a feed without posts draws (KAN-344). The prompts between posts use their cards' keys.
-export const PROMPT_ONLY_SLOT = 'prompt';
+// The host's photo prompt between the posts (owner, 2026-12-28): one in the whole feed, from 3 posts on. It starts after
+// post 1, each new post takes it one place down, and after post 5 the next one brings it back up.
+const PROMPT_FROM_POSTS = 3;
+const PROMPT_PLACES = 5;
 
-/** Whether the prompt follows the post at this 1-based position. A feed shorter than the first slot gets it after its last post. */
-export function isPromptSlot(position: number, postCount: number): boolean {
-    if (position < 1 || position > postCount) return false;
-    if (postCount < PROMPT_FIRST_AFTER) return position === postCount;
-    return position >= PROMPT_FIRST_AFTER && (position - PROMPT_FIRST_AFTER) % PROMPT_EVERY === 0;
+/**
+ * The 1-based post the prompt follows, or null for no prompt. postCount: all the event's posts, not only the loaded
+ * ones, so the prompt stays put while older ones load. always: a host's, who writes it there: a shorter feed has it
+ * after its last post.
+ */
+export function promptPosition(postCount: number, always: boolean): number | null {
+    if (postCount >= PROMPT_FROM_POSTS) return ((postCount - PROMPT_FROM_POSTS) % PROMPT_PLACES) + 1;
+    return always && postCount > 0 ? postCount : null;
 }
 
-/** The feed's cards with the prompt right after each of its posts' slots. */
-export function withPromptCards(items: FeedItem[], postCount: number): FeedItem[] {
-    return items.flatMap((item) => {
-        if (item.kind !== 'post' || !isPromptSlot(item.index + 1, postCount)) return [item];
-        return [item, { kind: 'prompt', key: `prompt-${item.index + 1}` }];
-    });
+/** The feed's cards with the prompt right after its post. Its key never changes, so a host's open text box moves with it. */
+export function withPromptCard(items: FeedItem[], postCount: number, always: boolean): FeedItem[] {
+    const position = promptPosition(postCount, always);
+    return items.flatMap((item): FeedItem[] => (item.kind === 'post' && item.index + 1 === position ? [item, { kind: 'prompt', key: 'prompt' }] : [item]));
 }

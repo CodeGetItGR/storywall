@@ -11,12 +11,11 @@ const BEFORE: readonly NewSectionType[] = ['date', 'countdown', 'locations', 'ga
 const AFTER: readonly NewSectionType[] = ['photo', 'blank'];
 
 // One section per kind (KAN-326): the photo version, whose photos are optional. The "without photo" versions already
-// on a layout stay.
+// on a layout stay. A wedding's parents are in the couple's section (owner, 2026-12-27).
 const WEDDING: readonly NewSectionType[] = [
     'invitation',
     'coupleNames',
     'coupleProfiles',
-    'parentsPhoto',
     'weddingSponsors',
     ...BEFORE,
     'ourStoryProposal',

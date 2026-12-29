@@ -30,13 +30,10 @@ export function FeedEditThemeSheet({ event, session, opening, open, isDesktop, o
             fontFaces={grid.fontFaces}
             hasInvitationThemes={grid.hasInvitationThemes}
             disabled={grid.disabled}
-            solidDisabled={grid.solidDisabled}
             previewTitle={grid.previewTitle}
-            solidColor={grid.solidColor}
             pairings={pairings}
             opening={opening}
             onSelect={grid.select}
-            onSolidColor={grid.selectSolid}
             onClose={onClose}
         />
     );

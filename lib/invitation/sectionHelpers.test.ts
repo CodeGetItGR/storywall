@@ -29,7 +29,30 @@ describe('dateDisplayModel', () => {
         const model = dateDisplayModel({ ...dateData, displayLanguage: 'en', month: '', monthName: '', monthNumber: '', periodLabel: undefined });
         expect(model.monthName).toBe('July');
         expect(model.monthNumber).toBe('07');
-        expect(model.periodLabel).toBe('IN THE AFTERNOON');
+        expect(model.periodLabel).toBe('IN THE EVENING');
+    });
+
+    // The owner's words and hours, 2026-12-25.
+    it.each([
+        ['00:30', 'ΤΟ ΒΡΑΔΥ', 'IN THE EVENING'],
+        ['04:59', 'ΤΟ ΒΡΑΔΥ', 'IN THE EVENING'],
+        ['05:00', 'ΤΟ ΠΡΩΙ', 'IN THE MORNING'],
+        ['11:30', 'ΤΟ ΠΡΩΙ', 'IN THE MORNING'],
+        ['12:00', 'ΤΟ ΜΕΣΗΜΕΡΙ', 'IN THE AFTERNOON'],
+        ['14:59', 'ΤΟ ΜΕΣΗΜΕΡΙ', 'IN THE AFTERNOON'],
+        ['15:00', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE AFTERNOON'],
+        ['17:59', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE AFTERNOON'],
+        ['18:00', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE EVENING'],
+        ['19:59', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE EVENING'],
+        ['20:00', 'ΤΟ ΒΡΑΔΥ', 'IN THE EVENING'],
+    ])('names the time of day at %s', (time, el, en) => {
+        const data = { ...dateData, iso: `2027-08-29T${time}`, periodLabel: undefined };
+        expect(dateDisplayModel({ ...data, displayLanguage: 'el' }).periodLabel).toBe(el);
+        expect(dateDisplayModel({ ...data, displayLanguage: 'en' }).periodLabel).toBe(en);
+    });
+
+    it("keeps the host's own words for the time of day", () => {
+        expect(dateDisplayModel({ ...dateData, iso: '2027-08-29T11:30', periodLabel: 'ΝΩΡΙΣ' }).periodLabel).toBe('ΝΩΡΙΣ');
     });
 
     it('rejects a malformed iso', () => {

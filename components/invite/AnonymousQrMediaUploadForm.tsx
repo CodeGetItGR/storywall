@@ -12,6 +12,7 @@ import { IncidentPausedNote } from '@/components/incident/IncidentPausedNote';
 import { SignupAcceptanceCheckbox } from '@/components/legal/SignupAcceptanceCheckbox';
 import { QrSentArt } from '@/components/qrGuest/QrSentArt';
 import { FormFieldLabel } from '@/components/ui/FormFieldLabel';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { communityGuidelinesQueryKey, useCommunityGuidelinesVersion } from '@/hooks/useCommunityGuidelinesVersion';
@@ -254,8 +255,7 @@ export function AnonymousQrMediaUploadForm({ token, member = null, onSentChange,
                     <span className="text-[15px] font-semibold text-ink">{pickerLabel}</span>
                     <span className="text-[13px] text-ink-muted">{t('anonymousUpload.filesLabel')}</span>
                     <span className="hidden text-xs text-ink-faint md:block">{t('anonymousUpload.dropHint')}</span>
-                    <input
-                        type="file"
+                    <MediaFileInput
                         accept={uploadAccept.media}
                         multiple
                         disabled={INCIDENT_MODE || isSending}

@@ -52,40 +52,36 @@ describe('useFeedPromptEdit', () => {
         answer();
     });
 
-    it('opens the tapped place on the prompt guests see and closes on cancel', () => {
+    it('opens on the prompt guests see and closes on cancel', () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, 'Η τούρτα', true), { wrapper });
         expect(result.current.draft).toBeNull();
-        expect(result.current.slot).toBeNull();
-        act(() => result.current.open('prompt-7'));
-        expect(result.current.slot).toBe('prompt-7');
+        act(() => result.current.open());
         expect(result.current.draft).toBe('Η τούρτα');
         act(() => result.current.cancel());
         expect(result.current.draft).toBeNull();
-        expect(result.current.slot).toBeNull();
     });
 
     it('starts empty when guests see no prompt, as while the host has hidden it', () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         expect(result.current.draft).toBe('');
     });
 
     it('drops the draft when editing turns off, so it does not come back when editing turns on again', () => {
         const { result, rerender } = renderHook(({ enabled }) => useFeedPromptEdit(event, 'x', enabled), { wrapper, initialProps: { enabled: true } });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         act(() => result.current.change({ currentTarget: { value: 'Η τούρτα' } } as never));
         rerender({ enabled: false });
         expect(result.current.draft).toBeNull();
         rerender({ enabled: true });
         expect(result.current.draft).toBeNull();
-        expect(result.current.slot).toBeNull();
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         expect(result.current.draft).toBe('x');
     });
 
     it('never opens for someone who cannot edit', () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, 'Η τούρτα', false), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         expect(result.current.draft).toBeNull();
         expect(api.get).not.toHaveBeenCalled();
     });
@@ -93,7 +89,7 @@ describe('useFeedPromptEdit', () => {
     it('saves the new text into the latest layout, shown, and closes', async () => {
         api.put.mockResolvedValueOnce({ revision: 1, updatedAt: 'now' });
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         act(() => result.current.pick('Τον πρώτο χορό'));
         await act(async () => result.current.submit(submitEvent()));
         expect(api.put).toHaveBeenCalledOnce();
@@ -109,7 +105,7 @@ describe('useFeedPromptEdit', () => {
         const stale = new ApiError(409, { status: 409, errorCode: DRAFT_REVISION_STALE_ERROR_CODE });
         api.put.mockRejectedValueOnce(stale).mockResolvedValueOnce({ revision: 6, updatedAt: 'now' });
         const { result } = renderHook(() => useFeedPromptEdit(event, 'x', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         answer([
             () => {
                 throw new ApiError(404, null);
@@ -127,7 +123,7 @@ describe('useFeedPromptEdit', () => {
     it('keeps the box open with the error when the save fails', async () => {
         api.put.mockRejectedValueOnce(new ApiError(500, 'boom'));
         const { result } = renderHook(() => useFeedPromptEdit(event, 'x', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         await act(async () => result.current.submit(submitEvent()));
         expect(result.current.draft).toBe('x');
         expect(result.current.failed).toBe(true);
@@ -137,7 +133,7 @@ describe('useFeedPromptEdit', () => {
     it('saves once for two taps in a row', async () => {
         api.put.mockResolvedValue({ revision: 1, updatedAt: 'now' });
         const { result } = renderHook(() => useFeedPromptEdit(event, 'x', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         await act(async () => {
             void result.current.submit(submitEvent());
             await result.current.submit(submitEvent());
@@ -148,7 +144,7 @@ describe('useFeedPromptEdit', () => {
 
     it('keeps typed and picked text on one line, cut to 80 characters', () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         act(() => result.current.change({ currentTarget: { value: 'α'.repeat(90) } } as never));
         expect(result.current.draft).toBe('α'.repeat(80));
         act(() => result.current.change({ currentTarget: { value: 'Η τούρτα \n και ο χορός' } } as never));
@@ -159,7 +155,7 @@ describe('useFeedPromptEdit', () => {
 
     it('starts from the saved prompt, on one line', () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, 'Η τούρτα\nκαι ο χορός', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         expect(result.current.draft).toBe('Η τούρτα και ο χορός');
     });
 
@@ -168,7 +164,7 @@ describe('useFeedPromptEdit', () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
         expect(api.get).not.toHaveBeenCalledWith(PRESETS_URL);
         expect(result.current.presets).toBeNull();
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         expect(api.get).toHaveBeenCalledWith(PRESETS_URL);
         await waitFor(() => expect(result.current.presets?.texts).toEqual([{ id: 't-1', kind: 'PHOTO_PROMPT', body: 'Η τούρτα' }]));
         act(() => result.current.presets?.toggleList());
@@ -180,7 +176,7 @@ describe('useFeedPromptEdit', () => {
 
     it('offers no presets row when there are none, and a retry when they fail', async () => {
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         await waitFor(() => expect(api.get).toHaveBeenCalledWith(PRESETS_URL));
         expect(result.current.presets).toBeNull();
 
@@ -188,7 +184,7 @@ describe('useFeedPromptEdit', () => {
             throw new ApiError(500, null);
         });
         const failing = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
-        act(() => failing.result.current.open('prompt-2'));
+        act(() => failing.result.current.open());
         await waitFor(() => expect(failing.result.current.presets?.failed).toBe(true));
     });
 
@@ -199,7 +195,7 @@ describe('useFeedPromptEdit', () => {
         ]);
         answer([], fetched);
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         await waitFor(() => expect(fetched).toHaveBeenCalled());
         // Lets the answer reach the query and the hook render with it.
         await act(async () => {});
@@ -212,7 +208,7 @@ describe('useFeedPromptEdit', () => {
             { id: 'p-1', kind: 'PHOTO_PROMPT', body: 'Τον πρώτο χορό' },
         ]);
         const { result } = renderHook(() => useFeedPromptEdit(event, '', true), { wrapper });
-        act(() => result.current.open('prompt-2'));
+        act(() => result.current.open());
         await waitFor(() => expect(result.current.presets?.texts).toEqual([{ id: 'p-1', kind: 'PHOTO_PROMPT', body: 'Τον πρώτο χορό' }]));
     });
 });
@@ -220,13 +216,10 @@ describe('useFeedPromptEdit', () => {
 // The post's pencil and text box as FeedPromptPost wires them, without its looks. Without editing, no pencil.
 function PromptHarness({ enabled = true }: { enabled?: boolean }) {
     const { pencil, ...edit } = useFeedPromptEdit(event, 'x', enabled);
-    function openPencil() {
-        edit.open('prompt-2');
-    }
     if (!enabled) return <p>off</p>;
     if (edit.draft === null) {
         return (
-            <button type="button" ref={pencil} data-prompt-slot="prompt-2" onClick={openPencil}>
+            <button type="button" ref={pencil} onClick={edit.open}>
                 pencil
             </button>
         );

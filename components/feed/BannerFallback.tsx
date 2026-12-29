@@ -16,6 +16,7 @@ export function BannerFallback({ actionHref, actionLabel }: BannerFallbackProps)
                 className="absolute inset-x-0 bottom-0 h-2/3 bg-[linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(80,72,68,0.22)_46%,rgba(46,41,39,0.56)_100%)]"
                 aria-hidden="true"
             />
+            {/* Add cover photo */}
             {actionHref && actionLabel && <AddCoverPhotoLink href={actionHref} label={actionLabel} className="absolute top-4 left-4 z-10" />}
         </div>
     );

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { SetupIcon } from '@/components/feed/setup/SetupIcon';
 import { ERROR_TEXT, PHOTO_BUTTON } from '@/components/feed/setup/setupStyles';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useGalleryEditor } from '@/hooks/useGalleryEditor';
 import { PhotoUploadsContext } from '@/hooks/usePhotoUploadsContext';
 import { PHOTO_ACCEPT } from '@/lib/invitation/photoUpload';
@@ -33,8 +34,7 @@ function GalleryPhotos({ wizard, section }: SetupFormProps & { section: SectionO
         <div>
             {/* Choose photos */}
             <label className={PHOTO_BUTTON}>
-                <input
-                    type="file"
+                <MediaFileInput
                     multiple
                     accept={PHOTO_ACCEPT}
                     onChange={gallery.onFiles}

@@ -80,7 +80,7 @@ export const InvitationMode: Story = {
     args: { extra: [SAMPLE_SECTIONS.dressCode as InvitationSection, SAMPLE_SECTIONS.faq as InvitationSection], mode: 'invitation' },
 };
 
-// With Save my date, from the event day: stories under the date row (posts follow on the page).
+// With Save my date, from the event day: the date row under the stories (posts follow on the page).
 export const FeedMode: Story = { args: { extra: [SAMPLE_SECTIONS.dressCode as InvitationSection], mode: 'feed' } };
 
 const FEED_SECTIONS = [createFeedModeSection('feedSchedule', () => 'schedule'), createFeedModeSection('feedPrompt', () => 'prompt')];

@@ -16,6 +16,7 @@ import { FeedSectionList } from './FeedSectionList';
 type FeedSectionsSheetProps = {
     open: boolean;
     onClose: () => void;
+    title: string;
     sections: readonly InvitationSection[];
     eventType: EventTypeConvention;
     onSelect: (section: InvitationSection) => void;
@@ -26,7 +27,7 @@ type FeedSectionsSheetProps = {
 };
 
 // KAN-320: ☰ lists every section in the host's order, then the tab bar's items the bar has no room for.
-export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect, links, tools, toolsLabel }: FeedSectionsSheetProps) {
+export function FeedSectionsSheet({ open, onClose, title, sections, eventType, onSelect, links, tools, toolsLabel }: FeedSectionsSheetProps) {
     const t = useTranslations();
     const titleId = useId();
     const toolsId = useId();
@@ -35,22 +36,22 @@ export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect
 
     return (
         <Modal open={open} onClose={onClose} variant="sheet" labelledBy={titleId} showCloseButton={false} initialFocus={titleRef}>
-            <div className="px-2 pt-5 pb-4 font-sans">
-                {/* Header */}
-                <div className="flex items-center justify-between gap-3 pr-1 pb-2 pl-3">
-                    <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-base font-semibold text-ink outline-none">
-                        {t('LiteHome.tabsLabel')}
-                    </h2>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label={t('FeedPage.close')}
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-(--marketing-focus-ring)"
-                    >
-                        <X className="size-5" aria-hidden="true" />
-                    </button>
-                </div>
+            {/* Header: stays while the rows scroll */}
+            <div className="flex shrink-0 items-center justify-between gap-3 pt-5 pr-3 pb-1 pl-5 font-sans">
+                <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-base font-semibold text-ink outline-none">
+                    {title}
+                </h2>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label={t('FeedPage.close')}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-(--marketing-focus-ring)"
+                >
+                    <X className="size-5" aria-hidden="true" />
+                </button>
+            </div>
 
+            <Modal.Body className="overscroll-contain px-2 pt-1 pb-4 font-sans">
                 {/* Sections */}
                 <FeedSectionList sections={sections} eventType={eventType} onSelect={onSelect} />
 
@@ -83,7 +84,7 @@ export function FeedSectionsSheet({ open, onClose, sections, eventType, onSelect
                         </ul>
                     </section>
                 )}
-            </div>
+            </Modal.Body>
         </Modal>
     );
 }

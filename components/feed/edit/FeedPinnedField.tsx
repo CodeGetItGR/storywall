@@ -9,6 +9,7 @@ import { type ChangeEvent, useCallback } from 'react';
 
 import { FeedPinnedTile } from '@/components/feed/edit/FeedPinnedTile';
 import { SettingsHint } from '@/components/saveMyDate/editor/settings/SettingsControls';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { GALLERY_DRAG_MESSAGES, useSortableDrag } from '@/hooks/useSortableDrag';
 import type { PinnedPhoto } from '@/lib/feedPinned';
 import { PHOTO_ACCEPT, type PhotoProblem } from '@/lib/invitation/photoUpload';
@@ -78,8 +79,7 @@ export function FeedPinnedField({ photos, media, uploading, problem = null, onAd
                                 )}
                             >
                                 <ImagePlus className="h-6 w-6" aria-hidden="true" />
-                                <input
-                                    type="file"
+                                <MediaFileInput
                                     accept={PHOTO_ACCEPT}
                                     aria-label={t('addPhoto')}
                                     disabled={uploading}

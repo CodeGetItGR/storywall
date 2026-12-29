@@ -68,11 +68,11 @@ export const TopArtEditing: Story = { args: { topArt, editing: true } };
 export const Editing: Story = { args: { editing: true } };
 export const EditingWithCover: Story = { args: { event: withPhoto, editing: true } };
 
-// The invitation shows its own Places: the cover leaves out its place buttons (KAN-293).
-export const WithoutPlaces: Story = { tags: ['visual-desktop-only'], args: { places: false } };
-export const WithoutPlacesNarrow: Story = {
+// The invitation: the cover leaves out its round place and gift buttons.
+export const WithoutButtons: Story = { tags: ['visual-desktop-only'], args: { buttons: false } };
+export const WithoutButtonsNarrow: Story = {
     tags: ['visual-mobile-only'],
-    args: { places: false },
+    args: { buttons: false },
     decorators: NoCoverHostNarrow.decorators,
 };
 

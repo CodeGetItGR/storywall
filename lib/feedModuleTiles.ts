@@ -5,17 +5,15 @@ import { layoutHasModule, type TileModuleKey } from '@/lib/feedModuleBlocks';
 import type { InvitationDocument } from '@/lib/invitation/document';
 
 // The Premium tiles, one per guest-facing module, in the owner's order (spec item 15). No tiles for posts, stories,
-// co-hosts, guest roles, theme, Save my date or QR cards.
+// co-hosts, guest roles, theme, Save my date, QR cards, vendors or the playlist (owner, 2026-12-27).
 export const PREMIUM_TILE_MODULES = [
     'rsvp',
     'wishbook',
-    'playlist',
     'he_or_she',
     'quiz_polls',
     'schedule',
     'wishlist',
     'gallery',
-    'vendors',
 ] as const satisfies readonly TileModuleKey[];
 
 // One row shows; the down arrow shows the rest.

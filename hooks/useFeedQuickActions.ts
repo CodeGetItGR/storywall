@@ -24,7 +24,7 @@ export interface FeedQuickAction {
     done?: boolean;
 }
 
-// The quick actions under the feed's composer, in order: the online invitation, photo upload, the wishbook,
+// The quick actions in the feed's top bar, in order: the online invitation, photo upload, the wishbook,
 // the host's Share and the event's vendors. Each shows only when the event has it.
 export function useFeedQuickActions(event: EventDetailResponseDto): FeedQuickAction[] {
     const t = useTranslations('FeedQuickActions');

@@ -33,8 +33,14 @@ export type UnlockDraft = {
     description: string;
     price: string;
     priceCurrency: string;
-    billingPeriod: 'MONTHLY' | 'ONE_TIME';
 };
+
+// Ready to sell: an empty price must be typed, never saved as free.
+export function unlockDraftReady(draft: UnlockDraft | null): boolean {
+    if (!draft?.name.trim() || !draft.priceCurrency.trim()) return false;
+    const price = priceInputToMinor(draft.price);
+    return price !== null && Number.isFinite(price) && price >= 0;
+}
 
 // The form's controls that live in state rather than in FormData.
 export type PlanEditorControls = { visibility: Visibility; isGiftable: boolean };

@@ -32,12 +32,13 @@ export function resolveRsvpReportCloseHref(eventId: string, from: string | null)
     return routes.events.manage(eventId, { tab: 'rsvp' });
 }
 
-export type RsvpCountdown = { labelKey: 'deadlineLabel' | 'eventDateLabel'; target: string | null; daysLeft: number };
+export type RsvpCountdown = { labelKey: 'deadlineLabel' | 'eventDateLabel'; target: string; daysLeft: number };
 
 // The RSVP page's countdown: to the deadline, or to the event when none is set.
 // Days are calendar days in the event's time zone, as on the host Overview.
-// An event with no date yet and no deadline has nothing to count down to: no target, 0 days.
-export function rsvpCountdown(rsvpDeadline: string | null, startAt: string | null, timeZone: string, now: Date = new Date()): RsvpCountdown {
+// Null for an event with no date yet and no deadline: there is nothing to count down to.
+export function rsvpCountdown(rsvpDeadline: string | null, startAt: string | null, timeZone: string, now: Date = new Date()): RsvpCountdown | null {
     const target = rsvpDeadline ?? startAt;
+    if (!target) return null;
     return { labelKey: rsvpDeadline ? 'deadlineLabel' : 'eventDateLabel', target, daysLeft: calendarDaysUntil(target, timeZone, now) ?? 0 };
 }

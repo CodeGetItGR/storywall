@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
@@ -20,8 +21,13 @@ import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 vi.mock('@/hooks/useOverlayHistory', () => ({ useOverlayHistory: () => ({ requestClose: () => undefined }) }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
-// The tools' blocks read the signed-in host; only RSVP counts here.
-vi.mock('@/hooks/useFeedModuleBlockPart', () => ({ useFeedModuleBlockPart: () => () => null }));
+// The tools' blocks read the signed-in host; only RSVP and the typed gift account count here.
+vi.mock('@/hooks/useFeedModuleBlockPart', () => ({
+    useFeedModuleBlockPart: (_event: unknown, { typedGift }: { typedGift?: { bankName: string } }) =>
+        function Block(section: { data: { module?: string } }) {
+            return section.data.module === 'wishlist' ? <p>{typedGift?.bankName}</p> : null;
+        },
+}));
 vi.mock('@/lib/api/client', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/api/client')>();
     return { ...actual, api: { ...actual.api, get: vi.fn(async () => []) } };
@@ -34,12 +40,16 @@ const wedding = (rsvpDeadline: string | null) =>
     storyEvent({
         title: 'Eleni & Nikos',
         schedule: { ...storyEvent().schedule, startAt: START, endAt: null, coverageEndsAt: null, timezone: 'UTC', rsvpDeadline },
-        modules: storyModules(['save_my_date', 'rsvp', 'schedule']),
+        modules: storyModules(['save_my_date', 'rsvp', 'schedule', 'wishlist']),
         sessions: [main],
     });
 
 // The saved invitation on a theme whose extra picture is dark, as the server sends it.
-const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: { mean: 0.7, dark: 0.65, light: 0.75 }, extra: { mean: 0.1, dark: 0.08, light: 0.12 } };
+const slotTones = {
+    top: { mean: 0.8, dark: 0.7, light: 0.9 },
+    content: { mean: 0.7, dark: 0.65, light: 0.75 },
+    extra: { mean: 0.1, dark: 0.08, light: 0.12 },
+};
 const onTheme = (document: InvitationDocument): FeedLayoutDto => ({
     themeSlug: 'olive',
     revision: 1,
@@ -51,15 +61,24 @@ const onTheme = (document: InvitationDocument): FeedLayoutDto => ({
 });
 
 // The wizard on its last step, with RSVP the extra it is on.
-function usePicture(event: ReturnType<typeof wedding>, themed = false) {
+function usePicture(event: ReturnType<typeof wedding>, themed = false, current: 'rsvp' | 'gift' = 'rsvp') {
     const start = readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, sectionCopy('en')) });
     const layout = themed ? readFeedLayout(onTheme(start.document), event.theme) : start;
-    const wizard = useInvitationSetupWizard({ event, layout, sessions: [main], account: null, canEditAccount: true, onClose: () => undefined });
-    return useInvitationSetupPicture({ ...wizard, step: 'extras', current: 'rsvp' });
+    const wizard = useInvitationSetupWizard({
+        event,
+        layout,
+        sessions: [main],
+        account: null,
+        canEditAccount: true,
+        role: null,
+        hasSwitch: true,
+        onClose: () => undefined,
+    });
+    return { wizard, picture: useInvitationSetupPicture({ ...wizard, step: 'extras', current }) };
 }
 
 function Stage({ event }: { event: ReturnType<typeof wedding> }) {
-    return <SetupStage picture={usePicture(event)} />;
+    return <SetupStage picture={usePicture(event).picture} />;
 }
 
 function Providers({ children }: { children: ReactNode }) {
@@ -100,13 +119,21 @@ it('draws the whole RSVP form as a guest sees it, with nothing to send and no wo
 it("keeps text readable on the theme's backgrounds from the server's tones", () => {
     const event = { ...wedding(null), createdAt: EVERY_SECTION_SINCE };
     const { result } = renderHook(() => usePicture(event, true), { wrapper: Providers });
-    expect(result.current.view.ctx.themeLook?.slotTone).toEqual(slotTones);
+    expect(result.current.picture.view.ctx.themeLook?.slotTone).toEqual(slotTones);
 });
 
 it('says replies are closed once the date has passed', () => {
     setup('2020-06-01T12:00:00.000Z');
     expect(document.querySelector('.rsvp-closed')).toBeTruthy();
     expect(document.querySelector('form')).toBeNull();
+});
+
+it('draws the gift account as the host types it, before it is saved', () => {
+    const { result } = renderHook(() => usePicture(wedding(null), false, 'gift'), { wrapper: Providers });
+    act(() => result.current.wizard.draft.setTicked(['gift']));
+    act(() => result.current.wizard.draft.setGiftAccount({ iban: '', accountHolder: '', bankName: 'Alpha Bank' }));
+    render(<SetupStage picture={result.current.picture} />, { wrapper: Providers });
+    expect(screen.getByText('Alpha Bank')).toBeTruthy();
 });
 
 // The rise's duration-700 alone would also slow the box's height. The browser then drops the scroll to the part the host is

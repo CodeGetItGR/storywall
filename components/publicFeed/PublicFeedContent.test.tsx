@@ -8,27 +8,30 @@ import { buildRenderContext } from '@/lib/invitation/render';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import { OPENING_SINCE } from '@/lib/openings/openings';
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/q/t/feed', useSearchParams: () => new URLSearchParams() }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'en' }));
 vi.mock('@/hooks/useIsDemoRoute', () => ({ useIsDemoRoute: () => false }));
-vi.mock('@/hooks/usePublicFeedParts', () => ({ usePublicFeedParts: () => ({}) }));
 // next/font only works when Next compiles the file.
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 vi.mock('@/lib/openings/registry', () => ({ OPENINGS: { envelope: () => Promise.resolve(() => null) } }));
 vi.mock('@/lib/openings/loadPicture', () => ({ loadPicture: () => Promise.resolve() }));
 vi.mock('@/components/feed/FeedPageSkeleton', () => ({ FeedPageSkeleton: () => <div data-testid="skeleton" /> }));
 vi.mock('@/components/feed/EventInfoSection', () => ({ EventInfoSection: () => null }));
-vi.mock('@/components/feed/membersOnly/MembersOnlyLock', () => ({ MembersOnlyLock: () => null }));
 
 // A part of the page that loads its code only once drawn: it suspends until the test lets it arrive.
 const latePart = vi.hoisted(() => ({ wait: null as Promise<void> | null, asked: vi.fn() }));
 vi.mock('@/components/feed/layout/FeedTop', () => ({
-    FeedTop: ({ rsvp }: { rsvp: ReactNode }) => {
+    FeedTop: ({ rsvp, locked }: { rsvp: ReactNode; locked?: (after: string | null) => ReactNode }) => {
         if (latePart.wait) {
             latePart.asked();
             throw latePart.wait;
         }
-        return <div data-testid="top">{rsvp}</div>;
+        return (
+            <div data-testid="top">
+                {rsvp}
+                {locked?.(null)}
+            </div>
+        );
     },
 }));
 // The RSVP form's code can still be on its way.
@@ -81,7 +84,11 @@ const view = {
     },
     mode: 'invitation',
     rsvp: { view: 'none' },
+    coverEvent: {},
     joinHref: '/q/t',
+    moduleHref: () => '/q/t',
+    locks: new Map([[null, [{ id: 'l1', type: 'dressCode', at: 0 }]]]),
+    lockName: () => 'Dress code',
 } as unknown as View;
 
 afterEach(() => {
@@ -125,5 +132,21 @@ describe('PublicFeedContent RSVP', () => {
         lateForm.wait = null;
         await act(async () => arrive());
         expect(screen.getByTestId('rsvp-form')).toBeVisible();
+    });
+});
+
+describe('PublicFeedContent joining', () => {
+    const closed = { ...view, top: { ...view.top, opening: 'none' } } as unknown as View;
+
+    it('locks the members-only sections and the feed behind joining', () => {
+        render(<PublicFeedContent view={closed} />);
+        expect(screen.getAllByRole('link', { name: 'join' })).toHaveLength(2);
+    });
+
+    it('shows no lock where nobody can join', () => {
+        render(<PublicFeedContent view={{ ...closed, joinHref: null }} />);
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.queryByText('Dress code')).toBeNull();
+        expect(screen.queryByText('feed')).toBeNull();
     });
 });

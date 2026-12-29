@@ -76,14 +76,14 @@ export const VoiceWishes: Story = {
     },
 };
 
-// WE1 for a guest who hasn't written yet.
+// WE1 for a guest who hasn't written yet, and for a host in the setup guide and in preview.
 export const EmptyGuest: Story = { args: { isHost: false, wishes: [], total: 0, listHref: null, writeHref: '/events/e1/tools/wishbook' } };
 
-// A host with no wishes yet: the blank card, no button.
+// A host with no wishes yet, on their own page: the blank card, no button.
 export const EmptyHost: Story = { args: { wishes: [], total: 0, listHref: null } };
 
 // The event lost the wishbook: edit mode draws the empty look with the button off.
-export const Gone: Story = { args: { wishes: [], total: 0, listHref: null, available: false } };
+export const Gone: Story = { args: { isHost: false, wishes: [], total: 0, listHref: null, available: false } };
 
 // A dark theme: the card stays white.
 export const DarkTheme: Story = {
@@ -112,5 +112,5 @@ function EditModeBlock(args: ComponentProps<typeof FeedWishbookBlock>) {
     );
 }
 
-// In edit mode: the real wishes, the block's tools on top.
-export const InEditMode: Story = { render: (args) => <EditModeBlock {...args} /> };
+// In edit mode: what a guest will see, the block's tools on top.
+export const InEditMode: Story = { args: EmptyGuest.args, render: (args) => <EditModeBlock {...args} /> };

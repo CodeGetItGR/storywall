@@ -9,8 +9,7 @@ import type {
 } from '@/lib/api/types';
 import { saveMyDateAddon } from '@/lib/featureAddons';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { isCatalogueEventType } from '@/lib/invitation/themeCatalogue';
-import { SAVE_MY_DATE_MODULE_KEY, showsSaveMyDate } from '@/lib/saveMyDateRelease';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
 // What the invitation already says about its event, for the event made from it. Null where it says
 // nothing usable, so the host is asked only for that.
@@ -90,11 +89,6 @@ function invitationPlace(document: InvitationDocument): Pick<InvitationEventDeta
 
 export function invitationEventDetails(document: InvitationDocument, now: Date = new Date()): InvitationEventDetails {
     return { title: invitationTitle(document), startAt: invitationStart(document, now), ...invitationPlace(document) };
-}
-
-// The standalone online invitation exists for the event's type, and is released here.
-export function offersOnlineInvitation(eventType: string): boolean {
-    return showsSaveMyDate() && isCatalogueEventType(eventType);
 }
 
 // The plans that let the event publish its invitation: those that include it, and those that sell it as an add-on (KAN-82).

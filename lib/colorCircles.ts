@@ -3,7 +3,7 @@ import { colorInputValue } from '@/lib/invitation/colorInput';
 // The app's own colours in every colour picker: coral, sage, lilac, sand.
 export const SOLID_COLORS = ['#FF7A59', '#B5BFA6', '#AC9FC7', '#CFB98C'] as const;
 
-// The feed theme sheet's own extra circle; no other picker offers it.
+// The page without a theme. No picker offers it as a circle.
 export const WHITE = '#FFFFFF';
 
 // #RRGGBB, or nothing for a colour with none (transparent).

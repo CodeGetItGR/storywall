@@ -4,7 +4,9 @@ import { Loader2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
+import { useApplyCheckoutCode } from '@/hooks/useApplyCheckoutCode';
 import { useDisclosure } from '@/hooks/useDisclosure';
+import { isCodeOutbidBySale } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
@@ -19,9 +21,9 @@ export function EventOverviewDiscountCode() {
         checkoutCodeError,
         isCheckingCheckoutCode,
         onCheckoutCodeChange,
-        applyCheckoutCode,
         clearCheckoutCode,
     } = useCreateEventForm();
+    const { answerRef, apply } = useApplyCheckoutCode();
     const { open, toggle, close } = useDisclosure(Boolean(checkoutCode));
     const collapse = useCallback(() => {
         clearCheckoutCode();
@@ -89,7 +91,7 @@ export function EventOverviewDiscountCode() {
                 <button
                     type="button"
                     disabled={!trimmedCheckoutCode || codeApplied || isCheckingCheckoutCode}
-                    onClick={applyCheckoutCode}
+                    onClick={apply}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-card px-5 text-sm font-semibold text-ink shadow-sm ring-1 ring-border transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     {isCheckingCheckoutCode && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -97,9 +99,14 @@ export function EventOverviewDiscountCode() {
                 </button>
             </div>
 
+            {/* Outbid by the current sale (KAN-128) */}
+            {codeApplied && checkoutCodePreview && isCodeOutbidBySale(checkoutCodePreview.breakdown) && (
+                <p ref={answerRef} className="mt-3 scroll-mb-6 text-sm font-semibold text-emerald-700">{t('collaboration.saleIsLower')}</p>
+            )}
+
             {/* Error */}
             {checkoutCodeError && (
-                <p id="event-checkout-code-error" className="mt-2 text-sm font-semibold text-rose-600">
+                <p ref={answerRef} id="event-checkout-code-error" className="mt-2 scroll-mb-6 text-sm font-semibold text-rose-600">
                     {checkoutCodeError}
                 </p>
             )}
