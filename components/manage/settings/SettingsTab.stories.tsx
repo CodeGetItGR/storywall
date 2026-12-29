@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
-import { storyEvent, storyHostMember, storyMedia, storySession } from '@/.storybook/fixtures';
+import { storyEvent, storyHostMember, storyMedia, storyModules, storySession } from '@/.storybook/fixtures';
 import SettingsTab from '@/app/(main)/(app)/(event)/events/[eventId]/manage/SettingsTab';
 import type { EventCapabilitiesDto } from '@/lib/api/types';
 
@@ -41,6 +41,13 @@ const LITE: EventCapabilitiesDto = {
     guestCodeActions: [],
 };
 const lite = storyEvent({ eventType: 'BIRTHDAY', title: 'Anna turns 30', capabilities: LITE, sessions: [] });
+
+const invitationWithGallery = storyEvent({
+    location: { name: 'Agios Nikolaos church', address: 'Agiou Nikolaou 4, Kifisia', mapsUrl: null },
+    capabilities: { ...LITE, showsDetailsSettings: true, showsShareLinks: true },
+    modules: storyModules(['gallery', 'save_my_date']),
+    sessions: [storySession()],
+});
 
 const meta = {
     title: 'Manage/Settings/SettingsTab',
@@ -99,6 +106,15 @@ export const EditingTitlePhone: Story = {
 export const Lite: Story = {
     args: { event: lite },
     parameters: { app: { member: storyHostMember, event: lite } },
+};
+
+// An invitation sold with a photo gallery: it opens on the photos, and has a date, a place and a venue like a full event.
+export const InvitationWithGallery: Story = {
+    args: { event: invitationWithGallery },
+    parameters: { app: { member: storyHostMember, event: invitationWithGallery } },
+    play: async ({ canvasElement, globals }) => {
+        await expect(within(canvasElement).getByRole('button', { name: copyFor(globals).HostOnboarding.steps.details.venueAdd })).toBeVisible();
+    },
 };
 
 // A read-only event: the notice and no pencils.

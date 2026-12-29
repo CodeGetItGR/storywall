@@ -101,6 +101,7 @@ describe('OverviewTab', () => {
         };
         expect(asks(['posts', 'gallery'])).toEqual({ date: 'true', venue: 'true' });
         expect(asks(['save_my_date'])).toEqual({ date: 'true', venue: 'false' });
+        expect(asks(['save_my_date', 'gallery'])).toEqual({ date: 'true', venue: 'false' });
         expect(asks(['gallery'])).toEqual({ date: 'false', venue: 'false' });
     });
 });
