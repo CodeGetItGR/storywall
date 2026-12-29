@@ -1,4 +1,4 @@
-# New landing pages: home, invitation, Social Feed
+# New landing pages: home, invitation, Social Feed, QR
 
 The designer's new site ("StoryWall — Νέο site") replaces every landing page we have. This design covers the first three pages, in Greek and English, on phone and computer. They launch together.
 
@@ -47,8 +47,9 @@ All answered by the owner on 2026-12-29. Only the wording file is still to appro
 | Home | `/el` | `/` | Old landing page, same address |
 | Invitation | `/el/ilektroniko-prosklitirio` | `/digital-invitations` | New |
 | Social Feed | `/el/social-feed` | `/social-feed` | New |
+| QR photos, every event | `/el/qr-photo-upload` | `/qr-photo-sharing` | New. The wedding QR page keeps its own address |
 
-One switch, `NEW_LANDING_LAUNCHED` in `lib/newLandingRelease.ts`, built like `lib/forBusinessRelease.ts`. While it is off, production keeps the old home page with its old title, and the two new addresses return 404 and stay out of the sitemap. Staging always shows the new pages. Turning it on changes all three pages and the home title at the same moment, so the home page and the invitation page never compete for the same search.
+One switch, `NEW_LANDING_LAUNCHED` in `lib/newLandingRelease.ts`, built like `lib/forBusinessRelease.ts`. While it is off, production keeps the old home page with its old title, and the three new addresses return 404 and stay out of the sitemap. Staging always shows the new pages. Turning it on changes all four pages and the home title at the same moment, so the home page and the invitation page never compete for the same search.
 
 **Merge order:** these pages are part of the December release, which waits for them (owner, 2026-12-29). They merge into `staging` as they are ready. The release commit then moves, so its checks, test cases and notes are redone for them.
 
@@ -64,8 +65,9 @@ components/site/shared/         header, footer, buttons, phone frame, FAQ, plans
 components/site/home/           one file per section
 components/site/invitation/
 components/site/socialFeed/
+components/site/qr/
 lib/site/                       products, prices, links, screens
-messages: SiteShared, SiteHome, SiteInvitation, SiteSocialFeed
+messages: SiteShared, SiteHome, SiteInvitation, SiteSocialFeed, SiteQr
 ```
 
 - **One page for phone and computer.** The phone boards are the desktop files with the small-screen rules forced on, plus a few phone-only tweaks. Those tweaks move into the same small-screen rules. The main break is at 900px, with smaller ones at 1080, 600, 560 and 380.
@@ -146,11 +148,22 @@ The order, layout and texts are the designer's. Only what differs from the desig
 | Host tools | "Depends on your package" removed twice |
 | FAQ | The sentence saying the guest book depends on the package is removed |
 
+### QR photos
+
+| Section | Difference |
+|---|---|
+| Hero | "or company event" dropped from the sub-headline |
+| Events, card designs, the day's timeline | Corporate tile, card label and timeline tab removed |
+| Comparison | "From the STORY package" becomes "In packages with a guest book" |
+| Plans | Server prices, struck price by rule 3 |
+
+"Only you see them" depends on the album change in section 8.
+
 ### Links
 
 - A page that isn't live never gets a link. Its name stays as plain text in the footer and on cards. A button or "see more" line is left out.
 - The rule reads the existing launch flags, so a link appears by itself when its page opens. Baptisms (`/el/vaptisi`) is ready but not launched, so it starts as plain text.
-- On the invitation and Social Feed pages, "Partners" and "Occasions" in the header open those sections of the home page.
+- On the invitation, Social Feed and QR pages, "Partners" and "Occasions" in the header open those sections of the home page.
 - No `#` links remain. A test fails on any.
 
 ## 7. App screens
@@ -213,12 +226,12 @@ Each piece gets its own plan and PR.
 | 8 | Design the invitation before paying (own design, decision 1) | – |
 | 9 | Invitation in the demo (server and app) | – |
 | 10 | Old pages: plan names and plan cards | 1 |
-| 12 | General QR page (added 2026-12-29) | 1 |
 | 11 | Private parties, social events and reunions can pick a design (app list) | – |
+| 12 | General QR page (added 2026-12-29) | 1 |
 
 Piece 1 is built first. Then 2, 3, 4 and 12 run in parallel. Pieces 5, 6 and 11 and the designs for 7 and 8 start at once.
 
-Pieces 2 to 4 can be built with the designer's pictures and swap to the captured screens when piece 5 is done.
+Pieces 2, 3, 4 and 12 can be built with the designer's pictures and swap to the captured screens when piece 5 is done.
 
 ## 13. Testing
 
