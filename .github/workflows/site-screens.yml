@@ -1,0 +1,96 @@
+name: Site screens
+
+# Takes the app screens the landing pages show again after each merge to staging. When a screen came out different, opens
+# one small pull request with the new pictures (or updates the one that is open).
+on:
+    push:
+        branches: [staging]
+        paths-ignore:
+            - 'docs/**'
+            - '**/*.md'
+            - 'public/site/screens/**'
+            - 'lib/site/screens.json'
+
+# Only the newest staging matters.
+concurrency:
+    group: site-screens
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    capture:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        container: mcr.microsoft.com/playwright:v1.55.0-noble
+        outputs:
+            changed: ${{ steps.compare.outputs.changed }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+            - run: npm ci
+
+            - run: npm run site-screens
+
+            - id: compare
+              shell: bash
+              run: |
+                  if [ -n "$(git status --porcelain -- public/site/screens lib/site/screens.json)" ]; then
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - if: steps.compare.outputs.changed == 'true'
+              uses: actions/upload-artifact@v7
+              with:
+                  name: site-screens
+                  path: |
+                      public/site/screens
+                      lib/site/screens.json
+                  if-no-files-found: error
+                  retention-days: 7
+
+    # Apart from the capture, so the token that can write never meets a package's install script.
+    open-pr:
+        needs: capture
+        if: needs.capture.outputs.changed == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: write
+            pull-requests: write
+        steps:
+            - uses: actions/checkout@v7
+
+            # The capture also removes pictures no screen uses any more.
+            - run: rm -rf public/site/screens lib/site/screens.json
+
+            - uses: actions/download-artifact@v8
+              with:
+                  name: site-screens
+                  path: .
+
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+                  BRANCH: site-screens/update
+              run: |
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git switch -c "$BRANCH"
+                  git add -A -- public/site/screens lib/site/screens.json
+                  git commit -m 'Update the app screens on the landing pages'
+                  git push --force origin "$BRANCH"
+                  if [ -z "$(gh pr list --head "$BRANCH" --base staging --state open --json number --jq '.[].number')" ]; then
+                      gh pr create --base staging --head "$BRANCH" \
+                          --title 'Update the app screens on the landing pages' \
+                          --body "The app changed, so these pictures on the landing pages were taken again (from $GITHUB_SHA)."
+                  fi
