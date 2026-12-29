@@ -9,7 +9,7 @@ import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { type CompareLine, compareLine, joinFeatureNames } from '@/lib/createEventPlanChoice';
 import { leaveWizardEntry, pushWizardEntry } from '@/lib/createEventWizardHistory';
 import { CREATE_EVENT_SHEET_PARAM, PLANS_SHEET, withWizardParams } from '@/lib/createEventWizardUrl';
-import { pickedLandingDuration } from '@/lib/landingPricing';
+import { pickedLandingDuration, planLimitsLine } from '@/lib/landingPricing';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
 // line: the feature line for a full plan, null for a lite one.
@@ -49,7 +49,7 @@ export function useCreateEventPlansSheet() {
                 return {
                     code: option.config.code,
                     name: option.presentation.name,
-                    summary: `${option.presentation.audience} · ${option.presentation.storage}`,
+                    summary: planLimitsLine(option.presentation),
                     line: lineText(compareLine(option.config, full[index - 1]?.config, selectedEventType)),
                     price: tPage('typeStartingPrice', { price: duration.price }),
                     months: duration.months,

@@ -39,4 +39,10 @@ describe('BillingPlanCard', () => {
         expect(screen.queryByText(t.compare.storage)).not.toBeInTheDocument();
         expect(screen.getByText(t.coverage.keptUntil)).toBeInTheDocument();
     });
+
+    it('leaves members out on an event that takes no guests', () => {
+        renderCard({ takesGuests: false });
+        expect(screen.getByText(t.compare.storage)).toBeInTheDocument();
+        expect(screen.queryByText(t.compare.members)).not.toBeInTheDocument();
+    });
 });

@@ -15,6 +15,7 @@ import {
     type LandingPlan,
     type LandingPlanCopy,
     pickedLandingDuration,
+    planLimitsLine,
 } from '@/lib/landingPricing';
 
 function makeOption(overrides: Partial<CoverageOptionResponseDto> = {}): CoverageOptionResponseDto {
@@ -204,7 +205,7 @@ describe('pickedLandingDuration', () => {
 
 describe('buildLandingPlan', () => {
     it('builds a full card for a plan with no previous tier', () => {
-        const plan = makePlan({ moduleKeys: ['gallery'], maxMembers: 150, storageBytes: 16 * 1024 * 1024 * 1024 });
+        const plan = makePlan({ moduleKeys: ['posts', 'gallery'], maxMembers: 150, storageBytes: 16 * 1024 * 1024 * 1024 });
 
         const card = buildLandingPlan(plan, undefined, MODULES, MEDIA, MODULE_NAME, COPY, 'en');
 
@@ -216,6 +217,13 @@ describe('buildLandingPlan', () => {
         expect(card?.audience).toBe('Up to 150 guests');
         expect(card?.storage).toBe('16 GB');
         expect(card?.features).toEqual(['Gallery']);
+    });
+
+    it('says nothing about guests on a plan without posts, which takes none', () => {
+        const card = buildLandingPlan(makePlan({ moduleKeys: ['gallery'] }), undefined, MODULES, MEDIA, MODULE_NAME, COPY, 'en');
+
+        expect(card?.audience).toBeNull();
+        expect(planLimitsLine(card!)).toBe('16 GB');
     });
 
     it("names modules as the plan's event type does", () => {
@@ -343,7 +351,7 @@ describe('buildLandingPlan', () => {
     });
 
     it('renders "Unlimited" copy for null storage and members', () => {
-        const plan = makePlan({ storageBytes: null, maxMembers: null });
+        const plan = makePlan({ moduleKeys: ['posts', 'gallery'], storageBytes: null, maxMembers: null });
 
         const card = buildLandingPlan(plan, undefined, MODULES, MEDIA, MODULE_NAME, COPY, 'en');
 

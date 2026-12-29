@@ -38,7 +38,8 @@ export type LandingPlanDuration = {
 
 export type LandingPlan = {
     code: string;
-    audience: string;
+    // Null on a plan without posts: it takes no guests.
+    audience: string | null;
     features: string[];
     includedFeatures?: string[];
     name: string;
@@ -50,6 +51,11 @@ export type LandingPlan = {
     durations: LandingPlanDuration[];
     defaultDurationId: string;
 };
+
+// The card's line under its name: guests and storage, or the storage alone.
+export function planLimitsLine(plan: Pick<LandingPlan, 'audience' | 'storage'>): string {
+    return plan.audience ? `${plan.audience} · ${plan.storage}` : plan.storage;
+}
 
 export interface LandingPlanCopy {
     coHosts: (max: number | null) => string;
@@ -227,7 +233,7 @@ export function buildLandingPlan(
 
     return {
         code: plan.code,
-        audience: plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers),
+        audience: isLitePlan(plan) ? null : plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers),
         features,
         includedFeatures: includedFeatures.length > 0 ? includedFeatures : undefined,
         name: plan.name,
