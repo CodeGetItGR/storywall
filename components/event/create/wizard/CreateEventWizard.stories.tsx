@@ -167,21 +167,35 @@ export const AccountCodeWrong: Story = {
     },
 };
 
-// Lite plans: the QR plan from the shared fixture, plus a Wishbook and a Bundle plan, none asking for a date or place.
+// Lite plans: the QR plan from the shared fixture, plus a Wishbook and a Bundle plan, none asking for a date or place, and
+// an invitation plan, which asks for its date. That one has START's lengths, so they cover the saved date.
 const LITE_REQUIREMENTS = { takesGuests: false, needsSchedule: false, needsVenue: false };
 const QR_PLAN = storyWizardPlans.find((plan) => plan.code === 'QR')!;
+const START_PLAN = storyWizardPlans.find((plan) => plan.code === 'START')!;
 const LITE_PLANS = [
     { ...QR_PLAN, requirements: LITE_REQUIREMENTS },
     { ...QR_PLAN, id: 'plan-WISHBOOK', code: 'WISHBOOK', name: 'WISHBOOK', moduleKeys: ['wishbook'], requirements: LITE_REQUIREMENTS },
     { ...QR_PLAN, id: 'plan-BUNDLE', code: 'BUNDLE', name: 'BUNDLE', moduleKeys: ['gallery', 'wishbook'], requirements: LITE_REQUIREMENTS },
+    {
+        ...START_PLAN,
+        id: 'plan-INVITATION',
+        code: 'INVITATION',
+        name: 'INVITATION',
+        moduleKeys: ['save_my_date', 'schedule', 'rsvp'],
+        requirements: { ...LITE_REQUIREMENTS, needsSchedule: true },
+    },
 ] as PlanTierResponseDto[];
 
 // A lite plan's details step.
-function liteDetails(plan: 'QR' | 'WISHBOOK' | 'BUNDLE'): Story {
+function liteDetails(plan: 'QR' | 'WISHBOOK' | 'BUNDLE' | 'INVITATION'): Story {
     return {
         parameters: nav({ step: 'details', type: 'wedding', plan }),
         beforeEach({ msw }) {
-            msw.use(http.get(PLANS_URL, () => HttpResponse.json([...storyWizardPlans.filter((entry) => entry.code !== 'QR'), ...LITE_PLANS])));
+            msw.use(
+                http.get(PLANS_URL, () => HttpResponse.json([...storyWizardPlans.filter((entry) => entry.code !== 'QR'), ...LITE_PLANS])),
+                // The invitation plan reads the theme cards for its next step.
+                http.get('*/api/invitation-themes', () => HttpResponse.json([])),
+            );
             return seed('details', 'WEDDING', plan)();
         },
     };
@@ -190,3 +204,4 @@ function liteDetails(plan: 'QR' | 'WISHBOOK' | 'BUNDLE'): Story {
 export const LiteQr = liteDetails('QR');
 export const LiteWishbook = liteDetails('WISHBOOK');
 export const LiteBundle = liteDetails('BUNDLE');
+export const LiteInvitation = liteDetails('INVITATION');
