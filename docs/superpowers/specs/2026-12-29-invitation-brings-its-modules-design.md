@@ -57,8 +57,8 @@ a plan's modules (gates, plan cards, upgrade checks, usage reports) sees the ful
 - The admin's event page shows a module brought by an add-on or a grant with that source, not as "none".
 - An event can't be sold what its invitation already brings:
   - `unlockRefusal` already refuses it once the invitation is held.
-  - A checkout with both the invitation and an RSVP or Schedule add-on is refused with the existing
-    `MODULE_ALREADY_GRANTED` error.
+  - A checkout with both the invitation and an RSVP or Schedule add-on is refused as two add-ons for the same module
+    are today (`CHECKOUT_QUOTE_INVALID`).
   - A draft that holds both isn't charged for the second one, as for a module its plan already includes.
 - An event that bought an RSVP add-on before the invitation keeps it. Nothing is refunded.
 
