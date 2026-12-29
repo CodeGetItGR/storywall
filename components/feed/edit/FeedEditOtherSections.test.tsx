@@ -212,7 +212,7 @@ describe('a wedding', () => {
         const cameras = (name: string) => sectionOf(name)!.querySelectorAll('.dz_photo-tools button').length;
         expect(cameras('couple')).toBeGreaterThan(1);
         expect(cameras('sponsors')).toBeGreaterThan(1);
-        expect(sectionOf('couple')!.querySelector('.dz-groom .dz-instead .dz_photo-tools button')).not.toBeNull();
+        expect(sectionOf('couple')!.querySelector('.dz-second .dz-instead .dz_photo-tools button')).not.toBeNull();
     });
 
     it('lets the host choose the colours, which the design paints at once', async () => {

@@ -15,7 +15,7 @@ const PAGES = {
     parents:
         '<div data-each="people"><div data-item><b data-text="name"></b><i data-text="label"></i><div class="face" data-if="photo"><i data-photo="photo"></i></div><div class="instead" data-unless="photo"></div></div></div>',
     names: '<b class="one" data-text="first"></b><i data-if="second"></i><b class="two" data-text="second"></b>',
-    couple: ['bride', 'groom']
+    couple: ['first', 'second']
         .map(
             (look) =>
                 `<div class="${look}" data-item><i data-text="role"></i><b data-text="name"></b><i data-text="familyLabel"></i><i data-text="family"></i><div class="face" data-photo="photo"></div><div class="instead" data-unless="photo"></div></div>`,

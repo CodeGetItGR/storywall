@@ -152,18 +152,18 @@ describe('a wedding', () => {
 
     it('shows the couple one by one, with a family’s heading only over its names', () => {
         draw(weddingSections());
-        expect(words('couple', '.dz-bride b, .dz-bride > i')).toEqual(['Η νύφη', 'Μαρία', 'Οικογένεια', 'Πέτρος & Σοφία']);
-        expect(words('couple', '.dz-groom b, .dz-groom > i')).toEqual(['Ο γαμπρός', 'Γιάννης']);
+        expect(words('couple', '.dz-first b, .dz-first > i')).toEqual(['Η νύφη', 'Μαρία', 'Οικογένεια', 'Πέτρος & Σοφία']);
+        expect(words('couple', '.dz-second b, .dz-second > i')).toEqual(['Ο γαμπρός', 'Γιάννης']);
         expect(inside('couple').getByRole('img', { name: 'Μαρία' })).toHaveAttribute('src', '/design-proof/photos/clown.webp');
-        expect(sectionOf('couple')!.querySelectorAll('.dz-groom .dz-instead')).toHaveLength(1);
+        expect(sectionOf('couple')!.querySelectorAll('.dz-second .dz-instead')).toHaveLength(1);
     });
 
     // As the host saw him while they were typing in both.
-    it('keeps the groom’s own look when the bride isn’t filled in', () => {
+    it('keeps the second one’s own look when the first isn’t filled in', () => {
         const nobody = { name: '', role: 'Η νύφη', familyLabel: '', familyNames: '' };
         draw([saved('coupleProfiles', { partnerA: nobody, partnerB: { ...nobody, name: 'Γιάννης' } })]);
-        expect(sectionOf('couple')!.querySelector('.dz-bride')).toBeNull();
-        expect(sectionOf('couple')!.querySelector('.dz-groom b')).toHaveTextContent('Γιάννης');
+        expect(sectionOf('couple')!.querySelector('.dz-first')).toBeNull();
+        expect(sectionOf('couple')!.querySelector('.dz-second b')).toHaveTextContent('Γιάννης');
     });
 
     it('names the best men with their photos', () => {
@@ -172,10 +172,13 @@ describe('a wedding', () => {
         expect(inside('sponsors').getByRole('img', { name: 'Κώστας' })).toBeInTheDocument();
     });
 
-    // Both start with a title, and a title alone tells nothing.
-    it('tells only the stories that are written', () => {
+    // Both start with titles, so those alone tell nothing until the host writes their own.
+    it('tells only the stories that the host wrote something in', () => {
         draw(weddingSections());
         expect(words('story', '[data-dz-item] > *')).toEqual(['Our Story', 'Η γνωριμία μας', 'Σε ένα πάρτι.']);
+        cleanup();
+        draw([saved('ourStoryProposal', { block1Body: 'Σε ένα πάρτι.', block2Subtitle: 'Σαντορίνη, 2025', block2Body: '' })]);
+        expect(words('story', '[data-dz-item] > *').slice(3)).toEqual(['The proposal', 'Σαντορίνη, 2025']);
     });
 
     it('paints each colour, and has none without colours', () => {

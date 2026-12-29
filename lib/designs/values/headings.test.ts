@@ -33,6 +33,12 @@ const made = (type: NewSectionType, eventType: string, lang: 'el' | 'en'): Invit
         (key) => MESSAGES[lang][key] ?? '',
     );
 };
+// What new sections started with once (git history of newSection.ts and SectionStart.text)
+const BEFORE = [
+    ['gift', 'Προαιρετική Λίστα βάπτισης'],
+    ['weddingSponsors', 'Wedding sponsors'],
+    ['dressCode', 'DRESS CODE'],
+] as const;
 const titled = (type: keyof typeof OWN, title: string) => {
     const section = made(type, 'BAPTISM', 'el');
     return { ...section, data: { ...section.data, [OWN[type]]: title } } as InvitationSection;
@@ -67,13 +73,13 @@ describe('headingText', () => {
         expect(headingText({ ...rsvp, texts: { heading: '' } }, WORDS, 'el')?.shown).toBe('');
     });
 
-    it('takes the wording that sections started with before for untouched too', () => {
-        expect(headingText(titled('gift', 'Προαιρετική Λίστα βάπτισης'), WORDS, 'el')?.shown).toBe('Ο θίασός μας');
+    it.each(BEFORE)('takes the wording that a %s started with before, «%s», for untouched too', (type, title) => {
+        expect(headingText(titled(type, title), WORDS, 'el')?.shown).toBe('Ο θίασός μας');
     });
 
     it('knows no word that no section starts with', () => {
         const { title } = made('dressCode', 'WEDDING', 'el').data as { title: string };
-        const spoken = new Set([...Object.values(MESSAGES.el), ...Object.values(MESSAGES.en), 'Προαιρετική Λίστα βάπτισης', title]);
+        const spoken = new Set([...Object.values(MESSAGES.el), ...Object.values(MESSAGES.en), ...BEFORE.map(([, word]) => word), title]);
         expect(
             Object.values(STARTING_WORDS)
                 .flat()

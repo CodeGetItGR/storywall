@@ -39,8 +39,9 @@ export const STARTING_WORDS: Partial<Record<SectionType, readonly string[]>> = {
     faq: ['Συχνές Ερωτήσεις', 'FAQ'],
     contact: ['Επικοινωνήστε με τους γονείς μου', 'Get in touch with my parents', 'Επικοινωνήστε μαζί μας', 'Get in touch with us'],
     coupleContact: ['Επικοινωνία με το ζευγάρι', 'Contact the couple'],
-    weddingSponsors: ['Οι κουμπάροι', 'Best man & maid of honour'],
-    dressCode: ['Dress Code'],
+    // The last word of these two is what they started with until December 2026
+    weddingSponsors: ['Οι κουμπάροι', 'Best man & maid of honour', 'Wedding sponsors'],
+    dressCode: ['Dress Code', 'DRESS CODE'],
 };
 
 // The heading and where it is saved. Undefined when neither the design nor the section has one.

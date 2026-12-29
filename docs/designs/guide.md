@@ -233,6 +233,7 @@ A place or a list stands inside its section, never on the `<section>` itself.
 - Only `data-item` elements sit directly inside `data-each`. Put everything else outside it. A list can’t stand inside another list.
 - One `data-item` is the look of every item. With several looks, the first item gets the first look, the second gets the second, and after the last look it starts again. Every look needs all the Must places of its list. The app puts a space between two items.
 - In `parents`, `couple` and `story` each of the two keeps its own look. Guests may see only the second one, and then in the second look.
+- In `couple` either of the two can come first, and both can be brides or grooms. So draw no look for a bride or for a groom, such as a veil or a bow tie. `role` says who each one is.
 - Inside a `data-item` only the places of that list work. A text of your own from `texts` stands outside the list.
 - In `places`, `data-item="ceremony"`, `data-item="welcome"` and `data-item="reception"` are the looks for those places. Always add one plain `data-item` for any other place.
 - The app sets two numbers you can use in styles: `--i` on each item, from 0, and `--count` on the list.
@@ -244,7 +245,7 @@ A place or a list stands inside its section, never on the `<section>` itself.
 | `items` in `schedule` | `day` has a value only on the first item of each day, and only when there are several days. The item happening now has `data-now` |
 | `colors` in `dress-code` | Leave the item empty. Each one gets its colour as `--item-color`. Use `background: var(--item-color)` |
 | `people` in `couple` | `familyLabel` is a word such as “Family”. Guests see it only when `family` has something |
-| `items` in `story` | Guests don’t see a story without a text, even when it has a title |
+| `items` in `story` | Guests don’t see a story until the host writes something in it. One can have titles and no `text` |
 | `items` in `wishes` | A wish that was just sent comes first, in your last look. It has `data-new` until its movement ends, and doesn’t also appear. A row cuts what leaves it, so the row must reach as far as the wish flies. Limit long ones with `-webkit-line-clamp` |
 | `items` in `places` | `sessions` is what happens there, such as “Baptism”. It can be empty |
 
