@@ -13,7 +13,7 @@ import { useSaveGiftAccount } from '@/hooks/useGiftAccount';
 import { type InvitationSetupDraft, readAccount } from '@/hooks/useInvitationSetupDraft';
 import { getFieldErrors } from '@/lib/api/errors';
 import type { EventGiftAccountResponseDto, EventPatchDto, EventSessionResponseDto } from '@/lib/api/types';
-import { readFeedLayout } from '@/lib/feedLayout';
+import { readFeedLayout, requireReadable } from '@/lib/feedLayout';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 import {
     deadlinePatch,
@@ -95,18 +95,19 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     );
 
     // Someone else may have saved the invitation meanwhile: then theirs is read, the wizard's changes go on top, and it
-    // is sent once more.
+    // is sent once more. Never over one this version can't read.
     const saveLayout = useCallback(async () => {
         const base = saved.layout;
         const document = store.getState().document;
         if (sameDocument(base.document, document)) return;
+        if (base.unreadable) throw new LayoutSaveError();
         try {
             const { revision } = await putLayout({ revision: base.revision, themeSlug: base.themeSlug || null, document });
             setSaved((current) => ({ ...current, layout: { ...current.layout, document, revision } }));
         } catch (cause) {
             if (!isStaleRevision(cause)) throw new LayoutSaveError();
             try {
-                const latest = readFeedLayout(await fetchFeedLayout(eventId), saved.event.theme, start);
+                const latest = requireReadable(readFeedLayout(await fetchFeedLayout(eventId), saved.event.theme, start));
                 const merged = mergeSetupChanges(base.document, document, latest.document);
                 const { revision } = await putLayout({ revision: latest.revision, themeSlug: latest.themeSlug || null, document: merged });
                 setSaved((current) => ({ ...current, layout: { ...latest, document: merged, revision } }));

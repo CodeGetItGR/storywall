@@ -14,6 +14,7 @@ import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto, MemberRoleOptionDto } from '@/lib/api/types';
 import { readFeedLayout } from '@/lib/feedLayout';
 import { everySection, starterSections } from '@/lib/feedStarterSections';
+import { newerFeedLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
@@ -458,6 +459,18 @@ describe('the invitation', () => {
         expect(text(sentLayouts()[1].document)).toBe('Join us');
         expect(sentLayouts()[1].document.overrides.textColor).toBe('#123456');
         expect(wizard()).toMatchObject({ index: 4, draft: { dirty: false } });
+    });
+
+    it("never saves over a newer invitation it can't read", async () => {
+        const { wizard, next, skipTo, event } = setup();
+        skipTo(3);
+        type(wizard, 'Join us');
+        mocks.put.mockRejectedValueOnce(new ApiError(409, { errorCode: DRAFT_REVISION_STALE_ERROR_CODE }));
+        mocks.get.mockImplementation(async (url: string) => (url === endpoints.events.feedLayout(event.id) ? newerFeedLayout(7) : {}));
+        await next();
+        expect(sentLayouts()).toHaveLength(1);
+        expect(wizard()).toMatchObject({ index: 3, error: en.FeedEditor.saveFailed });
+        expect(text(wizard().draft.document)).toBe('Join us');
     });
 
     it("says the invitation couldn't be saved when the second try fails too", async () => {

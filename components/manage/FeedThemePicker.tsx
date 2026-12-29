@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
+import { UnreadableInvitationNotice } from '@/components/feed/UnreadableInvitationNotice';
 import { ThemePickerView } from '@/components/manage/ThemePickerView';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { useThemeGrid } from '@/hooks/useThemeGrid';
@@ -24,6 +25,9 @@ export function FeedThemePicker({ event, canWrite, onOpenBilling }: FeedThemePic
         <>
             {/* Theme fonts */}
             {grid.hasInvitationThemes && <InvitationFontFaces css={grid.fontFaces} />}
+
+            {/* Unreadable invitation notice */}
+            {grid.unreadable && <UnreadableInvitationNotice className="mb-4" />}
 
             {/* Themes */}
             <ThemePickerView

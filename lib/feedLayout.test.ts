@@ -151,6 +151,17 @@ describe('readFeedLayout', () => {
         const view = readFeedLayout(dto({ document: { schemaVersion: 1, nonsense: true } }), null);
         expect(view.document).toEqual(defaultFeedLayout());
         expect(view.revision).toBe(4);
+        expect(view.unreadable).toBe(true);
+    });
+
+    it('is readable with nothing saved, and on the wall look a deleted theme leaves', () => {
+        expect(readFeedLayout(null, null).unreadable).toBeUndefined();
+        expect(readFeedLayout(dto({}), null).unreadable).toBeUndefined();
+        // The server sends no theme and no design once the theme is gone: the host may pick another.
+        const document = { ...layoutWith(dressCode), themeId: 'olive-garden' };
+        const view = readFeedLayout(dto({ document }), null);
+        expect(view.document.themeId).toBe(WALL_THEME_ID);
+        expect(view.unreadable).toBeUndefined();
     });
 
     it('falls back to the wall look for a theme design it cannot read', () => {
@@ -158,6 +169,7 @@ describe('readFeedLayout', () => {
         const view = readFeedLayout(dto({ themeSlug: 'olive-garden', document, design: { broken: true } }), null);
         expect(view.document.themeId).toBe(WALL_THEME_ID);
         expect(view.theme).toEqual(wallThemeDesign(null));
+        expect(view.unreadable).toBe(true);
     });
 });
 

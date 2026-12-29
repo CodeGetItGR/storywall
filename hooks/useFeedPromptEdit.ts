@@ -9,7 +9,7 @@ import { useFeedLayoutSave } from '@/hooks/useFeedLayoutSave';
 import { useFeedStart } from '@/hooks/useFeedStart';
 import { useInvitationReadyTexts } from '@/hooks/useInvitationReadyTexts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { feedLayoutKeys, readFeedLayout } from '@/lib/feedLayout';
+import { feedLayoutKeys, readFeedLayout, requireReadable } from '@/lib/feedLayout';
 import { oneLinePrompt, withFeedPromptText } from '@/lib/feedSections';
 import { isStaleRevision } from '@/lib/invitation/drafts';
 import { type InvitationReadyText, photoPromptTexts, readyTextLanguage } from '@/lib/invitation/readyTexts';
@@ -96,7 +96,7 @@ export function useFeedPromptEdit(
 
     const latestLayout = useCallback(async () => {
         const dto = await queryClient.fetchQuery({ queryKey: feedLayoutKeys.detail(event.id), queryFn: () => fetchFeedLayout(event.id), staleTime: 0 });
-        return readFeedLayout(dto, event.theme, start);
+        return requireReadable(readFeedLayout(dto, event.theme, start));
     }, [event.id, event.theme, queryClient, start]);
 
     const saveDraft = useCallback(async () => {

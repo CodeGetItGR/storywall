@@ -1,5 +1,5 @@
 import type { FeedLayoutSaveRequestDto } from '@/lib/api/types';
-import type { FeedLayoutView } from '@/lib/feedLayout';
+import { type FeedLayoutView, requireReadable } from '@/lib/feedLayout';
 import { planFeedThemeSwitch, planFeedWallSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { isStaleRevision } from '@/lib/invitation/drafts';
@@ -7,7 +7,7 @@ import type { ThemeDesign } from '@/lib/invitation/theme';
 import { type InvitationThemePublicDto, readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
 
-export type FeedLayoutState = Pick<FeedLayoutView, 'document' | 'revision' | 'themeSlug'>;
+export type FeedLayoutState = Pick<FeedLayoutView, 'document' | 'revision' | 'themeSlug' | 'unreadable'>;
 
 // What a switch needs from its caller: the themes' public answers, the save, a fresh read of the layout, and the
 // event's wall look for a move back.
@@ -34,11 +34,11 @@ export async function planFeedLayoutSwitch(layout: FeedLayoutState, slug: string
 }
 
 // Plans and saves the switch. A save another tab made first is read and the switch made again on top of it, once;
-// any other refusal is thrown.
+// any other refusal is thrown, and so is a layout this version can't read.
 export async function saveFeedLayoutSwitch(current: FeedLayoutState, slug: string | null, deps: FeedThemeSwitchDeps): Promise<void> {
     let layout = current;
     for (let attempt = 0; ; attempt++) {
-        const document = await planFeedLayoutSwitch(layout, slug, deps);
+        const document = await planFeedLayoutSwitch(requireReadable(layout), slug, deps);
         try {
             await deps.save({ revision: layout.revision, themeSlug: slug, document });
             return;

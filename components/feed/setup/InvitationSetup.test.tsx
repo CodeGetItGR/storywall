@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { readFeedLayout } from '@/lib/feedLayout';
 import { everySection } from '@/lib/feedStarterSections';
+import { newerFeedLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import en from '@/messages/en.json';
 
@@ -87,6 +88,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('the setup wizard while it loads', () => {
+    it("never opens on an invitation it can't read", async () => {
+        mocks.layout = { ...readFeedLayout(newerFeedLayout(), event.theme), isLoaded: true };
+        await open();
+        await answerLast('answer');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
+
     it('waits for the roles, then starts with them', async () => {
         await open();
         expect(screen.queryByRole('dialog')).toBeNull();

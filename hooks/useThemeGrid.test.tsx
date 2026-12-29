@@ -66,6 +66,16 @@ describe('useThemeGrid', () => {
         expect(result.current.options.filter((option) => option.selected).map((option) => option.label)).toEqual(['Rose']);
     });
 
+    it("picks nothing while the invitation can't be read", async () => {
+        m.layout = { ...m.layout, unreadable: true } as typeof m.layout;
+        const { result } = renderHook(() => useThemeGrid(eventWith(true), true, vi.fn()));
+        expect(result.current).toMatchObject({ unreadable: true, disabled: true });
+        await act(() => result.current.select('invitation:rose'));
+        await act(() => result.current.select(null));
+        expect(m.switchTo).not.toHaveBeenCalled();
+        expect(m.picker.select).not.toHaveBeenCalled();
+    });
+
     it('moves the feed onto a Save my date theme', async () => {
         const { result } = renderHook(() => useThemeGrid(eventWith(true), true, vi.fn()));
         await act(() => result.current.select('invitation:rose'));

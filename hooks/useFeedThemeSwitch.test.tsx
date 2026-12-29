@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api/client';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { defaultFeedLayout, readFeedLayout, WALL_THEME_ID } from '@/lib/feedLayout';
 import { hasThemeDesign } from '@/lib/feedThemeLook';
+import { newerFeedLayout, newerThemeLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 
@@ -77,6 +78,25 @@ describe('useFeedThemeSwitch', () => {
         expect(api.put).toHaveBeenCalledTimes(2);
         expect(api.put.mock.calls[1][1]).toMatchObject({ revision: 4, themeSlug: 'rose' });
         expect(result.current.error).toBeNull();
+    });
+
+    it.each([
+        ['invitation', newerFeedLayout()],
+        ['theme', newerThemeLayout()],
+    ])("never saves over what it can't read: %s", async (_, unreadable) => {
+        const { result } = renderHook(() => useFeedThemeSwitch(EVENT, readFeedLayout(unreadable, null)), { wrapper });
+        await act(() => result.current.switchTo('rose'));
+        expect(api.put).not.toHaveBeenCalled();
+        expect(result.current.error).not.toBeNull();
+    });
+
+    it("doesn't try again when the save that got there first can't be read", async () => {
+        api.put.mockRejectedValueOnce(new ApiError(409, { errorCode: 5208 }));
+        api.get.mockImplementation(async (path: string) => (path === '/api/invitation-themes/rose' ? ROSE : newerFeedLayout()));
+        const { result } = renderHook(() => useFeedThemeSwitch(EVENT, readFeedLayout(null, null)), { wrapper });
+        await act(() => result.current.switchTo('rose'));
+        expect(api.put).toHaveBeenCalledOnce();
+        expect(result.current.isSaved).toBe(false);
     });
 
     it('moves the layout back to the wall theme', async () => {

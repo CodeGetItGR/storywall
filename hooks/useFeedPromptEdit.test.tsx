@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
+import { newerFeedLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
 
 import { useFeedPromptEdit } from './useFeedPromptEdit';
@@ -99,6 +100,16 @@ describe('useFeedPromptEdit', () => {
         expect(prompt?.data.text).toBe('Τον πρώτο χορό');
         expect(prompt?.visible).toBe(true);
         await waitFor(() => expect(result.current.draft).toBeNull());
+    });
+
+    it("never saves over a layout it can't read, and keeps the box open", async () => {
+        const { result } = renderHook(() => useFeedPromptEdit(event, 'x', true), { wrapper });
+        act(() => result.current.open());
+        answer([() => newerFeedLayout()]);
+        await act(async () => result.current.submit(submitEvent()));
+        expect(api.put).not.toHaveBeenCalled();
+        expect(result.current.draft).toBe('x');
+        expect(result.current.failed).toBe(true);
     });
 
     it('reads the layout again and tries once more when another save came first', async () => {

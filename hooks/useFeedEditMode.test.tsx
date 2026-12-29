@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { feedLayoutKeys } from '@/lib/feedLayout';
+import { newerFeedLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 // A layout that never arrives, for "until the layout is in".
@@ -88,6 +89,29 @@ describe('useFeedEditMode', () => {
         await waitFor(() => expect(client.getQueryState(feedLayoutKeys.detail('e-1'))?.status).toBe('error'));
         expect(result.current.canEdit).toBe(true);
         expect(result.current.editing).toBe(true);
+    });
+
+    it("offers a host no editing on a layout it can't read, and says so", () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const wrapper = wrap({}, client);
+        client.setQueryData(feedLayoutKeys.detail('e-1'), newerFeedLayout());
+        const { result } = renderHook(() => useFeedEditMode(active, true), { wrapper });
+        expect(result.current).toMatchObject({ canEdit: false, unreadable: true, settled: true });
+        act(() => result.current.start());
+        expect(result.current.editing).toBe(false);
+        expect(renderHook(() => useFeedEditMode(active, false), { wrapper }).result.current.unreadable).toBe(false);
+    });
+
+    it("keeps edit mode open when a newer layout it can't read comes in meanwhile, but not again once closed", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const { result } = renderHook(() => useFeedEditMode(active, true), { wrapper: wrap({}, client) });
+        act(() => result.current.start());
+        act(() => client.setQueryData(feedLayoutKeys.detail('e-1'), newerFeedLayout()));
+        await waitFor(() => expect(result.current.unreadable).toBe(true));
+        expect(result.current.editing).toBe(true);
+        act(() => result.current.finish());
+        act(() => result.current.start());
+        expect(result.current.editing).toBe(false);
     });
 
     it('offers no editing without Save my date (KAN-344)', () => {

@@ -15,7 +15,7 @@ import { type SetupContext, tickedExtras } from '@/lib/invitationSetup/extras';
 import { setupMarker } from '@/lib/invitationSetup/opening';
 import { replaceDocument } from '@/lib/invitationSetup/sectionEdits';
 
-export type SetupLayout = Pick<ReturnType<typeof useFeedLayout>, 'document' | 'revision' | 'themeSlug' | 'theme' | 'media' | 'pageTone' | 'slotTones'>;
+export type SetupLayout = Pick<ReturnType<typeof useFeedLayout>, 'document' | 'revision' | 'themeSlug' | 'theme' | 'media' | 'pageTone' | 'slotTones' | 'unreadable'>;
 
 // A picked cover photo: shown from the host's own file at once, and saved once the upload has an id.
 export type SetupCover = { url: string; media: MediaResponseDto | null };

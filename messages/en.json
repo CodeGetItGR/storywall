@@ -150,6 +150,10 @@
         "themeNotApplied": {
             "text": "The theme wasn't applied.",
             "pick": "Pick theme"
+        },
+        "unreadableInvitation": {
+            "text": "Your invitation was saved with a newer version of StoryWall. Refresh the page to see it.",
+            "refresh": "Refresh"
         }
     },
     "SessionLocationPage": {

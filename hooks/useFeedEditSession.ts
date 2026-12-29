@@ -152,6 +152,11 @@ export function useFeedEditSession(
             onDone();
             return;
         }
+        // Opened on a stand-in for a newer layout this version can't read: never sent, as a save that comes too late.
+        if (opened.unreadable) {
+            setConflict(true);
+            return;
+        }
         inFlight.current = true;
         setFailed(false);
         try {
@@ -171,7 +176,7 @@ export function useFeedEditSession(
         } finally {
             inFlight.current = false;
         }
-    }, [base.revision, content, contentDirty, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveTitle, saveWallTheme, source, store, typesTitle, unsent]);
+    }, [base.revision, content, contentDirty, dirty, heldWall, isSwitching, layoutDirty, onDone, opened.unreadable, saveLayout, saveTitle, saveWallTheme, source, store, typesTitle, unsent]);
 
     // Someone saved the layout elsewhere: fetch theirs and leave edit mode on it. The held theme goes with it.
     // A source brings in its stored copy itself, and edit mode stays open on that.
