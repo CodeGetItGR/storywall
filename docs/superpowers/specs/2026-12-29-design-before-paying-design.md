@@ -170,6 +170,12 @@ Reused as they are: «Δεν έχει δημοσιευτεί ακόμη» / "Not
 
 ## 10. Decisions for the owner
 
+**Answered on 2026-12-30:** approach A. Wording 1 to 4 and 9 approved, with 15 in place of 30 in wording 4. **15 photos** on an unpaid event, and replaced photos don't count (see below). Question 4 is settled by the plan rules, which let an unpaid event pay for its own plan after it leaves the menu; they are now in the December release. Question 2 and wording 5 to 8 come later.
+
+**Replaced photos.** The app never deletes a replaced photo, so today every replacement uses up a place. The host sees one rule: at most 15 photos in the invitation. The server keeps up to 30 files per unpaid event, so replacing and undoing both work, and frees files the saved design hasn't used for a day when it needs room.
+
+The questions as they were asked:
+
 1. Approach A?
 2. Delete old drafts after 90 days with one email 14 days before? Other choices: a longer time, or keep them forever.
 3. 30 photos on a draft, and 10 unpaid events in 30 days?

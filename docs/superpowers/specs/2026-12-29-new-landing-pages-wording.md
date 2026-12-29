@@ -1,6 +1,6 @@
 # New landing pages: wording to approve
 
-Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not listed here goes in exactly as the designer wrote it** (version of 2026-12-29). Nothing below is used until the owner says yes.
+Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not listed here goes in exactly as the designer wrote it** (version of 2026-12-29). **Approved by the owner on 2026-12-30: all 25 changes in section 1.** Sections 3 and 4 and the QR page's title and description are not approved yet.
 
 "–" means the text is removed. Prices are examples: the page shows what is set in admin.
 

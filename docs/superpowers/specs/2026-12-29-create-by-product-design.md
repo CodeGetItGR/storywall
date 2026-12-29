@@ -3,7 +3,11 @@
 Piece 7 of [the new landing pages](2026-12-29-new-landing-pages-design.md) (section 11). The plan step first settles **what** the host buys, then **what size**.
 
 - Code read: storywall `58af9e22`, guestwall-be `origin/staging`. Plans read from the public config of production and staging on 2026-12-29.
-- **No code until the owner approves this document and the wording in section 10.**
+- **Approved by the owner on 2026-12-30: approach A, with no new heading.** Where this section and the rest disagree, this section wins:
+  - The step keeps a heading the app already has: «Το πλάνο σας» / "Your plan". Wording 1 is dropped.
+  - The step shows only what can be bought. The line for a missing product (wording 8, section 6) is dropped. The product asked for is still remembered.
+  - Plans are made by the system from a price table (its own design), so a plan's product and size come from the server. `planProduct` stays as the fallback for plans made by hand.
+  - Still waiting for a yes: wording 6 («QR + ευχολόγιο» / "QR + guest book") and the invitation tile's name.
 
 ## 1. The problem
 
