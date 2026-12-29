@@ -5,7 +5,6 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { FeedBackdropLayer } from '@/components/event/FeedBackdropLayer';
-import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
@@ -338,10 +337,7 @@ function ReadyFeed({ event, layout, mode, bare, editing, rsvp, coverRow, closing
                         cover={bare ? null : coverOf(event, isHost)}
                         coverRow={
                             coverRow && (
-                                <FeedInvitationTopRow
-                                    pencil={isHost && <FeedEditPencil onClick={fn()} />}
-                                    modeSwitch={<FeedModeSwitch mode="invitation" onSelect={fn()} />}
-                                />
+                                <FeedInvitationTopRow modeSwitch={<FeedModeSwitch mode="invitation" onSelect={fn()} className="md:hidden" />} />
                             )
                         }
                         stories={null}

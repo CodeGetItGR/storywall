@@ -5,7 +5,6 @@ import { useCallback, useState } from 'react';
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { ComposerCard } from '@/components/feed/ComposerCard';
 import { Countdown } from '@/components/feed/Countdown';
-import { FeedEditPencil } from '@/components/feed/edit/FeedEditPencil';
 import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
 import { EmptyInvitationCard } from '@/components/feed/EmptyInvitationCard';
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
@@ -36,6 +35,7 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
 import { useCanEditFeedPrompt } from '@/hooks/useCanEditFeedPrompt';
+import { useElementSpan } from '@/hooks/useElementSpan';
 import { useFeedEditFocus } from '@/hooks/useFeedEditFocus';
 import { useFeedEditMode } from '@/hooks/useFeedEditMode';
 import { useFeedEditStartOn } from '@/hooks/useFeedEditStartOn';
@@ -54,6 +54,7 @@ import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
 import { useInvitationSetup } from '@/hooks/useInvitationSetup';
+import { MD_MEDIA_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
 import { defaultLookWash } from '@/lib/defaultLook';
@@ -131,18 +132,23 @@ export function FeedPageContent() {
     // While the host edits, edit mode's own bar takes the bottom (FeedEditBar): no phone bar, no +, no Overview button.
     useHideMobileTabBar(editMode.editing, 'feed-editing');
     useHideComposerFab('feed-editing', editMode.editing);
-    // KAN-320: the phase card above the first post and, on phones, the bar in the tab bar's place.
+    // KAN-320: the phase card above the first post and the bar, in the tab bar's place on phones. The bar holds the host's
+    // Edit pencil, and brings the switch to the right sidebar on a computer.
+    const { ref: columnRef, span: column } = useElementSpan();
     const phase = useFeedPhaseParts({
         event,
         isHost,
         rsvpPending: shouldShowRSVP,
         pageMode,
+        mode: feedMode.mode,
         selectMode: feedMode.select,
         frame: top.frame,
         editing: editMode.editing,
         canEdit: editMode.canEdit,
         startEditing,
+        editRef: editPencil,
         hasSocialFeed: feedMode.available,
+        column,
     });
     // The bar slides away while scrolling down, and is back when editing starts or ends.
     useHideMobileTabBarOnScroll(phase.active);
@@ -160,13 +166,14 @@ export function FeedPageContent() {
     useFeedEditTrigger({ settled: editMode.settled, canEdit: editMode.canEdit, start: startOnInvitation });
     // A new event's setup wizard, over the Invitation.
     const setup = useInvitationSetup({ event, editMode, feedMode, themeFailed: pendingTheme.showNotice, member });
-    // KAN-344: the switch sits in the header on Social Feed and over the Invitation's cover; not while the host edits.
-    const modeSwitch = feedMode.mode && !editMode.editing ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
+    // KAN-344: on phones the switch sits in the header on Social Feed and over the Invitation's cover; a computer has it at
+    // the top of the right sidebar (owner, 2026-12-29). Not while the host edits.
+    const switchShown = feedMode.mode !== null && !editMode.editing;
+    const isDesktop = useMediaQuery(MD_MEDIA_QUERY);
+    const modeSwitch = feedMode.mode && switchShown && !isDesktop ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
     // The first time this browser shows the switch, a tip lights it up and says what it does. Not right after the wizard, whose
     // last screen says it.
-    const switchTip = useFeedModeSwitchTip(modeSwitch !== null && !setup.quiet);
-    // The Edit pencil: desktop only, over the Invitation's cover (phones have it in the bar).
-    const invitationPencil = editMode.canEdit && !editMode.editing ? <FeedEditPencil ref={editPencil} onClick={startEditing} /> : null;
+    const switchTip = useFeedModeSwitchTip(switchShown && !setup.quiet);
     // A host's invitation with nothing on it yet asks them to press Edit.
     const emptyInvitation = showsEmptyInvitation({
         invitation,
@@ -207,7 +214,7 @@ export function FeedPageContent() {
                 graduatePhotoTool={coverTop.graduatePhotoTool}
             />
         ),
-        coverRow: <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />,
+        coverRow: <FeedInvitationTopRow modeSwitch={modeSwitch} />,
         // Under the stories, which bring their own space (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-1 w-full px-4" />,
         bar: <FeedTopBar event={event} isHost={isHost} countdown={headerCountdown ? null : countdown} />,
@@ -261,7 +268,10 @@ export function FeedPageContent() {
 
     return (
         // Desktop keeps no room for a phone bar, so the page makes it for the editing bar, which the preview hides with its tools.
-        <div className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:has-[.smd-editor]:pb-20')}>
+        <div
+            ref={columnRef}
+            className={cn(feedColumnClass(invitation && isReadyInvitation(event)), editMode.editing && 'md:has-[.smd-editor]:pb-20')}
+        >
             {/* Header: the invitation has its switch over the cover instead */}
             {!invitation && <Header modeSwitch={modeSwitch} countdown={headerCountdown ? countdown : null} />}
             {/* What the switch does, once */}

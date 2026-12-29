@@ -51,6 +51,8 @@ export function useEventPageBar(event: EventDetailResponseDto) {
             sections: onSocialFeed ? [] : [...frame.middle, ...(frame.rsvp ? [frame.rsvp] : [])],
             showsPlaylist: true,
             onSelectSection,
+            desktopSpan: null,
+            modeSwitch: null,
         }),
         [event.eventType, event.id, frame.middle, frame.rsvp, main, onSelectSection, onSocialFeed],
     );

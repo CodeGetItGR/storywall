@@ -11,9 +11,10 @@ export default function FeedLayout({ children }: { children: ReactNode }) {
     const isLoading = useEventContextLoading();
     const isDesktop = useMediaQuery(MD_MEDIA_QUERY);
 
-    // Hosts and members alike need this panel: on desktop widths there's no
-    // MobileTabBar to hold the module/tool links, so RightContextPanel itself
-    // decides what a given viewer sees (host console vs. plain tool links).
+    // Hosts and members alike need this panel: on desktop widths it holds the
+    // Invitation | Social Feed switch and the module/tool links, so
+    // RightContextPanel itself decides what a given viewer sees (host console
+    // vs. plain tool links).
     // Below `md` the panel is hidden, so it isn't mounted at all and its
     // summaries aren't fetched.
     const showRightPanel = isDesktop && !isLoading && Boolean(activeEvent);

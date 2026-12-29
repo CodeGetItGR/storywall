@@ -39,7 +39,7 @@ export type FeedTopProps = {
     // A function is given the theme's top illustration in the invitation (null elsewhere), the layout's cover block
     // and the top's context.
     cover: ReactNode | ((topArt: FeedTopArt | null, coverSection: InvitationSection, top: FeedCoverTop) => ReactNode);
-    // Over the top of the invitation's cover: the Edit pencil and the switch (FeedInvitationTopRow).
+    // Over the top of the invitation's cover: the switch, on phones (FeedInvitationTopRow).
     coverRow?: ReactNode;
     // Edit mode's tools on the cover, passed to a cover drawn by a function.
     coverTools?: FeedCoverTools;
@@ -150,7 +150,8 @@ export function FeedTopFrame({
         </Fragment>
     ));
 
-    const feed = feedSection && frame.feed.map((section) => parts.feed(section, <FeedTextColor section={section}>{feedSection(section)}</FeedTextColor>));
+    const feed =
+        feedSection && frame.feed.map((section) => parts.feed(section, <FeedTextColor section={section}>{feedSection(section)}</FeedTextColor>));
 
     return (
         <>
@@ -159,7 +160,7 @@ export function FeedTopFrame({
                 frame.cover,
                 // The invitation's cover keeps its own top margin inside, so no strip of the page shows above it.
                 <div className={cn(mode === 'invitation' && 'group/cover relative flow-root')}>
-                    {/* Edit pencil and mode switch */}
+                    {/* Mode switch */}
                     {mode === 'invitation' && coverRow}
                     <FeedCoverFrameContext.Provider value={framed}>
                         {parts.cover(frame.cover, <FeedTextColor section={frame.cover}>{coverContent}</FeedTextColor>)}

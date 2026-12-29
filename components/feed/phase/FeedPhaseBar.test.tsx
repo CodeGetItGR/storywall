@@ -36,7 +36,17 @@ vi.mock('@/hooks/useFeedSectionName', () => ({ useFeedSectionName: () => ({ bloc
 const program = { id: 's-program', type: 'program' } as InvitationSection;
 
 function bar(main: FeedBar['main'], middle: FeedBar['middle'] = { kind: 'compose' }, showsPlaylist = true): FeedBar {
-    return { eventId: 'e-1', eventType: 'WEDDING', main, middle, sections: [program], showsPlaylist, onSelectSection: mocks.onSelectSection };
+    return {
+        eventId: 'e-1',
+        eventType: 'WEDDING',
+        main,
+        middle,
+        sections: [program],
+        showsPlaylist,
+        onSelectSection: mocks.onSelectSection,
+        desktopSpan: null,
+        modeSwitch: null,
+    };
 }
 
 const items = {
@@ -46,10 +56,19 @@ const items = {
     vendor: null,
     rsvp: null,
     inviteShare: { available: true, copied: false, share: mocks.share },
-    context: { items: [{ key: 'manage', href: '/events/e-1/manage', icon: Settings, label: 'Dashboard' }], active: false, TriggerIcon: Settings, label: 'Event menu', open: mocks.openContext },
+    context: {
+        items: [{ key: 'manage', href: '/events/e-1/manage', icon: Settings, label: 'Dashboard' }],
+        active: false,
+        TriggerIcon: Settings,
+        label: 'Event menu',
+        open: mocks.openContext,
+    },
 } as unknown as MobileTabBarItems;
 
-function renderBar(main: FeedBar['main'], { onFeed = true, canCompose = true, middle }: { onFeed?: boolean; canCompose?: boolean; middle?: FeedBar['middle'] } = {}) {
+function renderBar(
+    main: FeedBar['main'],
+    { onFeed = true, canCompose = true, middle }: { onFeed?: boolean; canCompose?: boolean; middle?: FeedBar['middle'] } = {},
+) {
     render(<FeedPhaseBar bar={bar(main, middle)} items={{ ...items, isFeedPage: onFeed }} hidden={false} canCompose={canCompose} />);
 }
 
@@ -66,7 +85,13 @@ describe('FeedPhaseBar', () => {
         const names = [...bar.querySelectorAll('a, button')].map(
             (node) => node.getAttribute('aria-label') ?? (node.textContent || node.querySelector('img')?.getAttribute('alt')),
         );
-        expect(names).toEqual(['MobileTabBar.items.home', 'FeedBar.steps.rsvp', 'MobileTabBar.compose', 'MobileTabBar.menu', 'MobileTabBar.openAccount']);
+        expect(names).toEqual([
+            'MobileTabBar.items.home',
+            'FeedBar.steps.rsvp',
+            'MobileTabBar.compose',
+            'MobileTabBar.menu',
+            'MobileTabBar.openAccount',
+        ]);
         expect(screen.getByRole('link', { name: 'FeedBar.steps.rsvp' }).getAttribute('href')).toBe('/events/e-1/tools/rsvp');
     });
 
@@ -83,7 +108,12 @@ describe('FeedPhaseBar', () => {
         ['wish', '/icons/wishbook.svg'],
     ] as const)('shows the %s step with its picture', (step, src) => {
         renderBar({ step, href: null, run: mocks.run });
-        expect(screen.getByRole('button', { name: `FeedBar.steps.${step}` }).querySelector('img')?.getAttribute('src')).toBe(src);
+        expect(
+            screen
+                .getByRole('button', { name: `FeedBar.steps.${step}` })
+                .querySelector('img')
+                ?.getAttribute('src'),
+        ).toBe(src);
     });
 
     it.each(['calendar', 'share'] as const)('shows the %s step with a line icon', (step) => {
@@ -145,7 +175,9 @@ describe('FeedPhaseBar', () => {
 
     it('leaves out a missing step and middle, so no empty room is kept', () => {
         renderBar(null, { middle: null });
-        const names = [...screen.getByTestId('feed-phase-bar').querySelectorAll('a, button')].map((node) => node.getAttribute('aria-label') ?? node.querySelector('img')?.getAttribute('alt'));
+        const names = [...screen.getByTestId('feed-phase-bar').querySelectorAll('a, button')].map(
+            (node) => node.getAttribute('aria-label') ?? node.querySelector('img')?.getAttribute('alt'),
+        );
         expect(names).toEqual(['MobileTabBar.items.home', 'MobileTabBar.menu', 'MobileTabBar.openAccount']);
         expect(screen.getByTestId('feed-phase-bar').children).toHaveLength(3);
         expect(screen.queryByTestId('bar-spacer')).toBeNull();
