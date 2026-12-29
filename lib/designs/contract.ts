@@ -9,11 +9,16 @@ export const DESIGN_SECTIONS = [
     'baby',
     'parents',
     'godparents',
+    'names',
+    'couple',
+    'sponsors',
+    'story',
     'schedule',
     'places',
     'game',
     'photos',
     'photo',
+    'dress-code',
     'wishes',
     'gift',
     'stay',
@@ -49,7 +54,7 @@ export type SectionRule = {
     may: readonly Place[];
     // The section's list, and the places inside each of its items.
     list?: {
-        name: 'people' | 'items';
+        name: 'people' | 'items' | 'colors';
         must: readonly Place[];
         may: readonly Place[];
         // The kinds a look can be for, as in data-item="ceremony".
@@ -78,6 +83,14 @@ export const SECTION_RULES: Record<DesignSectionName, SectionRule> = {
     baby: { must: texts('name'), may: [...texts('message'), PHOTO] },
     parents: { must: [], may: [], list: { name: 'people', must: texts('name'), may: [...texts('label'), PHOTO] } },
     godparents: { must: [], may: [], list: { name: 'people', must: texts('name'), may: [PHOTO] } },
+    names: { must: texts('first', 'second'), may: [] },
+    couple: {
+        must: [],
+        may: [],
+        list: { name: 'people', must: texts('name'), may: [...texts('role', 'familyLabel', 'family'), PHOTO] },
+    },
+    sponsors: { must: [], may: [], list: { name: 'people', must: texts('name'), may: [PHOTO] } },
+    story: { must: [], may: [], list: { name: 'items', must: texts('title', 'text'), may: texts('subtitle') } },
     schedule: {
         must: apps('calendar'),
         may: [],
@@ -101,6 +114,8 @@ export const SECTION_RULES: Record<DesignSectionName, SectionRule> = {
     },
     photos: { must: [], may: [], list: { name: 'items', must: [PHOTO], may: [] } },
     photo: { must: [PHOTO], may: [] },
+    // A colour is on its item (--item-color), so its look needs nothing in it.
+    'dress-code': { must: texts('note'), may: [], list: { name: 'colors', must: [], may: [] } },
     wishes: { must: apps('wish-form', 'wish-links'), may: [], list: { name: 'items', must: texts('text'), may: texts('author') } },
     gift: { must: apps('gift-details'), may: [] },
     stay: { must: [], may: texts('subtitle'), list: { name: 'items', must: [...texts('name'), ...apps('links')], may: texts('address') } },

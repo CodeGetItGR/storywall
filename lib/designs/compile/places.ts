@@ -30,7 +30,8 @@ const allIn = (section: Element, mark: string) => [section, ...section.querySele
 
 function checkList(section: Element, { name, must, looks: kinds = [] }: NonNullable<SectionRule['list']>, add: ProblemList['add']) {
     const lists = allIn(section, `[data-each="${name}"]`).map((list) => [...list.children].filter((child) => child.hasAttribute('data-item')));
-    if (!lists.length) add('list', name);
+    // A list with places it must have is short of them when it has no look at all.
+    if (!lists.length || (!must.length && !lists.some((looks) => looks.length))) add('list', name);
     for (const place of must) {
         // The looks take turns, so whoever gets one without the place would lose it.
         const mark = markOf(place);

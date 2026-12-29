@@ -32,11 +32,16 @@ const SECTIONS: Record<DesignSectionName, string> = {
     baby: text('name') + text('message') + PHOTO,
     parents: list('people', look(PERSON + text('label') + PHOTO)),
     godparents: list('people', look(PERSON + PHOTO)),
+    names: text('first') + text('second'),
+    couple: list('people', look(PERSON + text('role') + text('familyLabel') + text('family') + PHOTO)),
+    sponsors: list('people', look(PERSON + PHOTO)),
+    story: list('items', look(text('title') + text('text') + text('subtitle'))),
     schedule: app('calendar') + list('items', look(text('title') + app('session-reply') + text('time') + text('place') + text('day'))),
     places: list('items', look(VISIT, 'ceremony'), look(VISIT, 'welcome'), look(VISIT, 'reception'), look(VISIT + text('address'))),
     game: play() + app('game-start') + text('result') + text('score') + text('seconds'),
     photos: list('items', look(PHOTO)),
     photo: PHOTO,
+    'dress-code': text('note') + list('colors', look('')),
     wishes: app('wish-form') + app('wish-links') + list('items', look(text('text') + text('author'))),
     gift: app('gift-details'),
     stay: text('subtitle') + list('items', look(text('name') + app('links') + text('address'))),
@@ -83,6 +88,13 @@ describe('the places of a section', () => {
         ['baby', text('name'), 'name'],
         ['parents', PERSON, 'name'],
         ['godparents', PERSON, 'name'],
+        ['names', text('first'), 'first'],
+        ['names', text('second'), 'second'],
+        ['couple', PERSON, 'name'],
+        ['sponsors', PERSON, 'name'],
+        ['story', text('title'), 'title'],
+        ['story', text('text'), 'text'],
+        ['dress-code', text('note'), 'note'],
         ['schedule', app('calendar'), 'calendar'],
         ['schedule', text('title'), 'title'],
         ['schedule', app('session-reply'), 'session-reply'],
@@ -111,6 +123,10 @@ describe('the places of a section', () => {
     it.each<[DesignSectionName, string]>([
         ['parents', 'people'],
         ['godparents', 'people'],
+        ['couple', 'people'],
+        ['sponsors', 'people'],
+        ['story', 'items'],
+        ['dress-code', 'colors'],
         ['schedule', 'items'],
         ['places', 'items'],
         ['photos', 'items'],
@@ -136,6 +152,8 @@ describe('the places of a section', () => {
         ['parents', PHOTO, 'photo'],
         ['wishes', text('author'), 'author'],
         ['contact', app('links'), 'links'],
+        ['couple', text('family'), 'family'],
+        ['story', text('subtitle'), 'subtitle'],
         // Nothing here scrolls
         ['photos', app('scroll-buttons'), 'scroll-buttons'],
     ])('doesn’t know in "%s" the place %s', async (name, more, detail) => {
@@ -218,6 +236,14 @@ describe('the places of a section', () => {
         expect(await problemsWith('gift', '<div data-each></div>')).toEqual([['list', 'data-each']]);
     });
 
+    // A colour is all there is to it, so its look needs no place. Without a look none would be drawn.
+    it('takes an empty look for a colour, and wants one', async () => {
+        const colours = (...looks: string[]) => problemsOf('dress-code', text('note') + list('colors', ...looks));
+        expect(await colours('<i data-item style="background: var(--item-color)"></i>', look(''))).toEqual([]);
+        expect(await colours()).toEqual([['list', 'colors']]);
+        expect(await colours(look(text('note')))).toEqual([['placeUnknown', 'note']]);
+    });
+
     // What the host adds goes into the section, and a place holds nothing else. It is there, so it isn't missing.
     it.each<[DesignSectionName, string, string]>([
         ['rsvp', 'data-app="rsvp"', ''],
@@ -240,6 +266,8 @@ describe('data-if and data-unless', () => {
         ['cover', 'photo'],
         ['cover', 'hint'],
         ['wishes', 'items'],
+        ['names', 'second'],
+        ['dress-code', 'colors'],
         ['game', 'playing'],
         ['game', 'result'],
     ])('ask in "%s" about %s', async (name, asked) => {
@@ -249,6 +277,7 @@ describe('data-if and data-unless', () => {
     it('ask in an item about its own places, and about the design’s own texts', async () => {
         const asks = '<i data-if="photo"></i><i data-unless="label"></i><i data-if="hint"></i>';
         expect(await problemsOf('parents', list('people', look(PERSON + asks)))).toEqual([]);
+        expect(await problemsOf('couple', list('people', look(PERSON + asks.replace('label', 'family'))))).toEqual([]);
     });
 
     it.each<[DesignSectionName, string]>([
