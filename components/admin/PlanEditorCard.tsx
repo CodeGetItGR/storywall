@@ -51,7 +51,12 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                             onGiftableChangeAction={editor.handleGiftableChange}
                             onMakeDefaultAction={editor.handleMakeDefaultClick}
                         />
-                        <PlanEditorLimitsSection id={`${editorId}-limits`} plan={plan} />
+                        <PlanEditorLimitsSection
+                            id={`${editorId}-limits`}
+                            limits={editor.limits}
+                            takesGuests={plan.moduleKeys.includes('posts')}
+                            onLimitsChangeAction={editor.handleLimitsChange}
+                        />
                         {editor.isEvent && <PlanEditorDurationsSection id={`${editorId}-durations`} editor={editor.durations} />}
                         <PlanEditorPricingSection id={`${editorId}-pricing`} plan={plan} />
                         <PlanEditorModulesSummary

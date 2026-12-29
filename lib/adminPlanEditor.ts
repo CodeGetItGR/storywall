@@ -1,5 +1,6 @@
 import { planPromotionOpen } from '@/lib/adminCollaborations';
-import { localInputToInstant, priceInputToMinor, storageInputToBytes } from '@/lib/adminPlanForm';
+import { localInputToInstant, priceInputToMinor } from '@/lib/adminPlanForm';
+import type { PlanLimitValues } from '@/lib/adminPlanLimits';
 import { emptyToNull, numberOrNull } from '@/lib/adminUtils';
 import type { Visibility } from '@/lib/adminVisibility';
 import { visibilityFlags } from '@/lib/adminVisibility';
@@ -43,7 +44,7 @@ export function unlockDraftReady(draft: UnlockDraft | null): boolean {
 }
 
 // The form's controls that live in state rather than in FormData.
-export type PlanEditorControls = { visibility: Visibility; isGiftable: boolean };
+export type PlanEditorControls = { visibility: Visibility; isGiftable: boolean; limits: PlanLimitValues };
 
 // The server reads null as "leave it", so clearing saved text has to send an empty string.
 function clearableText(value: FormDataEntryValue | null, current: string | null): string | null {
@@ -53,7 +54,7 @@ function clearableText(value: FormDataEntryValue | null, current: string | null)
 export function planPatchFromFormData(
     plan: PlanTierResponseDto,
     formData: FormData,
-    { visibility, isGiftable }: PlanEditorControls,
+    { visibility, isGiftable, limits }: PlanEditorControls,
 ): PlanTierPatchDto {
     const flags = visibilityFlags(visibility);
     const values: PlanTierPatchDto = {
@@ -63,14 +64,8 @@ export function planPatchFromFormData(
         isAssignable: flags.isAssignable,
         // An EVENT plan is priced by its durations, so it never sends a price of
         // its own; the server refuses one with 400 INVALID_PLAN_TIER_SCOPE.
-        ...(plan.scope === 'EVENT'
-            ? {
-                  storageBytes: storageInputToBytes(formData.get('storageAmount'), formData.get('storageUnit')),
-                  maxMembers: numberOrNull(formData.get('maxMembers')),
-                  // Gifting only means anything on an EVENT plan.
-                  isGiftable,
-              }
-            : { priceAmountMinor: priceInputToMinor(formData.get('price')) }),
+        // Limits and gifting only mean anything on an EVENT plan.
+        ...(plan.scope === 'EVENT' ? { ...limits, isGiftable } : { priceAmountMinor: priceInputToMinor(formData.get('price')) }),
         priceCurrency: emptyToNull(formData.get('priceCurrency'))?.toUpperCase() ?? null,
         billingPeriod: (emptyToNull(formData.get('billingPeriod')) as BillingPeriod | null) ?? null,
         discountPercent: numberOrNull(formData.get('discountPercent')),
@@ -82,12 +77,13 @@ export function planPatchFromFormData(
 }
 
 // The server reads a null as "leave it", so emptying a saved value needs its flag. Each flag goes
-// only when set, because the server refuses a property it does not know.
+// only when set, because the server refuses a property it does not know. A limit that isn't sent
+// (undefined) isn't emptied either.
 function planClearFlags(plan: PlanTierResponseDto, values: PlanTierPatchDto): PlanTierPatchDto {
     const emptied = (current: unknown, next: unknown) => (current ?? null) !== null && (next ?? null) === null;
     return {
-        ...(plan.scope === 'EVENT' && emptied(plan.storageBytes, values.storageBytes) && { clearStorageBytes: true }),
-        ...(plan.scope === 'EVENT' && emptied(plan.maxMembers, values.maxMembers) && { clearMaxMembers: true }),
+        ...(plan.storageBytes !== null && values.storageBytes === null && { clearStorageBytes: true }),
+        ...(plan.maxMembers !== null && values.maxMembers === null && { clearMaxMembers: true }),
         ...(emptied(plan.discountPercent, values.discountPercent) && { clearDiscountPercent: true }),
         ...(emptied(plan.discountStartsAt, values.discountStartsAt) && { clearDiscountStartsAt: true }),
         ...(emptied(plan.discountEndsAt, values.discountEndsAt) && { clearDiscountEndsAt: true }),
@@ -148,8 +144,8 @@ export function planChangeSummary(plan: PlanTierResponseDto, patch: PlanTierPatc
     add(t('fields.description'), textLabel(plan.description), textLabel(patch.description));
 
     if (plan.scope === 'EVENT') {
-        add(t('fields.storage'), storageLabel(plan.storageBytes), storageLabel(patch.storageBytes ?? null));
-        add(t('fields.maxMembers'), countLabel(plan.maxMembers), countLabel(patch.maxMembers ?? null));
+        if (patch.storageBytes !== undefined) add(t('fields.storage'), storageLabel(plan.storageBytes), storageLabel(patch.storageBytes));
+        if (patch.maxMembers !== undefined) add(t('fields.maxMembers'), countLabel(plan.maxMembers), countLabel(patch.maxMembers));
         add(t('fields.priceCurrency'), textLabel(plan.priceCurrency), textLabel(currencyAfter));
     } else {
         add(

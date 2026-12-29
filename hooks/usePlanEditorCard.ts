@@ -131,7 +131,7 @@ export function usePlanEditorCard({
         if (pendingSave.changes.length > 0) {
             await updatePlan.mutateAsync({ resource: 'plan-tiers', id: plan.id, values: pendingSave.patch });
         }
-        editor.setPlanChangeCount(0);
+        editor.resetChanges();
         setPendingSave(null);
         onSavedAction(plan.name);
     }
@@ -145,10 +145,7 @@ export function usePlanEditorCard({
     function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!editor.canSave) return;
-        const patch = planPatchFromFormData(plan, new FormData(event.currentTarget), {
-            visibility: editor.visibility,
-            isGiftable: editor.isGiftable,
-        });
+        const patch = planPatchFromFormData(plan, new FormData(event.currentTarget), editor.controls);
         setPendingSave({
             patch,
             changes: planChangeSummary(plan, patch, t),
@@ -174,6 +171,8 @@ export function usePlanEditorCard({
         visibility: editor.visibility,
         isGiftable: editor.isGiftable,
         handleGiftableChange: editor.handleGiftableChange,
+        limits: editor.limits,
+        handleLimitsChange: editor.handleLimitsChange,
         durations,
         unlockDraft: editor.unlockDraft,
         error,
