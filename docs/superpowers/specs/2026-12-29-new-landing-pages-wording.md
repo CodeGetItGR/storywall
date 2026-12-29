@@ -6,7 +6,7 @@ Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not l
 
 ## 1. Changed words
 
-23 changes: 18 only drop words or swap a price, 5 have new words (marked **new**).
+22 changes: 17 only drop words or swap a price, 5 have new words (marked **new**). Number 5 was withdrawn on 2026-12-29: every event stays, only corporate goes.
 
 ### Home
 
@@ -14,19 +14,17 @@ Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not l
 |---|---|---|
 | 1 | Rotating word: Γάμο, Βάπτιση, Gender Reveal, Πάρτι, Εταιρικά Πάρτι | Γάμο, Βάπτιση, Gender Reveal, Πάρτι |
 | | Weddings, Baptisms, Gender Reveals, Parties, Company Events | Weddings, Baptisms, Gender Reveals, Parties |
-| 2 | Έτοιμα σχέδια για γάμο, βάπτιση, πάρτι και εταιρικά events. | Έτοιμα σχέδια για γάμο και βάπτιση. |
-| | Ready-made designs for weddings, baptisms, parties and company events. | Ready-made designs for weddings and baptisms. |
+| 2 | Έτοιμα σχέδια για γάμο, βάπτιση, πάρτι και εταιρικά events. | Έτοιμα σχέδια για γάμο, βάπτιση και πάρτι. |
+| | Ready-made designs for weddings, baptisms, parties and company events. | Ready-made designs for weddings, baptisms and parties. |
 
 ### Invitation
 
 | # | Old | New |
 |---|---|---|
-| 3 | Rotating word: Γάμο, Βάπτιση, Gender Reveal, Γενέθλια, Εταιρικά πάρτι, Reunion | Γάμο, Βάπτιση |
-| | Weddings, Baptisms, Gender Reveals, Birthdays, Company parties, Reunions | Weddings, Baptisms |
+| 3 | Rotating word: Γάμο, Βάπτιση, Gender Reveal, Γενέθλια, Εταιρικά πάρτι, Reunion | Γάμο, Βάπτιση, Gender Reveal, Γενέθλια, Reunion |
+| | Weddings, Baptisms, Gender Reveals, Birthdays, Company parties, Reunions | Weddings, Baptisms, Gender Reveals, Birthdays, Reunions |
 | 4 | Δωρεάν μέχρι να το δημοσιεύσεις · 69€ | Δωρεάν μέχρι να το δημοσιεύσεις · από 69€ |
 | | Free until you publish · €69 | Free until you publish · from €69 |
-| 5 | Moving strip: Gender Reveal, Γενέθλια | – |
-| | Gender Reveals, Birthdays | – |
 | 6 **new** | Μουσικές προτάσεις — Τα τραγούδια τους για το γλέντι. | Φωτογραφίες — Οι αγαπημένες σας, μέσα στο προσκλητήριο. |
 | | Song requests — The songs that will get them dancing. | Photos — Your favorites, inside the invitation. |
 | 7 **new** | Ποιος άνοιξε, ποιος απάντησε. | Πόσες φορές άνοιξε, ποιος απάντησε. |
@@ -45,8 +43,8 @@ Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not l
 | | €69. You design and preview the whole invitation for free, | From €69. You design and preview the whole invitation for free, |
 | 14 | Ναι. Κατεβάζεις δωρεάν PDF για εκτύπωση και ένα QR που ανοίγει το ηλεκτρονικό. | Ναι. Κατεβάζεις δωρεάν ένα QR που ανοίγει το ηλεκτρονικό. |
 | | Yes. Download a free print-ready PDF and a QR code that opens the digital version. | Yes. Download a free QR code that opens the digital version. |
-| 15 | Για γάμο, βάπτιση, gender reveal, γενέθλια, εταιρικά και κοινωνικά πάρτι, reunions και αποφοιτήσεις. Υπάρχουν έτοιμα σχέδια για κάθε περίσταση. | Για γάμο και βάπτιση. |
-| | Weddings, baptisms and christenings, gender reveals, birthdays, company and private parties, reunions and graduations. There are ready-made designs for every occasion. | Weddings, baptisms and christenings. |
+| 15 | Για γάμο, βάπτιση, gender reveal, γενέθλια, εταιρικά και κοινωνικά πάρτι, reunions και αποφοιτήσεις. Υπάρχουν έτοιμα σχέδια για κάθε περίσταση. | Για γάμο, βάπτιση, gender reveal, γενέθλια, κοινωνικά πάρτι, reunions και αποφοιτήσεις. Υπάρχουν έτοιμα σχέδια για κάθε περίσταση. |
+| | Weddings, baptisms and christenings, gender reveals, birthdays, company and private parties, reunions and graduations. There are ready-made designs for every occasion. | Weddings, baptisms and christenings, gender reveals, birthdays, private parties, reunions and graduations. There are ready-made designs for every occasion. |
 | 16 | Question: Βγαίνει και στα αγγλικά; | – (with its answer) |
 | | Can it be in two languages? | – (with its answer) |
 

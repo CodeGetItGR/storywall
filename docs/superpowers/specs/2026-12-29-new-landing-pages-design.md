@@ -14,10 +14,10 @@ All answered by the owner on 2026-12-29. Only the wording file is still to appro
 | # | Question | What I found | Decision |
 |---|---|---|---|
 | 1 | Can a host design the invitation before paying? | **No, not today.** The app sends an unpaid host back to the manage page (`DraftEventRouteGuard`). Before paying they can only pick a theme and preview it with their title. The home and invitation pages promise "Free until you publish" throughout, and so does the invitation's Google description. The server already accepts an unpaid event's design. | Build it (piece 8). The pages wait for it. |
-| 2 | Which events is the invitation for? | The decision of 2026-12-22 was weddings and baptisms. The server also allows birthdays, baby showers, gender reveals and graduations. It never allows private parties, social events or reunions, which the page lists. | Start with weddings and baptisms. The page lists whatever has an invitation plan on sale, so adding a type later needs only its approved word. |
+| 2 | Which events is the invitation for? | The server allows weddings, baptisms, birthdays, baby showers, gender reveals and graduations. Private parties, social events and reunions are off, but that is a switch in admin (the plans grid, per event type), not code. The app also leaves those three out of its list of events with designs (`HOST_THEME_EVENT_TYPES`). | Every event type except corporate. This replaces the decision of 2026-12-22 (weddings and baptisms). The pages keep the designer's event lists and only drop corporate. |
 | 3 | Which price is struck through on "all four"? | The design adds up four prices (272€). A Social Feed plan already includes QR and wishbook, so nobody would pay that. | Strike invitation + Social Feed. With the example prices: 75 + 89 = 164€, now 139€, saving 25€. |
 | 4 | "Only you see the QR photos" | True on screen, unless a plan has the setting that opens the album to guests after the event. The server itself also answers any member who asks it directly. | Keep the setting off in the new plans, and make the server refuse guests (piece 6). |
-| 5 | Designs in the showcase | 21 are drawn. Staging has 9 themes and production has none. Only Γάμος 001, Κύκνος, Safari and Πριγκίπισσα match a drawn name (the last is misspelled «Πριγίπισσα» on staging). | Show only designs a host can really pick. The rest appear on their own as they are added in admin. Some must be active on production before launch. |
+| 5 | Designs in the showcase | 21 are drawn. Staging has 9 themes and production has none. Only Γάμος 001, Κύκνος, Safari and Πριγκίπισσα match a drawn name (the last is misspelled «Πριγίπισσα» on staging). | Show only designs a host can really pick. The rest appear on their own as they are added in admin. Before launch, production needs at least one active design for every event the pages name, because the FAQ says "ready-made designs for every occasion". A design belongs to one event type; only weddings and baptisms see each other's. |
 | 6 | Where does "See a live example" go? | The demo can't show a designed invitation. Its data doesn't include one, and production's demo wedding has the invitation switched off. | Add a designed invitation to the demo wedding (piece 9). |
 | 7 | English prices | The design writes €69. The app writes 69€ in both languages. | €69 in English everywhere on the public site, so a visitor never sees both. |
 | 8 | Footer | The design leaves out the newsletter, the social links and five legal links we show today: withdrawal, contact, community guidelines, report content, cookie settings. | Keep all three. The newsletter form goes in the first column, under the contact line, with the social links below it. The legal links go in the bottom line. The owner sees a picture of it before it merges. |
@@ -104,7 +104,7 @@ The three pages use 208 pictures (some shared), 7.8 MB in total. They are conver
 - **"From" price:** the cheapest option on sale for that product, over all event types. A running sale is included. "From" is dropped when there is only one price.
 - **Comparisons use one event type:** the one with the cheapest "all four" plan. Its invitation and Social Feed prices make the struck price, the saving and the "add Social Feed" difference, so the sums always add up.
 - **Adding QR or wishbook to an invitation** shows the price of that add-on, not of the separate plan.
-- **Event names** (rotating word, showcase, FAQ) come from the event types that have an invitation plan on sale. Each has its own approved word, so a new type needs that word and nothing else.
+- **Event names** are the designer's fixed texts without corporate. The launch check (section 14) makes sure each named event has an invitation plan and a design.
 - **No plan on sale:** that product's card is left out. No card ever shows a made-up price.
 - **"Choose" buttons** open the create pop-up with a new `product` value (piece 7).
 
@@ -129,12 +129,12 @@ The order, layout and texts are the designer's. Only what differs from the desig
 
 | Section | Difference |
 |---|---|
-| Hero | "From" before the price. Moving strip without events we don't sell it for |
+| Hero | "From" before the price. Rotating word without corporate |
 | Showcase | As on home. "See all designs" left out |
 | Features | "Song requests" becomes "Photos": music was taken out of the invitation on 2026-12-27. "Stats" speaks of a count of opens |
 | Paper invitations | Keeps the QR, loses the PDF |
 | Add-ons | Social Feed shows the difference to "all four" |
-| FAQ | "Two languages" question removed. Event list matches what is sold |
+| FAQ | "Two languages" question removed. Event list without corporate |
 | Closing | "See the designs" scrolls to the showcase |
 
 ### Social Feed
@@ -213,6 +213,7 @@ Each piece gets its own plan and PR.
 | 8 | Design the invitation before paying (own design, decision 1) | – |
 | 9 | Invitation in the demo (server and app) | – |
 | 10 | Old pages: plan names and plan cards | 1 |
+| 11 | Private parties, social events and reunions can pick a design (app list) | – |
 
 Pieces 2 to 4 can be built with the designer's pictures and swap to the captured screens when piece 5 is done.
 
@@ -228,13 +229,14 @@ Pieces 2 to 4 can be built with the designer's pictures and swap to the captured
 ## 14. Launch
 
 1. The December release is live.
-2. All ten pieces are merged, tested on staging and released with the switch off. Server first.
-3. Invitation designs are active on production. It has none today.
-4. New plans are created in admin, for each event type, as **new** plans. Adding a feature to an existing plan gives it free to every event already on it.
+2. All the pieces are merged, tested on staging and released with the switch off. Server first.
+3. In admin, the invitation is switched on for private parties, social events and reunions, and the wishbook for social events and reunions. Both start switched off, and the pages say every Social Feed plan includes the wishbook.
+4. Every event the pages name has at least one active design on production. It has none today; staging has 6 for weddings and 3 for baptisms.
+5. New plans are created in admin, for each event type, as **new** plans. Adding a feature to an existing plan gives it free to every event already on it.
    - 12 months. Album setting off for guests.
    - QR and wishbook add-ons for the invitation have prices.
-5. A launch check script reads production's plans, add-ons and designs and lists anything the pages promise that isn't there.
-6. The switch is turned on in its own release. The new addresses are submitted to Google.
+6. A launch check script reads production's plans, add-ons and designs per event type and lists anything the pages promise that isn't there.
+7. The switch is turned on in its own release. The new addresses are submitted to Google.
 
 ## 15. Claims checked
 
