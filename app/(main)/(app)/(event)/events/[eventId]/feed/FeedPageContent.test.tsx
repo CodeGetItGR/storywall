@@ -823,7 +823,14 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
 
     it("leaves the cover's gift button out of the invitation, and out of the host's preview of it", async () => {
         giftAccount.data = { iban: 'GR16' };
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z', wishlist: true });
+        renderFeed(null, {
+            flag: true,
+            layout: savedLayout(dressCode),
+            isHost: true,
+            modules: SMD_RSVP,
+            startAt: '2099-06-01T15:00:00Z',
+            wishlist: true,
+        });
         await waitFor(() => expect(dressCodeBlock()).toBeTruthy(), LAZY_LOOK);
         expect(screen.getByTestId('banner')).toBeTruthy();
         expect(screen.queryByRole('link', { name: 'wishlist' })).toBeNull();
@@ -1371,7 +1378,14 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
 
     it('keeps the Invitation editor when a Social Feed pick lands while editing, and switches once done (KAN-344)', async () => {
         followUrl('');
-        renderFeed(null, { flag: true, layout: savedLayout(dressCode), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z', stories: true });
+        renderFeed(null, {
+            flag: true,
+            layout: savedLayout(dressCode),
+            isHost: true,
+            modules: SMD_RSVP,
+            startAt: '2099-06-01T15:00:00Z',
+            stories: true,
+        });
         fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
         await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK);
         // A link's ?view=feed and the stored pick both say Social Feed.
@@ -1573,7 +1587,14 @@ describe('FeedPageContent end of the feed', () => {
 });
 
 describe('FeedPageContent graduates top', { timeout: 15_000 }, () => {
-    const graduation = { flag: true, layout: savedLayout(), isHost: true, modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z', eventType: 'GRADUATION' };
+    const graduation = {
+        flag: true,
+        layout: savedLayout(),
+        isHost: true,
+        modules: SMD_RSVP,
+        startAt: '2099-06-01T15:00:00Z',
+        eventType: 'GRADUATION',
+    };
     const tiles = () => document.querySelectorAll('[data-graduate-tile]');
 
     it("starts edit mode on the cover's settings from the host's empty top", async () => {
