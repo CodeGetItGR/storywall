@@ -636,6 +636,7 @@ function PlanCreateNewForm({
                     <PlanCreateAssignments
                         eventTypeKey={assignments.eventTypeKey}
                         moduleKeys={assignments.moduleKeys}
+                        lockedModuleKeys={assignments.lockedModuleKeys}
                         eventTypes={assignments.orderedEventTypes}
                         modules={assignments.orderedModules}
                         eventTypeLocked={Boolean(initialEventTypeKey)}
