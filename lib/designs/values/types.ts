@@ -37,6 +37,8 @@ export type DesignItem = {
     // It is happening now, or it was just sent and still arrives.
     now?: boolean;
     fresh?: boolean;
+    // What the styles read as --item-color: one of the dress code's colours.
+    color?: string;
 };
 export type DesignValues = {
     texts: Record<string, DesignText>;

@@ -6,10 +6,12 @@ import { DesignContact } from '@/components/designs/feed/DesignContact';
 import { DesignCountdown } from '@/components/designs/feed/DesignCountdown';
 import { DesignCover } from '@/components/designs/feed/DesignCover';
 import { DesignDate } from '@/components/designs/feed/DesignDate';
+import { DesignDressCode } from '@/components/designs/feed/DesignDressCode';
 import { DesignFaq } from '@/components/designs/feed/DesignFaq';
 import { DesignGame } from '@/components/designs/feed/DesignGame';
 import { DesignGift } from '@/components/designs/feed/DesignGift';
 import { DesignInvitation } from '@/components/designs/feed/DesignInvitation';
+import { DesignNames } from '@/components/designs/feed/DesignNames';
 import { DesignPeople } from '@/components/designs/feed/DesignPeople';
 import { DesignPhoto } from '@/components/designs/feed/DesignPhoto';
 import { DesignPhotos } from '@/components/designs/feed/DesignPhotos';
@@ -17,6 +19,7 @@ import { DesignPlaces } from '@/components/designs/feed/DesignPlaces';
 import { DesignReply } from '@/components/designs/feed/DesignReply';
 import { DesignSchedule } from '@/components/designs/feed/DesignSchedule';
 import { DesignStay } from '@/components/designs/feed/DesignStay';
+import { DesignStory } from '@/components/designs/feed/DesignStory';
 import { DesignWishes } from '@/components/designs/feed/DesignWishes';
 import type { FeedDrawing } from '@/components/designs/feed/feedDrawing';
 import { designSectionFor, type SavedSectionName } from '@/lib/designs/sectionFor';
@@ -32,11 +35,16 @@ const DRAWINGS = {
     baby: DesignBaby,
     parents: DesignPeople,
     godparents: DesignPeople,
+    names: DesignNames,
+    couple: DesignPeople,
+    sponsors: DesignPeople,
+    story: DesignStory,
     schedule: DesignSchedule,
     places: DesignPlaces,
     game: DesignGame,
     photos: DesignPhotos,
     photo: DesignPhoto,
+    'dress-code': DesignDressCode,
     wishes: DesignWishes,
     gift: DesignGift,
     stay: DesignStay,

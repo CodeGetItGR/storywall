@@ -3,14 +3,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { circusEvent, circusLayout, saved, savedModule } from '@/components/designs/feed/designedFeedData';
 import { designServer, drawDesigned, drawnSections, sectionOf, stubBrowser } from '@/components/designs/feed/testDesignedFeed';
-import { otherPack, otherSections, STAY } from '@/components/designs/feed/testOtherSections';
+import { otherPack, otherSections, STAY, weddingSections } from '@/components/designs/feed/testOtherSections';
 import type { DesignPack } from '@/lib/designs/format';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
-// What a guest sees of the sections the circus has none of: the date, the baby, a photo, places to stay, questions and
-// ways to reach the hosts. And the sheet a design has under whatever it doesn't draw.
+// What a guest sees of the sections the circus has none of: the date, the baby, a photo, places to stay, questions, ways
+// to reach the hosts and what a wedding has. And the sheet a design has under whatever it doesn't draw.
 
 vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { variable: 'playpen' } }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: 'fonts' }));
@@ -132,6 +132,64 @@ describe('the ways to reach the hosts', () => {
     });
 });
 
+describe('a wedding', () => {
+    const NAMES = ['names', 'couple', 'sponsors', 'story', 'dress-code'];
+    const words = (name: string, selector: string) => [...sectionOf(name)!.querySelectorAll(selector)].map((one) => one.textContent);
+
+    it('has its five sections, each with the design’s heading', () => {
+        draw(weddingSections());
+        expect(drawnSections()).toEqual(['cover', ...NAMES]);
+        expect(NAMES.map((name) => text(name, 'h2'))).toEqual(NAMES.map(() => 'Τίτλος'));
+    });
+
+    it('says the couple’s names, and nothing between them while one is missing', () => {
+        draw(weddingSections());
+        expect(words('names', 'b')).toEqual(['Μαρία', 'Γιάννης']);
+        cleanup();
+        draw([saved('coupleNames', { partnerAName: 'Μαρία', partnerBName: '' })]);
+        expect(words('names', 'b, i')).toEqual(['Μαρία']);
+    });
+
+    it('shows the couple one by one, with a family’s heading only over its names', () => {
+        draw(weddingSections());
+        expect(words('couple', '.dz-bride b, .dz-bride > i')).toEqual(['Η νύφη', 'Μαρία', 'Οικογένεια', 'Πέτρος & Σοφία']);
+        expect(words('couple', '.dz-groom b, .dz-groom > i')).toEqual(['Ο γαμπρός', 'Γιάννης']);
+        expect(inside('couple').getByRole('img', { name: 'Μαρία' })).toHaveAttribute('src', '/design-proof/photos/clown.webp');
+        expect(sectionOf('couple')!.querySelectorAll('.dz-groom .dz-instead')).toHaveLength(1);
+    });
+
+    // As the host saw him while they were typing in both.
+    it('keeps the groom’s own look when the bride isn’t filled in', () => {
+        const nobody = { name: '', role: 'Η νύφη', familyLabel: '', familyNames: '' };
+        draw([saved('coupleProfiles', { partnerA: nobody, partnerB: { ...nobody, name: 'Γιάννης' } })]);
+        expect(sectionOf('couple')!.querySelector('.dz-bride')).toBeNull();
+        expect(sectionOf('couple')!.querySelector('.dz-groom b')).toHaveTextContent('Γιάννης');
+    });
+
+    it('names the best men with their photos', () => {
+        draw(weddingSections());
+        expect(words('sponsors', '[data-dz-item] b')).toEqual(['Κώστας']);
+        expect(inside('sponsors').getByRole('img', { name: 'Κώστας' })).toBeInTheDocument();
+    });
+
+    // Both start with a title, and a title alone tells nothing.
+    it('tells only the stories that are written', () => {
+        draw(weddingSections());
+        expect(words('story', '[data-dz-item] > *')).toEqual(['Our Story', 'Η γνωριμία μας', 'Σε ένα πάρτι.']);
+    });
+
+    it('paints each colour, and has none without colours', () => {
+        draw(weddingSections());
+        const colours = [...sectionOf('dress-code')!.querySelectorAll<HTMLElement>('li')];
+        expect(colours.map((one) => one.style.getPropertyValue('--item-color'))).toEqual(['#4c5c3a', '#c97b83']);
+        expect(text('dress-code', 'p')).toContain('αυτά τα χρώματα');
+        cleanup();
+        draw([saved('dressCode', { colors: [], note: 'Καλοκαιρινό' })]);
+        expect(text('dress-code', 'p')).toBe('Καλοκαιρινό');
+        expect(sectionOf('dress-code')!.querySelector('.dz-pots')).toBeNull();
+    });
+});
+
 // Nothing filled in yet: a host reads what goes there, as on any other theme (KAN-294), and nobody else does.
 describe('what the host left empty', () => {
     const empty = () => [
@@ -140,6 +198,11 @@ describe('what the host left empty', () => {
         saved('faq', { items: [{ id: 'q-1', question: '', answer: '' }] }),
         saved('contact'),
         saved('parentsPhoto'),
+        saved('coupleNames'),
+        saved('coupleProfiles'),
+        saved('weddingSponsors'),
+        saved('ourStoryProposal'),
+        saved('dressCode', { colors: [] }),
     ];
     // An older event has none.
     const event = { ...circusEvent(), createdAt: EVERY_SECTION_SINCE };
@@ -149,6 +212,8 @@ describe('what the host left empty', () => {
         draw(empty(), { as: 'host', event });
         // A name and a few words, a name with an address, phone and email, a question with its answer, a phone, two parents.
         expect(['baby', 'stay', 'faq', 'contact', 'parents'].map((name) => hints(name).length)).toEqual([2, 4, 2, 1, 2]);
+        // Two names, each partner's name and family, a best man, two stories. The dress code has its words, and no colours yet.
+        expect(['names', 'couple', 'sponsors', 'story', 'dress-code'].map((name) => hints(name).length)).toEqual([2, 4, 1, 2, 0]);
         expect(hints('baby').every(Boolean)).toBe(true);
         // Its place is there for the words, as the design drew it.
         expect(sectionOf('baby')!.querySelector('.dz-says .smd-text-hint')).not.toBeNull();
@@ -164,9 +229,11 @@ describe('what the host left empty', () => {
 
 describe('the sheet under what a design has no look for', () => {
     const dress = () => saved('dressCode');
+    const drawWithout = async (...without: ('dress-code' | 'plain')[]) =>
+        drawDesigned({ layout: circusLayout([dress()], await otherPack({ without })), rsvp: null });
 
-    it('holds the app’s own drawing, which keeps the section’s id', () => {
-        draw([dress()]);
+    it('holds the app’s own drawing, which keeps the section’s id', async () => {
+        await drawWithout('dress-code');
         expect(drawnSections()).toEqual(['cover', 'plain']);
         const sheet = sectionOf('plain')!;
         expect(sheet).not.toHaveAttribute('data-section-id');
@@ -175,8 +242,7 @@ describe('the sheet under what a design has no look for', () => {
     });
 
     it('is the app’s own when the design has none', async () => {
-        const bare = await otherPack({ without: ['plain'] });
-        drawDesigned({ layout: circusLayout([dress()], bare), rsvp: null });
+        await drawWithout('dress-code', 'plain');
         expect(drawnSections()).toEqual(['cover']);
         expect(document.querySelector('.dz_between .smd-invitation')).not.toBeNull();
     });

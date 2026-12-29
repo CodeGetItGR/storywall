@@ -189,7 +189,7 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
                             scene={scene}
                             item={one}
                             extra={{
-                                style: { '--i': index } as CSSProperties,
+                                style: { '--i': index, '--item-color': one.color } as CSSProperties,
                                 attributes: { 'data-dz-item': '', 'data-now': one.now ? '' : undefined, 'data-new': one.fresh ? '' : undefined },
                             }}
                         />

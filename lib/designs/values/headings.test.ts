@@ -18,6 +18,8 @@ const OWN = {
     faq: 'title',
     contact: 'title',
     coupleContact: 'title',
+    weddingSponsors: 'sponsorsTitle',
+    dressCode: 'title',
 } as const;
 const TYPES = Object.keys(OWN) as (keyof typeof OWN)[];
 const MESSAGES = { el: el.SectionStart.text, en: en.SectionStart.text } as Record<'el' | 'en', Record<string, string>>;
@@ -70,7 +72,8 @@ describe('headingText', () => {
     });
 
     it('knows no word that no section starts with', () => {
-        const spoken = new Set([...Object.values(MESSAGES.el), ...Object.values(MESSAGES.en), 'Προαιρετική Λίστα βάπτισης']);
+        const { title } = made('dressCode', 'WEDDING', 'el').data as { title: string };
+        const spoken = new Set([...Object.values(MESSAGES.el), ...Object.values(MESSAGES.en), 'Προαιρετική Λίστα βάπτισης', title]);
         expect(
             Object.values(STARTING_WORDS)
                 .flat()

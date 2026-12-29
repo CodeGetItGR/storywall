@@ -15,7 +15,7 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 const filled = (...values: (string | undefined)[]) => values.some((value) => Boolean(value?.trim()));
 
 type Partner = { name: string; familyNames: string; photo?: unknown };
-const partnerHasContent = (partner: Partner) => filled(partner.name, partner.familyNames) || Boolean(partner.photo);
+export const partnerHasContent = (partner: Partner) => filled(partner.name, partner.familyNames) || Boolean(partner.photo);
 
 // A text, a picture or a link the host added to the section. The theme's own drawings come with it, and say nothing alone.
 function hasAddedContent(section: InvitationSection): boolean {

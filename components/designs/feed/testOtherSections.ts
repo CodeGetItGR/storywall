@@ -14,6 +14,18 @@ const PAGES = {
     contact: '<div data-each="people"><div data-item><b data-text="name"></b><div class="ways" data-app="links"></div></div></div>',
     parents:
         '<div data-each="people"><div data-item><b data-text="name"></b><i data-text="label"></i><div class="face" data-if="photo"><i data-photo="photo"></i></div><div class="instead" data-unless="photo"></div></div></div>',
+    names: '<b class="one" data-text="first"></b><i data-if="second"></i><b class="two" data-text="second"></b>',
+    couple: ['bride', 'groom']
+        .map(
+            (look) =>
+                `<div class="${look}" data-item><i data-text="role"></i><b data-text="name"></b><i data-text="familyLabel"></i><i data-text="family"></i><div class="face" data-photo="photo"></div><div class="instead" data-unless="photo"></div></div>`,
+        )
+        .join('')
+        .replace(/^.*$/, '<div data-each="people">$&</div>'),
+    sponsors: '<div data-each="people"><div data-item><b data-text="name"></b><div class="face" data-photo="photo"></div></div></div>',
+    story: '<div data-each="items"><div data-item><h3 data-text="title"></h3><i data-text="subtitle"></i><p data-text="text"></p></div></div>',
+    'dress-code':
+        '<p data-text="note"></p><ul class="pots" data-if="colors" data-each="colors"><li data-item style="background: var(--item-color)"></li></ul>',
     plain: '<div class="sheet" data-app="content"></div>',
 };
 
@@ -54,4 +66,21 @@ export const otherSections = (): InvitationSection[] => [
         ],
     }),
     saved('contact', { ...NOBODY, phone: '6900000000', instagram: 'https://instagram.com/aris' }),
+];
+
+// What only a wedding has.
+export const weddingSections = (): InvitationSection[] => [
+    saved('coupleNames', { partnerAName: 'Μαρία', partnerBName: 'Γιάννης' }),
+    saved('coupleProfiles', {
+        partnerA: { name: 'Μαρία', role: 'Η νύφη', familyLabel: 'Οικογένεια', familyNames: 'Πέτρος & Σοφία', photo },
+        partnerB: { name: 'Γιάννης', role: 'Ο γαμπρός', familyLabel: 'Οικογένεια', familyNames: '' },
+    }),
+    saved('weddingSponsors', {
+        sponsors: [
+            { id: 'k-1', name: 'Κώστας', photo },
+            { id: 'k-2', name: '' },
+        ],
+    }),
+    saved('ourStoryProposal', { block1Body: 'Σε ένα πάρτι.', block2Body: '' }),
+    saved('dressCode', { colors: ['#4c5c3a', '#c97b83'] }),
 ];

@@ -5,13 +5,21 @@ import { createSection } from '@/lib/invitation/newSection';
 
 const WORDS = { heading: { el: 'Ο θίασός μας', en: 'Our troupe' }, hint: { el: 'Πατήστε τους!', en: 'Tap them!' } };
 
+const STARTS: Record<string, string> = {
+    myParents: 'Οι γονείς μου',
+    godparents: 'Οι νονοί',
+    bride: 'Η νύφη',
+    groom: 'Ο γαμπρός',
+    family: 'Οικογένεια',
+};
+
 function section(type: PeopleSection['type'], change: (section: PeopleSection) => void = () => {}): PeopleSection {
     let next = 0;
     const made = createSection(
         type,
         'BAPTISM',
         () => `id-${next++}`,
-        (key) => (key === 'myParents' ? 'Οι γονείς μου' : key === 'godparents' ? 'Οι νονοί' : ''),
+        (key) => STARTS[key] ?? '',
     ) as PeopleSection;
     change(made);
     return made;
@@ -61,8 +69,59 @@ describe('peopleValues', () => {
         expect(peopleValues(parents, WORDS, 'el', false).items).toEqual([
             {
                 id: 'parentA',
+                turn: 0,
                 texts: { name: { shown: 'Σταύρος', path: 'parentA.name' }, label: { shown: 'Μπαμπάς', path: 'parentA.label' } },
             },
         ]);
     });
+});
+
+describe('the couple', () => {
+    const couple = (more: { partnerA?: object; partnerB?: object } = {}) =>
+        section('coupleProfiles', (one) => {
+            if (one.type !== 'coupleProfiles') return;
+            Object.assign(one.data.partnerA, more.partnerA);
+            Object.assign(one.data.partnerB, more.partnerB);
+        });
+
+    it('has who each is, and their family', () => {
+        const [bride] = peopleValues(couple({ partnerA: { name: 'Μαρία', familyNames: 'Πέτρος & Σοφία' } }), WORDS, 'el', false).items;
+        expect(bride).toMatchObject({
+            id: 'partnerA',
+            texts: {
+                name: { shown: 'Μαρία', path: 'partnerA.name' },
+                role: { shown: 'Η νύφη', path: 'partnerA.role' },
+                familyLabel: { shown: 'Οικογένεια', path: 'partnerA.familyLabel' },
+                family: { shown: 'Πέτρος & Σοφία', path: 'partnerA.familyNames' },
+            },
+        });
+    });
+
+    it('says «family» to guests only over its names, and to the host always', () => {
+        const label = (isHost: boolean) => peopleValues(couple({ partnerA: { name: 'Μαρία' } }), WORDS, 'el', isHost).items[0].texts.familyLabel.shown;
+        expect([label(false), label(true)]).toEqual(['', 'Οικογένεια']);
+    });
+
+    // The host sees both, so the look a guest sees is the one that the host saw.
+    it('leaves out whoever has nothing, and the other keeps their own look', () => {
+        const items = (more: object) => peopleValues(couple(more), WORDS, 'el', false).items.map(({ id, turn }) => [id, turn]);
+        expect(items({})).toEqual([]);
+        expect(items({ partnerB: { name: 'Γιάννης' } })).toEqual([['partnerB', 1]]);
+        expect(items({ partnerA: { familyNames: 'Πέτρος & Σοφία' }, partnerB: { photo: { source: 'media', mediaId: 'a' } } })).toHaveLength(2);
+        expect(peopleValues(couple(), WORDS, 'el', true).items).toHaveLength(2);
+    });
+
+    it('keeps its heading with the design’s own texts, having none before', () => {
+        expect(peopleValues(couple(), WORDS, 'en', false).texts.heading).toMatchObject({ shown: 'Our troupe', path: 'texts.heading' });
+    });
+});
+
+it('names the best men and where each is saved', () => {
+    const sponsors = section('weddingSponsors', (one) => {
+        if (one.type === 'weddingSponsors') one.data.sponsors = [{ id: 'k1', name: 'Κώστας' }, { id: 'k2', name: '' }];
+    });
+    expect(peopleValues(sponsors, WORDS, 'el', false).items).toMatchObject([
+        { id: 'k1', texts: { name: { shown: 'Κώστας', path: 'sponsors.k1.name' } } },
+    ]);
+    expect(peopleValues(sponsors, WORDS, 'el', true).items).toHaveLength(2);
 });

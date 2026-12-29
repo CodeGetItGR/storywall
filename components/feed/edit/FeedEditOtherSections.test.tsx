@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { circusEvent, circusLayout, saved } from '@/components/designs/feed/designedFeedData';
 import { aroundDesigned, designServer, sectionOf, stubBrowser } from '@/components/designs/feed/testDesignedFeed';
-import { otherPack, otherSections } from '@/components/designs/feed/testOtherSections';
+import { otherPack, otherSections, weddingSections } from '@/components/designs/feed/testOtherSections';
 import { emptyText, typeInto } from '@/components/designs/testTyping';
 import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import type { DesignPack } from '@/lib/designs/format';
@@ -180,6 +180,49 @@ describe('the host’s photos', () => {
             expect(document.querySelector('button button')).toBeNull();
             cleanup();
         }
+    });
+});
+
+// The couple, the best men, the story and what to wear.
+describe('a wedding', () => {
+    it('saves what the host types in the names, the couple and the story', async () => {
+        await edit(weddingSections());
+        fireEvent.click(inside('names').getByRole('button', { name: 'Γιάννης' }));
+        await typeOver(textBox(), 'Νίκος');
+        fireEvent.click(inside('couple').getByRole('button', { name: 'Πέτρος & Σοφία' }));
+        await typeOver(textBox(), 'Σταύρος & Σέβη');
+        fireEvent.click(inside('story').getByRole('button', { name: 'Σε ένα πάρτι.' }));
+        await typeOver(textBox(), 'Στο σχολείο.');
+        const document = await save();
+        expect(dataOf(document, 'coupleNames')).toEqual({ partnerAName: 'Μαρία', partnerBName: 'Νίκος' });
+        expect(dataOf(document, 'coupleProfiles')).toMatchObject({ partnerA: { familyNames: 'Σταύρος & Σέβη' }, partnerB: { familyNames: '' } });
+        expect(dataOf(document, 'ourStoryProposal')).toMatchObject({ block1Body: 'Στο σχολείο.', block2Body: '' });
+    });
+
+    // Also what guests don't see yet: a family without names, a best man and a story that aren't written.
+    it('has a place for everything there is to fill in', async () => {
+        await edit(weddingSections());
+        const places = (name: string) => sectionOf(name)!.querySelectorAll('[data-dz-item]').length;
+        expect(['couple', 'sponsors', 'story'].map(places)).toEqual([2, 2, 2]);
+        expect(sectionOf('couple')!.querySelectorAll('.dz_text-familyLabel')).toHaveLength(2);
+    });
+
+    it('has a camera for each of the couple and of the best men', async () => {
+        await edit(weddingSections());
+        const cameras = (name: string) => sectionOf(name)!.querySelectorAll('.dz_photo-tools button').length;
+        expect(cameras('couple')).toBeGreaterThan(1);
+        expect(cameras('sponsors')).toBeGreaterThan(1);
+        expect(sectionOf('couple')!.querySelector('.dz-groom .dz-instead .dz_photo-tools button')).not.toBeNull();
+    });
+
+    it('lets the host choose the colours, which the design paints at once', async () => {
+        await edit(weddingSections());
+        fireEvent.click(blockOf('dressCode'));
+        fireEvent.click(await screen.findByRole('button', { name: 'Ρυθμίσεις ενότητας' }));
+        const sheet = within(await screen.findByRole('dialog'));
+        fireEvent.click(sheet.getByRole('button', { name: el.InvitationEditor.sectionSettings.removeColor.replace('{color}', '#4c5c3a') }));
+        const colours = [...sectionOf('dress-code')!.querySelectorAll('li')].map((one) => one.style.getPropertyValue('--item-color'));
+        expect(colours).toEqual(['#c97b83']);
     });
 });
 
