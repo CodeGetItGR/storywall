@@ -287,6 +287,7 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
             addons: [],
             discount: null,
             storageTrimDueAt: null,
+            plan: session.plan,
         };
     }
 
