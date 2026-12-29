@@ -5,6 +5,7 @@ import { useEventGift } from '@/hooks/useGift';
 import type { EventModuleResponseDto, PlanTierResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { isPlanGiftable } from '@/lib/gift';
+import { eventOwnPlan } from '@/lib/ownPlan';
 
 /**
  * Whether the host dashboard shows "Given as a gift": always on a gift event,
@@ -24,7 +25,7 @@ export function useGiftSection(
     const gift = useEventGift(eventId);
     const canOffer = isPrimaryHost && gift.data === null && isModuleAvailable(eventModules, 'co_hosts');
     const billing = useEventBilling(eventId, canOffer);
-    const plan = planTiers.find((tier) => tier.scope === 'EVENT' && tier.code === billing.data?.planTierCode);
+    const plan = eventOwnPlan(planTiers, billing.data);
 
     return {
         gift: gift.data ?? null,

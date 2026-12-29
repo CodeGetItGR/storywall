@@ -13,8 +13,9 @@ import type {
 import { isPrimaryHost } from '@/lib/eventLifecycle';
 import { type FeatureAddonMode, featureAddonMode, type FeatureAddonOffer, featureAddonOffers, saveMyDateAddon } from '@/lib/featureAddons';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { eventOwnPlan } from '@/lib/ownPlan';
 import { publicAssignableModuleUnlocks } from '@/lib/planModules';
-import { getOptionPriceDetails, scopedPlans } from '@/lib/planTiers';
+import { getOptionPriceDetails } from '@/lib/planTiers';
 import { withdrawalPurchaseBlocks } from '@/lib/priceBreakdown';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
@@ -32,15 +33,11 @@ export function showsRsvpSection(document: InvitationDocument): boolean {
     return document.sections.some((section) => section.type === RSVP_MODULE_KEY && section.visible);
 }
 
-export function eventPlan(planTiers: PlanTierResponseDto[], planTierCode: string | null | undefined): PlanTierResponseDto | null {
-    return scopedPlans(planTiers, 'EVENT').find((plan) => plan.code === planTierCode) ?? null;
-}
-
 type AddonStepSources = {
     paidServices: PaidServiceResponseDto[];
     platformModules: PlatformModuleResponseDto[];
     planTiers: PlanTierResponseDto[];
-    billing: Pick<EventBillingResponseDto, 'eventStatus' | 'planTierCode' | 'addons' | 'orders'>;
+    billing: Pick<EventBillingResponseDto, 'eventStatus' | 'planTierCode' | 'plan' | 'addons' | 'orders'>;
     eventModules: EventModuleResponseDto[];
 };
 
@@ -54,7 +51,7 @@ export function invitationAddonStep(sources: AddonStepSources, showsRsvp: boolea
     const offers = featureAddonOffers({
         paidServices: sources.paidServices,
         platformModules: sources.platformModules,
-        plan: eventPlan(sources.planTiers, sources.billing.planTierCode),
+        plan: eventOwnPlan(sources.planTiers, sources.billing),
         eventModules: sources.eventModules,
         ownedAddons: sources.billing.addons,
         mode,

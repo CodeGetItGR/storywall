@@ -118,6 +118,12 @@ describe('invitationAddonStep', () => {
         expect(invitationAddonStep({ ...sources(), paidServices: [rsvp] }, true)).toBeNull();
     });
 
+    it('reads the plan from billing once the plan left the public list', () => {
+        const hidden = { ...sources(), planTiers: [] };
+        expect(invitationAddonStep(hidden, true)).toBeNull();
+        expect(invitationAddonStep({ ...hidden, billing: { ...hidden.billing, plan: lite } }, true)?.saveMyDate.service).toBe(saveMyDate);
+    });
+
     it("keeps a draft's earlier opt-ins marked as added", () => {
         const step = invitationAddonStep(sources('DRAFT', 'LITE', [addon('RSVP')]), true);
         expect(step?.mode).toBe('draft');

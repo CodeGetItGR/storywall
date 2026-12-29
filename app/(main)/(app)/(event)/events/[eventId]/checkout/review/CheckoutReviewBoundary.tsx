@@ -26,6 +26,7 @@ import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import { formatBillingDate, formatMoney, navigateToCheckout } from '@/lib/billing';
 import { isCheckoutConsentSatisfied } from '@/lib/businessProfile';
 import { INCIDENT_MODE } from '@/lib/incident';
+import { eventOwnPlan } from '@/lib/ownPlan';
 import { scopedPlans } from '@/lib/planTiers';
 import { type CheckoutIntent, routes } from '@/lib/routes';
 import { linkedUpgradeDuration } from '@/lib/upgradeOptions';
@@ -85,7 +86,7 @@ export default function CheckoutReviewBoundary() {
     );
 
     const plans = useMemo(() => scopedPlans(appConfig.data?.planTiers ?? [], 'EVENT'), [appConfig.data?.planTiers]);
-    const currentPlan = plans.find((plan) => plan.code === billing.data?.planTierCode) ?? null;
+    const currentPlan = eventOwnPlan(plans, billing.data);
     const targetPlan = code ? (plans.find((plan) => plan.code === code) ?? null) : null;
     const service = code ? (appConfig.data?.paidServices.find((item) => item.code === code) ?? null) : null;
     const upgradeEntry =
