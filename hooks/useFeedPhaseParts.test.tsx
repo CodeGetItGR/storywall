@@ -24,6 +24,8 @@ const rsvp = { id: 's-rsvp', type: 'feedRsvp' } as InvitationSection;
 const frame = { middle: [program], rsvp, feed: [] } as unknown as FeedFrame;
 const noop = () => undefined;
 
+const column = { left: 100, width: 700 };
+
 function publishedBar(pageMode: FeedPageMode, hasSocialFeed: boolean): FeedBar | null | undefined {
     renderHook(() =>
         useFeedPhaseParts({
@@ -31,12 +33,14 @@ function publishedBar(pageMode: FeedPageMode, hasSocialFeed: boolean): FeedBar |
             isHost: false,
             rsvpPending: false,
             pageMode,
+            mode: hasSocialFeed && pageMode !== 'single' ? pageMode : null,
             selectMode: noop,
             frame,
             editing: false,
             canEdit: false,
             startEditing: noop,
             hasSocialFeed,
+            column,
         }),
     );
     return mocks.publish.mock.lastCall?.[0];
@@ -57,6 +61,18 @@ describe('useFeedPhaseParts', () => {
         expect(publishedBar('invitation', true)?.showsPlaylist).toBe(false);
         expect(publishedBar('feed', true)?.showsPlaylist).toBe(true);
         expect(publishedBar('single', false)?.showsPlaylist).toBe(true);
+    });
+
+    // Owner, 2026-12-29: the bar shows on a computer on the Invitation and Social Feed, and the switch goes to the sidebar.
+    it('shows on a computer on the Invitation and Social Feed, not on the one page', () => {
+        expect(publishedBar('invitation', true)?.desktopSpan).toBe(column);
+        expect(publishedBar('feed', true)?.desktopSpan).toBe(column);
+        expect(publishedBar('single', false)?.desktopSpan).toBeNull();
+    });
+
+    it('carries the switch for the sidebar where the page has one', () => {
+        expect(publishedBar('feed', true)?.modeSwitch).toEqual({ mode: 'feed', onSelect: noop });
+        expect(publishedBar('invitation', false)?.modeSwitch).toBeNull();
     });
 
     it('keeps it on an event with no Social Feed, where ☰ is the only way to the page', () => {

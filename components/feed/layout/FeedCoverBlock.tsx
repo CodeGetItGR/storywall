@@ -130,7 +130,7 @@ export function FeedCoverBlock({
     }
 
     return (
-        <section className="relative isolate mt-3">
+        <section data-feed-banner="" className="relative isolate mt-3">
             <Banner
                 image={event.coverMedia?.mediaUrl ?? null}
                 illustrationUrl={event.theme?.illustrationUrl ?? null}

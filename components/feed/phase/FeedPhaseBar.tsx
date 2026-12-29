@@ -139,7 +139,14 @@ type ActionButtonProps = { middle: Exclude<FeedBarMiddle, { kind: 'compose' } | 
 function ActionButton({ middle, labels }: ActionButtonProps) {
     const { Icon, label } = MIDDLE_BUTTONS[middle.kind];
     return (
-        <button type="button" onClick={middle.run} aria-label={labels[label]} className={BAR_RAISED}>
+        <button
+            ref={middle.kind === 'edit' ? middle.buttonRef : undefined}
+            type="button"
+            onClick={middle.run}
+            aria-label={labels[label]}
+            title={labels[label]}
+            className={BAR_RAISED}
+        >
             <Icon className="size-6" strokeWidth={2.25} aria-hidden="true" />
         </button>
     );

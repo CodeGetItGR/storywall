@@ -3,7 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileTabBar } from './MobileTabBar';
 
-const mocks = vi.hoisted(() => ({ isFeedPage: false, isEventPage: true, isBusinessPage: false, feedBar: null as object | null, lite: false, litePages: ['gallery'], showEventNavigation: true }));
+const mocks = vi.hoisted(() => ({
+    isFeedPage: false,
+    isEventPage: true,
+    isBusinessPage: false,
+    feedBar: null as object | null,
+    lite: false,
+    litePages: ['gallery'],
+    showEventNavigation: true,
+}));
 
 vi.mock('@/providers/ComposerProvider', () => ({ useComposer: () => ({ canComposePost: true, canComposeStory: false, canComposeSong: false }) }));
 vi.mock('@/providers/MobileChromeProvider', () => ({ useMobileChrome: () => ({ isComposerFabHidden: false, isMobileTabBarHidden: false }) }));
@@ -69,7 +77,21 @@ describe('MobileTabBar', () => {
         expect(screen.queryByTestId('composer-fab')).toBeNull();
     });
 
-    it('draws no bar on the feed while it publishes none (the Invitation, edit mode)', () => {
+    // Owner, 2026-12-29: the Invitation and Social Feed have the bar on a computer too, over the feed's column.
+    it('keeps the bar to phones, unless the feed gives it the column to stand on on a computer', () => {
+        mocks.isFeedPage = true;
+        mocks.feedBar = { eventId: 'e-1', desktopSpan: null };
+        const { unmount } = render(<MobileTabBar />);
+        expect(screen.getByTestId('feed-bar').closest('.fixed')).toHaveClass('md:hidden');
+        unmount();
+        mocks.feedBar = { eventId: 'e-1', desktopSpan: { left: 100, width: 700 } };
+        render(<MobileTabBar />);
+        const bar = screen.getByTestId('feed-bar');
+        expect(bar.closest('.fixed')).not.toHaveClass('md:hidden');
+        expect(bar.parentElement!.style.getPropertyValue('--bar-center')).toBe('450px');
+    });
+
+    it('draws no bar on the feed while it publishes none (edit mode)', () => {
         mocks.isFeedPage = true;
         render(<MobileTabBar />);
         expect(barsOnScreen()).toEqual([]);

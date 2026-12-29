@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
+import { useFeedBar } from '@/hooks/useFeedBar';
+import { MD_MEDIA_QUERY } from '@/hooks/useMediaQuery';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { feedBarSnapshot } from '@/lib/feedBar';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
@@ -237,6 +239,14 @@ const somePosts = (count: number) => Array.from({ length: count }, (_, index) =>
 // The fewest posts that bring the host's photo prompt to guests.
 const threePosts = somePosts(3);
 
+// The app shell draws the bar the page publishes; here only its Edit pencil.
+function BarPencil() {
+    const middle = useFeedBar('e-1')?.middle;
+    if (middle?.kind !== 'edit') return null;
+    const { run, buttonRef } = middle;
+    return <button ref={buttonRef} type="button" aria-label="edit" onClick={run} />;
+}
+
 type FeedOptions = {
     description?: string | null;
     endAt?: string | null;
@@ -319,7 +329,17 @@ function renderFeed(
             </FeedEditorFlagProvider>
         </QueryClientProvider>
     );
-    return { invalidate, ...render(wrap(<FeedPageContent />)) };
+    return {
+        invalidate,
+        ...render(
+            wrap(
+                <>
+                    <FeedPageContent />
+                    <BarPencil />
+                </>,
+            ),
+        ),
+    };
 }
 
 // A block's settings open from the editing bar's ⚙, once the block is selected.
@@ -675,7 +695,15 @@ describe('FeedPageContent feed sections', { timeout: 15_000 }, () => {
     });
 
     it('draws the photo prompt in Social Feed mode only, with Save my date', async () => {
-        renderFeed(null, { flag: true, layout: savedLayout(prompt), modules: SMD, startAt: '2020-06-01T15:00:00Z', stories: true, posts: true, feedPosts: threePosts });
+        renderFeed(null, {
+            flag: true,
+            layout: savedLayout(prompt),
+            modules: SMD,
+            startAt: '2020-06-01T15:00:00Z',
+            stories: true,
+            posts: true,
+            feedPosts: threePosts,
+        });
         const line = await screen.findByText('Show us', {}, LAZY_LOOK);
         expect((document.querySelector('#posts') as HTMLElement).contains(line)).toBe(true);
         fireEvent.click(screen.getByRole('button', { name: 'invitation' }));
@@ -847,20 +875,37 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
     });
 
-    it('draws the pencil and the switch over the top of the cover: the pencil left, desktop only, the switch right', async () => {
+    it('draws the switch over the top of the cover on phones, with the pencil in the bar', async () => {
         renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
         const edit = await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK);
-        const half = screen.getByRole('button', { name: 'invitation' });
-        const banner = screen.getByTestId('banner');
-        expect(edit.parentElement).toHaveClass('hidden', 'md:flex');
-        expect(half.closest('.ml-auto')).toBeTruthy();
-        expect(edit.parentElement!.parentElement).toBe(half.closest('.ml-auto')!.parentElement);
-        expect(follows(edit, half)).toBe(true);
         // Over the cover, inside its box, so the row takes no room of its own.
-        const row = edit.parentElement!.parentElement!;
-        expect(row).toHaveClass('absolute');
+        const row = screen.getByRole('button', { name: 'invitation' }).closest('.absolute')!;
         expect(row.parentElement).toHaveClass('relative');
-        expect(row.parentElement).toContainElement(banner);
+        expect(row.parentElement).toContainElement(screen.getByTestId('banner'));
+        expect(row).not.toContainElement(edit);
+    });
+
+    // Owner, 2026-12-29: a computer has the switch at the top of the right sidebar, which draws the one the page publishes.
+    it.each([
+        ['the Invitation', '2099-06-01T15:00:00Z'],
+        ['Social Feed', '2020-06-01T15:00:00Z'],
+    ])('leaves the switch to the sidebar on a computer, on %s', async (_, startAt) => {
+        const matchMedia = vi
+            .spyOn(window, 'matchMedia')
+            .mockImplementation(
+                (query) => ({ matches: query === MD_MEDIA_QUERY, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+            );
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt });
+        await waitFor(() => expect(feedBarSnapshot()?.modeSwitch).toBeTruthy(), LAZY_LOOK);
+        expect(screen.queryByRole('button', { name: 'socialFeed' })).toBeNull();
+        matchMedia.mockRestore();
+    });
+
+    it('gives the focus back to the pencil in the bar when editing ends', async () => {
+        renderFeed(null, { flag: true, layout: savedLayout(), isHost: true, modules: SMD, startAt: '2099-06-01T15:00:00Z' });
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }, LAZY_LOOK));
+        fireEvent.click(await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'edit' })).toHaveFocus());
     });
 
     it("draws a guest's switch over the cover too", async () => {

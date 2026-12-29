@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import type { FeedBarMiddle } from '@/lib/feedBar';
 
 // KAN-344: the phone bar's buttons, left to right. With a middle button, a missing next step keeps an empty spot of a
@@ -13,11 +15,11 @@ export function feedBarSlots({ hasStep, middle, canCompose }: SlotInput): FeedBa
     return ['home', ...left, ...(drawsMiddle ? (['middle'] as const) : []), 'menu', 'account'];
 }
 
-type InvitationMiddleInput = { canEdit: boolean; edit: () => void; socialFeed: (() => void) | null };
+type InvitationMiddleInput = { canEdit: boolean; edit: () => void; editRef?: Ref<HTMLButtonElement>; socialFeed: (() => void) | null };
 
 // The Invitation view's middle button: the Edit pencil for a host who can edit; for everyone else the way to Social Feed,
 // or nothing on an invitation-only event (socialFeed null).
-export function invitationBarMiddle({ canEdit, edit, socialFeed }: InvitationMiddleInput): FeedBarMiddle {
-    if (canEdit) return { kind: 'edit', run: edit };
+export function invitationBarMiddle({ canEdit, edit, editRef, socialFeed }: InvitationMiddleInput): FeedBarMiddle {
+    if (canEdit) return { kind: 'edit', run: edit, buttonRef: editRef };
     return socialFeed ? { kind: 'socialFeed', run: socialFeed } : null;
 }
