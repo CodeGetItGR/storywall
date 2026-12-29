@@ -1281,6 +1281,9 @@ export interface PublicFeedDto {
     modules?: string[];
     // When the event was made, for the ready invitation of new events. Missing from an older backend.
     createdAt?: string | null;
+    // The couple's bank account, only on an invitation without posts whose Gift account section is shown. Null or
+    // missing everywhere else.
+    giftAccount?: Pick<EventGiftAccountResponseDto, 'iban' | 'accountHolder' | 'bankName' | 'note'> | null;
 }
 
 // A photo uploaded for the feed layout (guestwall-be FeedLayoutImageDto). url expires: never store it in a document.
@@ -2546,6 +2549,9 @@ export interface EventBillingResponseDto {
     // When the media above the storage limit will be deleted after a withdrawal
     // or lost chargeback lowered the limit. Null when nothing is scheduled.
     storageTrimDueAt: string | null;
+    // The event's own plan, also when it is hidden or archived: GET /api/config leaves those out. Missing from an
+    // older backend. Read it through eventOwnPlan.
+    plan?: PlanTierResponseDto | null;
 }
 
 // --- Withdrawal (billing-fe-guide.md §9) — replaces the old admin-approved refund flow ---
