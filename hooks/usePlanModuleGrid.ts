@@ -48,6 +48,7 @@ export function usePlanModuleGrid({
             }),
         [columnPlans, configs.configsByPlanId, matrixQuery.data, modules, unlocks],
     );
+    const supportedModules = useMemo(() => grid.rows.filter((row) => row.applicability !== 'UNSUPPORTED').map((row) => row.module), [grid.rows]);
 
     const toggleShowHidden = useCallback(() => setShowHidden((current) => !current), []);
 
@@ -79,6 +80,7 @@ export function usePlanModuleGrid({
 
     return {
         grid,
+        supportedModules,
         showHidden,
         toggleShowHidden,
         isLoading: matrixQuery.isLoading || configs.isLoading,

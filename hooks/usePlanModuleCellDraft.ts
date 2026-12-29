@@ -4,11 +4,12 @@ import { useInvalidate } from '@refinedev/core';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 
-import { useSetPlanModules } from '@/hooks/useAdmin';
+import { useSetPlanModules, useUpdatePlanTier } from '@/hooks/useAdmin';
 import { useConfigValueLabels } from '@/hooks/useConfigValueLabels';
 import { useUpdatePlanModuleConfig } from '@/hooks/usePlanModuleConfigs';
-import type { PartnerRole, PlanTierResponseDto } from '@/lib/api/types';
-import { bringerOf } from '@/lib/includedModules';
+import { type LimitDraft, membersValue, NEW_PLAN_LIMITS } from '@/lib/adminPlanLimits';
+import type { ModuleKey, PartnerRole, PlanTierResponseDto } from '@/lib/api/types';
+import { bringerOf, storedModules } from '@/lib/includedModules';
 import {
     type ConfigChange,
     type ConfigObject,
@@ -32,12 +33,21 @@ export type PendingCellSave = {
     configBefore: ConfigObject;
     configAfter: ConfigObject;
     changes: ConfigChange[];
+    // The cell's module, and what the save asks all the plan's modules to be.
+    moduleKey: ModuleKey;
+    moduleKeys: ModuleKey[];
+    // The member limit the save sets, null when it sets none.
+    maxMembers: number | null;
+    // The plan as it is and as the save would leave it, with this module's settings.
+    planBefore: PlanTierResponseDto;
+    planAfter: PlanTierResponseDto;
 };
 
 export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: EditableCell; plan: PlanTierResponseDto; onSavedAction: () => void }) {
     const t = useTranslations('AdminPage');
     const updateConfig = useUpdatePlanModuleConfig();
     const setPlanModules = useSetPlanModules();
+    const updatePlan = useUpdatePlanTier();
     const invalidate = useInvalidate();
     const labels = useConfigValueLabels();
 
@@ -78,7 +88,12 @@ export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: Ed
     );
     const changes = useMemo(() => readableConfigChanges(cell.moduleKey, cell.config, configAfter, labels), [cell.config, cell.moduleKey, configAfter, labels]);
     const includedChanged = included !== (cell.kind === 'included');
-    const canSave = Object.keys(fieldErrors).length === 0 && (changes.length > 0 || includedChanged);
+
+    // Posts opens the plan to guests, so a plan without a member limit must say whether it wants one.
+    const [membersDraft, setMembersDraft] = useState<LimitDraft>(NEW_PLAN_LIMITS.members);
+    const members = cell.moduleKey === 'posts' && included && includedChanged && plan.maxMembers === null ? membersDraft : null;
+    const maxMembers = members && membersValue(members);
+    const canSave = Object.keys(fieldErrors).length === 0 && maxMembers !== undefined && (changes.length > 0 || includedChanged);
 
     const handleLimitModeChange = useCallback(
         (key: string, limited: boolean) => {
@@ -110,31 +125,68 @@ export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: Ed
 
     const requestSave = useCallback(() => {
         if (!canSave) return;
+        updatePlan.reset();
+        setPlanModules.reset();
+        updateConfig.reset();
+        const moduleKeys = included ? [...new Set([...plan.moduleKeys, cell.moduleKey])] : plan.moduleKeys.filter((key) => key !== cell.moduleKey);
         setPending({
             includedBefore: cell.kind === 'included',
             includedAfter: included,
             configBefore: cell.config,
             configAfter,
             changes,
+            moduleKey: cell.moduleKey,
+            moduleKeys,
+            maxMembers,
+            planBefore: { ...plan, moduleConfigs: { [cell.moduleKey]: cell.config } },
+            planAfter: {
+                ...plan,
+                maxMembers: maxMembers ?? plan.maxMembers,
+                // The plan's modules are sent, and filled in by the server, only when this one goes on or off.
+                moduleKeys: includedChanged ? storedModules(plan.moduleKeys, moduleKeys) : plan.moduleKeys,
+                moduleConfigs: { [cell.moduleKey]: configAfter },
+            },
         });
-    }, [canSave, cell.config, cell.kind, changes, configAfter, included]);
+    }, [
+        canSave,
+        cell.config,
+        cell.kind,
+        cell.moduleKey,
+        changes,
+        configAfter,
+        included,
+        includedChanged,
+        maxMembers,
+        plan,
+        setPlanModules,
+        updateConfig,
+        updatePlan,
+    ]);
 
     const cancelSave = useCallback(() => setPending(null), []);
 
     const confirmSave = useCallback(async () => {
         if (!pending) return;
-        if (pending.changes.length > 0) {
-            await updateConfig.mutateAsync({ planId: plan.id, moduleKey: cell.moduleKey, input: { defaultConfig: pending.configAfter } });
+        let isRefused = false;
+        try {
+            // The member limit goes first: without Posts it means nothing, so refused modules leave nothing half saved.
+            if (pending.maxMembers !== null) await updatePlan.mutateAsync({ id: plan.id, input: { maxMembers: pending.maxMembers } });
+            if (pending.includedBefore !== pending.includedAfter) {
+                await setPlanModules.mutateAsync({ planId: plan.id, moduleKeys: pending.moduleKeys });
+            }
+            if (pending.changes.length > 0) {
+                await updateConfig.mutateAsync({ planId: plan.id, moduleKey: cell.moduleKey, input: { defaultConfig: pending.configAfter } });
+            }
+        } catch {
+            isRefused = true;
         }
-        if (pending.includedBefore !== pending.includedAfter) {
-            const moduleKeys = pending.includedAfter ? [...plan.moduleKeys, cell.moduleKey] : plan.moduleKeys.filter((key) => key !== cell.moduleKey);
-            await setPlanModules.mutateAsync({ planId: plan.id, moduleKeys });
-        }
-        // The grid reads plans from Refine's list, not the cache the mutations update.
+        // The grid reads plans from Refine's list, not the cache the mutations update. What went before a refusal is saved too.
         await invalidate({ resource: 'plan-tiers', dataProviderName: 'plan-tiers', invalidates: ['list'] });
+        // The confirmation stays open and says why.
+        if (isRefused) return;
         setPending(null);
         onSavedAction();
-    }, [cell.moduleKey, invalidate, onSavedAction, pending, plan.id, plan.moduleKeys, setPlanModules, updateConfig]);
+    }, [cell.moduleKey, invalidate, onSavedAction, pending, plan.id, setPlanModules, updateConfig, updatePlan]);
 
     return {
         fields,
@@ -144,8 +196,11 @@ export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: Ed
         fieldErrors,
         canSave,
         pending,
-        isSaving: updateConfig.isPending || setPlanModules.isPending,
-        error: updateConfig.error ?? setPlanModules.error ?? null,
+        isSaving: updatePlan.isPending || setPlanModules.isPending || updateConfig.isPending,
+        error: updatePlan.error ?? setPlanModules.error ?? updateConfig.error ?? null,
+        // The Members limit to ask for, null when there is nothing to ask.
+        members,
+        handleMembersChange: setMembersDraft,
         limitedKeys,
         lockedOnKeys: lockedOnKeys(cell.moduleKey, plan.moduleKeys),
         handleLimitModeChange,

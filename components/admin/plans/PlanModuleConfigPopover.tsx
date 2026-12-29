@@ -4,18 +4,22 @@ import { Popover } from '@base-ui/react/popover';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { PlanLimitField } from '@/components/admin/PlanLimitField';
 import { PlanModuleChangeList } from '@/components/admin/plans/PlanModuleChangeList';
 import { PlanModuleConfigFields } from '@/components/admin/plans/PlanModuleConfigFields';
 import { PlanModuleIncludedSwitch } from '@/components/admin/plans/PlanModuleIncludedSwitch';
+import { PlanNotices } from '@/components/admin/plans/PlanNotices';
+import { PlanRequestError } from '@/components/admin/plans/PlanRequestError';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
-import { useLocalizedModuleLabel } from '@/hooks/useLocalizedModuleLabel';
 import { type EditableCell, usePlanModuleCellDraft } from '@/hooks/usePlanModuleCellDraft';
-import { adminErrorMessageKey } from '@/lib/adminUtils';
+import { usePlanNoticeLines } from '@/hooks/usePlanNoticeLines';
+import { usePlatformModuleLabel } from '@/hooks/usePlatformModuleLabel';
 import type { PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 
 export function PlanModuleConfigPopover({
     cell,
     plan,
+    plans,
     modules,
     moduleName,
     anchor,
@@ -23,13 +27,17 @@ export function PlanModuleConfigPopover({
 }: {
     cell: EditableCell;
     plan: PlanTierResponseDto;
+    // The event type's plans, this one included.
+    plans: PlanTierResponseDto[];
+    // The modules the event type offers.
     modules: PlatformModuleResponseDto[];
     moduleName: string;
     anchor: HTMLElement;
     onCloseAction: () => void;
 }) {
     const t = useTranslations('AdminPage');
-    const moduleLabel = useLocalizedModuleLabel(modules);
+    const moduleLabel = usePlatformModuleLabel();
+    const { saveNoticeLines } = usePlanNoticeLines(plans, modules);
     const draft = usePlanModuleCellDraft({ cell, plan, onSavedAction: onCloseAction });
 
     function handleOpenChange(open: boolean) {
@@ -53,6 +61,18 @@ export function PlanModuleConfigPopover({
                                 bringerName={draft.bringer && moduleLabel(draft.bringer).name}
                                 onIncludedChangeAction={draft.handleIncludedChange}
                             />
+
+                            {/* Members, asked for when Posts goes on */}
+                            {draft.members && (
+                                <div className="mt-3">
+                                    <PlanLimitField
+                                        label={t('fields.maxMembers')}
+                                        limit={draft.members}
+                                        min={1}
+                                        onChangeAction={draft.handleMembersChange}
+                                    />
+                                </div>
+                            )}
 
                             {/* Settings */}
                             <div className="mt-4 space-y-3">
@@ -78,8 +98,8 @@ export function PlanModuleConfigPopover({
                                 </button>
                             </div>
 
-                            {/* Error */}
-                            {draft.error && <p className="mt-3 text-xs text-status-danger">{t(`errors.${adminErrorMessageKey(draft.error)}`)}</p>}
+                            {/* Error: an open confirmation shows its own */}
+                            {!draft.pending && <PlanRequestError error={draft.error} className="mt-3" />}
 
                             {/* Footer */}
                             <div className="mt-4 flex items-center justify-end gap-2 border-t border-border pt-3">
@@ -109,7 +129,15 @@ export function PlanModuleConfigPopover({
                 open={Boolean(draft.pending)}
                 onCloseAction={draft.cancelSave}
                 title={t('plans.grid.cell.confirmTitle', { module: moduleName, plan: plan.name })}
-                body={<PlanModuleChangeList pending={draft.pending} />}
+                body={
+                    draft.pending && (
+                        <div className="space-y-3">
+                            <PlanModuleChangeList pending={draft.pending} moduleLabel={moduleLabel} />
+                            <PlanNotices lines={saveNoticeLines(draft.pending.planBefore, draft.pending.planAfter)} />
+                            <PlanRequestError error={draft.error} />
+                        </div>
+                    )
+                }
                 cancelLabel={t('cancel')}
                 confirmLabel={t('save')}
                 isConfirming={draft.isSaving}

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,8 @@ import type { PlanTierResponseDto } from '@/lib/api/types';
 const apiPatch = vi.fn().mockResolvedValue({});
 const apiPut = vi.fn().mockResolvedValue({});
 vi.mock('@/lib/api/client', () => ({ api: { patch: (...a: unknown[]) => apiPatch(...a), put: (...a: unknown[]) => apiPut(...a) } }));
-vi.mock('@refinedev/core', () => ({ useInvalidate: () => vi.fn().mockResolvedValue(undefined) }));
+const readPlansAgain = vi.fn().mockResolvedValue(undefined);
+vi.mock('@refinedev/core', () => ({ useInvalidate: () => readPlansAgain }));
 vi.mock('next-intl', () => ({
     useTranslations: () => (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key),
 }));
@@ -156,5 +157,142 @@ describe('usePlanModuleCellDraft with a module another one brings', () => {
             await result.current.confirmSave();
         });
         expect(apiPut).toHaveBeenCalledWith('/api/admin/plan-tiers/p1/modules', { moduleKeys: ['posts', 'schedule'] });
+    });
+});
+
+describe('usePlanModuleCellDraft confirming a save', () => {
+    const invitation = { planId: 'p1', moduleKey: 'save_my_date', kind: 'included', config: {}, seedConfig: {} } as EditableCell;
+    const onPlan = { id: 'p1', name: 'Plus', moduleKeys: ['save_my_date', 'schedule', 'rsvp', 'gallery'] } as PlanTierResponseDto;
+
+    it('holds the plan as it is and as the save would leave it', () => {
+        const { result } = renderHook(() => usePlanModuleCellDraft({ cell: invitation, plan: onPlan, onSavedAction: vi.fn() }), { wrapper });
+        act(() => result.current.handleIncludedChange(false));
+        act(() => result.current.requestSave());
+        expect(result.current.pending?.planBefore.moduleKeys).toEqual(onPlan.moduleKeys);
+        expect(result.current.pending?.planAfter.moduleKeys).toEqual(['gallery']);
+    });
+
+    it('holds the settings on both sides, and leaves the modules alone when only a setting changes', () => {
+        const { result } = renderHook(() => usePlanModuleCellDraft({ cell, plan, onSavedAction: vi.fn() }), { wrapper });
+        act(() => result.current.handleLimitValueChange('maxVendors', '2'));
+        act(() => result.current.requestSave());
+        expect(result.current.pending?.planBefore.moduleConfigs).toEqual({ vendors: VENDORS_CONFIG });
+        expect(result.current.pending?.planAfter).toMatchObject({ moduleKeys: ['vendors'], moduleConfigs: { vendors: { maxVendors: 2 } } });
+    });
+
+    it('stays open when the save is refused, reads the plans again, and forgets the error on the next one', async () => {
+        const onSavedAction = vi.fn();
+        const { result } = renderHook(() => usePlanModuleCellDraft({ cell: invitation, plan: onPlan, onSavedAction }), { wrapper });
+        act(() => result.current.handleIncludedChange(false));
+        act(() => result.current.requestSave());
+        apiPut.mockRejectedValueOnce(new Error('refused'));
+        readPlansAgain.mockClear();
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(result.current.pending).not.toBeNull();
+        expect(onSavedAction).not.toHaveBeenCalled();
+        expect(readPlansAgain).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(result.current.error).toEqual(new Error('refused')));
+
+        act(() => result.current.cancelSave());
+        act(() => result.current.requestSave());
+        await waitFor(() => expect(result.current.error).toBeNull());
+    });
+
+    it('saves the modules before the settings, and no setting once the modules are refused', async () => {
+        const off = { ...cell, kind: 'excluded', unlock: null } as EditableCell;
+        const { result } = renderHook(() => usePlanModuleCellDraft({ cell: off, plan: { ...plan, moduleKeys: ['posts'] }, onSavedAction: vi.fn() }), {
+            wrapper,
+        });
+        act(() => result.current.handleIncludedChange(true));
+        act(() => result.current.handleLimitValueChange('maxVendors', '2'));
+        act(() => result.current.requestSave());
+
+        apiPatch.mockClear();
+        apiPut.mockClear();
+        apiPut.mockRejectedValueOnce(new Error('refused'));
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPatch).not.toHaveBeenCalled();
+
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPut).toHaveBeenLastCalledWith('/api/admin/plan-tiers/p1/modules', { moduleKeys: ['posts', 'vendors'] });
+        expect(apiPatch.mock.calls.map(([path]) => path)).toEqual(['/api/admin/plan-tiers/p1/modules/vendors']);
+        expect(apiPatch.mock.invocationCallOrder[0]).toBeGreaterThan(apiPut.mock.invocationCallOrder[1]);
+    });
+});
+
+describe('usePlanModuleCellDraft putting Posts on a plan', () => {
+    const posts = { planId: 'p1', moduleKey: 'posts', kind: 'excluded', config: {}, seedConfig: {} } as EditableCell;
+
+    function openPosts(maxMembers: number | null, open: EditableCell = posts, moduleKeys = ['wishbook']) {
+        const wishes = { id: 'p1', name: 'Plus', moduleKeys, maxMembers } as PlanTierResponseDto;
+        return renderHook(() => usePlanModuleCellDraft({ cell: open, plan: wishes, onSavedAction: vi.fn() }), { wrapper }).result;
+    }
+
+    it('asks for a member limit, and holds the save back until there is one', () => {
+        const result = openPosts(null);
+        expect(result.current.members).toBeNull();
+
+        act(() => result.current.handleIncludedChange(true));
+        expect(result.current.members).toEqual({ limited: null, amount: '' });
+        expect(result.current.canSave).toBe(false);
+
+        act(() => result.current.handleMembersChange({ limited: true, amount: '' }));
+        expect(result.current.canSave).toBe(false);
+        act(() => result.current.handleMembersChange({ limited: true, amount: '80' }));
+        expect(result.current.canSave).toBe(true);
+        act(() => result.current.handleMembersChange({ limited: false, amount: '80' }));
+        expect(result.current.canSave).toBe(true);
+
+        act(() => result.current.handleIncludedChange(false));
+        expect(result.current.members).toBeNull();
+        expect(result.current.canSave).toBe(false);
+    });
+
+    it('asks nothing of a plan that has a number, or has Posts already', () => {
+        const numbered = openPosts(80);
+        act(() => numbered.current.handleIncludedChange(true));
+        expect(numbered.current.members).toBeNull();
+        expect(numbered.current.canSave).toBe(true);
+
+        const unlimited = openPosts(null, { ...posts, kind: 'included' } as EditableCell, ['posts']);
+        expect(unlimited.current.members).toBeNull();
+    });
+
+    it('sends the number first, then the modules', async () => {
+        const result = openPosts(null);
+        act(() => result.current.handleIncludedChange(true));
+        act(() => result.current.handleMembersChange({ limited: true, amount: '80' }));
+        act(() => result.current.requestSave());
+        expect(result.current.pending?.planAfter.maxMembers).toBe(80);
+
+        apiPatch.mockClear();
+        apiPut.mockClear();
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPatch.mock.calls).toEqual([['/api/admin/plan-tiers/p1', { maxMembers: 80 }]]);
+        expect(apiPut.mock.calls).toEqual([['/api/admin/plan-tiers/p1/modules', { moduleKeys: ['wishbook', 'posts'] }]]);
+        expect(apiPatch.mock.invocationCallOrder[0]).toBeLessThan(apiPut.mock.invocationCallOrder[0]);
+    });
+
+    it('sends no member limit for Unlimited', async () => {
+        const result = openPosts(null);
+        act(() => result.current.handleIncludedChange(true));
+        act(() => result.current.handleMembersChange({ limited: false, amount: '' }));
+        act(() => result.current.requestSave());
+
+        apiPatch.mockClear();
+        apiPut.mockClear();
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPatch).not.toHaveBeenCalled();
+        expect(apiPut).toHaveBeenCalledTimes(1);
     });
 });

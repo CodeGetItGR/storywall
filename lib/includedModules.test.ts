@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bringerOf, withIncludedModules } from '@/lib/includedModules';
+import { bringerOf, storedModules, withIncludedModules } from '@/lib/includedModules';
 
 describe('withIncludedModules', () => {
     it.each([
@@ -32,5 +32,17 @@ describe('bringerOf', () => {
     it('is null for a module nothing on the plan brings', () => {
         expect(bringerOf('schedule', ['schedule', 'gallery'])).toBeNull();
         expect(bringerOf('posts', ['posts', 'save_my_date'])).toBeNull();
+    });
+});
+
+describe('storedModules', () => {
+    it.each([
+        ['adds what a new module brings', ['wishbook'], ['wishbook', 'posts'], ['wishbook', 'posts', 'gallery', 'schedule']],
+        ['takes Schedule and RSVP off with the last module that brings them', ['save_my_date', 'schedule', 'rsvp'], ['schedule', 'rsvp'], []],
+        ['keeps the gallery when Posts goes', ['posts', 'gallery', 'schedule'], ['gallery', 'schedule'], ['gallery']],
+        ['keeps Schedule while the other one stays', ['posts', 'save_my_date'], ['save_my_date'], ['save_my_date', 'schedule', 'rsvp']],
+        ['leaves a plan that had neither alone', ['schedule', 'wishbook'], ['schedule'], ['schedule']],
+    ])('%s', (_name, before, requested, expected) => {
+        expect(storedModules(before, requested)).toEqual(expected);
     });
 });
