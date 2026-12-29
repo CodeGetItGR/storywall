@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { QrStatsRow } from '@/components/manage/invitations/QrStatsRow';
 import { Modal } from '@/components/ui/modal';
 import type { QrLinkResponseDto, QrLinkStatsDto } from '@/lib/api/types';
+import { hasNoGuestLimit } from '@/lib/qrLinks';
 
 export function QrStatsSheet({
     qrLink,
@@ -21,6 +22,7 @@ export function QrStatsSheet({
     const tGlobal = useTranslations();
     const remainingSlots = stats.remainingSlots ?? null;
     const isLowOnSlots = remainingSlots !== null && remainingSlots <= 5;
+    const noNumber = hasNoGuestLimit(qrLink, stats) ? t('qr.stats.noLimit') : t('qr.stats.notAvailable');
 
     return (
         <Modal open={open} onClose={onCloseAction} closeLabel={t('invitations.create.cancel')} variant="sheet" size="md">
@@ -34,12 +36,8 @@ export function QrStatsSheet({
 
                 <div className="mt-5 divide-y divide-border rounded-lg border border-border bg-card">
                     <QrStatsRow label={t('qr.stats.joined')} value={stats.joinCount} />
-                    <QrStatsRow
-                        label={t('qr.stats.remainingSlots')}
-                        value={stats.remainingSlots === null ? t('qr.stats.notAvailable') : stats.remainingSlots}
-                        isWarning={isLowOnSlots}
-                    />
-                    <QrStatsRow label={t('qr.stats.maxGuests')} value={stats.maxGuests === null ? t('qr.stats.notAvailable') : stats.maxGuests} />
+                    <QrStatsRow label={t('qr.stats.remainingSlots')} value={stats.remainingSlots ?? noNumber} isWarning={isLowOnSlots} />
+                    <QrStatsRow label={t('qr.stats.maxGuests')} value={stats.maxGuests ?? noNumber} />
                     <QrStatsRow label={t('qr.stats.uploads')} value={stats.uploadCount} />
                     <QrStatsRow
                         label={t('qr.stats.lastJoined')}

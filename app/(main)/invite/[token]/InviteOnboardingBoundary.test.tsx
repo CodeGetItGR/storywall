@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
         eventTitle: 'Party',
         expired: false,
         alreadyUsed: false,
+        eventFull: undefined as boolean | undefined,
         gift: null,
         vendorType: null as string | null,
     },
@@ -26,7 +27,11 @@ vi.mock('next-intl', () => ({
     useTranslations: (ns?: string) => (key: string) => (ns === 'Vendors.invite' ? `vendor:${key}` : key),
     useLocale: () => 'en',
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }), useSearchParams: () => mocks.search }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ replace: mocks.replace }),
+    useSearchParams: () => mocks.search,
+    usePathname: () => '/invite/tok',
+}));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true, isBootstrapping: false }) }));
 vi.mock('@/hooks/useApiErrorMessage', () => ({ useApiErrorMessage: () => () => 'error copy' }));
 vi.mock('@/hooks/useMyEvents', () => ({ useMyEvents: () => mocks.myEvents }));
@@ -135,6 +140,36 @@ describe('InviteOnboardingBoundary accepting as a signed-in user', () => {
 
         expect(screen.queryByRole('button', { name: /join/ })).not.toBeInTheDocument();
         expect(mocks.replace).not.toHaveBeenCalled();
+    });
+});
+
+describe('InviteOnboardingBoundary on an invitation with no places left', () => {
+    beforeEach(() => {
+        mocks.myEvents = { data: [], isLoading: false };
+        mocks.preview.vendorType = null;
+        mocks.preview.alreadyUsed = true;
+    });
+    afterEach(() => {
+        cleanup();
+        mocks.preview.alreadyUsed = false;
+        mocks.preview.eventFull = undefined;
+    });
+
+    it("says the event is full on the event's own link, and still offers to sign in", () => {
+        mocks.preview.eventFull = true;
+        render(<InviteOnboardingBoundary token="tok" />);
+        expect(screen.getByRole('heading', { name: 'fullEvent.title' })).toBeInTheDocument();
+        expect(screen.getByText('fullEvent.description')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'haveAccount' })).toBeInTheDocument();
+    });
+
+    // undefined: a backend from before the field.
+    it.each([false, undefined])('says a personal invitation has been used (eventFull %s)', (eventFull) => {
+        mocks.preview.eventFull = eventFull;
+        render(<InviteOnboardingBoundary token="tok" />);
+        expect(screen.getByRole('heading', { name: 'alreadyUsedInvite.title' })).toBeInTheDocument();
+        expect(screen.getByText('alreadyUsedInvite.description')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'haveAccount' })).toBeInTheDocument();
     });
 });
 

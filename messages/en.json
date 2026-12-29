@@ -650,6 +650,10 @@
             "title": "This invite has already been used",
             "description": "If that was you, sign in below to get back to the wall."
         },
+        "fullEvent": {
+            "title": "This event is full",
+            "description": "If you've already joined, sign in below. If not, ask your host."
+        },
         "defaultHeroImageAlt": "Event cover photo",
         "haveAccount": "I have an account",
         "join": "Join",
@@ -1545,6 +1549,7 @@
                 "maxGuests": "Guest limit",
                 "uploads": "Uploads by joined guests",
                 "notAvailable": "N/A",
+                "noLimit": "No limit",
                 "lastJoined": "Last joined",
                 "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "No guests have joined through this code yet.",
