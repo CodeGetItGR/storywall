@@ -4917,7 +4917,21 @@
                 "submit": "Δημιουργία",
                 "confirmTitle": "Δημιουργία του {code};",
                 "confirmBody": "Αυτό προσθέτει νέο πλάνο στον κατάλογο άμεσα. Ελέγξτε όρια, τιμολόγηση και διαθεσιμότητα πριν την επιβεβαίωση.",
-                "createSuccess": "Το {plan} δημιουργήθηκε."
+                "createSuccess": "Το {plan} δημιουργήθηκε.",
+                "savedHidden": "Το {plan} αποθηκεύτηκε ως κρυφό. Δεν πωλείται."
+            },
+            "problems": {
+                "needsPosts": "Οι καλεσμένοι δεν μπορούν να χρησιμοποιήσουν αυτές τις ενότητες χωρίς {posts}: {modules}.",
+                "needsPostsOrInvitation": "Οι καλεσμένοι δεν μπορούν να χρησιμοποιήσουν αυτές τις ενότητες χωρίς {posts} ή {invitation}: {modules}.",
+                "nothingToOpen": "Οι καλεσμένοι δεν μπορούν να ανοίξουν τίποτα σε αυτό το πλάνο. Προσθέστε {posts}, {gallery}, {wishbook} ή {invitation}.",
+                "priceTooLow": "Η τιμή για {months, plural, one {# μήνα} other {# μήνες}} είναι πολύ χαμηλή για χρέωση. Το ελάχιστο είναι {amount}.",
+                "currency": "Δεν γίνεται χρέωση σε {currency}.",
+                "postsRequired": "Η ενότητα {posts} δεν μπορεί να αφαιρεθεί: {count, plural, one {# εκδήλωση έχει} other {# εκδηλώσεις έχουν}} αυτό το πλάνο."
+            },
+            "notices": {
+                "lostUpgrade": "Δεν γίνεται αναβάθμιση από {from} σε {to}. {count, plural, one {Λείπει} other {Λείπουν}}: {modules}.",
+                "noExtension": "Δεν πωλείται παράταση.",
+                "paidEvents": "Αλλάζει και {count, plural, one {# πληρωμένη εκδήλωση} other {# πληρωμένες εκδηλώσεις}}."
             },
             "restore": "Επαναφορά",
             "archiveConfirmTitle": "Αρχειοθέτηση του {plan};",

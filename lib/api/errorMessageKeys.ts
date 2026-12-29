@@ -376,6 +376,9 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.CAMPAIGN_LINK_MOVE_DISCOUNT]: 'campaignLinkMoveDiscount',
     [ERROR_CODES.CAMPAIGN_CLOSED_FOR_LINKS]: 'campaignClosedForLinks',
     [ERROR_CODES.CAMPAIGN_LINK_NAME_TAKEN]: 'discountCampaignLinkNameTaken',
+    // Admin only. The admin screens show the reasons instead (lib/planProblems.ts).
+    [ERROR_CODES.PLAN_TIER_NOT_SELLABLE]: 'conflict',
+    [ERROR_CODES.PLAN_TIER_POSTS_REQUIRED]: 'conflict',
     [ERROR_CODES.CONFLICT]: 'conflict',
     [ERROR_CODES.CONCURRENT_MODIFICATION]: 'concurrentModification',
     [ERROR_CODES.COVERAGE_ENDED]: 'coverageEnded',

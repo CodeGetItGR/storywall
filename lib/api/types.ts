@@ -203,6 +203,24 @@ export interface PlanTierResponseDto {
     extensionOptions: CoverageOptionResponseDto[];
     // What buying the plan asks of the event (event-capabilities-fe-integration.md §2). null on ACCOUNT plans.
     requirements: PlanRequirementsDto | null;
+    // Admin answers only: what is wrong with a plan on sale. Missing or empty when nothing is.
+    problems?: PlanProblemDto[] | null;
+    // Admin answers only: how many paid events are on the plan.
+    paidEventCount?: number | null;
+}
+
+export type PlanProblemCode = 'NEEDS_POSTS' | 'NEEDS_POSTS_OR_INVITATION' | 'NOTHING_TO_OPEN' | 'PRICE_TOO_LOW' | 'NO_DURATION';
+
+// One thing that keeps a plan off sale.
+export interface PlanProblemDto {
+    code: PlanProblemCode;
+    // The modules guests can't use. Filled for the two NEEDS_ codes only.
+    moduleKeys: ModuleKey[];
+    // The length whose price is too low. Filled for PRICE_TOO_LOW only.
+    kind: CoverageOptionKind | null;
+    months: number | null;
+    minimumAmountMinor: number | null;
+    currency: string | null;
 }
 
 // All three true when the plan includes posts. Without posts, needsSchedule is true only with the invitation; the

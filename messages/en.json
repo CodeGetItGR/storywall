@@ -4799,7 +4799,21 @@
                 "submit": "Create",
                 "confirmTitle": "Create {code}?",
                 "confirmBody": "This adds a new catalog plan immediately. Review limits, pricing, and availability before confirming.",
-                "createSuccess": "{plan} created."
+                "createSuccess": "{plan} created.",
+                "savedHidden": "{plan} was saved as hidden. It isn't on sale."
+            },
+            "problems": {
+                "needsPosts": "Guests can't use these without {posts}: {modules}.",
+                "needsPostsOrInvitation": "Guests can't use these without {posts} or {invitation}: {modules}.",
+                "nothingToOpen": "Guests can't open anything on this plan. Add {posts}, {gallery}, {wishbook} or {invitation}.",
+                "priceTooLow": "The price for {months, plural, one {# month} other {# months}} is too low to charge. The minimum is {amount}.",
+                "currency": "We can't charge in {currency}.",
+                "postsRequired": "{posts} can't be removed: {count, plural, one {# event is} other {# events are}} on this plan."
+            },
+            "notices": {
+                "lostUpgrade": "No upgrade from {from} to {to}. Missing: {modules}.",
+                "noExtension": "No extension on sale.",
+                "paidEvents": "This also changes {count, plural, one {# paid event} other {# paid events}}."
             },
             "restore": "Restore",
             "archiveConfirmTitle": "Archive {plan}?",
