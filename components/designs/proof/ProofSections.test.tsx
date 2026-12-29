@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { type AbstractIntlMessages, NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { otherPack } from '@/components/designs/feed/testOtherSections';
 import { DesignProof } from '@/components/designs/proof/DesignProof';
 import type { ProofDesign } from '@/components/designs/proof/loadProofDesign';
 import { PROOF_EVENT, type ProofEvent } from '@/components/designs/proof/proofEvent';
@@ -16,6 +17,7 @@ import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
 vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { style: { fontFamily: 'Playpen Sans' } } }));
+vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 vi.mock('@/lib/designs/values/cover', { spy: true });
 vi.mock('@/lib/designs/runtime/stars', () => ({ throwStars: vi.fn() }));
 // Each test draws the whole circus: on a busy computer that can take longer than the usual 5 seconds.
@@ -110,6 +112,28 @@ describe('the page of the circus', () => {
         draw({ sections: ['invitation'], event: { ...PROOF_EVENT, poem: '' } });
         expect(section('invitation').querySelector('.dz-puff')).toBeNull();
         expect(screen.getAllByRole('button')).toHaveLength(1);
+    });
+});
+
+// The admin sees every section a design has, also the ones the circus hasn't.
+describe('a design with other sections', () => {
+    beforeAll(async () => {
+        other = { pack: await otherPack(), urls: {} } as ProofDesign;
+    });
+    let other: ProofDesign;
+
+    it('has the date, the baby, a photo, places to stay, questions, contacts and the sheet, all filled', () => {
+        draw({ design: other });
+        expect(sections()).toEqual(['cover', 'date', 'baby', 'parents', 'photo', 'stay', 'faq', 'contact', 'rsvp', 'plain']);
+        const { babyMessage, faq, photos, stay } = PROOF_EVENT;
+        expect(section('date').querySelector('.dz-leaf b')).toHaveTextContent('9');
+        expect(within(section('baby')).getByText(babyMessage)).toBeTruthy();
+        expect(within(section('baby')).getByRole('img', { name: PROOF_EVENT.title }).getAttribute('src')).toBe(photos[0].url);
+        expect(within(section('photo')).getByRole('img').getAttribute('src')).toBe(photos[1].url);
+        expect(within(section('stay')).getByText(stay.name)).toBeTruthy();
+        expect(within(section('faq')).getByText(faq[1].question)).toBeTruthy();
+        expect(within(section('contact')).getAllByRole('link')).toHaveLength(2);
+        expect(section('plain').querySelector('.dz-sheet .smd-invitation')).not.toBeNull();
     });
 });
 

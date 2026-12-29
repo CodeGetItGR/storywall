@@ -11,6 +11,11 @@ export type ProofEvent = InvitationEventData & {
     wishes: readonly DesignWish[];
     photos: readonly { id: string; url: string }[];
     gift: { holder: string; bank: string; iban: string };
+    // What a design may have a section for and the circus doesn't.
+    babyMessage: string;
+    stay: { name: string; address: string; phone: string; website: string };
+    faq: readonly { question: string; answer: string }[];
+    phone: string;
 };
 
 // The best score of its game is kept on the phone under this.
@@ -63,4 +68,12 @@ export const PROOF_EVENT: ProofEvent = {
     photos: ['clown', 'elephant', 'tiger', 'horse'].map(photo),
     // Zeros, so nobody can send money to it
     gift: { holder: 'Σταύρος και Σέβη', bank: 'Τράπεζα', iban: 'GR00 0000 0000 0000 0000 0000 000' },
+    // The words the app itself shows a host there (SectionStart.hints in messages, SAMPLE_SECTIONS)
+    babyMessage: 'Ήρθα στον κόσμο με πολλή αγάπη και θα χαρώ πολύ να γιορτάσουμε μαζί τη βάπτισή μου.',
+    stay: { name: 'Ξενοδοχείο', address: 'Ρόδος', phone: '6900000000', website: 'https://example.com' },
+    faq: [
+        { question: 'Τι να φορέσω;', answer: 'Ό,τι σας κάνει να νιώθετε άνετα και όμορφα!' },
+        { question: 'Υπάρχει πάρκινγκ;', answer: 'Ναι, υπάρχει διαθέσιμος χώρος στάθμευσης κοντά στον χώρο.' },
+    ],
+    phone: '6900000000',
 };

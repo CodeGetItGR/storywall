@@ -8,30 +8,32 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 // The parents and the godparents, from the event's saved section and the design's own words.
 export type PeopleSection = Extract<InvitationSection, { type: 'parentsPhoto' | 'godparents' }>;
 
-function peopleOf(section: PeopleSection): { id: string; person: { name: string; photo?: ImageRef }; texts: Record<string, DesignText> }[] {
+type Person = { name: string; photo?: ImageRef };
+
+// path: where a person is saved.
+function peopleOf(section: PeopleSection): { id: string; path: string; person: Person; texts: Record<string, DesignText> }[] {
     if (section.type === 'godparents') {
-        return section.data.godparents.map((person) => ({
-            id: person.id,
-            person,
-            texts: { name: { shown: person.name, path: `godparents.${person.id}.name` } },
-        }));
+        return section.data.godparents.map((person) => {
+            const path = `godparents.${person.id}`;
+            return { id: person.id, path, person, texts: { name: { shown: person.name, path: `${path}.name` } } };
+        });
     }
     return (['parentA', 'parentB'] as const).map((id) => {
         const person = section.data[id];
-        return { id, person, texts: { name: { shown: person.name, path: `${id}.name` }, label: { shown: person.label, path: `${id}.label` } } };
+        return { id, path: id, person, texts: { name: { shown: person.name, path: `${id}.name` }, label: { shown: person.label, path: `${id}.label` } } };
     });
 }
 
-// photoOf: a person's saved photo, as a page shows it.
+// photoOf: a person's photo as a page shows it, or its empty place while the host edits.
 export function peopleValues(
     section: PeopleSection,
     words: Record<string, DesignWords>,
     lang: 'el' | 'en',
     editing: boolean,
-    photoOf?: (photo: ImageRef | undefined, name: string) => DesignPhoto | undefined,
+    photoOf?: (person: Person, path: string) => DesignPhoto | undefined,
 ): DesignValues {
     // The host sees every person, so a new one can be typed in; guests see the ones with something in them.
     const people = peopleOf(section).filter(({ person }) => editing || personHasContent({ id: '', ...person }));
-    const items = people.map(({ id, person, texts: own }) => ({ id, texts: own, photo: photoOf?.(person.photo, person.name) }));
+    const items = people.map(({ id, path, person, texts: own }) => ({ id, texts: own, photo: photoOf?.(person, `${path}.photo`) }));
     return { texts: ownTexts(words, lang, section), items };
 }

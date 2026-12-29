@@ -16,6 +16,9 @@ export function designPageColor({ pack }: SavedDesign): string | undefined {
 
 export const hasDesignCurtain = ({ pack }: SavedDesign): boolean => partOf(pack, 'opening') !== undefined;
 
+// The design has a sheet for what it has no look for: the app's own drawing stands on it.
+export const hasDesignPlain = ({ pack }: SavedDesign): boolean => partOf(partOf(pack, 'sections'), 'plain') !== undefined;
+
 export const hasDesignGame = ({ pack }: SavedDesign): boolean => partOf(partOf(pack, 'sections'), 'game') !== undefined;
 
 // The design has a look of its own for a saved section. The app draws any other.

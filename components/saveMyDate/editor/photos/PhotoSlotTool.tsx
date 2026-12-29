@@ -13,11 +13,13 @@ type PhotoSlotToolProps = {
     slot: PhotoSlot;
     // With a photo the camera is a small button at the bottom; without one it sits in the middle with a label.
     hasPhoto: boolean;
+    // A small camera also without a photo, where a design draws something in its place.
+    isSmall?: boolean;
 };
 
 // The camera on one photo slot of the canvas (old wedartCameraIcon): adds or
 // replaces the photo, and shows the upload while it runs.
-export function PhotoSlotTool({ slot, hasPhoto }: PhotoSlotToolProps) {
+export function PhotoSlotTool({ slot, hasPhoto, isSmall }: PhotoSlotToolProps) {
     const t = useTranslations('InvitationEditor.photos');
     const { isAvailable, inputRef, pick, onFile, percent } = usePhotoSlot(slot);
     if (!isAvailable) return null;
@@ -25,7 +27,7 @@ export function PhotoSlotTool({ slot, hasPhoto }: PhotoSlotToolProps) {
     return (
         <>
             {/* Camera */}
-            {percent === null && <PhotoCameraButton hasPhoto={hasPhoto} onClick={pick} />}
+            {percent === null && <PhotoCameraButton hasPhoto={hasPhoto} isSmall={isSmall} onClick={pick} />}
             <MediaFileInput ref={inputRef} accept={PHOTO_ACCEPT} hidden onChange={onFile} data-testid="photo-slot-input" />
 
             {/* Upload */}

@@ -8,7 +8,17 @@ import en from '@/messages/en.json';
 
 const WORDS = { el: 'Ο θίασός μας', en: 'Our troupe' };
 // Every section with a heading of its own from before designs, and where that is.
-const OWN = { parentsPhoto: 'parentsTitle', godparents: 'godparentsTitle', countdown: 'label', gallery: 'title', gift: 'title' } as const;
+const OWN = {
+    parentsPhoto: 'parentsTitle',
+    godparents: 'godparentsTitle',
+    countdown: 'label',
+    gallery: 'title',
+    gift: 'title',
+    accommodation: 'title',
+    faq: 'title',
+    contact: 'title',
+    coupleContact: 'title',
+} as const;
 const TYPES = Object.keys(OWN) as (keyof typeof OWN)[];
 const MESSAGES = { el: el.SectionStart.text, en: en.SectionStart.text } as Record<'el' | 'en', Record<string, string>>;
 

@@ -1,0 +1,41 @@
+import { saved } from '@/components/designs/feed/designedFeedData';
+import { compileSmall } from '@/lib/designs/compile/testDesign';
+import type { InvitationSection } from '@/lib/invitation/sections';
+
+// For tests: a small design with the sections the circus has none of, and the same sections as an event saves them.
+
+const heading = { el: 'Τίτλος', en: 'Title' };
+const PAGES = {
+    date: '<div class="leaf" data-if="day"><i data-text="month"></i><b data-text="day"></b><i data-text="weekday"></i></div><p class="full" data-text="date"></p><p class="hour" data-text="time"></p><div data-app="calendar"></div>',
+    baby: '<h3 data-text="name"></h3><p class="says" data-if="message"><span data-text="message"></span></p><div class="face" data-photo="photo"></div>',
+    photo: '<div class="frame" data-if="photo"><div class="print" data-photo="photo"></div></div><div class="instead" data-unless="photo"><i></i></div>',
+    stay: '<p class="over" data-text="subtitle"></p><div data-each="items"><div data-item><b data-text="name"></b><i data-text="address"></i><div class="ways" data-app="links"></div></div></div>',
+    faq: '<div data-each="items"><div data-item><b data-text="question"></b><p data-text="answer"></p></div></div>',
+    contact: '<div data-each="people"><div data-item><b data-text="name"></b><div class="ways" data-app="links"></div></div></div>',
+    parents:
+        '<div data-each="people"><div data-item><b data-text="name"></b><i data-text="label"></i><div class="face" data-if="photo"><i data-photo="photo"></i></div><div class="instead" data-unless="photo"></div></div></div>',
+    plain: '<div class="sheet" data-app="content"></div>',
+};
+
+// without: leave a section out of the design.
+export async function otherPack({ without = [] }: { without?: readonly (keyof typeof PAGES)[] } = {}) {
+    const names = (Object.keys(PAGES) as (keyof typeof PAGES)[]).filter((name) => !without.includes(name));
+    const body = names.map((name) => `<section data-section="${name}"><h2 data-text="heading"></h2>${PAGES[name]}</section>`.replace(name === 'plain' ? '<h2 data-text="heading"></h2>' : '\0', ''));
+    const texts = Object.fromEntries(names.filter((name) => name !== 'plain').map((name) => [name, { heading }]));
+    const { pack, problems } = await compileSmall({ body: body.join(''), json: { texts } });
+    if (!pack) throw new Error(problems.map((problem) => JSON.stringify(problem)).join('\n'));
+    return pack;
+}
+
+const photo = { source: 'media' as const, mediaId: 'clown' };
+export const STAY = { id: 'stay-1', name: 'Ξενοδοχείο', address: 'Ρόδος', phone: '22410 12345', email: 'hi@example.com', website: 'https://example.com', mapUrl: '' };
+const NOBODY = { phone: '', sms: '', email: '', facebook: '', instagram: '', tiktok: '' };
+
+export const otherSections = (): InvitationSection[] => [
+    saved('date'),
+    saved('baby', { babyName: 'Άρης', babyMessage: 'Σας περιμένω!', babyPhoto: photo }),
+    saved('photo', { photo, imageY: 20 }),
+    saved('accommodation', { items: [STAY, { id: 'stay-2', name: '', address: '', phone: '', email: '', website: '', mapUrl: '' }] }),
+    saved('faq', { items: [{ id: 'q-1', question: 'Πού θα μείνουμε;', answer: 'Στο ξενοδοχείο.' }, { id: 'q-2', question: '', answer: '' }] }),
+    saved('contact', { ...NOBODY, phone: '6900000000', instagram: 'https://instagram.com/aris' }),
+];

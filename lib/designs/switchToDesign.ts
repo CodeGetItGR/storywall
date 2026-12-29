@@ -1,4 +1,4 @@
-import { DESIGN_SECTIONS } from '@/lib/designs/contract';
+import { DESIGN_SECTIONS, type DesignSectionName } from '@/lib/designs/contract';
 import { designTheme } from '@/lib/designs/designTheme';
 import type { DesignPack } from '@/lib/designs/format';
 import { designSectionFor } from '@/lib/designs/sectionFor';
@@ -55,7 +55,7 @@ function withoutPhotoFrames(document: InvitationDocument, eventType: string, the
 function withGame(document: InvitationDocument, eventType: string): InvitationDocument {
     const { sections } = document;
     if (sections.length >= MAX_SECTIONS || sections.some(({ type }) => type === 'game')) return document;
-    const names = sections.map(designSectionFor);
+    const names: (DesignSectionName | null)[] = sections.map(designSectionFor);
     const before = DESIGN_SECTIONS.slice(0, DESIGN_SECTIONS.indexOf('game')).findLast((name) => names.includes(name));
     const at = before === undefined ? 0 : names.lastIndexOf(before) + 1;
     return { ...document, sections: sections.toSpliced(at, 0, createSection('game', eventType)) };

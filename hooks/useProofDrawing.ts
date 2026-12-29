@@ -3,13 +3,16 @@ import { useStore } from 'zustand';
 
 import type { DrawnProof } from '@/components/designs/proof/loadProofDesign';
 import { proofDocument } from '@/components/designs/proof/proofDocument';
+import { PROOF_EVENT } from '@/components/designs/proof/proofEvent';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { designTheme } from '@/lib/designs/designTheme';
+import { designThemeLook } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import { buildRenderContext } from '@/lib/invitation/render';
 
-const noMedia = () => undefined;
+// The sample event's photos. A design's own pictures aren't asked for here.
+const photoUrl = (id: string) => PROOF_EVENT.photos.find((photo) => photo.id === id)?.url;
 
 // What the trial design is drawn with, for a guest and for a host: the family's document and whether movement is off.
 export function useProofDrawing(design: DrawnProof, still: boolean, start?: InvitationDocument) {
@@ -18,6 +21,6 @@ export function useProofDrawing(design: DrawnProof, still: boolean, start?: Invi
     // Followed while the page is open. framer-motion's own hook reads it once.
     const calm = useMediaQuery('(prefers-reduced-motion: reduce)') || still;
     const theme = useMemo(() => designTheme(design.pack!), [design]);
-    const ctx = useMemo(() => buildRenderContext(document, theme, noMedia), [document, theme]);
+    const ctx = useMemo(() => ({ ...buildRenderContext(document, theme, photoUrl), ...designThemeLook(design.pack!.colors.page) }), [design, document, theme]);
     return { store, document, theme, ctx, calm };
 }

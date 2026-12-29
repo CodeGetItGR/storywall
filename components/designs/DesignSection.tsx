@@ -7,6 +7,7 @@ import { useDrawnVersion } from '@/hooks/useDrawnVersion';
 import { useNearScreen } from '@/hooks/useNearScreen';
 import type { AppPart, DesignSectionName } from '@/lib/designs/contract';
 import type { DesignNode as Node, DesignPack } from '@/lib/designs/format';
+import { photoArtIn } from '@/lib/designs/photoPlace';
 import { REPLY_ID } from '@/lib/designs/runtime/reply';
 import { pictureVars } from '@/lib/designs/styles';
 import type { DesignedSection, DesignValues } from '@/lib/designs/values/types';
@@ -16,8 +17,8 @@ type DesignSectionProps = {
     pack: DesignPack;
     urls: Readonly<Record<string, string>>;
     name: DesignSectionName;
-    // The id it is saved by.
-    id: string;
+    // The id it is saved by. None around the app's own drawing of a section, which has it (DesignPlain).
+    id?: string;
     // Made with the words of the version that is drawn (useDrawnVersion): another one's would change a text being typed.
     values: DesignValues;
     parts?: DesignParts;
@@ -52,7 +53,21 @@ export function DesignSection({ name, id, values, parts = NO_PARTS, game, sectio
         attributes: { 'data-dz-section': name, 'data-section-id': id, ...reply },
         end: !hasPlaceFor('extras', node) && added,
     };
-    const scene = { name, pack, urls, values, parts: { extras: () => added, ...parts }, game, section, lang, ctx, isTyping: Boolean(section && ctx.renderText), isNear: near };
+    const hasEmptyPlace = [values, ...values.items].some(({ photo }) => photo?.artTools);
+    const scene = {
+        name,
+        pack,
+        urls,
+        values,
+        parts: { extras: () => added, ...parts },
+        game,
+        section,
+        lang,
+        ctx,
+        isTyping: Boolean(section && ctx.renderText),
+        photoArt: hasEmptyPlace ? photoArtIn(node, name) : undefined,
+        isNear: near,
+    };
     // Another version of the design is drawn from the start: changed in place, it would lose what the host chose.
     return <DesignNode key={pack.id} node={node} scene={scene} extra={extra} />;
 }

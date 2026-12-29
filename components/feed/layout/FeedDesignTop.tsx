@@ -124,7 +124,11 @@ function DesignedTop({
         const own = plainOf(section);
         // A module the page draws nothing of, whatever the design has for it.
         if (section.type === 'feedModule' && !own) return null;
-        const plain = own && <AppSection view={view}>{own}</AppSection>;
+        const plain = own && (
+            <AppSection view={view} design={{ pack, urls }}>
+                {own}
+            </AppSection>
+        );
         return (
             <FeedDesignSection
                 section={section}

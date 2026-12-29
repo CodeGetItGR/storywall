@@ -42,8 +42,9 @@ type DesignNodeProps = {
 };
 
 // The app's parts that work while the host edits: what they added has tools of its own, a row still goes sideways, and an
-// account is typed in its place. A tap on any other would leave the editor or send something.
-const WORKS_IN_EDIT: readonly string[] = ['extras', 'scroll-buttons', 'gift-details'];
+// account, a phone or an email is typed in its place, with a popup for each other link. A tap on any other would leave the
+// editor or send something.
+const WORKS_IN_EDIT: readonly string[] = ['extras', 'scroll-buttons', 'gift-details', 'links'];
 
 type HostTextProps = Pick<DesignScene, 'ctx'> &
     Pick<InvitationTextProps, 'tag' | 'id' | 'className' | 'style' | 'hint'> & { section: DesignedSection; path: string; shown: string };
@@ -98,11 +99,26 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
     if (marks.photo) {
         const photo = photoOf(scene, item);
         if (!photo) return null;
+        const { url, alt, imageY, tools } = photo;
+        const position = imageY === undefined ? undefined : { objectPosition: `50% ${imageY}%` };
+        const picture = url !== undefined && (
+            // eslint-disable-next-line @next/next/no-img-element -- its size is the design's, and its address may be a signed one
+            <img src={url} alt={alt} loading={loading} decoding="async" draggable={false} className="dz_photo" style={position} />
+        );
+        if (!tools)
+            return (
+                <Tag className={className} style={style} {...attributes}>
+                    {picture}
+                </Tag>
+            );
+        // The host's buttons can't stand in a button, so one is a plain box for as long as they are there.
+        const Place = tag === 'button' ? 'div' : Tag;
+        const own = tag === 'button' ? { ...attributes, type: undefined, 'aria-label': undefined } : attributes;
         return (
-            <Tag className={className} style={style} {...attributes}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- its size is the design's, and its address may be a signed one */}
-                <img src={photo.url} alt={photo.alt} loading={loading} decoding="async" draggable={false} className="dz_photo" />
-            </Tag>
+            <Place className={cn(className, 'dz_photo-place')} style={style} {...own}>
+                {picture}
+                <div className="dz_photo-tools">{tools}</div>
+            </Place>
         );
     }
 
@@ -187,14 +203,16 @@ export function DesignNode({ node, scene, item, extra }: DesignNodeProps) {
         );
     }
 
+    const artTools = scene.photoArt?.includes(node) && (item ?? values).photo?.artTools;
     return (
-        <Tag ref={extra?.ref} className={className} style={style} {...attributes}>
+        <Tag ref={extra?.ref} className={cn(className, artTools && 'dz_photo-place')} style={style} {...attributes}>
             {node.children?.map((child, index) => (
                 <Fragment key={index}>
                     {child.space && ' '}
                     <DesignNode node={child} scene={scene} item={item} />
                 </Fragment>
             ))}
+            {artTools && <div className="dz_photo-tools">{artTools}</div>}
             {extra?.end}
             {tag === 'section' && marks.burst === 'dust' && <Dust section={scene.name} />}
         </Tag>

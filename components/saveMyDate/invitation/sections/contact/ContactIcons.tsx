@@ -46,6 +46,16 @@ const ICONS: Record<ContactLinkKey, ReactNode> = {
     ),
 };
 
+export const contactLabel = (labels: InvitationLabels, key: ContactLinkKey): string => labels[LABEL_KEYS[key]];
+
+export function ContactIcon({ name }: { name: ContactLinkKey }) {
+    return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            {ICONS[name]}
+        </svg>
+    );
+}
+
 // In edit mode: wraps one icon in the editor's button.
 export type ContactEditLink = (key: ContactLinkKey, icon: ReactNode, label: string) => ReactNode;
 
@@ -57,12 +67,8 @@ export function ContactIcons({ fields, labels, editLink }: ContactIconsProps) {
     return (
         <div className="contact-icons">
             {contactIconKeys(fields, Boolean(editLink)).map(({ key, href }) => {
-                const label = labels[LABEL_KEYS[key]];
-                const svg = (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        {ICONS[key]}
-                    </svg>
-                );
+                const label = contactLabel(labels, key);
+                const svg = <ContactIcon name={key} />;
                 if (editLink) {
                     return (
                         <Fragment key={key}>

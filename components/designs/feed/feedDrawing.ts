@@ -26,3 +26,6 @@ export type FeedDrawing<T extends InvitationSection['type'] = InvitationSection[
     // The app's own drawing of the section, for what a design has no look for.
     plain: ReactNode;
 };
+
+// All that a section needs when everything in it is saved in the invitation. The preview for admins has no more than this.
+export type SavedDrawing<T extends InvitationSection['type']> = Pick<FeedDrawing<T>, 'section' | 'base' | 'words' | 'ctx' | 'isEditing'>;

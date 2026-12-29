@@ -21,6 +21,7 @@ import type { TextStyle } from '@/lib/invitation/primitives';
 import en from '@/messages/en.json';
 
 vi.mock('@/components/designs/playpenFont', () => ({ playpenSans: { style: { fontFamily: 'Playpen Sans' } } }));
+vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 vi.mock('@/lib/designs/runtime/play', async (original) => ({ ...(await original<object>()), play: vi.fn(async () => {}) }));
 
 let design: ProofDesign;

@@ -16,7 +16,16 @@ export type DesignText = {
     // For a clock: what a screen reader calls it, with the number in it. It never says it by itself.
     timer?: string;
 };
-export type DesignPhoto = { url: string; alt: string };
+export type DesignPhoto = {
+    // None while its place is empty, which only a host who can fill it sees.
+    url?: string;
+    alt: string;
+    // Which part of a photo that is cut shows, as the host set it: 0 is its top, 100 its bottom.
+    imageY?: number;
+    // The host's buttons over the photo or its empty place, and over what the design draws where there is no photo.
+    tools?: ReactNode;
+    artTools?: ReactNode;
+};
 export type DesignItem = {
     id: string;
     texts: Record<string, DesignText>;

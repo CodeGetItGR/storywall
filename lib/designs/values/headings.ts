@@ -12,6 +12,10 @@ const HEADING_PATHS: Partial<Record<SectionType, string>> = {
     countdown: 'label',
     gallery: 'title',
     gift: 'title',
+    accommodation: 'title',
+    faq: 'title',
+    contact: 'title',
+    coupleContact: 'title',
 };
 
 // The words a new section starts with, in both languages and as they were before: a heading that still says them was
@@ -29,6 +33,10 @@ export const STARTING_WORDS: Partial<Record<SectionType, readonly string[]>> = {
         // Until the section's words moved to the messages
         'Προαιρετική Λίστα βάπτισης',
     ],
+    accommodation: ['Διαμονή', 'Stay'],
+    faq: ['Συχνές Ερωτήσεις', 'FAQ'],
+    contact: ['Επικοινωνήστε με τους γονείς μου', 'Get in touch with my parents', 'Επικοινωνήστε μαζί μας', 'Get in touch with us'],
+    coupleContact: ['Επικοινωνία με το ζευγάρι', 'Contact the couple'],
 };
 
 // The heading and where it is saved. Undefined when neither the design nor the section has one.

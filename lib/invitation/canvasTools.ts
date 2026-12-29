@@ -26,6 +26,8 @@ export type CanvasTools = {
     customItem?: (sectionId: string, elements: readonly InvitationElement[], item: InvitationElement, content: ReactNode) => ReactNode;
     // On a photo the host can add or replace. An empty slot is drawn only when this is set.
     photo?: (slot: PhotoSlot, hasPhoto: boolean) => ReactNode;
+    // On what a design made of files draws where a photo is missing: a small camera, so the drawing shows.
+    photoArt?: (slot: PhotoFieldSlot) => ReactNode;
     // Over a person's photo, outside its shape so no shape cuts it off.
     personPhoto?: (slot: PhotoFieldSlot, hasPhoto: boolean, photo: ReactNode) => ReactNode;
     // Over a framed photo: move and zoom it.
@@ -40,8 +42,8 @@ export type CanvasTools = {
     contactLink?: (target: ContactLinkTarget, icon: ReactNode) => ReactNode;
     // On a stays or Places link button in edit mode: opens the popup with that one link, or the event note for a feed
     // place (KAN-326). It draws the button itself, with the page's classes and target.label as its text. With it, the
-    // buttons show even while their link is empty.
-    linkButton?: (target: LinkButtonTarget, className: string) => ReactNode;
+    // buttons show even while their link is empty. part: the name a design made of files has for the button, for its styles.
+    linkButton?: (target: LinkButtonTarget, className: string, part?: string) => ReactNode;
     // On a link button a host added, in edit mode: it draws the button with its text typed on it, the popup with its
     // address and its ✕ (KAN-337). Guests get the plain link.
     linkElement?: (element: LinkElement) => ReactNode;

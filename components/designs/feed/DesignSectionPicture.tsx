@@ -3,6 +3,7 @@ import { type ReactElement, useMemo } from 'react';
 
 import { DESIGN_FONT_CLASSES } from '@/components/designs/designFonts';
 import { DesignRoot } from '@/components/designs/DesignRoot';
+import { DesignPlain } from '@/components/designs/feed/DesignPlain';
 import { FeedDesignSection } from '@/components/designs/feed/FeedDesignSection';
 import { InvitationText } from '@/components/saveMyDate/invitation/InvitationText';
 import { useDesignWords } from '@/hooks/useDesignWords';
@@ -35,21 +36,21 @@ export function DesignSectionPicture({ design, section, ctx, lang, plain }: Desi
 
     const words = lang === 'en' ? 'en' : 'el';
     const { title, body } = ctx.theme.fonts;
+    const drawing = { pack: read.pack, urls: read.urls, lang: words } as const;
+    const onSheet = read.pack.sections.plain ? <DesignPlain {...drawing}>{plain}</DesignPlain> : plain;
     return (
         <Sentry.ErrorBoundary fallback={plain}>
             <div className={cn('dz_page', DESIGN_FONT_CLASSES)}>
-                <DesignRoot pack={read.pack} urls={read.urls} lang={words} titleFont={title} bodyFont={body} still editing>
+                <DesignRoot {...drawing} titleFont={title} bodyFont={body} still editing>
                     <FeedDesignSection
+                        {...drawing}
                         section={section}
-                        pack={read.pack}
-                        urls={read.urls}
-                        lang={words}
                         app={app}
                         ctx={drawn}
                         design={design}
                         still
                         reply={null}
-                        plain={plain}
+                        plain={onSheet}
                     />
                 </DesignRoot>
             </div>

@@ -11,6 +11,8 @@ export type ShownScene = {
     lang: 'el' | 'en';
     // The host is typing in the section, so an empty text is a place to type in.
     isTyping: boolean;
+    // What the design draws where there is no photo, when it has the host's camera over it (photoPlace.ts).
+    photoArt?: readonly DesignNode[];
 };
 
 // The marks a movement or a style reads while the page runs. The rest are only for the compiler and the classes.
@@ -21,7 +23,11 @@ export const ownOf = <T>(all: Readonly<Record<string, T>>, name: string): T | un
 
 // In an item, the item's own. One it lacks is nobody else's.
 export const textOf = (name: string, { values }: ShownScene, item?: DesignItem): DesignText | undefined => ownOf((item ?? values).texts, name);
-export const photoOf = ({ values }: ShownScene, item?: DesignItem): DesignPhoto | undefined => (item ?? values).photo;
+// A photo, or its empty place for a host who can fill it. Where the design draws something instead, that is there.
+export function photoOf({ values, photoArt }: ShownScene, item?: DesignItem): DesignPhoto | undefined {
+    const { photo } = item ?? values;
+    return photo?.url === undefined && photoArt?.length ? undefined : photo;
+}
 
 // What data-if and data-unless ask: whether there is something to show.
 function hasSomething(asked: string, scene: ShownScene, item?: DesignItem): boolean {
@@ -44,8 +50,8 @@ function wordsIn(node: DesignNode, scene: ShownScene, item?: DesignItem): string
     const { marks = {}, children = [] } = node;
     if (marks.decor !== undefined || !isThere(node, scene, item)) return [];
     const text = marks.text === undefined ? undefined : textOf(marks.text, scene, item)?.shown.trim();
-    const photo = marks.photo === undefined ? undefined : photoOf(scene, item)?.alt;
-    return [text, photo, ...children.flatMap((child) => wordsIn(child, scene, item))].filter((one): one is string => Boolean(one));
+    const photo = marks.photo === undefined ? undefined : photoOf(scene, item);
+    return [text, photo?.url && photo.alt, ...children.flatMap((child) => wordsIn(child, scene, item))].filter((one): one is string => Boolean(one));
 }
 
 // A list keeps its role, or its items would be no items any more.

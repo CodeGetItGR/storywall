@@ -42,7 +42,7 @@
 
 /* Where the visitor's own colours take every background away, an edge shows what can be pressed. */
 @media (forced-colors: active) {
-    .dz_part :is(.dz_button, .feed-rsvp-change.theme-btn, .rsvp-form .rsvp-btn),
+    .dz_part :is(.dz_button, .dz_icon, .feed-rsvp-change.theme-btn, .rsvp-form .rsvp-btn),
     .dz_curtain-plate,
     .dz_curtain .dz_curtain-skip {
         border: 2px solid ButtonBorder !important;
@@ -79,6 +79,10 @@
     svg.dz {
         display: inline;
         vertical-align: baseline;
+    }
+    /* The host's buttons over a photo's place find their edges here. A design that places it another way still does. */
+    .dz_photo-place {
+        position: relative;
     }
     /* A photo of the event takes the size and the corners of its element, and a tall one never makes that taller. In a
        plain box it does: Chrome in a column, and Safari inside a border, forget the element's aspect-ratio. */
@@ -237,6 +241,25 @@
     }
 }
 
+/* A photo's place while the host edits: their buttons lie over it, whole also where the place is small and round. The
+   photo keeps the place's corners by itself. */
+.dz_photo-place {
+    overflow: visible !important;
+}
+.dz_photo-tools {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+.dz_photo-tools > .relative {
+    height: 100%;
+    border-radius: inherit;
+}
+.dz_photo-tools :is(button, [role='progressbar'], [role='alert']) {
+    pointer-events: auto;
+}
+
 /* The app's own parts. What a design says about [data-part] is stronger than all of this (lib/designs/styles.ts). */
 
 /* Around one that has the invitation's styles (PartFrame): no page of its own, and the design's colours. */
@@ -304,6 +327,64 @@
 /* The keyboard still stands on it, and its ring is as faint as the button */
 .dz_part :is(.dz_button, .rsvp-btn)[aria-disabled='true']:focus-visible {
     opacity: 0.7;
+}
+/* A round button with a drawing in it. The host's own button around it, and around a link that is still empty, looks like
+   nothing itself (ContactLinkTool, LinkButtonTool). */
+.dz_part .contact-icon-button {
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+.dz_part .dz_icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--dz-button-bg);
+    color: var(--dz-button-text);
+    text-decoration: none;
+}
+.dz_part .dz_icon svg {
+    width: 24px;
+    height: 24px;
+}
+.dz_part :is(.dz_icon, .dz_button)[data-empty] {
+    opacity: 0.35;
+}
+.dz_part :is(.dz_icon, .contact-icon-button, .dz_link):focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #fff !important;
+}
+/* The ways to reach a place, one under the other: two may be long, and two are buttons */
+.dz_ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 14px;
+    max-width: 100%;
+}
+.dz_part .dz_link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    max-width: 100%;
+    min-height: 44px;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+.dz_part a.dz_link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 /* Buttons that belong together: next to each other, and under each other where there is no room */
 .dz_buttons {
@@ -601,7 +682,8 @@
     background: linear-gradient(transparent, var(--dz-page) 80px);
 }
 /* A block that draws nothing after all, or not yet, takes no room (as feedLayout.css) */
-.dz_between:has(.feed-block-hides-empty > div > .feed-native:empty) {
+.dz_between:has(.feed-block-hides-empty > div > .feed-native:empty),
+.dz_root [data-dz-section='plain']:has(.feed-block-hides-empty > div > .feed-native:empty) {
     display: none;
 }
 /* The closing line stands in the same empty end of whatever comes last, so it takes no room */

@@ -37,6 +37,7 @@ export function feedCanvasTools({ edit, onRemoveElement, onRemovePhoto, fieldLin
             if (slot.kind === 'frame') return <FeedFrameCamera slot={slot} hasPhoto={hasPhoto} />;
             return hasPhoto && slot.kind === 'field' ? <FeedPhotoSlotProgress slot={slot} /> : <PhotoSlotTool slot={slot} hasPhoto={hasPhoto} />;
         },
+        photoArt: (slot) => <PhotoSlotTool slot={slot} hasPhoto={false} isSmall />,
         framePhoto: (element) => <FeedFramePhotoTools element={element} edit={edit} />,
         personPhoto: (slot, hasPhoto, photo) => (
             <FeedPersonPhotoTools slot={slot} hasPhoto={hasPhoto} onRemove={onRemovePhoto}>
@@ -48,7 +49,9 @@ export function feedCanvasTools({ edit, onRemoveElement, onRemovePhoto, fieldLin
                 {icon}
             </ContactLinkTool>
         ),
-        linkButton: (target, className) => <LinkButtonTool target={target} edit={edit} className={className} fieldLinks={fieldLinks} />,
+        linkButton: (target, className, part) => (
+            <LinkButtonTool target={target} edit={edit} className={className} part={part} fieldLinks={fieldLinks} />
+        ),
         linkElement: (element) => <LinkElementTool element={element} edit={edit} />,
         gallery: (sectionId, images) => (
             <>

@@ -19,13 +19,15 @@ type LinkButtonToolProps = {
     edit: InvitationEditorState['edit'];
     // The page's own button classes, so it keeps its look.
     className: string;
+    // What a design made of files calls the button (data-part), so its own styles reach it.
+    part?: string;
     // A place the event fills (placeFieldLock): the popup shows where to change it instead of the field.
     lock?: EventFieldSource | null;
     fieldLinks?: EventFieldLinks | null;
 };
 
 // A stays or Places link button in edit mode: a tap opens the popup with its one link (KAN-326).
-export function LinkButtonTool({ target, edit, className, lock = null, fieldLinks = null }: LinkButtonToolProps) {
+export function LinkButtonTool({ target, edit, className, part, lock = null, fieldLinks = null }: LinkButtonToolProps) {
     const t = useTranslations('InvitationEditor.sectionSettings');
     const popup = useValuePopup();
     const { open, finish, isOpen } = popup;
@@ -55,7 +57,14 @@ export function LinkButtonTool({ target, edit, className, lock = null, fieldLink
 
     return (
         <>
-            <button type="button" className={cn(className, 'link-button-tool')} data-empty={isEmpty || undefined} aria-expanded={isOpen} onClick={onToggle}>
+            <button
+                type="button"
+                data-part={part}
+                className={cn(className, 'link-button-tool')}
+                data-empty={isEmpty || undefined}
+                aria-expanded={isOpen}
+                onClick={onToggle}
+            >
                 {target.label}
             </button>
             {/* Popup */}
