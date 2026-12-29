@@ -7,6 +7,7 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
+import { bringerOf } from '@/lib/includedModules';
 import { publicAssignableModuleUnlocks } from '@/lib/planModules';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
@@ -100,9 +101,19 @@ export function featureAddonsTotalMinor(services: PaidServiceResponseDto[]): num
     return services.reduce((sum, service) => sum + service.priceAmountMinor, 0);
 }
 
-// The ticked codes, kept in catalogue order and limited to what's still offered.
+// The offered add-ons a ticked one brings, like RSVP with the invitation. They come with it, so they aren't bought too.
+export function broughtFeatureAddons(offers: FeatureAddonOffer[], codes: ReadonlySet<string>): ReadonlySet<string> {
+    const services = offers.filter((offer) => !offer.added).map((offer) => offer.service);
+    const ticked = services.filter((service) => codes.has(service.code)).flatMap(({ grantsModuleKey }) => grantsModuleKey ?? []);
+    const brought = services.filter(({ grantsModuleKey }) => grantsModuleKey && bringerOf(grantsModuleKey, ticked) !== null);
+    return new Set(brought.map((service) => service.code));
+}
+
+// The ticked codes to buy, kept in catalogue order and limited to what's still offered.
 export function pickedFeatureAddons(offers: FeatureAddonOffer[], codes: ReadonlySet<string>): PaidServiceResponseDto[] {
-    return offers.filter((offer) => !offer.added && codes.has(offer.service.code)).map((offer) => offer.service);
+    const brought = broughtFeatureAddons(offers, codes);
+    const isPicked = ({ added, service }: FeatureAddonOffer) => !added && codes.has(service.code) && !brought.has(service.code);
+    return offers.filter(isPicked).map((offer) => offer.service);
 }
 
 // The Save my date add-on sold on this plan, if any (KAN-82).
