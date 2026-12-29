@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { AdminField } from '@/components/admin/AdminField';
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import type { PartnerBrandingImageKind } from '@/hooks/useAdminPartnerBranding';
 import { BRANDING_IMAGE_ACCEPT, useCollaboratorBrandingImage } from '@/hooks/useCollaboratorBranding';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
@@ -48,13 +49,7 @@ export function CollaboratorBrandingImageField({ collaborator, kind }: { collabo
                                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
                             )}
                             {image.imageUrl ? t('images.replace') : t('images.choose')}
-                            <input
-                                type="file"
-                                accept={BRANDING_IMAGE_ACCEPT}
-                                onChange={image.handleFileChange}
-                                disabled={isBusy}
-                                className="sr-only"
-                            />
+                            <MediaFileInput accept={BRANDING_IMAGE_ACCEPT} onChange={image.handleFileChange} disabled={isBusy} className="sr-only" />
                         </label>
                         {image.imageUrl && image.canRemove && (
                             <button

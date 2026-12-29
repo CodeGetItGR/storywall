@@ -7,6 +7,7 @@ import type { ChangeEvent } from 'react';
 import { FeedGalleryMosaic, type FeedMosaicTile } from '@/components/feed/modules/FeedGalleryMosaic';
 import { FEED_MODULE_BUTTON, FeedModuleCard, FeedModuleTitle } from '@/components/feed/modules/FeedModuleCard';
 import { UploadFrameSwitch } from '@/components/gallery/UploadFrameSwitch';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import type { UploadFrameControl } from '@/lib/uploadFrame';
 import { cn } from '@/lib/utils';
 
@@ -70,14 +71,7 @@ export function FeedGalleryBlock({ name, tiles, more, loading, photosHref, uploa
                     >
                         {upload.uploading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                         {label}
-                        <input
-                            type="file"
-                            accept={upload.accept}
-                            multiple
-                            disabled={upload.uploading}
-                            onChange={upload.onFiles}
-                            className="sr-only"
-                        />
+                        <MediaFileInput accept={upload.accept} multiple disabled={upload.uploading} onChange={upload.onFiles} className="sr-only" />
                     </label>
                 )
             )}

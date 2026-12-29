@@ -8,6 +8,7 @@ import { AdminField, adminInputClass } from '@/components/admin/AdminField';
 import { ReactionTypeAvailabilityControl } from '@/components/admin/ReactionTypeAvailabilityControl';
 import { ThemePresetPreview } from '@/components/admin/themePresets/ThemePresetPreview';
 import { ColorSwatch } from '@/components/ui/color/ColorSwatch';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useLocalizedText } from '@/hooks/useLocalizedText';
 import { useThemePresetDrawer } from '@/hooks/useThemePresetDrawer';
@@ -281,7 +282,7 @@ export function ThemePresetDrawer({
                         <label className="relative inline-flex min-h-10 w-fit cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold text-ink hover:bg-canvas">
                             <ImagePlus className="h-4 w-4" aria-hidden="true" />
                             {t('illustrationChoose')}
-                            <input type="file" accept={THEME_ILLUSTRATION_ACCEPT} onChange={form.handleFileChange} className="sr-only" />
+                            <MediaFileInput accept={THEME_ILLUSTRATION_ACCEPT} onChange={form.handleFileChange} className="sr-only" />
                         </label>
                     </AdminField>
 

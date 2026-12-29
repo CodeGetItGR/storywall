@@ -19,7 +19,7 @@ import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { feedPreviewParts } from '@/components/feed/edit/feedPreviewParts';
 import { FeedSectionHeightHandle } from '@/components/feed/edit/FeedSectionHeightHandle';
 import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
-import { FeedLook } from '@/components/feed/layout/FeedLook';
+import { FeedLook, FeedNative } from '@/components/feed/layout/FeedLook';
 import { feedLookParts } from '@/components/feed/layout/FeedLookTop';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { FeedTopFrame, type FeedTopParts, type FeedTopProps, PLAIN_PARTS } from '@/components/feed/layout/FeedTopFrame';
@@ -56,6 +56,7 @@ import { useFeedSectionPreviews } from '@/hooks/useFeedSectionPreviews';
 import { useFeedTextColorField } from '@/hooks/useFeedTextColorField';
 import { useFeedTextLock } from '@/hooks/useFeedTextLock';
 import { useFeedTextPresets } from '@/hooks/useFeedTextPresets';
+import { useFeedThemeTarget } from '@/hooks/useFeedThemeTarget';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useFeedUploadedMedia } from '@/hooks/useFeedUploadedMedia';
 import { useHeldSlotTones } from '@/hooks/useHeldSlotTones';
@@ -65,6 +66,7 @@ import { useSettingsPreview } from '@/hooks/useSettingsPreview';
 import { useUndoShortcuts } from '@/hooks/useUndoShortcuts';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { defaultLookWash } from '@/lib/defaultLook';
+import { eventCapabilities } from '@/lib/eventCapabilities';
 import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
 import { feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
@@ -103,8 +105,8 @@ export type FeedEditAside = {
 
 // scope: what may change (useFeedEditMode). guest: for the preview. cancelRef: the Cancel pill, which takes focus as
 // edit mode opens. startOn: what edit mode opens on, the cover's settings or the Theme sheet (useFeedEditStartOn).
-// Edit mode is the Invitation's (KAN-344): no date row, countdown, stories or Feed mode sections, which it doesn't draw.
-type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'countdown' | 'stories' | 'feedSection'> & {
+// Edit mode is the Invitation's (KAN-344): no date row, bar, stories or Feed mode sections, which it doesn't draw.
+type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'bar' | 'stories' | 'feedSection'> & {
     event: EventDetailResponseDto;
     scope: FeedEditScope;
     guest: FeedGuestParts;
@@ -139,6 +141,7 @@ export function FeedEditTop({
     graduatesRow,
     cover,
     rsvp,
+    endLine,
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
     // An admin's theme: its invitation blocks only, no theme to pick, no event fields, no feed sections or module blocks.
@@ -166,7 +169,7 @@ export function FeedEditTop({
         if (historyOn) redoEdit();
     }, [historyOn, redoEdit]);
     useUndoShortcuts(undo, redo);
-    const moduleBlock = useFeedModuleBlockPart(event, !previewing);
+    const moduleBlock = useFeedModuleBlockPart(event, { underTools: !previewing, asGuest: true });
     const slotTones = useHeldSlotTones(session.storedLook, session.theme, uploads.media);
     const view = useFeedTop(event, {
         document: session.document,
@@ -176,6 +179,7 @@ export function FeedEditTop({
         slotTones,
         asGuest: previewing,
         wallTheme: session.wallTheme,
+        ofTheme: themeOnly,
     });
     const { defaultLook } = view;
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));
@@ -198,6 +202,7 @@ export function FeedEditTop({
             eventType: event.eventType,
             startOn: startOn === 'cover' ? view.frame.cover.id : null,
             eventId: event.id,
+            takesGuests: eventCapabilities(event)?.takesGuests ?? true,
             admin: themeOnly,
         },
     );
@@ -214,7 +219,8 @@ export function FeedEditTop({
     });
     const { selected, selectedId, select } = selection;
     const hostOptions = useMemo(() => ({ rsvpMoves: view.rsvpMoves }), [view.rsvpMoves]);
-    const actions = useFeedBlockActions(session.store, session.document, event, hostOptions, selection.selectAdded);
+    const addedLook = useFeedThemeTarget(themeOnly ? null : session.themeSlug);
+    const actions = useFeedBlockActions(session.store, session.document, event, hostOptions, selection.selectAdded, addedLook);
     const addingInvitation = actions.adding !== null;
     const sectionPreviews = useFeedSectionPreviews({
         types: actions.addable,
@@ -313,9 +319,9 @@ export function FeedEditTop({
     const editParts: FeedTopParts = {
         // The feed's own blocks are set on the event, not typed here: their content takes no taps, but for the empty schedule's
         // button to its editor (leaving with changes asks first) and a Graduation event's graduates on the cover.
-        block: (section, content) => {
+        block: (section, content, line) => {
             const takesTaps = drawsScheduleCard(section, event) || coverTakesEditTaps(section, event.eventType) || typesEventText(section);
-            const block = base.block(section, <div inert={!takesTaps}>{content}</div>);
+            const block = base.block(section, <div inert={!takesTaps}>{content}</div>, line);
             return wrap(section, block);
         },
         cover: base.cover,
@@ -324,14 +330,19 @@ export function FeedEditTop({
         feed: base.feed,
         // Save my date blocks read the text editor's drawing from inside InlineTextEditing, so their text is typed in place.
         // Each has a height bar on its bottom edge (KAN-340).
-        invitation: (section) =>
+        invitation: (section, line) =>
             inLook
                 ? wrap(
                       section,
-                      <FeedEditInvitationSection section={section} index={view.sections.indexOf(section)} ctx={blockTools.ctx} />,
+                      <FeedEditInvitationSection
+                          section={section}
+                          index={view.sections.indexOf(section)}
+                          ctx={blockTools.ctx}
+                          endLine={line && <FeedNative>{line}</FeedNative>}
+                      />,
                       hasFeedHeightHandle(section) && <FeedSectionHeightHandle section={section} edit={session.store.getState().edit} />,
                   )
-                : wrap(section, base.invitation(section)),
+                : wrap(section, base.invitation(section, line)),
     };
 
     // A placeholder starts 12 px down: the rest is room for its tools (FEED_TOOLS_ROOM).
@@ -360,6 +371,8 @@ export function FeedEditTop({
                 coverTools={coverTools}
                 rsvp={rsvpBlock}
                 moduleBlock={moduleBlock}
+                // Its link would leave edit mode, so it takes no taps.
+                endLine={endLine && <div inert>{endLine}</div>}
                 {...(previewing ? guestPieces : undefined)}
             />
         </FeedEventTitleContext.Provider>

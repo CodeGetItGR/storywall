@@ -1,7 +1,7 @@
 'use client';
 
 import { Dialog } from '@base-ui/react/dialog';
-import { type ReactNode, useCallback } from 'react';
+import { type ReactNode, type Ref, useCallback } from 'react';
 
 import { SectionSettingsDone } from '@/components/saveMyDate/editor/settings/SectionSettingsPanel';
 import { typesOnPage } from '@/lib/pageTyping';
@@ -10,6 +10,10 @@ import { letDragKeysThrough } from '@/lib/sortableKeys';
 type SectionSettingsSheetProps = {
     open: boolean;
     title: string;
+    // Drawn in the title's place (tabs); the title then only names the sheet for screen readers.
+    heading?: ReactNode;
+    // The part that scrolls.
+    scrollRef?: Ref<HTMLDivElement>;
     onClose: () => void;
     children: ReactNode;
 };
@@ -18,7 +22,7 @@ type SectionSettingsSheetProps = {
 // the screen. The canvas above stays in view and live, so a change shows as
 // it's made; tapping the canvas leaves the sheet open. Closing while the host types on the page leaves the focus
 // there, so the keyboard stays up.
-export function SectionSettingsSheet({ open, title, onClose, children }: SectionSettingsSheetProps) {
+export function SectionSettingsSheet({ open, title, heading, scrollRef, onClose, children }: SectionSettingsSheetProps) {
     const onOpenChange = useCallback((next: boolean) => !next && onClose(), [onClose]);
 
     return (
@@ -31,14 +35,16 @@ export function SectionSettingsSheet({ open, title, onClose, children }: Section
                 >
                     {/* Header */}
                     <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2">
-                        <Dialog.Title className="truncate text-[14px] font-bold text-white">
-                            {title}
-                        </Dialog.Title>
+                        <Dialog.Title className={heading ? 'sr-only' : 'truncate text-[14px] font-bold text-white'}>{title}</Dialog.Title>
+                        {heading}
                         <Dialog.Close render={<SectionSettingsDone />} />
                     </div>
 
                     {/* Settings */}
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <div
+                        ref={scrollRef}
+                        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                    >
                         {children}
                     </div>
                 </Dialog.Popup>

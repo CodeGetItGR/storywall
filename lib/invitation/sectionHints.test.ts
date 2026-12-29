@@ -50,6 +50,16 @@ describe('section hints (KAN-294)', () => {
         expect(hint(faq, `items.${second}.answer`)).toBe(en.SectionStart.hints.faqAnswer2);
     });
 
+    // Saved without them before 2026-12-27: the host saw empty boxes with nothing to say what they were for.
+    it("says what the couple's empty lines are", () => {
+        const couple = make('coupleProfiles', 'WEDDING');
+        const hint = sectionHinter('el', 'WEDDING');
+        expect(hint(couple, 'partnerA.role')).toBe(el.SectionStart.text.bride);
+        expect(hint(couple, 'partnerB.role')).toBe(el.SectionStart.text.groom);
+        expect(hint(couple, 'partnerB.familyLabel')).toBe(el.SectionStart.text.family);
+        expect(hint(couple, 'partnerB.familyNames')).toBe(el.SectionStart.hints.parentsNames);
+    });
+
     it("hints the contact's phone, a partner's too, and nothing for a heading", () => {
         const hint = sectionHinter('el', 'BAPTISM');
         expect(hint(make('contact', 'BAPTISM'), 'phone')).toBe(el.SectionStart.hints.phone);

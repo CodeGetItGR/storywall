@@ -12,14 +12,14 @@ export type FeedSheetLink = { key: string; label: string; icon: string | LucideI
 
 // The tab bar's items the feed's bar has no room for, in today's order and with today's labels and icons: Playlist,
 // the vendor page, RSVP and Share invite, then the Event menu or Tools as their own group.
-export function useFeedSheetLinks(items: MobileTabBarItems) {
+export function useFeedSheetLinks(items: MobileTabBarItems, showsPlaylist = true) {
     const t = useTranslations('MobileTabBar');
     const vendors = useTranslations('Vendors');
     const { playlist, vendor, rsvp, inviteShare, context } = items;
 
     return useMemo(() => {
         const links: FeedSheetLink[] = [];
-        if (playlist) links.push({ key: 'playlist', label: playlist.label, icon: '/icons/music.svg', href: playlist.href });
+        if (playlist && showsPlaylist) links.push({ key: 'playlist', label: playlist.label, icon: '/icons/music.svg', href: playlist.href });
         if (vendor) {
             // "DJ", because the type name "Music" would match the playlist in Greek.
             const label = vendor.vendorType === 'MUSIC' ? vendors('musicTab') : vendors(`types.${vendor.vendorType}`);
@@ -41,5 +41,5 @@ export function useFeedSheetLinks(items: MobileTabBarItems) {
             onSelect: () => context.open(item.href),
         }));
         return { links, tools, toolsLabel: context.label };
-    }, [context, inviteShare.available, inviteShare.copied, inviteShare.share, playlist, rsvp, t, vendor, vendors]);
+    }, [context, inviteShare.available, inviteShare.copied, inviteShare.share, playlist, rsvp, showsPlaylist, t, vendor, vendors]);
 }

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useFeedPhotoPrompt } from '@/hooks/useFeedPhotoPrompt';
 
 type FeedPromptSectionProps = { text: string; placeholder?: ReactNode; inEditor?: boolean };
@@ -33,7 +34,7 @@ export function FeedPromptSection({ text, placeholder = null, inEditor = false }
             </button>
 
             {/* Photo picker: opened by the slot's button only */}
-            <input ref={inputRef} type="file" accept={accept} multiple className="sr-only" onChange={onFiles} aria-hidden="true" tabIndex={-1} />
+            <MediaFileInput ref={inputRef} accept={accept} multiple className="sr-only" onChange={onFiles} aria-hidden="true" tabIndex={-1} />
         </div>
     );
 }

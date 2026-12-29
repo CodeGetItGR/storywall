@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 import { withAppContext } from '@/.storybook/appContext';
-import { storyHostMember, storyMember, storyModules } from '@/.storybook/fixtures';
+import { storyHostMember, storyMember } from '@/.storybook/fixtures';
 import { BAPTISM_THEME, DARK_THEME, LIGHT_THEME, ONE_VENUE, ReadyPage, readyWedding, TWO_VENUES } from '@/.storybook/readyInvitation';
 
 // A new event's invitation right after the host picks a theme: the real Γάμος 001, Γάμος 005 or Κύκνος
@@ -39,17 +39,6 @@ export const DarkGuest: Story = { tags: ['visual-mobile-only'], args: { theme: D
 
 export const DarkWritten: Story = { args: { theme: DARK_THEME, written: true }, parameters: asGuest };
 
-// A host whose Vendors block has none listed yet: no band between Playlist and Contact, whose backgrounds take turns without it.
-const withVendors = readyWedding({
-    sessions: TWO_VENUES,
-    modules: storyModules(['posts', 'stories', 'save_my_date', 'rsvp', 'schedule', 'wishbook', 'vendors', 'playlist']),
-});
-export const NoVendorsListed: Story = {
-    tags: ['visual-mobile-only'],
-    args: { theme: DARK_THEME, event: withVendors },
-    parameters: { app: { event: withVendors, member: storyHostMember } },
-};
-
 // Sponsors without photos: each name has the whole row, a lone one and the last of three too.
 export const OneSponsorName: Story = { args: { only: 'weddingSponsors', sponsors: ['Αλεξάνδρα Παπαδοπούλου'] }, parameters: asGuest };
 
@@ -69,6 +58,12 @@ export const BaptismHost: Story = { tags: ['visual-mobile-only'], args: { theme:
 
 export const BaptismWritten: Story = { args: { theme: BAPTISM_THEME, event: baptism, written: true }, parameters: { app: { event: baptism, member: storyMember() } } };
 
+// A guest's switch over the theme's cover: its background starts at the page's top, and the switch keeps the app's coral.
+export const CoverRowGuest: Story = { args: { theme: DARK_THEME, coverRow: true }, parameters: asGuest };
+
+// Over the plain banner of an older event, for the host: the pencil is there on desktop only.
+export const CoverRowOlderEvent: Story = { args: { written: true, older: 'saved', coverRow: true } };
+
 // Social Feed keeps the page's own background.
 export const SocialFeed: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, mode: 'feed' } };
 
@@ -81,3 +76,6 @@ export const OlderEventDark: Story = { tags: ['visual-mobile-only'], args: { the
 export const OlderEventPicked: Story = { args: { written: true, older: 'picked' }, parameters: asGuest };
 
 export const OlderEventPickedDark: Story = { args: { theme: DARK_THEME, written: true, older: 'picked' }, parameters: asGuest };
+
+// The host editing an older event on the theme it just picked: the sections reach both edges, as on the page itself.
+export const OlderEventEditing: Story = { args: { written: true, older: 'picked', editing: true } };

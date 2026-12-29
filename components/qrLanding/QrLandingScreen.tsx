@@ -17,7 +17,7 @@ import { qrUploadFrameSource } from '@/lib/qrLinks';
 
 interface QrLandingScreenProps {
     landing: ReturnType<typeof useQrLanding>;
-    // The demo's: buttons in place of the join card's own, and a note above the choices or the form.
+    // The demo's: buttons in place of the join row's own, and a note above the choices or the form.
     joinActions?: ReactNode;
     notice?: ReactNode;
 }
@@ -58,8 +58,6 @@ export function QrLandingScreen({ landing, joinActions, notice }: QrLandingScree
                     plan={landing.plan}
                     eventId={landing.eventId}
                     onChoose={choose}
-                    coverSrc={landing.resolution?.coverMedia?.mediaUrl ?? null}
-                    eventTitle={landing.resolution?.eventTitle ?? t('fallbackTitle')}
                     isSignedIn={landing.isSignedIn}
                     details={details}
                     joinActions={joinActions}

@@ -3,13 +3,16 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
+import { storyEvent, storyHostMember, storyModules, storySession } from '@/.storybook/fixtures';
 import { SetupWizard } from '@/components/feed/setup/SetupWizard';
+import type { SetupRoleInput } from '@/hooks/useInvitationSetupRole';
 import type { EventDetailResponseDto, EventGiftAccountResponseDto } from '@/lib/api/types';
 import { readFeedLayout } from '@/lib/feedLayout';
-import { everySection } from '@/lib/feedStarterSections';
+import { EVERY_SECTION_SINCE, everySection, isNewEvent, starterSections } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import type { InvitationSection } from '@/lib/invitation/sections';
+import { joinParents } from '@/lib/invitationSetup/parentNames';
 import en from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), del: vi.fn() }));
@@ -45,14 +48,36 @@ const TEXTS = [
     { id: 't2', body: 'Your presence will make our day.' },
 ];
 
-function setup({ event = wedding(), account = null }: { event?: EventDetailResponseDto; account?: EventGiftAccountResponseDto | null } = {}) {
+type SetupOptions = {
+    event?: EventDetailResponseDto;
+    account?: EventGiftAccountResponseDto | null;
+    role?: SetupRoleInput | null;
+    hasSwitch?: boolean;
+    // What the host has done to the starting sections.
+    written?: (sections: InvitationSection[]) => InvitationSection[];
+};
+
+const NEW_EVENT = { createdAt: EVERY_SECTION_SINCE };
+
+function setup({ event = wedding(), account = null, role = null, hasSwitch = true, written = (sections) => sections }: SetupOptions = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const onClose = vi.fn();
-    const layout = readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, sectionCopy('en')) });
+    // A new event's own start; otherwise every section, as an older one may have saved.
+    const start = isNewEvent(event.createdAt) ? starterSections : everySection;
+    const layout = readFeedLayout(null, event.theme, { promptText: '', sections: written(start(event, sectionCopy('en'))) });
     render(
         <QueryClientProvider client={client}>
             <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-                <SetupWizard event={event} layout={layout} sessions={[main]} account={account} canEditAccount onClose={onClose} />
+                <SetupWizard
+                    event={event}
+                    layout={layout}
+                    sessions={[main]}
+                    account={account}
+                    canEditAccount
+                    role={role}
+                    hasSwitch={hasSwitch}
+                    onClose={onClose}
+                />
             </NextIntlClientProvider>
         </QueryClientProvider>,
     );
@@ -117,6 +142,126 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('the role step', () => {
+    const option = (roleKey: string, en: string, over: object = {}) => ({
+        roleKey,
+        label: { en, el: en },
+        emoji: null,
+        maxHolders: 1,
+        holders: 0,
+        available: true,
+        ...over,
+    });
+    const ROLES = [option('GROOM', 'Groom', { holders: 1, available: false }), option('BRIDE', 'Bride', { emoji: '👰' }), option('FRIEND', 'Friend')];
+    const asked = (over: Partial<NonNullable<SetupRoleInput['options']>> = {}): SetupRoleInput => ({
+        member: storyHostMember,
+        options: { allowCustom: true, customLocked: false, roles: ROLES, ...over },
+        isLoading: false,
+        reload: vi.fn(),
+    });
+
+    it('comes first, and saves the picked role', async () => {
+        setup({ role: asked() });
+        expect(screen.getByRole('heading', { name: 'Your role' })).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Step 1 of 6' })).toBeTruthy();
+        expect(screen.queryByRole('textbox')).toBeNull();
+        press('👰 Bride', 'radio');
+        expect(screen.getByRole('radio', { name: '👰 Bride' }).getAttribute('aria-checked')).toBe('true');
+        press('Continue');
+        await screen.findByRole('heading', { name: 'Your names' });
+        expect(mocks.put.mock.calls.map(([, body]) => body as object)).toEqual([{ roleKey: 'BRIDE' }]);
+    });
+
+    it("doesn't let a full role be picked, and says so", () => {
+        setup({ role: asked() });
+        const groom = screen.getByRole<HTMLButtonElement>('radio', { name: 'Groom Full' });
+        expect(groom.disabled).toBe(true);
+    });
+
+    it('asks for own words only once Other is picked, without the cursor in the field', () => {
+        setup({ role: asked() });
+        press('Other', 'radio');
+        const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Type your role' });
+        expect(document.activeElement).not.toBe(field);
+        expect(field.maxLength).toBe(40);
+        type(field, 'Aunt');
+        expect(field.value).toBe('Aunt');
+    });
+
+    it('has no Other where own words are not allowed, and explains one that was locked', () => {
+        setup({ role: asked({ allowCustom: false, customLocked: true }) });
+        expect(screen.queryByRole('radio', { name: 'Other' })).toBeNull();
+        expect(screen.queryByText(en.MemberRoles.lockedNote)).toBeNull();
+        cleanup();
+        setup({ role: asked({ customLocked: true }) });
+        expect(screen.getByRole<HTMLButtonElement>('radio', { name: 'Other' }).disabled).toBe(true);
+        expect(screen.getByText(en.MemberRoles.lockedNote)).toBeTruthy();
+    });
+
+    it('is one stop for Tab, and the arrows pick the next role that can be picked', () => {
+        setup({ role: asked() });
+        const stops = () => screen.getAllByRole('radio').flatMap((radio) => (radio.tabIndex === 0 ? [radio.textContent] : []));
+        const arrow = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+        expect(stops()).toEqual(['👰 Bride']);
+        press('👰 Bride', 'radio');
+        screen.getByRole('radio', { name: '👰 Bride' }).focus();
+        arrow('ArrowRight');
+        const friend = screen.getByRole('radio', { name: 'Friend' });
+        expect(document.activeElement).toBe(friend);
+        expect(friend.getAttribute('aria-checked')).toBe('true');
+        expect(stops()).toEqual(['Friend']);
+        arrow('ArrowDown');
+        arrow('ArrowDown');
+        expect(stops()).toEqual(['👰 Bride']);
+    });
+
+    it('tries again when the roles could not be loaded, and says so meanwhile', () => {
+        const role = { ...asked(), options: null };
+        setup({ role });
+        expect(screen.queryByRole('radiogroup')).toBeNull();
+        press(en.MemberRoles.loadFailed);
+        expect(role.reload).toHaveBeenCalledTimes(1);
+        cleanup();
+        setup({ role: { ...role, isLoading: true } });
+        expect(screen.getByRole('button', { name: en.MemberRoles.loading })).toBeTruthy();
+        expect(screen.queryByText(en.MemberRoles.loadFailed)).toBeNull();
+    });
+});
+
+describe('the end of the guide', () => {
+    const TIP = "Switch between the invitation and the guests' photos and posts.";
+    const asked = () => ({ ...wedding(), partnerBrandingPrompt: { displayName: 'Barn Venue', noticeVersion: 'v1' } });
+
+    it('asks about the partner in full before the last screen', async () => {
+        setup({ event: asked() });
+        skip(5);
+        expect(screen.getByRole('heading', { name: 'Show Barn Venue on your event?' })).toBeTruthy();
+        expect(screen.getByText(/^Barn Venue is a StoryWall partner connected to your event\..*with Barn Venue\.$/)).toBeTruthy();
+        press('No thanks', 'radio');
+        expect(screen.getByRole('radio', { name: 'No thanks' }).getAttribute('aria-checked')).toBe('true');
+        expect(screen.getByRole('radio', { name: 'Accept' }).getAttribute('aria-checked')).toBe('false');
+        press('Continue');
+        await screen.findByRole('heading', { name: 'Your invitation is ready' });
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('explains the switch on the last screen with a picture of it, out of reach', () => {
+        setup();
+        skip(5);
+        expect(screen.getByText(TIP)).toBeTruthy();
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(document.querySelector('[data-feed-mode-switch]')?.closest('[inert]')).toBeTruthy();
+    });
+
+    it('says nothing of a switch the event does not have', () => {
+        setup({ hasSwitch: false });
+        skip(5);
+        expect(screen.getByRole('heading', { name: 'Your invitation is ready' })).toBeTruthy();
+        expect(screen.queryByText(TIP)).toBeNull();
+        expect(document.querySelector('[data-feed-mode-switch]')).toBeNull();
+    });
+});
+
 describe('the setup wizard', () => {
     it('saves the typed names, then asks when and where with the title focused', async () => {
         setup();
@@ -177,6 +322,34 @@ describe('the setup wizard', () => {
         press('Continue');
         await screen.findByRole('heading', { name: 'What else would you like to show?' });
         expect(section('invitation')).toMatchObject({ visible: true, data: { text: 'Our own words' } });
+    });
+
+    // Owner, 2026-12-27.
+    it('has a tile for each tool of the event, which only comes and goes', async () => {
+        setup({ event: { ...wedding(['save_my_date', 'rsvp', 'wishbook', 'playlist', 'quiz_polls']), ...NEW_EVENT } });
+        skip(4);
+        const tile = (name: string) => screen.getByRole('checkbox', { name });
+        // The invitation has no Playlist section, though the event has the tool.
+        expect(screen.queryByRole('checkbox', { name: 'Playlist' })).toBeNull();
+        for (const name of ['Wishbook', 'Quiz & Polls']) {
+            expect(tile(name).getAttribute('aria-checked')).toBe('false');
+            expect(within(tile(name)).getByAltText(name).getAttribute('src')).toMatch(/^\/icons\/modules\//);
+        }
+        press('Wishbook', 'checkbox');
+        press('Quiz & Polls', 'checkbox');
+        press('Quiz & Polls', 'checkbox');
+        expect(tile('Wishbook').getAttribute('aria-checked')).toBe('true');
+        expect(tile('Quiz & Polls').getAttribute('aria-checked')).toBe('false');
+        press('Continue');
+        await waitFor(() => expect(mocks.put).toHaveBeenCalled());
+        const tools = sent().sections.flatMap((item) => (item.type === 'feedModule' ? [item.data.module] : []));
+        expect(tools).toEqual(['wishbook']);
+    });
+
+    it('has no tile for a tool the event has not got', () => {
+        setup();
+        skip(4);
+        expect(screen.queryByRole('checkbox', { name: 'Wishbook' })).toBeNull();
     });
 
     it("opens an extra's form on its title, saves it, and goes back to its tile", async () => {
@@ -260,6 +433,91 @@ describe('the setup wizard', () => {
         expect(screen.getAllByRole('textbox', { name: 'Name' })).toHaveLength(1);
         press('Continue');
         await waitFor(() => expect(section('feedCover').data.graduates).toMatchObject([{ name: 'Maria', degree: 'Law' }]));
+    });
+
+    // Owner, 2026-12-27: bride and groom, photos, names and parents in one section.
+    it('fills in the couple in one form: who is who, a photo and the parents of each', async () => {
+        setup({ event: { ...wedding(), ...NEW_EVENT } });
+        skip(4);
+        expect(screen.queryByRole('checkbox', { name: 'Parents' })).toBeNull();
+        press('The couple', 'checkbox');
+        const person = (name: string) => within(screen.getByRole('group', { name }));
+        expect(person('Eleni').getByRole('radio', { name: 'The bride' }).getAttribute('aria-checked')).toBe('true');
+        expect(person('Nikos').getByRole('radio', { name: 'The groom' }).getAttribute('aria-checked')).toBe('true');
+        expect(person('Eleni').getByLabelText('Photo: Eleni')).toBeTruthy();
+        const above = person('Eleni').getByRole('radiogroup').compareDocumentPosition(person('Eleni').getByText('Eleni'));
+        expect(above & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        type(person('Eleni').getByRole('textbox', { name: 'Dad' }), 'George ');
+        type(person('Eleni').getByRole('textbox', { name: 'Mom' }), 'Anna');
+        type(person('Nikos').getByRole('textbox', { name: 'Dad' }), 'Petros');
+        type(person('Nikos').getByRole('textbox', { name: 'Mom' }), 'Sofia');
+        press('Done');
+        await screen.findByRole('checkbox', { name: 'The couple' });
+        expect(section('coupleProfiles').data).toMatchObject({
+            partnerA: { name: 'Eleni', role: 'The bride', familyLabel: 'Family', familyNames: 'George & Anna' },
+            partnerB: { name: 'Nikos', role: 'The groom', familyLabel: 'Family', familyNames: 'Petros & Sofia' },
+        });
+    });
+
+    it("keeps a parent's name in its own field, alone or not", async () => {
+        setup({ event: { ...wedding(), ...NEW_EVENT } });
+        openExtra('The couple');
+        const values = () =>
+            ['Dad', 'Mom'].map(
+                (name) => (within(screen.getByRole('group', { name: 'Eleni' })).getByRole('textbox', { name }) as HTMLInputElement).value,
+            );
+        type(within(screen.getByRole('group', { name: 'Eleni' })).getByRole('textbox', { name: 'Mom' }), 'Anna');
+        expect(values()).toEqual(['', 'Anna']);
+        press('Done');
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'The couple' }));
+        expect(values()).toEqual(['', 'Anna']);
+        expect(section('coupleProfiles').data.partnerA.familyNames.trim()).toBe('Anna');
+    });
+
+    it("finds a lone second parent in the second field when the guide opens again", () => {
+        setup({
+            written: (sections) =>
+                sections.map((item) =>
+                    item.type === 'coupleProfiles'
+                        ? { ...item, data: { ...item.data, partnerA: { ...item.data.partnerA, familyNames: joinParents(['', 'Anna']) } } }
+                        : item,
+                ),
+        });
+        openExtra('The couple');
+        const field = (name: string) => within(screen.getByRole('group', { name: 'Eleni' })).getByRole('textbox', { name }) as HTMLInputElement;
+        expect([field('Dad').value, field('Mom').value]).toEqual(['', 'Anna']);
+    });
+
+    it('says a photo can be changed once there is one', () => {
+        setup({
+            written: (sections) =>
+                sections.map((item) =>
+                    item.type === 'coupleProfiles'
+                        ? { ...item, data: { ...item.data, partnerA: { ...item.data.partnerA, photo: { source: 'media', mediaId: 'm1' } } } }
+                        : item,
+                ),
+        });
+        openExtra('The couple');
+        const photo = (name: string) => within(screen.getByRole('group', { name })).getByLabelText(/photo/i).closest('label')?.textContent;
+        expect([photo('Eleni'), photo('Nikos')]).toEqual(['Change photo', 'Photo']);
+    });
+
+    it('swaps the bride and the groom with one tap, and lets both be the same', () => {
+        setup({ event: { ...wedding(), ...NEW_EVENT } });
+        openExtra('The couple');
+        const pick = (name: string, heading: string) =>
+            fireEvent.click(within(screen.getByRole('group', { name })).getByRole('radio', { name: heading }));
+        const headings = () =>
+            ['Eleni', 'Nikos'].map(
+                (name) =>
+                    within(screen.getByRole('group', { name }))
+                        .getAllByRole('radio')
+                        .find((radio) => radio.ariaChecked === 'true')?.textContent,
+            );
+        pick('Eleni', 'The groom');
+        expect(headings()).toEqual(['The groom', 'The bride']);
+        pick('Nikos', 'The groom');
+        expect(headings()).toEqual(['The groom', 'The groom']);
     });
 
     it('takes an extra off from its form', () => {

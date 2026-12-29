@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+    browserStorage,
     EDITOR_TOUR_DELAY_MS,
     EDITOR_TOUR_SEEN_KEY,
     EDITOR_TOUR_STEPS,
@@ -10,14 +11,6 @@ import {
     hasSeenEditorTour,
     markEditorTourSeen,
 } from '@/lib/invitation/editorTour';
-
-function browserStorage(): Storage | null {
-    try {
-        return window.localStorage;
-    } catch {
-        return null;
-    }
-}
 
 type TourStepLike = { id: string; target: string | null };
 

@@ -16,6 +16,8 @@ type FeedPageContextValue = {
     loadMoreRef: RefCallback<HTMLDivElement>;
     loadingMoreLabel: string;
     moduleFlags: Record<ModuleKeyConvention, boolean>;
+    // All the event's posts; posts are the ones loaded.
+    postCount: number;
     posts: PostResponseDto[];
 };
 

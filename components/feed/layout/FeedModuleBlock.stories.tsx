@@ -11,7 +11,7 @@ import { feedModuleSection } from '@/lib/feedModuleBlocks';
 const meta = {
     title: 'Feed/Layout/FeedModuleBlock',
     component: FeedModuleBlock,
-    args: { module: 'playlist', eventType: 'WEDDING', href: '/events/e1/tools/playlist', available: true },
+    args: { module: 'quiz_polls', eventType: 'WEDDING', href: '/events/e1/tools/quiz', available: true },
     decorators: [
         (Story) => (
             <div className="min-h-[320px] max-w-md bg-[#f4efe9] py-6">
@@ -24,13 +24,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playlist: Story = {};
+export const QuizPolls: Story = {};
 export const Wishbook: Story = { args: { module: 'wishbook', href: '/events/e1/tools/wishbook' } };
 
 // The event lost the module: edit mode still draws the block, with the button off.
 export const Gone: Story = { args: { available: false } };
 
-const section = feedModuleSection('playlist', () => 'module');
+const section = feedModuleSection('quiz_polls', () => 'module');
 const controls = { canHide: true, canDelete: true, movable: true, canMoveUp: true, canMoveDown: true };
 const actions = {
     onToggleVisible: fn(),

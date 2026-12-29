@@ -21,12 +21,9 @@ export function FeedEditThemeSheet({ event, session, open, isDesktop, onClose }:
             fontFaces={grid.fontFaces}
             hasInvitationThemes={grid.hasInvitationThemes}
             disabled={grid.disabled}
-            solidDisabled={grid.solidDisabled}
             previewTitle={grid.previewTitle}
-            solidColor={grid.solidColor}
             pairings={pairings}
             onSelect={grid.select}
-            onSolidColor={grid.selectSolid}
             onClose={onClose}
         />
     );

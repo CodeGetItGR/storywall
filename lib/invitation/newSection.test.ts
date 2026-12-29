@@ -83,7 +83,7 @@ describe('createSection (KAN-294)', () => {
             return section;
         };
         expect(date(sectionCopy('en')).data).toMatchObject({ displayLanguage: 'en', day: 'Sunday', month: 'July 2026', monthName: 'July' });
-        expect(dateDisplayModel(date(sectionCopy('en')).data)).toMatchObject({ weekday: 'Sunday', monthGenitive: 'July', periodLabel: 'IN THE AFTERNOON' });
+        expect(dateDisplayModel(date(sectionCopy('en')).data)).toMatchObject({ weekday: 'Sunday', monthGenitive: 'July', periodLabel: 'IN THE EVENING' });
         // A Greek host's is as it always was, and so is one made without the host's language.
         expect(date(sectionCopy('el'))).toEqual(date(NO_COPY));
         expect(date(NO_COPY).data).toMatchObject({ displayLanguage: 'el', day: 'Κυριακή', month: 'Ιουλίου 2026', monthName: 'Ιούλιος' });

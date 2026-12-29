@@ -9,11 +9,20 @@ import { type RenderContext, sectionPhotoTint, sectionShell } from '@/lib/invita
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
 
-// bare: no background of its own, so the page shows behind it.
-type FeedBlockShellProps = { section: InvitationSection; index: number; ctx: RenderContext; bare?: boolean; children: ReactNode };
+// bare: no background of its own, so the page shows behind it. band: the theme's transition art on its edge. endLine: the
+// invitation's closing line, on its last section.
+type FeedBlockShellProps = {
+    section: InvitationSection;
+    index: number;
+    ctx: RenderContext;
+    bare?: boolean;
+    band?: boolean;
+    endLine?: ReactNode;
+    children: ReactNode;
+};
 
 // A feed block in its invitation style: background, effect and transition art around today's block.
-export function FeedBlockShell({ section, index, ctx, bare = false, children }: FeedBlockShellProps) {
+export function FeedBlockShell({ section, index, ctx, bare = false, band = true, endLine, children }: FeedBlockShellProps) {
     // A block can still draw nothing: an RSVP that failed to load, or one whose code is on its way.
     const hidesEmpty = section.type !== 'feedCover';
     const shell = sectionShell(section, index, ctx);
@@ -23,12 +32,18 @@ export function FeedBlockShell({ section, index, ctx, bare = false, children }: 
 
     return (
         <section
-            className={`${shell.className} feed-block${hidesEmpty ? ' feed-block-hides-empty' : ''}`}
+            className={cn(shell.className, 'feed-block', hidesEmpty && 'feed-block-hides-empty')}
             style={bare ? { ...shell.style, background: undefined } : shell.style}
             data-section-id={section.id}
         >
             {/* Background effect */}
-            {shell.effect && <SectionEffectLayer effect={shell.effect} backgroundStyle={shell.effectBackground.style} hasThemeImage={shell.effectBackground.hasThemeImage} />}
+            {shell.effect && (
+                <SectionEffectLayer
+                    effect={shell.effect}
+                    backgroundStyle={shell.effectBackground.style}
+                    hasThemeImage={shell.effectBackground.hasThemeImage}
+                />
+            )}
 
             {/* Photo tint */}
             {photoTint && <PhotoTextTint {...photoTint} />}
@@ -38,8 +53,11 @@ export function FeedBlockShell({ section, index, ctx, bare = false, children }: 
                 <FeedScheduleLookContext.Provider value={scheduleLook}>{children}</FeedScheduleLookContext.Provider>
             </div>
 
+            {/* Closing line */}
+            {endLine && <div className="section-end-line">{endLine}</div>}
+
             {/* Transition art */}
-            {shell.transition && <SectionTransition art={shell.transition} />}
+            {band && shell.transition && <SectionTransition art={shell.transition} />}
         </section>
     );
 }

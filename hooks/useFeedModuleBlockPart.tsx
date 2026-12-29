@@ -3,10 +3,11 @@
 import { useCallback } from 'react';
 
 import { FeedModuleBlock } from '@/components/feed/layout/FeedModuleBlock';
-import { FeedGalleryModule, FeedVendorsModule, FeedWishbookModule } from '@/components/feed/modules/FeedModuleContentBlocks';
+import { FeedGalleryModule, FeedGiftModule, FeedWishbookModule } from '@/components/feed/modules/FeedModuleContentBlocks';
 import { FeedScheduleBlock } from '@/components/feed/sections/FeedScheduleBlock';
 import { useAuth } from '@/hooks/useAuth';
 import { useFeedScheduleCardPart } from '@/hooks/useFeedScheduleCardPart';
+import type { TypedGiftAccount } from '@/hooks/useInvitationGift';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedModuleToolHref, moduleOfBlock } from '@/lib/feedModuleBlocks';
@@ -15,8 +16,11 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 
 // What FeedTopFrame draws inside a module block (plan 7c): the block, opening the module's tool for a member. Schedule
 // draws its timeline instead, or the hosts' card while it has no sessions.
-// underTools: in edit mode, with room for the block's tools.
-export function useFeedModuleBlockPart(event: EventDetailResponseDto, underTools = false) {
+// underTools: in edit mode, with room for the block's tools. asGuest: in the setup guide, edit mode and preview, where a
+// host sees the wishbook and the gifts as a guest will. typedGift: the gift account as typed in the setup guide.
+type FeedModuleBlockOptions = { underTools?: boolean; asGuest?: boolean; typedGift?: TypedGiftAccount };
+
+export function useFeedModuleBlockPart(event: EventDetailResponseDto, { underTools = false, asGuest = false, typedGift }: FeedModuleBlockOptions = {}) {
     const { id, eventType, modules } = event;
     const scheduleCard = useFeedScheduleCardPart(event, underTools);
     const { isAuthenticated } = useAuth();
@@ -29,21 +33,23 @@ export function useFeedModuleBlockPart(event: EventDetailResponseDto, underTools
             if (key === 'gallery' || key === 'wishbook') {
                 // A signed-out visitor can't read photos or wishes: these two blocks aren't drawn for them.
                 if (!isAuthenticated) return null;
-                const Block = key === 'gallery' ? FeedGalleryModule : FeedWishbookModule;
-                return <Block event={event} available={isModuleAvailable(modules, key)} underTools={underTools} />;
+                const available = isModuleAvailable(modules, key);
+                if (key === 'gallery') return <FeedGalleryModule event={event} available={available} underTools={underTools} />;
+                return <FeedWishbookModule event={event} available={available} underTools={underTools} asGuest={asGuest} />;
             }
-            // The vendor list is for members: a signed-out visitor sees no Vendors block (KAN-296).
-            if (key === 'vendors') return isAuthenticated ? <FeedVendorsModule event={event} underTools={underTools} /> : null;
+            const available = isModuleAvailable(modules, key);
+            if (key === 'wishlist')
+                return <FeedGiftModule event={event} available={available} underTools={underTools} asGuest={asGuest} typed={typedGift} />;
             return (
                 <FeedModuleBlock
                     module={key}
                     eventType={eventType}
                     href={feedModuleToolHref(id, key)}
-                    available={isModuleAvailable(modules, key)}
+                    available={available}
                     underTools={underTools}
                 />
             );
         },
-        [event, eventType, id, isAuthenticated, modules, scheduleCard, underTools],
+        [asGuest, event, eventType, id, isAuthenticated, modules, scheduleCard, typedGift, underTools],
     );
 }

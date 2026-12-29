@@ -226,19 +226,20 @@ const DEFAULTS: { [T in NewSectionType]: Make<T> } = {
     }),
     // Its graduates are the feed cover's (KAN-306).
     graduates: (_newId, _kind, text) => ({ name: 'Απόφοιτοι', data: { title: text('graduatesTitle'), style: 'cap' } }),
+    // The bride first, as in the contacts above and the wizard's names.
     coupleProfiles: (_newId, _kind, text) => ({
         name: 'Το ζευγάρι',
         data: {
-            partnerA: { name: '', role: text('groom'), familyLabel: text('family'), familyNames: '' },
-            partnerB: { name: '', role: text('bride'), familyLabel: text('family'), familyNames: '' },
+            partnerA: { name: '', role: text('bride'), familyLabel: text('family'), familyNames: '' },
+            partnerB: { name: '', role: text('groom'), familyLabel: text('family'), familyNames: '' },
             desktopColumns: 2,
         },
     }),
     coupleProfilesSimple: (_newId, _kind, text) => ({
         name: 'Το ζευγάρι (χωρίς φωτο)',
         data: {
-            partnerA: { name: '', role: text('groom'), familyLabel: text('family'), familyNames: '' },
-            partnerB: { name: '', role: text('bride'), familyLabel: text('family'), familyNames: '' },
+            partnerA: { name: '', role: text('bride'), familyLabel: text('family'), familyNames: '' },
+            partnerB: { name: '', role: text('groom'), familyLabel: text('family'), familyNames: '' },
             desktopColumns: 2,
         },
     }),

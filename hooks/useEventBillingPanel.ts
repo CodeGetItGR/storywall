@@ -44,12 +44,15 @@ export function useEventBillingPanel(eventId: string, { isDeleted = false, canPu
             })),
         [eventPlans, upgradeOptions.data],
     );
+    // Storage packs; features are counted below, by what this event can really buy.
     const paidAddonOffers = useMemo(
         () =>
             isDeleted
                 ? []
                 : (appConfigQuery.data?.paidServices ?? []).filter(
-                      (service) => service.planTierIds.length === 0 || (currentPlan ? service.planTierIds.includes(currentPlan.id) : false),
+                      (service) =>
+                          service.kind === 'STORAGE_PACK' &&
+                          (service.planTierIds.length === 0 || (currentPlan ? service.planTierIds.includes(currentPlan.id) : false)),
                   ),
         [appConfigQuery.data?.paidServices, currentPlan, isDeleted],
     );

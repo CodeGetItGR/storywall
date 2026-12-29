@@ -1,12 +1,15 @@
 import { Clock, Eye, Images, ListChecks, type LucideIcon, Megaphone, Music2, Printer, QrCode } from 'lucide-react';
 
+import { WashIcon } from '@/components/ui/WashIcon';
 import { cn } from '@/lib/utils';
 import type { VendorActionKey } from '@/lib/vendors';
 
 // The small version of a vendor tool's drawing, for buttons and menus: the drawing's wash with its main sign on a paper
-// card. 'sm' drops the card so the sign stays readable at menu size. Decoration only: the label next to it names the tool.
-export function VendorToolIcon({ tool, size = 'md', className }: { tool: VendorActionKey; size?: 'sm' | 'md'; className?: string }) {
+// card. 'sm' drops the card so the sign stays readable at menu size; 'bar' is the feed's quick action look. Decoration
+// only: the label next to it, or its button, names the tool.
+export function VendorToolIcon({ tool, size = 'md', className }: { tool: VendorActionKey; size?: 'sm' | 'md' | 'bar'; className?: string }) {
     const { icon: Icon, wash, ink } = MINI[tool];
+    if (size === 'bar') return <WashIcon icon={Icon} wash={wash} ink={ink} />;
 
     return (
         <span

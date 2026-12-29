@@ -6,6 +6,7 @@ import { useId } from 'react';
 
 import { SECONDARY_BUTTON_CLASS, SettingsHint, SettingsSelect } from '@/components/saveMyDate/editor/settings/SettingsControls';
 import { ProgramIconGlyph } from '@/components/saveMyDate/invitation/sections/info/ProgramIconGlyph';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useProgramIconField } from '@/hooks/useProgramIconField';
 import type { ProgramSection } from '@/hooks/useProgramItemsSettings';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
@@ -73,9 +74,8 @@ export function ProgramIconField({ scope, item, onChange }: ProgramIconFieldProp
                         >
                             <Upload aria-hidden="true" />
                             {t('uploadIcon')}
-                            <input
+                            <MediaFileInput
                                 id={fileId}
-                                type="file"
                                 accept={ICON_ACCEPT}
                                 onChange={field.upload.onFile}
                                 disabled={field.upload.isUploading}

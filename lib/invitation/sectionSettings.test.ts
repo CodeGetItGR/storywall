@@ -146,7 +146,7 @@ describe('date', () => {
             monthNumber: '07',
             yearLabel: '2026',
             yearShort: '26',
-            periodLabel: 'IN THE AFTERNOON',
+            periodLabel: 'IN THE EVENING',
             time: '18:00',
         });
         applyDateLanguage(data, 'el');
