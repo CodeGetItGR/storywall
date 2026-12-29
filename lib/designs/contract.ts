@@ -4,16 +4,23 @@
 export const DESIGN_SECTIONS = [
     'cover',
     'invitation',
+    'date',
     'countdown',
+    'baby',
     'parents',
     'godparents',
     'schedule',
     'places',
     'game',
     'photos',
+    'photo',
     'wishes',
     'gift',
+    'stay',
+    'faq',
+    'contact',
     'rsvp',
+    'plain',
 ] as const;
 export type DesignSectionName = (typeof DESIGN_SECTIONS)[number];
 
@@ -24,18 +31,20 @@ export const APP_PARTS = [
     'session-reply',
     'calendar',
     'map',
+    'links',
     'gift-details',
     'wish-form',
     'wish-links',
     'game-start',
     'scroll-buttons',
     'extras',
+    'content',
 ] as const;
 export type AppPart = (typeof APP_PARTS)[number];
 
 export type Place = { kind: 'text' | 'app'; name: string } | { kind: 'photo'; name: 'photo' };
 export type SectionRule = {
-    // Outside the list. Besides these, every section may have a heading, texts of its own and the app's extras.
+    // Outside the list. Besides these, every section but "plain" may have a heading, texts of its own and the app's extras.
     must: readonly Place[];
     may: readonly Place[];
     // The section's list, and the places inside each of its items.
@@ -50,6 +59,8 @@ export type SectionRule = {
     flags?: readonly string[];
     // Texts of the design's own that the section can't do without.
     words?: readonly string[];
+    // The app draws all that is in it, whatever the host's section is: no heading, no words of the design's own, no extras.
+    isApps?: boolean;
 };
 
 const texts = (...names: string[]): Place[] => names.map((name) => ({ kind: 'text', name }));
@@ -59,10 +70,12 @@ const PHOTO: Place = { kind: 'photo', name: 'photo' };
 export const SECTION_RULES: Record<DesignSectionName, SectionRule> = {
     cover: { must: texts('title', 'date'), may: [...texts('time', 'place'), PHOTO, ...apps('rsvp-link')] },
     invitation: { must: texts('text'), may: [] },
+    date: { must: [...texts('date'), ...apps('calendar')], may: texts('weekday', 'day', 'month', 'year', 'time') },
     countdown: {
         must: texts('days'),
         may: texts('hours', 'minutes', 'seconds', 'daysLabel', 'hoursLabel', 'minutesLabel', 'secondsLabel'),
     },
+    baby: { must: texts('name'), may: [...texts('message'), PHOTO] },
     parents: { must: [], may: [], list: { name: 'people', must: texts('name'), may: [...texts('label'), PHOTO] } },
     godparents: { must: [], may: [], list: { name: 'people', must: texts('name'), may: [PHOTO] } },
     schedule: {
@@ -87,9 +100,14 @@ export const SECTION_RULES: Record<DesignSectionName, SectionRule> = {
         words: ['start', 'again', 'result', 'resultOne', 'record'],
     },
     photos: { must: [], may: [], list: { name: 'items', must: [PHOTO], may: [] } },
+    photo: { must: [PHOTO], may: [] },
     wishes: { must: apps('wish-form', 'wish-links'), may: [], list: { name: 'items', must: texts('text'), may: texts('author') } },
     gift: { must: apps('gift-details'), may: [] },
+    stay: { must: [], may: texts('subtitle'), list: { name: 'items', must: [...texts('name'), ...apps('links')], may: texts('address') } },
+    faq: { must: [], may: [], list: { name: 'items', must: texts('question', 'answer'), may: [] } },
+    contact: { must: [], may: [], list: { name: 'people', must: apps('links'), may: texts('name') } },
     rsvp: { must: apps('rsvp'), may: [] },
+    plain: { must: apps('content'), may: [], isApps: true },
 };
 
 export const HTML_TAGS = [

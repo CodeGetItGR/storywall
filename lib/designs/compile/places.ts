@@ -4,13 +4,13 @@ import type { DesignWords } from '@/lib/designs/format';
 
 // Where the places of a section may stand, and what the section must have (SECTION_RULES in contract.ts).
 
-export function knownPlaces({ must, may, list, flags = [] }: SectionRule, ownTexts: readonly string[], scrolls: boolean) {
+export function knownPlaces({ must, may, list, flags = [], isApps }: SectionRule, ownTexts: readonly string[], scrolls: boolean) {
     const keysOf = (places: readonly Place[] = []) => places.map(({ kind, name }) => `${kind} ${name}`);
     const inItems = new Set([...keysOf(list?.must), ...keysOf(list?.may)]);
     const outside = new Set([
         ...[...keysOf(must), ...keysOf(may)],
         ...ownTexts.map((name) => `text ${name}`),
-        ...['app extras', ...(scrolls ? ['app scroll-buttons'] : [])],
+        ...(isApps ? [] : ['app extras', ...(scrolls ? ['app scroll-buttons'] : [])]),
     ]);
     const has = (kind: Place['kind'], name: string, inItem: boolean) => (inItem ? inItems : outside).has(`${kind} ${name}`);
     // What data-if and data-unless can ask about. The app's own parts aren't among it.

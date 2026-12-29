@@ -21,10 +21,8 @@ export function guideFiles(): DesignFiles {
     const guide = readFileSync('docs/designs/guide.md', 'utf8');
     const [, page] = guide.match(/### index\.html\s+```html\s([\s\S]*?)```/)!;
     const [, json] = guide.match(/### design\.json\s+```json\s([\s\S]*?)```/)!;
-    // The one section of it that can't be read yet
-    const withoutPlain = page.replace(/<section data-section="plain"[\s\S]*?<\/section>/, '');
     const pictures = Object.keys((JSON.parse(json) as { pictures: object }).pictures);
-    return new Map([['index.html', bytes(withoutPlain)], ['design.json', bytes(json)], ...pictures.map((path) => [path, bytes(path)] as const)]);
+    return new Map([['index.html', bytes(page)], ['design.json', bytes(json)], ...pictures.map((path) => [path, bytes(path)] as const)]);
 }
 
 export const PLAIN_SECTION =

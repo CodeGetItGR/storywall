@@ -28,16 +28,25 @@ const SECTIONS: Record<DesignSectionName, string> = {
     cover: text('title') + text('date') + text('time') + text('place') + PHOTO + app('rsvp-link'),
     invitation: text('text'),
     countdown: ['days', 'hours', 'minutes', 'seconds', 'daysLabel', 'hoursLabel', 'minutesLabel', 'secondsLabel'].map(text).join(''),
+    date: app('calendar') + ['date', 'weekday', 'day', 'month', 'year', 'time'].map(text).join(''),
+    baby: text('name') + text('message') + PHOTO,
     parents: list('people', look(PERSON + text('label') + PHOTO)),
     godparents: list('people', look(PERSON + PHOTO)),
     schedule: app('calendar') + list('items', look(text('title') + app('session-reply') + text('time') + text('place') + text('day'))),
     places: list('items', look(VISIT, 'ceremony'), look(VISIT, 'welcome'), look(VISIT, 'reception'), look(VISIT + text('address'))),
     game: play() + app('game-start') + text('result') + text('score') + text('seconds'),
     photos: list('items', look(PHOTO)),
+    photo: PHOTO,
     wishes: app('wish-form') + app('wish-links') + list('items', look(text('text') + text('author'))),
     gift: app('gift-details'),
+    stay: text('subtitle') + list('items', look(text('name') + app('links') + text('address'))),
+    faq: list('items', look(text('question') + text('answer'))),
+    contact: list('people', look(app('links') + text('name'))),
     rsvp: app('rsvp'),
+    plain: app('content'),
 };
+// All but the one whose inside is the app's.
+const OWN_SECTIONS = DESIGN_SECTIONS.filter((name) => name !== 'plain');
 
 const inSection = (name: DesignSectionName, inside: string) => `<section data-section="${name}">${inside}</section>`;
 const problemsOf = async (name: DesignSectionName, inside: string) =>
@@ -46,16 +55,32 @@ const problemsOf = async (name: DesignSectionName, inside: string) =>
 const problemsWith = (name: DesignSectionName, more: string) => problemsOf(name, SECTIONS[name] + more);
 
 describe('the places of a section', () => {
-    it.each(DESIGN_SECTIONS)('takes everything "%s" may have', async (name) => {
+    it.each(OWN_SECTIONS)('takes everything "%s" may have', async (name) => {
         expect(await problemsWith(name, text('heading') + text('hint') + app('extras'))).toEqual([]);
         expect(await problemsWith(name, `<div data-scroll></div>${app('scroll-buttons')}`)).toEqual([]);
+    });
+
+    // What the host wrote and added is all in the app's part, whatever their section is.
+    it('takes in "plain" only the app’s part, and pictures around it', async () => {
+        expect(await problemsWith('plain', '<img src="img/a.webp"><button data-label="tiger" data-on-tap="shake"></button>')).toEqual([]);
+        for (const [more, detail] of [
+            [text('heading'), 'heading'],
+            [text('hint'), 'hint'],
+            [app('extras'), 'extras'],
+            [`<div data-scroll></div>${app('scroll-buttons')}`, 'scroll-buttons'],
+            ['<i data-if="hint"></i>', 'hint'],
+        ])
+            expect(await problemsWith('plain', more)).toEqual([['placeUnknown', detail]]);
     });
 
     it.each<[DesignSectionName, string, string]>([
         ['cover', text('title'), 'title'],
         ['cover', text('date'), 'date'],
         ['invitation', text('text'), 'text'],
+        ['date', text('date'), 'date'],
+        ['date', app('calendar'), 'calendar'],
         ['countdown', text('days'), 'days'],
+        ['baby', text('name'), 'name'],
         ['parents', PERSON, 'name'],
         ['godparents', PERSON, 'name'],
         ['schedule', app('calendar'), 'calendar'],
@@ -66,23 +91,37 @@ describe('the places of a section', () => {
         ['game', app('game-start'), 'game-start'],
         ['game', text('result'), 'result'],
         ['photos', PHOTO, 'photo'],
+        ['photo', PHOTO, 'photo'],
         ['wishes', app('wish-form'), 'wish-form'],
         ['wishes', app('wish-links'), 'wish-links'],
         ['wishes', text('text'), 'text'],
         ['gift', app('gift-details'), 'gift-details'],
+        ['stay', text('name'), 'name'],
+        ['stay', app('links'), 'links'],
+        ['faq', text('question'), 'question'],
+        ['faq', text('answer'), 'answer'],
+        ['contact', app('links'), 'links'],
         ['rsvp', app('rsvp'), 'rsvp'],
+        ['plain', app('content'), 'content'],
     ])('misses in "%s" the place %s', async (name, place, detail) => {
         // Left out once: with several looks, the others still have it.
         expect(await problemsOf(name, SECTIONS[name].replace(place, ''))).toEqual([['placeMissing', detail]]);
     });
 
-    it.each<[DesignSectionName]>([['parents'], ['godparents'], ['schedule'], ['places'], ['photos'], ['wishes']])(
-        'misses the list of "%s"',
-        async (name) => {
-            const withoutList = SECTIONS[name].replace(/<div data-each[\s\S]*$/, '');
-            expect((await problemsOf(name, withoutList))[0]).toEqual(['list', name.endsWith('parents') ? 'people' : 'items']);
-        },
-    );
+    it.each<[DesignSectionName, string]>([
+        ['parents', 'people'],
+        ['godparents', 'people'],
+        ['schedule', 'items'],
+        ['places', 'items'],
+        ['photos', 'items'],
+        ['wishes', 'items'],
+        ['stay', 'items'],
+        ['faq', 'items'],
+        ['contact', 'people'],
+    ])('misses the list of "%s"', async (name, items) => {
+        const withoutList = SECTIONS[name].replace(/<div data-each[\s\S]*$/, '');
+        expect((await problemsOf(name, withoutList))[0]).toEqual(['list', items]);
+    });
 
     it.each<[DesignSectionName, string, string]>([
         // Of another section
@@ -96,6 +135,7 @@ describe('the places of a section', () => {
         ['schedule', app('session-reply'), 'session-reply'],
         ['parents', PHOTO, 'photo'],
         ['wishes', text('author'), 'author'],
+        ['contact', app('links'), 'links'],
         // Nothing here scrolls
         ['photos', app('scroll-buttons'), 'scroll-buttons'],
     ])('doesn’t know in "%s" the place %s', async (name, more, detail) => {

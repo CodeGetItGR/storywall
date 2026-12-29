@@ -169,7 +169,7 @@ describe('the circus', () => {
 it('compiles the guide’s own small design', async () => {
     const { pack, problems } = await compileDesign(guideFiles(), { measure });
     expect(problems).toEqual([]);
-    expect(Object.keys(pack!.sections)).toEqual(['cover', 'invitation', 'parents', 'rsvp']);
+    expect(Object.keys(pack!.sections)).toEqual(['cover', 'invitation', 'parents', 'rsvp', 'plain']);
 });
 
 // An event's saved design must not change because the compiler learns something new.

@@ -37,7 +37,8 @@ type Where = { inItem: boolean; inList: boolean; inGame: boolean; inDrawing: boo
 function readSection(section: DesignSectionName, element: Element, reader: PageReader): DesignNode | null {
     const { problems, design, pictureIds } = reader;
     const rule = SECTION_RULES[section];
-    const texts = design.texts[section] ?? {};
+    // Words of its own in "plain" would show in no language and nobody could change them.
+    const texts = (!rule.isApps && design.texts[section]) || {};
     const places = knownPlaces(rule, Object.keys(texts), element.querySelector('[data-scroll]') !== null);
     const add: typeof problems.add = (code, detail) => problems.add(code, detail, section);
     const styleReader: StyleReader = { ...reader, problems: { all: problems.all, add } };
@@ -134,8 +135,8 @@ function readSection(section: DesignSectionName, element: Element, reader: PageR
         if (kind) {
             const place = marks[kind] ?? '';
             // A heading is a text of the design's own that every section may have, so only its words can be missing.
-            if (!places.has(kind, place, inItem))
-                add(kind === 'text' && place === 'heading' && !inItem ? 'headingWords' : 'placeUnknown', place || `data-${kind}`);
+            const isHeading = kind === 'text' && place === 'heading' && !inItem && !rule.isApps;
+            if (!places.has(kind, place, inItem)) add(isHeading ? 'headingWords' : 'placeUnknown', place || `data-${kind}`);
             others.forEach((other) => add('mark', `data-${other}`));
             if (source.children.length > 0 || source.textContent?.trim()) add('placeNotEmpty', place || `data-${kind}`);
             return node;
