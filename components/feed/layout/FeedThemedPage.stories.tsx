@@ -1,7 +1,7 @@
 import '@/components/event/feedBackdrop.css';
 
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, useMemo } from 'react';
 import { within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
@@ -21,11 +21,13 @@ import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 import { PostCard } from '@/components/feed/PostCard';
 import { FeedTopBar } from '@/components/feed/topBar/FeedTopBar';
 import { RightContextPanel } from '@/components/layout/RightContextPanel';
+import { usePublishFeedBar } from '@/hooks/useFeedBar';
 import type { FeedTopView } from '@/hooks/useFeedTop';
 import { eventThemeStyle } from '@/lib/eventTheme';
 import { withPartnerCards } from '@/lib/feed/partnerBranding';
+import type { FeedBar } from '@/lib/feedBar';
 import { defaultFeedLayout, feedFrame } from '@/lib/feedLayout';
-import type { FeedPageMode } from '@/lib/feedMode';
+import type { FeedMode, FeedPageMode } from '@/lib/feedMode';
 import { feedBackdropClassName, feedBackdropStyle, feedBackdropSurface, feedPageBackdrop } from '@/lib/feedPageBackdrop';
 import { type FeedPageTheme, feedPageTheme } from '@/lib/feedPageTheme';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
@@ -172,7 +174,7 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode, bar = false
                 view={view}
                 mode={mode}
                 cover={<Box label="Cover + title" />}
-                coverRow={<FeedInvitationTopRow pencil={null} modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} />} />}
+                coverRow={<FeedInvitationTopRow modeSwitch={<FeedModeSwitch mode="invitation" onSelect={noop} className="md:hidden" />} />}
                 stories={<Box label="Stories" />}
                 rsvp={<Box label="RSVP" />}
                 endLine={mode === 'invitation' && <InvitationFooter />}
@@ -210,6 +212,26 @@ function BackdropScope({ page, className, children }: { page: FeedPageTheme; cla
     );
 }
 
+// Publishes the switch the side panel draws, as the feed page does.
+function SidebarSwitch({ mode }: { mode: FeedMode }) {
+    const bar = useMemo(
+        (): FeedBar => ({
+            eventId: 'evt-story',
+            eventType: 'WEDDING',
+            main: null,
+            middle: null,
+            sections: [],
+            showsPlaylist: false,
+            onSelectSection: noop,
+            desktopSpan: null,
+            modeSwitch: { mode, onSelect: noop },
+        }),
+        [mode],
+    );
+    usePublishFeedBar(bar);
+    return null;
+}
+
 // `whole` draws the page as the app does: the sticky header and, on desktop, the side panel, in a
 // scrolling page, so the header strip and the panel can be checked against the page behind them.
 function ThemedPage({ whole = false, ...props }: PageProps) {
@@ -229,11 +251,12 @@ function ThemedPage({ whole = false, ...props }: PageProps) {
                     {/* Feed */}
                     <div className="min-w-0 flex-1">
                         <div className={cn('mx-auto flex w-full flex-col lg:max-w-2xl', invitation && 'pb-8')}>
-                            {!invitation && <Header modeSwitch={<FeedModeSwitch mode="feed" onSelect={noop} />} />}
+                            {!invitation && <Header modeSwitch={<FeedModeSwitch mode="feed" onSelect={noop} className="md:hidden" />} />}
                             <FeedColumn {...props} />
                         </div>
                     </div>
-                    {/* Right panel */}
+                    {/* Right panel, with the switch at its top */}
+                    <SidebarSwitch mode={invitation ? 'invitation' : 'feed'} />
                     <RightContextPanel />
                 </div>
             </BackdropScope>
