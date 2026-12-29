@@ -4873,6 +4873,7 @@
                 "cell": {
                     "title": "{module} · {plan}",
                     "includedSwitch": "Περιλαμβάνεται στο πλάνο",
+                    "comesWith": "Περιλαμβάνεται με την ενότητα {module}.",
                     "resetToDefault": "Επαναφορά στην προεπιλογή τύπου",
                     "invalidNumber": "Εισάγετε ακέραιο αριθμό τουλάχιστον {min, number}.",
                     "invalidNumberRange": "Εισάγετε ακέραιο αριθμό από {min, number} έως {max, number}.",

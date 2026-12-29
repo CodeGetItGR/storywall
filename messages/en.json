@@ -4741,6 +4741,7 @@
                 "cell": {
                     "title": "{module} · {plan}",
                     "includedSwitch": "Included in plan",
+                    "comesWith": "Comes with {module}.",
                     "resetToDefault": "Reset to type default",
                     "invalidNumber": "Enter a whole number of at least {min, number}.",
                     "invalidNumberRange": "Enter a whole number from {min, number} to {max, number}.",

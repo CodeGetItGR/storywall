@@ -92,6 +92,7 @@ export function PlanModuleGrid({
                     key={`${grid.openCell.cell.planId}:${grid.openCell.cell.moduleKey}`}
                     cell={grid.openCell.cell}
                     plan={grid.openCellPlan}
+                    modules={modules}
                     moduleName={moduleName(grid.openCell.cell.moduleKey)}
                     anchor={grid.openCell.anchor}
                     onCloseAction={grid.closeCell}

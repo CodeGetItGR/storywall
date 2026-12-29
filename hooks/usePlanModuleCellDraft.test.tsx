@@ -7,7 +7,8 @@ import { type EditableCell, usePlanModuleCellDraft } from '@/hooks/usePlanModule
 import type { PlanTierResponseDto } from '@/lib/api/types';
 
 const apiPatch = vi.fn().mockResolvedValue({});
-vi.mock('@/lib/api/client', () => ({ api: { patch: (...a: unknown[]) => apiPatch(...a), put: vi.fn() } }));
+const apiPut = vi.fn().mockResolvedValue({});
+vi.mock('@/lib/api/client', () => ({ api: { patch: (...a: unknown[]) => apiPatch(...a), put: (...a: unknown[]) => apiPut(...a) } }));
 vi.mock('@refinedev/core', () => ({ useInvalidate: () => vi.fn().mockResolvedValue(undefined) }));
 vi.mock('next-intl', () => ({
     useTranslations: () => (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key),
@@ -97,5 +98,56 @@ describe('usePlanModuleCellDraft with the vendors module', () => {
         act(() => result.current.handleLimitValueChange('accessDaysAfterEvent', '0'));
         expect(result.current.canSave).toBe(true);
         expect(result.current.fieldErrors.accessDaysAfterEvent).toBeUndefined();
+    });
+});
+
+describe('usePlanModuleCellDraft with a module another one brings', () => {
+    function openSchedule(moduleKeys: string[]) {
+        const schedule = {
+            planId: 'p1',
+            moduleKey: 'schedule',
+            kind: moduleKeys.includes('schedule') ? 'included' : 'excluded',
+            config: {},
+            seedConfig: {},
+        } as EditableCell;
+        const onPlan = { id: 'p1', name: 'Plus', moduleKeys } as PlanTierResponseDto;
+        return renderHook(() => usePlanModuleCellDraft({ cell: schedule, plan: onPlan, onSavedAction: vi.fn() }), { wrapper }).result;
+    }
+
+    it('stays on, and names Posts when the invitation brings it too', () => {
+        const result = openSchedule(['save_my_date', 'posts', 'schedule']);
+        expect(result.current.bringer).toBe('posts');
+
+        act(() => result.current.handleIncludedChange(false));
+        expect(result.current.included).toBe(true);
+        expect(result.current.canSave).toBe(false);
+    });
+
+    it('leaves its settings editable', () => {
+        const result = openSchedule(['save_my_date', 'schedule']);
+        act(() => result.current.handleLimitModeChange('maxSections', true));
+        expect(result.current.canSave).toBe(true);
+    });
+
+    it('can be switched off once nothing brings it', () => {
+        const result = openSchedule(['schedule', 'gallery']);
+        expect(result.current.bringer).toBeNull();
+
+        act(() => result.current.handleIncludedChange(false));
+        expect(result.current.included).toBe(false);
+        expect(result.current.canSave).toBe(true);
+    });
+
+    // A plan saved before the server added the modules by itself.
+    it('is added by a save when the plan lacks it', async () => {
+        const result = openSchedule(['posts']);
+        expect(result.current.included).toBe(true);
+
+        act(() => result.current.requestSave());
+        expect(result.current.pending).toMatchObject({ includedBefore: false, includedAfter: true });
+        await act(async () => {
+            await result.current.confirmSave();
+        });
+        expect(apiPut).toHaveBeenCalledWith('/api/admin/plan-tiers/p1/modules', { moduleKeys: ['posts', 'schedule'] });
     });
 });

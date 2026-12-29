@@ -8,6 +8,7 @@ import { useSetPlanModules } from '@/hooks/useAdmin';
 import { useConfigValueLabels } from '@/hooks/useConfigValueLabels';
 import { useUpdatePlanModuleConfig } from '@/hooks/usePlanModuleConfigs';
 import type { PartnerRole, PlanTierResponseDto } from '@/lib/api/types';
+import { bringerOf } from '@/lib/includedModules';
 import {
     type ConfigChange,
     type ConfigObject,
@@ -40,7 +41,10 @@ export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: Ed
     const labels = useConfigValueLabels();
 
     const initialSplit = useMemo(() => splitConfig(cell.moduleKey, cell.config), [cell.config, cell.moduleKey]);
-    const [included, setIncluded] = useState(cell.kind === 'included');
+    // On and locked while another module on the plan brings it. The server keeps it on the plan either way.
+    const bringer = useMemo(() => bringerOf(cell.moduleKey, plan.moduleKeys), [cell.moduleKey, plan.moduleKeys]);
+    const [picked, setPicked] = useState(cell.kind === 'included');
+    const included = bringer !== null || picked;
     const [knownDraft, setKnownDraft] = useState<Record<string, string>>(() => knownDraftFromConfig(cell.moduleKey, cell.config));
     const [limitedKeys, setLimitedKeys] = useState<string[]>(() =>
         limitedKeysFromDraft(cell.moduleKey, knownDraftFromConfig(cell.moduleKey, cell.config)),
@@ -95,7 +99,7 @@ export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: Ed
             setKnownDraft((current) => ({ ...current, [key]: toggleTypeDraft(current[key] ?? '', role, checked) })),
         [],
     );
-    const handleIncludedChange = useCallback((next: boolean) => setIncluded(next), []);
+    const handleIncludedChange = useCallback((next: boolean) => setPicked(next), []);
 
     const resetToSeed = useCallback(() => {
         const seedDraft = knownDraftFromConfig(cell.moduleKey, cell.seedConfig);
@@ -134,6 +138,7 @@ export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: Ed
     return {
         fields,
         included,
+        bringer,
         knownDraft,
         fieldErrors,
         canSave,

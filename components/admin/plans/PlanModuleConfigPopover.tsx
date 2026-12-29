@@ -4,28 +4,32 @@ import { Popover } from '@base-ui/react/popover';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { AdminSwitch } from '@/components/admin/AdminSwitch';
 import { PlanModuleChangeList } from '@/components/admin/plans/PlanModuleChangeList';
 import { PlanModuleConfigFields } from '@/components/admin/plans/PlanModuleConfigFields';
+import { PlanModuleIncludedSwitch } from '@/components/admin/plans/PlanModuleIncludedSwitch';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
+import { useLocalizedModuleLabel } from '@/hooks/useLocalizedModuleLabel';
 import { type EditableCell, usePlanModuleCellDraft } from '@/hooks/usePlanModuleCellDraft';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
-import type { PlanTierResponseDto } from '@/lib/api/types';
+import type { PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 
 export function PlanModuleConfigPopover({
     cell,
     plan,
+    modules,
     moduleName,
     anchor,
     onCloseAction,
 }: {
     cell: EditableCell;
     plan: PlanTierResponseDto;
+    modules: PlatformModuleResponseDto[];
     moduleName: string;
     anchor: HTMLElement;
     onCloseAction: () => void;
 }) {
     const t = useTranslations('AdminPage');
+    const moduleLabel = useLocalizedModuleLabel(modules);
     const draft = usePlanModuleCellDraft({ cell, plan, onSavedAction: onCloseAction });
 
     function handleOpenChange(open: boolean) {
@@ -44,13 +48,11 @@ export function PlanModuleConfigPopover({
                             </Popover.Title>
 
                             {/* Included */}
-                            <div className="mt-3 rounded-lg border border-border">
-                                <AdminSwitch
-                                    label={t('plans.grid.cell.includedSwitch')}
-                                    checked={draft.included}
-                                    onCheckedChangeAction={draft.handleIncludedChange}
-                                />
-                            </div>
+                            <PlanModuleIncludedSwitch
+                                included={draft.included}
+                                bringerName={draft.bringer && moduleLabel(draft.bringer).name}
+                                onIncludedChangeAction={draft.handleIncludedChange}
+                            />
 
                             {/* Settings */}
                             <div className="mt-4 space-y-3">
