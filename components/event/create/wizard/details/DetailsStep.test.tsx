@@ -30,7 +30,8 @@ vi.mock('@/components/common/ProtectedImage', () => ({
 
 function setup(overrides: Record<string, unknown> = {}) {
     form.current = {
-        asksDetails: true,
+        asksDate: true,
+        asksVenue: true,
         eventTypes: [{ eventTypeKey: 'WEDDING', imageUrl: null }],
         selectedEventType: 'WEDDING',
         title: 'Anna & Kostas',

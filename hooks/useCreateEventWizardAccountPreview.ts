@@ -19,7 +19,7 @@ export function useCreateEventWizardAccountPreview() {
         alt: typeCopy(form.selectedEventType).name,
         title: form.trimmedTitle,
         titleIsPlaceholder: false,
-        // A lite plan asks for no date: only the plan.
-        line: joinLine([form.asksDetails ? previewWhen(locale, form.startAt) : null, form.selectedPlan?.name ?? null]),
+        // A plan that asks for no date: only the plan.
+        line: joinLine([form.asksDate ? previewWhen(locale, form.startAt) : null, form.selectedPlan?.name ?? null]),
     };
 }

@@ -137,10 +137,15 @@ export function isLitePlan(plan: Partial<Pick<PlanTierResponseDto, 'requirements
     return plan.requirements?.takesGuests === false;
 }
 
-// Whether creating an event on the plan asks for its date and place. A lite plan asks for the title only.
-// True until the plan is known, so a full plan's steps don't flicker.
-export function planAsksEventDetails(plan: Pick<PlanTierResponseDto, 'requirements'> | null | undefined): boolean {
+// Whether creating an event on the plan asks for its date: with posts or the invitation. A plan for photos or wishes
+// asks for the title only. True until the plan is known, so a full plan's steps don't flicker.
+export function planAsksDate(plan: Pick<PlanTierResponseDto, 'requirements'> | null | undefined): boolean {
     return plan?.requirements?.needsSchedule !== false;
+}
+
+// The same for its place, which only a plan with posts needs.
+export function planAsksVenue(plan: Pick<PlanTierResponseDto, 'requirements'> | null | undefined): boolean {
+    return plan?.requirements?.needsVenue !== false;
 }
 
 // The plans split into full and lite, each in the input order.

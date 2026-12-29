@@ -205,7 +205,8 @@ export interface PlanTierResponseDto {
     requirements: PlanRequirementsDto | null;
 }
 
-// All three true when the plan includes posts, false for a lite plan.
+// All three true when the plan includes posts. Without posts, needsSchedule is true only with the invitation; the
+// other two are false.
 export interface PlanRequirementsDto {
     takesGuests: boolean;
     needsSchedule: boolean;
@@ -1047,7 +1048,8 @@ export interface EventRequestDto {
     eventType: EventTypeConvention;
     visibility: EventVisibility; // required on this DTO despite the entity's DB default of PRIVATE
     // Optional since KAN-108: a plan with requirements.needsSchedule false sends none of startAt, endAt, timezone
-    // or location. A plan that needs a schedule gets 400 3122 without startAt, and startAt needs timezone (3008).
+    // or location; one with needsVenue false sends no location. A plan that needs a schedule gets 400 3133 without
+    // startAt, and startAt needs timezone (3008).
     startAt?: string;
     endAt?: string; // optional — omitted, the server fills startAt + 24h
     timezone?: string;

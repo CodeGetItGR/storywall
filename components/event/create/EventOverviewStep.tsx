@@ -23,7 +23,7 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
     const locale = useLocale();
     const eventTypeCopy = useLocalizedAppEventTypeCopy();
     const {
-        asksDetails,
+        asksDate,
         trimmedTitle: title,
         selectedEventType: eventType,
         eventTypes,
@@ -64,9 +64,9 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
             {/* Event Summary: the title is asked here on a plan without a details step (the old page only) */}
             {showEventSummary && (
                 <div className="space-y-4 border-b border-border/70 pb-5">
-                    <ActivationEventSummary eventTitle={asksDetails ? title : null} eventTypeName={eventTypeName} startAt={asksDetails ? startAt : null} />
-                    {!asksDetails && <EventTitleField />}
-                    {!asksDetails && <EventGiftFields />}
+                    <ActivationEventSummary eventTitle={asksDate ? title : null} eventTypeName={eventTypeName} startAt={asksDate ? startAt : null} />
+                    {!asksDate && <EventTitleField />}
+                    {!asksDate && <EventGiftFields />}
                 </div>
             )}
 
@@ -126,7 +126,7 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
 
             {/* Activation disclosures */}
             <div className="border-t border-border/70 py-5">
-                <ActivationDisclosures projectedCoverage={projectedCoverage} hasEventDate={asksDetails} />
+                <ActivationDisclosures projectedCoverage={projectedCoverage} hasEventDate={asksDate} />
             </div>
 
             {/* Withdrawal consent */}

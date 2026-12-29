@@ -9,14 +9,14 @@ vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
 vi.mock('@/providers/createEvent/CreateEventFormContext', () => ({ useCreateEventForm: () => form.current }));
 vi.mock('@/hooks/useLocalizedAppEventTypeCopy', () => ({ useLocalizedAppEventTypeCopy: () => () => ({ name: 'Wedding', tagline: '' }) }));
 
-function preview(asksDetails: boolean) {
+function preview(asksDate: boolean) {
     form.current = {
         eventTypes: [{ eventTypeKey: 'WEDDING', imageUrl: null }],
         selectedEventType: 'WEDDING',
         trimmedTitle: 'Anna & Kostas',
         startAt: '2027-06-12T18:00',
         selectedPlan: { name: 'QR' },
-        asksDetails,
+        asksDate,
     };
     return renderHook(() => useCreateEventWizardAccountPreview()).result.current;
 }
