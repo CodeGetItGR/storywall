@@ -12,6 +12,8 @@ import { PlanEditorFooter } from '@/components/admin/PlanEditorFooter';
 import { PlanEditorLimitsSection } from '@/components/admin/PlanEditorLimitsSection';
 import { PlanEditorModulesSummary } from '@/components/admin/PlanEditorModulesSummary';
 import { PlanEditorPricingSection } from '@/components/admin/PlanEditorPricingSection';
+import { PlanNotices } from '@/components/admin/plans/PlanNotices';
+import { PlanProblemList } from '@/components/admin/plans/PlanProblemList';
 import { PlanSaveSummary } from '@/components/admin/PlanSaveSummary';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { usePlanEditorCard, type UsePlanEditorCardArgs } from '@/hooks/usePlanEditorCard';
@@ -32,6 +34,12 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                 <PlanEditorAnchors anchors={editor.anchors} active={editor.activeAnchor} />
 
                 <div className="min-w-0">
+                    {/* Problems and notices */}
+                    <div className="space-y-2">
+                        <PlanProblemList lines={editor.problemLines} />
+                        <PlanNotices lines={editor.noticeLines} />
+                    </div>
+
                     {/* Form */}
                     <form ref={formRef} id={`${editorId}-form`} onSubmit={editor.handleSubmit} onChange={editor.handleFormChange}>
                         <PlanEditorDetailsSection

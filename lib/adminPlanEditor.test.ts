@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
-import { billingPeriodOptions, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
+import { billingPeriodOptions, planAfterPatch, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 
 function plan(overrides: Partial<PlanTierResponseDto> = {}): PlanTierResponseDto {
@@ -44,6 +44,26 @@ function form() {
 }
 
 const t = (key: string) => key;
+
+describe('planAfterPatch', () => {
+    const before = plan({ priceCurrency: 'EUR', storageBytes: 1024, maxMembers: 10 });
+
+    it('takes the new values, and null for a limit set to Unlimited', () => {
+        const patch = { name: 'Plus', isPublic: false, priceCurrency: 'USD', storageBytes: 512, maxMembers: null, clearMaxMembers: true };
+        expect(planAfterPatch(before, patch)).toEqual({
+            ...before,
+            name: 'Plus',
+            isPublic: false,
+            priceCurrency: 'USD',
+            storageBytes: 512,
+            maxMembers: null,
+        });
+    });
+
+    it('keeps what the patch leaves out', () => {
+        expect(planAfterPatch(before, { priceCurrency: null })).toEqual(before);
+    });
+});
 
 describe('planPatchFromFormData isGiftable', () => {
     it('sends the gift flag for an EVENT plan', () => {

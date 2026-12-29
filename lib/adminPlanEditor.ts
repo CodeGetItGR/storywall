@@ -23,6 +23,8 @@ export type PendingPlanSave = {
     changes: Array<{ label: string; before: string; after: string }>;
     memberships: PlanMembershipChange[];
     warnings: string[];
+    // About the plan as the save would leave it (lib/planNotices.ts).
+    notices: string[];
     // Non-null only when that list actually changed, so the save skips the call otherwise.
     moduleKeys: string[] | null;
 };
@@ -87,6 +89,20 @@ function planClearFlags(plan: PlanTierResponseDto, values: PlanTierPatchDto): Pl
         ...(emptied(plan.discountPercent, values.discountPercent) && { clearDiscountPercent: true }),
         ...(emptied(plan.discountStartsAt, values.discountStartsAt) && { clearDiscountStartsAt: true }),
         ...(emptied(plan.discountEndsAt, values.discountEndsAt) && { clearDiscountEndsAt: true }),
+    };
+}
+
+// The plan as a save would leave it, in the fields its notices read.
+export function planAfterPatch(plan: PlanTierResponseDto, patch: PlanTierPatchDto): PlanTierResponseDto {
+    return {
+        ...plan,
+        name: patch.name ?? plan.name,
+        isPublic: patch.isPublic ?? plan.isPublic,
+        isAssignable: patch.isAssignable ?? plan.isAssignable,
+        priceCurrency: patch.priceCurrency ?? plan.priceCurrency,
+        // A null limit is Unlimited; its clear flag goes with it.
+        storageBytes: patch.storageBytes === undefined ? plan.storageBytes : patch.storageBytes,
+        maxMembers: patch.maxMembers === undefined ? plan.maxMembers : patch.maxMembers,
     };
 }
 

@@ -11,8 +11,10 @@ import { invalidatePublicConfig } from '@/hooks/useAppConfig';
 import { usePlanDurationsEditor } from '@/hooks/usePlanDurationsEditor';
 import { usePlanEditorState } from '@/hooks/usePlanEditorState';
 import { usePlanEditorUnlocks } from '@/hooks/usePlanEditorUnlocks';
+import { usePlanNoticeLines } from '@/hooks/usePlanNoticeLines';
+import { usePlanProblemText } from '@/hooks/usePlanProblemText';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
-import { type PendingPlanSave, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
+import { type PendingPlanSave, planAfterPatch, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
 import { type Visibility } from '@/lib/adminVisibility';
 import type { PaidServiceResponseDto, PlanTierResponseDto, PlatformEventTypeResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 
@@ -92,6 +94,11 @@ export function usePlanEditorCard({
         setUnlockDraftAction: editor.setUnlockDraft,
     });
 
+    const { problemLines } = usePlanProblemText();
+    const { noticeLines, saveNoticeLines } = usePlanNoticeLines(eventPlans, modules);
+    // With no lengths at all, the Durations section says so itself.
+    const problems = (plan.problems ?? []).filter((problem) => problem.code !== 'NO_DURATION' || plan.initialOptions.length > 0);
+
     const error =
         updatePlan.mutation.error ??
         deletePlan.mutation.error ??
@@ -151,6 +158,7 @@ export function usePlanEditorCard({
             changes: planChangeSummary(plan, patch, t),
             memberships: [],
             warnings: planSaveWarnings(plan, patch, t),
+            notices: saveNoticeLines(plan, planAfterPatch(plan, patch)),
             moduleKeys: null,
         });
     }
@@ -175,6 +183,8 @@ export function usePlanEditorCard({
         handleLimitsChange: editor.handleLimitsChange,
         durations,
         unlockDraft: editor.unlockDraft,
+        problemLines: problemLines(problems),
+        noticeLines: noticeLines(plan),
         error,
         canSave: editor.canSave,
         isSaving,
