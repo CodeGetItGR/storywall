@@ -63,8 +63,9 @@ a plan's modules (gates, plan cards, upgrade checks, usage reports) sees the ful
 - The admin's event page shows a module brought by an add-on or a grant with that source, not as "none".
 - An event can't be sold what its invitation already brings:
   - `unlockRefusal` already refuses it once the invitation is held.
-  - A checkout with both the invitation and an RSVP or Schedule add-on is refused as two add-ons for the same module
-    are today (`CHECKOUT_QUOTE_INVALID`).
+  - A checkout with both the invitation and an RSVP add-on is refused as two add-ons for the same module are today
+    (`CHECKOUT_QUOTE_INVALID`). The invitation is only sold to an event with Posts, which already has the Schedule, so
+    a Schedule add-on never gets that far.
   - A draft that holds both isn't charged for the second one, as for a module its plan already includes.
 - An event that bought an RSVP add-on before the invitation keeps it. Nothing is refunded.
 
@@ -100,7 +101,7 @@ RSVP.
 
 `ShownEventFields` sends the sessions only for the program, places and details sections. A page that shows the Schedule
 section but none of those gets no sessions, so the schedule is missing for signed-out visitors. A shown `feedModule`
-section with module `schedule` will count too. A hidden or members-only one still won't.
+section with module `schedule` will count too. A hidden one still won't. This section can't be members-only.
 
 ## Admin
 
@@ -108,6 +109,8 @@ section with module `schedule` will count too. A hidden or members-only one stil
   - English: `Comes with {module}.`
   - Greek: `Περιλαμβάνεται με την ενότητα {module}.`
   - `{module}` is the grid's name for the module that brings it. If two do (Schedule), Posts is named.
+- **Confirmation in the grid:** it lists every module that joins or leaves the plan with the one that was clicked, in the
+  words it already uses.
 - **New plan form:** ticking Save my date or Posts ticks what it brings and locks it. Unticking it unlocks them and puts
   back what was ticked before. No text is added here.
 - The rule for the lock lives in one small `lib/` helper, next to the plan grid's code.
@@ -123,7 +126,7 @@ Backend:
   for an event with an invitation grant.
 - Sales: the refusals and the uncharged draft add-on.
 - Replies: a signed-out guest replies, with session answers, on an event whose plan was saved with only `save_my_date`.
-- Public page: a Schedule section alone brings the sessions; a hidden or members-only one doesn't.
+- Public page: a Schedule section alone brings the sessions; a hidden one doesn't.
 - Migration: plans, events, grants, a missing row, and a second run.
 
 Frontend:
@@ -137,7 +140,6 @@ open the invitation signed out, reply, and see the reply as the host. On phone a
 
 ## Release
 
-Backend first, then the frontend. Either order is safe: an older frontend only lacks the lock, and the backend keeps the
-modules on anyway.
+Together with part 2: the frontend first, then the backend, both on the same day. This part alone is safe in either order.
 
 Before release, tell the owner which plan cards will change on production.

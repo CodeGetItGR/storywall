@@ -22,9 +22,15 @@ request failed.
    account in place.
 4. Settings offer the date and place on every event with the invitation. This changes the 2026-12-17 decision that took
    them out when the event also has a gallery or wishbook.
-5. The ten admin texts below. No existing text is reworded.
+5. The ten admin texts below. The line above the limits in the plan editor loses its first sentence ("Blank means no
+   limit."), and the unused hint "Blank = unlimited" goes.
+6. The privacy policy and the terms say who sees the gift account (see Gifts), in a new version nobody has to accept
+   again.
+7. Once a plan is hidden or archived, hosts of paid events on it see its name, not its code.
+8. "Your plan" has no Members bar on an event that takes no guests.
 
-Checked on 2026-12-29: every plan on sale on production passes the refusals.
+Checked on 2026-12-29: every plan on sale on production passes the refusals, and none on production or staging has a
+Gallery without Posts and guest upload off, so no public plan card changes.
 
 ## Words used here
 
@@ -56,7 +62,8 @@ is this event's guest limit", from the event's modules, and gives none here. The
 
 - replies to the invitation use the ceiling for unlimited plans (2,000), not twice the Members number
 - co-hosts can join; their own limit still applies
-- the admin forms hide the Members field, and plan cards leave out the guests line
+- the admin forms hide the Members field, and plan cards and "Your plan" leave out the guests line
+- adding Posts to such a plan later, in the modules grid, asks for the Members limit in the same save
 
 ### Guest upload without Posts
 
@@ -72,19 +79,22 @@ and the event's length is still on sale. Retiring the length stays the way to st
   plan on sale.
 - The event's own plan is sent to its host with the event's billing details, because the public list leaves it out. The
   Overview's plan, price and Pay button use it. So does the Add-ons page of a paid event, which goes empty today.
+- The event's usage answer carries the plan's name, so the Overview, the QR codes page and the side panel never show a code.
 
 ### The event's date before payment
 
 - A plan with the invitation or Posts needs a date. Only a plan with Posts needs a place. `needsSchedule` and
   `needsVenue` already exist; every reader uses them instead of asking for Posts itself.
-- At checkout the question is about the event's modules, so an unpaid event that adds the invitation as an add-on needs a
-  date too.
+- At checkout the question is about the event's modules, so an event that got the invitation from an admin needs a date
+  too. As an add-on, the invitation is still only sold to events with Posts, which need one anyway.
 - The creation wizard shows the title and the date for these plans, with the labels it already has. A length too short for
   the date is refused there, as on a plan with Posts.
 - Photo QR and wishbook plans ask for the title only, as today.
 - An unpaid event that already exists without a date gets the date field in its Overview before Pay, as events with Posts
   do.
-- Buying the invitation later, on a live event, asks for nothing new.
+- The admin's form that creates an event for a host asks for the date and the place by the same rule.
+- Buying the invitation later, on a live event, asks for nothing new. An upgrade of an event that holds it asks for the
+  date if there is none.
 
 ### Date and place in Settings
 
@@ -98,6 +108,10 @@ account (name, IBAN, bank, note), and the page draws it as the host's preview do
 
 - It is sent only then: not with Posts, not when the section is hidden or missing, not without the module.
 - It isn't added to the page's metadata or its link preview.
+- The legal pages say so, in a new version. Privacy policy, after "which members can see.": "If the StoryWall does not
+  include posts, anyone who opens the invitation can see them." / «Αν το StoryWall δεν περιλαμβάνει δημοσιεύσεις, τα
+  βλέπει όποιος ανοίγει την πρόσκληση.» Terms, after "Members can see these details.": the same sentence / «Αν το
+  StoryWall δεν περιλαμβάνει δημοσιεύσεις, είναι ορατά σε όποιον ανοίγει την πρόσκληση.»
 - With Posts, visitors who haven't joined see what they see today.
 
 ## 2. Refused
@@ -109,7 +123,8 @@ on sale and whenever a plan on sale is changed.
 - A change to a plan already on sale is refused only if it **adds** a problem, so an older plan can be repaired step by
   step.
 - Hidden and archived plans can be saved half finished.
-- The answer lists every problem at once, not just the first.
+- The answer lists every problem at once, not just the first. A currency we can't charge in, and Posts on a plan with
+  events, are answered on their own first.
 
 | Problem | Text |
 |---|---|
@@ -117,7 +132,7 @@ on sale and whenever a plan on sale is changed.
 | RSVP, Schedule or Gift account with neither Posts nor the invitation | 2 |
 | None of Posts, Gallery, Wishbook and the invitation | 3 |
 | A length whose price, promo price or price after the plan's discount is 0 or under the smallest amount we can charge | 4 |
-| No length on sale (only when going on sale; retiring the last one stays possible) | existing: "No durations yet. Hosts can't buy this plan until you add one." |
+| No length on sale (only when going on sale; retiring the last one of a plan on sale is already refused today) | existing: "No durations yet. Hosts can't buy this plan until you add one." |
 
 Two refusals don't depend on the plan being on sale:
 
@@ -186,7 +201,7 @@ Backend:
 - Upload without Posts with the setting off; with Posts it still obeys the setting.
 - Paying for an unpaid event on a hidden and on an archived plan; refused when its length is retired; a new event on that
   plan still refused.
-- Date: each kind of plan, the add-on on an unpaid event, a length too short for the date.
+- Date: each kind of plan, an invitation given by an admin to an unpaid event, a length too short for the date.
 - Gift account: sent in the one case, and not sent in each of the others.
 
 Frontend:
@@ -212,8 +227,8 @@ public answer, no list of problems.
 
 Checked in the code on 2026-12-29 unless marked. Each needs its own decision.
 
-- The event's invite link refuses guests after an upgrade, and stops at 50 on a plan with no guest limit. Proposed as its
-  own session.
+- The event's invite link refuses guests after an upgrade, and stops at 50 on a plan with no guest limit. Fixed apart, on
+  staging since 2026-12-29 (guestwall-be#225).
 - Extra storage is sold on a plan with unlimited storage.
 - Paid extras can be sold on small plans that can't open them.
 - Deleting a plan opens a discount code or add-on limited to it to every plan.
