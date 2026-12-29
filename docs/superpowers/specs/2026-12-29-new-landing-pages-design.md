@@ -119,7 +119,6 @@ The order, layout and texts are the designer's. Only what differs from the desig
 | Header | No Blog. "Partners" scrolls to the partners section |
 | Hero | Rotating word without corporate events. The phone's scroll stops come from the captured screen (section 7) |
 | Showcase | Real designs only. A tab shows when its event type has at least one |
-| Social Feed | "Can include" becomes "include" |
 | QR, wishbook | "All about…" links left out until those pages exist |
 | Numbers | Hidden until there are figures |
 | Reviews | Real ones only, 3 or more |
@@ -134,7 +133,6 @@ The order, layout and texts are the designer's. Only what differs from the desig
 | Showcase | As on home. "See all designs" left out |
 | Features | "Song requests" becomes "Photos": music was taken out of the invitation on 2026-12-27. "Stats" speaks of a count of opens |
 | Paper invitations | Keeps the QR, loses the PDF |
-| Sample link | `storywall.gr/maria-nikos` becomes the shape of a real link, `storywall.gr/q/x7Kd9mQ2…`. Named addresses belong to the standalone product, which is hidden |
 | Add-ons | Social Feed shows the difference to "all four" |
 | FAQ | "Two languages" question removed. Event list matches what is sold |
 | Closing | "See the designs" scrolls to the showcase |
@@ -143,10 +141,10 @@ The order, layout and texts are the designer's. Only what differs from the desig
 
 | Section | Difference |
 |---|---|
-| Hero | Second button "See the designs" becomes "See packages", the words this page already uses at its end |
+| Hero | Second button "See the designs" opens the designs section of the home page |
 | Events | Corporate tab removed, four stay. A tab's link shows only when that page is live |
 | Host tools | "Depends on your package" removed twice |
-| FAQ | The guest book is always included |
+| FAQ | The sentence saying the guest book depends on the package is removed |
 
 ### Links
 
