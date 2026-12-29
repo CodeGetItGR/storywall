@@ -165,6 +165,11 @@ describe('demo network guard', () => {
         expect(left).toEqual([]);
     });
 
+    it("names the event's plan in the usage answer", async () => {
+        const usage = await (await send('GET', '/api/events/evt-demo/usage')).json();
+        expect(usage).toMatchObject({ planTierName: 'Free' });
+    });
+
     it('keeps writes local and visible to later reads', async () => {
         const created = await send('POST', '/api/posts', { eventId: 'evt-demo', authorMemberId: 'mem-host', type: 'TEXT', content: 'Local only' });
         expect(created.status).toBe(201);

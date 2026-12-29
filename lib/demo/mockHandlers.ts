@@ -486,7 +486,7 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
             });
             return HttpResponse.json(currentEvent());
         }),
-        http.get(`${API_BASE_URL}/api/events/:eventId/usage`, () => HttpResponse.json(session.usage)),
+        http.get(`${API_BASE_URL}/api/events/:eventId/usage`, () => HttpResponse.json({ ...session.usage, planTierName: session.planTierName })),
         http.get(`${API_BASE_URL}/api/events/:eventId/billing`, () => HttpResponse.json(billing())),
         http.get(`${API_BASE_URL}/api/events/:eventId/upgrade-options`, () => HttpResponse.json([])),
         http.get(`${API_BASE_URL}/api/events/:eventId/extension-options`, () => HttpResponse.json([])),

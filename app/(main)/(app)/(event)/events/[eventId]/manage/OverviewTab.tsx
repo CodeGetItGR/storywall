@@ -111,7 +111,7 @@ export default function OverviewTab({
     return (
         <div className="flex flex-col gap-8">
             {/* Journey */}
-            <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? null} counts={counts} />
+            <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? eventUsage?.planTierName ?? null} counts={counts} />
 
             {/* Customize the feed */}
             <FeedEditBannerSection event={event} eventStatus={eventStatus} paidServices={paidServices} modules={modules} currentPlan={currentPlan} />

@@ -9,7 +9,7 @@ vi.mock('@/components/layout/right-context-panel/MediaSummarySection', () => ({ 
 vi.mock('@/components/layout/right-context-panel/QrLinksSection', () => ({ QrLinksSection: () => null }));
 vi.mock('@/components/layout/right-context-panel/RsvpSummarySection', () => ({ RsvpSummarySection: () => null }));
 vi.mock('@/components/layout/right-context-panel/WishbookSummarySection', () => ({ WishbookSummarySection: () => null }));
-vi.mock('@/components/plan/UsagePanel', () => ({ UsagePanel: () => <p>usage</p> }));
+vi.mock('@/components/plan/UsagePanel', () => ({ UsagePanel: ({ planName }: { planName: string }) => <p data-plan={planName}>usage</p> }));
 vi.mock('@/components/vendors/ProStorageMeter', () => ({ ProStorageMeter: ({ usedBytes }: { usedBytes: number }) => <p>pro {usedBytes}</p> }));
 
 function panel(usage: Record<string, unknown>) {
@@ -40,5 +40,12 @@ describe('HostContextSections Pro meter', () => {
     it('shows no Pro meter without one', () => {
         render(<HostContextSections panel={panel({ proStorageBytes: 0, proUsedBytes: 0 })} />);
         expect(screen.queryByText(/^pro /)).toBeNull();
+    });
+});
+
+describe('HostContextSections plan name', () => {
+    it('names a plan that left the public list', () => {
+        render(<HostContextSections panel={panel({ planTierName: 'Story' })} />);
+        expect(screen.getByText('usage').dataset.plan).toBe('Story');
     });
 });

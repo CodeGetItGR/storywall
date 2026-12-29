@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { capabilitiesOf } from '@/lib/__fixtures__/eventCapabilities';
-import type { EventCapabilitiesDto, EventDetailResponseDto, EventScheduleDto, EventStatus } from '@/lib/api/types';
+import type { EventCapabilitiesDto, EventDetailResponseDto, EventScheduleDto, EventStatus, EventUsageResponseDto } from '@/lib/api/types';
 
 import OverviewTab from './OverviewTab';
 
@@ -22,7 +22,11 @@ vi.mock('@/hooks/useEventOverviewPlan', () => ({
     }),
 }));
 vi.mock('@/components/manage/overview/OverviewJourney', () => ({
-    OverviewJourney: ({ counts }: { counts: { memberCount: number } }) => <p data-testid="journey">{counts.memberCount}</p>,
+    OverviewJourney: ({ counts, planName }: { counts: { memberCount: number }; planName: string | null }) => (
+        <p data-testid="journey" data-plan={planName}>
+            {counts.memberCount}
+        </p>
+    ),
 }));
 vi.mock('@/components/inviart/InviartOverviewSection', () => ({ InviartOverviewSection: () => null }));
 vi.mock('@/components/manage/overview/FeedEditBannerSection', () => ({ FeedEditBannerSection: () => null }));
@@ -44,14 +48,14 @@ vi.mock('@/components/manage/ThemePicker', () => ({
 
 const schedule = { startAt: '2026-11-01T10:00:00Z', endAt: null, projectedCoverage: null } as unknown as EventScheduleDto;
 
-function renderOverview(status: EventStatus, capabilities?: EventCapabilitiesDto) {
+function renderOverview(status: EventStatus, capabilities?: EventCapabilitiesDto, eventUsage: EventUsageResponseDto | null = null) {
     const event = { id: 'e1', status, deletedAt: null, modules: [], capabilities } as unknown as EventDetailResponseDto;
     render(
         <OverviewTab
             event={event}
             memberCount={0}
             seatsClaimed={null}
-            eventUsage={null}
+            eventUsage={eventUsage}
             planTiers={[]}
             paidServices={[]}
             modules={[]}
@@ -103,5 +107,15 @@ describe('OverviewTab', () => {
         expect(asks(['save_my_date'])).toEqual({ date: 'true', venue: 'false' });
         expect(asks(['save_my_date', 'gallery'])).toEqual({ date: 'true', venue: 'false' });
         expect(asks(['gallery'])).toEqual({ date: 'false', venue: 'false' });
+    });
+
+    it("names a live event's plan after it left the public list", () => {
+        renderOverview('ACTIVE', undefined, { planTier: 'STORY', planTierName: 'Story', memberCount: 0 } as EventUsageResponseDto);
+        expect(screen.getByTestId('journey').dataset.plan).toBe('Story');
+    });
+
+    it('names no plan, rather than its code, while the backend sends no name', () => {
+        renderOverview('ACTIVE', undefined, { planTier: 'STORY', memberCount: 0 } as EventUsageResponseDto);
+        expect(screen.getByTestId('journey').dataset.plan).toBeUndefined();
     });
 });

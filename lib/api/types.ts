@@ -4266,6 +4266,8 @@ export interface QuotaExceededDetails {
 export interface EventUsageResponseDto {
     eventId: string;
     planTier: PlanTierCode;
+    // The plan's name, on sale or not. Missing from an older backend.
+    planTierName?: string;
     storageBytes: number;
     planStorageBytes: number | null;
     extraStorageBytes: number;
