@@ -296,6 +296,8 @@ On these you may set colours, background, border, corners, shadow, fonts and pad
 | `rsvp` | One `form` around everything, with `label`, `field`, `choice` and `button`. The reply-by date, the errors and the thanks are each a `message` in it |
 | `rsvp-link`, `map`, `game-start` | One `button` |
 | `calendar` | A `label` and four `button`, one per calendar |
+| `links` | In `stay`, a `link` for the phone and one for the email, and a `button` for the website and one for the map. In `contact`, one `icon` per way to reach someone |
+| `content` | No named parts. The app draws the whole section, in your colours and fonts |
 | `scroll-buttons` | Two `button`, each with an arrow |
 | `gift-details` | A `message` per line, and a `button` that copies the IBAN |
 | `wish-form` | A `form` with a `label`, a `field` and a `button`. What became of the wish is a `message` |

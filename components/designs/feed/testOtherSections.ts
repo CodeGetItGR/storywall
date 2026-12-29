@@ -20,7 +20,12 @@ const PAGES = {
 // without: leave a section out of the design.
 export async function otherPack({ without = [] }: { without?: readonly (keyof typeof PAGES)[] } = {}) {
     const names = (Object.keys(PAGES) as (keyof typeof PAGES)[]).filter((name) => !without.includes(name));
-    const body = names.map((name) => `<section data-section="${name}"><h2 data-text="heading"></h2>${PAGES[name]}</section>`.replace(name === 'plain' ? '<h2 data-text="heading"></h2>' : '\0', ''));
+    const body = names.map((name) =>
+        `<section data-section="${name}"><h2 data-text="heading"></h2>${PAGES[name]}</section>`.replace(
+            name === 'plain' ? '<h2 data-text="heading"></h2>' : '\0',
+            '',
+        ),
+    );
     const texts = Object.fromEntries(names.filter((name) => name !== 'plain').map((name) => [name, { heading }]));
     const { pack, problems } = await compileSmall({ body: body.join(''), json: { texts } });
     if (!pack) throw new Error(problems.map((problem) => JSON.stringify(problem)).join('\n'));
@@ -28,7 +33,15 @@ export async function otherPack({ without = [] }: { without?: readonly (keyof ty
 }
 
 const photo = { source: 'media' as const, mediaId: 'clown' };
-export const STAY = { id: 'stay-1', name: 'Ξενοδοχείο', address: 'Ρόδος', phone: '22410 12345', email: 'hi@example.com', website: 'https://example.com', mapUrl: '' };
+export const STAY = {
+    id: 'stay-1',
+    name: 'Ξενοδοχείο',
+    address: 'Ρόδος',
+    phone: '22410 12345',
+    email: 'hi@example.com',
+    website: 'https://example.com',
+    mapUrl: '',
+};
 const NOBODY = { phone: '', sms: '', email: '', facebook: '', instagram: '', tiktok: '' };
 
 export const otherSections = (): InvitationSection[] => [
@@ -36,6 +49,11 @@ export const otherSections = (): InvitationSection[] => [
     saved('baby', { babyName: 'Άρης', babyMessage: 'Σας περιμένω!', babyPhoto: photo }),
     saved('photo', { photo, imageY: 20 }),
     saved('accommodation', { items: [STAY, { id: 'stay-2', name: '', address: '', phone: '', email: '', website: '', mapUrl: '' }] }),
-    saved('faq', { items: [{ id: 'q-1', question: 'Πού θα μείνουμε;', answer: 'Στο ξενοδοχείο.' }, { id: 'q-2', question: '', answer: '' }] }),
+    saved('faq', {
+        items: [
+            { id: 'q-1', question: 'Πού θα μείνουμε;', answer: 'Στο ξενοδοχείο.' },
+            { id: 'q-2', question: '', answer: '' },
+        ],
+    }),
     saved('contact', { ...NOBODY, phone: '6900000000', instagram: 'https://instagram.com/aris' }),
 ];

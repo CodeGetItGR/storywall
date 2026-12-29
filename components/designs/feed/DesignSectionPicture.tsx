@@ -42,16 +42,7 @@ export function DesignSectionPicture({ design, section, ctx, lang, plain }: Desi
         <Sentry.ErrorBoundary fallback={plain}>
             <div className={cn('dz_page', DESIGN_FONT_CLASSES)}>
                 <DesignRoot {...drawing} titleFont={title} bodyFont={body} still editing>
-                    <FeedDesignSection
-                        {...drawing}
-                        section={section}
-                        app={app}
-                        ctx={drawn}
-                        design={design}
-                        still
-                        reply={null}
-                        plain={onSheet}
-                    />
+                    <FeedDesignSection {...drawing} section={section} app={app} ctx={drawn} design={design} still reply={null} plain={onSheet} />
                 </DesignRoot>
             </div>
         </Sentry.ErrorBoundary>

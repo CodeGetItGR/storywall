@@ -20,7 +20,12 @@ function peopleOf(section: PeopleSection): { id: string; path: string; person: P
     }
     return (['parentA', 'parentB'] as const).map((id) => {
         const person = section.data[id];
-        return { id, path: id, person, texts: { name: { shown: person.name, path: `${id}.name` }, label: { shown: person.label, path: `${id}.label` } } };
+        return {
+            id,
+            path: id,
+            person,
+            texts: { name: { shown: person.name, path: `${id}.name` }, label: { shown: person.label, path: `${id}.label` } },
+        };
     });
 }
 

@@ -9,7 +9,7 @@ import { designTheme } from '@/lib/designs/designTheme';
 import { designThemeLook } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
-import { buildRenderContext } from '@/lib/invitation/render';
+import { buildRenderContext, onPageBackdrop } from '@/lib/invitation/render';
 
 // The sample event's photos. A design's own pictures aren't asked for here.
 const photoUrl = (id: string) => PROOF_EVENT.photos.find((photo) => photo.id === id)?.url;
@@ -21,6 +21,10 @@ export function useProofDrawing(design: DrawnProof, still: boolean, start?: Invi
     // Followed while the page is open. framer-motion's own hook reads it once.
     const calm = useMediaQuery('(prefers-reduced-motion: reduce)') || still;
     const theme = useMemo(() => designTheme(design.pack!), [design]);
-    const ctx = useMemo(() => ({ ...buildRenderContext(document, theme, photoUrl), ...designThemeLook(design.pack!.colors.page) }), [design, document, theme]);
+    // What the app draws itself stands on the page, with no background of its own (useFeedTop).
+    const ctx = useMemo(() => {
+        const { page } = design.pack!.colors;
+        return { ...onPageBackdrop(buildRenderContext(document, theme, photoUrl), page), ...designThemeLook(page) };
+    }, [design, document, theme]);
     return { store, document, theme, ctx, calm };
 }

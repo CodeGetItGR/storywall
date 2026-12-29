@@ -31,7 +31,16 @@ export function ContactLinksPart({ section, person: { partner, name, fields }, c
                         }
                         const whose = name.trim() ? `${label}, ${name.trim()}` : label;
                         return (
-                            <a key={key} href={href} target="_blank" rel="noopener" title={label} aria-label={whose} data-part="icon" className="dz_icon">
+                            <a
+                                key={key}
+                                href={href}
+                                target="_blank"
+                                rel="noopener"
+                                title={label}
+                                aria-label={whose}
+                                data-part="icon"
+                                className="dz_icon"
+                            >
                                 {icon}
                             </a>
                         );

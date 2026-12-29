@@ -133,7 +133,9 @@ describe('a design with other sections', () => {
         expect(within(section('stay')).getByText(stay.name)).toBeTruthy();
         expect(within(section('faq')).getByText(faq[1].question)).toBeTruthy();
         expect(within(section('contact')).getAllByRole('link')).toHaveLength(2);
-        expect(section('plain').querySelector('.dz-sheet .smd-invitation')).not.toBeNull();
+        // On his sheet, with no colour of the app's own behind it.
+        const onSheet = section('plain').querySelector<HTMLElement>('.dz-sheet .smd-invitation section')!;
+        expect(onSheet.style.backgroundColor).toBe('transparent');
     });
 });
 

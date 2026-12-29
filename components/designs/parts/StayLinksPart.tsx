@@ -27,7 +27,9 @@ export function StayLinksPart({ section, stay, ctx }: StayLinksPartProps) {
         const style = hostTextStyle(section.textStyles[path]);
         const target = { kind: 'field' as const, sectionId: section.id, path };
         const hint = ctx.hint?.(section, path);
-        const text = <InvitationText render={ctx.renderText} target={target} value={value} hint={hint} tag="span" className="text-block" style={style} />;
+        const text = (
+            <InvitationText render={ctx.renderText} target={target} value={value} hint={hint} tag="span" className="text-block" style={style} />
+        );
         // For the host who types it, it looks as it will to guests. What isn't one number or one address is no link.
         const Way = isTyped || !href ? 'span' : 'a';
         const link = Way === 'a' ? { href } : {};
