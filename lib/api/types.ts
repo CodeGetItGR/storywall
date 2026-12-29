@@ -3960,6 +3960,11 @@ export interface GalleryModuleConfiguration {
     memberArchiveAfterEnd?: boolean;
 }
 
+export interface RsvpModuleConfiguration {
+    // The event was live before its invitation brought RSVP: the block starts hidden until the host's first save.
+    startsHidden?: boolean;
+}
+
 // GET /api/events/{eventId}/media/member-archive. availableFrom is null unless NOT_YET; parts is
 // empty unless READY. Part urls are presigned and expire: fetch again for each download.
 export type MemberArchiveAvailability = 'NOT_YET' | 'PREPARING' | 'READY' | 'UNAVAILABLE';

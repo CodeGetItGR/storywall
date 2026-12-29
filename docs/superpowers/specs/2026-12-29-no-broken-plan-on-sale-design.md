@@ -60,7 +60,8 @@ but loses the promotion's dates, so they never end.
 An event without Posts takes no guests, so its plan's Members number means nothing. One place in the backend answers "what
 is this event's guest limit", from the event's modules, and gives none here. Then:
 
-- replies to the invitation use the ceiling for unlimited plans (2,000), not twice the Members number
+- replies to the invitation use the ceiling for unlimited plans (2,000), not twice the Members number; an event with the
+  invitation keeps at least that many after an upgrade to a plan with guests (owner, 2026-12-30)
 - co-hosts can join; their own limit still applies
 - the admin forms hide the Members field, and plan cards and "Your plan" leave out the guests line
 - adding Posts to such a plan later, in the modules grid, asks for the Members limit in the same save

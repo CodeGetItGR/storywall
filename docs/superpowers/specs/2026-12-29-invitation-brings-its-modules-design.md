@@ -88,7 +88,11 @@ One Flyway migration (the next free number when it is built):
 
 Running it again changes nothing.
 
-Saved invitations are not edited. Their hosts find Schedule and RSVP in the + button and add them if they want.
+Saved invitations keep their sections. Schedule is in the + button. RSVP is one of the feed's own blocks, so most saved
+layouts already hold it, shown, and only the missing module hid it. On an event that is already live it therefore starts
+hidden (owner, 2026-12-30): the host sees it in the editor and shows it. This covers the saved layout, an invitation
+published on its own page with its draft, and an event with nothing saved (`configuration.startsHidden` on its `rsvp`
+module, read until the first save). New events and drafts start with it shown.
 
 ## What follows in the app without a change
 
