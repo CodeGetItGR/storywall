@@ -6,6 +6,7 @@ import { OverviewDraftPanel } from '@/components/manage/OverviewDraftPanel';
 const mocks = vi.hoisted(() => ({
     durationStartAt: undefined as string | null | undefined,
     quoteEnabled: undefined as boolean | undefined,
+    asksVenue: undefined as boolean | undefined,
     openDetails: vi.fn(),
 }));
 
@@ -37,7 +38,12 @@ vi.mock('@/hooks/useDraftActivationCheckout', () => ({
     },
 }));
 vi.mock('@/hooks/useDraftStartDate', () => ({ useDraftStartDate: () => ({ open: vi.fn() }) }));
-vi.mock('@/hooks/useDraftEventDetails', () => ({ useDraftEventDetails: () => ({ open: mocks.openDetails }) }));
+vi.mock('@/hooks/useDraftEventDetails', () => ({
+    useDraftEventDetails: (_id: string, { asksVenue }: { asksVenue: boolean }) => {
+        mocks.asksVenue = asksVenue;
+        return { open: mocks.openDetails };
+    },
+}));
 vi.mock('@/components/manage/DraftStartDateModal', () => ({ DraftStartDateModal: () => <div>start date modal</div> }));
 vi.mock('@/components/manage/DraftEventDetailsModal', () => ({ DraftEventDetailsModal: () => <div>event details modal</div> }));
 vi.mock('@/components/manage/DraftDeleteSection', () => ({ DraftDeleteSection: () => null }));
@@ -57,7 +63,7 @@ class InertResizeObserver {
 const OPTION = { id: 'o', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null };
 const PLAN = { name: 'QR', priceCurrency: 'EUR' };
 
-function renderPanel(props: { asksStartDate: boolean; startAt: string | null; sellsAddons?: boolean; canPurchase?: boolean }) {
+function renderPanel(props: { asksStartDate: boolean; startAt: string | null; asksVenue?: boolean; sellsAddons?: boolean; canPurchase?: boolean }) {
     render(
         <OverviewDraftPanel
             eventId="e1"
@@ -77,6 +83,7 @@ function renderPanel(props: { asksStartDate: boolean; startAt: string | null; se
             wishlistAvailable={false}
             cancelledCheckout={false}
             sellsAddons={false}
+            asksVenue
             {...props}
         />,
     );
@@ -125,6 +132,14 @@ describe('OverviewDraftPanel', () => {
         expect(screen.queryByRole('button', { name: /draft.payAndPublish/ })).toBeNull();
         expect(screen.queryByText('consent')).toBeNull();
         expect(mocks.quoteEnabled).toBe(false);
+    });
+
+    it('holds Pay back on an invitation without a date, and asks for no place', () => {
+        renderPanel({ asksStartDate: true, asksVenue: false, startAt: null });
+
+        expect(screen.getByText('draft.addStartDate')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /draft.payAndPublish/ })).toBeNull();
+        expect(mocks.asksVenue).toBe(false);
     });
 
     it('opens the date and place from the button that asks for them', () => {

@@ -2330,13 +2330,13 @@ export interface VoidCollaborationRedemptionRequestDto {
 }
 // POST /api/events/{eventId}/upgrade-checkout — host, ACTIVE only (billing-fe-guide §7d).
 // The date and place an upgrade gives an event that has none (lite-events-without-date-fe-integration.md §5).
-// The server fills the end when it is left out.
+// The server fills the end when it is left out. The place only when requirements.needsVenue asks for it.
 export interface EventDetailsRequestDto {
     startAt: string;
     endAt?: string;
     timezone: string;
-    locationName: string;
-    locationAddress: string;
+    locationName?: string;
+    locationAddress?: string;
     mapsUrl?: string;
 }
 export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {

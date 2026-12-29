@@ -16,7 +16,7 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
-import { offersDateAndPlace } from '@/lib/eventCapabilities';
+import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
 
 export default function OverviewTab({
     event,
@@ -85,6 +85,7 @@ export default function OverviewTab({
                 startAt={schedule.startAt}
                 endAt={schedule.endAt}
                 asksStartDate={offersDateAndPlace(event)}
+                asksVenue={eventCapabilities(event)?.takesGuests ?? true}
                 projectedCoverage={schedule.projectedCoverage}
                 currentPlan={currentPlan}
                 currentOption={currentOption}

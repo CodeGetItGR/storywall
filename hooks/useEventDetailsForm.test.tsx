@@ -16,7 +16,7 @@ vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { coverage
 const KEY = 'details-test';
 const change = (value: string) => ({ target: { value } }) as never;
 
-function renderForm(options: { earliestStartAt?: string | null; coverageEndsAt?: string | null } = {}) {
+function renderForm(options: { earliestStartAt?: string | null; coverageEndsAt?: string | null; asksVenue?: boolean } = {}) {
     return renderHook(() => useEventDetailsForm({ storageKey: KEY, coverageEndsAt: '2030-01-10T00:00:00.000Z', ...options })).result;
 }
 
@@ -60,6 +60,19 @@ describe('useEventDetailsForm', () => {
         act(() => form.current.onLocationAddressChange(change('Main 1')));
         expect(form.current.isComplete).toBe(true);
         expect(form.current.request).toMatchObject({ locationName: 'Hall', locationAddress: 'Main 1' });
+    });
+
+    it('is complete with the date alone when no place is asked for', () => {
+        const form = renderForm({ asksVenue: false });
+        expect(form.current.asksVenue).toBe(false);
+        expect(form.current.isComplete).toBe(false);
+
+        act(() => {
+            form.current.onStartAtChange('2029-06-01T18:00');
+            form.current.onTimezoneChange(change(form.current.timezoneOptions[0]));
+        });
+        expect(form.current.isComplete).toBe(true);
+        expect(form.current.request).not.toHaveProperty('locationName');
     });
 
     it('starts on what was typed earlier', () => {

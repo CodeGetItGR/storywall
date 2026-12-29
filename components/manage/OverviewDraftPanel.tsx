@@ -51,6 +51,7 @@ export function OverviewDraftPanel({
     startAt,
     endAt,
     asksStartDate,
+    asksVenue,
     projectedCoverage,
     currentPlan,
     currentOption,
@@ -71,8 +72,10 @@ export function OverviewDraftPanel({
     eventType: EventTypeConvention;
     startAt: string | null;
     endAt: string | null;
-    // A lite draft is paid for without a date, and has none to move.
+    // A draft without posts or the invitation is paid for without a date, and has none to move.
     asksStartDate: boolean;
+    // Whether a missing date is asked for together with the place: only an event that takes guests needs one.
+    asksVenue: boolean;
     projectedCoverage: ProjectedCoverageDto | null;
     currentPlan: PlanTierResponseDto | undefined;
     // The draft's duration while it is on sale; null once it was retired.
@@ -113,7 +116,7 @@ export function OverviewDraftPanel({
     const { consent, partnerBranding, collaborationPreview, breakdown, handleCollaborationPreviewChange, submit, error, startPassed, isPending } =
         useDraftActivationCheckout(eventId, { quoteEnabled: canPay && canCheckout, startAt });
     const startDate = useDraftStartDate(eventId, { startAt, endAt, coverageEndsAt: projectedCoverage?.coverageEndsAt ?? null });
-    const eventDetails = useDraftEventDetails(eventId, { hostingMonths: currentOption?.months });
+    const eventDetails = useDraftEventDetails(eventId, { hostingMonths: currentOption?.months, asksVenue });
     const consentReady = consent.consentSatisfied && partnerBranding.satisfied;
     const showConsent = useCallback(() => {
         trackFlow({ name: 'Consent Hint', from: 'draft' });
@@ -330,7 +333,7 @@ export function OverviewDraftPanel({
             {/* Move the date */}
             {asksStartDate && startAt && <DraftStartDateModal date={startDate} eventType={eventType} />}
 
-            {/* Add the date and place */}
+            {/* Add the date, and the place when it is needed */}
             {!canPay && <DraftEventDetailsModal details={eventDetails} eventType={eventType} />}
         </div>
     );
