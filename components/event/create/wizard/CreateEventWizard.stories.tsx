@@ -6,6 +6,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { storyUser, storyWizardAppConfig, storyWizardPlans } from '@/.storybook/fixtures';
 import { CreateEventWizard } from '@/components/event/create/wizard/CreateEventWizard';
+import { PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { EventTypeConvention, PlanTierResponseDto } from '@/lib/api/types';
 import { clearCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { rememberCodeSentAt } from '@/lib/emailCode';
@@ -98,6 +99,28 @@ export const PlanStepLitePlan: Story = { parameters: nav({ step: 'plan', type: '
 
 export const ComparePlans: Story = { parameters: nav({ step: 'plan', type: 'wedding', plan: 'STORY', sheet: 'plans' }) };
 
+// The plans of a price table: six products, two of them in three sizes.
+const tablePlans: Story['beforeEach'] = ({ msw }) => {
+    msw.use(http.get(PLANS_URL, () => HttpResponse.json(TABLE_PLANS)));
+};
+
+export const SixProducts: Story = { parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_ALL_200' }), beforeEach: tablePlans };
+
+export const SixProductsOneSize: Story = { parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_INVITATION' }), beforeEach: tablePlans };
+
+export const CompareSixProducts: Story = {
+    parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_ALL_200', sheet: 'plans' }),
+    beforeEach: tablePlans,
+};
+
+// Production's wedding plans: one product, so no product buttons.
+export const OneProduct: Story = {
+    parameters: nav({ step: 'plan', type: 'wedding' }),
+    beforeEach({ msw }) {
+        msw.use(http.get(PLANS_URL, () => HttpResponse.json(PRODUCTION_PLANS.filter((plan) => plan.eventTypeKey === 'WEDDING'))));
+    },
+};
+
 export const DetailsStep: Story = {
     parameters: nav({ step: 'details', type: 'wedding', plan: 'STORY' }),
     beforeEach: seed('details', 'WEDDING', 'STORY'),
@@ -167,8 +190,8 @@ export const AccountCodeWrong: Story = {
     },
 };
 
-// Lite plans: the QR plan from the shared fixture, plus a Wishbook and a Bundle plan, none asking for a date or place, and
-// an invitation plan, which asks for its date. That one has START's lengths, so they cover the saved date.
+// Lite plans: the QR plan from the shared fixture, plus a Wishbook, a Bundle and an invitation plan. The invitation has
+// START's lengths, so they cover the saved date.
 const LITE_REQUIREMENTS = { takesGuests: false, needsSchedule: false, needsVenue: false };
 const QR_PLAN = storyWizardPlans.find((plan) => plan.code === 'QR')!;
 const START_PLAN = storyWizardPlans.find((plan) => plan.code === 'START')!;
