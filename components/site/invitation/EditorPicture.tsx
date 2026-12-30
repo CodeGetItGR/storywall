@@ -1,3 +1,4 @@
+import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { EditorThemeSheet } from '@/components/site/invitation/EditorThemeSheet';
 import { EditorTools } from '@/components/site/invitation/EditorTools';
 import { PhoneScene } from '@/components/site/invitation/PhoneScene';
@@ -8,6 +9,8 @@ import type { Locale } from '@/i18n/config';
 import { invitationTop } from '@/lib/site/invitationTops';
 import { EDITOR } from '@/lib/site/motion/invitation';
 import { siteScreen } from '@/lib/site/screens';
+
+const FRONT_SIZES = '(min-width: 901px) 251px, 39vw';
 
 // The editor in one picture: lettering styles and tools on the left, the invitation in front, the designs behind. A
 // design is tapped and the invitation changes. Sizes are shares of the picture's width, so it scales as one piece.
@@ -32,14 +35,17 @@ export function EditorPicture({ locale, t }: { locale: Locale; t: InvitationText
                 alt={t('hero.weddingAlt')}
                 className="top-[.8cqw] left-[28.4cqw] w-[38.9cqw]"
                 screen={siteScreen('invitation-editor', locale)}
-                sizes="(min-width: 901px) 251px, 39vw"
+                sizes={FRONT_SIZES}
             >
-                <Loop
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-cover bg-top"
-                    move={EDITOR.otherDesign}
-                    style={{ backgroundImage: `url(${invitationTop('wedding-dark', locale).src})` }}
-                />
+                <Loop aria-hidden="true" className="absolute inset-0" move={EDITOR.otherDesign}>
+                    <ProtectedImage
+                        fill
+                        alt={t('hero.weddingAlt')}
+                        className="object-cover object-top"
+                        sizes={FRONT_SIZES}
+                        src={invitationTop('wedding-dark', locale).src}
+                    />
+                </Loop>
             </PhoneScene>
             {/* Lettering styles and tools */}
             <EditorTools t={t} />

@@ -1,9 +1,9 @@
+import { ProtectedImage } from '@/components/common/ProtectedImage';
 import type { InvitationText } from '@/components/site/invitation/richText';
 import { Loop } from '@/components/site/shared/motion/Loop';
 import type { Locale } from '@/i18n/config';
 import { type InvitationTop, invitationTop } from '@/lib/site/invitationTops';
 import { EDITOR } from '@/lib/site/motion/invitation';
-import { cn } from '@/lib/utils';
 
 const DESIGNS: InvitationTop[] = ['baptism', 'wedding-dark', 'wedding-dark', 'wedding'];
 const TAP = 'absolute top-1/2 left-1/2 -mt-[7cqw] -ml-[7cqw] size-[14cqw] rounded-full border-[.8cqw] border-white bg-white/50 shadow-md';
@@ -18,10 +18,16 @@ export function EditorThemeSheet({ locale, t }: { locale: Locale; t: InvitationT
             <div className="mt-[9cqw] grid grid-cols-2 gap-[4cqw]">
                 {DESIGNS.map((name, index) => (
                     <div
-                        className="relative aspect-[3/4] rounded-[4cqw] border-[1.4cqw] border-white bg-white bg-cover bg-top"
+                        className="relative aspect-[3/4] rounded-[4cqw] border-[1.4cqw] border-white bg-white"
                         key={index}
-                        style={{ backgroundImage: `url(${invitationTop(name, locale).src})` }}
                     >
+                        <ProtectedImage
+                            fill
+                            alt={t(name === 'baptism' ? 'hero.baptismAlt' : 'hero.weddingAlt')}
+                            className="rounded-[2.6cqw] object-cover object-top"
+                            sizes="(min-width: 901px) 100px, 16vw"
+                            src={invitationTop(name, locale).src}
+                        />
                         {/* The chosen design, and the finger */}
                         {index === 1 && (
                             <>
@@ -32,7 +38,7 @@ export function EditorThemeSheet({ locale, t }: { locale: Locale; t: InvitationT
                                 <Loop className={TAP} move={EDITOR.tapDesign} />
                             </>
                         )}
-                        {index === 3 && <Loop className={cn(TAP)} move={EDITOR.tapBack} />}
+                        {index === 3 && <Loop className={TAP} move={EDITOR.tapBack} />}
                     </div>
                 ))}
             </div>
