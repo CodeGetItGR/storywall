@@ -19,7 +19,7 @@ const ALL_PRICES: SitePrices = {
         QR_WISHBOOK: price('99€'),
         ALL: price('139€', false),
     },
-    bundle: { now: price('139€', false), before: '164€', feedUpgrade: '64€' },
+    bundle: { now: price('139€', false), before: '164€', saving: '25€', feedUpgrade: '64€' },
 };
 
 function mount(prices: SitePrices, locale: Locale = 'el') {

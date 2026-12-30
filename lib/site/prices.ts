@@ -8,8 +8,8 @@ import { planProduct, SITE_PRODUCTS, type SiteProduct } from '@/lib/site/product
 
 // label is the amount alone; from asks the page to put its own "from" before it.
 export type SitePrice = { amountMinor: number; currency: string; label: string; from: boolean };
-// before: the invitation and Social Feed bought apart. feedUpgrade: what an invitation pays to become "all four".
-export type SiteBundle = { now: SitePrice; before: string | null; feedUpgrade: string | null };
+// before: the invitation and Social Feed bought apart. saving: what is left off that. feedUpgrade: what an invitation pays to become "all four".
+export type SiteBundle = { now: SitePrice; before: string | null; saving: string | null; feedUpgrade: string | null };
 export type SitePrices = { products: Partial<Record<SiteProduct, SitePrice>>; bundle: SiteBundle | null };
 
 // One price a plan is on sale at, with any running sale taken off.
@@ -84,9 +84,11 @@ function siteBundle(offers: Offer[], now: SitePrice, locale: Locale): SiteBundle
 
     const apart = invitation !== null && feed !== null ? invitation + feed : null;
     const upgrade = invitation !== null ? now.amountMinor - invitation : null;
+    const saved = apart !== null && apart > now.amountMinor ? apart - now.amountMinor : null;
     return {
         now,
-        before: apart !== null && apart > now.amountMinor ? formatSiteAmount(apart, now.currency, locale) : null,
+        before: saved !== null ? formatSiteAmount(now.amountMinor + saved, now.currency, locale) : null,
+        saving: saved !== null ? formatSiteAmount(saved, now.currency, locale) : null,
         feedUpgrade: upgrade !== null && upgrade > 0 ? formatSiteAmount(upgrade, now.currency, locale) : null,
     };
 }

@@ -9,7 +9,7 @@ const price = (label: string, from: boolean): SitePrice => ({ amountMinor: 0, cu
 
 const PRICES: SitePrices = {
     products: { INVITATION: price('75€', true), FEED: price('89€', true), QR: price('59€', true), WISHBOOK: price('49€', false) },
-    bundle: { now: price('139€', false), before: '164€', feedUpgrade: '64€' },
+    bundle: { now: price('139€', false), before: '164€', saving: '25€', feedUpgrade: '64€' },
 };
 
 const meta = {
