@@ -57,12 +57,12 @@ describe('SiteShowcase', () => {
 
     it('shows the picked event type and design', () => {
         mount();
-        expect(screen.getByRole('img', { name: 'Προσκλητήριο: Ελιά' })).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Ηλεκτρονικό προσκλητήριο: Ελιά' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Σχέδιο Ρόδι' }));
-        expect(screen.getByRole('img', { name: 'Προσκλητήριο: Ρόδι' })).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Ηλεκτρονικό προσκλητήριο: Ρόδι' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Βάπτιση' }));
         // A design without a picture yet shows its colour, under the same name.
-        expect(screen.getByRole('img', { name: 'Προσκλητήριο: Κύκνος' })).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Ηλεκτρονικό προσκλητήριο: Κύκνος' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Σχέδιο Ρόδι' })).toBeNull();
     });
 
@@ -70,7 +70,7 @@ describe('SiteShowcase', () => {
     it('asks for the pictures at the size they are drawn', () => {
         mount();
         const sizesOf = (name: string) => screen.getByRole('img', { name }).getAttribute('sizes');
-        expect(sizesOf('Προσκλητήριο: Ελιά')).toBe('(min-width: 601px) 295px, 246px');
+        expect(sizesOf('Ηλεκτρονικό προσκλητήριο: Ελιά')).toBe('(min-width: 601px) 295px, 246px');
         expect(sizesOf('Σχέδιο Ελιά')).toBe('(min-width: 601px) 154px, 68px');
     });
 
