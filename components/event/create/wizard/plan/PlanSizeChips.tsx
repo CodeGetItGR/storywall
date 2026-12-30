@@ -38,7 +38,9 @@ export function PlanSizeChips({
                     data-radio-id={chip.planCode}
                     onClick={handleClick}
                     className={cn(
-                        'min-h-13 flex-1 rounded-full px-2 text-[15px] focus-ring transition-transform active:scale-[0.97] motion-reduce:active:scale-100',
+                        'min-h-13 flex-1 rounded-full text-[15px] focus-ring transition-transform active:scale-[0.97] motion-reduce:active:scale-100',
+                        // Plan names can be long; the guest counts keep the whole width.
+                        label && 'px-4',
                         chip.selected ? 'bg-ink font-bold text-white' : 'border-[1.5px] border-[#e4d3c0] bg-white font-semibold text-ink',
                     )}
                 >
