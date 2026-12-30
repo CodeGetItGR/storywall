@@ -11,19 +11,20 @@ import { siteScreen } from '@/lib/site/screens';
 
 const SIZES = '(min-width: 901px) 322px, 33vw';
 
-// The numbers one reply earlier. The captured screen shows the end: 21, 64, 47 and 17.
-const OLD_NUMBERS = [
-    { value: 20, x: 92, width: 120 },
-    { value: 62, x: 376, width: 120 },
-    { value: 45, x: 724, width: 120 },
-    { value: 17, x: 960, width: 120 },
-];
-const NUMBERS_ROW = screenPlace({ x: 48, y: 594, width: 1074, height: 206 });
+// The numbers one reply earlier. The captured screen shows the end: 21, 64, 47 and 17. Their places differ by language.
+const OLD_NUMBERS = [20, 62, 45, 17];
+const NUMBERS: Record<Locale, { left: number[]; top: number }> = {
+    el: { left: [96, 380, 728, 966], top: 686 },
+    en: { left: [96, 392, 709, 929], top: 623 },
+};
+// How far down the list is scrolled: the guest whose message the form shows lands in the same place in both languages.
+const LIST_FROM: Record<Locale, string> = { el: '[&_img]:object-[0_-331.7cqw]', en: '[&_img]:object-[0_-307.9cqw]' };
 
 // A guest fills in the form, the reply reaches the host's list, and the totals go up. The screens show how it ends;
 // everything drawn over them is gone by then. Places are the captured screens' own pixels.
 export function RsvpPhones({ locale, t }: { locale: Locale; t: InvitationText }) {
     const replies = siteScreen('rsvp-replies', locale);
+    const { left, top } = NUMBERS[locale];
 
     return (
         <div className="relative -mx-4 mt-7.5 flex justify-center overflow-hidden bg-[linear-gradient(120deg,#c9ece6_0%,#dff3ec_45%,#f4f6dc_100%)] pt-11 min-[601px]:mx-0 min-[601px]:rounded-[32px] min-[901px]:mt-11.5 min-[901px]:px-10 min-[901px]:pt-19">
@@ -38,21 +39,25 @@ export function RsvpPhones({ locale, t }: { locale: Locale; t: InvitationText })
                 <PhoneScene alt={t('rsvp.phones.numbersAlt')} className="top-[19.2cqw] left-[61cqw] w-[30cqw]" screen={replies} sizes={SIZES}>
                     <div aria-hidden="true">
                         <Loop move={REPLY.oldNumbers}>
-                            {OLD_NUMBERS.map(({ value, width, x }) => (
+                            {OLD_NUMBERS.map((value, index) => (
                                 <span
                                     className="absolute flex items-center bg-[#faf1e6] text-[5.1cqw] leading-none font-bold text-[#1b1a17]"
-                                    key={x}
-                                    style={screenPlace({ x, y: 690, width, height: 70 })}
+                                    key={value}
+                                    style={screenPlace({ x: left[index], y: top, width: 80, height: 70 })}
                                 >
                                     {value}
                                 </span>
                             ))}
                         </Loop>
-                        <Loop className="absolute rounded-[4cqw] bg-[#23c088]" move={REPLY.numbersFlash} style={NUMBERS_ROW} />
+                        <Loop
+                            className="absolute rounded-[4cqw] bg-[#23c088]"
+                            move={REPLY.numbersFlash}
+                            style={screenPlace({ x: 48, y: top - 94, width: 1074, height: 208 })}
+                        />
                         <Loop
                             className="absolute grid place-items-center rounded-full bg-[#23c088] text-[4.4cqw] leading-none font-bold text-white"
                             move={REPLY.plusTwo}
-                            style={screenPlace({ x: 500, y: 672, width: 130, height: 80 })}
+                            style={screenPlace({ x: 500, y: top - 14, width: 130, height: 80 })}
                         >
                             +2
                         </Loop>
@@ -62,7 +67,7 @@ export function RsvpPhones({ locale, t }: { locale: Locale; t: InvitationText })
                 <PhoneScene
                     alt={t('rsvp.phones.repliesAlt')}
                     className="top-[9.2cqw] left-[31.4cqw] w-[31cqw]"
-                    phoneClassName="[&_img]:object-[0_-171cqw]"
+                    phoneClassName={LIST_FROM[locale]}
                     screen={replies}
                     sizes={SIZES}
                 >
