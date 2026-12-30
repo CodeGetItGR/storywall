@@ -88,14 +88,30 @@ export async function serverPublicGetOrNull<T>(path: string): Promise<T | null> 
     return res.json() as Promise<T>;
 }
 
+// How long a saved response with signed picture links may be reused. The backend signs them for an hour and hands
+// them out with at least forty minutes left, so a page always gets links with twenty-five or more.
+export const SIGNED_LINK_WINDOW_SECONDS = 900;
+
+type PublicCacheOptions = {
+    // The response holds signed picture links, which expire. `revalidate` alone gives the first visitor after a quiet
+    // spell the last saved copy, however old.
+    signedLinks?: boolean;
+};
+
+// The window is part of the key Next saves a response under, so a copy is never read after its own window.
+function publicCacheHeaders(locale: string, { signedLinks = false }: PublicCacheOptions): Record<string, string> {
+    if (!signedLinks) return { 'Accept-Language': locale };
+    return { 'Accept-Language': locale, 'X-Cache-Window': String(Math.floor(Date.now() / (SIGNED_LINK_WINDOW_SECONDS * 1000))) };
+}
+
 // Server-only: like serverPublicGet, but cached for `revalidateSeconds`. Every
 // server-side call reaches Spring from this server's address, so an uncached
 // public lookup that runs on every page view shares one rate-limit budget
 // across all visitors. Only for responses that are the same for everyone.
-export async function serverPublicCachedGet<T>(path: string, revalidateSeconds: number): Promise<T> {
+export async function serverPublicCachedGet<T>(path: string, revalidateSeconds: number, options: PublicCacheOptions = {}): Promise<T> {
     const locale = await getServerLocale();
     const res = await fetch(`${API_BASE_URL}${path}`, {
-        headers: { 'Accept-Language': locale },
+        headers: publicCacheHeaders(locale, options),
         next: { revalidate: revalidateSeconds },
     });
 
@@ -107,10 +123,10 @@ export async function serverPublicCachedGet<T>(path: string, revalidateSeconds: 
 }
 
 // Like serverPublicCachedGet, but a 404 resolves to null, for public pages a link may name that don't exist.
-export async function serverPublicCachedGetOrNull<T>(path: string, revalidateSeconds: number): Promise<T | null> {
+export async function serverPublicCachedGetOrNull<T>(path: string, revalidateSeconds: number, options: PublicCacheOptions = {}): Promise<T | null> {
     const locale = await getServerLocale();
     const res = await fetch(`${API_BASE_URL}${path}`, {
-        headers: { 'Accept-Language': locale },
+        headers: publicCacheHeaders(locale, options),
         next: { revalidate: revalidateSeconds },
     });
 
@@ -125,11 +141,11 @@ export async function serverPublicCachedGetOrNull<T>(path: string, revalidateSec
 // The public configuration controls landing-page feature gates and pricing.
 // It is safe to share between visitors, but is deliberately separate from the
 // generic public helper so future public endpoints do not become cached by
-// accident.
+// accident. The event types' pictures in it are signed links.
 export async function serverPublicConfigGet<T>(path: string, locale?: Locale): Promise<T> {
     const requestLocale = locale ?? (await getServerLocale());
     const res = await fetch(`${API_BASE_URL}${path}`, {
-        headers: { 'Accept-Language': requestLocale },
+        headers: publicCacheHeaders(requestLocale, { signedLinks: true }),
         next: {
             revalidate: PUBLIC_CONFIG_REVALIDATE_SECONDS,
             tags: [PUBLIC_CONFIG_CACHE_TAG],

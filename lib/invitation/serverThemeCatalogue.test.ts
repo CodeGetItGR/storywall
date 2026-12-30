@@ -21,6 +21,7 @@ describe('fetchShowcaseThemes', () => {
         });
         expect((await fetchShowcaseThemes()).map(({ slug }) => slug)).toEqual(['WEDDING', 'REUNION']);
         expect(get.mock.calls.map(([path]) => typeOf(path))).toEqual([...SHOWCASE_EVENT_TYPES]);
+        expect(get.mock.calls.map(([, , options]) => options)).toEqual(SHOWCASE_EVENT_TYPES.map(() => ({ signedLinks: true })));
     });
 
     it('gives nothing when the server is down', async () => {
