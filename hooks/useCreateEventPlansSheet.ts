@@ -4,16 +4,21 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 
-import { useMarketingPlanOptions } from '@/hooks/useMarketingPlanOptions';
+import { type PlanGroupView, useCreateEventPlanGroups } from '@/hooks/useCreateEventPlanGroups';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
-import { type CompareLine, compareLine, joinFeatureNames } from '@/lib/createEventPlanChoice';
+import { usePlanShortName } from '@/hooks/usePlanName';
+import type { PlanTierResponseDto } from '@/lib/api/types';
+import { compareLine, joinFeatureNames, planBefore } from '@/lib/createEventPlanChoice';
 import { leaveWizardEntry, pushWizardEntry } from '@/lib/createEventWizardHistory';
 import { CREATE_EVENT_SHEET_PARAM, PLANS_SHEET, withWizardParams } from '@/lib/createEventWizardUrl';
 import { pickedLandingDuration, planLimitsLine } from '@/lib/landingPricing';
+import { parseSiteProduct } from '@/lib/site/products';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
-// line: the feature line for a full plan, null for a lite one.
-export type PlansSheetRow = { code: string; name: string; summary: string; line: string | null; price: string; months: number };
+export type PlansSheetRow = { code: string; name: string; summary: string; line: string | null; price: string };
+// The plans of one product. No name when nothing else is sold, or when its one plan already says it. The line is what
+// every size includes, said once.
+export type PlansSheetGroup = { id: string; name: string | null; line: string | null; rows: PlansSheetRow[] };
 
 // The compare sheet: open while the URL has sheet=plans (its own history entry, so Back closes it),
 // a pick that only counts once "Choose" is tapped, and its rows as plain values.
@@ -22,8 +27,9 @@ export function useCreateEventPlansSheet() {
     const tPage = useTranslations('CreateEventPage');
     const tPricing = useTranslations('LandingPage.pricing');
     const searchParams = useSearchParams();
-    const { eventPlans, modules, media, selectedCode, durationPicks, onSelectPlan, selectedEventType } = useCreateEventForm();
-    const { full, lite } = useMarketingPlanOptions({ plans: eventPlans, modules, media });
+    const { selectedCode, onSelectPlan, selectedEventType } = useCreateEventForm();
+    const { groups, options, priceLabel } = useCreateEventPlanGroups();
+    const planName = usePlanShortName();
     const moduleCopy = useModuleCopy(selectedEventType);
     const isOpen = searchParams.get(CREATE_EVENT_SHEET_PARAM) === PLANS_SHEET;
     // A tapped row; null until then, so the sheet shows the plan picked on the step.
@@ -33,46 +39,42 @@ export function useCreateEventPlansSheet() {
     // Copy rows 37-39: "{features}", "{features} and more", "Everything in {plan}, plus {features}",
     // and the reused "Everything in {plan}".
     const lineText = useCallback(
-        (line: CompareLine): string => {
+        (plan: PlanTierResponseDto, previous: PlanTierResponseDto | undefined): string => {
+            const line = compareLine(plan, previous, selectedEventType);
             const names = (keys: string[]) => joinFeatureNames(keys.map((key) => moduleCopy(key).name));
+            const previousName = previous ? planName(previous) : '';
             if (line.kind === 'own') return line.more ? t('andMore', { features: names(line.keys) }) : names(line.keys);
-            if (line.kind === 'plus') return t('everythingInPlus', { plan: line.previousName, features: names(line.keys) });
-            return tPricing('everythingIn', { plan: line.previousName });
+            if (line.kind === 'plus') return t('everythingInPlus', { plan: previousName, features: names(line.keys) });
+            return tPricing('everythingIn', { plan: previousName });
         },
-        [moduleCopy, t, tPricing],
+        [moduleCopy, planName, selectedEventType, t, tPricing],
     );
 
-    const fullRows: PlansSheetRow[] = useMemo(
-        () =>
-            full.map((option, index) => {
-                const duration = pickedLandingDuration(option.presentation, option.presentation.defaultDurationId);
-                return {
-                    code: option.config.code,
-                    name: option.presentation.name,
-                    summary: planLimitsLine(option.presentation),
-                    line: lineText(compareLine(option.config, full[index - 1]?.config, selectedEventType)),
-                    price: tPage('typeStartingPrice', { price: duration.price }),
-                    months: duration.months,
-                };
-            }),
-        [full, lineText, selectedEventType, tPage],
-    );
-
-    const liteRows: PlansSheetRow[] = useMemo(
-        () =>
-            lite.map((option) => {
-                const duration = pickedLandingDuration(option.presentation, durationPicks[option.config.code]);
-                return {
-                    code: option.config.code,
-                    name: option.presentation.name,
-                    summary: '',
-                    line: null,
-                    price: duration.price,
-                    months: duration.months,
-                };
-            }),
-        [durationPicks, lite],
-    );
+    const sheetGroups: PlansSheetGroup[] = useMemo(() => {
+        const toGroup = (group: PlanGroupView): PlansSheetGroup => {
+            // The sizes of a price table include the same things, so the product says them once and a row is its size.
+            const isTable = group.plans.length > 1 && group.plans.every((plan) => parseSiteProduct(plan.product));
+            const isOnlyProduct = groups.length === 1 && !isTable;
+            const rows = group.plans.flatMap((plan): PlansSheetRow[] => {
+                const card = options.get(plan.code)?.presentation;
+                if (!card) return [];
+                const name = planName(plan);
+                const price = isOnlyProduct
+                    ? tPage('typeStartingPrice', { price: pickedLandingDuration(card, card.defaultDurationId).price })
+                    : (priceLabel({ plans: [plan] }) ?? '');
+                if (isTable && card.audience) return [{ code: plan.code, name: card.audience, summary: card.storage, line: null, price }];
+                return [{ code: plan.code, name, summary: planLimitsLine(card), line: lineText(plan, planBefore(group.plans, plan.code)), price }];
+            });
+            const saysItself = rows.length === 1 && rows[0].name === group.name;
+            return {
+                id: group.id,
+                name: isOnlyProduct || saysItself ? null : group.name,
+                line: isTable ? lineText(group.plans[0], undefined) : null,
+                rows,
+            };
+        };
+        return groups.map(toGroup);
+    }, [groups, lineText, options, planName, priceLabel, tPage]);
 
     // Each opening starts on the plan picked on the step.
     const open = useCallback(() => {
@@ -88,6 +90,6 @@ export function useCreateEventPlansSheet() {
         close();
     }, [close, onSelectPlan, pending]);
 
-    const pendingName = [...full, ...lite].find((option) => option.config.code === pending)?.presentation.name ?? '';
-    return { isOpen, open, close, choose, pending, setPending, pendingName, fullRows, liteRows };
+    const pendingName = options.get(pending)?.presentation.name ?? '';
+    return { isOpen, open, close, choose, pending, setPending, pendingName, groups: sheetGroups };
 }

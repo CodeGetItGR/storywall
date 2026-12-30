@@ -15,7 +15,7 @@ export function planGroups(plans: PlanTierResponseDto[]): PlanGroup[] {
     return [...products.filter((group) => group.plans.length > 0), ...others];
 }
 
-export function groupOfPlan(groups: PlanGroup[], planCode: string): PlanGroup | undefined {
+export function groupOfPlan<Group extends PlanGroup>(groups: Group[], planCode: string): Group | undefined {
     return groups.find((group) => group.plans.some((plan) => plan.code === planCode));
 }
 
@@ -31,7 +31,7 @@ export function groupSizes(group: PlanGroup): GroupSizes {
 }
 
 // The lowest price a product is on sale at right now; `from` when it has more than one.
-export function groupPrice(group: PlanGroup): { amountMinor: number; currency: string; from: boolean } | null {
+export function groupPrice(group: Pick<PlanGroup, 'plans'>): { amountMinor: number; currency: string; from: boolean } | null {
     const prices = group.plans.flatMap((plan) => liveInitialOptions(plan).flatMap((option) => getOptionPriceDetails(plan, option) ?? []));
     if (prices.length === 0) return null;
     const lowest = prices.reduce((cheapest, price) => (price.amountMinor < cheapest.amountMinor ? price : cheapest));

@@ -9,15 +9,13 @@ import { type PlansSheetRow, useCreateEventPlansSheet } from '@/hooks/useCreateE
 import { useRadioGroupKeys } from '@/hooks/useRadioGroupKeys';
 import { cn } from '@/lib/utils';
 
-// "All plans": every full plan with what it adds and its starting price, then the lite ones.
+// "All plans": every plan with what it adds and its price, under its product when more than one is sold.
 // A bottom sheet on phones, the app's sheet card (narrowed to the wizard) on desktop.
 export function PlansSheet() {
     const t = useTranslations('CreateEventPage.wizard');
-    const tPricing = useTranslations('LandingPage.pricing');
-    const tDurations = useTranslations('Durations');
     const titleId = useId();
     const sheet = useCreateEventPlansSheet();
-    const codes = [...sheet.fullRows, ...sheet.liteRows].map((row) => row.code);
+    const codes = sheet.groups.flatMap((group) => group.rows.map((row) => row.code));
     const onKeyDown = useRadioGroupKeys(codes, sheet.pending, sheet.setPending);
 
     function handleClick(event: MouseEvent<HTMLButtonElement>) {
@@ -25,7 +23,7 @@ export function PlansSheet() {
         if (radioId) sheet.setPending(radioId);
     }
 
-    const row = (plan: PlansSheetRow, lite: boolean) => {
+    const row = (plan: PlansSheetRow) => {
         const selected = plan.code === sheet.pending;
         return (
             <button
@@ -37,9 +35,8 @@ export function PlansSheet() {
                 data-radio-id={plan.code}
                 onClick={handleClick}
                 className={cn(
-                    'flex items-center gap-3.5 text-left text-ink focus-ring',
-                    lite ? 'h-15 px-4' : 'rounded-[22px] p-4',
-                    !lite && (selected ? 'border-2 border-ink' : 'border-[1.5px] border-[#ece3da]'),
+                    'flex items-center gap-3.5 rounded-[22px] p-4 text-left text-ink focus-ring',
+                    selected ? 'border-2 border-ink' : 'border-[1.5px] border-[#ece3da]',
                 )}
             >
                 {/* Radio */}
@@ -51,13 +48,12 @@ export function PlansSheet() {
                 </span>
                 {/* Plan */}
                 <span className="flex min-w-0 grow flex-col gap-0.75">
-                    <span className={cn('font-extrabold', lite ? 'text-[15px]' : 'text-[17px] tracking-[0.06em]')}>{plan.name}</span>
+                    <span className="text-[17px] font-extrabold tracking-[0.06em]">{plan.name}</span>
                     {plan.summary && <span className="text-[13px] text-[#6f6257]">{plan.summary}</span>}
                     {plan.line && <span className="text-[13px] text-[#6f6257]">{plan.line}</span>}
-                    {lite && <span className="text-xs text-[#6f6257]">{tDurations('months', { count: plan.months })}</span>}
                 </span>
                 {/* Price */}
-                <span className={cn('shrink-0', lite ? 'text-[15px] font-bold' : 'font-editorial text-[22px]')}>{plan.price}</span>
+                <span className="shrink-0 font-editorial text-[22px]">{plan.price}</span>
             </button>
         );
     };
@@ -90,17 +86,29 @@ export function PlansSheet() {
 
                 {/* Plans */}
                 <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-2" role="radiogroup" aria-labelledby={titleId} onKeyDown={onKeyDown}>
-                    <div className="flex flex-col gap-2.5">{sheet.fullRows.map((plan) => row(plan, false))}</div>
-
-                    {/* Lite plans */}
-                    {sheet.liteRows.length > 0 && (
-                        <div className="flex flex-col gap-2.5 pt-6">
-                            <span className="text-[15px] font-bold text-ink">{tPricing('liteHeading')}</span>
-                            <div className="flex flex-col divide-y divide-[#f0e7de] overflow-hidden rounded-[22px] border-[1.5px] border-[#ece3da]">
-                                {sheet.liteRows.map((plan) => row(plan, true))}
-                            </div>
-                        </div>
-                    )}
+                    <div className="flex flex-col gap-2.5">
+                        {sheet.groups.map((group) =>
+                            group.name ? (
+                                /* Product */
+                                <div
+                                    key={group.id}
+                                    role="group"
+                                    aria-labelledby={`${titleId}-${group.id}`}
+                                    className="flex flex-col gap-2.5 pt-3.5 pb-2 first:pt-0"
+                                >
+                                    <div className="flex flex-col gap-0.5">
+                                        <h3 id={`${titleId}-${group.id}`} className="text-[17px] font-bold text-ink">
+                                            {group.name}
+                                        </h3>
+                                        {group.line && <p className="text-[13px] text-[#6f6257]">{group.line}</p>}
+                                    </div>
+                                    {group.rows.map(row)}
+                                </div>
+                            ) : (
+                                group.rows.map(row)
+                            ),
+                        )}
+                    </div>
                 </div>
 
                 {/* Choose */}

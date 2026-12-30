@@ -95,7 +95,7 @@ export function formatLandingListPrice(plan: PlanTierResponseDto, option: Covera
 // Intl.NumberFormat's default currency rendering (which would print "€79.00"
 // or add locale-specific spacing/decimals and change the visual design). Always
 // the page's locale, never the browser's: the server has to render the same text.
-function formatLandingAmount(amountMinor: number, currency: string, locale: Locale): string {
+export function formatLandingAmount(amountMinor: number, currency: string, locale: Locale): string {
     const amount = amountMinor / 100;
     if (currency !== 'EUR') return numberFormat(locale, { style: 'currency', currency }).format(amount);
     if (Number.isInteger(amount)) return `${amount}€`;
