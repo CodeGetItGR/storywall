@@ -15,6 +15,9 @@ export type SitePrices = { products: Partial<Record<SiteProduct, SitePrice>>; bu
 // One price a plan is on sale at, with any running sale taken off.
 type Offer = { product: SiteProduct; eventType: EventTypeConvention; amountMinor: number; currency: string };
 
+// The pages say every product stays online for 12 months, so only that length's price stands next to it.
+const SITE_MONTHS = 12;
+
 // €69 in English, 69€ in Greek, with decimals only when there are cents.
 export function formatSiteAmount(amountMinor: number, currency: string, locale: Locale): string {
     const amount = amountMinor / 100;
@@ -44,12 +47,9 @@ function siteOffers(config: AppConfigResponseDto): Offer[] {
         // A feature switched off in admin is not something the plan can promise.
         const product = planProduct({ moduleKeys: enabledModuleKeys(plan.moduleKeys, config.modules) });
         if (!product || !currency || !eventType || !enabledTypes.has(eventType)) return [];
-        return liveInitialOptions(plan).map((option) => ({
-            product,
-            eventType,
-            amountMinor: promotedOptionAmountMinor(option, plan),
-            currency,
-        }));
+        return liveInitialOptions(plan)
+            .filter((option) => option.months === SITE_MONTHS)
+            .map((option) => ({ product, eventType, amountMinor: promotedOptionAmountMinor(option, plan), currency }));
     });
 }
 

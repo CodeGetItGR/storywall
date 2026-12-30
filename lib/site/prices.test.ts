@@ -122,9 +122,17 @@ describe('sitePrices products', () => {
         expect(sitePrices(config(plans), 'el').products.INVITATION).toEqual({ amountMinor: 6900, currency: 'EUR', label: '69€', from: true });
     });
 
-    it('counts every length a plan is sold at, but not the retired ones', () => {
+    it('leaves out the lengths no longer on sale', () => {
         const plan = makePlan('QR', 3900, { initialOptions: [makeOption(3900), makeOption(5900), makeOption(1000, { active: false })] });
         expect(sitePrices(config([plan]), 'en').products.QR).toMatchObject({ amountMinor: 3900, from: true });
+    });
+
+    it('takes the price of 12 months, the length the pages promise', () => {
+        const plan = makePlan('QR', 5900, { initialOptions: [makeOption(3900, { months: 3 }), makeOption(5900)] });
+        const short = makePlan('FEED', 8900, { initialOptions: [makeOption(8900, { months: 2 })] });
+        const { products } = sitePrices(config([plan, short]), 'en');
+        expect(products.QR).toMatchObject({ amountMinor: 5900, from: false });
+        expect(products.FEED).toBeUndefined();
     });
 
     it.each([
