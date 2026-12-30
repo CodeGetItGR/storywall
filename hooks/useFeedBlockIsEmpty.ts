@@ -9,7 +9,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import type { InvitationSection } from '@/lib/invitation/sections';
-import { useIsHost } from '@/providers/EventProvider';
+import { useContentAccessMode, useIsHost } from '@/providers/EventProvider';
 
 type Options = {
     // Off where nothing is left out (edit mode, an event without Save my date): it asks the server for nothing then.
@@ -25,10 +25,12 @@ type Options = {
 // Whether one of the feed's own blocks has nothing to show this viewer, so the page leaves it out: no band, and no turn in
 // the theme's alternating backgrounds. RSVP: without its module, and for the event's vendors; while the role is still on
 // its way it keeps its place, as nearly everyone gets it. Gifts: for guests, until the event has a gift account; it keeps
-// its place while that loads too, drawing no band (feed-block-hides-empty).
+// its place while that loads too, drawing no band (feed-block-hides-empty). Boy or Girl? and Quiz &
+// Polls: in the public demo, which has no page for them.
 export function useFeedBlockIsEmpty(event: EventDetailResponseDto, { enabled, signedOut, preview, typedGift }: Options): (section: InvitationSection) => boolean {
     const { isAuthenticated } = useAuth();
     const isHost = useIsHost();
+    const isDemoVisitor = useContentAccessMode() === 'demoVisitor';
     const role = useMyVendorRole(enabled && !signedOut && !preview && !isHost ? event.id : null);
     const isVendor = Boolean(role.data);
     const gift = useInvitationGift(enabled && !signedOut ? event.id : null, typedGift);
@@ -41,9 +43,10 @@ export function useFeedBlockIsEmpty(event: EventDetailResponseDto, { enabled, si
             if (signedOut) return false;
             const key = moduleOfBlock(section);
             if (key === 'wishlist') return lacksGift;
+            if (isDemoVisitor && (key === 'he_or_she' || key === 'quiz_polls')) return true;
             // Only members read these two (useFeedModuleBlockPart).
             return !isAuthenticated && (key === 'gallery' || key === 'wishbook');
         },
-        [enabled, event.modules, isAuthenticated, isVendor, lacksGift, signedOut],
+        [enabled, event.modules, isAuthenticated, isDemoVisitor, isVendor, lacksGift, signedOut],
     );
 }

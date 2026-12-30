@@ -21,11 +21,13 @@ type PublicFeedViewInput = {
     feed: PublicFeedDto;
     resolution: QrLinkResolutionDto;
     inviteToken: string | null;
+    // The demo's page (DemoInvitationPage): its locks and module blocks lead here, and replies are never sent.
+    demoJoinHref?: string;
 };
 
 // Everything the signed-out page draws (KAN-246): the member feed's top from the public read, the locks of
 // members-only sections where they stood, and where the locks and module blocks lead.
-export function usePublicFeedView({ token, feed, resolution, inviteToken }: PublicFeedViewInput) {
+export function usePublicFeedView({ token, feed, resolution, inviteToken, demoJoinHref }: PublicFeedViewInput) {
     const event = useMemo(() => publicFeedEvent(feed, resolution, token), [feed, resolution, token]);
     // The stubs don't parse as sections: the layout draws without them and the locks take their places.
     const split = useMemo(() => splitMembersOnly(feed.layout?.document), [feed.layout]);
@@ -38,16 +40,23 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken }: Publ
     const mode: FeedPageMode = isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY) ? 'invitation' : 'single';
     const wash = mode === 'invitation' && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
-    const rsvp = usePublicFeedRsvp({ token, eventId: event.id, feed, now: useMinuteClock(), invitation: mode === 'invitation' });
+    const rsvp = usePublicFeedRsvp({
+        token,
+        eventId: event.id,
+        feed,
+        now: useMinuteClock(),
+        invitation: mode === 'invitation',
+        isDemo: demoJoinHref !== undefined,
+    });
     const { sectionName } = useFeedSectionName(event.eventType);
 
     // The join link's invite page signs a guest up or in and joins them. Null where nobody can join: an event sold as
     // an invitation alone.
-    const joinHref = inviteToken ? publicJoinHref(inviteToken) : null;
+    const joinHref = demoJoinHref ?? (inviteToken ? publicJoinHref(inviteToken) : null);
     const eventId = resolution.eventId ?? null;
     const moduleHref = useCallback(
-        (module: FeedModuleKey) => (inviteToken ? publicModuleHref(inviteToken, eventId, module) : null),
-        [eventId, inviteToken],
+        (module: FeedModuleKey) => demoJoinHref ?? (inviteToken ? publicModuleHref(inviteToken, eventId, module) : null),
+        [demoJoinHref, eventId, inviteToken],
     );
 
     const rawOrder = useMemo(() => {

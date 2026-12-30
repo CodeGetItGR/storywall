@@ -33,7 +33,7 @@ const gift = vi.hoisted(() => ({ account: null as object | null | undefined }));
 vi.mock('@/hooks/useGiftAccount', () => ({
     useGiftAccount: (id: string | null) => ({ data: id ? gift.account : undefined, isLoading: id !== null && gift.account === undefined }),
 }));
-vi.mock('@/providers/EventProvider', () => ({ useIsHost: () => viewer.isHost }));
+vi.mock('@/providers/EventProvider', () => ({ useContentAccessMode: () => 'standard', useIsHost: () => viewer.isHost }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => ({ data: [] }) }));
 
 // An event that has ended: the read-only feed keeps its sections but RSVP (KAN-323).

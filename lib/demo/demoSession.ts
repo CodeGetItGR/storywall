@@ -1,5 +1,7 @@
-import type { DemoSnapshotDto, EventUsageResponseDto, QrCardTemplateDto, WishbookBookDto } from '@/lib/api/types';
+import type { DemoSnapshotDto, EventUsageResponseDto, FeedLayoutDto, QrCardTemplateDto, WishbookBookDto } from '@/lib/api/types';
 import { createDemoDb, type DemoDb } from '@/lib/demo/demoDb';
+import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 
 // One visitor's demo of one event type. The visitor is the event's primary host.
 export interface DemoSession {
@@ -14,6 +16,11 @@ export interface DemoSession {
     qrCardTemplates: QrCardTemplateDto[];
     // The event's own keepsake book, or null when it has none: what the demo's book panel hands out.
     wishbookBook: WishbookBookDto | null;
+    // The designed invitation, or null when the event has none or the backend doesn't send it yet.
+    feedLayout: FeedLayoutDto | null;
+    // What the invitation is drawn with. Empty without one.
+    invitationFonts: InvitationFontDto[];
+    typographyPresets: TypographyPresetOption[];
     db: DemoDb;
 }
 
@@ -28,12 +35,16 @@ export function createDemoSession(eventTypeKey: string, snapshot: DemoSnapshotDt
         planTierName: planTierName ?? snapshot.usage.planTier,
         qrCardTemplates: snapshot.qrCardTemplates ?? [],
         wishbookBook: snapshot.wishbookBook ?? null,
+        feedLayout: snapshot.feedLayout ?? null,
+        invitationFonts: snapshot.invitationFonts ?? [],
+        typographyPresets: snapshot.typographyPresets ?? [],
         db: createDemoDb(eventTypeKey, snapshot, contentVersion),
     };
 }
 
-// The book's download link is presigned like the media URLs, so it is swapped with them when the
-// snapshot is fetched again. The QR cards' artwork is served from our own origin and never expires.
+// The book's download link and the invitation's pictures are presigned like the media URLs, so they are
+// swapped with them when the snapshot is fetched again. The QR cards' artwork is served from our own origin and never expires.
 export function swapSnapshotLinks(session: DemoSession, snapshot: DemoSnapshotDto): void {
     session.wishbookBook = snapshot.wishbookBook ?? null;
+    session.feedLayout = snapshot.feedLayout ?? null;
 }

@@ -40,7 +40,8 @@ export function storedPublicRsvpAnswer(eventId: string): RsvpAnswer | null {
     return parsePublicRsvpAnswer(rawPublicRsvpAnswer(eventId));
 }
 
-export function savePublicRsvpAnswer(eventId: string, reply: RsvpReply): void {
+// thisVisitOnly: kept in memory and gone on a reload (the demo, which saves nothing).
+export function savePublicRsvpAnswer(eventId: string, reply: RsvpReply, { thisVisitOnly = false }: { thisVisitOnly?: boolean } = {}): void {
     const answer: RsvpAnswer = {
         attending: reply.attendanceStatus === 'ATTENDING',
         adultCount: reply.adultCount,
@@ -48,10 +49,13 @@ export function savePublicRsvpAnswer(eventId: string, reply: RsvpReply): void {
         sessionAnswers: reply.sessionAnswers ?? [],
     };
     const raw = JSON.stringify(answer);
-    try {
-        window.localStorage.setItem(key(eventId), raw);
-    } catch {
-        memory.set(eventId, raw);
+    if (thisVisitOnly) memory.set(eventId, raw);
+    else {
+        try {
+            window.localStorage.setItem(key(eventId), raw);
+        } catch {
+            memory.set(eventId, raw);
+        }
     }
     listeners.forEach((listener) => listener());
 }
