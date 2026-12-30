@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react';
 
 import { useCreateEventPlanGroups } from '@/hooks/useCreateEventPlanGroups';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
-import { usePlanNameCopy, usePlanShortName } from '@/hooks/usePlanName';
+import { usePlanName, usePlanNameCopy, usePlanShortName } from '@/hooks/usePlanName';
 import { useRadioGroupKeys } from '@/hooks/useRadioGroupKeys';
 import { asksGuestCount, planBefore, planCardSummary, planHighlights, type PlanTileKey } from '@/lib/createEventPlanChoice';
 import { groupOfPlan, groupSizes, planAfterGroup } from '@/lib/createEventProducts';
@@ -36,6 +36,8 @@ export function useCreateEventWizardPlanStep() {
     const moduleCopy = useModuleCopy(selectedEventType);
     const planNameCopy = usePlanNameCopy();
     const planName = usePlanShortName();
+    // With the guests, so two sizes offered by name never read the same.
+    const fullPlanName = usePlanName();
     const group = groupOfPlan(groups, selectedCode);
     const selectedPlan = options.get(selectedCode)?.config;
     // With one product there is nothing to choose between, so its buttons are left out.
@@ -59,11 +61,11 @@ export function useCreateEventWizardPlanStep() {
                     selected: chip.planCode === selectedCode,
                 }));
             if (found?.kind === 'names')
-                return found.plans.map((plan) => ({ planCode: plan.code, label: planName(plan), selected: plan.code === selectedCode }));
+                return found.plans.map((plan) => ({ planCode: plan.code, label: fullPlanName(plan), selected: plan.code === selectedCode }));
             return [];
         };
         return { byName: found?.kind === 'names', chips: chips() };
-    }, [group, planName, selectedCode, t]);
+    }, [fullPlanName, group, selectedCode, t]);
 
     const card: PlanCardView | null = useMemo(() => {
         const option = options.get(selectedCode);

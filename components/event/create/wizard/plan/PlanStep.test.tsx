@@ -206,4 +206,13 @@ describe('PlanStep with several products', () => {
                 .map((button) => button.textContent),
         ).toEqual(['QR_A', 'QR_B']);
     });
+
+    it('names the guests of price table sizes that do not rise in order, so no two buttons read the same', () => {
+        const [, small, large] = TABLE_PLANS;
+        setup(small.code, cards([{ ...large, sortOrder: 0 }, { ...small, sortOrder: 1 }, TABLE_PLANS[4]]));
+        const labels = within(screen.getByRole('radiogroup', { name: 'PlanNames.products.FEED' }))
+            .getAllByRole('radio')
+            .map((button) => button.textContent);
+        expect(labels).toEqual([expect.stringContaining('"count":200'), expect.stringContaining('"count":100')]);
+    });
 });
