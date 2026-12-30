@@ -7,7 +7,8 @@ Piece 7 of [the new landing pages](2026-12-29-new-landing-pages-design.md) (sect
   - The step keeps a heading the app already has: «Το πλάνο σας» / "Your plan". Wording 1 is dropped.
   - The step shows only what can be bought. The line for a missing product (wording 8, section 6) is dropped. The product asked for is still remembered.
   - Plans are made by the system from a price table (its own design), so a plan's product and size come from the server. `planProduct` stays as the fallback for plans made by hand.
-  - Still waiting for a yes: wording 6 («QR + ευχολόγιο» / "QR + guest book") and the invitation tile's name.
+  - Wording 6 («QR + ευχολόγιο» / "QR + guest book") is approved. The plan card's invitation line says «Ηλεκτρονικό προσκλητήριο» / "Digital invitation"; the rest of the app keeps its name.
+  - **Every product asks for the date and place,** also QR, guest book and the invitation (section 5 says title only). Reason: [refunds when an event was used](2026-12-30-event-held-by-use-design.md).
 
 ## 1. The problem
 

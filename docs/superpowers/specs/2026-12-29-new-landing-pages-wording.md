@@ -1,6 +1,13 @@
 # New landing pages: wording to approve
 
-Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not listed here goes in exactly as the designer wrote it** (version of 2026-12-29). **Approved by the owner on 2026-12-30: all 25 changes in section 1.** Sections 3 and 4 and the QR page's title and description are not approved yet.
+Part of [the design](2026-12-29-new-landing-pages-design.md). **Every text not listed here goes in exactly as the designer wrote it** (version of 2026-12-29). **Approved by the owner on 2026-12-30: all 25 changes in section 1.** **Section 4 too, with the QR page's title and description from the designer's guides:**
+
+| QR page | Greek | English |
+|---|---|---|
+| Title | QR code για φωτογραφίες εκδήλωσης \| StoryWall | QR Code Photo Sharing for Events \| StoryWall |
+| Description | Ένα QR στα τραπέζια και οι καλεσμένοι ανεβάζουν φωτογραφίες και βίντεο χωρίς app. Τα κατεβάζεις όλα μαζί, στην αρχική ποιότητα. | Put one QR code on the tables. Guests scan it and upload photos and videos from their phone, with no app and no sign-up. |
+
+The owner still sees a picture of the footer (section 3) before the merge.
 
 "–" means the text is removed. Prices are examples: the page shows what is set in admin.
 
