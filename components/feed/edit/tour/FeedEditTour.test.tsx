@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedEditTour } from '@/components/feed/edit/tour/FeedEditTour';
 import type { EditorTourState } from '@/hooks/useEditorTour';
-import { FEED_TOUR_STEPS, type FeedTourExtras, type FeedTourPhotoTool, type FeedTourStep, type FeedTourStepId } from '@/lib/feedEditTour';
+import { FEED_TOUR_STEPS, FEED_TOUR_STEPS_AUTOSAVED, type FeedTourExtras, type FeedTourPhotoTool, type FeedTourStep, type FeedTourStepId } from '@/lib/feedEditTour';
 import en from '@/messages/en.json';
 
 // jsdom draws nothing, so there is nothing to scroll to.
@@ -61,6 +61,12 @@ describe('FeedEditTour', () => {
         renderTour(tourAt(id), ['change']);
         const dialog = screen.getByRole('dialog', { name: title });
         expect(dialog).toHaveAccessibleDescription(body);
+    });
+
+    it('names the publish step, with the words the Save my date editor has for it', () => {
+        renderTour(tourAt('publish', FEED_TOUR_STEPS_AUTOSAVED));
+        const { publishTitle, publishBody } = en.InvitationEditor.tour;
+        expect(screen.getByRole('dialog', { name: publishTitle })).toHaveAccessibleDescription(publishBody);
     });
 
     it("lists a block's tools in the section tools step", () => {

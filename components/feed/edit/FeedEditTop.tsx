@@ -288,6 +288,7 @@ export function FeedEditTop({
         look: inLook,
         eventType: event.eventType,
         onDesign: session.themeSlug !== '',
+        autosaves: Boolean(source?.autosave),
     });
     const ownColors = useMemo(() => themeColors(design), [design]);
     const content = useFeedSectionContent(sheet.section, view.ctx, ownColors, blockTools);

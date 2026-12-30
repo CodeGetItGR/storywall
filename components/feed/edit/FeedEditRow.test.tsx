@@ -66,6 +66,15 @@ describe('FeedEditRow', () => {
             }
         });
 
+        it('marks its own button for the tour, and nothing when there is none', () => {
+            renderRow({ autosave: { status: 'saved', retry: vi.fn() }, action });
+            expect(document.querySelector('[data-editor-tour="publish"]')).toContainElement(screen.getByRole('button', { name: 'Extra' }));
+            expect(document.querySelector('[data-editor-tour="save"]')).toBeNull();
+            cleanup();
+            renderRow({ autosave: { status: 'saved', retry: vi.fn() } });
+            expect(document.querySelector('[data-editor-tour="publish"]')).toBeNull();
+        });
+
         it('says it is saving', () => {
             renderRow({ autosave: { status: 'saving', retry: vi.fn() } });
             expect(screen.getByRole('status')).toHaveTextContent(saving);

@@ -145,7 +145,7 @@ export function FeedEditRow({
                 {modeSwitch}
 
                 {/* Another button */}
-                {action}
+                {autosave && action ? <div data-editor-tour="publish">{action}</div> : action}
             </div>
 
             {/* Not saved */}
