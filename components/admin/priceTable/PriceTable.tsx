@@ -10,8 +10,9 @@ import type { PriceTableResponseDto } from '@/lib/api/types';
 import { priceTableGroups } from '@/lib/priceTableGroups';
 import { cn } from '@/lib/utils';
 
-const HEAD = 'px-2.5 py-2 font-bold';
-const NUMBER = 'px-2.5 py-2 text-right font-mono whitespace-nowrap';
+// Tighter on phones, so the price shows before scrolling sideways.
+const HEAD = 'px-1.5 py-2 font-bold sm:px-2.5';
+const NUMBER = 'px-1.5 py-2 text-right font-mono whitespace-nowrap sm:px-2.5';
 
 // What an event type sells: one line per product and size. Read-only.
 export function PriceTable({
@@ -28,9 +29,9 @@ export function PriceTable({
     return (
         // relative keeps the sr-only label inside the scroller (see EventTypePlansTable)
         <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full min-w-[640px] border-collapse text-[13px]">
+            <table className="w-full min-w-[580px] border-collapse text-[13px] sm:min-w-[640px]">
                 <thead>
-                    <tr className="border-b border-border text-left text-[11px] font-bold tracking-wide text-ink-faint uppercase">
+                    <tr className="border-b border-border text-left text-[10px] font-bold text-ink-faint sm:text-[11px] sm:tracking-wide sm:uppercase">
                         <th className="sticky left-0 z-10 bg-card px-2 py-2 font-bold sm:px-3">{t('plans.priceTable.columns.product')}</th>
                         <th className={cn(HEAD, 'text-right')}>{tGuests('title')}</th>
                         <th className={cn(HEAD, 'text-right')}>{t('plans.columns.storage')}</th>
