@@ -83,6 +83,11 @@ describe('readThemeFeed', () => {
         expect(feed.event.title).toBe('Μαρία & Γιάννης');
     });
 
+    it("throws on a feed version it can't read, so a save never replaces it", () => {
+        const feedDocument = { ...defaultFeedLayout(), themeId: 'gamos-001', fromANewerVersion: true };
+        expect(() => readThemeFeed(theme({ feedDocument: feedDocument as unknown as Record<string, unknown> }))).toThrow();
+    });
+
     it("throws on a theme the feed can't draw", () => {
         expect(() => readThemeFeed(theme({ design: { nope: true } }))).toThrow();
     });

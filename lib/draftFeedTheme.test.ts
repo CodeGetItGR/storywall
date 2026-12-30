@@ -4,6 +4,8 @@ import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
 import type { FeedLayoutDto } from '@/lib/api/types';
 import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
+import { defaultFeedLayout } from '@/lib/feedLayout';
+import { newerFeedLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import { THEME_PUBLIC_DTO } from '@/lib/invitation/__fixtures__/themePublicDto';
 
 const event = { id: 'e1', eventType: 'WEDDING' as const, createdAt: '2026-12-19T10:00:00Z' };
@@ -11,7 +13,7 @@ const moduleKeys = ['save_my_date'];
 const notSelectable = () => new ApiError(409, { errorCode: ERROR_CODES.THEME_PRESET_NOT_SELECTABLE, title: 'x', status: 409 });
 
 function layout(overrides: Partial<FeedLayoutDto> = {}): FeedLayoutDto {
-    return { themeSlug: null, revision: 2, document: {}, design: null, imageUrls: {}, updatedAt: '2026-12-19T10:00:00Z', ...overrides };
+    return { themeSlug: null, revision: 2, document: defaultFeedLayout(), design: null, imageUrls: {}, updatedAt: '2026-12-19T10:00:00Z', ...overrides };
 }
 
 function io(overrides: Partial<Parameters<typeof saveDraftFeedTheme>[0]['io']> = {}) {
@@ -50,6 +52,12 @@ describe('saveDraftFeedTheme', () => {
         const deps = io({ fetchLayout: vi.fn().mockResolvedValue(layout()) });
         await expect(saveDraftFeedTheme({ event, moduleKeys, slug: THEME_PUBLIC_DTO.slug, io: deps })).resolves.toEqual({ status: 'saved' });
         expect(vi.mocked(deps.save).mock.calls[0][0]).toMatchObject({ revision: 2, themeSlug: THEME_PUBLIC_DTO.slug });
+    });
+
+    it("never saves over a layout it can't read", async () => {
+        const deps = io({ fetchLayout: vi.fn().mockResolvedValue(newerFeedLayout()) });
+        await expect(saveDraftFeedTheme({ event, moduleKeys, slug: THEME_PUBLIC_DTO.slug, io: deps })).resolves.toMatchObject({ status: 'failed' });
+        expect(deps.save).not.toHaveBeenCalled();
     });
 
     it('says withdrawn when the theme is gone or refused', async () => {

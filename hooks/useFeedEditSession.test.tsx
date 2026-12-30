@@ -11,6 +11,7 @@ import { setFeedBlockVisible } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { defaultFeedLayout, feedLayoutKeys, WALL_THEME_ID } from '@/lib/feedLayout';
 import { hasThemeDesign } from '@/lib/feedThemeLook';
+import { newerFeedLayout, newerThemeLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -102,6 +103,22 @@ describe('useFeedEditSession', () => {
         expect(result.current.dirty).toBe(false);
         hideRsvp(result.current);
         expect(result.current.dirty).toBe(true);
+    });
+
+    it.each([
+        ['invitation', newerFeedLayout()],
+        ['theme', newerThemeLayout()],
+    ])("never saves over what it can't read: %s", async (_, unreadable) => {
+        client.setQueryData(feedLayoutKeys.detail('e-1'), unreadable);
+        mocks.put.mockResolvedValue({ revision: 5, updatedAt: '' });
+        mocks.get.mockResolvedValue(unreadable);
+        const onDone = vi.fn();
+        const { result } = renderHook(() => useFeedEditSession(event, onDone), { wrapper });
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(mocks.put).not.toHaveBeenCalled();
+        expect(onDone).not.toHaveBeenCalled();
+        expect(result.current.conflict).toBe(true);
     });
 
     it('leaves at once on Cancel with nothing changed', () => {

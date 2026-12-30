@@ -31,6 +31,7 @@ import { PublishQueueCards } from '@/components/feed/PublishQueueCards';
 import { LazyInvitationSetup } from '@/components/feed/setup/LazyInvitationSetup';
 import { StoriesRow } from '@/components/feed/StoriesRow';
 import { FeedTopBar } from '@/components/feed/topBar/FeedTopBar';
+import { UnreadableInvitationNotice } from '@/components/feed/UnreadableInvitationNotice';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { StoryModal } from '@/components/story/StoryModal';
 import { VendorProfilePrompt } from '@/components/vendors/VendorProfilePrompt';
@@ -94,8 +95,11 @@ export function FeedPageContent() {
     // who may change it gets its post even without a prompt, and the box starts from the prompt guests see: empty while
     // it is hidden.
     const promptText = feedPromptText(top.frame.feed);
-    const canEditPrompt = useCanEditFeedPrompt(event, isHost);
-    const { pencil: promptPencil, ...promptEdit } = useFeedPromptEdit(event, promptText ?? '', canEditPrompt);
+    const mayEditPrompt = useCanEditFeedPrompt(event, isHost);
+    const { pencil: promptPencil, ...promptEdit } = useFeedPromptEdit(event, promptText ?? '', mayEditPrompt);
+    const editMode = useFeedEditMode(event, isHost, isRoleLoading);
+    // A layout this version can't read has no prompt to change; a box already open keeps what was typed.
+    const canEditPrompt = mayEditPrompt && (editMode.layoutReadable || promptEdit.draft !== null);
     const hasPromptPost = promptText !== null || canEditPrompt;
     const feedItems = useFeedItems(posts, event.partnerBranding, { shown: hasPromptPost, postCount, always: canEditPrompt });
     const endsWithPost = feedEndsWithPost(feedItems, hasNextPage);
@@ -119,7 +123,6 @@ export function FeedPageContent() {
         prompts: shouldShowRSVP,
     });
     const moduleBlock = useFeedModuleBlockPart(event);
-    const editMode = useFeedEditMode(event, isHost, isRoleLoading);
     const { start: startEditing, finish: finishEditing, editPencil, cancelPill } = useFeedEditFocus(editMode.start, editMode.finish);
     const feedMode = useFeedMode(event);
     // null while the mode isn't known yet: the page keeps its loading state. Edit mode is the Invitation's (KAN-344): while
@@ -280,6 +283,8 @@ export function FeedPageContent() {
             {isHost && pendingTheme.showNotice && !editMode.editing && (
                 <PendingThemeNotice onPick={editMode.canEdit ? pickTheme : undefined} onDismiss={dismissThemeNotice} />
             )}
+            {/* Unreadable invitation notice */}
+            {editMode.unreadable && !editMode.editing && <UnreadableInvitationNotice className="mx-4 mt-3" />}
             {/* Install */}
             <InstallAppBanner />
             {/* Invitation blocks, stories and RSVP */}

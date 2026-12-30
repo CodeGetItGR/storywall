@@ -23,7 +23,7 @@ type InvitationSetupProps = {
 };
 
 // The setup wizard, once everything it fills in is here: the saved invitation, the event's sessions, its gift account and the
-// roles it has. Until then the feed stays as it is.
+// roles it has. Until then the feed stays as it is, and for good on an invitation this version can't read.
 export function InvitationSetup({ event, hasSwitch, onClose }: InvitationSetupProps) {
     const layout = useFeedLayout(event, { enabled: true, forEditing: true });
     const sessions = useEventSessions(event.id);
@@ -32,7 +32,7 @@ export function InvitationSetup({ event, hasSwitch, onClose }: InvitationSetupPr
     const { isLoading: rolesLoading, role } = useInvitationSetupRoleQuestion(event);
     // Asked for now, so the text step opens with its list already there.
     useInvitationReadyTexts(event.eventType, readyTextLanguage(useLocale()), true);
-    const isLoaded = layout.isLoaded && !sessions.isLoading && !account.isLoading && !rolesLoading;
+    const isLoaded = layout.isLoaded && !layout.unreadable && !sessions.isLoading && !account.isLoading && !rolesLoading;
     // Only for the first time: what couldn't be loaded may be tried again under an open wizard, which keeps what was typed.
     const [isOpen, setIsOpen] = useState(isLoaded);
     if (isLoaded && !isOpen) setIsOpen(true);

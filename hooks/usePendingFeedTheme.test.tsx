@@ -45,6 +45,15 @@ describe('usePendingFeedTheme', () => {
         expect(result.current.showNotice).toBe(false);
     });
 
+    it("keeps the entry for later while the layout can't be read", async () => {
+        rememberPendingFeedTheme('e-1', 'rose');
+        mocks.layout = { ...mocks.layout, unreadable: true } as typeof mocks.layout;
+        const { result } = await run();
+        expect(mocks.switchTo).not.toHaveBeenCalled();
+        expect(readPendingFeedTheme('e-1')).toBe('rose');
+        expect(result.current.showNotice).toBe(false);
+    });
+
     it('forgets an entry the layout already has', async () => {
         rememberPendingFeedTheme('e-1', 'rose');
         mocks.layout.themeSlug = 'rose';

@@ -3,9 +3,8 @@ import type { EventDetailResponseDto, EventTypeConvention } from '@/lib/api/type
 import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
-import type { InvitationDocument } from '@/lib/invitation/document';
+import { type InvitationDocument, upgradeInvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
-import { readFeedVersion } from '@/lib/invitation/themePreview';
 
 // An admin's Save my date theme on a sample feed, edited with the hosts' tools (KAN-280).
 
@@ -79,11 +78,12 @@ export function themeFeedEvent(eventType: string, title: string): EventDetailRes
 }
 
 // The theme as the feed editor opens it: its feed version, or without one what a host whose feed is `start` gets from
-// picking the theme today. Throws when the theme isn't in the format the feed draws.
+// picking the theme today. Throws when the theme isn't in the format the feed draws, its feed version too: a stand-in
+// would replace the stored one on Save.
 export function readThemeFeed(dto: AdminInvitationThemeDto, start: InvitationDocument = defaultFeedLayout()): ThemeFeed {
     const preview = adminThemePreview(dto);
     const imageIds = new Set(dto.assets.map((asset) => asset.assetId));
-    const feedVersion = readFeedVersion(dto);
+    const feedVersion = dto.feedDocument ? upgradeInvitationDocument(dto.feedDocument) : null;
     const document = feedVersion ?? planFeedThemeSwitch(start, { ...preview, imageIds }, new Set());
     return {
         revision: dto.revision,

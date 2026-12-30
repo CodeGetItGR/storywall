@@ -13,6 +13,7 @@ import { saveFeedModePick } from '@/lib/feedModeStore';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
 import { createFeedModeSection } from '@/lib/feedSections';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
+import { newerFeedLayout } from '@/lib/invitation/__fixtures__/newerLayout';
 import { EDITOR_TOUR_DELAY_MS } from '@/lib/invitation/editorTour';
 import { createSection } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
@@ -865,6 +866,22 @@ describe('FeedPageContent edit mode', { timeout: 15_000 }, () => {
         fireEvent.click(cancel);
         const edit = await screen.findByRole('button', { name: 'edit' });
         expect(document.activeElement).toBe(edit);
+    });
+
+    it("tells a host the page can't show their newer invitation, with nothing to edit; a guest sees no message", async () => {
+        const feed = { flag: true, layout: newerFeedLayout(), modules: SMD, posts: true };
+        renderFeed(null, { ...feed, isHost: true });
+        expect(screen.getByText('unreadableInvitation.text')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'unreadableInvitation.refresh' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
+        cleanup();
+        renderFeed(null, { ...feed, isHost: false });
+        expect(screen.queryByText('unreadableInvitation.text')).toBeNull();
+    });
+
+    it("gives a host no photo prompt pencil on a layout it can't read", () => {
+        renderFeed(null, { flag: true, layout: newerFeedLayout(), isHost: true, posts: true });
+        expect(screen.queryByRole('button', { name: 'edit' })).toBeNull();
     });
 
     it('shows Edit to a host only', async () => {

@@ -9,7 +9,8 @@ import { forgetPendingFeedTheme, readPendingFeedTheme } from '@/lib/pendingFeedT
 import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 // A theme the wizard couldn't save before checkout (KAN-345): on the host's first feed visit it is tried again,
-// quietly; only if that fails too does the feed say so, once.
+// quietly; only if that fails too does the feed say so, once. A layout this version can't read is left alone: the theme
+// waits for a visit that can.
 export function usePendingFeedTheme(event: EventDetailResponseDto, isHost: boolean) {
     const editorEnabled = useFeedEditorEnabled();
     // The same query the page's own layout reads, so no extra request.
@@ -22,7 +23,7 @@ export function usePendingFeedTheme(event: EventDetailResponseDto, isHost: boole
     const showNotice = failedOn !== null && failedOn.themeSlug === layout.themeSlug;
 
     useEffect(() => {
-        if (!isHost || !layout.isLoaded || tried.current) return;
+        if (!isHost || !layout.isLoaded || layout.unreadable || tried.current) return;
         const slug = readPendingFeedTheme(event.id);
         if (!slug) return;
         tried.current = true;
@@ -38,7 +39,7 @@ export function usePendingFeedTheme(event: EventDetailResponseDto, isHost: boole
             },
             failed,
         );
-    }, [isHost, layout.isLoaded, layout.themeSlug, event.id, switchTo]);
+    }, [isHost, layout.isLoaded, layout.themeSlug, layout.unreadable, event.id, switchTo]);
 
     const dismiss = useCallback(() => {
         forgetPendingFeedTheme(event.id);

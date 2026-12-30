@@ -224,10 +224,19 @@ export type FeedLayoutView = {
     revision: number;
     // null on the wall theme.
     themeSlug: string | null;
+    // Something is saved that this version of the app can't read (a newer one saved it): what is drawn only stands in for
+    // it, under its revision, so saving it would replace the real one.
+    unreadable?: true;
 };
 
+// Every save of a layout read here goes through this first. Throws on a stand-in for one that can't be read.
+export function requireReadable<T extends Pick<FeedLayoutView, 'unreadable'>>(layout: T): T {
+    if (layout.unreadable) throw new Error("The saved feed layout can't be read by this version");
+    return layout;
+}
+
 // The API answer as the feed draws it. Nothing saved, or a document it can't read, draws the
-// default layout; a theme design it can't read draws the wall look. Never throws.
+// default layout; a theme design it can't read draws the wall look. Both of those are marked unreadable. Never throws.
 // start: see defaultFeedLayout; it only shows while nothing is saved.
 export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeDto | null, start?: FeedStart): FeedLayoutView {
     const urls = dto?.imageUrls ?? {};
@@ -240,11 +249,15 @@ export function readFeedLayout(dto: FeedLayoutDto | null, wallTheme: EventThemeD
     try {
         document = moveSectionGraduatesToCover(upgradeInvitationDocument(dto.document));
     } catch {
-        return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
+        return { document: defaultFeedLayout(start), theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null, unreadable: true };
     }
     if (document.themeId === WALL_THEME_ID) return { document, theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
 
     const design = themeDesignSchema.safeParse(dto.design);
-    if (!design.success) return { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
+    if (!design.success) {
+        const view = { document: { ...document, themeId: WALL_THEME_ID }, theme: wall, media, pageTone: null, slotTones: null, revision, themeSlug: null };
+        // A deleted theme sends no slug: nothing is left to lose, and the host may pick another.
+        return dto.themeSlug === null ? view : { ...view, unreadable: true };
+    }
     return { document: withMissingCoverFrame(document, design.data), theme: design.data, media, pageTone: dto.pageTone ?? null, slotTones: dto.slotTones ?? null, revision, themeSlug: dto.themeSlug };
 }

@@ -150,6 +150,10 @@
         "themeNotApplied": {
             "text": "Το θέμα δεν εφαρμόστηκε.",
             "pick": "Επιλογή θέματος"
+        },
+        "unreadableInvitation": {
+            "text": "Η πρόσκλησή σας αποθηκεύτηκε με νεότερη έκδοση του StoryWall. Ανανεώστε τη σελίδα για να τη δείτε.",
+            "refresh": "Ανανέωση"
         }
     },
     "SessionLocationPage": {

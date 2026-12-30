@@ -28,6 +28,8 @@ export function useThemeGrid(event: EventDetailResponseDto, canWrite: boolean, o
     // Only the main host can buy Save my date.
     const canBuy = usePlanUpgradeHref(event.id) !== null;
     const locked = !isModuleAvailable(event.modules, 'save_my_date');
+    // The feed's theme isn't known while its layout can't be read, so nothing can be picked.
+    const unreadable = !locked && Boolean(layout.unreadable);
     // The card being saved, across both saves of a move back to a wall theme; undefined when none.
     const [pending, setPending] = useState<string | null | undefined>(undefined);
 
@@ -51,7 +53,7 @@ export function useThemeGrid(event: EventDetailResponseDto, canWrite: boolean, o
     const { select: selectWall, isApplied } = picker;
     const select = useCallback(
         async (choice: string | null) => {
-            if (!canWrite || pending !== undefined) return;
+            if (!canWrite || unreadable || pending !== undefined) return;
             const slug = readThemeChoice(choice);
             if (slug !== null && locked) {
                 onOpenBilling();
@@ -69,17 +71,18 @@ export function useThemeGrid(event: EventDetailResponseDto, canWrite: boolean, o
                 setPending(undefined);
             }
         },
-        [canWrite, isApplied, locked, onInvitationTheme, onOpenBilling, pending, selectWall, switchTo],
+        [canWrite, isApplied, locked, onInvitationTheme, onOpenBilling, pending, selectWall, switchTo, unreadable],
     );
 
     return {
         available: picker.available,
+        unreadable,
         isLoading: picker.isLoading || layout.isLoading,
         loadError: picker.loadError,
         options: [...wallOptions, ...invitationOptions],
         hasInvitationThemes: invitationOptions.length > 0,
         fontFaces: themeCards.fontFaces,
-        disabled: picker.disabled || pending !== undefined,
+        disabled: picker.disabled || unreadable || pending !== undefined,
         savingPresetId: pending !== undefined ? pending : picker.isSaving ? picker.savingPresetId : undefined,
         isSaving: pending !== undefined || picker.isSaving,
         isSaved: pending === undefined && (feed.isSaved || picker.isSaved),
