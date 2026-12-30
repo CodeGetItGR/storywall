@@ -36,7 +36,7 @@ export function CohostCard() {
     const t = useTranslations('SiteSocialFeed.host.makeCohost');
 
     return (
-        <div className="absolute top-57.75 left-1/2 z-2 -ml-43 [zoom:.92] min-[901px]:top-63.25 min-[901px]:left-32 min-[901px]:ml-0 min-[901px]:[zoom:1] min-[901px]:max-[1081px]:left-24">
+        <div className="absolute top-[212.5px] left-1/2 z-2 -ml-[158.2px] origin-top-left scale-92 min-[901px]:top-63.25 min-[901px]:left-32 min-[901px]:ml-0 min-[901px]:scale-100 min-[901px]:max-[1081px]:left-24">
             <FeedLoop className={CARD} play="COHOST_CARD">
                 <FeedImage
                     alt={t('name')}
@@ -76,7 +76,7 @@ export function RemoveCard() {
     const t = useTranslations('SiteSocialFeed.host.remove');
 
     return (
-        <div className="absolute top-82.5 right-2 z-2 [zoom:.92] min-[901px]:top-86.25 min-[901px]:right-auto min-[901px]:left-42 min-[901px]:[zoom:1] min-[901px]:max-[1081px]:left-32.5">
+        <div className="absolute top-[303.6px] right-[7.4px] z-2 origin-top-right scale-92 min-[901px]:top-86.25 min-[901px]:right-auto min-[901px]:left-42 min-[901px]:scale-100 min-[901px]:max-[1081px]:left-32.5">
             <FeedLoop className={CARD} play="REMOVE_CARD">
                 <StrangerFace className="size-13" />
                 <Person name={t('name')} role={t('role')} />

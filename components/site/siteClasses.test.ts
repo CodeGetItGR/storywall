@@ -13,4 +13,9 @@ describe('the classes of the new pages', () => {
         const wrong = FILES.filter((file) => /transition-\[[^\]]*\btransform\b[^\]]*\]/.test(readFileSync(file, 'utf8')));
         expect(wrong).toEqual([]);
     });
+
+    // Safari's zoom leaves lengths in rem as they are, and almost every size here is one.
+    it('never use zoom', () => {
+        expect(FILES.filter((file) => /\[zoom:/.test(readFileSync(file, 'utf8')))).toEqual([]);
+    });
 });

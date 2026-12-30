@@ -1,8 +1,9 @@
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { SitePhoneFrame } from '@/components/site/shared/SitePhone';
-import { SiteGradient, SiteSectionHead } from '@/components/site/shared/SiteSectionHead';
+import { SiteGradient, SiteHeadingParts, SiteSectionHead } from '@/components/site/shared/SiteSectionHead';
 import { EventFeed } from '@/components/site/socialFeed/EventFeed';
 import { EventReactions } from '@/components/site/socialFeed/EventReactions';
 import { EventShapes } from '@/components/site/socialFeed/EventShapes';
@@ -17,6 +18,18 @@ import { EVENT_SAMPLES } from '@/lib/site/socialFeed/eventSamples';
 import { cn } from '@/lib/utils';
 
 const BEHIND = 'inset-0 absolute overflow-hidden rounded-[30px] -z-1 min-[901px]:rounded-[36px]';
+
+// The phone's place in the card. It is drawn at full size and shown a little smaller, by scale: Safari's zoom leaves
+// lengths in rem as they are.
+function PhoneSpot({ children }: { children: ReactNode }) {
+    return (
+        <div className="relative mt-[30.6px] -mb-27 h-[590.4px] select-none [--shown:.9] min-[901px]:-mt-[87.4px] min-[901px]:-mb-[58.9px] min-[901px]:h-[615.6px] min-[901px]:w-123.5 min-[901px]:[--shown:.95] min-[901px]:max-[1081px]:w-104.5">
+            <div className="absolute top-0 left-0 h-[calc(100%/var(--shown))] w-[calc(100%/var(--shown))] origin-top-left scale-(--shown)">
+                {children}
+            </div>
+        </div>
+    );
+}
 
 // The same feed for four kinds of event. `hrefs`: each one's own page, by event type; null until it is open.
 export function EventsSection({ hrefs }: { hrefs: Record<string, string | null> }) {
@@ -48,7 +61,11 @@ export function EventsSection({ hrefs }: { hrefs: Record<string, string | null> 
             <SiteSectionHead
                 intro={t('intro')}
                 size="product"
-                title={t.rich('title', { g: (chunks) => <SiteGradient className="inline-block">{chunks}</SiteGradient> })}
+                title={
+                    <SiteHeadingParts>
+                        {t.rich('title', { g: (chunks) => <SiteGradient className="inline-block">{chunks}</SiteGradient> })}
+                    </SiteHeadingParts>
+                }
             />
             <EventStage label={t('choose')} tabs={tabs}>
                 {/* Colours and drifting shapes */}
@@ -72,7 +89,7 @@ export function EventsSection({ hrefs }: { hrefs: Record<string, string | null> 
                     ))}
                 </div>
                 {/* Phone */}
-                <div className="relative mx-0 mt-8.5 -mb-30 h-164 w-auto [zoom:.9] select-none min-[901px]:mx-0 min-[901px]:-mt-23 min-[901px]:-mb-15.5 min-[901px]:h-162 min-[901px]:w-130 min-[901px]:[zoom:.95] min-[901px]:max-[1081px]:w-110">
+                <PhoneSpot>
                     <FeedScene
                         className="absolute top-0 left-1/2 -ml-41.75 h-181.25 w-97.25 min-[901px]:left-23.25 min-[901px]:ml-0 min-[901px]:max-[1081px]:left-13.25"
                         phoneRate={1.3}
@@ -110,7 +127,7 @@ export function EventsSection({ hrefs }: { hrefs: Record<string, string | null> 
                             <EventReactions event={event} />
                         </EventPart>
                     ))}
-                </div>
+                </PhoneSpot>
             </EventStage>
             {/* Other events */}
             <p className="mx-0 mt-35.5 mb-0 px-4 py-0 text-center text-[16.5px] leading-[1.45] text-[#6b625c] min-[901px]:mx-0 min-[901px]:mt-6.5 min-[901px]:mb-0 min-[901px]:py-0 min-[901px]:pr-0 min-[901px]:pl-16 min-[901px]:text-left min-[901px]:text-[17px] min-[901px]:leading-[inherit]">

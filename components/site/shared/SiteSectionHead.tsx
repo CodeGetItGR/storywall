@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 
 import { SITE_GRADIENT_TEXT, SITE_SERIF } from '@/components/site/shared/siteStyles';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,20 @@ import { cn } from '@/lib/utils';
 // The coral-to-gold words of a heading. `block` puts them on a line of their own.
 export function SiteGradient({ block = false, children, className }: { block?: boolean; children: ReactNode; className?: string }) {
     return <span className={cn(SITE_GRADIENT_TEXT, block && 'block', className)}>{children}</span>;
+}
+
+// A heading of two sentences, plain and coloured, that breaks between them first. Each one is a block in the line: with
+// only the coloured one so, Firefox breaks the plain one after its first word.
+export function SiteHeadingParts({ children }: { children: ReactNode }) {
+    return Children.map(children, (part) =>
+        typeof part === 'string' ? (
+            <>
+                <span className="inline-block">{part.trim()}</span>{' '}
+            </>
+        ) : (
+            part
+        ),
+    );
 }
 
 type SiteSectionHeadProps = {

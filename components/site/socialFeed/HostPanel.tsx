@@ -50,14 +50,7 @@ export function HostPanel() {
     };
 
     return (
-        <FeedScene
-            aria-label={t('panelLabel')}
-            className="relative h-125 [zoom:1] min-[901px]:h-140"
-            phoneRate={1.4}
-            rate={1.2}
-            role="img"
-            start={0.4}
-        >
+        <FeedScene aria-label={t('panelLabel')} className="relative h-125 min-[901px]:h-140" phoneRate={1.4} rate={1.2} role="img" start={0.4}>
             <div className="absolute top-0 left-1/2 -ml-41.75 h-181.25 w-97.25 min-[901px]:top-11 min-[901px]:left-10 min-[901px]:ml-0 min-[901px]:max-[1081px]:left-4">
                 <SitePhoneFrame className="ml-2 w-79.5">
                     <div className="size-full overflow-hidden bg-white pt-4">
