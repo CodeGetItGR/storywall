@@ -147,6 +147,23 @@ export const ReviewStep: Story = {
     beforeEach: seed('overview', 'WEDDING', 'STORY'),
 };
 
+// The review of a product with the invitation, for a signed-in host: it can be designed before paying.
+export const ReviewDesignFirst: Story = {
+    parameters: {
+        ...nav({ step: 'overview', type: 'wedding', plan: 'WEDDING_INVITATION' }),
+        app: { user: storyUser, appConfig: storyWizardAppConfig },
+    },
+    beforeEach({ msw }) {
+        msw.use(
+            http.get(PLANS_URL, () => HttpResponse.json(TABLE_PLANS)),
+            http.get('*/api/invitation-themes', () => HttpResponse.json([])),
+        );
+        return seed('overview', 'WEDDING', 'WEDDING_INVITATION')();
+    },
+};
+
+export const ReviewDesignFirstMobile: Story = { ...ReviewDesignFirst, globals: { viewport: { value: 'mobile', isRotated: false } } };
+
 export const AccountStep: Story = {
     parameters: nav({ step: 'account' }),
     beforeEach: seed('account', 'WEDDING', 'STORY'),

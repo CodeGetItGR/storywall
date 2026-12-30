@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CreateEventFlowMode } from '@/hooks/useCreateEventStepNavigation';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
@@ -17,7 +17,7 @@ import {
     readCreateEventCheckout,
     rememberCreateEventCheckout,
 } from '@/lib/createEventSteps';
-import { readCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { clearCreateEventWizardDraft, readCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { replaceWizardEntry } from '@/lib/createEventWizardHistory';
 import { withWizardParams } from '@/lib/createEventWizardUrl';
 import { replacePageUrl } from '@/lib/overlayHistory';
@@ -50,6 +50,9 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
     // server render and hydration show the loading state.
     const [checkedRun, setCheckedRun] = useState<string | null>(null);
 
+    // The run this page is already leaving for its draft: the effect running again must not step back out of the page.
+    const leavingRun = useRef<string | null>(null);
+
     // A page restored from the back/forward cache still shows the form: check again.
     useResetOnBfcacheRestore(useCallback(() => setCheckedRun(null), []));
 
@@ -69,7 +72,7 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
             });
             return () => window.clearTimeout(write);
         }
-        if (checkedRun === run) return;
+        if (checkedRun === run || leavingRun.current === run) return;
 
         const checkout = readCreateEventCheckout(run);
         if (!checkout) {
@@ -78,10 +81,15 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
             return;
         }
 
-        const draftPage = routes.events.manage(checkout.eventId, { tab: 'overview', cancelled: true });
+        const draftPage = checkout.designed
+            ? routes.events.feed(checkout.eventId)
+            : routes.events.manage(checkout.eventId, { tab: 'overview', cancelled: true });
         if (!checkout.returned) {
-            rememberCreateEventCheckout(run, checkout.eventId, true);
+            leavingRun.current = run;
+            rememberCreateEventCheckout(run, checkout.eventId, { returned: true, designed: checkout.designed });
             clearPendingCheckout(checkout.eventId);
+            // Reloaded before the answers were cleared: the next wizard would take this run up again.
+            if (checkout.designed && readCreateEventWizardDraft()?.run === run) clearCreateEventWizardDraft();
             router.replace(draftPage);
             return;
         }

@@ -18,7 +18,7 @@ vi.mock('@/hooks/useFeedSectionJump', () => ({ useFeedSectionJump: () => vi.fn()
 vi.mock('@/lib/eventLifecycle', () => ({ isEventEnded: () => false }));
 vi.mock('@/providers/ComposerProvider', () => ({ useComposer: () => ({ canComposePost: true }) }));
 
-const event = { id: 'e-1', eventType: 'WEDDING' } as EventDetailResponseDto;
+const EVENT = { id: 'e-1', eventType: 'WEDDING' } as EventDetailResponseDto;
 const program = { id: 's-program', type: 'program' } as InvitationSection;
 const rsvp = { id: 's-rsvp', type: 'feedRsvp' } as InvitationSection;
 const frame = { middle: [program], rsvp, feed: [] } as unknown as FeedFrame;
@@ -26,7 +26,7 @@ const noop = () => undefined;
 
 const column = { left: 100, width: 700 };
 
-function publishedBar(pageMode: FeedPageMode, hasSocialFeed: boolean): FeedBar | null | undefined {
+function publishedBar(pageMode: FeedPageMode, hasSocialFeed: boolean, event = EVENT): FeedBar | null | undefined {
     renderHook(() =>
         useFeedPhaseParts({
             event,
@@ -73,6 +73,10 @@ describe('useFeedPhaseParts', () => {
     it('carries the switch for the sidebar where the page has one', () => {
         expect(publishedBar('feed', true)?.modeSwitch).toEqual({ mode: 'feed', onSelect: noop });
         expect(publishedBar('invitation', false)?.modeSwitch).toBeNull();
+    });
+
+    it('publishes no bar on an unpaid event, whose invitation has a bar of its own', () => {
+        expect(publishedBar('invitation', false, { ...EVENT, status: 'DRAFT' })).toBeNull();
     });
 
     it('keeps it on an event with no Social Feed, where ☰ is the only way to the page', () => {

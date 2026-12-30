@@ -138,6 +138,7 @@
         "emptyInvitationTitle": "Your invitation is empty",
         "emptyInvitationBody": "Tap Edit to add your names, date, photos and schedule.",
         "emptyInvitationAction": "Start editing",
+        "draftOnlyYou": "Only you can see it.",
         "emptyInvitationAlt": "Empty invitation",
         "close": "Close",
         "graduates": "Graduates",
@@ -1133,6 +1134,7 @@
                 "heading": "One last look",
                 "edit": "Edit",
                 "pay": "Pay {amount}",
+                "designFirst": "Design first, pay later",
                 "consentHint": "Tick the boxes to continue."
             },
             "account": {
@@ -1428,6 +1430,7 @@
             "body": "Set a start date before publishing.",
             "bodyReadyToPay": "Complete payment to publish.",
             "payAndPublish": "Pay and publish",
+            "designInvitation": "Design the invitation",
             "openingCheckout": "Opening secure checkout...",
             "addStartDate": "Add a start date to publish",
             "retryIn": "Try again in {seconds}s",
@@ -7451,6 +7454,8 @@
         "eventStartTooFarAhead": "This date is too far ahead for your plan's coverage.",
         "eventCreationLocked": "An admin has limited event creation for this account.",
         "eventDraftLimitReached": "You have too many events waiting to be published. Publish or delete one to start another.",
+        "feedLayoutDraftPhotoLimit": "You can add up to 15 photos until you publish.",
+        "unpaidEventLimitReached": "You created too many events without publishing. Try again in a few days.",
         "eventNotDraft": "This event has already been published.",
         "planNotPurchasable": "This plan cannot be bought directly. Contact us to switch to it.",
         "planTierNotAvailableForEventType": "This plan is not available for the selected event type. Choose a different plan or event type.",
@@ -11038,6 +11043,7 @@
                 "size": "The file is over 10 MB.",
                 "failed": "The photo didn't upload. Try again.",
                 "full": "You've reached the photo limit.",
+                "draftFull": "You can add up to 15 photos until you publish.",
                 "galleryFull": "The gallery already has 10 photos."
             },
             "move": "Move photo",

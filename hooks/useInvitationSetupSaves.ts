@@ -14,6 +14,7 @@ import { type InvitationSetupDraft, readAccount } from '@/hooks/useInvitationSet
 import { getFieldErrors } from '@/lib/api/errors';
 import type { EventGiftAccountResponseDto, EventPatchDto, EventSessionResponseDto } from '@/lib/api/types';
 import { readFeedLayout } from '@/lib/feedLayout';
+import { isDraftPhotoLimit } from '@/lib/invitation/draftPhotos';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 import {
     deadlinePatch,
@@ -29,7 +30,14 @@ import { mergeSetupChanges } from '@/lib/invitationSetup/mergeLayout';
 import { replaceDocument } from '@/lib/invitationSetup/sectionEdits';
 
 // The layout couldn't be saved: said in the editor's own words, not the server's.
-class LayoutSaveError extends Error {}
+class LayoutSaveError extends Error {
+    readonly photoLimit: boolean;
+    constructor(cause: unknown) {
+        super();
+        // More photos than an unpaid event may use.
+        this.photoLimit = isDraftPhotoLimit(cause);
+    }
+}
 
 type SavesInput = {
     draft: InvitationSetupDraft;
@@ -43,6 +51,7 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     const { saved, setSaved, store, values, cover, deadline, giftAccount, ticked, context } = draft;
     const eventId = saved.event.id;
     const t = useTranslations('FeedEditor');
+    const tPhotos = useTranslations('InvitationEditor.photos.errors');
     const tPlaces = useTranslations('InvitationEditor.sectionSettings.places');
     const toErrorMessage = useApiErrorMessage();
     const start = useFeedStart(saved.event, { forEditing: true });
@@ -75,14 +84,15 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
             } catch (cause) {
                 const fields = getFieldErrors(cause);
                 if (describe) setError(describe(cause));
-                else setError(cause instanceof LayoutSaveError ? t('saveFailed') : ((fields && Object.values(fields)[0]) ?? toErrorMessage(cause)));
+                else if (cause instanceof LayoutSaveError) setError(cause.photoLimit ? tPhotos('draftFull') : t('saveFailed'));
+                else setError((fields && Object.values(fields)[0]) ?? toErrorMessage(cause));
                 return false;
             } finally {
                 inFlight.current = false;
                 setSaving(false);
             }
         },
-        [t, toErrorMessage],
+        [t, tPhotos, toErrorMessage],
     );
 
     const saveEvent = useCallback(
@@ -104,15 +114,15 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
             const { revision } = await putLayout({ revision: base.revision, themeSlug: base.themeSlug || null, document });
             setSaved((current) => ({ ...current, layout: { ...current.layout, document, revision } }));
         } catch (cause) {
-            if (!isStaleRevision(cause)) throw new LayoutSaveError();
+            if (!isStaleRevision(cause)) throw new LayoutSaveError(cause);
             try {
                 const latest = readFeedLayout(await fetchFeedLayout(eventId), saved.event.theme, start);
                 const merged = mergeSetupChanges(base.document, document, latest.document);
                 const { revision } = await putLayout({ revision: latest.revision, themeSlug: latest.themeSlug || null, document: merged });
                 setSaved((current) => ({ ...current, layout: { ...latest, document: merged, revision } }));
                 store.getState().sync(replaceDocument(merged));
-            } catch {
-                throw new LayoutSaveError();
+            } catch (retryCause) {
+                throw new LayoutSaveError(retryCause);
             }
         }
     }, [eventId, putLayout, saved.event.theme, saved.layout, setSaved, start, store]);

@@ -19,15 +19,7 @@ export type PlatformRole = 'USER' | 'ADMIN' | 'MARKETING' | 'GUEST';
 // ones are currently enabled comes from GET /api/config's eventTypeKeys, not
 // this type — build pickers from that, not from this union directly.
 export type EventTypeConvention =
-    | 'WEDDING'
-    | 'BAPTISM'
-    | 'SOCIAL_EVENT'
-    | 'BIRTHDAY'
-    | 'PRIVATE_PARTY'
-    | 'GENDER_REVEAL'
-    | 'BABY_SHOWER'
-    | 'REUNION'
-    | 'GRADUATION';
+    'WEDDING' | 'BAPTISM' | 'SOCIAL_EVENT' | 'BIRTHDAY' | 'PRIVATE_PARTY' | 'GENDER_REVEAL' | 'BABY_SHOWER' | 'REUNION' | 'GRADUATION';
 // Post.type / Reaction.reactionType are free strings server-side.
 // moduleKey is now a closed set on the backend and should match the config payload.
 export const EVENT_MODULE_KEYS = [
@@ -3961,6 +3953,9 @@ export interface EventModuleResponseDto {
     // Whether the event's plan, an add-on or a grant covers the module, whatever the event's state. isEnabled can be on
     // without it. Missing from an older backend and the demo.
     isIncluded?: boolean;
+    // Whether the host can set the module up now: true before the event is paid too, while isAvailable is still false.
+    // Null outside the event's own module lists, missing from an older backend: read it with canSetUpModule.
+    isAvailableForSetup?: boolean | null;
 }
 
 // `EventModuleResponseDto.configuration` is untyped on the wire (it's a free-form

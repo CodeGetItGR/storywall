@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { ComposerCard } from '@/components/feed/ComposerCard';
 import { Countdown } from '@/components/feed/Countdown';
+import { DraftInvitationBar } from '@/components/feed/draft/DraftInvitationBar';
 import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
 import { EmptyInvitationCard } from '@/components/feed/EmptyInvitationCard';
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
@@ -171,6 +172,9 @@ export function FeedPageContent() {
     const switchShown = feedMode.mode !== null && !editMode.editing;
     const isDesktop = useMediaQuery(MD_MEDIA_QUERY);
     const modeSwitch = feedMode.mode && switchShown && !isDesktop ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
+    // An unpaid event's own bar, until edit mode's bar or the setup wizard takes over.
+    const draft = event.status === 'DRAFT';
+    const draftBar = draft && isHost && !editMode.editing && !setup.open;
     // The first time this browser shows the switch, a tip lights it up and says what it does. Not right after the wizard, whose
     // last screen says it.
     const switchTip = useFeedModeSwitchTip(switchShown && !setup.quiet);
@@ -380,11 +384,19 @@ export function FeedPageContent() {
             {/* Story Popup */}
             <StoryModal open={storyId !== null} storyId={storyId} onCloseAction={closeStoryModal} />
 
+            {/* Not published: the bar, and the page's room for it */}
+            {draftBar && (
+                <>
+                    <div aria-hidden="true" className="h-(--draft-pay-bar-h)" />
+                    <DraftInvitationBar eventId={eventId} span={column} onEdit={editMode.canEdit ? startEditing : null} editRef={editPencil} />
+                </>
+            )}
+
             {/* Setup wizard */}
             {setup.open && <LazyInvitationSetup event={event} hasSwitch={feedMode.mode !== null} onClose={setup.close} />}
 
             {/* Partner card prompt */}
-            {isHost && !setup.quiet && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
+            {isHost && !draft && !setup.quiet && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
             {/* Vendor profile prompt */}
             {!isHost && <VendorProfilePrompt eventId={eventId} />}

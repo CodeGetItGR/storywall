@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ScheduleScreen } from '@/components/schedule/ScheduleScreen';
 import { getScheduleSuggestions, type ScheduleRowDefinition } from '@/lib/sessionManagement';
 
-const can = vi.hoisted(() => ({ edit: false, limitEnabled: [] as boolean[], modules: ['schedule'] }));
+const can = vi.hoisted(() => ({
+    edit: false,
+    limitEnabled: [] as boolean[],
+    modules: ['schedule'],
+    draft: null as null | { isAvailableForSetup?: boolean },
+}));
 const captured = vi.hoisted(() => ({
     onCreateManagedSession: null as null | ((definition: ScheduleRowDefinition) => void),
     sheets: [] as { open: boolean; prefillTitle?: string; secondaryPrefillTitle?: string }[],
@@ -18,9 +23,9 @@ vi.mock('@/components/routing/EventRouteGate', () => ({
         eventId: 'e1',
         activeEvent: {
             id: 'e1',
-            status: 'ACTIVE',
+            status: can.draft ? 'DRAFT' : 'ACTIVE',
             eventType: 'WEDDING',
-            modules: can.modules.map((moduleKey) => ({ moduleKey, isAvailable: true })),
+            modules: can.modules.map((moduleKey) => ({ moduleKey, isAvailable: !can.draft, ...can.draft })),
             schedule: { startAt: null },
         },
     }),
@@ -66,7 +71,27 @@ afterEach(() => {
     cleanup();
     can.limitEnabled = [];
     can.modules = ['schedule'];
+    can.draft = null;
     captured.sheets = [];
+});
+
+describe('ScheduleScreen on an unpaid event', () => {
+    it("lets the invitation's host edit, with no read-only note", () => {
+        can.edit = true;
+        can.modules = ['save_my_date'];
+        can.draft = { isAvailableForSetup: true };
+        render(<ScheduleScreen />);
+        expect(captured.sheets.length).toBeGreaterThan(0);
+        expect(screen.queryByText('host.readOnly')).toBeNull();
+    });
+
+    it('stays read-only from an older server', () => {
+        can.edit = true;
+        can.modules = ['save_my_date'];
+        can.draft = {};
+        render(<ScheduleScreen />);
+        expect(captured.sheets).toEqual([]);
+    });
 });
 
 describe('ScheduleScreen for a planner', () => {

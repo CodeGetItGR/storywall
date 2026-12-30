@@ -168,6 +168,8 @@ export type ApiErrorMessageKey =
     | 'eventStartTooFarAhead'
     | 'eventCreationLocked'
     | 'eventDraftLimitReached'
+    | 'unpaidEventLimitReached'
+    | 'feedLayoutDraftPhotoLimit'
     | 'eventDeleteAlreadyPending'
     | 'eventDeleteNotPrimaryHost'
     | 'eventDeleteOtpExpired'
@@ -405,6 +407,8 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.EVENT_START_TOO_FAR_AHEAD]: 'eventStartTooFarAhead',
     [ERROR_CODES.EVENT_CREATION_LOCKED]: 'eventCreationLocked',
     [ERROR_CODES.EVENT_DRAFT_LIMIT_REACHED]: 'eventDraftLimitReached',
+    [ERROR_CODES.UNPAID_EVENT_LIMIT_REACHED]: 'unpaidEventLimitReached',
+    [ERROR_CODES.FEED_LAYOUT_DRAFT_PHOTO_LIMIT]: 'feedLayoutDraftPhotoLimit',
     [ERROR_CODES.EVENT_DELETE_ALREADY_PENDING]: 'eventDeleteAlreadyPending',
     [ERROR_CODES.EVENT_DELETE_NOT_PRIMARY_HOST]: 'eventDeleteNotPrimaryHost',
     [ERROR_CODES.EVENT_DELETE_OTP_EXPIRED]: 'eventDeleteOtpExpired',
@@ -709,5 +713,7 @@ export type RateLimitedMessage =
 // for most of an hour, which reads badly in seconds.
 export function rateLimitedMessage(seconds: number | undefined): RateLimitedMessage {
     if (!seconds) return { key: 'rateLimited' };
-    return seconds > 90 ? { key: 'rateLimitedWithWaitMinutes', values: { minutes: Math.ceil(seconds / 60) } } : { key: 'rateLimitedWithWait', values: { seconds } };
+    return seconds > 90
+        ? { key: 'rateLimitedWithWaitMinutes', values: { minutes: Math.ceil(seconds / 60) } }
+        : { key: 'rateLimitedWithWait', values: { seconds } };
 }

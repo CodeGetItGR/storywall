@@ -17,6 +17,7 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
+import { isDraftWithInvitation } from '@/lib/draftInvitation';
 import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
 
 export default function OverviewTab({
@@ -101,6 +102,7 @@ export default function OverviewTab({
                 activationTotal={currentPlan?.priceCurrency ? activationTotal : null}
                 wishlistAvailable={wishlistAvailable}
                 cancelledCheckout={cancelledCheckout}
+                designsInvitation={isDraftWithInvitation(event)}
                 // A draft has no settings tab, so its theme is picked here. Hosts may edit a draft.
                 themeSection={<ThemePicker event={event} canWrite />}
             />
