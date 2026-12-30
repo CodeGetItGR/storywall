@@ -11577,6 +11577,302 @@
             "description": "Create a digital invitation with RSVP, schedule and maps, and send it with one link. Free to design. Pay only when you publish."
         },
         "h1": "Digital<br></br> invitations<br></br> <g>for every event</g>",
+        "hero": {
+            "for": "For",
+            "words": ["Weddings", "Baptisms", "Gender Reveals", "Birthdays", "Reunions"],
+            "lead": "Choose a design, add your details and send one link. Guests get the schedule and maps on their phone, and you know who's coming.",
+            "try": "Try it free",
+            "example": "See a live example",
+            "free": "Free until you publish",
+            "weddingAlt": "Digital wedding invitation on a phone",
+            "baptismAlt": "Digital baptism invitation on a phone"
+        },
+        "marquee": {
+            "label": "Occasions and features",
+            "weddings": "Weddings",
+            "baptisms": "Baptisms",
+            "genderReveals": "Gender Reveals",
+            "weddingBaptism": "Wedding & baptism",
+            "civilWeddings": "Civil weddings",
+            "civilPartnerships": "Civil partnerships",
+            "birthdays": "Birthdays",
+            "noApp": "No app",
+            "rsvp": "RSVP inside the invitation",
+            "freeUntilPublish": "Free until you publish",
+            "scheduleMaps": "Schedule & maps",
+            "liveUpdates": "Live updates",
+            "months": "12 months online",
+            "oneLink": "Send with one link"
+        },
+        "steps": {
+            "eyebrow": "How it works",
+            "heading": "Three steps.<br></br> One story.",
+            "items": {
+                "choose": {
+                    "title": "Choose",
+                    "text": "A ready-made design<br></br> for your occasion."
+                },
+                "create": {
+                    "title": "Create",
+                    "text": "Date, venues and schedule.<br></br> See every change as you type."
+                },
+                "share": {
+                    "title": "Share",
+                    "text": "One link by WhatsApp, text<br></br> or email. Guests RSVP<br></br> right there."
+                }
+            }
+        },
+        "features": {
+            "heading": "One link is all you need!",
+            "intro": "Everything your invitation can do<br></br> for your event",
+            "editor": {
+                "title": "Change anything in seconds.",
+                "text": "Type your details and watch the invitation update. No designer, no waiting.",
+                "alt": "StoryWall editor: changing an invitation's font, size and color with a live phone preview",
+                "style": "Style",
+                "styleName": "Style {number}",
+                "calligraphic": "Calligraphy",
+                "couple": "Chloe & James",
+                "date": "Saturday, August 7, 2027",
+                "done": "Done"
+            },
+            "rsvp": {
+                "title": "RSVP",
+                "text": "Guests reply in one click and you see who's coming.",
+                "yesTwo": "Yes, 2 guests",
+                "no": "No",
+                "yesThree": "Yes, 3 guests",
+                "more": "See how it works",
+                "alt": "Guest list and RSVP totals on a phone",
+                "coming": "Attending · {replies} responses / {guests} people"
+            },
+            "small": {
+                "schedule": {
+                    "title": "Schedule",
+                    "text": "Every part of the day, with times."
+                },
+                "countdown": {
+                    "title": "Countdown",
+                    "text": "With one tap to save the date to their calendar."
+                },
+                "photos": {
+                    "title": "Photos",
+                    "text": "Your favorites, inside the invitation."
+                },
+                "gifts": {
+                    "title": "Gift registry or bank details",
+                    "text": "There for anyone who asks, without making a fuss."
+                },
+                "dressCode": {
+                    "title": "Dress code",
+                    "text": "Colors and what to wear."
+                },
+                "stay": {
+                    "title": "Where to stay",
+                    "text": "Hotel suggestions for guests who are traveling."
+                },
+                "venues": {
+                    "title": "Venues & maps",
+                    "text": "Ceremony, reception and directions in one tap."
+                },
+                "live": {
+                    "title": "Live updates",
+                    "text": "No need to resend."
+                },
+                "stats": {
+                    "title": "Stats",
+                    "text": "How many times it was opened and who replied."
+                },
+                "story": {
+                    "title": "Our story",
+                    "text": "A few words and photos about the two of you."
+                },
+                "questions": {
+                    "title": "Guest questions",
+                    "text": "Answer them before they ask."
+                },
+                "contact": {
+                    "title": "Contact",
+                    "text": "Phone, email, social."
+                }
+            },
+            "style": {
+                "title": "Changed your mind? Change the style.",
+                "text": "Ready-made designs for every event. Switch theme and fonts <b>whenever you like.</b>"
+            },
+            "link": {
+                "title": "One link<br></br> that goes anywhere",
+                "text": "Send it wherever you already chat with your guests. Change something and they see it right away, on the same link.",
+                "copy": "Copy"
+            },
+            "paper": {
+                "title": "Giving out paper invitations too?",
+                "text": "Download a free QR code that opens the digital one. One scan and guests have the latest details.",
+                "qr": "QR code for paper",
+                "free": "Free",
+                "invited": "You're invited",
+                "names": "Maria<br></br> & Nick",
+                "when": "Saturday, June 12<br></br> St. Nicholas Church"
+            },
+            "more": "See what else you can add"
+        },
+        "rsvp": {
+            "eyebrow": "RSVP",
+            "heading": "Stop wondering who's coming. <g>Know.</g>",
+            "intro": "Guests RSVP inside the invitation and every reply lands in one list. No phone calls, no chasing.",
+            "try": "Try it free",
+            "demo": "See the demo",
+            "phones": {
+                "formAlt": "RSVP form on a phone",
+                "repliesAlt": "List of guests' replies on a phone",
+                "numbersAlt": "RSVP totals on a phone",
+                "yes": "Yes",
+                "adults": "0 adults"
+            },
+            "without": {
+                "label": "Without StoryWall",
+                "heading": "Replies everywhere.",
+                "text": "Viber, WhatsApp, Messenger, email, SMS.<br></br> And you, counting by hand.",
+                "cardsLabel": "Guest replies scattered over Viber, WhatsApp, Messenger, email and texts",
+                "cards": {
+                    "katerina": {
+                        "name": "Kate",
+                        "when": "2 hours ago",
+                        "reply": "Yes, 2 guests"
+                    },
+                    "petros": {
+                        "name": "Peter",
+                        "when": "4 hours ago",
+                        "reply": "No"
+                    },
+                    "maria": {
+                        "name": "Maria",
+                        "when": "1 day ago",
+                        "reply": "Yes"
+                    },
+                    "theodora": {
+                        "name": "Theodora",
+                        "when": "1 day ago",
+                        "reply": "Yes, 3 guests"
+                    },
+                    "giorgos": {
+                        "name": "George",
+                        "when": "2 days ago",
+                        "reply": "Yes, 1 guest"
+                    }
+                }
+            },
+            "with": {
+                "label": "With StoryWall",
+                "heading": "All in <g>one list.</g>",
+                "text": "Clear, organized and always up to date.",
+                "items": {
+                    "list": {
+                        "title": "Every reply in one place",
+                        "text": "Not scattered over WhatsApp, Messenger and texts."
+                    },
+                    "coming": {
+                        "title": "Who's coming",
+                        "text": "See confirmations at a glance."
+                    },
+                    "family": {
+                        "title": "Plus-ones & children",
+                        "text": "How many adults and how many kids."
+                    },
+                    "live": {
+                        "title": "Live updates",
+                        "text": "See each reply as it arrives."
+                    },
+                    "reports": {
+                        "title": "Printable reports",
+                        "text": "For you and your caterer."
+                    }
+                }
+            }
+        },
+        "price": {
+            "eyebrow": "Price",
+            "heading": "Start free.<br></br> <g>Pay when you publish.</g>",
+            "intro": "Get them excited from the very first moment.",
+            "name": "Digital invitation",
+            "from": "from",
+            "try": "Try it free",
+            "items": [
+                "All designs and fonts",
+                "RSVP inside the invitation",
+                "Schedule, venues & maps",
+                "Live updates, no need to resend",
+                "One link for everyone",
+                "12 months online from the day you pay",
+                "QR code for paper invitations"
+            ],
+            "more": "<b>And much more:</b> countdown, gift registry, dress code and others"
+        },
+        "extras": {
+            "eyebrow": "Premium · Extra options",
+            "heading": "Same link, <g>your whole event</g>",
+            "intro": "Add your guests' posts, photos and messages to your invitation. Everything stays together, <b>online for 12 months.</b>",
+            "withInvitation": "When added to your invitation",
+            "more": "See more",
+            "cards": {
+                "socialFeed": {
+                    "when": "Before, during and after",
+                    "name": "Social Feed",
+                    "text": "Your event's private social feed, with posts, stories and reactions.",
+                    "alt": "The StoryWall Social Feed on a phone",
+                    "secondAlt": "A post with comments in the Social Feed"
+                },
+                "qr": {
+                    "when": "On the day",
+                    "name": "QR Photo Upload",
+                    "text": "One QR code on the tables and all your guests' photos together.",
+                    "alt": "Phone with guests' photos",
+                    "secondAlt": "The page the QR code opens"
+                },
+                "wishbook": {
+                    "when": "After the event",
+                    "name": "Digital guest book",
+                    "text": "Written and voice messages, as a PDF to print and online for 12 months.",
+                    "alt": "Phone with messages from guests"
+                }
+            },
+            "book": {
+                "contents": "Contents",
+                "chapters": [
+                    "Groom",
+                    "Bride",
+                    "Maid of honor",
+                    "The groom's family",
+                    "The bride's family",
+                    "Relatives",
+                    "Best friends",
+                    "Your messages"
+                ],
+                "wishes": "Your messages",
+                "items": [
+                    {
+                        "name": "Anna Peters",
+                        "text": "May you have a life full of love, beautiful moments and a home always filled with smiles."
+                    },
+                    {
+                        "name": "Diana Summers",
+                        "text": "May your life be full of travel, laughter, friends and countless good memories."
+                    },
+                    {
+                        "name": "Nadia Evans",
+                        "text": "Wishing you health, love and people around you who share in your joy, always."
+                    }
+                ]
+            },
+            "add": "Add them <b>when you order your invitation</b> or later, in one click.",
+            "bundle": {
+                "badge": "Best value",
+                "heading": "All together, in one package",
+                "text": "Invitation + Social Feed + QR Photo Upload + Digital guest book",
+                "saving": "You save {amount}",
+                "get": "Get the package"
+            }
+        },
         "faq": {
             "heading": "Everything you want to know <g>before you start.</g>",
             "priceFrom": "From {amount}",
@@ -11634,6 +11930,12 @@
                     "a": "12 months from the day you pay. You can extend it if you like."
                 }
             ]
+        },
+        "closing": {
+            "heading": "Your event <g>starts here.</g>",
+            "text": "It's ready in minutes. And if something changes, you update it in one click.",
+            "try": "Try it free",
+            "designs": "See the designs"
         }
     },
     "SiteSocialFeed": {
