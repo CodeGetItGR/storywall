@@ -11,18 +11,22 @@ beforeEach(() => {
 
 describe('socialFeedLinks', () => {
     it('goes to the demo, and to the designs on the home page', () => {
-        expect(socialFeedLinks('el', [])).toMatchObject({ demo: '/demo/wedding/feed', designs: '/el#sxedia' });
-        expect(socialFeedLinks('en', []).designs).toBe('/#sxedia');
+        expect(socialFeedLinks('el', [], true)).toMatchObject({ demo: '/demo/wedding/feed', designs: '/el#sxedia' });
+        expect(socialFeedLinks('en', [], true).designs).toBe('/#sxedia');
+    });
+
+    it('has no link to the designs while there is none', () => {
+        expect(socialFeedLinks('el', [], false).designs).toBeNull();
     });
 
     it('goes to the other product pages once they are open', () => {
-        expect(socialFeedLinks('el', [])).toMatchObject({ qr: '/el/qr-photo-upload', rsvp: '/el/ilektroniko-prosklitirio#rsvp' });
+        expect(socialFeedLinks('el', [], true)).toMatchObject({ qr: '/el/qr-photo-upload', rsvp: '/el/ilektroniko-prosklitirio#rsvp' });
         state.live = false;
-        expect(socialFeedLinks('el', [])).toMatchObject({ qr: null, rsvp: null });
+        expect(socialFeedLinks('el', [], true)).toMatchObject({ qr: null, rsvp: null });
     });
 
     it('has a link only for the occasions whose page is open, and none for corporate events', () => {
-        const { occasions } = socialFeedLinks('el', ['WEDDING', 'CORPORATE' as never]);
+        const { occasions } = socialFeedLinks('el', ['WEDDING', 'CORPORATE' as never], true);
         expect(occasions).toEqual({ WEDDING: '/el/gamos', BAPTISM: null, GENDER_REVEAL: null, PRIVATE_PARTY: null });
     });
 });

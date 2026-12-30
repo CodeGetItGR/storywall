@@ -48,9 +48,11 @@ export function HeroSection({ links }: { links: SocialFeedLinks }) {
                     >
                         {t('hero.demo')}
                     </SiteButton>
-                    <SiteButton href={links.designs} size="product" variant="secondary">
-                        {t('hero.designs')}
-                    </SiteButton>
+                    {links.designs && (
+                        <SiteButton href={links.designs} size="product" variant="secondary">
+                            {t('hero.designs')}
+                        </SiteButton>
+                    )}
                 </div>
             </div>
             {/* Phones */}

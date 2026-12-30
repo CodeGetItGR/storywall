@@ -20,10 +20,7 @@ export function useEventTurns({ count, seconds }: { count: number; seconds: numb
 
     useEffect(() => {
         if (!isPlaying) return;
-        const timer = setInterval(
-            () => setTurn(({ shown }) => ({ isPicked: false, leaving: shown, shown: (shown + 1) % count })),
-            seconds * 1000,
-        );
+        const timer = setInterval(() => setTurn(({ shown }) => ({ isPicked: false, leaving: shown, shown: (shown + 1) % count })), seconds * 1000);
         return () => clearInterval(timer);
     }, [count, isPlaying, seconds]);
 

@@ -1,10 +1,13 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SocialFeedSections } from '@/components/site/socialFeed/SocialFeedSections';
+import { appConfigKeys } from '@/hooks/useAppConfig';
 import type { Locale } from '@/i18n/config';
-import type { EventTypeConvention } from '@/lib/api/types';
+import type { AppConfigResponseDto, EventTypeConvention } from '@/lib/api/types';
+import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import { socialFeedLinks } from '@/lib/site/socialFeed/links';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
@@ -14,12 +17,16 @@ vi.mock('next/font/google', () => ({ Mynerve: () => ({ className: 'hand-font' })
 
 const ALL_LIVE: EventTypeConvention[] = ['WEDDING', 'BAPTISM', 'GENDER_REVEAL', 'PRIVATE_PARTY'];
 
-function renderPage(live: EventTypeConvention[], locale: Locale = 'el') {
+function renderPage(live: EventTypeConvention[], locale: Locale = 'el', config: Partial<AppConfigResponseDto> = SITE_CONFIG) {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(appConfigKeys.all, config);
     return render(
         <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en}>
-            <LandingMotionProvider>
-                <SocialFeedSections links={socialFeedLinks(locale, live)} plans={null} />
-            </LandingMotionProvider>
+            <QueryClientProvider client={queryClient}>
+                <LandingMotionProvider>
+                    <SocialFeedSections links={socialFeedLinks(locale, live, true)} plans={null} />
+                </LandingMotionProvider>
+            </QueryClientProvider>
         </NextIntlClientProvider>,
     );
 }
@@ -58,7 +65,7 @@ describe('SocialFeedSections', () => {
         const none = hrefs(renderPage([]).container);
         expect(none).not.toContain('/el/gamos');
         const { container } = renderPage(['WEDDING']);
-        const wedding = socialFeedLinks('el', ['WEDDING']).occasions.WEDDING;
+        const wedding = socialFeedLinks('el', ['WEDDING'], true).occasions.WEDDING;
         expect(wedding).toBeTruthy();
         expect(hrefs(container)).toContain(wedding);
         expect(none).not.toContain(wedding);
@@ -70,6 +77,11 @@ describe('SocialFeedSections', () => {
         expect(all.filter((href) => href === '/demo/wedding/feed')).toHaveLength(2);
         expect(all.every((href) => href && href !== '#')).toBe(true);
         expect(all).toContain('#paketa');
+    });
+
+    it('leaves the packages button out while nothing is on sale', () => {
+        const { container } = renderPage(ALL_LIVE, 'el', { ...SITE_CONFIG, planTiers: [] });
+        expect(hrefs(container)).not.toContain('#paketa');
     });
 
     it('keeps the headings in order and names every picture', () => {

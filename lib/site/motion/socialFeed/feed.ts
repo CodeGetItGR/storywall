@@ -62,10 +62,20 @@ export function storyPicture(index: number, count: number, delay: number) {
     const isLast = index === count - 1;
     return keyframes(
         [
-            ...(isFirst ? [] : ([[0, 'scale(1.06)', 0], [start - 0.01, 'scale(1.06)', 0]] as const)),
+            ...(isFirst
+                ? []
+                : ([
+                      [0, 'scale(1.06)', 0],
+                      [start - 0.01, 'scale(1.06)', 0],
+                  ] as const)),
             [start, 'scale(1.06)', 1],
             [end, 'scale(1.15)', 1],
-            ...(isLast ? [] : ([[end + 0.01, 'scale(1.15)', 0], [100, 'scale(1.15)', 0]] as const)),
+            ...(isLast
+                ? []
+                : ([
+                      [end + 0.01, 'scale(1.15)', 0],
+                      [100, 'scale(1.15)', 0],
+                  ] as const)),
         ],
         { delay, duration: count * STORY_SECONDS, ease: 'linear', rest: { opacity: isFirst ? 1 : 0 } },
     );

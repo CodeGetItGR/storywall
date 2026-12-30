@@ -7,7 +7,7 @@ import { SiteMotion } from '@/components/site/shared/motion/SiteMotion';
 import type { SiteMotionProps } from '@/components/site/shared/motion/siteMotionTags';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { atRate } from '@/lib/site/motion/keyframes';
-import { feedMove,type FeedPlay } from '@/lib/site/motion/socialFeed';
+import { feedMove, type FeedPlay } from '@/lib/site/motion/socialFeed';
 
 type Pace = { rate: number; start: number };
 

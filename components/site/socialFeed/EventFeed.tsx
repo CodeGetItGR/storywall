@@ -19,7 +19,7 @@ export function EventFeed({ event }: { event: EventSample }) {
     return (
         <>
             {/* Header: logo and countdown */}
-            <div className="relative z-2 flex h-11 justify-end gap-2.75 bg-white pt-1.25 pr-3.75 pb-0 pl-0 pl-2.5">
+            <div className="relative z-2 flex h-11 justify-end gap-2.75 bg-white pt-1.25 pr-3.75 pb-0 pl-2.5">
                 <Logo className="-mt-0.5 mr-auto gap-1.5" iconClassName="h-6 w-auto" wordmarkClassName="h-5 w-auto" />
                 {event.countdown.map((value, index) => (
                     <span className={cn(SITE_SERIF, 'text-center text-[12px] leading-none font-normal text-[#6b625c]')} key={units[index]}>

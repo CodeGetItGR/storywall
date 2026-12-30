@@ -31,7 +31,12 @@ vi.mock('next/navigation', async (importOriginal) => ({
     },
 }));
 const configGet = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/api/serverFetch', () => ({ serverPublicConfigGet: configGet }));
+vi.mock('@/lib/api/serverFetch', () => ({
+    serverPublicConfigGet: configGet,
+    // The showcase's designs.
+    serverPublicCachedGet: async () => [],
+    serverPublicCachedGetOrNull: async () => null,
+}));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isAuthenticated: false, isBootstrapping: false }) }));
 vi.mock('@/components/landing/LandingPage', () => ({ LandingPage: () => <h1>Old home</h1> }));
 vi.mock('@/components/occasions/OccasionPage', () => ({ OccasionPage: () => null }));

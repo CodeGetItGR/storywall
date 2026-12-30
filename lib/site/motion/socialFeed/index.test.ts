@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { feedMove,type FeedPlay } from '@/lib/site/motion/socialFeed';
+import { feedMove, type FeedPlay } from '@/lib/site/motion/socialFeed';
 import { finishedState } from '@/lib/site/motion/types';
 
 const PLAYS: FeedPlay[] = [

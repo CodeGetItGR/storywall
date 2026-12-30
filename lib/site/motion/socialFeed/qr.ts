@@ -126,10 +126,24 @@ export function albumCount(index: number, last: number) {
                   [from, null, 0],
                   [from + 0.17, null, 1],
               ];
-    return keyframes([...shown, [until, null, 1], [until + 0.17, null, 0], ...(index === 0 ? ([[98, null, 0], [98.2, null, 1], [100, null, 1]] as const) : ([[100, null, 0]] as const))], {
-        duration: SCAN,
-        rest: { opacity: index === last ? 1 : 0 },
-    });
+    return keyframes(
+        [
+            ...shown,
+            [until, null, 1],
+            [until + 0.17, null, 0],
+            ...(index === 0
+                ? ([
+                      [98, null, 0],
+                      [98.2, null, 1],
+                      [100, null, 1],
+                  ] as const)
+                : ([[100, null, 0]] as const)),
+        ],
+        {
+            duration: SCAN,
+            rest: { opacity: index === last ? 1 : 0 },
+        },
+    );
 }
 
 // [starts, ends]: when the line to the next step fills, in percent.

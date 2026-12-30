@@ -42,7 +42,11 @@ export const YES_PRESS = keyframes([[0, 'none', 0], ...LANDINGS.slice(0, 4).flat
     ease: 'easeOut',
     rest: { opacity: 0 },
 });
-export const NO_PRESS = keyframes([[0, 'none', 0], ...press(LANDINGS[4]), [100, 'none', 0]], { duration: RSVP, ease: 'easeOut', rest: { opacity: 0 } });
+export const NO_PRESS = keyframes([[0, 'none', 0], ...press(LANDINGS[4]), [100, 'none', 0]], {
+    duration: RSVP,
+    ease: 'easeOut',
+    rest: { opacity: 0 },
+});
 export const NO_CHOSEN = keyframes(
     [
         [0, null, 0],

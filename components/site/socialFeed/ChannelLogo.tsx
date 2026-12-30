@@ -1,4 +1,4 @@
-import { type ComponentType,useId } from 'react';
+import { type ComponentType, useId } from 'react';
 
 import { MessengerIcon, ViberIcon, WhatsAppIcon } from '@/components/site/socialFeed/FeedIcons';
 

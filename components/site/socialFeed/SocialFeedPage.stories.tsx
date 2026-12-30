@@ -7,6 +7,7 @@ import { SiteShell } from '@/components/site/shared/SiteShell';
 import { SocialFeedSections } from '@/components/site/socialFeed/SocialFeedSections';
 import type { Locale } from '@/i18n/config';
 import type { EventTypeConvention } from '@/lib/api/types';
+import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import type { SitePrice, SitePrices } from '@/lib/site/prices';
 import { socialFeedLinks } from '@/lib/site/socialFeed/links';
 
@@ -18,7 +19,7 @@ const PRICES: SitePrices = {
 const LIVE: EventTypeConvention[] = ['WEDDING', 'BAPTISM', 'GENDER_REVEAL', 'PRIVATE_PARTY'];
 
 function SocialFeedPage() {
-    return <SocialFeedSections links={socialFeedLinks(useLocale() as Locale, LIVE)} plans={<SitePlans prices={PRICES} size="product" />} />;
+    return <SocialFeedSections links={socialFeedLinks(useLocale() as Locale, LIVE, true)} plans={<SitePlans prices={PRICES} size="product" />} />;
 }
 
 const meta = {
@@ -32,7 +33,7 @@ const meta = {
         ),
         withAppContext,
     ],
-    parameters: { layout: 'fullscreen', app: { user: null, event: null, member: null } },
+    parameters: { layout: 'fullscreen', app: { user: null, event: null, member: null, appConfig: SITE_CONFIG } },
 } satisfies Meta<typeof SocialFeedPage>;
 
 export default meta;
