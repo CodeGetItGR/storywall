@@ -41,23 +41,26 @@ function resolveImport(specifier: string): string | null {
 }
 
 // Collects every namespace read with useTranslations() in a client component
-// or hook reachable from the landing page.
+// or hook reachable from the landing page. A client component is one with 'use client', or one that such a file imports.
 function collectClientNamespaces(): Set<string> {
     const seen = new Set<string>();
     const namespaces = new Set<string>();
 
-    const walk = (file: string) => {
-        if (seen.has(file) || LAZY_BOUNDARIES.has(file)) return;
-        seen.add(file);
+    const walk = (file: string, fromClient: boolean) => {
+        if (LAZY_BOUNDARIES.has(file)) return;
         const source = readFileSync(file, 'utf8');
-        for (const match of source.matchAll(/useTranslations\('([^']+)'\)/g)) namespaces.add(match[1]);
+        const isClient = fromClient || source.startsWith("'use client'");
+        const visit = `${file}:${isClient}`;
+        if (seen.has(visit)) return;
+        seen.add(visit);
+        if (isClient) for (const match of source.matchAll(/useTranslations\('([^']+)'\)/g)) namespaces.add(match[1]);
         for (const match of source.matchAll(/(?:from|import\()\s*'(@\/[^']+)'/g)) {
             const resolved = resolveImport(match[1]);
-            if (resolved) walk(resolved);
+            if (resolved) walk(resolved, isClient);
         }
     };
 
-    for (const entry of ENTRY_FILES) walk(path.join(ROOT, entry));
+    for (const entry of ENTRY_FILES) walk(path.join(ROOT, entry), false);
     return namespaces;
 }
 
