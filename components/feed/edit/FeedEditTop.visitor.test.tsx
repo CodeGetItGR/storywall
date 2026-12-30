@@ -1,4 +1,4 @@
-import { cleanup, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { storyTheme } from '@/components/admin/saveMyDate/themes/invitationThemeStoryData';
@@ -161,7 +161,7 @@ describe.each([
               "tools": "Submit | Delete | Hide section | Drag to move",
             },
             "Wedding schedule": {
-              "settings": "Done | 18:00Ceremony | Add photo | Size (px) | Color | Size (px) | Color | Line width (px) | Color",
+              "settings": "Done | 18:00Ceremony | Event schedule | Add photo | Size (px) | Color | Size (px) | Color | Line width (px) | Color",
               "tools": "Delete | Hide section | Drag to move",
             },
             "Wishbook": {
@@ -194,4 +194,34 @@ describe.each([
         expect(pages).toEqual([]);
         expect(server.asked().filter((call) => !PUBLIC.test(call))).toEqual([]);
     }, 60_000);
+});
+
+describe('what a visitor changes of the event itself', () => {
+    const { eventLock } = en.InvitationEditor;
+    const block = (name: string) => blocks().find((item) => item.getAttribute('aria-label') === name)!;
+    const open = async () => {
+        stubServer(PUBLIC_ANSWERS);
+        const source = visitorSource();
+        await renderFeedEditTop({ event, scope: 'visitor', source, app: { event: null, member: null, user: null } });
+        return source;
+    };
+
+    it('opens the date in place from the schedule', async () => {
+        const source = await open();
+        await tap(block('Wedding schedule'));
+        await tapBar(sectionSettings.open);
+        await tap(screen.getByRole('button', { name: eventLock.schedule }));
+        const date = window.document.querySelector<HTMLInputElement>('input[type="date"]')!;
+        expect(date.value).toBe('2099-07-04');
+        fireEvent.change(date, { target: { value: '2099-08-01' } });
+        await act(async () => void fireEvent.submit(date.form!));
+        expect(source.event.saveEvent).toHaveBeenCalledWith(expect.objectContaining({ startAt: expect.stringMatching(/^2099-0[78]-/) }));
+    });
+
+    it('opens the place in place from its map button', async () => {
+        await open();
+        await tap(block('Places').querySelector('.link-button-tool')!);
+        await tap(screen.getByRole('button', { name: eventLock.schedule }));
+        expect(screen.getByDisplayValue('Saint Nicholas')).toBeInTheDocument();
+    });
 });

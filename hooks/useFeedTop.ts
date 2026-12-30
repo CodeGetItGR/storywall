@@ -83,7 +83,7 @@ export type FeedTopEditing = {
     wallTheme?: EventThemeDto | null;
     typedGift?: TypedGiftAccount;
     ofTheme?: boolean;
-    links?: EventFieldLinks | null;
+    links?: EventFieldLinks;
 };
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,

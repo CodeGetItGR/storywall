@@ -1,8 +1,9 @@
 import { EventLockNote } from '@/components/saveMyDate/editor/EventLockNote';
+import type { EventFieldLink } from '@/lib/invitation/eventData';
 
 type ScheduleLockNoteProps = {
     // The event's schedule page; without one only the note shows.
-    href: string | undefined;
+    href: EventFieldLink | undefined;
 };
 
 // Under a host's schedule while the event has no session (KAN-326): its rows come from the event's schedule, through

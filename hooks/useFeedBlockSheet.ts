@@ -35,7 +35,7 @@ export type FeedSheetOptions = {
     eventType?: EventTypeConvention | null;
     startOn?: string | null;
     eventId?: string | null;
-    links?: EventFieldLinks | null;
+    links?: EventFieldLinks;
     takesGuests?: boolean;
     admin?: boolean;
 };

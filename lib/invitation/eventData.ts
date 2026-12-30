@@ -38,8 +38,11 @@ export function invitationEventDataFromDetail(event: EventDetailResponseDto, joi
     };
 }
 
-// Where the host changes each value the invitation takes from its event (KAN-84).
-export type EventFieldLinks = Readonly<Record<EventFieldSource, string>>;
+// A page, or what opens the value's sheet in place when the event has no pages yet.
+export type EventFieldLink = string | (() => void);
+
+// Where the host changes each value the invitation takes from its event (KAN-84). Undefined: nowhere from here.
+export type EventFieldLinks = Readonly<Record<EventFieldSource, EventFieldLink | undefined>>;
 
 export function eventFieldLinks(eventId: string): EventFieldLinks {
     return {

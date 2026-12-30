@@ -45,6 +45,7 @@ import type { FeedEditStart } from '@/hooks/useFeedEditStartOn';
 import { useFeedEditTour } from '@/hooks/useFeedEditTour';
 import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
 import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
+import { useFeedInPlaceLinks } from '@/hooks/useFeedInPlaceLinks';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedModuleTiles } from '@/hooks/useFeedModuleTiles';
@@ -146,10 +147,9 @@ export function FeedEditTop({
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
     const features = feedEditFeatures(scope);
-    // Undefined: the event's own pages.
-    const links = features.eventLinks ? undefined : null;
     const { blockName } = useFeedSectionName(event.eventType);
     const preview = useSettingsPreview(event, true, true);
+    const links = useFeedInPlaceLinks(!features.eventLinks, preview.openEditor);
     const eventData = useMemo(() => feedEventData(event), [event]);
     // The title typed on the feed, held until Save (KAN-279). Not typed on an admin's theme feed (KAN-280), whose title
     // is the sample event's.
@@ -196,7 +196,7 @@ export function FeedEditTop({
         wallTheme: session.wallTheme,
         typedGift,
         ofTheme: features.rsvpPicture,
-        links,
+        links: links.date,
     });
     const { defaultLook } = view;
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));
@@ -206,7 +206,7 @@ export function FeedEditTop({
     const inLook = drawsLook(view, 'invitation');
     const fonts = useInvitationFonts(true);
     const textPresets = useFeedTextPresets(fonts.data, features.textPresets);
-    const textLock = useFeedTextLock(event, links);
+    const textLock = useFeedTextLock(event, links.date);
     const sheet = useFeedBlockSheet(
         session.store,
         session.document,
@@ -219,7 +219,7 @@ export function FeedEditTop({
             eventType: event.eventType,
             startOn: startOn === 'cover' ? view.frame.cover.id : null,
             eventId: event.id,
-            links,
+            links: links.date,
             takesGuests: eventCapabilities(event)?.takesGuests ?? true,
             admin: features.adminOptions,
         },
@@ -265,7 +265,7 @@ export function FeedEditTop({
         ctx: view.ctx,
         remember: uploads.remember,
         uploadImage,
-        links,
+        links: links.place,
     });
     // A Graduation event's top: the first graduate's add and the photo tools on each graduate (KAN-306).
     const graduatesTop = useFeedGraduatesTop({

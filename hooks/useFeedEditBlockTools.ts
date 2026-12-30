@@ -21,7 +21,7 @@ type FeedEditBlockToolsInput = {
     // Where the photos go instead of the event's feed (KAN-280: a theme's own images).
     uploadImage?: ImageUploader;
     // Where a place the event fills is changed, when it isn't on the event's own pages.
-    links?: EventFieldLinks | null;
+    links?: EventFieldLinks;
 };
 
 // Feed edit mode's tools for the Save my date sections: their photos, text colour and background, and the ✕ on an added photo.
