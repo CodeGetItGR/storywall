@@ -18,7 +18,6 @@ import type {
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
 import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
-import { eventPlanName } from '@/lib/ownPlan';
 
 export default function OverviewTab({
     event,
@@ -117,7 +116,7 @@ export default function OverviewTab({
             <OverviewJourney
                 event={event}
                 eventUsage={eventUsage}
-                planName={eventPlanName(currentPlan, eventUsage, planName) || null}
+                planName={currentPlan ? planName(currentPlan) : (eventUsage?.planTierName ?? null)}
                 counts={counts}
             />
 
