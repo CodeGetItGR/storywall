@@ -52,6 +52,19 @@ vi.mock('@/hooks/useSectionHinter', async () => {
 });
 
 describe('useFeedEditMode', () => {
+    it("lets an unpaid event's host edit an invitation that can be set up, and no other draft", () => {
+        const draft = (isAvailableForSetup?: boolean) =>
+            ({
+                ...active,
+                status: 'DRAFT',
+                modules: [{ moduleKey: 'save_my_date', isAvailable: false, isEnabled: true, isAvailableForSetup }],
+            }) as unknown as EventDetailResponseDto;
+        expect(renderHook(() => useFeedEditMode(draft(true), true), { wrapper: wrap() }).result.current.canEdit).toBe(true);
+        expect(renderHook(() => useFeedEditMode(draft(true), false), { wrapper: wrap() }).result.current.canEdit).toBe(false);
+        expect(renderHook(() => useFeedEditMode(draft(false), true), { wrapper: wrap() }).result.current.canEdit).toBe(false);
+        expect(renderHook(() => useFeedEditMode(draft(), true), { wrapper: wrap() }).result.current.canEdit).toBe(false);
+    });
+
     it('lets a host start and finish editing', () => {
         const { result } = renderHook(() => useFeedEditMode(active, true), { wrapper: wrap() });
         expect(result.current.canEdit).toBe(true);

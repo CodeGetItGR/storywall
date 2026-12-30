@@ -3,11 +3,12 @@ import { isEventDeleted } from '@/lib/eventLifecycle';
 import { routes } from '@/lib/routes';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
-type DraftEvent = Pick<EventDetailResponseDto, 'status' | 'deletedAt' | 'suspended'> & { modules?: EventModuleResponseDto[] };
+type SetupModule = Pick<EventModuleResponseDto, 'moduleKey' | 'isAvailable' | 'isAvailableForSetup'>;
+type DraftEvent = Pick<EventDetailResponseDto, 'status' | 'deletedAt'> & { suspended?: boolean; modules?: SetupModule[] };
 
 // Whether the host can set a module up now, before paying too. Only the host's own invitation screens ask this: every
 // other screen keeps isAvailable, which stays false until the event is paid. An older server doesn't send the field.
-export function canSetUpModule(modules: EventModuleResponseDto[] | null | undefined, moduleKey: ModuleKey): boolean {
+export function canSetUpModule(modules: SetupModule[] | null | undefined, moduleKey: ModuleKey): boolean {
     return modules?.some((module) => module.moduleKey === moduleKey && (module.isAvailableForSetup ?? module.isAvailable)) ?? false;
 }
 
@@ -15,11 +16,6 @@ export function canSetUpModule(modules: EventModuleResponseDto[] | null | undefi
 export function isDraftWithInvitation(event: DraftEvent | null | undefined): boolean {
     if (!event || event.status !== 'DRAFT' || event.suspended || isEventDeleted(event)) return false;
     return canSetUpModule(event.modules, SAVE_MY_DATE_MODULE_KEY);
-}
-
-// hostsScheduleAvailable, before paying too.
-export function canSetUpSchedule(modules: EventModuleResponseDto[] | null | undefined): boolean {
-    return canSetUpModule(modules, 'schedule') || canSetUpModule(modules, SAVE_MY_DATE_MODULE_KEY);
 }
 
 // The modules the invitation draws or its setup guide fills in. Posts, stories, the playlist, vendors and co-hosts stay

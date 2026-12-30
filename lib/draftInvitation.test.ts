@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventDetailResponseDto, EventModuleResponseDto } from '@/lib/api/types';
-import {
-    canSetUpModule,
-    canSetUpSchedule,
-    draftSetupEvent,
-    isDraftInvitationPage,
-    isDraftInvitationRouteAllowed,
-    isDraftWithInvitation,
-} from '@/lib/draftInvitation';
+import { canSetUpModule, draftSetupEvent, isDraftInvitationPage, isDraftInvitationRouteAllowed, isDraftWithInvitation } from '@/lib/draftInvitation';
 
 function module_(moduleKey: string, isAvailableForSetup?: boolean | null, isAvailable = false): EventModuleResponseDto {
     return { moduleKey, isEnabled: true, isAvailable, isAvailableForSetup } as EventModuleResponseDto;
@@ -57,14 +50,6 @@ describe('isDraftWithInvitation', () => {
         ['no event', null],
     ])('is not %s', (_name, value) => {
         expect(isDraftWithInvitation(value)).toBe(false);
-    });
-});
-
-describe('canSetUpSchedule', () => {
-    it('is open to an unpaid invitation, and closed where neither the schedule nor the invitation is', () => {
-        expect(canSetUpSchedule(event().modules)).toBe(true);
-        expect(canSetUpSchedule([module_('schedule', true)])).toBe(true);
-        expect(canSetUpSchedule([module_('schedule', false), module_('save_my_date', false)])).toBe(false);
     });
 });
 
