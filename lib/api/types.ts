@@ -1088,6 +1088,8 @@ export interface EventRequestDto {
     // Added 2026-10-05: a preset from GET /api/theme-presets?eventType=. Applied in the create
     // transaction; 409 5012 (plan lacks theme) or 5143 (not selectable) and no event is created.
     themePresetId?: string | null;
+    // The trial the event is made from, at the revision its owner saw. Its key goes in the header.
+    invitationTrial?: { id: string; revision: number };
 }
 
 export interface AdminProvisionEventRequestDto {

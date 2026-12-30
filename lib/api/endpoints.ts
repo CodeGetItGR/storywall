@@ -290,6 +290,14 @@ export const endpoints = {
         publication: (id: string) => `/api/invitation-drafts/${id}/publication`,
     },
 
+    // Invitations designed before there is an event (guestwall-be InvitationTrialController).
+    invitationTrials: {
+        root: '/api/invitation-trials',
+        byId: (id: string) => `/api/invitation-trials/${id}`,
+        images: (id: string) => `/api/invitation-trials/${id}/images`,
+        claim: (id: string) => `/api/invitation-trials/${id}/claim`,
+    },
+
     // The font pairings the invitation editor offers for an event type (guestwall-be InvitationCatalogueController).
     invitationTypographyPresets: (eventType: string) => `/api/invitation-typography-presets?eventType=${encodeURIComponent(eventType)}`,
 

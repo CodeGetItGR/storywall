@@ -410,6 +410,35 @@ describe('proxy invitation editor', () => {
     });
 });
 
+describe('proxy trying a design', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each(['/try?design=olive&lang=el', '/try/trial-1'])('opens %s signed out', async (path) => {
+        const res = await proxy(new NextRequest(`http://localhost${path}`));
+        expect(res.status).toBe(200);
+        expect(res.headers.get('location')).toBeNull();
+    });
+
+    it.each(['/try', '/try/trial-1'])('hands a signed-in visit to %s its session', async (path) => {
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, `http://localhost${path}`));
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe('at-1');
+    });
+
+    it('leaves a page whose name only starts the same alone', async () => {
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/trying'));
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();
+    });
+
+    it('lets the production site show its not-found page until launch', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/try'));
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();
+    });
+});
+
 describe('proxy matcher', () => {
     function runs(url: string) {
         return unstable_doesMiddlewareMatch({ config, url });

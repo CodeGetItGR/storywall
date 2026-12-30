@@ -20,6 +20,7 @@ import { routes } from '@/lib/routes';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
 import { isSharedLinkPath, readShareLocale, SHARE_LOCALE_PARAM } from '@/lib/shareLinks';
 import { takeVisitSourceParam, VISIT_SOURCE_PARAM } from '@/lib/signupSource';
+import { showsTryDesign } from '@/lib/tryDesignRelease';
 import { showsCreateWizard } from '@/lib/unreleasedPages';
 
 // Explicit allowlist, not a denylist: every prefix listed here requires a
@@ -35,9 +36,10 @@ const PROTECTED_PREFIXES = ['/admin', '/feed', '/home', '/notifications', '/prof
 const SAVE_MY_DATE_EDITOR_PREFIX = '/save-my-date/editor';
 
 // Pages that open for everyone and still pass a session, if there is one, on for the page's
-// prefetch: the create wizard (KAN-197) and the Save my date editor.
+// prefetch: the create wizard (KAN-197), trying a design and the Save my date editor.
 function isOpenToVisitors(pathname: string): boolean {
     if (pathname === routes.events.new() && showsCreateWizard()) return true;
+    if ((pathname === '/try' || pathname.startsWith('/try/')) && showsTryDesign()) return true;
     return pathname.startsWith(SAVE_MY_DATE_EDITOR_PREFIX) && showsSaveMyDate();
 }
 

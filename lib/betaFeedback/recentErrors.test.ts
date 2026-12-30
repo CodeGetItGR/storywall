@@ -22,6 +22,9 @@ describe('redactApiPath', () => {
         [`/api/partners/${TOKEN}`, '/api/partners/:token'],
         [`/api/gift-claims/${TOKEN}/claim`, '/api/gift-claims/:token/claim'],
         [`/api/public/feed/${TOKEN}/rsvp`, '/api/public/feed/:token/rsvp'],
+        ['/api/invitation-trials', '/api/invitation-trials'],
+        [`/api/invitation-trials/${TOKEN}`, '/api/invitation-trials/:trialId'],
+        [`/api/invitation-trials/${TOKEN}/images`, '/api/invitation-trials/:trialId/images'],
         [`/api/events/e1/stream?token=${TOKEN}`, '/api/events/e1/stream'],
         ['/api/events/e1/posts#top', '/api/events/e1/posts'],
     ])('%s → %s', (input, expected) => {
