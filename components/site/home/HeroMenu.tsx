@@ -45,7 +45,7 @@ function MenuPart({ children, className, mode, move }: { children?: ReactNode; c
     );
 }
 
-// The + of the phone's bar and the three things it adds. The button names all three, so the rows are decoration.
+// The + of the phone's bar and the three things it adds, at twice the size it shows (see SCREEN_TILT). The button names all three, so the rows are decoration.
 export function HeroMenu({ copy }: { copy: HeroMenuCopy }) {
     const lastItemRef = useRef<HTMLSpanElement>(null);
     const { mode, handleTap } = useHeroMenu(lastItemRef);
@@ -66,7 +66,7 @@ export function HeroMenu({ copy }: { copy: HeroMenuCopy }) {
                     style={{ top }}
                 >
                     <MenuPart
-                        className="flex size-full items-center justify-between rounded-[1.65em] border-[.04em] border-[#f7b6d2] bg-white px-[1.2em] text-[max(.7cqw,1.16cqh)] leading-none font-medium text-[#1c1917] shadow-[0_.5em_1em_-.5em_rgba(60,40,40,.35)]"
+                        className="flex size-full items-center justify-between rounded-[1.65em] border-[.04em] border-[#f7b6d2] bg-white px-[1.2em] text-[max(1.4cqw,2.32cqh)] leading-none font-medium text-[#1c1917] shadow-[0_.5em_1em_-.5em_rgba(60,40,40,.35)]"
                         mode={mode}
                         move={HERO_MENU_ITEMS[index]}
                     >
@@ -79,13 +79,13 @@ export function HeroMenu({ copy }: { copy: HeroMenuCopy }) {
             <button
                 aria-expanded={mode === 'open'}
                 aria-label={copy.newPost}
-                className="absolute top-[88%] left-[36%] h-[12%] w-[28%] cursor-pointer rounded-[24%] outline-offset-0 outline-[#141414] [-webkit-tap-highlight-color:transparent] focus-visible:outline-2"
+                className="absolute top-[88%] left-[36%] h-[12%] w-[28%] cursor-pointer rounded-[24%] outline-offset-0 outline-[#141414] [-webkit-tap-highlight-color:transparent] focus-visible:outline-4"
                 type="button"
                 onClick={handleTap}
             >
                 <Loop
                     as="span"
-                    className="absolute top-[19.01%] left-[18.254%] block aspect-square w-[63.492%] rounded-full border-[max(.09cqw,.15cqh)] border-white bg-[linear-gradient(135deg,#c86fc9_0%,#f58a5e_45%,#ffcb5c_100%)]"
+                    className="absolute top-[19.01%] left-[18.254%] block aspect-square w-[63.492%] rounded-full border-[max(.18cqw,.3cqh)] border-white bg-[linear-gradient(135deg,#c86fc9_0%,#f58a5e_45%,#ffcb5c_100%)]"
                     move={HERO_PLUS_PRESS}
                 >
                     <MenuTurn mode={mode} />

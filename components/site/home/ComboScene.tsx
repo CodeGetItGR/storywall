@@ -25,6 +25,7 @@ import {
     COMBO_SONG_NUDGE,
     COMBO_SONG_POP,
 } from '@/lib/site/home/comboScene';
+import { SCENE_PHONE_SIZES } from '@/lib/site/home/scene';
 import { cn } from '@/lib/utils';
 
 const FLASH = 'rounded-full bg-[radial-gradient(circle,rgba(255,190,120,.95)_30%,rgba(255,120,120,.5)_60%,rgba(255,120,120,0)_72%)]';
@@ -45,7 +46,7 @@ export function ComboScene({ copy, screens }: ComboSceneProps) {
             {/* The feed */}
             <div className="absolute top-[15.81%] left-[51.97%] w-[33.09%]">
                 <SceneMove loop={COMBO_RIGHT_NUDGE} origin="36% 97%" pop={COMBO_RIGHT_IN}>
-                    <SitePhone alt={copy.feedAlt} className="w-full rotate-[8.2deg]" screen={screens.feed} />
+                    <SitePhone alt={copy.feedAlt} className="w-full rotate-[8.2deg]" screen={screens.feed} sizes={SCENE_PHONE_SIZES} />
                 </SceneMove>
             </div>
             <SceneCard at={[52.72, 37.3, 16.12]} loop={COMBO_REPLY_NUDGE} pop={COMBO_REPLY_POP} tilt={-8.6}>
@@ -54,7 +55,7 @@ export function ComboScene({ copy, screens }: ComboSceneProps) {
             {/* The invitation */}
             <div className="absolute top-[15.5%] left-[12.8%] w-[33.15%]">
                 <SceneMove loop={COMBO_LEFT_NUDGE} origin="51% 97%" pop={COMBO_LEFT_IN}>
-                    <SitePhone alt={copy.invitationAlt} className="w-full rotate-[-8.2deg]" screen={screens.invitation} />
+                    <SitePhone alt={copy.invitationAlt} className="w-full rotate-[-8.2deg]" screen={screens.invitation} sizes={SCENE_PHONE_SIZES} />
                 </SceneMove>
             </div>
             {/* The plus, and its flash */}
