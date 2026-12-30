@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { atRate, delayed, keyframes } from '@/lib/site/motion/keyframes';
+import { atRate, delayed, heldKeyframes, keyframes } from '@/lib/site/motion/keyframes';
 import { finishedState } from '@/lib/site/motion/types';
 
 describe('keyframes', () => {
@@ -101,5 +101,59 @@ describe('delayed and atRate', () => {
 
     it('plays a scene faster and from a later moment', () => {
         expect(atRate(delayed(move, 2), 2, 0.5).transition.opacity).toMatchObject({ delay: 0.75, duration: 3 });
+    });
+});
+
+describe('heldKeyframes', () => {
+    it('stands still through a pause', () => {
+        const move = heldKeyframes(
+            [
+                [[0, 25], null, 0],
+                [26, null, 1],
+                [100, null, 1],
+            ],
+            { duration: 10, ease: 'easeInOut' },
+        );
+        expect(move.animate).toEqual({ opacity: [0, 0, 1, 1] });
+        expect(move.transition).toEqual({
+            opacity: { duration: 10, delay: 0, repeat: Infinity, times: [0, 0.25, 0.26, 1], ease: ['easeInOut', 'easeInOut', 'easeInOut'] },
+        });
+    });
+
+    it('gives opacity and transform their own times, held to both ends', () => {
+        const move = heldKeyframes(
+            [
+                [10, 'scale(1.2)', 0],
+                [50, null, 1],
+                [90, 'scale(1)'],
+            ],
+            { duration: 4, ease: 'linear' },
+        );
+        expect(move.animate).toEqual({ opacity: [0, 0, 1, 1], transform: ['scale(1.2)', 'scale(1.2)', 'scale(1)', 'scale(1)'] });
+        expect(move.transition).toMatchObject({ opacity: { times: [0, 0.1, 0.5, 1] }, transform: { times: [0, 0.1, 0.9, 1] } });
+    });
+
+    it('rests as told when the cycle ends elsewhere, without showing it while it plays', () => {
+        const move = heldKeyframes(
+            [
+                [0, 'scale(1)', 1],
+                [100, 'scale(2)', 0],
+            ],
+            { duration: 10, ease: 'linear', rest: { opacity: 1 } },
+        );
+        expect(finishedState(move)).toEqual({ opacity: 1, transform: 'scale(2)' });
+        expect(move.animate.opacity).toEqual([1, 0, 1]);
+        expect(move.transition.opacity?.times).toEqual([0, 0.99999, 1]);
+    });
+
+    it('keeps a function that stands twice in every step', () => {
+        const move = heldKeyframes(
+            [
+                [0, 'translate(1px,1px) translate(-50%,-50%)'],
+                [100, 'translate(9px,9px) translate(-50%,-50%)'],
+            ],
+            { duration: 1, ease: 'linear' },
+        );
+        expect(move.animate.transform).toEqual(['translate(1px,1px) translate(-50%,-50%)', 'translate(9px,9px) translate(-50%,-50%)']);
     });
 });

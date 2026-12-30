@@ -38,6 +38,9 @@ function functionsOf(transform: string): [string, string][] {
 // The same functions in every step, in one order. A step that lacks one gets the value that does nothing.
 function sameFunctions(transforms: string[]): string[] {
     const steps = transforms.map(functionsOf);
+    const orders = new Set(steps.map((step) => step.map(([name]) => name).join(' ')));
+    // Already alike. One function may stand there twice.
+    if (orders.size === 1 && steps[0].length > 0) return steps.map((step) => step.map(([name, value]) => `${name}(${value})`).join(' '));
     const names = [...new Set(steps.flatMap((step) => step.map(([name]) => name)))];
     if (names.length === 0) names.push('translateY');
     return steps.map((step) => {
@@ -89,6 +92,49 @@ export function keyframes(
     }
 
     return { animate, transition };
+}
+
+// A step that may be a pause, from one percentage to another. Its curve is the movement's.
+export type HeldFrame = readonly [at: number | readonly [number, number], transform: string | null, opacity?: number | null];
+
+// Just before the end: a resting value of its own takes the last instant, which a repeat never draws.
+const BEFORE_END = 0.99999 * 100;
+
+type Point<T> = readonly [at: number, value: T];
+
+function toBothEnds<T>(points: Point<T>[], resting: T | undefined): Point<T>[] {
+    if (points.length === 0) return points;
+    const all = [...points];
+    if (all[0][0] > 0) all.unshift([0, all[0][1]]);
+    const [end, last] = all[all.length - 1];
+    if (end < 100) all.push([100, last]);
+    if (resting !== undefined && resting !== last) all[all.length - 1] = [BEFORE_END, last];
+    return all;
+}
+
+// A movement whose steps hold: the first and the last value reach both ends of the cycle, and it rests on its last step
+// unless `rest` says otherwise.
+export function heldKeyframes(
+    frames: readonly HeldFrame[],
+    { rest = {}, ...options }: { delay?: number; duration: number; ease: Curve; rest?: Rest },
+): KeyframesMove {
+    const pointsOf = <T>(value: (frame: HeldFrame) => T | null | undefined): Point<T>[] =>
+        frames.flatMap((frame) => {
+            const found = value(frame);
+            return found === null || found === undefined ? [] : [frame[0]].flat().map((at): Point<T> => [at as number, found]);
+        });
+    const transforms = toBothEnds(
+        pointsOf((frame) => frame[1]),
+        rest.transform,
+    );
+    const opacities = toBothEnds(
+        pointsOf((frame) => frame[2]),
+        rest.opacity,
+    );
+    return keyframes(
+        [...transforms.map(([at, transform]): Frame => [at, transform]), ...opacities.map(([at, opacity]): Frame => [at, null, opacity])],
+        { ...options, rest: { opacity: rest.opacity ?? opacities.at(-1)?.[1], transform: rest.transform ?? transforms.at(-1)?.[1] } },
+    );
 }
 
 function retimed(move: KeyframesMove, change: (part: Part) => Partial<Part>): KeyframesMove {
