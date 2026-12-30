@@ -68,7 +68,7 @@ export function SiteFooter({ liveOccasions, packagesHref, page }: SiteFooterProp
                     {/* Brand, contact, newsletter, social */}
                     <div className="col-span-2 min-w-0 min-[901px]:col-span-1">
                         <SiteLogo page={page} placement="footer" />
-                        <p className="mt-3 max-w-65 text-[#555]">{t(page === 'home' ? 'footer.taglineHome' : 'footer.taglineProduct')}</p>
+                        <p className="mt-3 max-w-65 text-[#555]">{t('footer.tagline')}</p>
                         <SiteFooterContact />
                         <SiteNewsletter heading={t('footer.newsletter')} headingClassName={HEADING} />
                         <ul className="mt-5 flex flex-wrap gap-x-4.5 gap-y-1.5">

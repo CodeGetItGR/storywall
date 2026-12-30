@@ -74,9 +74,9 @@ describe('SiteFooter', () => {
         expect(screen.getByRole('button', { name: 'Παύση κινήσεων' })).toBeInTheDocument();
     });
 
-    it("uses each board's own line under the logo", () => {
+    it("says the same line under the logo on every page", () => {
         mount();
-        expect(screen.getByText('Προσκλητήριο, φωτογραφίες και ευχές για κάθε γιορτή.')).toBeInTheDocument();
+        expect(screen.getByText('Προσκλητήριο, φωτογραφίες και ευχές για κάθε εκδήλωση.')).toBeInTheDocument();
         cleanup();
         mount({ page: 'qr' });
         expect(screen.getByText('Προσκλητήριο, φωτογραφίες και ευχές για κάθε εκδήλωση.')).toBeInTheDocument();

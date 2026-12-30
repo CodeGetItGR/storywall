@@ -13133,8 +13133,7 @@
             "PRIVATE_PARTY": "Parties"
         },
         "footer": {
-            "taglineHome": "Invitations, guest photos and guest book for every celebration.",
-            "taglineProduct": "Invitations, guest photos and guest book for every event.",
+            "tagline": "Invitations, guest photos and guest book for every event.",
             "contact": "Contact",
             "newsletter": "NEWSLETTER",
             "socialLinks": {
