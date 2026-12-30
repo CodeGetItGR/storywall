@@ -1,5 +1,5 @@
 import { INVITATION_RICH, type InvitationText } from '@/components/site/invitation/richText';
-import { SecondarySpark } from '@/components/site/invitation/SecondarySpark';
+import { SecondarySpark } from '@/components/site/shared/SecondarySpark';
 import { SiteButton } from '@/components/site/shared/SiteButton';
 import { SITE_SERIF, SITE_WRAP } from '@/components/site/shared/siteStyles';
 import { landingClickAttributes, landingSectionAttributes } from '@/lib/landingTracking';

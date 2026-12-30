@@ -1,20 +1,13 @@
 import { useTranslations } from 'next-intl';
 
 import { SITE_FOCUS, SITE_SERIF } from '@/components/site/shared/siteStyles';
-import { SlidingStrip } from '@/components/site/socialFeed/SlidingStrip';
+import { SlidingStrip } from '@/components/site/shared/SlidingStrip';
+import { StripStar } from '@/components/site/shared/StripStar';
 import { cn } from '@/lib/utils';
 
 // The event type of each name in the strip that can have its own page.
 const EVENT_TYPES = ['WEDDING', null, 'BAPTISM', 'GENDER_REVEAL', null, null, null];
 const NAME = 'text-[14.5px] leading-none font-bold text-[#141414] uppercase';
-
-function Spark() {
-    return (
-        <svg aria-hidden="true" className="mx-5.5 my-0 size-3 flex-none" fill="#f6b199" viewBox="0 0 24 24">
-            <path d="M12 2l2.2 7.3L21.5 12l-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.7z" />
-        </svg>
-    );
-}
 
 // The kinds of event and what the feed does, sliding past. `hrefs`: each event type's own page; null until it is open.
 export function HeroStrip({ hrefs }: { hrefs: Record<string, string | null> }) {
@@ -36,9 +29,9 @@ export function HeroStrip({ hrefs }: { hrefs: Record<string, string | null> }) {
                         ) : (
                             <span className={NAME}>{occasion}</span>
                         )}
-                        <Spark />
+                        <StripStar />
                         <span className={cn(SITE_SERIF, 'text-[16px] leading-none text-[#e8615f] italic')}>{features[index]}</span>
-                        <Spark />
+                        <StripStar />
                     </li>
                 );
             })}

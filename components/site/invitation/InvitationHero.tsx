@@ -2,7 +2,7 @@ import { HeroPhones } from '@/components/site/invitation/HeroPhones';
 import { HeroStrip } from '@/components/site/invitation/HeroStrip';
 import { HeroWord } from '@/components/site/invitation/HeroWord';
 import { INVITATION_RICH, type InvitationText } from '@/components/site/invitation/richText';
-import { SecondarySpark } from '@/components/site/invitation/SecondarySpark';
+import { SecondarySpark } from '@/components/site/shared/SecondarySpark';
 import { SiteButton } from '@/components/site/shared/SiteButton';
 import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import { SITE_SERIF } from '@/components/site/shared/siteStyles';

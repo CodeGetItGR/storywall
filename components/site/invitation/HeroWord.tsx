@@ -3,16 +3,12 @@
 import { useRef } from 'react';
 
 import { SITE_GRADIENT_TEXT, SITE_SERIF } from '@/components/site/shared/siteStyles';
-import { useRotatingWord } from '@/hooks/useRotatingWord';
-import { useSiteMotionStill } from '@/hooks/useSiteMotionStill';
-import { useSiteOnScreen } from '@/hooks/useSiteOnScreen';
+import { useSiteWord } from '@/hooks/useSiteWord';
 import { cn } from '@/lib/utils';
 
 export function HeroWord({ words }: { words: readonly string[] }) {
     const ref = useRef<HTMLSpanElement>(null);
-    const isOnScreen = useSiteOnScreen(ref);
-    const still = useSiteMotionStill();
-    const { isLeaving, word } = useRotatingWord(words, isOnScreen && !still);
+    const { isLeaving, word } = useSiteWord(ref, words);
 
     return (
         <span
