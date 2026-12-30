@@ -34,10 +34,10 @@ export function PlanProducts({
                     data-radio-id={product.id}
                     onClick={handleClick}
                     className={cn(
-                        'flex min-h-17 min-w-0 flex-col justify-between gap-1 rounded-[20px] px-4 py-3 text-left focus-ring transition-transform active:scale-[0.98] motion-reduce:active:scale-100',
+                        'flex min-h-17 min-w-0 flex-col justify-between gap-1 rounded-[20px] border-[1.5px] px-4 py-3 text-left focus-ring transition-transform active:scale-[0.98] motion-reduce:active:scale-100',
                         // An odd one out takes the whole last row.
                         'last:odd:col-span-2',
-                        product.selected ? 'bg-ink text-white' : 'border-[1.5px] border-[#e4d3c0] bg-white text-ink',
+                        product.selected ? 'border-ink bg-ink text-white' : 'border-[#e4d3c0] bg-white text-ink',
                     )}
                 >
                     <span className="text-[15px] leading-tight font-bold">{product.name}</span>

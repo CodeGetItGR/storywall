@@ -94,7 +94,7 @@ export function PlansSheet() {
                                     key={group.id}
                                     role="group"
                                     aria-labelledby={`${titleId}-${group.id}`}
-                                    className="flex flex-col gap-2.5 pt-3.5 pb-2 first:pt-0"
+                                    className="flex flex-col gap-2.5 pt-3.5 pb-6 first:pt-0 last:pb-0"
                                 >
                                     <div className="flex flex-col gap-0.5">
                                         <h3 id={`${titleId}-${group.id}`} className="text-[17px] font-bold text-ink">
