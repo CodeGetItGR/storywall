@@ -11514,6 +11514,11 @@
             "coupleAlt": "Ζευγάρι με γυαλιά ηλίου",
             "guestAlt": "Θεοδώρα",
             "brideAlt": "Νύφη",
+            "commentAlt": "Νεφέλη",
+            "likesAlts": {
+                "eleni": "Ελένη",
+                "giorgos": "Γιώργος"
+            },
             "danceAlt": "Το ζευγάρι χορεύει και γελάει"
         },
         "steps": {
@@ -11882,7 +11887,8 @@
                 "feed": "Social Feed",
                 "story": "Η ιστορία…",
                 "schedule": "Πρόγραμ…",
-                "units": ["η", "ω", "λ", "δ"]
+                "units": ["η", "ω", "λ", "δ"],
+                "menuAlt": "Μενού της εφαρμογής"
             },
             "items": {
                 "baptism": {

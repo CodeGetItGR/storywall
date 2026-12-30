@@ -46,16 +46,22 @@ function sameFunctions(transforms: string[]): string[] {
     });
 }
 
-// A repeating movement from steps, as the boards write them. It rests visible and in place unless `rest` says otherwise.
+// A movement from steps, as the boards write them. It repeats without end unless `repeat` says otherwise. It rests visible and in place unless `rest` says otherwise.
 export function keyframes(
     frames: readonly Frame[],
-    { delay = 0, duration, ease = CSS_EASE, rest }: { delay?: number; duration: number; ease?: Curve; rest?: Rest },
+    {
+        delay = 0,
+        duration,
+        ease = CSS_EASE,
+        repeat = Infinity,
+        rest,
+    }: { delay?: number; duration: number; ease?: Curve; repeat?: number; rest?: Rest },
 ): KeyframesMove {
     const part = (times: number[], curves: (Curve | undefined)[]): Part => ({
         delay,
         duration,
         ease: curves.slice(0, -1).map((curve) => curve ?? ease),
-        repeat: Infinity,
+        repeat,
         times,
     });
     const animate: SiteMove['animate'] = {};

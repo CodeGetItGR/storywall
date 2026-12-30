@@ -73,6 +73,17 @@ describe('keyframes', () => {
         );
         expect(finishedState(move)).toEqual({ transform: 'scale(1)', opacity: 0 });
     });
+
+    it('plays once when asked to', () => {
+        const { transition } = keyframes(
+            [
+                [0, 'none', 0],
+                [100, 'none', 1],
+            ],
+            { duration: 1, repeat: 0 },
+        );
+        expect(transition.opacity?.repeat).toBe(0);
+    });
 });
 
 describe('delayed and atRate', () => {

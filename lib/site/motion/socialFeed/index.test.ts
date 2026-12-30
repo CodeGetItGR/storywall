@@ -22,7 +22,7 @@ const PLAYS: FeedPlay[] = [
     ['numberStep', null, 24.22],
     ['numberStep', 24.22, null],
     ['drift', 'float', 0, true],
-    ['eventMessage', 2],
+    ['eventReaction', 2],
     ['folderPhoto', 0],
     'PHONE_BUZZ',
     'YES_PRESS',

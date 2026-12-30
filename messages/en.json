@@ -11473,6 +11473,11 @@
             "coupleAlt": "Couple in sunglasses",
             "guestAlt": "Theodora",
             "brideAlt": "Bride",
+            "commentAlt": "Nefeli",
+            "likesAlts": {
+                "eleni": "Eleni",
+                "giorgos": "George"
+            },
             "danceAlt": "The couple dancing and laughing"
         },
         "steps": {
@@ -11841,7 +11846,8 @@
                 "feed": "Social Feed",
                 "story": "Your story",
                 "schedule": "Schedule",
-                "units": ["d", "h", "m", "s"]
+                "units": ["d", "h", "m", "s"],
+                "menuAlt": "App menu"
             },
             "items": {
                 "baptism": {
