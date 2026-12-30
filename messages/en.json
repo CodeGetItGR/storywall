@@ -9574,7 +9574,7 @@
                 {
                     "label": "Guestbook as a PDF",
                     "app": "Sometimes, at extra cost",
-                    "storywall": "From the STORY package"
+                    "storywall": "In packages with a guest book"
                 }
             ],
             "note": "With the QR code, invitation, RSVPs and guestbook. <strong>From {price}.</strong>"
@@ -9699,7 +9699,7 @@
                 },
                 {
                     "q": "How many photos and videos can guests upload?",
-                    "a": "Thousands of photos and videos. START includes 15 GB, STORY 25 GB and SIGNATURE 50 GB. A phone photo is usually a few MB, while videos take up more space. Each guest can select up to 10 files at a time."
+                    "a": "Thousands of photos and videos. The space depends on your package. A phone photo is usually a few MB, while videos take up more space. Each guest can select up to 10 files at a time."
                 },
                 {
                     "q": "Is it better than a WhatsApp group or a shared Google Photos album?",
