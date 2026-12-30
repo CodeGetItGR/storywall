@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { INVITATION_DEMO_HREF, invitationExtras, marqueeItems, screenPlace } from '@/lib/site/invitationPage';
+import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
+import { INVITATION_DEMO_HREF, invitationExtras, marqueeItems, screenPlace, stripThemes } from '@/lib/site/invitationPage';
 import type { SitePrices } from '@/lib/site/prices';
 
 const price = (label: string, from = false) => ({ amountMinor: 1, currency: 'EUR', label, from });
@@ -54,5 +55,19 @@ describe('the live example', () => {
 describe('screenPlace', () => {
     it('turns a pixel of a captured screen into a share of the phone it is drawn on', () => {
         expect(screenPlace({ x: 117, y: 234, width: 585, height: 1170 })).toEqual({ left: '10cqw', top: '20cqw', width: '50cqw', height: '100cqw' });
+    });
+});
+
+describe('stripThemes', () => {
+    const theme = (slug: string) => ({ slug }) as InvitationThemeCardDto;
+
+    it('takes the first eight designs', () => {
+        const themes = Array.from({ length: 10 }, (_, index) => theme(String(index)));
+        expect(stripThemes(themes).map(({ slug }) => slug)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+    });
+
+    it('takes none when there are too few to fill the strip', () => {
+        expect(stripThemes([theme('a'), theme('b'), theme('c')])).toEqual([]);
+        expect(stripThemes([theme('a'), theme('b'), theme('c'), theme('d')])).toHaveLength(4);
     });
 });

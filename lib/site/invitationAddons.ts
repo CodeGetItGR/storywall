@@ -2,7 +2,7 @@ import type { Locale } from '@/i18n/config';
 import type { AppConfigResponseDto, PaidServiceResponseDto } from '@/lib/api/types';
 import { enabledModuleKeys, publicAssignableModuleUnlocks } from '@/lib/planModules';
 import { liveInitialOptions, publicAssignablePlans } from '@/lib/planTiers';
-import { SITE_MONTHS, sitePrice, type SitePrice } from '@/lib/site/prices';
+import { SITE_MONTHS, type SitePrice,sitePrice } from '@/lib/site/prices';
 import { planProduct } from '@/lib/site/products';
 
 export type InvitationAddonPrices = { qr: SitePrice | null; wishbook: SitePrice | null };

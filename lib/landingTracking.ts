@@ -17,6 +17,7 @@ export type LandingPlacement =
     | 'stories'
     | 'themes'
     | 'demo'
+    | 'rsvp'
     | 'faq'
     | 'final_cta'
     | 'sale_button'

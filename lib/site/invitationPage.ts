@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import type { EventTypeConvention } from '@/lib/api/types';
 import { DEFAULT_DEMO_EVENT_TYPE_SLUG } from '@/lib/demo/demoEventTypes';
+import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
 import type { InvitationAddonPrices } from '@/lib/site/invitationAddons';
 import { siteOccasionLinks } from '@/lib/site/links';
 import type { SitePrices } from '@/lib/site/prices';
@@ -70,4 +71,12 @@ const share = (pixels: number) => `${+((pixels / SCREEN_WIDTH) * 100).toFixed(3)
 // Where something stands on a captured screen (1170 pixels wide), as a share of the width it is drawn at.
 export function screenPlace({ height, width, x, y }: { height: number; width: number; x: number; y: number }) {
     return { left: share(x), top: share(y), width: share(width), height: share(height) };
+}
+
+const STRIP_MIN = 4;
+const STRIP_MAX = 8;
+
+// The designs of the moving strip. None when they are too few to fill it: the page then shows its own pictures.
+export function stripThemes(themes: readonly InvitationThemeCardDto[]): readonly InvitationThemeCardDto[] {
+    return themes.length < STRIP_MIN ? [] : themes.slice(0, STRIP_MAX);
 }

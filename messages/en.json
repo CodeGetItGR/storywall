@@ -11445,7 +11445,7 @@
                 "yesThree": "Yes, 3 guests",
                 "more": "See how it works",
                 "alt": "Guest list and RSVP totals on a phone",
-                "coming": "Coming · {replies} replies / {guests} guests"
+                "coming": "Attending · {replies} responses / {guests} people"
             },
             "small": {
                 "schedule": {
