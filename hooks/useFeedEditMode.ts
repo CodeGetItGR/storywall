@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { useFeedChangesAllowed } from '@/hooks/useFeedChangesAllowed';
 import { useFeedLayout } from '@/hooks/useFeedLayout';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isEventWritable, isModuleAvailable } from '@/lib/eventLifecycle';
@@ -17,10 +18,11 @@ export function useFeedEditMode(
     isRoleLoading = false,
 ) {
     const enabled = useFeedEditorEnabled();
+    const changesAllowed = useFeedChangesAllowed();
     const layout = useFeedLayout(event, { enabled });
     const saveMyDate = isModuleAvailable(event.modules, 'save_my_date');
     // KAN-344: edit mode is the Invitation's; an event without Save my date has nothing to edit on the feed.
-    const canEdit = enabled && isHost && saveMyDate && isEventWritable(event.status) && layout.isLoaded;
+    const canEdit = changesAllowed && isHost && saveMyDate && isEventWritable(event.status) && layout.isLoaded;
     const scope: FeedEditScope = 'all';
     const settled = !isRoleLoading && !layout.isLoading;
     const [editing, setEditing] = useState(false);

@@ -3,6 +3,8 @@
 
 import type { Locale } from '@/i18n/config';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 
 export type EventRole = 'HOST' | 'ATTENDEE';
 export type EventVisibility = 'PUBLIC' | 'PRIVATE';
@@ -4832,6 +4834,11 @@ export interface DemoSnapshotDto {
     // The event's own keepsake book, carried only while it is READY; its downloadUrl expires with
     // the media URLs. Null when it has none, absent from a snapshot that predates the field.
     wishbookBook?: WishbookBookDto | null;
+    // The designed invitation, as /api/events/{id}/feed-layout returns it, without personal details; null when the
+    // event has none. Its fonts and font pairings are empty then. All three are absent from an older backend.
+    feedLayout?: FeedLayoutDto | null;
+    invitationFonts?: InvitationFontDto[];
+    typographyPresets?: TypographyPresetOption[];
     usage: EventUsageResponseDto;
 }
 

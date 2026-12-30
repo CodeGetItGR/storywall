@@ -3,6 +3,7 @@
 import { useEventRouteContext } from '@/components/routing/EventRouteGate';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useUpgradeOptions } from '@/hooks/useBilling';
+import { useFeedChangesAllowed } from '@/hooks/useFeedChangesAllowed';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
 import { useEventQrLinks, useEventQrLinkStats } from '@/hooks/useQrLinks';
 import { useEventUsage } from '@/hooks/useUsage';
@@ -25,6 +26,7 @@ export function useInvitationsQrScreen() {
     const { data: eventUsage = null, isLoading: usageLoading } = useEventUsage(hostEventId);
     const isPrimaryHost = useIsPrimaryHost();
     const feedEditorEnabled = useFeedEditorEnabled();
+    const feedChangesAllowed = useFeedChangesAllowed();
     const { data: upgradeOptions = [], isLoading: upgradesLoading } = useUpgradeOptions(eventId, isHost && isPrimaryHost);
     const { data: appConfig } = useAppConfig();
     const currentPlan = eventUsage ? findPlanByCode(appConfig?.planTiers ?? [], 'EVENT', eventUsage.planTier) : undefined;
@@ -42,7 +44,7 @@ export function useInvitationsQrScreen() {
     const takesGuests = eventCapabilities(activeEvent)?.takesGuests ?? true;
     const rows = guestChoiceRows({
         takesGuests,
-        // Guests open it as the signed-out feed, so only where that is out (not in the demo).
+        // Guests open it as the signed-out feed, so only where that is out (in the demo, only with an invitation).
         showInvitation: feedEditorEnabled && guestsSeeInvitation(activeEvent),
         // The join code also uploads when the plan has photo uploads (KAN-208).
         uploads: isGalleryQrFeatureEnabled(activeEvent.modules),
@@ -67,7 +69,7 @@ export function useInvitationsQrScreen() {
         qrLinkStats: takesGuests ? qrLinkStats : [],
         shareQrLinks,
         // The invitation is edited on the event's feed.
-        invitationEditHref: canWrite ? feedEditHref(eventId) : null,
+        invitationEditHref: canWrite && feedChangesAllowed ? feedEditHref(eventId) : null,
         rows,
         eventTitle: activeEvent.title,
     };

@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
 import type { PublicFeedDto } from '@/lib/api/types';
 import { INVITATION_LABELS } from '@/lib/invitation/labels';
-import type { RsvpSender } from '@/lib/invitation/rsvp';
+import type { RsvpOutcome, RsvpSender } from '@/lib/invitation/rsvp';
 import { isRsvpClosed, rsvpSessionChoices } from '@/lib/invitation/rsvpSessions';
 import { type InvitationRsvpView, invitationRsvpView } from '@/lib/invitationRsvp';
 import { sendPublicFeedRsvp } from '@/lib/publicFeedRsvp';
@@ -19,6 +19,8 @@ type PublicFeedRsvpInput = {
     now: number | null;
     // The event has Save my date: the form is in the page. Without it, the Will you attend? strip.
     invitation: boolean;
+    // The demo's page: a reply is taken as sent, but goes nowhere and is forgotten on a reload.
+    isDemo?: boolean;
 };
 
 const noStoredAnswer = () => null;
@@ -26,7 +28,7 @@ const noStoredAnswer = () => null;
 // The signed-out page's RSVP (KAN-246). On an invitation: the form in the page, then the guest's answer, kept in this
 // browser. Otherwise the strip, whose answers open the form in a sheet; once sent and closed, the strip goes.
 // Replies go through the join link, in the page's language.
-export function usePublicFeedRsvp({ token, eventId, feed, now, invitation }: PublicFeedRsvpInput) {
+export function usePublicFeedRsvp({ token, eventId, feed, now, invitation, isDemo = false }: PublicFeedRsvpInput) {
     const locale = useLocale();
     const language = locale === 'en' ? 'en' : 'el';
     const labels = INVITATION_LABELS[language];
@@ -35,11 +37,11 @@ export function usePublicFeedRsvp({ token, eventId, feed, now, invitation }: Pub
     const answered = useMemo(() => parsePublicRsvpAnswer(raw), [raw]);
     const send = useMemo<RsvpSender>(
         () => async (reply) => {
-            const outcome = await sendPublicFeedRsvp(token, language, reply);
-            if (outcome.ok && invitation) savePublicRsvpAnswer(eventId, reply);
+            const outcome: RsvpOutcome = isDemo ? { ok: true } : await sendPublicFeedRsvp(token, language, reply);
+            if (outcome.ok && invitation) savePublicRsvpAnswer(eventId, reply, { thisVisitOnly: isDemo });
             return outcome;
         },
-        [token, language, invitation, eventId],
+        [token, language, invitation, eventId, isDemo],
     );
     // The answer the guest tapped on the strip: the form opens with it picked. Null while the sheet is shut.
     const [opened, setOpened] = useState<boolean | null>(null);
