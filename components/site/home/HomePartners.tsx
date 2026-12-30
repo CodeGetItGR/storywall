@@ -93,19 +93,19 @@ export function HomePartners() {
                     </div>
                 ))}
             </div>
-            {/* Professions */}
-            <ul className="-mx-5 -mt-1 mb-5 flex [scrollbar-width:none] gap-3 overflow-x-auto px-5 py-1 min-[901px]:mx-0 min-[901px]:mt-2.5 min-[901px]:mb-7.5 min-[901px]:grid min-[901px]:grid-cols-7 min-[901px]:overflow-visible min-[901px]:p-0 [&::-webkit-scrollbar]:hidden">
+            {/* Professions: a row on a phone, with room for its scrollbar */}
+            <ul className="-mx-5 -mt-1 mb-5 flex gap-3 overflow-x-auto px-5 pt-1 pb-4 min-[901px]:mx-0 min-[901px]:mt-2.5 min-[901px]:mb-7.5 min-[901px]:grid min-[901px]:grid-cols-7 min-[901px]:overflow-visible min-[901px]:p-0">
                 {homeProfessions(locale).map(({ type, href }) => (
-                    <li className="flex flex-[0_0_30%]" key={type}>
+                    <li className="flex flex-[0_0_35%]" key={type}>
                         <a
                             className={cn(
                                 SITE_FOCUS,
-                                'flex w-full flex-col items-center gap-2.5 rounded-[16px] bg-[#fbf3ee] px-1.5 pt-3.5 pb-3 text-center text-[13.5px] leading-[1.2] font-semibold transition-transform duration-200 hover:-translate-y-0.75 motion-reduce:transition-none',
+                                'flex w-full flex-col items-center gap-2.5 rounded-[16px] bg-[#fbf3ee] px-1.5 pt-4 pb-3.5 text-center text-[14.5px] leading-[1.2] font-semibold transition-transform duration-200 hover:-translate-y-0.75 motion-reduce:transition-none min-[901px]:pt-3.5 min-[901px]:pb-3 min-[901px]:text-[13.5px]',
                             )}
                             href={href}
                             {...landingClickAttributes({ event: 'business', target: type })}
                         >
-                            <SceneArt art={PICTURES[type]} className="size-13" />
+                            <SceneArt art={PICTURES[type]} className="size-15 min-[901px]:size-13" />
                             {t(`professions.${type}`)}
                         </a>
                     </li>

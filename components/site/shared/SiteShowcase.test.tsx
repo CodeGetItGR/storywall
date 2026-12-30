@@ -71,7 +71,7 @@ describe('SiteShowcase', () => {
         mount();
         const sizesOf = (name: string) => screen.getByRole('img', { name }).getAttribute('sizes');
         expect(sizesOf('Ηλεκτρονικό προσκλητήριο: Ελιά')).toBe('(min-width: 601px) 295px, 246px');
-        expect(sizesOf('Σχέδιο Ελιά')).toBe('(min-width: 601px) 154px, 68px');
+        expect(sizesOf('Σχέδιο Ελιά')).toBe('(min-width: 601px) 154px, 90px');
     });
 
     it('changes device', () => {
