@@ -131,6 +131,10 @@ export interface CreateEventFormValue {
     partnerBrandingAccepted: boolean;
     onPartnerBrandingChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 
+    // Creates the event unpaid and opens its invitation. Offered on a product with the invitation, never for a gift.
+    canDesignFirst: boolean;
+    designFirst: () => Promise<void>;
+
     isSubmitPending: boolean;
     isEmailVerified: boolean;
 }

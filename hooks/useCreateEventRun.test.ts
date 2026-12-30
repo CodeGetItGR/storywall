@@ -2,11 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventRun } from '@/hooks/useCreateEventRun';
+import { rememberCreateEventCheckout } from '@/lib/createEventSteps';
 import { writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 
-const nav = vi.hoisted(() => ({ search: '' }));
+const nav = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
-    useRouter: () => ({ replace: vi.fn() }),
+    useRouter: () => nav,
     useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -15,6 +16,8 @@ afterEach(() => {
     vi.useRealTimers();
     window.history.replaceState(null, '', '/');
     window.localStorage.clear();
+    window.sessionStorage.clear();
+    nav.replace.mockReset();
 });
 
 describe('useCreateEventRun', () => {
@@ -62,6 +65,16 @@ describe('useCreateEventRun', () => {
         expect(params.get('create')).toBe('1');
         expect(params.get('type')).toBe('baptism');
         expect(params.get('run')).toMatch(/\w+/);
+    });
+
+    it.each([
+        ['manage after a run that went to checkout', {}, '/events/e1/manage?tab=overview&cancelled=true'],
+        ['the invitation after a run that designs first', { designed: true }, '/events/e1/feed'],
+    ])('opens %s', (_name, how, page) => {
+        rememberCreateEventCheckout('r1', 'e1', how);
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'));
+        expect(nav.replace).toHaveBeenCalledWith(page);
     });
 
     it('in the wizard, resumes the saved run', () => {

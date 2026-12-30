@@ -1,6 +1,6 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -67,6 +67,8 @@ import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 import { withEnabledModules } from '@/lib/planModules';
 import { liveInitialOptions, planAsksDate, planAsksVenue, resolveInitialOption } from '@/lib/planTiers';
+import { routes } from '@/lib/routes';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 import { parseSiteProduct, planProduct, type SiteProduct } from '@/lib/site/products';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
@@ -79,6 +81,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const isWizard = mode === 'wizard';
     const t = useTranslations('CreateEventPage');
     const locale = useLocale();
+    const router = useRouter();
     const searchParams = useSearchParams();
     const { isAuthenticated, isBootstrapping, user } = useAuth();
     useMe();
@@ -507,6 +510,201 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         }
     }, [checkoutCode, codeSelection, previewCreateEventCode, selectedCode, selectedEventType, selectedOption, t, toErrorMessage]);
 
+    // Both ways out of the review start here: the event is created unpaid, or brought up to date with what was picked since,
+    // with its theme and gift. Returns its id, or null when something stopped it (the error is on the form already).
+    const prepareDraft = useCallback(async (): Promise<string | null> => {
+        if (!selectedOption) return null;
+        // A host can't move a draft to another plan, so a plan picked since the draft was created gets its own
+        // draft (as a changed event type does). The old one stays among the host's events, unpaid.
+        const existingDraft = createdDraftSelection?.planCode === selectedCode ? createdDraftSelection : null;
+        let eventId = existingDraft ? createdDraftEventId : null;
+        let draftEvent = existingDraft ? createdDraftEvent : null;
+        // A plan that doesn't ask for a date has none, whatever was typed before switching to it.
+        const draftStartAt = asksDate ? startAt : '';
+
+        if (!eventId) {
+            const input: EventRequestDto = {
+                title: trimmedTitle,
+                planTierCode: selectedCode,
+                coverageOptionId: selectedOption.id,
+                eventType: selectedEventType,
+                visibility: 'PRIVATE',
+                ...createEventDetailsRequest(
+                    { date: asksDate, venue: asksVenue },
+                    {
+                        startAt,
+                        timezone,
+                        locationName: trimmedLocationName,
+                        locationAddress: trimmedLocationAddress,
+                        mapsUrl,
+                        initialSessionTitle,
+                    },
+                ),
+                brandingSettings: {},
+                themePresetId: selectedThemePresetId ?? undefined,
+            };
+
+            try {
+                setIsCheckoutPending(true);
+                const event = await createEvent.mutateAsync(input);
+                eventId = event.id;
+                draftEvent = event;
+                setCreatedDraftEventId(event.id);
+                setCreatedDraftEvent(event);
+                setCreatedDraftSelection({
+                    planCode: selectedCode,
+                    optionId: selectedOption.id,
+                    title: trimmedTitle,
+                    startAt: draftStartAt,
+                    themePresetId: selectedThemePresetId,
+                });
+            } catch (err) {
+                setIsCheckoutPending(false);
+                trackFlow({ name: 'Checkout Error', from: 'wizard', code: flowErrorCode(err) });
+                const errors = getFieldErrors(err) ?? {};
+                if (asksDate && Object.keys(errors).length > 0) {
+                    goToStep('details');
+                    return null;
+                }
+                // The title's field shows its own error on the overview step.
+                if (errors.title) return null;
+                // The picked theme was archived or withdrawn since the list loaded: back to the step with a fresh list.
+                if (getErrorCode(err) === ERROR_CODES.THEME_PRESET_NOT_SELECTABLE) {
+                    setThemePresetId(null);
+                    void themePresetsQuery.refetch();
+                    setError(toErrorMessage(err));
+                    goToStep('theme');
+                    return null;
+                }
+                setError(toErrorMessage(err));
+                return null;
+            }
+        }
+
+        // The draft exists already: a title, duration or start picked since then is saved
+        // to it first, because checkout charges the draft's duration and dates.
+        const durationChanged = Boolean(existingDraft && existingDraft.optionId !== selectedOption.id);
+        const startChanged = Boolean(draftStartAt && existingDraft && existingDraft.startAt !== draftStartAt);
+        const titleChanged = Boolean(existingDraft && existingDraft.title !== trimmedTitle);
+        if (existingDraft && (durationChanged || startChanged || titleChanged)) {
+            const dates = startChanged ? eventWindowFromLocalStart(startAt) : null;
+            try {
+                setIsCheckoutPending(true);
+                await updateDraft.mutateAsync({
+                    ...(titleChanged ? { title: trimmedTitle } : {}),
+                    ...(durationChanged ? { coverageOptionId: selectedOption.id } : {}),
+                    ...(dates ?? {}),
+                });
+                setCreatedDraftSelection({
+                    ...existingDraft,
+                    title: trimmedTitle,
+                    optionId: durationChanged ? selectedOption.id : existingDraft.optionId,
+                    startAt: draftStartAt || existingDraft.startAt,
+                });
+            } catch (updateError) {
+                setIsCheckoutPending(false);
+                setError(toErrorMessage(updateError));
+                return null;
+            }
+        }
+
+        // A theme picked or cleared after the draft was created is saved to it too.
+        if (existingDraft && existingDraft.themePresetId !== selectedThemePresetId) {
+            try {
+                setIsCheckoutPending(true);
+                const body: EventThemeRequestDto = { presetId: selectedThemePresetId };
+                await api.put(endpoints.events.theme(eventId), body);
+                setCreatedDraftSelection({ ...existingDraft, themePresetId: selectedThemePresetId });
+            } catch (themeError) {
+                setIsCheckoutPending(false);
+                setError(toErrorMessage(themeError));
+                return null;
+            }
+        }
+
+        // The Save my date theme goes on the draft's feed (KAN-345). A withdrawn theme sends the host back to pick
+        // again; any other failure never blocks payment: the feed tries again after checkout.
+        const smdSlug = saveMyDateThemes.pickedSlug;
+        if (usesSmdThemes && smdSlug && draftEvent) {
+            setIsCheckoutPending(true);
+            const result = await saveDraftFeedTheme(draftEvent, selectedPlan?.moduleKeys ?? [], smdSlug);
+            if (result.status === 'withdrawn') {
+                setIsCheckoutPending(false);
+                setSaveMyDateThemeSlug(null);
+                refreshSaveMyDateThemes();
+                // The same message a withdrawn wall preset shows.
+                setError(toErrorMessage(result.error));
+                goToStep('theme');
+                return null;
+            }
+            if (result.status === 'failed') rememberPendingFeedTheme(eventId, smdSlug);
+            // An earlier try's theme must not replace this one on the feed.
+            else forgetPendingFeedTheme(eventId);
+        }
+
+        // A gift is declared on the draft before paying for it.
+        try {
+            setIsCheckoutPending(true);
+            await saveGiftToDraft(eventId);
+        } catch (giftError) {
+            setIsCheckoutPending(false);
+            setError(toErrorMessage(giftError));
+            return null;
+        }
+
+        return eventId;
+    }, [
+        asksDate,
+        asksVenue,
+        createEvent,
+        createdDraftEvent,
+        createdDraftEventId,
+        createdDraftSelection,
+        goToStep,
+        initialSessionTitle,
+        mapsUrl,
+        refreshSaveMyDateThemes,
+        saveDraftFeedTheme,
+        saveGiftToDraft,
+        saveMyDateThemes.pickedSlug,
+        selectedCode,
+        selectedEventType,
+        selectedOption,
+        selectedPlan?.moduleKeys,
+        selectedThemePresetId,
+        startAt,
+        themePresetsQuery,
+        timezone,
+        toErrorMessage,
+        trimmedLocationAddress,
+        trimmedLocationName,
+        trimmedTitle,
+        updateDraft,
+        usesSmdThemes,
+    ]);
+
+    // The invitation can be designed before paying for a product that has it. A gift is paid for by its giver first.
+    const canDesignFirst =
+        isWizard &&
+        step === 'overview' &&
+        isEmailVerified &&
+        canSubmitDetails &&
+        Boolean(selectedOption) &&
+        !gift.isGift &&
+        (selectedPlan?.moduleKeys.includes(SAVE_MY_DATE_MODULE_KEY) ?? false);
+    const designFirst = useCallback(async () => {
+        if (!canDesignFirst) return;
+        setError(null);
+        setStartPassed(false);
+        const eventId = await prepareDraft();
+        if (!eventId) return;
+        // Back opens the invitation instead of an emptied wizard, and the next wizard starts fresh.
+        if (run) rememberCreateEventCheckout(run, eventId, { designed: true });
+        clearDraft();
+        // Its setup guide opens by itself. On a server that can't do this yet, the event's guard sends the host on to manage.
+        router.push(routes.events.feed(eventId));
+    }, [canDesignFirst, clearDraft, prepareDraft, router, run]);
+
     const handleSubmit = useCallback(
         async (e: React.SubmitEvent<HTMLFormElement>) => {
             e.preventDefault();
@@ -520,143 +718,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             if (step !== 'overview') return;
             if (!isEmailVerified || !consent.consentSatisfied || !partnerBranding.satisfied || !selectedOption || !canSubmitDetails) return;
 
-            // A host can't move a draft to another plan, so a plan picked since the draft was created gets its own
-            // draft (as a changed event type does). The old one stays among the host's events, unpaid.
-            const existingDraft = createdDraftSelection?.planCode === selectedCode ? createdDraftSelection : null;
-            let eventId = existingDraft ? createdDraftEventId : null;
-            let draftEvent = existingDraft ? createdDraftEvent : null;
-            // A plan that doesn't ask for a date has none, whatever was typed before switching to it.
-            const draftStartAt = asksDate ? startAt : '';
-
-            if (!eventId) {
-                const input: EventRequestDto = {
-                    title: trimmedTitle,
-                    planTierCode: selectedCode,
-                    coverageOptionId: selectedOption.id,
-                    eventType: selectedEventType,
-                    visibility: 'PRIVATE',
-                    ...createEventDetailsRequest(
-                        { date: asksDate, venue: asksVenue },
-                        {
-                            startAt,
-                            timezone,
-                            locationName: trimmedLocationName,
-                            locationAddress: trimmedLocationAddress,
-                            mapsUrl,
-                            initialSessionTitle,
-                        },
-                    ),
-                    brandingSettings: {},
-                    themePresetId: selectedThemePresetId ?? undefined,
-                };
-
-                try {
-                    setIsCheckoutPending(true);
-                    const event = await createEvent.mutateAsync(input);
-                    eventId = event.id;
-                    draftEvent = event;
-                    setCreatedDraftEventId(event.id);
-                    setCreatedDraftEvent(event);
-                    setCreatedDraftSelection({
-                        planCode: selectedCode,
-                        optionId: selectedOption.id,
-                        title: trimmedTitle,
-                        startAt: draftStartAt,
-                        themePresetId: selectedThemePresetId,
-                    });
-                } catch (err) {
-                    setIsCheckoutPending(false);
-                    trackFlow({ name: 'Checkout Error', from: 'wizard', code: flowErrorCode(err) });
-                    const errors = getFieldErrors(err) ?? {};
-                    if (asksDate && Object.keys(errors).length > 0) {
-                        goToStep('details');
-                        return;
-                    }
-                    // The title's field shows its own error on the overview step.
-                    if (errors.title) return;
-                    // The picked theme was archived or withdrawn since the list loaded: back to the step with a fresh list.
-                    if (getErrorCode(err) === ERROR_CODES.THEME_PRESET_NOT_SELECTABLE) {
-                        setThemePresetId(null);
-                        void themePresetsQuery.refetch();
-                        setError(toErrorMessage(err));
-                        goToStep('theme');
-                        return;
-                    }
-                    setError(toErrorMessage(err));
-                    return;
-                }
-            }
-
-            // The draft exists already: a title, duration or start picked since then is saved
-            // to it first, because checkout charges the draft's duration and dates.
-            const durationChanged = Boolean(existingDraft && existingDraft.optionId !== selectedOption.id);
-            const startChanged = Boolean(draftStartAt && existingDraft && existingDraft.startAt !== draftStartAt);
-            const titleChanged = Boolean(existingDraft && existingDraft.title !== trimmedTitle);
-            if (existingDraft && (durationChanged || startChanged || titleChanged)) {
-                const dates = startChanged ? eventWindowFromLocalStart(startAt) : null;
-                try {
-                    setIsCheckoutPending(true);
-                    await updateDraft.mutateAsync({
-                        ...(titleChanged ? { title: trimmedTitle } : {}),
-                        ...(durationChanged ? { coverageOptionId: selectedOption.id } : {}),
-                        ...(dates ?? {}),
-                    });
-                    setCreatedDraftSelection({
-                        ...existingDraft,
-                        title: trimmedTitle,
-                        optionId: durationChanged ? selectedOption.id : existingDraft.optionId,
-                        startAt: draftStartAt || existingDraft.startAt,
-                    });
-                } catch (updateError) {
-                    setIsCheckoutPending(false);
-                    setError(toErrorMessage(updateError));
-                    return;
-                }
-            }
-
-            // A theme picked or cleared after the draft was created is saved to it too.
-            if (existingDraft && existingDraft.themePresetId !== selectedThemePresetId) {
-                try {
-                    setIsCheckoutPending(true);
-                    const body: EventThemeRequestDto = { presetId: selectedThemePresetId };
-                    await api.put(endpoints.events.theme(eventId), body);
-                    setCreatedDraftSelection({ ...existingDraft, themePresetId: selectedThemePresetId });
-                } catch (themeError) {
-                    setIsCheckoutPending(false);
-                    setError(toErrorMessage(themeError));
-                    return;
-                }
-            }
-
-            // The Save my date theme goes on the draft's feed (KAN-345). A withdrawn theme sends the host back to pick
-            // again; any other failure never blocks payment: the feed tries again after checkout.
-            const smdSlug = saveMyDateThemes.pickedSlug;
-            if (usesSmdThemes && smdSlug && draftEvent) {
-                setIsCheckoutPending(true);
-                const result = await saveDraftFeedTheme(draftEvent, selectedPlan?.moduleKeys ?? [], smdSlug);
-                if (result.status === 'withdrawn') {
-                    setIsCheckoutPending(false);
-                    setSaveMyDateThemeSlug(null);
-                    refreshSaveMyDateThemes();
-                    // The same message a withdrawn wall preset shows.
-                    setError(toErrorMessage(result.error));
-                    goToStep('theme');
-                    return;
-                }
-                if (result.status === 'failed') rememberPendingFeedTheme(eventId, smdSlug);
-                // An earlier try's theme must not replace this one on the feed.
-                else forgetPendingFeedTheme(eventId);
-            }
-
-            // A gift is declared on the draft before paying for it.
-            try {
-                setIsCheckoutPending(true);
-                await saveGiftToDraft(eventId);
-            } catch (giftError) {
-                setIsCheckoutPending(false);
-                setError(toErrorMessage(giftError));
-                return;
-            }
+            const eventId = await prepareDraft();
+            if (!eventId) return;
 
             setIsCheckoutPending(true);
             try {
@@ -688,43 +751,20 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         },
         [
             appliedCheckoutCode,
-            asksDate,
-            asksVenue,
             canSubmitDetails,
             clearDraft,
             consent,
-            createEvent,
-            createdDraftEvent,
-            createdDraftEventId,
-            createdDraftSelection,
             goToNextStep,
-            goToStep,
-            initialSessionTitle,
             isEmailVerified,
             isWizard,
-            mapsUrl,
             partnerBranding,
             planTiersQuery,
-            refreshSaveMyDateThemes,
+            prepareDraft,
             run,
-            saveDraftFeedTheme,
-            saveGiftToDraft,
-            saveMyDateThemes.pickedSlug,
             selectedCode,
-            selectedPlan?.moduleKeys,
-            selectedThemePresetId,
-            themePresetsQuery,
-            selectedEventType,
             selectedOption,
             step,
-            timezone,
             toErrorMessage,
-            updateDraft,
-            usesSmdThemes,
-            trimmedLocationAddress,
-            trimmedLocationName,
-            trimmedTitle,
-            startAt,
         ],
     );
 
@@ -818,6 +858,9 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         saveMyDateThemes: { ...saveMyDateThemes, uses: usesSmdThemes },
 
         gift,
+
+        canDesignFirst,
+        designFirst,
 
         isSubmitPending: createEvent.isPending || updateDraft.isPending || gift.isSaving || isCheckoutPending,
         isEmailVerified,

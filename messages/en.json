@@ -1134,6 +1134,7 @@
                 "heading": "One last look",
                 "edit": "Edit",
                 "pay": "Pay {amount}",
+                "designFirst": "Design first, pay later",
                 "consentHint": "Tick the boxes to continue."
             },
             "account": {

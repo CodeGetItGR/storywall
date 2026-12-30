@@ -25,6 +25,8 @@ export type WizardFooterAction = {
     lock: boolean;
     // The review's error, consent hint and incident note go above the button.
     showReviewNotes: boolean;
+    // The review's other way out: design the invitation before paying.
+    designFirst?: { label: string; disabled: boolean; onClick: () => void };
 } & ({ submitsForm: string; onClick?: never } | { submitsForm?: never; onClick: () => void });
 
 // The wizard's one full-width button, on every step.
@@ -68,6 +70,9 @@ export function useCreateEventWizardFooter(): WizardFooterAction | null {
         pending: form.isSubmitPending,
         lock: true,
         showReviewNotes: true,
+        designFirst: form.canDesignFirst
+            ? { label: t('review.designFirst'), disabled: INCIDENT_MODE || form.isSubmitPending, onClick: () => void form.designFirst() }
+            : undefined,
         submitsForm: form.formId,
     };
 }

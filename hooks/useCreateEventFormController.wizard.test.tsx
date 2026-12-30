@@ -8,6 +8,7 @@ import { TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
+import { readCreateEventCheckout } from '@/lib/createEventSteps';
 import { readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
@@ -412,12 +413,13 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         return { code, name: code, moduleKeys, requirements: planRequirementsOf(moduleKeys), coverageOptions: [option], initialOptions: [option] };
     }
 
-    function openOverview(planCode: string, moduleKeys: string[], startAt = IN_A_MONTH) {
+    function openOverview(planCode: string, moduleKeys: string[], startAt = IN_A_MONTH, gift = savedDraft.gift, consentSatisfied = true) {
         plansEnabled.data = [smdPlan(planCode, moduleKeys)];
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
-        checkout.consentSatisfied = true;
+        checkout.consentSatisfied = consentSatisfied;
         writeCreateEventWizardDraft({
             ...savedDraft,
+            gift,
             step: 'overview',
             eventType: 'WEDDING',
             planCode,
@@ -471,6 +473,60 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         expect(vi.mocked(saveDraftFeedTheme).mock.invocationCallOrder[0]).toBeLessThan(checkout.post.mock.invocationCallOrder[0]);
         expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
         expect(pending.remembered).toEqual([]);
+    });
+
+    describe('designing first', () => {
+        it('opens the invitation on its theme, with nothing bought and no consent asked', async () => {
+            const { result } = openOverview('SMD', ['save_my_date']);
+            checkout.consentSatisfied = false;
+            expect(result.current.canDesignFirst).toBe(true);
+
+            await act(async () => result.current.designFirst());
+
+            expect(checkout.create).toHaveBeenCalledTimes(1);
+            expect(smd.calls).toEqual([expect.objectContaining({ slug: 'gamos-001' })]);
+            expect(checkout.post).not.toHaveBeenCalled();
+            expect(checkout.navigateToCheckout).not.toHaveBeenCalled();
+            expect(router.push).toHaveBeenCalledWith('/events/e1/feed');
+        });
+
+        it('ends the run: the next wizard starts fresh, and Back opens the invitation', async () => {
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(readCreateEventWizardDraft()).toBeNull();
+            expect(readCreateEventCheckout('r1')).toEqual({ eventId: 'e1', returned: false, designed: true });
+        });
+
+        it('stays on the review when the event could not be created', async () => {
+            checkout.create.mockRejectedValue(new ApiError(409, { errorCode: 5116 }));
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(result.current.error).toBe('error');
+            expect(router.push).not.toHaveBeenCalled();
+            expect(result.current.isSubmitPending).toBe(false);
+        });
+
+        it('is offered only for a product with the invitation', () => {
+            expect(openOverview('SMD', ['save_my_date', 'posts']).result.current.canDesignFirst).toBe(true);
+            expect(openOverview('FEED', ['posts', 'gallery']).result.current.canDesignFirst).toBe(false);
+        });
+
+        it('is never offered for a gift', async () => {
+            const { result } = openOverview('SMD', ['save_my_date'], IN_A_MONTH, {
+                isGift: true,
+                details: { recipientLabel: 'Maria', giverDisplayName: 'Nikos', recipientEmail: '' },
+            });
+            expect(result.current.gift.isGift).toBe(true);
+            expect(result.current.canDesignFirst).toBe(false);
+            await act(async () => result.current.designFirst());
+            expect(checkout.create).not.toHaveBeenCalled();
+        });
+
+        it('still asks for consent before paying', async () => {
+            const { result } = openOverview('SMD', ['save_my_date'], IN_A_MONTH, savedDraft.gift, false);
+            await act(async () => result.current.handleSubmit(submitEvent()));
+            expect(checkout.create).not.toHaveBeenCalled();
+        });
     });
 
     it('still checks out when the save fails, remembering the theme for the feed', async () => {

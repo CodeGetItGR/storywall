@@ -78,9 +78,11 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
             return;
         }
 
-        const draftPage = routes.events.manage(checkout.eventId, { tab: 'overview', cancelled: true });
+        const draftPage = checkout.designed
+            ? routes.events.feed(checkout.eventId)
+            : routes.events.manage(checkout.eventId, { tab: 'overview', cancelled: true });
         if (!checkout.returned) {
-            rememberCreateEventCheckout(run, checkout.eventId, true);
+            rememberCreateEventCheckout(run, checkout.eventId, { returned: true, designed: checkout.designed });
             clearPendingCheckout(checkout.eventId);
             router.replace(draftPage);
             return;

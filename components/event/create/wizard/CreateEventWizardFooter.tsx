@@ -35,6 +35,18 @@ export function CreateEventWizardFooter() {
                 pending={action.pending}
                 lock={action.lock}
             />
+
+            {/* Design first */}
+            {action.designFirst && (
+                <button
+                    type="button"
+                    onClick={action.designFirst.onClick}
+                    disabled={action.designFirst.disabled}
+                    className="mt-1 flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-ink focus-ring transition-opacity hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                    {action.designFirst.label}
+                </button>
+            )}
         </footer>
     );
 }

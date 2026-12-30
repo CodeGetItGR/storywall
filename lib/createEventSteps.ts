@@ -126,15 +126,21 @@ export function newCreateEventRunId(): string {
 type CreateEventCheckout = {
     eventId: string;
     returned: boolean;
+    // The host chose to design first: Back opens the invitation, not manage.
+    designed: boolean;
 };
 
 function createEventCheckoutKey(run: string): string {
     return `storywall.createEventCheckout.${run}`;
 }
 
-export function rememberCreateEventCheckout(run: string, eventId: string, returned = false): void {
+export function rememberCreateEventCheckout(
+    run: string,
+    eventId: string,
+    { returned = false, designed = false }: Partial<Omit<CreateEventCheckout, 'eventId'>> = {},
+): void {
     try {
-        const value: CreateEventCheckout = { eventId, returned };
+        const value: CreateEventCheckout = { eventId, returned, designed };
         window.sessionStorage.setItem(createEventCheckoutKey(run), JSON.stringify(value));
     } catch {
         // Storage blocked: Back from checkout falls back to the wizard's own start.
@@ -146,7 +152,9 @@ export function readCreateEventCheckout(run: string): CreateEventCheckout | null
         const value = window.sessionStorage.getItem(createEventCheckoutKey(run));
         if (!value) return null;
         const parsed = JSON.parse(value) as Partial<CreateEventCheckout>;
-        return typeof parsed.eventId === 'string' ? { eventId: parsed.eventId, returned: parsed.returned === true } : null;
+        return typeof parsed.eventId === 'string'
+            ? { eventId: parsed.eventId, returned: parsed.returned === true, designed: parsed.designed === true }
+            : null;
     } catch {
         return null;
     }
@@ -180,11 +188,17 @@ const FLASH_DURATION_MS = 1800;
 function flashRow(row: Element): void {
     if (typeof row.animate !== 'function') return;
     const primary = getComputedStyle(row).getPropertyValue('--primary').trim() || '#ff6b6b';
-    const on = { backgroundColor: `color-mix(in srgb, ${primary} 22%, transparent)`, boxShadow: `0 0 0 8px color-mix(in srgb, ${primary} 22%, transparent)` };
+    const on = {
+        backgroundColor: `color-mix(in srgb, ${primary} 22%, transparent)`,
+        boxShadow: `0 0 0 8px color-mix(in srgb, ${primary} 22%, transparent)`,
+    };
     const off = { backgroundColor: 'transparent', boxShadow: '0 0 0 8px transparent' };
-    row.animate([on, off, on, off].map((frame) => ({ ...frame, borderRadius: '6px' })), {
-        duration: FLASH_DURATION_MS,
-        delay: FLASH_DELAY_MS,
-        easing: 'ease-in-out',
-    });
+    row.animate(
+        [on, off, on, off].map((frame) => ({ ...frame, borderRadius: '6px' })),
+        {
+            duration: FLASH_DURATION_MS,
+            delay: FLASH_DELAY_MS,
+            easing: 'ease-in-out',
+        },
+    );
 }
