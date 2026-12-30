@@ -379,6 +379,10 @@ export const API_ERROR_MESSAGE_KEYS = {
     // Admin only. The admin screens show the reasons instead (lib/planProblems.ts).
     [ERROR_CODES.PLAN_TIER_NOT_SELLABLE]: 'conflict',
     [ERROR_CODES.PLAN_TIER_POSTS_REQUIRED]: 'conflict',
+    [ERROR_CODES.PRICE_TABLE_REFUSED]: 'conflict',
+    [ERROR_CODES.PRICE_TABLE_STALE]: 'conflict',
+    [ERROR_CODES.PLAN_TIER_IN_PRICE_TABLE]: 'conflict',
+    [ERROR_CODES.EVENT_TYPE_HAS_PRICE_TABLE]: 'conflict',
     [ERROR_CODES.CONFLICT]: 'conflict',
     [ERROR_CODES.CONCURRENT_MODIFICATION]: 'concurrentModification',
     [ERROR_CODES.COVERAGE_ENDED]: 'coverageEnded',

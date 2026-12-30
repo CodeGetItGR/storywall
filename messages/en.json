@@ -4814,6 +4814,48 @@
                 "noExtension": "No extension on sale.",
                 "paidEvents": "This also changes {count, plural, one {# paid event} other {# paid events}}."
             },
+            "priceTable": {
+                "edit": "Edit prices",
+                "copy": "Copy to other event types",
+                "putOnSale": "Put on sale",
+                "addSize": "Add size",
+                "oldPlans": "Old plans",
+                "restore": "Restore old plans",
+                "restoreBody": "The new plans go off sale and the old ones return. Paid events do not change.",
+                "goesOnSale": "Goes on sale",
+                "goesOffSale": "Goes off sale",
+                "changes": "Changes",
+                "offSale": "Off sale",
+                "saved": "The new prices are on sale.",
+                "columns": {
+                    "product": "Product",
+                    "extension": "12 more months"
+                },
+                "invalidPrice": "Type a price like {example}.",
+                "stale": "The prices changed since you opened them. Check them again.",
+                "planInTable": "This plan is set in the price table.",
+                "typeHasTable": "This event type sells only what is in its price table.",
+                "notices": {
+                    "codes": "{count, plural, one {# discount code works} other {# discount codes work}} only on old plans.",
+                    "addons": "{count, plural, one {# add-on works} other {# add-ons work}} only on old plans.",
+                    "noUpgrade": "{count, plural, one {# paid event} other {# paid events}} will have no upgrade.",
+                    "noPrice": "{product} has no price.",
+                    "noExtension": "No price for 12 more months: {products}.",
+                    "allNotCheaper": "All four together costs no less than buying them apart."
+                },
+                "refusals": {
+                    "noPrices": "Add at least one price.",
+                    "storageMissing": "Add storage for {plan}.",
+                    "guestsInvalid": "Add a different number of guests for each size.",
+                    "mustCostMore": "{plan} must cost more than {other}.",
+                    "needsMoreStorage": "{plan} needs at least as much storage as {other}.",
+                    "campaignTooLow": "The campaign “{campaign}” makes {plan} too cheap to charge. The minimum is {amount}.",
+                    "productNotAvailable": "{product} can't be sold for this event type.",
+                    "noOldPlans": "There are no old plans to restore.",
+                    "oldPlanNotSellable": "{plan} can't go back on sale.",
+                    "nothingToCopy": "There are no prices to copy."
+                }
+            },
             "restore": "Restore",
             "archiveConfirmTitle": "Archive {plan}?",
             "archiveConfirmBody": "This plan will stop being assignable and will be hidden from normal plan lists. You can restore it later from the archived plans view.",

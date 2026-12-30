@@ -5777,3 +5777,169 @@ export interface OutreachProspectUpdateRequestDto {
     emailEl?: OutreachEmailDto;
     emailEn?: OutreachEmailDto;
 }
+
+// ---- Price tables (price-tables-fe-integration.md): one per event type. The admin types prices, the server makes the plans. ----
+
+export type PriceTableProduct = 'INVITATION' | 'FEED' | 'QR' | 'WISHBOOK' | 'QR_WISHBOOK' | 'ALL';
+
+export interface PriceTableResponseDto {
+    eventType: string;
+    // Sent back with every change. An old one answers 409 PRICE_TABLE_STALE.
+    version: string;
+    // NONE: never saved. OFF_SALE: the old plans were restored, and the rows keep their prices.
+    status: 'NONE' | 'ON_SALE' | 'OFF_SALE';
+    currency: string;
+    months: number;
+    // Every product the type can sell. One with sizes has a row per size, or one without guests.
+    rows: PriceTableRowDto[];
+    // Every other plan of the type: made by hand, or a size no longer in the table.
+    oldPlans: PriceTableOldPlanDto[];
+    canRestore: boolean;
+    // Codes in use and add-ons that work only on archived plans of the type.
+    discountCodes: OldPlansOnlyDto[];
+    addons: OldPlansOnlyDto[];
+}
+
+export type PriceTableRowStatus = 'LIVE' | 'NO_PRICE' | 'OFF_SALE';
+
+export interface PriceTableRowDto {
+    product: PriceTableProduct;
+    guests: number | null;
+    // null until it first goes on sale.
+    code: string | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+    // NO_PRICE only: what it cost before its price was cleared.
+    lastPriceAmountMinor: number | null;
+    status: PriceTableRowStatus;
+    paidEvents: number;
+}
+
+export interface PriceTableOldPlanDto {
+    id: string;
+    code: string;
+    name: string;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    currency: string | null;
+    paidEvents: number;
+    onSale: boolean;
+    assignable: boolean;
+    // Set: restoring brings this one back.
+    replacedAt: string | null;
+}
+
+// A discount code or add-on limited to plans that are all off sale.
+export interface OldPlansOnlyDto {
+    id: string;
+    code: string;
+    name: string | null;
+    // Whose code it is; null for the platform's own and for add-ons.
+    collaboratorId: string | null;
+    planCodes: string[];
+}
+
+export interface PriceTableRequestRowDto {
+    product: PriceTableProduct;
+    // FEED and ALL only.
+    guests: number | null;
+    storageBytes: number | null;
+    // null = not on sale
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+}
+
+export interface PriceTableRequestDto {
+    version: string;
+    rows: PriceTableRequestRowDto[];
+}
+
+export interface PriceTableReviewDto {
+    eventType: string;
+    version: string;
+    replacesTable: boolean;
+    goesOnSale: PriceTablePlanLineDto[];
+    goesOffSale: PriceTablePlanLineDto[];
+    // Stays on sale with another price or storage.
+    changed: PriceTableChangeDto[];
+    // Empty: it can be saved.
+    refusals: PriceTableRefusalDto[];
+    notices: PriceTableNoticeDto[];
+    discountCodes: OldPlansOnlyDto[];
+    addons: OldPlansOnlyDto[];
+}
+
+export interface PriceTablePlanLineDto {
+    code: string;
+    // Plans made by hand only.
+    name: string | null;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    paidEvents: number;
+}
+
+export interface PriceTableValuesDto {
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+}
+
+export interface PriceTableChangeDto {
+    code: string;
+    product: PriceTableProduct;
+    guests: number | null;
+    // A storage change reaches these too.
+    paidEvents: number;
+    before: PriceTableValuesDto;
+    after: PriceTableValuesDto;
+}
+
+export type PriceTableRefusalCode =
+    | 'NO_PRICES'
+    | 'PRODUCT_NOT_AVAILABLE'
+    | 'STORAGE_MISSING'
+    | 'GUESTS_INVALID'
+    | 'PRICE_TOO_LOW'
+    | 'CAMPAIGN_PRICE_TOO_LOW'
+    | 'MUST_COST_MORE'
+    | 'NEEDS_MORE_STORAGE'
+    | 'NO_OLD_PLANS'
+    | 'OLD_PLAN_NOT_SELLABLE'
+    | 'NOTHING_TO_COPY';
+
+// What a code doesn't use is null.
+export interface PriceTableRefusalDto {
+    code: PriceTableRefusalCode;
+    eventType: string;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    otherProduct: PriceTableProduct | null;
+    otherGuests: number | null;
+    // The 12 months, or the 12 more.
+    kind: 'INITIAL' | 'EXTENSION' | null;
+    minimumAmountMinor: number | null;
+    currency: string | null;
+    campaignName: string | null;
+    planCode: string | null;
+    problems: PlanProblemDto[] | null;
+}
+
+export type PriceTableNoticeCode = 'ALL_NOT_CHEAPER' | 'NO_PRICE' | 'NO_EXTENSION_PRICE' | 'PAID_EVENTS_WITHOUT_UPGRADE';
+
+export interface PriceTableNoticeDto {
+    code: PriceTableNoticeCode;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    count: number | null;
+}
+
+export interface PriceTableCopyRequestDto {
+    // The source's.
+    version: string;
+    targets: { eventType: string; version: string }[];
+}
