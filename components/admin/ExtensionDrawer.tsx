@@ -6,10 +6,10 @@ import { useTranslations } from 'next-intl';
 import { AdminDrawer } from '@/components/admin/AdminDrawer';
 import { AdminField, adminInputClass } from '@/components/admin/AdminField';
 import { ExtensionPlanPicker } from '@/components/admin/ExtensionPlanPicker';
+import { PlanRequestError } from '@/components/admin/plans/PlanRequestError';
 import type { ExtensionDrawerState } from '@/hooks/useExtensionDrawer';
 import type { LabeledExtensionPlanGroup } from '@/hooks/useExtensionPlanGroups';
 import { MAX_DURATION_MONTHS, MIN_DURATION_MONTHS } from '@/lib/adminPlanDurations';
-import { adminErrorMessageKey } from '@/lib/adminUtils';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 
 const FORM_ID = 'extension-form';
@@ -138,7 +138,7 @@ export function ExtensionDrawer({
                 )}
 
                 {/* Error */}
-                {drawer.error && <p className="text-sm text-status-danger">{t(`errors.${adminErrorMessageKey(drawer.error)}`)}</p>}
+                <PlanRequestError error={drawer.error} />
             </form>
         </AdminDrawer>
     );

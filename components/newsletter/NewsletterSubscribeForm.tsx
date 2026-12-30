@@ -18,7 +18,7 @@ const TONE_STYLES = {
     },
     light: {
         offer: 'text-ink-muted',
-        input: 'border-border/70 bg-background text-ink placeholder:text-ink-faint focus:border-primary/40 focus:ring-4 focus:ring-primary/10',
+        input: 'border-border/70 bg-background text-ink placeholder:text-ink-faint focus:border-primary focus:ring-1 focus:ring-primary',
         button: 'bg-gradient-brand text-white hover:opacity-90',
         sent: 'text-ink',
         error: 'text-red-600',

@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { AddToCalendarSheet } from '@/components/feed/AddToCalendarSheet';
 import { ComposerCard } from '@/components/feed/ComposerCard';
 import { Countdown } from '@/components/feed/Countdown';
+import { DraftInvitationBar } from '@/components/feed/draft/DraftInvitationBar';
 import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
 import { EmptyInvitationCard } from '@/components/feed/EmptyInvitationCard';
 import { EventInfoSection } from '@/components/feed/EventInfoSection';
@@ -54,6 +55,7 @@ import { useHideComposerFab } from '@/hooks/useHideComposerFab';
 import { useHideMobileTabBar } from '@/hooks/useHideMobileTabBar';
 import { useHideMobileTabBarOnScroll } from '@/hooks/useHideMobileTabBarOnScroll';
 import { useInvitationSetup } from '@/hooks/useInvitationSetup';
+import { useInvitationVisit } from '@/hooks/useInvitationVisit';
 import { MD_MEDIA_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePendingFeedTheme } from '@/hooks/usePendingFeedTheme';
 import { useRsvpPromptVisible } from '@/hooks/useRsvpPromptVisible';
@@ -127,6 +129,7 @@ export function FeedPageContent() {
     const pageMode = editMode.editing ? 'invitation' : feedMode.pageMode;
     // The invitation has no header; its phone bar is the same bar as Social Feed's (KAN-344).
     const invitation = pageMode === 'invitation';
+    useInvitationVisit(invitation && !isRoleLoading && !isHost ? { eventId } : null);
     const wash = invitation && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
     // While the host edits, edit mode's own bar takes the bottom (FeedEditBar): no phone bar, no +, no Overview button.
@@ -171,6 +174,9 @@ export function FeedPageContent() {
     const switchShown = feedMode.mode !== null && !editMode.editing;
     const isDesktop = useMediaQuery(MD_MEDIA_QUERY);
     const modeSwitch = feedMode.mode && switchShown && !isDesktop ? <FeedModeSwitch mode={feedMode.mode} onSelect={feedMode.select} /> : null;
+    // An unpaid event's own bar, until edit mode's bar or the setup wizard takes over.
+    const draft = event.status === 'DRAFT';
+    const draftBar = draft && isHost && !editMode.editing && !setup.open;
     // The first time this browser shows the switch, a tip lights it up and says what it does. Not right after the wizard, whose
     // last screen says it.
     const switchTip = useFeedModeSwitchTip(switchShown && !setup.quiet);
@@ -380,11 +386,19 @@ export function FeedPageContent() {
             {/* Story Popup */}
             <StoryModal open={storyId !== null} storyId={storyId} onCloseAction={closeStoryModal} />
 
+            {/* Not published: the bar, and the page's room for it */}
+            {draftBar && (
+                <>
+                    <div aria-hidden="true" className="h-(--draft-pay-bar-h)" />
+                    <DraftInvitationBar eventId={eventId} span={column} onEdit={editMode.canEdit ? startEditing : null} editRef={editPencil} />
+                </>
+            )}
+
             {/* Setup wizard */}
             {setup.open && <LazyInvitationSetup event={event} hasSwitch={feedMode.mode !== null} onClose={setup.close} />}
 
             {/* Partner card prompt */}
-            {isHost && !setup.quiet && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
+            {isHost && !draft && !setup.quiet && <PartnerBrandingPromptModal eventId={eventId} prompt={event.partnerBrandingPrompt} />}
 
             {/* Vendor profile prompt */}
             {!isHost && <VendorProfilePrompt eventId={eventId} />}

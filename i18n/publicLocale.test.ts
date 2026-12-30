@@ -5,6 +5,7 @@ import {
     getInvitationCataloguePath,
     getInvitationThemePath,
     getLegalPagePath,
+    getProductPagePath,
     getQrWeddingPath,
     getVendorPagePath,
     invitationPageForPath,
@@ -12,6 +13,8 @@ import {
     isQrWeddingPath,
     legalPageForPath,
     localizeLegalHref,
+    PRODUCT_PAGES,
+    productPageForPath,
     publicPageLocale,
     publicTwinPath,
     VENDOR_PAGE_SLUGS,
@@ -198,5 +201,35 @@ describe('invitation pages', () => {
         expect(publicPageLocale('/el/prosklitiria')).toBe('el');
         expect(publicTwinPath('/invitations', 'el')).toBe('/el/prosklitiria');
         expect(publicTwinPath('/el/prosklitiria/olive', 'en')).toBe('/invitations/olive');
+    });
+});
+
+describe('product pages', () => {
+    const PATHS = [
+        ['invitation', '/digital-invitations', '/el/ilektroniko-prosklitirio'],
+        ['socialFeed', '/social-feed', '/el/social-feed'],
+        ['qr', '/qr-photo-sharing', '/el/qr-photo-upload'],
+    ] as const;
+
+    it('covers every product page', () => {
+        expect(PATHS.map(([page]) => page)).toEqual(PRODUCT_PAGES);
+    });
+
+    it.each(PATHS)('gives %s its address, language and twin', (page, en, el) => {
+        expect(getProductPagePath(page, 'en')).toBe(en);
+        expect(getProductPagePath(page, 'el')).toBe(el);
+        expect(productPageForPath(en)).toEqual({ page, locale: 'en' });
+        expect(productPageForPath(el)).toEqual({ page, locale: 'el' });
+        expect(publicPageLocale(en)).toBe('en');
+        expect(publicPageLocale(el)).toBe('el');
+        expect(publicTwinPath(en, 'el')).toBe(el);
+        expect(publicTwinPath(el, 'en')).toBe(en);
+    });
+
+    it('is null for a slug under the wrong language', () => {
+        expect(productPageForPath('/el/digital-invitations')).toBeNull();
+        expect(productPageForPath(null)).toBeNull();
+        expect(publicPageLocale('/el/digital-invitations')).toBeNull();
+        expect(publicTwinPath('/el/digital-invitations', 'en')).toBeNull();
     });
 });

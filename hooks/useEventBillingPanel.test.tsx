@@ -196,6 +196,16 @@ describe('useEventBillingPanel', () => {
             expect(result.current.derived).toMatchObject({ canManageAddons: true, hasFeatureAddons: true });
         });
 
+        it('reads the plan from billing once the plan left the public list', () => {
+            mocks.useAppConfig.mockReturnValue(queryResult({ ...config, planTiers: [] }));
+            mocks.useEventBilling.mockReturnValue(queryResult({ ...billingData, plan }));
+
+            const { result } = renderHook(() => useEventBillingPanel('event-1', { canPurchase: true }));
+
+            expect(result.current.currentPlan).toBe(plan);
+            expect(result.current.derived?.hasFeatureAddons).toBe(true);
+        });
+
         it('offers nothing once the event already has the feature', () => {
             mocks.useAppConfig.mockReturnValue(queryResult(config));
             mocks.useEventModules.mockReturnValue(queryResult([{ moduleKey: 'rsvp', isEnabled: true }]));

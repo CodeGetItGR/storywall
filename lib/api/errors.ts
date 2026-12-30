@@ -213,6 +213,14 @@ export const ERROR_CODES = {
     CAMPAIGN_CLOSED_FOR_LINKS: 5226,
     EMAIL_ALREADY_VERIFIED: 5227,
     INQUIRY_ALREADY_SENT: 5230,
+    PLAN_TIER_NOT_SELLABLE: 5231,
+    PLAN_TIER_POSTS_REQUIRED: 5232,
+    FEED_LAYOUT_DRAFT_PHOTO_LIMIT: 5233,
+    UNPAID_EVENT_LIMIT_REACHED: 5234,
+    PRICE_TABLE_REFUSED: 5235,
+    PRICE_TABLE_STALE: 5236,
+    PLAN_TIER_IN_PRICE_TABLE: 5237,
+    EVENT_TYPE_HAS_PRICE_TABLE: 5238,
     BETA_FEEDBACK_DISABLED: 5100,
     MEMBER_ROLE_INVALID_REQUEST: 3040,
     MEMBER_ROLE_UNKNOWN: 3041,
@@ -369,6 +377,12 @@ export function getErrorCodeName(error: unknown): string | undefined {
     const code = getErrorCode(error);
     if (typeof code !== 'number') return undefined;
     return (Object.keys(ERROR_CODES) as (keyof typeof ERROR_CODES)[]).find((name) => ERROR_CODES[name] === code);
+}
+
+// One value of an error's `details`.
+export function getErrorDetail(error: unknown, key: string): unknown {
+    const details = error instanceof ApiError ? error.problem?.details : undefined;
+    return typeof details === 'object' && details !== null ? (details as Record<string, unknown>)[key] : undefined;
 }
 
 export function getFieldErrors(error: unknown): Record<string, string> | undefined {

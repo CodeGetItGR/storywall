@@ -12,10 +12,12 @@ import { PlanEditorFooter } from '@/components/admin/PlanEditorFooter';
 import { PlanEditorLimitsSection } from '@/components/admin/PlanEditorLimitsSection';
 import { PlanEditorModulesSummary } from '@/components/admin/PlanEditorModulesSummary';
 import { PlanEditorPricingSection } from '@/components/admin/PlanEditorPricingSection';
+import { PlanNotices } from '@/components/admin/plans/PlanNotices';
+import { PlanProblemList } from '@/components/admin/plans/PlanProblemList';
+import { PlanRequestError } from '@/components/admin/plans/PlanRequestError';
 import { PlanSaveSummary } from '@/components/admin/PlanSaveSummary';
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { usePlanEditorCard, type UsePlanEditorCardArgs } from '@/hooks/usePlanEditorCard';
-import { adminErrorMessageKey, adminServerDetail } from '@/lib/adminUtils';
 
 function noop() {}
 
@@ -32,6 +34,12 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                 <PlanEditorAnchors anchors={editor.anchors} active={editor.activeAnchor} />
 
                 <div className="min-w-0">
+                    {/* Problems and notices */}
+                    <div className="space-y-2">
+                        <PlanProblemList lines={editor.problemLines} />
+                        <PlanNotices lines={editor.noticeLines} />
+                    </div>
+
                     {/* Form */}
                     <form ref={formRef} id={`${editorId}-form`} onSubmit={editor.handleSubmit} onChange={editor.handleFormChange}>
                         <PlanEditorDetailsSection
@@ -51,7 +59,12 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                             onGiftableChangeAction={editor.handleGiftableChange}
                             onMakeDefaultAction={editor.handleMakeDefaultClick}
                         />
-                        <PlanEditorLimitsSection id={`${editorId}-limits`} plan={plan} />
+                        <PlanEditorLimitsSection
+                            id={`${editorId}-limits`}
+                            limits={editor.limits}
+                            takesGuests={plan.moduleKeys.includes('posts')}
+                            onLimitsChangeAction={editor.handleLimitsChange}
+                        />
                         {editor.isEvent && <PlanEditorDurationsSection id={`${editorId}-durations`} editor={editor.durations} />}
                         <PlanEditorPricingSection id={`${editorId}-pricing`} plan={plan} />
                         <PlanEditorModulesSummary
@@ -82,8 +95,8 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                         />
                     </form>
 
-                    {/* Error */}
-                    {editor.error && <p className="mt-3 text-sm text-status-danger">{adminServerDetail(editor.error) ?? t(`errors.${adminErrorMessageKey(editor.error)}`)}</p>}
+                    {/* Error: an open confirmation shows its own */}
+                    {!editor.pendingSave && <PlanRequestError error={editor.error} className="mt-3" />}
                 </div>
             </div>
 
@@ -112,7 +125,12 @@ export function PlanEditorCard(props: UsePlanEditorCardArgs) {
                 open={Boolean(editor.pendingSave)}
                 onCloseAction={editor.handleSaveClose}
                 title={t('plans.saveConfirmTitle', { plan: plan.name })}
-                body={<PlanSaveSummary pendingSave={editor.pendingSave} />}
+                body={
+                    <>
+                        <PlanSaveSummary pendingSave={editor.pendingSave} />
+                        <PlanRequestError error={editor.updatePlan.mutation.error} className="mt-4" />
+                    </>
+                }
                 cancelLabel={t('cancel')}
                 confirmLabel={t('save')}
                 isConfirming={editor.isSaving}

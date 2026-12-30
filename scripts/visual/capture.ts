@@ -2,10 +2,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 
-import { type Browser, chromium, errors, type Page } from 'playwright-core';
+import { type Browser, chromium, errors, type Page, type PageScreenshotOptions } from 'playwright-core';
 
 import {
     BROWSER_LOCALES,
+    type CaptureLocale,
     CHROMIUM_ARGS,
     CONCURRENCY,
     EARLY_STOP_AFTER,
@@ -78,21 +79,30 @@ function keepFramesRunning() {
 
 export const launchBrowser = () => chromium.launch({ args: [`--host-resolver-rules=${HOST_RESOLVER_RULES}`, ...CHROMIUM_ARGS] });
 
-const takeFrame = (page: Page) => page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
+const FULL_PAGE: PageScreenshotOptions = { fullPage: true, scale: 'css' };
+const takeFrame = (page: Page, options: PageScreenshotOptions) => page.screenshot({ animations: 'disabled', caret: 'hide', ...options });
 
 // Two identical frames in a row. Never waits for network idle: some stories mock a request that never answers.
-async function stableFrame(page: Page): Promise<Buffer | null> {
-    let previous = await takeFrame(page);
+export async function stableFrame(page: Page, options: PageScreenshotOptions = FULL_PAGE): Promise<Buffer | null> {
+    let previous = await takeFrame(page, options);
     for (let attempt = 0; attempt < STABLE_FRAME_ATTEMPTS; attempt += 1) {
         await page.waitForTimeout(STABLE_FRAME_DELAY_MS);
-        const current = await takeFrame(page);
+        const current = await takeFrame(page, options);
         if (current.equals(previous)) return current;
         previous = current;
     }
     return null;
 }
 
-type Shot = { png: Buffer } | { error: string; retry: boolean };
+export type StoryFailure = { error: string; retry: boolean };
+type Shot = { png: Buffer } | StoryFailure;
+
+export type StoryView = {
+    storyId: string;
+    locale: CaptureLocale;
+    viewport: { width: number; height: number };
+    deviceScaleFactor: number;
+};
 
 async function waitOrExplain(wait: Promise<unknown>, what: string) {
     try {
@@ -113,17 +123,22 @@ async function storyError(page: Page, pageErrors: string[]): Promise<string | nu
     return errorPage ? 'Storybook is showing its error page' : null;
 }
 
-async function shoot(browser: Browser, origin: string, target: CaptureTarget): Promise<Shot> {
-    const size = WIDTHS.find((width) => width.name === target.width);
-    if (!size) return { error: `Unknown width ${target.width}`, retry: false };
+// Opens a story, waits until it has everything it draws, and hands its page to `work`. The app screens on the landing
+// pages (scripts/site-screens) use it too. `work` returns null when the page never stops changing.
+export async function onStory<Result>(
+    browser: Browser,
+    origin: string,
+    view: StoryView,
+    work: (page: Page) => Promise<Result | null>,
+): Promise<{ result: Result } | StoryFailure> {
     // A fresh context per capture, so nothing in localStorage leaks between stories.
     const context = await browser.newContext({
-        viewport: { width: size.width, height: size.height },
-        deviceScaleFactor: 1,
+        viewport: view.viewport,
+        deviceScaleFactor: view.deviceScaleFactor,
         reducedMotion: 'reduce',
         colorScheme: 'light',
         timezoneId: 'Europe/Athens',
-        locale: BROWSER_LOCALES[target.locale],
+        locale: BROWSER_LOCALES[view.locale],
     });
     try {
         const page = await context.newPage();
@@ -132,7 +147,7 @@ async function shoot(browser: Browser, origin: string, target: CaptureTarget): P
         page.on('pageerror', (error) => pageErrors.push(error.message));
         await page.addInitScript(watchStory);
         await page.addInitScript(keepFramesRunning);
-        await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(target.storyId)}&viewMode=story&globals=locale:${target.locale}`);
+        await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(view.storyId)}&viewMode=story&globals=locale:${view.locale}`);
         await waitOrExplain(
             page.waitForFunction(() => window.__visualStatus.state !== 'pending'),
             'the story to render',
@@ -161,16 +176,24 @@ async function shoot(browser: Browser, origin: string, target: CaptureTarget): P
             page.waitForFunction(() => !document.querySelector('[data-photo-tone="pending"]')),
             'photo backgrounds to be measured',
         );
-        const png = await stableFrame(page);
+        const result = await work(page);
         // A story can throw after it has rendered, and Storybook then replaces it with its error page.
         const late = await storyError(page, pageErrors);
         if (late) return { error: late, retry: false };
-        return png ? { png } : { error: 'Never stopped changing', retry: true };
+        return result === null ? { error: 'Never stopped changing', retry: true } : { result };
     } catch (error) {
         return { error: error instanceof Error ? error.message : String(error), retry: true };
     } finally {
         await context.close();
     }
+}
+
+async function shoot(browser: Browser, origin: string, target: CaptureTarget): Promise<Shot> {
+    const size = WIDTHS.find((width) => width.name === target.width);
+    if (!size) return { error: `Unknown width ${target.width}`, retry: false };
+    const view = { ...target, viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 };
+    const shot = await onStory(browser, origin, view, (page) => stableFrame(page));
+    return 'error' in shot ? shot : { png: shot.result };
 }
 
 // A thrown error is the story's fault, so it isn't retried. Anything else can be a busy runner or a network blip.

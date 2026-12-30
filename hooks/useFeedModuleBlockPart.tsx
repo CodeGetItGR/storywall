@@ -20,8 +20,11 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 // host sees the wishbook and the gifts as a guest will. typedGift: the gift account as typed in the setup guide.
 type FeedModuleBlockOptions = { underTools?: boolean; asGuest?: boolean; typedGift?: TypedGiftAccount };
 
-export function useFeedModuleBlockPart(event: EventDetailResponseDto, { underTools = false, asGuest = false, typedGift }: FeedModuleBlockOptions = {}) {
-    const { id, eventType, modules } = event;
+export function useFeedModuleBlockPart(
+    event: EventDetailResponseDto,
+    { underTools = false, asGuest = false, typedGift }: FeedModuleBlockOptions = {},
+) {
+    const { id, eventType, modules, status } = event;
     const scheduleCard = useFeedScheduleCardPart(event, underTools);
     const { isAuthenticated } = useAuth();
     return useCallback(
@@ -45,11 +48,12 @@ export function useFeedModuleBlockPart(event: EventDetailResponseDto, { underToo
                     module={key}
                     eventType={eventType}
                     href={feedModuleToolHref(id, key)}
-                    available={available}
+                    // The tool's own page is closed until the event is paid.
+                    available={available && status !== 'DRAFT'}
                     underTools={underTools}
                 />
             );
         },
-        [asGuest, event, eventType, id, isAuthenticated, modules, scheduleCard, typedGift, underTools],
+        [asGuest, event, eventType, id, isAuthenticated, modules, scheduleCard, status, typedGift, underTools],
     );
 }

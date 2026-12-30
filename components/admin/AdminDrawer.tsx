@@ -24,6 +24,11 @@ interface AdminDrawerProps {
      */
     closeDisabled?: boolean;
     /**
+     * Asked when ×, Esc or the overlay would close the drawer. False keeps it open, so the owner can ask
+     * before typed changes are lost. Back still closes it.
+     */
+    canClose?: () => boolean;
+    /**
      * Called once the drawer has finished closing, after its slide-out animation. Owners use it to drop
      * state that must not outlive the drawer, while the animation still plays with that state on screen.
      */
@@ -58,6 +63,7 @@ export function AdminDrawer({
     children,
     size = 'default',
     closeDisabled = false,
+    canClose,
     onClosed,
     onKeyDown,
     dismissOnBack = true,
@@ -67,10 +73,11 @@ export function AdminDrawer({
     const { requestClose } = useOverlayHistory(open, onClose, dismissOnBack);
     const onOpenChange = useCallback(
         (nextOpen: boolean) => {
-            if (!nextOpen && closeDisabled) return;
-            if (!nextOpen) requestClose();
+            if (nextOpen || closeDisabled) return;
+            if (canClose && !canClose()) return;
+            requestClose();
         },
-        [closeDisabled, requestClose],
+        [canClose, closeDisabled, requestClose],
     );
 
     const onOpenChangeComplete = useCallback(

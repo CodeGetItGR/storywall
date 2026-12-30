@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useRef, useState } from 'react';
 
 import { planChangeSummary, type PlanEditorControls, planPatchFromFormData, type UnlockDraft } from '@/lib/adminPlanEditor';
+import { editedLimitValues, type PlanLimitsDraft, planLimitsOf } from '@/lib/adminPlanLimits';
 import { type Visibility, visibilityOf } from '@/lib/adminVisibility';
 import type { PlanTierResponseDto, PlatformEventTypeResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 
@@ -19,31 +20,45 @@ export function usePlanEditorState({ plan, modules, eventTypes, scope }: UsePlan
     const formRef = useRef<HTMLFormElement>(null);
     const [visibility, setVisibility] = useState<Visibility>(visibilityOf(plan));
     const [isGiftable, setIsGiftable] = useState(plan.isGiftable);
-    const [planChangeCount, setPlanChangeCount] = useState(0);
+    const [limits, setLimits] = useState<PlanLimitsDraft>(() => planLimitsOf(plan));
+    // What the form held when it last changed. null: nothing to save.
+    const [formData, setFormData] = useState<FormData | null>(null);
     const [unlockDraft, setUnlockDraft] = useState<UnlockDraft | null>(null);
 
     const isEvent = scope === 'EVENT';
     const orderedModules = useMemo(() => [...modules].sort((left, right) => left.sortOrder - right.sortOrder), [modules]);
     const orderedEventTypes = useMemo(() => [...eventTypes].sort((left, right) => left.sortOrder - right.sortOrder), [eventTypes]);
 
-    function recomputePlanChanges(controls: PlanEditorControls) {
-        if (!formRef.current) return;
-        const patch = planPatchFromFormData(plan, new FormData(formRef.current), controls);
-        setPlanChangeCount(planChangeSummary(plan, patch, t).length);
-    }
+    const controls = useMemo<PlanEditorControls>(
+        () => ({ visibility, isGiftable, limits: editedLimitValues(plan, limits) }),
+        [isGiftable, limits, plan, visibility],
+    );
+    const planChangeCount = useMemo(
+        () => (formData ? planChangeSummary(plan, planPatchFromFormData(plan, formData, controls), t).length : 0),
+        [controls, formData, plan, t],
+    );
 
     function handleFormChange() {
-        recomputePlanChanges({ visibility, isGiftable });
+        if (formRef.current) setFormData(new FormData(formRef.current));
     }
 
     function handleVisibilityChange(next: Visibility) {
         setVisibility(next);
-        recomputePlanChanges({ visibility: next, isGiftable });
+        handleFormChange();
     }
 
     function handleGiftableChange(next: boolean) {
         setIsGiftable(next);
-        recomputePlanChanges({ visibility, isGiftable: next });
+        handleFormChange();
+    }
+
+    function handleLimitsChange(next: PlanLimitsDraft) {
+        setLimits(next);
+        handleFormChange();
+    }
+
+    function resetChanges() {
+        setFormData(null);
     }
 
     return {
@@ -51,8 +66,9 @@ export function usePlanEditorState({ plan, modules, eventTypes, scope }: UsePlan
         visibility,
         setVisibility,
         isGiftable,
-        planChangeCount,
-        setPlanChangeCount,
+        limits,
+        controls,
+        resetChanges,
         unlockDraft,
         setUnlockDraft,
         orderedModules,
@@ -63,5 +79,6 @@ export function usePlanEditorState({ plan, modules, eventTypes, scope }: UsePlan
         handleFormChange,
         handleVisibilityChange,
         handleGiftableChange,
+        handleLimitsChange,
     };
 }

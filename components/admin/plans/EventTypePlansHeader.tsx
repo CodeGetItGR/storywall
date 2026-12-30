@@ -2,12 +2,22 @@
 
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { useLocalizedText } from '@/hooks/useLocalizedText';
 import type { PlatformEventTypeResponseDto } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
-export function EventTypePlansHeader({ eventType, onCreateAction }: { eventType: PlatformEventTypeResponseDto; onCreateAction: () => void }) {
+export function EventTypePlansHeader({
+    eventType,
+    onCreateAction,
+    actions,
+}: {
+    eventType: PlatformEventTypeResponseDto;
+    onCreateAction: () => void;
+    // The price table's buttons, one of them the main one. New plan steps back beside them.
+    actions?: ReactNode;
+}) {
     const t = useTranslations('AdminPage');
     const localizedText = useLocalizedText();
 
@@ -24,14 +34,22 @@ export function EventTypePlansHeader({ eventType, onCreateAction }: { eventType:
                     {eventType.isEnabled ? t('eventTypes.enabled') : t('eventTypes.disabled')}
                 </span>
             </div>
-            <button
-                type="button"
-                onClick={onCreateAction}
-                className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark focus-visible:ring-2 focus-visible:ring-primary/30"
-            >
-                <Plus className="h-4 w-4" />
-                {t('plans.create.open')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    onClick={onCreateAction}
+                    className={cn(
+                        'inline-flex min-h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-primary/30',
+                        actions
+                            ? 'border border-border bg-card text-ink-muted hover:text-ink'
+                            : 'bg-primary text-white shadow-sm hover:bg-primary-dark',
+                    )}
+                >
+                    <Plus className="h-4 w-4" />
+                    {t('plans.create.open')}
+                </button>
+                {actions}
+            </div>
         </header>
     );
 }

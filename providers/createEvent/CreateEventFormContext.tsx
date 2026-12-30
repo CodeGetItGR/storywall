@@ -39,8 +39,10 @@ export interface CreateEventFormValue {
     // The steps shown for the current type and plan (details unless the plan asks for nothing there, the theme
     // step only when there is one to pick).
     steps: CreateEventStep[];
-    // The plan asks for the date and place. When it doesn't, the title and gift are asked on the overview step.
-    asksDetails: boolean;
+    // The plan asks for the date. When it doesn't, the old page asks for the title and gift on the overview step.
+    asksDate: boolean;
+    // The plan asks for the place too: only one with posts does.
+    asksVenue: boolean;
     // The step the plan step continues to.
     stepAfterPlan: CreateEventStep;
 
@@ -128,6 +130,10 @@ export interface CreateEventFormValue {
     partnerBrandingNotice: PartnerBrandingNoticeDto | null;
     partnerBrandingAccepted: boolean;
     onPartnerBrandingChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+
+    // Creates the event unpaid and opens its invitation. Offered on a product with the invitation, never for a gift.
+    canDesignFirst: boolean;
+    designFirst: () => Promise<void>;
 
     isSubmitPending: boolean;
     isEmailVerified: boolean;

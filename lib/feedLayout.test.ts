@@ -5,6 +5,7 @@ import { FEED_ADD_TYPES } from '@/lib/feedAddList';
 import {
     defaultFeedLayout,
     feedFrame,
+    newFeedBlock,
     PAID_FEED_SECTION_TYPES,
     readFeedLayout,
     shellsFeedBlock,
@@ -27,6 +28,14 @@ function layoutWith(...extra: InvitationSection[]) {
 }
 
 describe('defaultFeedLayout', () => {
+    it('starts with RSVP hidden where asked, wherever the start puts it', () => {
+        const shown = (sections: InvitationSection[]) => sections.filter((section) => section.visible).map((section) => section.type);
+        expect(shown(defaultFeedLayout({ rsvpHidden: true }).sections)).toEqual(['feedCover', 'feedDetails']);
+        const start = { rsvpHidden: true, sections: [newFeedBlock('feedRsvp'), dressCode] };
+        expect(shown(defaultFeedLayout(start).sections)).toEqual(['feedCover', 'feedDetails', 'dressCode']);
+        expect(defaultFeedLayout(start).sections.filter((section) => section.type === 'feedRsvp')).toHaveLength(1);
+    });
+
     it('is a valid document on the wall theme with the three feed blocks in order', () => {
         const layout = defaultFeedLayout();
         expect(invitationDocumentSchema.safeParse(layout).success).toBe(true);

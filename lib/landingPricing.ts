@@ -13,7 +13,7 @@ import { activeRoles, type MemberRoleCatalog } from '@/lib/memberRoles';
 import { mediaEstimate } from '@/lib/planComparison';
 import { configCount, type ConfigObject } from '@/lib/planModuleConfig';
 import { enabledModuleKeys } from '@/lib/planModules';
-import { liveInitialOptions, shortestInitialOption } from '@/lib/planTiers';
+import { isLitePlan, liveInitialOptions, shortestInitialOption } from '@/lib/planTiers';
 
 // The search param that picks the event type the landing pricing shows, as an event type slug
 // (see lib/eventTypeSlug.ts), so a link can open on it.
@@ -38,7 +38,8 @@ export type LandingPlanDuration = {
 
 export type LandingPlan = {
     code: string;
-    audience: string;
+    // Null on a plan without posts: it takes no guests.
+    audience: string | null;
     features: string[];
     includedFeatures?: string[];
     name: string;
@@ -50,6 +51,11 @@ export type LandingPlan = {
     durations: LandingPlanDuration[];
     defaultDurationId: string;
 };
+
+// The card's line under its name: guests and storage, or the storage alone.
+export function planLimitsLine(plan: Pick<LandingPlan, 'audience' | 'storage'>): string {
+    return plan.audience ? `${plan.audience} · ${plan.storage}` : plan.storage;
+}
 
 export interface LandingPlanCopy {
     coHosts: (max: number | null) => string;
@@ -63,6 +69,8 @@ export interface LandingPlanCopy {
     // A module line with a plan detail after it ("Gallery · QR upload"). The
     // label stays standalone so a renamed module never sits inside a sentence.
     moduleWithDetail: (label: string, detail: string) => string;
+    // The plan's name for the reader (lib/planNames.ts).
+    planName: (plan: PlanTierResponseDto) => string;
     qrUpload: string;
     // Detail only, joined to the module label by moduleWithDetail.
     scheduleSessions: (max: number | null) => string;
@@ -87,7 +95,7 @@ export function formatLandingListPrice(plan: PlanTierResponseDto, option: Covera
 // Intl.NumberFormat's default currency rendering (which would print "€79.00"
 // or add locale-specific spacing/decimals and change the visual design). Always
 // the page's locale, never the browser's: the server has to render the same text.
-function formatLandingAmount(amountMinor: number, currency: string, locale: Locale): string {
+export function formatLandingAmount(amountMinor: number, currency: string, locale: Locale): string {
     const amount = amountMinor / 100;
     if (currency !== 'EUR') return numberFormat(locale, { style: 'currency', currency }).format(amount);
     if (Number.isInteger(amount)) return `${amount}€`;
@@ -171,7 +179,8 @@ function moduleFeatureLabel(
             return max === 0 ? null : copy.coHosts(max);
         }
         case 'gallery':
-            return config?.qrUploadEnabled === true ? copy.moduleWithDetail(label(), copy.qrUpload) : label();
+            // Without posts guest upload is always on, whatever the plan's setting says.
+            return config?.qrUploadEnabled === true || isLitePlan(plan) ? copy.moduleWithDetail(label(), copy.qrUpload) : label();
         case 'member_roles': {
             // Plans don't cap roles: the count is the event type's catalog, and
             // the plan only decides whether members may type their own.
@@ -222,14 +231,14 @@ export function buildLandingPlan(
         if (rollsUp && previousPlan.moduleKeys.includes(moduleKey) && labelFor(moduleKey, previousPlan) === label) includedFeatures.push(label);
         else features.push(label);
     }
-    if (rollsUp) features.unshift(copy.everythingIn(previousPlan.name));
+    if (rollsUp) features.unshift(copy.everythingIn(copy.planName(previousPlan)));
 
     return {
         code: plan.code,
-        audience: plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers),
+        audience: isLitePlan(plan) ? null : plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers),
         features,
         includedFeatures: includedFeatures.length > 0 ? includedFeatures : undefined,
-        name: plan.name,
+        name: copy.planName(plan),
         photos: estimate?.images ?? copy.mediaUnlimited,
         storage: plan.storageBytes === null ? copy.storageUnlimited : formatBytes(plan.storageBytes),
         videos: estimate?.videos ?? copy.mediaUnlimited,

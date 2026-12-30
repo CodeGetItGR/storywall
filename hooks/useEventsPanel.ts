@@ -24,11 +24,15 @@ function currentEventId(): string | null {
 // state while an event is open, so Back returns to the same page of the same results.
 export function useEventsPanel() {
     const { focus } = useAdminNavigation();
-    // Arriving from an account's drawer narrows the list to the events that account hosts.
-    const [filters, setFilters] = useState<AdminEventFilters>(() => ({ ...EMPTY_EVENT_FILTERS, hostUserId: focus?.hostUserId ?? null }));
+    // Arriving from an account's drawer narrows the list to the events that account hosts, and from a plan to its events.
+    const [filters, setFilters] = useState<AdminEventFilters>(() => ({
+        ...EMPTY_EVENT_FILTERS,
+        hostUserId: focus?.hostUserId ?? null,
+        planCode: focus?.planCode ?? '',
+    }));
     const [hostLabel, setHostLabel] = useState<string | null>(focus?.hostLabel ?? null);
     const [search, setSearchState] = useState('');
-    const [planCode, setPlanCodeState] = useState('');
+    const [planCode, setPlanCodeState] = useState(focus?.planCode ?? '');
     const [page, setPage] = useState(0);
     const [selectedId, setSelectedId] = useState<string | null>(currentEventId);
     const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

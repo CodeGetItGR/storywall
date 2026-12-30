@@ -46,6 +46,7 @@ export function storyFeatureAddons(overrides: Partial<FeatureAddons> = {}): Feat
         canPurchase: true,
         paused: false,
         selectedCodes: new Set(),
+        broughtCodes: new Set(),
         pickedCount: 0,
         totalMinor: 0,
         currency: 'EUR',
@@ -78,29 +79,28 @@ export function storyFeatureAddons(overrides: Partial<FeatureAddons> = {}): Feat
     };
 }
 
-// A live event with Save my date and RSVP ticked and both boxes checked: ready to pay.
+// A live event with Save my date ticked, which brings RSVP, and both boxes checked: ready to pay.
 export function storyFeatureAddonsReady(overrides: Partial<FeatureAddons> = {}): FeatureAddons {
     const base = storyFeatureAddons();
     return storyFeatureAddons({
-        selectedCodes: new Set([storySaveMyDateAddon.code, storyRsvpAddon.code]),
-        pickedCount: 2,
-        totalMinor: storySaveMyDateAddon.priceAmountMinor + storyRsvpAddon.priceAmountMinor,
+        selectedCodes: new Set([storySaveMyDateAddon.code]),
+        broughtCodes: new Set([storyRsvpAddon.code]),
+        pickedCount: 1,
+        totalMinor: storySaveMyDateAddon.priceAmountMinor,
         consent: { ...base.consent, requestsImmediateStart: true, acknowledgesWithdrawalTerms: true, consentSatisfied: true },
         canPay: true,
         ...overrides,
     });
 }
 
-// Publish's add-on step (KAN-82) on a live event: Save my date included, RSVP not yet ticked.
+// Publish's add-on step (KAN-82) on a live event.
 export function storyAddonStepCheckout(overrides: Partial<InvitationAddonCheckout> = {}): InvitationAddonCheckout {
     return {
         step: {
             mode: 'checkout',
             saveMyDate: { service: storySaveMyDateAddon, added: false },
-            rsvp: { service: storyRsvpAddon, added: false },
+            draftRsvp: null,
         },
-        rsvpTicked: false,
-        handleRsvpChange: noop,
         draftItems: null,
         totalMinor: storySaveMyDateAddon.priceAmountMinor,
         currency: 'EUR',

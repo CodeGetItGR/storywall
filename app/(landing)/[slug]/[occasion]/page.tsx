@@ -3,7 +3,8 @@ import { notFound, permanentRedirect } from 'next/navigation';
 
 import { OccasionPage } from '@/components/occasions/OccasionPage';
 import { defaultLocale, type Locale, locales } from '@/i18n/config';
-import { getQrWeddingPath } from '@/i18n/publicLocale';
+import { getQrWeddingPath, productPageForPath } from '@/i18n/publicLocale';
+import { showsNewLanding } from '@/lib/newLandingRelease';
 import { getOccasionMetadata } from '@/lib/occasionMetadata';
 import { findReadyOccasion, type Occasion, occasionPath } from '@/lib/occasions/occasions';
 
@@ -35,6 +36,8 @@ export default async function LocalizedOccasionPage({ params }: LocalizedOccasio
         // `/en/qr-code-for-wedding-photos` → `/qr-code-for-wedding-photos`.
         const qrWeddingPath = getQrWeddingPath(defaultLocale);
         if (slug === defaultLocale && `/${occasion}` === qrWeddingPath) permanentRedirect(qrWeddingPath);
+        // `/en/digital-invitations` → `/digital-invitations`, once there is such a page.
+        if (slug === defaultLocale && showsNewLanding() && productPageForPath(`/${occasion}`)) permanentRedirect(`/${occasion}`);
         notFound();
     }
     return <OccasionPage locale={resolved.locale} occasion={resolved.occasion} />;

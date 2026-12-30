@@ -23,6 +23,22 @@ vi.mock('@/components/feed/modules/FeedModuleContentBlocks', () => ({
 }));
 
 const event = { id: 'e1', eventType: 'WEDDING', status: 'ACTIVE', modules: [] } as unknown as EventDetailResponseDto;
+vi.mock('@/components/feed/layout/FeedModuleBlock', () => ({
+    FeedModuleBlock: ({ available }: { available: boolean }) => <p>{available ? 'opens' : 'closed'}</p>,
+}));
+
+describe('useFeedModuleBlockPart on an unpaid event', () => {
+    it("draws another tool's block with its button off, since its page is closed until the event is paid", () => {
+        const draw = (status: string) => {
+            const quiz = { ...event, status, modules: [{ moduleKey: 'quiz_polls', isAvailable: true }] } as unknown as EventDetailResponseDto;
+            const { result } = renderHook(() => useFeedModuleBlockPart(quiz));
+            return render(<>{result.current(feedModuleSection('quiz_polls'))}</>).container.textContent;
+        };
+        expect(draw('ACTIVE')).toBe('opens');
+        expect(draw('DRAFT')).toBe('closed');
+    });
+});
+
 const drawn = (options?: Parameters<typeof useFeedModuleBlockPart>[1], module: FeedModuleKey = 'wishbook') => {
     const { result } = renderHook(() => useFeedModuleBlockPart(event, options));
     render(<>{result.current(feedModuleSection(module))}</>);

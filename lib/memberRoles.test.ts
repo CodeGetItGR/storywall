@@ -11,6 +11,7 @@ import {
     canManageMemberRoles,
     canReportCustomRole,
     canSaveDraft,
+    canSetUpOwnRole,
     draftFromMember,
     draftFromRole,
     filterRoles,
@@ -65,7 +66,9 @@ describe('memberRoleLabel', () => {
     });
 
     it('falls back to English and prefixes the emoji', () => {
-        expect(memberRoleLabel({ roleKey: 'MAID', customRole: null, eventTypeKey: 'WEDDING', catalog: CATALOG, locale: 'el' })).toBe('💐 Maid of honour');
+        expect(memberRoleLabel({ roleKey: 'MAID', customRole: null, eventTypeKey: 'WEDDING', catalog: CATALOG, locale: 'el' })).toBe(
+            '💐 Maid of honour',
+        );
     });
 
     it('still resolves a retired role', () => {
@@ -198,7 +201,11 @@ describe('section titles', () => {
 
 describe('sortRoles', () => {
     it('sorts by sortOrder then key', () => {
-        const roles = [makeRole({ id: 'b', roleKey: 'B', sortOrder: 1 }), makeRole({ id: 'a', roleKey: 'A', sortOrder: 1 }), makeRole({ id: 'c', sortOrder: 0 })];
+        const roles = [
+            makeRole({ id: 'b', roleKey: 'B', sortOrder: 1 }),
+            makeRole({ id: 'a', roleKey: 'A', sortOrder: 1 }),
+            makeRole({ id: 'c', sortOrder: 0 }),
+        ];
         expect(sortRoles(roles).map((role) => role.id)).toEqual(['c', 'a', 'b']);
     });
 });
@@ -248,7 +255,9 @@ describe('canSaveDraft', () => {
     it('needs a change', () => {
         expect(canSaveDraft({ choice: 'BRIDE', customText: '' }, { relationshipRole: 'BRIDE', customRelationshipRole: null }, 40)).toBe(false);
         expect(canSaveDraft({ choice: 'GROOM', customText: '' }, { relationshipRole: 'BRIDE', customRelationshipRole: null }, 40)).toBe(true);
-        expect(canSaveDraft({ choice: OTHER_CHOICE, customText: 'Uncle' }, { relationshipRole: null, customRelationshipRole: 'Uncle' }, 40)).toBe(false);
+        expect(canSaveDraft({ choice: OTHER_CHOICE, customText: 'Uncle' }, { relationshipRole: null, customRelationshipRole: 'Uncle' }, 40)).toBe(
+            false,
+        );
     });
     it('rejects custom text over the limit', () => {
         expect(canSaveDraft({ choice: OTHER_CHOICE, customText: 'x'.repeat(41) }, NO_ROLE, 40)).toBe(false);
@@ -281,7 +290,13 @@ describe('options', () => {
 });
 
 describe('host-only roles', () => {
-    const catalog = { WEDDING: [makeRole({ hostOnly: true }), makeRole({ id: 'r2', roleKey: 'FRIEND' }), makeRole({ id: 'r3', roleKey: 'OLD', hostOnly: true, retired: true })] };
+    const catalog = {
+        WEDDING: [
+            makeRole({ hostOnly: true }),
+            makeRole({ id: 'r2', roleKey: 'FRIEND' }),
+            makeRole({ id: 'r3', roleKey: 'OLD', hostOnly: true, retired: true }),
+        ],
+    };
     const option = { roleKey: 'FRIEND', label: { en: 'Friend', el: 'Φίλος' }, emoji: null, maxHolders: null, holders: 0, available: true };
 
     it('lists the host-only keys of the event type', () => {
@@ -320,7 +335,15 @@ describe('roleErrorKind', () => {
 });
 
 const ROLE = { roleKey: 'BRIDE', customRole: null };
-const author = (memberId: string) => ({ memberId, displayName: 'A', nickname: null, role: 'MEMBER' as const, avatarUrl: null, roleKey: null, customRole: null });
+const author = (memberId: string) => ({
+    memberId,
+    displayName: 'A',
+    nickname: null,
+    role: 'MEMBER' as const,
+    avatarUrl: null,
+    roleKey: null,
+    customRole: null,
+});
 
 describe('withAuthorRole', () => {
     it('patches a single item', () => {
@@ -377,6 +400,18 @@ describe('gating', () => {
         expect(canEditOwnRole(null, { isFeatured: false })).toBe(false);
         expect(canEditOwnRole(liveEvent, null)).toBe(false);
     });
+    it("lets an unpaid invitation's host set their own role in the setup guide only", () => {
+        const module_ = (moduleKey: string, isAvailableForSetup: boolean) => ({ moduleKey, isAvailable: false, isAvailableForSetup });
+        const draft = { ...liveEvent, status: 'DRAFT' as const, modules: [module_('save_my_date', true), module_('member_roles', true)] };
+        const me = { isFeatured: false };
+        expect(canSetUpOwnRole(draft, me)).toBe(true);
+        expect(canEditOwnRole(draft, me)).toBe(false);
+        expect(canManageMemberRoles(draft, true)).toBe(false);
+        expect(canSetUpOwnRole(draft, { isFeatured: true })).toBe(false);
+        expect(canSetUpOwnRole(draft, null)).toBe(false);
+        expect(canSetUpOwnRole({ ...draft, modules: [module_('save_my_date', true), module_('member_roles', false)] }, me)).toBe(false);
+        expect(canSetUpOwnRole(liveEvent, me)).toBe(true);
+    });
     it('lets moderators of a live event manage roles', () => {
         expect(canManageMemberRoles(liveEvent, true)).toBe(true);
         expect(canManageMemberRoles(liveEvent, false)).toBe(false);
@@ -392,7 +427,15 @@ describe('role sheet URL', () => {
 });
 
 describe('canReportCustomRole', () => {
-    const author = { memberId: 'm2', displayName: 'Eleni', nickname: null, role: 'ATTENDEE', avatarUrl: null, roleKey: null, customRole: 'Θεία' } as AuthorDto;
+    const author = {
+        memberId: 'm2',
+        displayName: 'Eleni',
+        nickname: null,
+        role: 'ATTENDEE',
+        avatarUrl: null,
+        roleKey: null,
+        customRole: 'Θεία',
+    } as AuthorDto;
     const base = { author, viewerMemberId: 'm1', isDemoVisitor: false, reportTargetTypes: ['POST', 'MEMBER'] };
 
     it('allows a member to report someone else’s custom role', () => {

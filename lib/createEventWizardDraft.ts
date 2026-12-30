@@ -1,6 +1,7 @@
 import type { EventTypeConvention } from '@/lib/api/types';
 import { parseCreateEventStep } from '@/lib/createEventSteps';
 import { EMPTY_GIFT_DETAILS, type GiftDetailsInput } from '@/lib/gift';
+import { parseSiteProduct, type SiteProduct } from '@/lib/site/products';
 import type { CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
 
 // The wizard's answers, kept so a reload, a sign-in on another page, the email code or closing the
@@ -13,6 +14,8 @@ export type CreateEventWizardDraft = {
     run: string | null;
     step: CreateEventStep;
     eventType: EventTypeConvention | null;
+    // The product the host chose, kept when the type changes; null until one is chosen.
+    product?: SiteProduct | null;
     planCode: string;
     durationPicks: Record<string, string>;
     title: string;
@@ -53,6 +56,7 @@ function parse(raw: Record<string, unknown>): CreateEventWizardDraft {
         run: textOrNull(raw.run),
         step: parseCreateEventStep(typeof raw.step === 'string' ? raw.step : null),
         eventType: textOrNull(raw.eventType) as EventTypeConvention | null,
+        product: parseSiteProduct(textOrNull(raw.product)),
         planCode: text(raw.planCode),
         durationPicks: parsePicks(raw.durationPicks),
         title: text(raw.title),

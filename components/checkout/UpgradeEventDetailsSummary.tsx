@@ -8,7 +8,7 @@ import type { EventDetailsForm } from '@/hooks/useEventDetailsForm';
 import type { EventTypeConvention } from '@/lib/api/types';
 import { dateTimeFormat } from '@/lib/format';
 
-// The date and place on the upgrade's review, with the way back to change them.
+// The date, and the place when it was asked for, on the upgrade's review, with the way back to change them.
 export function UpgradeEventDetailsSummary({
     form,
     eventType,
@@ -37,11 +37,13 @@ export function UpgradeEventDetailsSummary({
                     {t('action')}
                 </button>
             </div>
-            <div>
-                <dt className="text-xs font-semibold text-ink-muted">{labels.locationName}</dt>
-                <dd className="mt-1 font-semibold text-ink">{form.locationName.trim()}</dd>
-                <dd className="mt-0.5 text-ink-muted">{form.locationAddress.trim()}</dd>
-            </div>
+            {form.asksVenue && (
+                <div>
+                    <dt className="text-xs font-semibold text-ink-muted">{labels.locationName}</dt>
+                    <dd className="mt-1 font-semibold text-ink">{form.locationName.trim()}</dd>
+                    <dd className="mt-0.5 text-ink-muted">{form.locationAddress.trim()}</dd>
+                </div>
+            )}
         </>
     );
 }

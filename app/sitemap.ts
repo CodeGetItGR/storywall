@@ -6,10 +6,12 @@ import {
     getInvitationCataloguePath,
     getInvitationThemePath,
     getLegalPagePath,
+    getProductPagePath,
     getPublicLandingPath,
     getQrWeddingPath,
     getVendorPagePath,
     LEGAL_PAGE_PATHS,
+    PRODUCT_PAGES,
     VENDOR_PAGE_TYPES,
 } from '@/i18n/publicLocale';
 import { endpoints } from '@/lib/api/endpoints';
@@ -17,6 +19,7 @@ import { serverPublicConfigGet } from '@/lib/api/serverFetch';
 import type { AppConfigResponseDto } from '@/lib/api/types';
 import { showsForBusinessHub } from '@/lib/forBusinessRelease';
 import { fetchThemeCatalogue } from '@/lib/invitation/serverThemeCatalogue';
+import { showsNewLanding } from '@/lib/newLandingRelease';
 import { liveOccasionsInConfig, occasionLanguageAlternates, occasionPath } from '@/lib/occasions/occasions';
 import { qrWeddingPageLive } from '@/lib/qrWeddingPage';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
@@ -27,6 +30,7 @@ import {
     invitationThemeLanguageAlternates,
     landingLanguageAlternates,
     legalPageLanguageAlternates,
+    productPageLanguageAlternates,
     qrWeddingLanguageAlternates,
     vendorPageLanguageAlternates,
 } from '@/lib/seo';
@@ -51,7 +55,7 @@ async function loadThemeSlugs(): Promise<string[]> {
     }
 }
 
-// Only the public landing, wedding QR, partner, vendor type, occasion, invitation theme, contact and legal pages are indexable. Every
+// Only the public landing, product, wedding QR, partner, vendor type, occasion, invitation theme, contact and legal pages are indexable. Every
 // other route is either behind a session or a tokenised guest link, so it stays out on purpose.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const [config, themeSlugs] = await Promise.all([loadConfig(), showsSaveMyDate() ? loadThemeSlugs() : Promise.resolve([])]);
@@ -63,6 +67,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 1,
         alternates: { languages: landingLanguages },
     }));
+
+    const productPages: MetadataRoute.Sitemap = (showsNewLanding() ? PRODUCT_PAGES : []).flatMap((page) => {
+        const languages = productPageLanguageAlternates(page);
+        return locales.map((locale) => ({
+            url: absoluteUrl(getProductPagePath(page, locale)),
+            changeFrequency: 'weekly' as const,
+            priority: 0.9,
+            alternates: { languages },
+        }));
+    });
 
     const qrWeddingLanguages = qrWeddingLanguageAlternates();
     const qrWedding: MetadataRoute.Sitemap = (qrWeddingPageLive(config) ? locales : []).map((locale) => ({
@@ -128,5 +142,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }));
     });
 
-    return [...landing, ...qrWedding, ...forBusiness, ...vendorPages, ...occasions, ...invitationCatalogue, ...invitationThemes, ...legal];
+    return [
+        ...landing,
+        ...productPages,
+        ...qrWedding,
+        ...forBusiness,
+        ...vendorPages,
+        ...occasions,
+        ...invitationCatalogue,
+        ...invitationThemes,
+        ...legal,
+    ];
 }

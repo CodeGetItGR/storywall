@@ -5,8 +5,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type MouseEvent, useCallback, useTransition } from 'react';
 
 import { useAuth } from '@/hooks/useAuth';
+import { usePublicLanguageSwitch } from '@/hooks/usePublicLanguageSwitch';
 import { setLocale } from '@/i18n/actions';
-import { type Locale, localeCookieMaxAge, localeCookieName, locales } from '@/i18n/config';
+import { type Locale, locales } from '@/i18n/config';
 import { publicTwinPath } from '@/i18n/publicLocale';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -36,7 +37,9 @@ export function LanguageSwitcher({
     const router = useRouter();
     const t = useTranslations('LanguageSwitcher');
     const { isAuthenticated } = useAuth();
-    const [isPending, startTransition] = useTransition();
+    const [isRefreshing, startTransition] = useTransition();
+    const { isPending: isLeaving, switchTo: switchPublic } = usePublicLanguageSwitch();
+    const isPending = isRefreshing || isLeaving;
 
     const handleChange = useCallback(
         (next: Locale) => {
@@ -44,20 +47,7 @@ export function LanguageSwitcher({
 
             const publicPath = alternatePaths?.[next] ?? publicTwinPath(pathname, next);
             if (publicPath) {
-                // Public pages (the landing, partner and occasion pages) have one URL per language and share
-                // the same root layout, so a plain router.push leaves the layout (and its
-                // NextIntlClientProvider messages) mounted with the old locale. router.refresh()
-                // forces the server components, including the layout, to re-render with the new locale.
-                document.cookie = `${localeCookieName}=${encodeURIComponent(next)}; path=/; max-age=${localeCookieMaxAge}; samesite=lax`;
-
-                startTransition(() => {
-                    router.push(publicPath);
-                    router.refresh();
-                });
-
-                if (isAuthenticated) {
-                    void api.patch<unknown>(endpoints.me.profile, { locale: next } satisfies MeUpdateRequestDto).catch(() => {});
-                }
+                switchPublic(next, publicPath);
                 return;
             }
 
@@ -83,7 +73,7 @@ export function LanguageSwitcher({
                 void api.patch<unknown>(endpoints.me.profile, { locale: next } satisfies MeUpdateRequestDto).catch(() => {});
             }
         },
-        [alternatePaths, isAuthenticated, locale, pathname, reloadOnChange, router, startTransition],
+        [alternatePaths, isAuthenticated, locale, pathname, reloadOnChange, router, startTransition, switchPublic],
     );
 
     const handleLocaleClick = useCallback(

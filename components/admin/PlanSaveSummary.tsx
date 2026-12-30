@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 
+import { PlanNotices } from '@/components/admin/plans/PlanNotices';
 import type { PendingPlanSave } from '@/lib/adminPlanEditor';
 
 export function PlanSaveSummary({ pendingSave }: { pendingSave: PendingPlanSave | null }) {
@@ -22,6 +23,9 @@ export function PlanSaveSummary({ pendingSave }: { pendingSave: PendingPlanSave 
                     {warning}
                 </p>
             ))}
+
+            {/* Notices */}
+            <PlanNotices lines={pendingSave.notices} />
 
             {/* Fields */}
             {pendingSave.changes.length > 0 && (

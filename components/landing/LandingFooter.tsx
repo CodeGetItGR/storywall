@@ -10,11 +10,13 @@ import { getForBusinessPath, getQrWeddingPath, localizeLegalHref } from '@/i18n/
 import { showsForBusinessHub } from '@/lib/forBusinessRelease';
 import { landingSectionAttributes } from '@/lib/landingTracking';
 import { qrLinkAttributes } from '@/lib/linkClicks';
+import { showsNewLanding } from '@/lib/newLandingRelease';
 import { loadLiveOccasions } from '@/lib/occasions/liveOccasions.server';
 import { occasionPath } from '@/lib/occasions/occasions';
 import { loadQrWeddingPageLive } from '@/lib/qrWeddingPage.server';
 import { routes } from '@/lib/routes';
 import { SOCIAL_PROFILES } from '@/lib/seo';
+import { SITE_SECTION } from '@/lib/site/links';
 
 // Every in-page anchor here must match an id rendered by a landing section.
 const EXPLORE_LINKS = [
@@ -23,6 +25,13 @@ const EXPLORE_LINKS = [
     { key: 'features', href: '#experience' },
     { key: 'plans', href: '#pricing' },
     { key: 'faq', href: '#faq' },
+] as const;
+
+// The new home page has other sections. It has none for how it works and features, so those two links go.
+const NEW_HOME_LINKS = [
+    { key: 'platform', href: `#${SITE_SECTION.products}` },
+    { key: 'plans', href: `#${SITE_SECTION.packages}` },
+    { key: 'faq', href: `#${SITE_SECTION.faq}` },
 ] as const;
 
 const TOP_HREF = '#top-preview';
@@ -82,7 +91,7 @@ export async function LandingFooter({ anchorBase = '', topHref = TOP_HREF }: { a
                 {/* Explore */}
                 <div className="flex flex-col items-start">
                     <div className={COLUMN_HEADING}>{t('explore')}</div>
-                    {EXPLORE_LINKS.map(({ key, href }) => (
+                    {(showsNewLanding() ? NEW_HOME_LINKS : EXPLORE_LINKS).map(({ key, href }) => (
                         <a className={COLUMN_LINK} href={`${anchorBase}${href}`} key={key}>
                             {t(`exploreLinks.${key}`)}
                         </a>

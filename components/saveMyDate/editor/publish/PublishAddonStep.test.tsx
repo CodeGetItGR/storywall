@@ -27,17 +27,13 @@ function renderStep(checkout: InvitationAddonCheckout, onCancel = vi.fn()) {
 describe('PublishAddonStep', () => {
     afterEach(cleanup);
 
-    it('always includes the invitation and leaves RSVP to the host', () => {
-        const handleRsvpChange = vi.fn();
-        renderStep(storyAddonStepCheckout({ handleRsvpChange }));
+    it('sells the invitation alone: RSVP comes with it', () => {
+        renderStep(storyAddonStepCheckout());
 
         expect(screen.getByRole('heading', { name: 'Add the invitation to your plan' })).toBeTruthy();
         const invitation = screen.getByRole('checkbox', { name: new RegExp(`${storySaveMyDateAddon.name}.*€29\\.00 once`) }) as HTMLInputElement;
         expect(invitation.checked && invitation.disabled).toBe(true);
-        const rsvp = screen.getByRole('checkbox', { name: new RegExp(`${storyRsvpAddon.name}.*€9\\.00 once`) }) as HTMLInputElement;
-        expect(rsvp.checked).toBe(false);
-        fireEvent.click(rsvp);
-        expect(handleRsvpChange).toHaveBeenCalled();
+        expect(screen.queryByRole('checkbox', { name: new RegExp(storyRsvpAddon.name) })).toBeNull();
         expect(screen.getByText('Total: €29.00')).toBeTruthy();
         expect(screen.getByText(messages.CheckoutReviewPage.withdrawalTerms.addonsBody)).toBeTruthy();
     });
@@ -58,15 +54,9 @@ describe('PublishAddonStep', () => {
         expect((screen.getByRole('button', { name: 'Continue to payment' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it('shows only the invitation when RSVP is not offered, and no total until priced', () => {
-        renderStep(
-            storyAddonStepCheckout({
-                step: { mode: 'draft', saveMyDate: { service: storySaveMyDateAddon, added: false }, rsvp: null },
-                totalMinor: null,
-            }),
-        );
+    it('shows no total until priced', () => {
+        renderStep(storyAddonStepCheckout({ totalMinor: null }));
 
-        expect(screen.queryByRole('checkbox', { name: new RegExp(storyRsvpAddon.name) })).toBeNull();
         expect(screen.queryByText(/^Total:/)).toBeNull();
     });
 
@@ -79,16 +69,15 @@ describe('PublishAddonStep', () => {
     it("lists a draft's plan and add-ons with the plan's withdrawal terms", () => {
         renderStep(
             storyAddonStepCheckout({
-                step: { mode: 'draft', saveMyDate: { service: storySaveMyDateAddon, added: false }, rsvp: { service: storyRsvpAddon, added: true } },
-                rsvpTicked: true,
+                step: { mode: 'draft', saveMyDate: { service: storySaveMyDateAddon, added: false }, draftRsvp: storyRsvpAddon },
                 draftItems: storyDraftActivationItems(),
-                totalMinor: 15_300,
+                totalMinor: 14_400,
             }),
         );
 
         expect(screen.getByText('Activation: Lite')).toBeTruthy();
         expect(screen.getByText('Add-on: Guest book')).toBeTruthy();
-        expect(screen.getByText('Total: €153.00')).toBeTruthy();
+        expect(screen.getByText('Total: €144.00')).toBeTruthy();
         expect(screen.getByText(messages.CheckoutReviewPage.withdrawalTerms.body)).toBeTruthy();
         expect(screen.queryByText(messages.CheckoutReviewPage.withdrawalTerms.addonsBody)).toBeNull();
     });

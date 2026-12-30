@@ -5,6 +5,7 @@ import { endpoints } from '@/lib/api/endpoints';
 import { revalidatePublicConfig } from '@/lib/api/publicConfigActions';
 import type {
     AppBetaFeedbackConfigDto,
+    AppCompanyDto,
     AppConfigResponseDto,
     AppCoverageConfigDto,
     AppMediaConfigDto,
@@ -79,6 +80,12 @@ export function useAppCoverageConfig(): AppCoverageConfigDto | null {
 export function useAppNewsletterConfig(): AppNewsletterConfigDto | null {
     const { data } = useAppConfig();
     return data?.newsletter?.enabled ? data.newsletter : null;
+}
+
+// Who runs the site. Null until config loads, and on a server that does not send it.
+export function useAppCompany(): AppCompanyDto | null {
+    const { data } = useAppConfig();
+    return data?.company ?? null;
 }
 
 // Null while beta feedback is off (or config hasn't loaded): no report button.
