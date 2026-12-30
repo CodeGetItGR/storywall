@@ -24,7 +24,7 @@ export function ExtraCard({ extra, locale, t }: { extra: InvitationExtra; locale
     return (
         <article
             className={cn(
-                'flex flex-col gap-2.5 overflow-hidden rounded-[26px] px-7 pt-5.5 pb-6.5 transition-[transform,box-shadow] duration-250 hover:-translate-y-0.75 hover:shadow-[0_14px_34px_rgba(20,20,20,.08)] motion-reduce:transform-none motion-reduce:transition-none',
+                'flex flex-col gap-2.5 overflow-hidden rounded-[26px] px-7 pt-5.5 pb-6.5 transition-[translate,box-shadow] duration-250 hover:shadow-[0_14px_34px_rgba(20,20,20,.08)] motion-safe:hover:-translate-y-0.75',
                 background,
             )}
         >
@@ -55,7 +55,7 @@ export function ExtraCard({ extra, locale, t }: { extra: InvitationExtra; locale
                                 SITE_FOCUS,
                             )}
                             href={href}
-                            {...landingClickAttributes({ event: 'nav', placement: 'themes', target: key })}
+                            {...landingClickAttributes({ event: 'nav', placement: 'extras', target: key })}
                         >
                             {t('extras.more')}
                             <span className="sr-only">: {t(`${words}.name`)}</span>

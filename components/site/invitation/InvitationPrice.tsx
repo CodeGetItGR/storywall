@@ -44,7 +44,7 @@ export function InvitationPrice({ price, t }: { price: SitePrice | null; t: Invi
                     <SiteButton
                         arrow
                         spark
-                        className="mt-6 h-13 overflow-hidden px-6.5 text-[14.5px] shadow-[0_12px_24px_-12px_rgba(242,108,110,.9)] hover:-translate-y-0.5 hover:scale-[1.03] min-[901px]:h-13 min-[901px]:px-6.5 min-[901px]:text-[14.5px] [&>svg]:size-4.5"
+                        className="mt-6 h-13 overflow-hidden px-6.5 text-[14.5px] shadow-[0_12px_24px_-12px_rgba(242,108,110,.9)] transition-[translate,scale,box-shadow] hover:translate-y-0 hover:shadow-[0_16px_30px_-12px_rgba(242,108,110,.95)] motion-safe:hover:-translate-y-0.5 motion-safe:hover:scale-[1.03] motion-safe:[&>span:not(.absolute)]:transition-transform motion-safe:hover:[&>span:not(.absolute)]:translate-x-1 min-[901px]:h-13 min-[901px]:px-6.5 min-[901px]:text-[14.5px] [&>svg]:size-4.5"
                         href={routes.events.new({ product: 'INVITATION' })}
                         size="product"
                         variant="primary"

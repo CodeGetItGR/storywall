@@ -29,7 +29,7 @@ export function PaperCard({ t }: { t: InvitationText }) {
                 className="relative -mb-6 h-57.5 w-75 shrink-0 origin-bottom self-center max-[900px]:-mt-1 max-[900px]:scale-85 min-[901px]:mb-0"
             >
                 <div className="absolute top-8.5 left-6.5 h-53 w-37.5 -rotate-7 rounded-[6px] bg-[#fbf7f1] shadow-[0_14px_30px_rgba(20,20,20,.12)]" />
-                <div className="absolute top-5.5 left-21 flex h-56.5 w-40 rotate-4 flex-col items-center gap-2 rounded-[6px] bg-white px-3.5 pt-5.5 text-center shadow-[0_18px_36px_rgba(20,20,20,.16)] transition-transform duration-350 group-hover/card:-translate-y-1 group-hover/card:-rotate-1 motion-reduce:transition-none">
+                <div className="absolute top-5.5 left-21 flex h-56.5 w-40 rotate-4 flex-col items-center gap-2 rounded-[6px] bg-white px-3.5 pt-5.5 text-center shadow-[0_18px_36px_rgba(20,20,20,.16)] transition-transform duration-350 motion-safe:group-hover/card:-translate-y-1 motion-safe:group-hover/card:-rotate-1">
                     <span className="text-[10px] leading-none tracking-[.2em] text-[#a08d7a] uppercase">{t('features.paper.invited')}</span>
                     <span className={cn(SITE_SERIF, 'text-[20px] leading-[1.1]')}>{t.rich('features.paper.names', INVITATION_RICH)}</span>
                     <span className="h-px w-10 shrink-0 bg-[#e6d6c4]" />

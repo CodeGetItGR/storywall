@@ -44,7 +44,7 @@ export function ExtrasBundle({ bundle, t }: { bundle: SiteBundle; t: InvitationT
                         </p>
                         <a
                             className={cn(
-                                'inline-flex min-h-13 items-center gap-1 rounded-full bg-[#141414] px-6.5 text-[16px] font-semibold whitespace-nowrap text-white',
+                                'inline-flex min-h-13 items-center gap-1 rounded-full bg-[#141414] px-6.5 text-[16px] font-semibold whitespace-nowrap text-white hover:underline',
                                 SITE_FOCUS,
                             )}
                             href={routes.events.new({ product: 'ALL' })}

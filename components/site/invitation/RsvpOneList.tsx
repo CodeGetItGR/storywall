@@ -82,7 +82,7 @@ export function RsvpOneList({ t }: { t: InvitationText }) {
                     >
                         <span
                             className={cn(
-                                'grid size-14 shrink-0 place-items-center rounded-[17px] shadow-[0_8px_16px_-12px_rgba(120,60,40,.35)] transition-transform duration-350 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/row:scale-[1.12] group-hover/row:-rotate-8 motion-reduce:transform-none motion-reduce:transition-none',
+                                'grid size-14 shrink-0 place-items-center rounded-[17px] shadow-[0_8px_16px_-12px_rgba(120,60,40,.35)] transition-transform duration-350 ease-[cubic-bezier(.34,1.56,.64,1)] motion-safe:group-hover/row:scale-[1.12] motion-safe:group-hover/row:-rotate-8',
                                 look,
                             )}
                         >

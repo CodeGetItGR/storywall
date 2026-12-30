@@ -13,7 +13,7 @@ export const FEATURE_TEXT = 'mt-2 text-[14px] leading-[1.45] text-[#555]';
 
 // What an icon does when the mouse is on its card.
 export const ICON_HOVER =
-    'transition-transform duration-350 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/card:scale-[1.14] group-hover/card:-rotate-8 motion-reduce:transform-none motion-reduce:transition-none';
+    'transition-transform duration-350 ease-[cubic-bezier(.34,1.56,.64,1)] motion-safe:group-hover/card:scale-[1.14] motion-safe:group-hover/card:-rotate-8';
 
 type FeatureHeadProps = { className?: string; icon: FeatureIconName; shineDelay?: number; title: ReactNode };
 
