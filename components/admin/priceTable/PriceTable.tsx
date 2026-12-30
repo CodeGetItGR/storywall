@@ -31,7 +31,7 @@ export function PriceTable({
             <table className="w-full min-w-[640px] border-collapse text-[13px]">
                 <thead>
                     <tr className="border-b border-border text-left text-[11px] font-bold tracking-wide text-ink-faint uppercase">
-                        <th className="sticky left-0 z-10 bg-card px-3 py-2 font-bold">{t('plans.priceTable.columns.product')}</th>
+                        <th className="sticky left-0 z-10 bg-card px-2 py-2 font-bold sm:px-3">{t('plans.priceTable.columns.product')}</th>
                         <th className={cn(HEAD, 'text-right')}>{tGuests('title')}</th>
                         <th className={cn(HEAD, 'text-right')}>{t('plans.columns.storage')}</th>
                         <th className={cn(HEAD, 'text-right')}>{t('plans.columns.price')}</th>
@@ -52,7 +52,7 @@ export function PriceTable({
                                     <th
                                         scope="rowgroup"
                                         rowSpan={rows.length}
-                                        className="sticky left-0 z-10 max-w-36 bg-card px-3 py-2 text-left align-top font-semibold text-ink sm:max-w-none"
+                                        className="sticky left-0 z-10 max-w-36 bg-card px-2 py-2.5 text-left align-top font-semibold text-ink sm:max-w-none sm:px-3"
                                     >
                                         {text.productName(product, null)}
                                     </th>

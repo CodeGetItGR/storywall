@@ -27,7 +27,7 @@ export function TablePlanView({ plan, modules }: { plan: PlanTierResponseDto; mo
             <section>
                 <h4 className="mb-2 text-sm font-bold text-ink">{t('plans.sections.details')}</h4>
                 <dl className="divide-y divide-border text-sm">
-                    <Fact label={t('orders.columns.code')}>{plan.code}</Fact>
+                    <Fact label={t('fields.code')}>{plan.code}</Fact>
                     <Fact label={t('fields.price')}>{text.money(liveInitialOptions(plan)[0]?.priceAmountMinor ?? null)}</Fact>
                     <Fact label={t('plans.priceTable.columns.extension')}>
                         {text.money(plan.extensionOptions?.find((option) => option.active)?.priceAmountMinor ?? null)}

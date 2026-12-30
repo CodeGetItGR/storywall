@@ -53,6 +53,17 @@ export function plansOfTable(table: PriceTableResponseDto): PlanTierResponseDto[
     return [...made, ...old];
 }
 
+const MODULES = ['posts', 'gallery', 'wishbook'].map((moduleKey, sortOrder) => ({
+    id: moduleKey,
+    moduleKey,
+    name: moduleKey,
+    sortOrder,
+    isActive: true,
+}));
+
+// GET /api/admin/event-types/{key}/modules
+export const MODULE_MATRIX = MODULES.map(({ moduleKey }) => ({ moduleKey, applicability: 'DEFAULT_ON', defaultConfig: null }));
+
 function noop() {}
 
 // What usePlansSection gives one event type's pane.
@@ -72,7 +83,7 @@ export function plansSectionFixture(plans: PlanTierResponseDto[]): PlansSectionS
         reorderPlan: noop,
         moveError: null,
         selectEventType: noop,
-        modules: [],
+        modules: MODULES,
         unlocks: [],
     } as unknown as PlansSectionState;
 }

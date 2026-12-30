@@ -34,7 +34,7 @@ export function OldPlansTable({
             <table className="w-full min-w-[640px] border-collapse text-[13px]">
                 <thead>
                     <tr className="border-b border-border text-left text-[11px] font-bold tracking-wide text-ink-faint uppercase">
-                        <th className="px-3 py-2 font-bold">{t('plans.columns.plan')}</th>
+                        <th className="px-2 py-2 font-bold sm:px-3">{t('plans.columns.plan')}</th>
                         <th className={HEAD}>{tGuests('title')}</th>
                         <th className={HEAD}>{t('plans.columns.storage')}</th>
                         <th className={HEAD}>{t('plans.columns.price')}</th>
@@ -50,7 +50,7 @@ export function OldPlansTable({
                         const name = text.lineName(plan);
                         return (
                             <tr key={plan.id} className="border-b border-border last:border-b-0">
-                                <th scope="row" className="max-w-64 px-3 py-2 text-left font-normal">
+                                <th scope="row" className="max-w-64 px-2 py-2 text-left font-normal sm:px-3">
                                     <span className="block truncate font-semibold text-ink">{name}</span>
                                     <span className="block truncate font-mono text-[11px] text-ink-muted">{plan.code}</span>
                                 </th>

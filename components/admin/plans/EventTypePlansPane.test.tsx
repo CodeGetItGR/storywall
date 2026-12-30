@@ -106,6 +106,14 @@ describe('EventTypePlansPane', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Details: Social Feed, up to 100 guests' }));
         const dialog = within(await screen.findByRole('dialog', { name: /Social Feed, up to 100 guests/ }));
         expect(dialog.getByText('This plan is set in the price table.')).toBeInTheDocument();
+        expect(dialog.getAllByRole('term').map((term) => term.textContent)).toEqual([
+            'Code',
+            'Price',
+            '12 more months',
+            'Storage',
+            'Guests',
+            'Events',
+        ]);
         expect(dialog.getByText('WEDDING_FEED_100')).toBeInTheDocument();
         expect(dialog.queryByRole('textbox')).toBeNull();
         expect(dialog.queryByRole('button', { name: /Delete|Save|Duplicate/ })).toBeNull();
