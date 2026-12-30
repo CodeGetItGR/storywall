@@ -3,8 +3,17 @@ import type { PlanTierResponseDto } from '@/lib/api/types';
 export const SITE_PRODUCTS = ['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'QR_WISHBOOK', 'ALL'] as const;
 export type SiteProduct = (typeof SITE_PRODUCTS)[number];
 
-// What a plan is sold as, read from what it contains, so admin has nothing new to fill in.
-export function planProduct(plan: Pick<PlanTierResponseDto, 'moduleKeys'>): SiteProduct | null {
+// A product as a link or the server writes it, in upper or lower case. Anything else is null.
+export function parseSiteProduct(value: string | null | undefined): SiteProduct | null {
+    const wanted = value?.trim().toUpperCase();
+    return SITE_PRODUCTS.find((product) => product === wanted) ?? null;
+}
+
+// What a plan is sold as: the product the server names, else read from what it contains (a plan made by hand, or an
+// older server).
+export function planProduct(plan: Pick<PlanTierResponseDto, 'moduleKeys' | 'product'>): SiteProduct | null {
+    const named = parseSiteProduct(plan.product);
+    if (named) return named;
     const has = (key: string) => plan.moduleKeys.includes(key);
     if (has('posts')) return has('save_my_date') ? 'ALL' : 'FEED';
     if (has('save_my_date')) return 'INVITATION';

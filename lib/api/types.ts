@@ -185,6 +185,9 @@ export interface PlanTierResponseDto {
     // unlimited. `{}` for ACCOUNT plans, null from the admin endpoints. See
     // app-config-fe-integration.md §"Per-plan module config and the co-host cap".
     moduleConfigs: Record<string, Record<string, unknown>> | null;
+    // What a plan made from a price table is sold as (lib/site/products.ts); its size is maxMembers. Null on a plan made
+    // by hand, absent from an older server.
+    product?: string | null;
     // The one event type this EVENT-scope plan may be bought for; always null
     // for ACCOUNT-scope plans. Immutable after creation — replaces the old
     // many-to-many `eventTypeKeys` restriction set. See
