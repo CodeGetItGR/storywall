@@ -2,13 +2,14 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 
+import { QuietButton } from '@/components/admin/priceTable/PriceTableButtons';
 import { PriceTableInput } from '@/components/admin/priceTable/PriceTableInput';
 import type { PriceTableEditorState } from '@/hooks/usePriceTableEditor';
 import type { PriceTableText } from '@/hooks/usePriceTableText';
-import { PRICE_TABLE_FIELDS, type PriceTableRowDraft, type PriceTableRowRef, rowFieldId } from '@/lib/priceTableDraft';
+import { canAddUp, isCombination, PRICE_TABLE_FIELDS, type PriceTableRowDraft, type PriceTableRowRef, rowFieldId } from '@/lib/priceTableDraft';
 import { hundredthsToTyped } from '@/lib/typedAmount';
 
-// A product's storage and its two prices.
+// A product's storage and its two prices. A combination can take the sum of its products.
 export function PriceTableRowFields({
     row,
     values,
@@ -54,6 +55,18 @@ export function PriceTableRowFields({
                     );
                 })}
             </div>
+            {/* Sum of the products inside */}
+            {isCombination(row.product) && (
+                <QuietButton
+                    aria-label={`${t('plans.priceTable.addUp')}: ${text.productName(row.product, null)}`}
+                    className="mt-2 px-3"
+                    data-product={row.product}
+                    disabled={!canAddUp(editor.draft, row.product)}
+                    onClick={editor.handleAddUp}
+                >
+                    {t('plans.priceTable.addUp')}
+                </QuietButton>
+            )}
         </fieldset>
     );
 }

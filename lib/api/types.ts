@@ -5795,7 +5795,8 @@ export interface OutreachProspectUpdateRequestDto {
 
 // ---- Price tables (price-tables-fe-integration.md): one per event type. The admin types prices, the server makes the plans. ----
 
-export type PriceTableProduct = 'INVITATION' | 'FEED' | 'QR' | 'WISHBOOK' | 'QR_WISHBOOK' | 'ALL';
+export type PriceTableProduct =
+    'INVITATION' | 'FEED' | 'QR' | 'WISHBOOK' | 'QR_WISHBOOK' | 'INVITATION_QR' | 'INVITATION_BOOK' | 'INVITATION_QR_BOOK' | 'ALL';
 
 export interface PriceTableResponseDto {
     eventType: string;

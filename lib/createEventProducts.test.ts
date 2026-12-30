@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { eventPlan, eventPlanOptions, PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlan, eventPlanOptions, PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { guestChips } from '@/lib/createEventPlanChoice';
 import { groupOfPlan, groupPrice, groupSizes, planAfterGroup, planGroups, resolveCreateEventPlan } from '@/lib/createEventProducts';
 import { defaultSelectedPlan } from '@/lib/planTiers';
@@ -13,6 +13,24 @@ describe('planGroups', () => {
         const groups = planGroups([...TABLE_PLANS].reverse());
         expect(groups.map((group) => group.id)).toEqual(['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'QR_WISHBOOK', 'ALL']);
         expect(codes(groups[1].plans)).toEqual(['WEDDING_FEED_100', 'WEDDING_FEED_200', 'WEDDING_FEED_300']);
+    });
+
+    it('puts the combinations between the small products and all four, and changes nothing else', () => {
+        const groups = planGroups(COMBINATION_PLANS);
+        expect(groups.map((group) => group.id)).toEqual([
+            'INVITATION',
+            'FEED',
+            'QR',
+            'WISHBOOK',
+            'QR_WISHBOOK',
+            'INVITATION_QR',
+            'INVITATION_BOOK',
+            'INVITATION_QR_BOOK',
+            'ALL',
+        ]);
+        expect(groups.filter((group) => !group.id.startsWith('INVITATION_'))).toEqual(planGroups(TABLE_PLANS));
+        expect(resolveCreateEventPlan(COMBINATION_PLANS, { planCode: '', product: 'INVITATION_QR' })?.code).toBe('WEDDING_INVITATION_QR');
+        expect(resolveCreateEventPlan(COMBINATION_PLANS, { planCode: '', product: null })?.code).toBe('WEDDING_FEED_100');
     });
 
     it('leaves out what is not on sale', () => {
