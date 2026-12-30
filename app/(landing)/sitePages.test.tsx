@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeQueryClient } from '@/lib/queryClient';
 import { absoluteUrl } from '@/lib/seo';
-import { SITE_PRODUCTS } from '@/lib/site/products';
 import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
+import { SITE_PRODUCTS } from '@/lib/site/products';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 

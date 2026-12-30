@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl';
 
+import { SlidingStrip } from '@/components/site/shared/SlidingStrip';
 import { FeedImage } from '@/components/site/socialFeed/FeedImage';
 import { FeedLoop, FeedScene } from '@/components/site/socialFeed/FeedMotion';
-import { SlidingStrip } from '@/components/site/shared/SlidingStrip';
 import type { FeedFaceName, FeedPictureName } from '@/lib/site/socialFeed/pictures';
 import { cn } from '@/lib/utils';
 
