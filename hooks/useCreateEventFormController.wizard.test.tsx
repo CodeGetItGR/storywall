@@ -497,6 +497,43 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
             expect(readCreateEventCheckout('r1')).toEqual({ eventId: 'e1', returned: false, designed: true });
         });
 
+        // A reload while the theme is still being saved must not create a second event.
+        it('knows its event as soon as it is created, theme and all', async () => {
+            window.sessionStorage.clear();
+            let finish = () => {};
+            vi.mocked(saveDraftFeedTheme).mockImplementationOnce(
+                () => new Promise((resolve) => (finish = () => resolve({ status: 'saved' } as never))),
+            );
+            const { result } = openOverview('SMD', ['save_my_date']);
+            let done: Promise<void> = Promise.resolve();
+            await act(async () => {
+                done = result.current.designFirst();
+            });
+            expect(readCreateEventCheckout('r1')).toEqual({ eventId: 'e1', returned: false, designed: true });
+            expect(pending.remembered).toEqual([['e1', 'gamos-001']]);
+            expect(result.current.isSubmitPending).toBe(true);
+
+            await act(async () => {
+                finish();
+                await done;
+            });
+            expect(pending.remembered).toEqual([]);
+        });
+
+        it('keeps no withdrawn theme for later', async () => {
+            smd.result = { status: 'withdrawn', error: new ApiError(409, { errorCode: ERROR_CODES.THEME_PRESET_NOT_SELECTABLE }) };
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(window.location.search).toContain('step=theme');
+            expect(pending.remembered).toEqual([]);
+        });
+
+        it('stays pending until the invitation opens, so a second tap does nothing', async () => {
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(result.current.isSubmitPending).toBe(true);
+        });
+
         it('stays on the review when the event could not be created', async () => {
             checkout.create.mockRejectedValue(new ApiError(409, { errorCode: 5116 }));
             const { result } = openOverview('SMD', ['save_my_date']);

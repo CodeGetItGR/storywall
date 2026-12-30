@@ -512,7 +512,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
 
     // Both ways out of the review start here: the event is created unpaid, or brought up to date with what was picked since,
     // with its theme and gift. Returns its id, or null when something stopped it (the error is on the form already).
-    const prepareDraft = useCallback(async (): Promise<string | null> => {
+    // onReady: as soon as the event exists, before its theme and gift are saved.
+    const prepareDraft = useCallback(async (onReady?: (eventId: string) => void): Promise<string | null> => {
         if (!selectedOption) return null;
         // A host can't move a draft to another plan, so a plan picked since the draft was created gets its own
         // draft (as a changed event type does). The old one stays among the host's events, unpaid.
@@ -581,6 +582,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             }
         }
 
+        onReady?.(eventId);
+
         // The draft exists already: a title, duration or start picked since then is saved
         // to it first, because checkout charges the draft's duration and dates.
         const durationChanged = Boolean(existingDraft && existingDraft.optionId !== selectedOption.id);
@@ -631,6 +634,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             if (result.status === 'withdrawn') {
                 setIsCheckoutPending(false);
                 setSaveMyDateThemeSlug(null);
+                forgetPendingFeedTheme(eventId);
                 refreshSaveMyDateThemes();
                 // The same message a withdrawn wall preset shows.
                 setError(toErrorMessage(result.error));
@@ -696,14 +700,19 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         if (!canDesignFirst) return;
         setError(null);
         setStartPassed(false);
-        const eventId = await prepareDraft();
+        const smdSlug = usesSmdThemes ? saveMyDateThemes.pickedSlug : null;
+        const eventId = await prepareDraft((id) => {
+            // Back, and a reload from now on, open the invitation instead of an emptied wizard or a second event. The theme
+            // waits for the invitation until it is saved here.
+            if (run) rememberCreateEventCheckout(run, id, { designed: true });
+            if (smdSlug) rememberPendingFeedTheme(id, smdSlug);
+        });
         if (!eventId) return;
-        // Back opens the invitation instead of an emptied wizard, and the next wizard starts fresh.
-        if (run) rememberCreateEventCheckout(run, eventId, { designed: true });
+        // The next wizard starts fresh.
         clearDraft();
         // Its setup guide opens by itself. On a server that can't do this yet, the event's guard sends the host on to manage.
         router.push(routes.events.feed(eventId));
-    }, [canDesignFirst, clearDraft, prepareDraft, router, run]);
+    }, [canDesignFirst, clearDraft, prepareDraft, router, run, saveMyDateThemes.pickedSlug, usesSmdThemes]);
 
     const handleSubmit = useCallback(
         async (e: React.SubmitEvent<HTMLFormElement>) => {

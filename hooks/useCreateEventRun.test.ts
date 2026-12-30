@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventRun } from '@/hooks/useCreateEventRun';
 import { rememberCreateEventCheckout } from '@/lib/createEventSteps';
-import { writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { type CreateEventWizardDraft, readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 
 const nav = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -67,6 +68,16 @@ describe('useCreateEventRun', () => {
         expect(params.get('run')).toMatch(/\w+/);
     });
 
+    it('opens the draft, never the page before the wizard, when its effect runs twice', () => {
+        const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+        rememberCreateEventCheckout('r1', 'e1', { designed: true });
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'), { wrapper: StrictMode });
+        expect(nav.replace).toHaveBeenCalledWith('/events/e1/feed');
+        expect(back).not.toHaveBeenCalled();
+        back.mockRestore();
+    });
+
     it.each([
         ['manage after a run that went to checkout', {}, '/events/e1/manage?tab=overview&cancelled=true'],
         ['the invitation after a run that designs first', { designed: true }, '/events/e1/feed'],
@@ -75,6 +86,23 @@ describe('useCreateEventRun', () => {
         nav.search = 'create=1&run=r1&step=overview';
         renderHook(() => useCreateEventRun('wizard'));
         expect(nav.replace).toHaveBeenCalledWith(page);
+    });
+
+    // Reloaded right after its event was created, before the answers were cleared.
+    it('forgets the answers of a run that designs first, so the next wizard starts fresh', () => {
+        rememberCreateEventCheckout('r1', 'e1', { designed: true });
+        writeCreateEventWizardDraft({ run: 'r1', title: 'Our wedding', gift: {} } as CreateEventWizardDraft);
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'));
+        expect(readCreateEventWizardDraft()).toBeNull();
+    });
+
+    it("keeps another run's answers", () => {
+        rememberCreateEventCheckout('r1', 'e1', { designed: true });
+        writeCreateEventWizardDraft({ run: 'r2', title: 'Next', gift: {} } as CreateEventWizardDraft);
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'));
+        expect(readCreateEventWizardDraft()?.run).toBe('r2');
     });
 
     it('in the wizard, resumes the saved run', () => {
