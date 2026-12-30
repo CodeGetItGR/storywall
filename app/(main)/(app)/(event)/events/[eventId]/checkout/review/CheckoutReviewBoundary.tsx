@@ -20,6 +20,7 @@ import { useBusinessProfile } from '@/hooks/useBusinessProfile';
 import { useEvent } from '@/hooks/useEvent';
 import { useExtensionCheckoutReview } from '@/hooks/useExtensionCheckoutReview';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
+import { usePlanName } from '@/hooks/usePlanName';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
 import { useUpgradeEventDetails } from '@/hooks/useUpgradeEventDetails';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
@@ -43,6 +44,7 @@ export default function CheckoutReviewBoundary() {
     const tCommon = useTranslations('Common');
     const tDurations = useTranslations('Durations');
     const tPageError = useTranslations('PageErrorState.billing');
+    const planName = usePlanName();
     const appConfig = useAppConfig();
     const billing = useEventBilling(eventId, true);
     const event = useEvent(eventId);
@@ -142,7 +144,7 @@ export default function CheckoutReviewBoundary() {
 
     let title: string;
     let description: string;
-    let planLabel = currentPlan.name;
+    let planLabel = planName(currentPlan);
     let lines: ReviewLine[] = [];
     let consequence: string;
     let valid: boolean;
@@ -153,11 +155,11 @@ export default function CheckoutReviewBoundary() {
         consequence = t('intent.upgrade.consequence');
         valid = Boolean(targetPlan && upgradeEntry && upgradeDuration);
         if (targetPlan && upgradeEntry && upgradeDuration) {
-            planLabel = t('planChange', { from: currentPlan.name, to: upgradeEntry.planTierName });
+            planLabel = t('planChange', { from: planName(currentPlan), to: planName(targetPlan) });
             lines = [
                 {
                     label: t('items.planUpgrade', {
-                        plan: upgradeEntry.planTierName,
+                        plan: planName(targetPlan),
                         duration: tDurations('months', { count: upgradeDuration.months }),
                     }),
                     amountMinor: upgradeDuration.payableAmountMinor,
@@ -183,7 +185,6 @@ export default function CheckoutReviewBoundary() {
         consequence = t('intent.storage.consequence');
         valid = Boolean(service && service.kind === 'STORAGE_PACK');
         if (service) {
-            planLabel = currentPlan.name;
             lines = [{ label: service.name, amountMinor: service.priceAmountMinor }];
         }
     }

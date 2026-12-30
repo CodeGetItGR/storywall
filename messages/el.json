@@ -7221,6 +7221,17 @@
         "short": "{count}μ",
         "months": "{count, plural, one {# μήνας} other {# μήνες}}"
     },
+    "PlanNames": {
+        "products": {
+            "INVITATION": "Ηλεκτρονικό προσκλητήριο",
+            "FEED": "Social Feed",
+            "QR": "QR Photo Upload",
+            "WISHBOOK": "Ψηφιακό ευχολόγιο",
+            "QR_WISHBOOK": "QR + ευχολόγιο",
+            "ALL": "Και τα 4 μαζί"
+        },
+        "sized": "{product}, έως {count} καλεσμένοι"
+    },
     "PlanUsage": {
         "currentPlan": "Τωρινό πλάνο: {plan}",
         "upgradeTo": "Αναβάθμιση σε {plan}",

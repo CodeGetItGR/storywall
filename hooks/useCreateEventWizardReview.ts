@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { useLocalizedAppEventTypeCopy } from '@/hooks/useLocalizedAppEventTypeCopy';
+import { usePlanShortName } from '@/hooks/usePlanName';
 import { createEventTypePhoto } from '@/lib/createEventCatalog';
 import { joinLine, planRowDetail } from '@/lib/createEventWizardReview';
 import { formatEventDateParts } from '@/lib/datetime';
@@ -15,6 +16,7 @@ export function useCreateEventWizardReview() {
     const tPricing = useTranslations('LandingPage.pricing');
     const form = useCreateEventForm();
     const typeCopy = useLocalizedAppEventTypeCopy();
+    const planName = usePlanShortName();
 
     const type = form.eventTypes.find((entry) => entry.eventTypeKey === form.selectedEventType);
     const plan = form.selectedPlan;
@@ -35,7 +37,8 @@ export function useCreateEventWizardReview() {
         plan:
             plan && option
                 ? {
-                      title: joinLine([plan.name, tDurations('months', { count: option.months })]),
+                      // The guests are on the line below.
+                      title: joinLine([planName(plan), tDurations('months', { count: option.months })]),
                       detail: planRowDetail(plan, {
                           guestsUpTo: (count) => tPricing('guestsUpTo', { count }),
                           guestsUnlimited: tPricing('guestsUnlimited'),

@@ -95,6 +95,7 @@ describe('pickPublicMessages', () => {
             'NewsletterForm',
             'PageErrorState',
             'PartnerCard',
+            'PlanNames',
             'SaveMyDateStorefront',
             'SiteNotice',
             'SiteShared',

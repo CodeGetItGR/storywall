@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useUpgradeOptions } from '@/hooks/useBilling';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
+import { usePlanName } from '@/hooks/usePlanName';
 import { eventModuleCount, planModuleCount } from '@/lib/planModuleConfig';
 import { findPlanByCode } from '@/lib/planTiers';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -14,6 +15,7 @@ import { useActiveEvent } from '@/providers/EventProvider';
 // No cap here (modules not loaded) means no count; the server's 409 VENDOR_LIMIT_REACHED still applies.
 export function useVendorSeats(eventId: string, used: number) {
     const t = useTranslations('Vendors.manage');
+    const planName = usePlanName();
     const activeEvent = useActiveEvent();
     const modules = activeEvent?.id === eventId ? activeEvent.modules : undefined;
     const limit = eventModuleCount(modules, undefined, 'vendors', 'maxVendors');
@@ -30,7 +32,7 @@ export function useVendorSeats(eventId: string, used: number) {
     let fullNotice: string | null = null;
     if (isFull) {
         fullNotice =
-            nextPlan && nextLimit !== null && nextLimit > limit ? t('fullWithUpgrade', { plan: nextPlan.name, count: nextLimit }) : t('full');
+            nextPlan && nextLimit !== null && nextLimit > limit ? t('fullWithUpgrade', { plan: planName(nextPlan), count: nextLimit }) : t('full');
     }
 
     return {

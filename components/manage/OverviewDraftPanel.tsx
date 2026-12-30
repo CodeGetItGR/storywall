@@ -25,6 +25,7 @@ import { useDraftEventDetails } from '@/hooks/useDraftEventDetails';
 import { useDraftStartDate } from '@/hooks/useDraftStartDate';
 import { useFlowEvent } from '@/hooks/useFlowEvent';
 import { useLocalizedAppEventTypeCopy } from '@/hooks/useLocalizedAppEventTypeCopy';
+import { usePlanName } from '@/hooks/usePlanName';
 import type {
     CoverageOptionResponseDto,
     EventBillingResponseDto,
@@ -99,6 +100,7 @@ export function OverviewDraftPanel({
     const tCreate = useTranslations('CreateEventPage');
     const tCheckoutReview = useTranslations('CheckoutReviewPage');
     const tBilling = useTranslations('EventPlanSettingsPage');
+    const planName = usePlanName();
     const locale = useLocale();
     const eventTypeCopy = useLocalizedAppEventTypeCopy();
     const canPay = !asksStartDate || Boolean(startAt);
@@ -188,7 +190,7 @@ export function OverviewDraftPanel({
                     <div className="mt-3 divide-y divide-border/70">
                         {currentPlan && (
                             <EventOverviewPriceRow
-                                label={currentPlan.name}
+                                label={planName(currentPlan)}
                                 detail={tCreate('overview.planActivation')}
                                 amount={breakdown ? '' : planActivation && formatMoney(locale, planActivation.amountMinor, planActivation.currency)}
                                 fallback={currentOption ? tCreate('payment.noCharge') : UNKNOWN_AMOUNT}

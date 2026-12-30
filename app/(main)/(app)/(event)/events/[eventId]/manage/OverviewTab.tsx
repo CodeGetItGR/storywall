@@ -5,6 +5,7 @@ import { OverviewJourney } from '@/components/manage/overview/OverviewJourney';
 import { OverviewDraftPanel } from '@/components/manage/OverviewDraftPanel';
 import { ThemePicker } from '@/components/manage/ThemePicker';
 import { useEventOverviewPlan } from '@/hooks/useEventOverviewPlan';
+import { usePlanName } from '@/hooks/usePlanName';
 import type {
     EventDetailResponseDto,
     EventModuleResponseDto,
@@ -17,6 +18,7 @@ import type {
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
 import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
+import { eventPlanName } from '@/lib/ownPlan';
 
 export default function OverviewTab({
     event,
@@ -52,6 +54,7 @@ export default function OverviewTab({
     cancelledCheckout: boolean;
     canPurchase: boolean;
 }) {
+    const planName = usePlanName();
     const {
         currentPlan,
         currentOption,
@@ -111,7 +114,12 @@ export default function OverviewTab({
     return (
         <div className="flex flex-col gap-8">
             {/* Journey */}
-            <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? eventUsage?.planTierName ?? null} counts={counts} />
+            <OverviewJourney
+                event={event}
+                eventUsage={eventUsage}
+                planName={eventPlanName(currentPlan, eventUsage, planName) || null}
+                counts={counts}
+            />
 
             {/* Customize the feed */}
             <FeedEditBannerSection event={event} eventStatus={eventStatus} paidServices={paidServices} modules={modules} currentPlan={currentPlan} />

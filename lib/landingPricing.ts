@@ -69,6 +69,8 @@ export interface LandingPlanCopy {
     // A module line with a plan detail after it ("Gallery · QR upload"). The
     // label stays standalone so a renamed module never sits inside a sentence.
     moduleWithDetail: (label: string, detail: string) => string;
+    // The plan's name for the reader (lib/planNames.ts).
+    planName: (plan: PlanTierResponseDto) => string;
     qrUpload: string;
     // Detail only, joined to the module label by moduleWithDetail.
     scheduleSessions: (max: number | null) => string;
@@ -229,14 +231,14 @@ export function buildLandingPlan(
         if (rollsUp && previousPlan.moduleKeys.includes(moduleKey) && labelFor(moduleKey, previousPlan) === label) includedFeatures.push(label);
         else features.push(label);
     }
-    if (rollsUp) features.unshift(copy.everythingIn(previousPlan.name));
+    if (rollsUp) features.unshift(copy.everythingIn(copy.planName(previousPlan)));
 
     return {
         code: plan.code,
         audience: isLitePlan(plan) ? null : plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers),
         features,
         includedFeatures: includedFeatures.length > 0 ? includedFeatures : undefined,
-        name: plan.name,
+        name: copy.planName(plan),
         photos: estimate?.images ?? copy.mediaUnlimited,
         storage: plan.storageBytes === null ? copy.storageUnlimited : formatBytes(plan.storageBytes),
         videos: estimate?.videos ?? copy.mediaUnlimited,

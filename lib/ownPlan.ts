@@ -12,8 +12,9 @@ export function eventOwnPlan(
 // The name of an event's plan on screens without billing. The public list has no hidden or archived plan; usage names it
 // all the same, or sends only its code (an older backend). Empty while neither is known.
 export function eventPlanName(
-    plan: Pick<PlanTierResponseDto, 'name'> | null | undefined,
+    plan: PlanTierResponseDto | null | undefined,
     usage: Pick<EventUsageResponseDto, 'planTier' | 'planTierName'> | null | undefined,
+    nameOf: (plan: PlanTierResponseDto) => string,
 ): string {
-    return plan?.name ?? usage?.planTierName ?? usage?.planTier ?? '';
+    return plan ? nameOf(plan) : (usage?.planTierName ?? usage?.planTier ?? '');
 }

@@ -7092,6 +7092,17 @@
         "short": "{count}m",
         "months": "{count, plural, one {# month} other {# months}}"
     },
+    "PlanNames": {
+        "products": {
+            "INVITATION": "Digital invitation",
+            "FEED": "Social Feed",
+            "QR": "QR Photo Upload",
+            "WISHBOOK": "Digital guest book",
+            "QR_WISHBOOK": "QR + guest book",
+            "ALL": "All four together"
+        },
+        "sized": "{product}, up to {count} guests"
+    },
     "PlanUsage": {
         "currentPlan": "Current plan: {plan}",
         "upgradeTo": "Upgrade to {plan}",

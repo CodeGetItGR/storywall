@@ -29,6 +29,7 @@ export const PUBLIC_CLIENT_NAMESPACES = [
     'ForBusinessPage.apply',
     'CookieConsent',
     'PartnerCard',
+    'PlanNames',
     'SaveMyDateStorefront',
     'PageErrorState.retry',
 ] as const;

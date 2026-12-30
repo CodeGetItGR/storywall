@@ -96,6 +96,7 @@ const COPY: LandingPlanCopy = {
     guestsUpTo: (count) => `Up to ${count} guests`,
     mediaUnlimited: 'Unlimited',
     moduleWithDetail: (label, detail) => `${label} · ${detail}`,
+    planName: (plan) => plan.name,
     qrUpload: 'QR upload',
     scheduleSessions: (max) => (max === null ? 'unlimited sessions' : `up to ${max} sessions`),
     storageUnlimited: 'Unlimited storage',

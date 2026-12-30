@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 import { eventOwnPlan, eventPlanName } from '@/lib/ownPlan';
 
@@ -24,18 +25,20 @@ describe('eventOwnPlan', () => {
 });
 
 describe('eventPlanName', () => {
+    const nameOf = (plan: { name: string }) => plan.name;
+
     const usage = { planTier: 'STORY', planTierName: 'Story' };
 
     it("is the listed plan's name", () => {
-        expect(eventPlanName({ name: 'Start' }, usage)).toBe('Start');
+        expect(eventPlanName(eventPlan('S', ['posts'], { name: 'Start' }), usage, nameOf)).toBe('Start');
     });
 
     it('is the name usage sends once the plan left the public list', () => {
-        expect(eventPlanName(undefined, usage)).toBe('Story');
+        expect(eventPlanName(undefined, usage, nameOf)).toBe('Story');
     });
 
     it('is the code while the backend sends no name, and empty before usage loads', () => {
-        expect(eventPlanName(undefined, { planTier: 'STORY' })).toBe('STORY');
-        expect(eventPlanName(null, null)).toBe('');
+        expect(eventPlanName(undefined, { planTier: 'STORY' }, nameOf)).toBe('STORY');
+        expect(eventPlanName(null, null, nameOf)).toBe('');
     });
 });

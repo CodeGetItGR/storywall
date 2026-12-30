@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { BillingUsageMeter } from '@/components/manage/billing/BillingUsageMeter';
 import { useBillingDiscountLine, useBillingPlanCard } from '@/hooks/useBillingPlanCard';
 import type { BillingData } from '@/hooks/useEventBillingPanel';
+import { usePlanName } from '@/hooks/usePlanName';
 import type { EventScheduleDto, EventUsageResponseDto } from '@/lib/api/types';
 
 /**
@@ -22,6 +23,7 @@ export function BillingPlanCard({
 }) {
     const t = useTranslations('EventPlanSettingsPage');
     const { keptUntil, meters } = useBillingPlanCard(schedule, usage, takesGuests);
+    const planName = usePlanName();
     const discountLine = useBillingDiscountLine(data.discount);
     const hasFacts = keptUntil !== null || meters.length > 0;
 
@@ -35,7 +37,7 @@ export function BillingPlanCard({
                 <h2 id="billing-plan-title" className="text-[13px] font-semibold text-ink-muted">
                     {t('yourPlan.title')}
                 </h2>
-                <p className="text-[26px] leading-tight font-bold text-ink lg:text-[30px]">{data.planTierName}</p>
+                <p className="text-[26px] leading-tight font-bold text-ink lg:text-[30px]">{data.plan ? planName(data.plan) : data.planTierName}</p>
                 {data.eventStatus === 'DRAFT' && <p className="mt-1 text-sm text-ink-muted">{t('summary.DRAFT')}</p>}
 
                 {/* Discount */}

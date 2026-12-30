@@ -13,6 +13,7 @@ import { EventOverviewPriceRow } from '@/components/event/create/EventOverviewPr
 import { EventTitleField } from '@/components/event/create/EventTitleField';
 import { useCampaignPriceClock } from '@/hooks/useCampaignPriceClock';
 import { useLocalizedAppEventTypeCopy } from '@/hooks/useLocalizedAppEventTypeCopy';
+import { usePlanName } from '@/hooks/usePlanName';
 import { formatMoney } from '@/lib/billing';
 import { getOptionPriceDetails } from '@/lib/planTiers';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
@@ -20,6 +21,7 @@ import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormConte
 export function EventOverviewStep({ showEventSummary = true }: { showEventSummary?: boolean } = {}) {
     const t = useTranslations('CreateEventPage');
     const tDurations = useTranslations('Durations');
+    const planName = usePlanName();
     const locale = useLocale();
     const eventTypeCopy = useLocalizedAppEventTypeCopy();
     const {
@@ -83,7 +85,7 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
 
                 <div className="mt-3 divide-y divide-border/70">
                     <EventOverviewPriceRow
-                        label={plan.name}
+                        label={planName(plan)}
                         detail={t('overview.planActivationFor', { duration: tDurations('months', { count: option.months }) })}
                         amount={planActivation && formatMoney(locale, planActivation.amountMinor, planActivation.currency)}
                         fallback={t('payment.noCharge')}
