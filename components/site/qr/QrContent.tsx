@@ -1,33 +1,45 @@
 import { getTranslations } from 'next-intl/server';
 
+import { QrCards } from '@/components/site/qr/QrCards';
+import { QrClosing } from '@/components/site/qr/QrClosing';
+import { QrCollection } from '@/components/site/qr/QrCollection';
+import { QrCompare } from '@/components/site/qr/QrCompare';
+import { QrDay } from '@/components/site/qr/QrDay';
+import { QrEvents } from '@/components/site/qr/QrEvents';
+import { QrHero } from '@/components/site/qr/QrHero';
+import { QrTry } from '@/components/site/qr/QrTry';
 import { SiteFaq } from '@/components/site/shared/SiteFaq';
 import { SitePageFrame } from '@/components/site/shared/SitePageFrame';
 import { SitePlansSection } from '@/components/site/shared/SitePlansSection';
 import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
-import { SITE_SERIF, SITE_WRAP } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
+import { liveOccasionsInConfig } from '@/lib/occasions/occasions';
 import { loadSiteConfig } from '@/lib/site/loadSiteConfig';
 import { sitePrices } from '@/lib/site/prices';
 import type { FaqEntry } from '@/lib/structuredData';
-import { cn } from '@/lib/utils';
 
 export async function QrContent({ locale }: { locale: Locale }) {
     const t = await getTranslations({ locale, namespace: 'SiteQr' });
-    const price = sitePrices(await loadSiteConfig(), locale).products.QR ?? null;
+    const config = await loadSiteConfig();
+    const price = sitePrices(config, locale).products.QR ?? null;
+    const live = liveOccasionsInConfig(config).map(({ eventType }) => eventType);
 
     return (
         <SitePageFrame locale={locale} page="qr" price={price}>
             {/* Hero */}
-            <section className={cn(SITE_WRAP, 'py-10')}>
-                <h1
-                    className={cn(
-                        SITE_SERIF,
-                        'text-[clamp(21px,6.3vw,27px)] leading-[1.1] font-normal tracking-[-.005em] whitespace-nowrap min-[901px]:text-[27px]',
-                    )}
-                >
-                    {t.rich('h1', { b: (chunks) => <b className="text-[clamp(23px,6.8vw,29px)] min-[901px]:text-[29px]">{chunks}</b> })}
-                </h1>
-            </section>
+            <QrHero live={live} locale={locale} />
+            {/* For every event */}
+            <QrEvents live={live} locale={locale} />
+            {/* The two ways to collect photos */}
+            <QrCollection locale={locale} />
+            {/* Scan it now */}
+            <QrTry locale={locale} />
+            {/* Table cards */}
+            <QrCards locale={locale} />
+            {/* The day */}
+            <QrDay locale={locale} />
+            {/* Comparison */}
+            <QrCompare locale={locale} />
             {/* Plans */}
             <SitePlansSection locale={locale} size="product" />
             {/* Questions */}
@@ -36,6 +48,8 @@ export async function QrContent({ locale }: { locale: Locale }) {
                 items={t.raw('faq.items') as FaqEntry[]}
                 size="product"
             />
+            {/* Closing */}
+            <QrClosing locale={locale} />
         </SitePageFrame>
     );
 }
