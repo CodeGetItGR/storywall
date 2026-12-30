@@ -6877,7 +6877,7 @@
             "body": "Switch between the invitation and the guests' photos and posts."
         },
         "madeWith": "Made with",
-        "membersOnly":"Members only",
+        "membersOnly": "Members only",
         "membersOnlyNote": "Only people logged in to their account see this section.",
         "readyTexts": {
             "title": "Ready-made texts",
@@ -6926,7 +6926,7 @@
         "premiumMore": "Show more",
         "saveFailed": "Couldn't save your changes. Please try again.",
         "style": "Style",
-        "themes": "Themes",
+        "themes": "Themes",
         "tour": {
             "addBody": "Use + to add a section after the one you selected.",
             "sectionToolsBody": "Tap a section to see its tools.",
@@ -9851,8 +9851,7 @@
             "removeNamed": "Remove {name}",
             "seats": "{used} / {max}",
             "full": "This event has reached its vendor limit.",
-            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}."
-,
+            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}.",
             "seatsSpoken": "{used} of {max} vendor seats used",
             "sceneAlt": "Vendors at an event: {types}",
             "can": {
@@ -11944,6 +11943,662 @@
             "description": "A private social feed for your guests: photos, videos, stories and comments in one place. Only the people you invite can see it."
         },
         "h1": "<brand>StoryWall</brand> <g>Social Feed</g> <line>A private feed for your event</line>",
+        "hero": {
+            "lead": "Your guests share photos, videos and stories, comment and react, and every moment stays in one place.",
+            "demo": "See the demo",
+            "designs": "See the designs",
+            "feedAlt": "Private wedding social feed on a phone: cover photo, stories and posts",
+            "postAlt": "Post with a photo, reactions and guest comments in the Social Feed",
+            "strip": {
+                "label": "Occasions and features",
+                "occasions": ["Weddings", "Wedding & baptism", "Baptisms", "Gender Reveals", "Civil weddings", "Civil partnerships", "Birthdays"],
+                "features": [
+                    "No app",
+                    "Posts & stories",
+                    "For your guests only",
+                    "Comments & reactions",
+                    "QR Photo Upload",
+                    "Digital guest book",
+                    "12 months online"
+                ]
+            },
+            "song": {
+                "day": "DAY",
+                "month": "MONTH",
+                "time": "TIME",
+                "hour": "7:30 PM",
+                "text": "\"Perfect 🎶 by Ed Sheeran\" was just added",
+                "ago": "52 d ago",
+                "open": "See the songs"
+            },
+            "coupleAlt": "Couple in sunglasses",
+            "guestAlt": "Theodora",
+            "brideAlt": "Bride",
+            "commentAlt": "Chloe",
+            "likesAlts": {
+                "eleni": "Helen",
+                "giorgos": "George"
+            },
+            "danceAlt": "The couple dancing and laughing"
+        },
+        "steps": {
+            "eyebrow": "How it works",
+            "title": "Three steps.<br></br>One story.",
+            "items": [
+                {
+                    "title": "Create",
+                    "text": "Set up your event's feed in minutes."
+                },
+                {
+                    "title": "Share",
+                    "text": "Send the link or show your guests the QR code. No app to download."
+                },
+                {
+                    "title": "Watch it unfold",
+                    "text": "Posts, stories, comments and reactions before, during and after your event."
+                }
+            ]
+        },
+        "feed": {
+            "title": "Your whole event, <g>in one feed.</g>",
+            "intro": "Guests do what they already do on social media: post, react and comment.",
+            "posts": {
+                "title": "Posts",
+                "text": "Every guest can share photos, videos and a few words.",
+                "author": "Maria Carter",
+                "role": "Family",
+                "ago": "3 hours ago",
+                "message": "We waited so long for this night. Worth every minute.",
+                "photoAlt": "Guest post in the Social Feed: the couple's first dance"
+            },
+            "stories": {
+                "title": "Stories",
+                "text": "Behind the scenes, from getting ready to the last song.",
+                "items": [
+                    {
+                        "name": "Maria",
+                        "caption": "Bachelorette",
+                        "alts": ["Story from the bachelorette party before the wedding", "Friends clinking beers"]
+                    },
+                    {
+                        "name": "Dana",
+                        "caption": "Getting ready",
+                        "alts": ["Story of the bride getting ready", "The bride putting on her earrings", "The bride having coffee in bed"]
+                    },
+                    {
+                        "name": "Helen",
+                        "caption": "The party",
+                        "alts": ["Story from the wedding party", "The couple dancing with their guests", "The couple cuddling at the table"]
+                    }
+                ]
+            },
+            "reactions": {
+                "title": "Reactions",
+                "text": "A heart or a flame for any moment, in one tap.",
+                "photoAlt": "Photo of the couple with reactions from guests"
+            },
+            "comments": {
+                "title": "Comments",
+                "text": "Good wishes, inside jokes and everything in between.",
+                "items": [
+                    {
+                        "name": "Kate",
+                        "role": "Bride's friend",
+                        "text": "May your life be full of moments like this one."
+                    },
+                    {
+                        "name": "David",
+                        "role": "Family",
+                        "text": "Look after her the way you're looking at her now. That's all I ask."
+                    },
+                    {
+                        "name": "Chloe",
+                        "role": "Bride",
+                        "text": "Dad, I love you."
+                    }
+                ]
+            },
+            "private": {
+                "title": "Private social feed",
+                "text": "Only your guests can see it."
+            },
+            "repost": {
+                "title": "Share your own on social media",
+                "text": "Guests can repost any of their own posts to Facebook, Instagram and TikTok.",
+                "posts": [
+                    {
+                        "name": "Anna",
+                        "role": "Bride's friend",
+                        "ago": "3 hours ago",
+                        "text": "Outside the church.",
+                        "alt": "Guests outside the church"
+                    },
+                    {
+                        "name": "Peter",
+                        "role": "Groom's friend",
+                        "ago": "2 hours ago",
+                        "text": "The groom's crew.",
+                        "alt": "The groom with his friends"
+                    },
+                    {
+                        "name": "Sophia",
+                        "role": "Bride's friend",
+                        "ago": "just now",
+                        "text": "This party isn't ending!",
+                        "alt": "Guests dancing at the party"
+                    }
+                ]
+            }
+        },
+        "qr": {
+            "name": "QR Photo Upload",
+            "title": "Your wedding photos <g>shouldn't get lost on 100 phones.</g>",
+            "without": {
+                "label": "Without StoryWall",
+                "items": [
+                    "\"Can you send me that photo?\"",
+                    "Photos spread over 100 phones",
+                    "Messages buried in WhatsApp and Messenger",
+                    "Public posts anyone can see"
+                ],
+                "pictureLabel": "Wedding photos getting lost while guests ask for them on Viber, Messenger, Instagram, WhatsApp and Facebook",
+                "captions": ["Chloe and James", "Our Chloe!", "Our two"],
+                "messages": [
+                    {
+                        "name": "Aunt Helen",
+                        "app": "Viber",
+                        "text": "Send it to me too! 🙏"
+                    },
+                    {
+                        "name": "Nick",
+                        "app": "Messenger",
+                        "text": "Who has the video?"
+                    },
+                    {
+                        "name": "Maria",
+                        "app": "Instagram",
+                        "text": "Can you send me the one with Grandma?"
+                    },
+                    {
+                        "name": "Best man",
+                        "app": "WhatsApp",
+                        "text": "Which group did you post them in?"
+                    },
+                    {
+                        "name": "Peter",
+                        "app": "Facebook",
+                        "text": "Can you tag me?"
+                    },
+                    {
+                        "name": "Cousin Anna",
+                        "app": "Viber",
+                        "text": "The photos won't open 😩"
+                    }
+                ]
+            },
+            "with": {
+                "label": "With StoryWall",
+                "intro": "From getting ready and the big day itself, all the way to the honeymoon.",
+                "scanAlt": "Guest scanning a StoryWall QR code on a wedding table",
+                "album": "All in one place",
+                "steps": [
+                    {
+                        "title": "They scan",
+                        "text": "The QR code on the table, with their phone camera."
+                    },
+                    {
+                        "title": "They upload",
+                        "text": "Photos and videos. <b>No app needed.</b>"
+                    },
+                    {
+                        "title": "All together",
+                        "text": "Only you can see them, <b>in original quality.</b>"
+                    }
+                ],
+                "stripLabel": "Photos uploaded by guests",
+                "photos": [
+                    {
+                        "alt": "Trying on the wedding dress, photo by Joanna, bride's friend",
+                        "name": "Joanna",
+                        "role": "bride's friend",
+                        "comment": "Gorgeous!"
+                    },
+                    {
+                        "alt": "Night out before the wedding, photo by Maria, bride's friend",
+                        "name": "Maria",
+                        "role": "bride's friend",
+                        "comment": "What a night!"
+                    },
+                    {
+                        "alt": "The groom's friends, photo by Peter, groom's friend",
+                        "name": "Peter",
+                        "role": "groom's friend",
+                        "comment": "The boys! 😂"
+                    },
+                    {
+                        "alt": "The bride getting ready, photo by Helen, mother of the bride",
+                        "name": "Helen",
+                        "role": "mother of the bride",
+                        "comment": "Perfect!"
+                    },
+                    {
+                        "alt": "Guests outside the church, photo by Anna, bride's friend",
+                        "name": "Anna",
+                        "role": "bride's friend",
+                        "comment": "So beautiful!"
+                    },
+                    {
+                        "alt": "The newlyweds arrive, photo by George, best man",
+                        "name": "George",
+                        "role": "best man",
+                        "comment": "Congratulations!"
+                    },
+                    {
+                        "alt": "A tender moment at the table, photo by Joanna, maid of honor",
+                        "name": "Joanna",
+                        "role": "maid of honor",
+                        "comment": "I cried 🥹"
+                    },
+                    {
+                        "alt": "The first dance, photo by Nick, groom's friend",
+                        "name": "Nick",
+                        "role": "groom's friend",
+                        "comment": "Magic!"
+                    },
+                    {
+                        "alt": "Dancing at the reception, photo by Kate, cousin",
+                        "name": "Kate",
+                        "role": "cousin",
+                        "comment": "Dancing till sunrise!"
+                    },
+                    {
+                        "alt": "The party, photo by Sophia, bride's friend",
+                        "name": "Sophia",
+                        "role": "bride's friend",
+                        "comment": "What a party! 🔥"
+                    },
+                    {
+                        "alt": "The morning after the wedding, photo by Chloe, bride",
+                        "name": "Chloe",
+                        "role": "bride",
+                        "comment": "Love this!"
+                    },
+                    {
+                        "alt": "Arriving in Paris, photo by James, groom",
+                        "name": "James",
+                        "role": "groom",
+                        "comment": "Stunning!"
+                    },
+                    {
+                        "alt": "Honeymoon in Paris, photo by Chloe, bride",
+                        "name": "Chloe",
+                        "role": "bride",
+                        "comment": "Have the best time!"
+                    }
+                ],
+                "example": {
+                    "title": "Example: one wedding on StoryWall",
+                    "live": "live",
+                    "counts": [
+                        {
+                            "number": "248",
+                            "of": "photos"
+                        },
+                        {
+                            "number": "36",
+                            "of": "videos"
+                        },
+                        {
+                            "number": "64",
+                            "of": "messages"
+                        },
+                        {
+                            "number": "86",
+                            "of": "guests"
+                        }
+                    ]
+                },
+                "checks": [
+                    {
+                        "title": "Every photo",
+                        "text": "in one place"
+                    },
+                    {
+                        "title": "One QR code",
+                        "text": "to upload, no app"
+                    },
+                    {
+                        "title": "Guest book",
+                        "text": "you can download as a PDF"
+                    },
+                    {
+                        "title": "Private",
+                        "text": "only you can see them"
+                    }
+                ]
+            },
+            "included": "QR photo sharing is included in every Social Feed package.",
+            "more": "How QR photo sharing works"
+        },
+        "rsvp": {
+            "name": "RSVP",
+            "title": "Stop wondering who's coming. <g>Know.</g>",
+            "intro": "Guests RSVP in one click and you see who's coming. No phone calls, no chasing.",
+            "without": "Without StoryWall",
+            "withoutText": "Replies from everywhere.",
+            "with": "With StoryWall",
+            "withText": "All in <g>one list.</g>",
+            "yes": "Yes",
+            "no": "No",
+            "benefits": [
+                {
+                    "title": "Who's coming",
+                    "text": "See confirmations at a glance."
+                },
+                {
+                    "title": "Plus-ones & children",
+                    "text": "How many adults and how many kids."
+                },
+                {
+                    "title": "Printable reports",
+                    "text": "For you and your caterer."
+                }
+            ],
+            "included": "RSVP is included in every Social Feed package.",
+            "more": "See how RSVP works",
+            "formAlt": "RSVP reply form on a phone",
+            "repliesAlt": "List of guest replies on a phone",
+            "totalsAlt": "Guest totals on a phone: replies, people, adults, children",
+            "answers": {
+                "katerina": {
+                    "name": "Kate",
+                    "ago": "2 hours ago",
+                    "answer": "Yes, 2 guests"
+                },
+                "petros": {
+                    "name": "Peter",
+                    "ago": "4 hours ago",
+                    "answer": "No"
+                },
+                "maria": {
+                    "name": "Maria",
+                    "ago": "1 day ago",
+                    "answer": "Yes"
+                },
+                "theodora": {
+                    "name": "Theodora",
+                    "ago": "1 day ago",
+                    "answer": "Yes, 3 guests"
+                },
+                "giorgos": {
+                    "name": "George",
+                    "ago": "2 days ago",
+                    "answer": "Yes, 1 guest"
+                }
+            }
+        },
+        "events": {
+            "title": "One feed, <g>for every occasion.</g>",
+            "intro": "The occasion changes, and so do the people and the mood. The moments always stay together.",
+            "choose": "Choose an occasion",
+            "other": "And for birthdays, joint wedding and baptism days, civil partnerships and baby showers.",
+            "feed": {
+                "invitation": "Invitation",
+                "feed": "Social Feed",
+                "story": "Your story",
+                "schedule": "Schedule",
+                "units": ["d", "h", "m", "s"],
+                "menuAlt": "App menu"
+            },
+            "items": {
+                "baptism": {
+                    "tab": "Baptisms",
+                    "title": "Baptisms",
+                    "text": "A day your child won't remember, but will get to see one day. Through everyone's eyes.",
+                    "points": [
+                        "Stories from the church to the table",
+                        "A message for your child on every photo",
+                        "QR code on the tables, so everyone can upload"
+                    ],
+                    "link": "StoryWall for baptisms",
+                    "feed": {
+                        "coverAlt": "Family with their baby at the baptism",
+                        "name": "Alice's baptism",
+                        "date": "JUN 12, 2027",
+                        "place": "Fira, Santorini",
+                        "month": "JUN",
+                        "stories": ["Maria", "George", "Theodora"],
+                        "author": "Helen Parker",
+                        "role": "Godmother",
+                        "ago": "20 min ago",
+                        "message": "Her very first cross. A gift from her godmother. 🤍",
+                        "comments": [
+                            {
+                                "name": "Theodora",
+                                "text": "God bless her! 🤍"
+                            },
+                            {
+                                "name": "George",
+                                "text": "That laugh!"
+                            }
+                        ],
+                        "photoAlt": "Baby feet with lace"
+                    }
+                },
+                "party": {
+                    "tab": "Parties",
+                    "title": "Parties",
+                    "text": "Everyone shares their side of the night. Relive it together the next morning.",
+                    "points": [
+                        "Stories from the first drink to sunrise",
+                        "Reactions and jokes on every post",
+                        "QR code at the bar: they scan and upload"
+                    ],
+                    "link": "StoryWall for parties",
+                    "feed": {
+                        "coverAlt": "Friends taking a selfie at a party",
+                        "name": "Dana's 30th",
+                        "date": "MAR 20, 2027",
+                        "place": "Gazi, Athens",
+                        "month": "MAR",
+                        "stories": ["Andrew", "Kate", "Chloe"],
+                        "author": "Peter Lambert",
+                        "role": "Friend",
+                        "ago": "5 min ago",
+                        "message": "The cake didn't even make it to \"Happy Birthday\". 🔥",
+                        "comments": [
+                            {
+                                "name": "Dana",
+                                "text": "Love you all! 🥂"
+                            },
+                            {
+                                "name": "Andrew",
+                                "text": "One more round 😂"
+                            }
+                        ],
+                        "photoAlt": "Friends with a birthday cake"
+                    }
+                },
+                "genderReveal": {
+                    "tab": "Gender Reveals",
+                    "title": "Gender Reveals",
+                    "text": "Boy or girl? The moment the box opens, from every phone. Even for family far away.",
+                    "points": ["The big moment, from every angle", "Guesses before, good wishes after", "Only your people can see it"],
+                    "link": "StoryWall for gender reveals",
+                    "feed": {
+                        "coverAlt": "A couple opening the box of blue balloons at their gender reveal",
+                        "name": "Boy or girl?",
+                        "date": "MAY 15, 2027",
+                        "place": "Ermoupoli, Syros",
+                        "month": "MAY",
+                        "stories": ["Helen", "Andrew", "Kate"],
+                        "author": "Maria Dean",
+                        "role": "Sister",
+                        "ago": "just now",
+                        "message": "I couldn't take the suspense. I'm going to be an aunt! 💙",
+                        "comments": [
+                            {
+                                "name": "Kate",
+                                "text": "I knew it! 💙"
+                            },
+                            {
+                                "name": "George",
+                                "text": "Congratulations, you two!"
+                            }
+                        ],
+                        "photoAlt": "Balloon that says \"Boy or Girl?\""
+                    }
+                },
+                "wedding": {
+                    "tab": "Weddings",
+                    "title": "Weddings",
+                    "text": "From the bachelorette or hen party to the honeymoon, with all your people in one feed.",
+                    "points": [
+                        "Stories from getting ready to the party",
+                        "Good wishes and comments on every moment",
+                        "QR code on the tables, for every guest"
+                    ],
+                    "link": "StoryWall for weddings",
+                    "feed": {
+                        "coverAlt": "The couple's first dance",
+                        "name": "Chloe & James",
+                        "date": "AUG 7, 2027",
+                        "place": "Ktima Elia, Athens",
+                        "month": "AUG",
+                        "stories": ["Andrew", "Chloe", "Dana"],
+                        "author": "Maria Carter",
+                        "role": "Maid of honor",
+                        "ago": "10 min ago",
+                        "message": "Their first dance. Somebody hold me. 🥹",
+                        "comments": [
+                            {
+                                "name": "Dana",
+                                "text": "I cried 🥹"
+                            },
+                            {
+                                "name": "Andrew",
+                                "text": "Congratulations!"
+                            }
+                        ],
+                        "photoAlt": "The couple dancing in front of their guests"
+                    }
+                }
+            }
+        },
+        "host": {
+            "title": "Your feed. <g>Your memories.</g>",
+            "panelLabel": "The host adds a co-host and removes a stranger from the guest list",
+            "panel": "Host dashboard",
+            "event": "Chloe & James",
+            "guests": "Guests",
+            "search": "Search",
+            "list": [
+                {
+                    "name": "Maria Carter",
+                    "role": "Family"
+                },
+                {
+                    "name": "Kate Anderson",
+                    "role": "Maid of honor"
+                },
+                {
+                    "name": "Unknown",
+                    "role": "Just joined"
+                },
+                {
+                    "name": "Andrew Vernon",
+                    "role": "Groom's friend"
+                },
+                {
+                    "name": "Dana Mitchell",
+                    "role": "Bride's friend"
+                },
+                {
+                    "name": "George Lambert",
+                    "role": "Family"
+                },
+                {
+                    "name": "Helen Parker",
+                    "role": "Bride's friend"
+                }
+            ],
+            "cohost": "Co-host",
+            "makeCohost": {
+                "name": "Kate",
+                "role": "Maid of honor",
+                "action": "Make co-host",
+                "done": "Co-host"
+            },
+            "remove": {
+                "name": "Unknown",
+                "role": "Nobody knows them",
+                "action": "Remove"
+            },
+            "control": {
+                "title": "You're in charge.",
+                "items": [
+                    {
+                        "title": "Add co-hosts",
+                        "text": "Your maid of honor, your sister."
+                    },
+                    {
+                        "title": "Remove anyone",
+                        "text": "One tap and they no longer see the feed."
+                    },
+                    {
+                        "title": "Only your people get in",
+                        "text": "Those who have the link and have signed up."
+                    }
+                ]
+            },
+            "downloads": {
+                "title": "Then keep it all.",
+                "text": "Download every photo and video together, in original quality.",
+                "pictureLabel": "Photos gathered in one folder and messages in one PDF",
+                "folder": "Our wedding",
+                "folderCount": "248 photos · 36 videos",
+                "book": "Guest book",
+                "bookNames": "Chloe & James",
+                "bookLine": "Messages from our people",
+                "wishes": [
+                    {
+                        "text": "May you always look the way you did tonight",
+                        "name": "Maria"
+                    },
+                    {
+                        "text": "My darlings, the best day of my life",
+                        "name": "Mom"
+                    }
+                ],
+                "items": [
+                    {
+                        "title": "Original quality",
+                        "text": "Exactly as they were taken."
+                    },
+                    {
+                        "title": "Guest book as a PDF",
+                        "text": "Ready to print."
+                    },
+                    {
+                        "title": "12 months online",
+                        "text": "Come back whenever you like."
+                    }
+                ]
+            }
+        },
+        "final": {
+            "title": "Your event <g>starts here.</g>",
+            "text": "Set up your feed in minutes. Your guests will write the rest.",
+            "demo": "See the demo",
+            "packages": "See packages"
+        },
+        "pictures": {
+            "love": "Heart eyes",
+            "fire": "Fire",
+            "heart": "Heart",
+            "glasses": "Champagne glasses",
+            "note": "Music note"
+        },
         "faq": {
             "heading": "Everything you want to know <g>before you start.</g>",
             "items": [

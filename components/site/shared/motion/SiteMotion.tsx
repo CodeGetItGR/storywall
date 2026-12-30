@@ -12,13 +12,14 @@ export function useSiteScene(): boolean | null {
 }
 
 // A picture made of several moving pieces. Its loops start and stop together, so they keep their timing.
-export function SiteMotion({ children, ...props }: Omit<ComponentProps<'div'>, 'ref'>) {
+// `isActive` off: they wait even on screen.
+export function SiteMotion({ children, isActive = true, ...props }: Omit<ComponentProps<'div'>, 'ref'> & { isActive?: boolean }) {
     const ref = useRef<HTMLDivElement>(null);
     const isOnScreen = useSiteOnScreen(ref);
 
     return (
         <div {...props} ref={ref}>
-            <SceneContext.Provider value={isOnScreen}>{children}</SceneContext.Provider>
+            <SceneContext.Provider value={isOnScreen && isActive}>{children}</SceneContext.Provider>
         </div>
     );
 }
