@@ -11456,8 +11456,8 @@
                 "reactions": "<b>Comments</b> & <b>reactions</b>, just like social media"
             },
             "more": "Explore the Social Feed",
-            "postAlt": "Post with a photo, reactions and comments in the Social Feed",
-            "feedAlt": "A wedding's Social Feed on a phone: photo of the couple, stories and posts",
+            "postAlt": "Post with a photo, reactions and comments in a private wedding social feed",
+            "feedAlt": "Private wedding social feed on a phone: photo of the couple, stories and posts",
             "newPost": "New post",
             "song": {
                 "date": "date",
@@ -11474,7 +11474,7 @@
                 "answer": "Yes, 3 people"
             },
             "included": {
-                "heading": "Social Feed packages can include",
+                "heading": "Social Feed packages include",
                 "qr": "QR Photo Upload",
                 "rsvp": "RSVP tracking",
                 "wishbook": "Digital guest book"
@@ -11488,9 +11488,9 @@
             "question": "You'll be asking for months after the event.",
             "copy": "Put a QR code on the tables. Guests scan it and upload photos and videos from their phone. You download everything in one click.",
             "more": "How QR photo sharing works",
-            "pageAlt": "The page the QR code opens: upload photos, leave a message",
-            "galleryAlt": "The gallery with all the guests' photos and videos",
-            "codeAlt": "StoryWall QR code",
+            "pageAlt": "Event QR code page on a phone: upload photos, leave a message",
+            "galleryAlt": "Gallery of guest photos and videos uploaded by QR code",
+            "codeAlt": "QR code for guest photos",
             "offers": {
                 "heading": "What you get",
                 "one": "<b>One QR code</b><br></br> for everything!",
@@ -11510,8 +11510,8 @@
                 "absent": "<b>Messages</b> from people who <b>couldn't make it</b>",
                 "online": "<b>Stays online</b> for 12 months"
             },
-            "bookAlt": "The guest book open: table of contents and guests' messages",
-            "phoneAlt": "The guest book on a phone, with messages from guests",
+            "bookAlt": "Digital guest book open: table of contents and guests' messages",
+            "phoneAlt": "Digital guest book on a phone, with messages from guests",
             "now": "just now",
             "writing": "is writing a message…",
             "page": "Our messages",
@@ -11562,7 +11562,7 @@
             "save": "You save {amount}",
             "take": "Get all four",
             "packages": "See all packages",
-            "feedAlt": "The same wedding's Social Feed on a second phone",
+            "feedAlt": "Private social feed of the same wedding on a second phone",
             "invitationAlt": "Digital wedding invitation on a phone"
         },
         "reviews": {
@@ -11627,7 +11627,7 @@
                 },
                 {
                     "q": "Who can see the photos and posts?",
-                    "a": "Only your guests. The Social Feed is private. Anyone can choose to share their own photos on Facebook, Instagram or TikTok."
+                    "a": "Only your guests. The Social Feed is private. Anyone can choose to share their own photos on Facebook, Instagram or TikTok. Photos uploaded with the QR code go to your own gallery."
                 },
                 {
                     "q": "How do I get my photos and messages?",
@@ -11701,7 +11701,7 @@
             "editor": {
                 "title": "Change anything in seconds.",
                 "text": "Type your details and watch the invitation update. No designer, no waiting.",
-                "alt": "StoryWall editor: changing an invitation's font, size and color with a live phone preview",
+                "alt": "Editing a digital invitation's font, size and color with a live phone preview",
                 "style": "Style",
                 "styleName": "Style {number}",
                 "calligraphic": "Calligraphy",
@@ -11716,7 +11716,7 @@
                 "no": "No",
                 "yesThree": "Yes, 3 guests",
                 "more": "See how it works",
-                "alt": "Guest list and RSVP totals on a phone",
+                "alt": "Digital invitation RSVP: guest list and totals on a phone",
                 "coming": "Attending · {replies} responses / {guests} people"
             },
             "small": {
@@ -11796,8 +11796,8 @@
             "try": "Try it free",
             "demo": "See the demo",
             "phones": {
-                "formAlt": "RSVP form on a phone",
-                "repliesAlt": "List of guests' replies on a phone",
+                "formAlt": "Digital invitation RSVP form on a phone",
+                "repliesAlt": "RSVP list with guests' replies on a phone",
                 "numbersAlt": "RSVP totals on a phone",
                 "yes": "Yes",
                 "adults": "0 adults"
@@ -11892,21 +11892,21 @@
                     "when": "Before, during and after",
                     "name": "Social Feed",
                     "text": "Your event's private social feed, with posts, stories and reactions.",
-                    "alt": "The StoryWall Social Feed on a phone",
-                    "secondAlt": "A post with comments in the Social Feed"
+                    "alt": "Private event social feed on a phone",
+                    "secondAlt": "A post with comments in a private event social feed"
                 },
                 "qr": {
                     "when": "On the day",
                     "name": "QR Photo Upload",
                     "text": "One QR code on the tables and all your guests' photos together.",
-                    "alt": "Phone with guests' photos",
-                    "secondAlt": "The page the QR code opens"
+                    "alt": "Guest photos from a QR code on a phone",
+                    "secondAlt": "QR code page where guests upload photos"
                 },
                 "wishbook": {
                     "when": "After the event",
                     "name": "Digital guest book",
                     "text": "Written and voice messages, as a PDF to print and online for 12 months.",
-                    "alt": "Phone with messages from guests"
+                    "alt": "Digital guest book with messages from guests on a phone"
                 }
             },
             "book": {
@@ -12045,7 +12045,7 @@
                 "ago": "52 d ago",
                 "open": "See the songs"
             },
-            "coupleAlt": "Couple in sunglasses",
+            "coupleAlt": "Wedding photo in the Social Feed: the couple in sunglasses",
             "guestAlt": "Theodora",
             "brideAlt": "Bride",
             "commentAlt": "Chloe",
@@ -12380,9 +12380,9 @@
             ],
             "included": "RSVP is included in every Social Feed package.",
             "more": "See how RSVP works",
-            "formAlt": "RSVP reply form on a phone",
-            "repliesAlt": "List of guest replies on a phone",
-            "totalsAlt": "Guest totals on a phone: replies, people, adults, children",
+            "formAlt": "Wedding RSVP form on a phone",
+            "repliesAlt": "RSVP list with guest replies on a phone",
+            "totalsAlt": "RSVP totals on a phone: replies, people, adults, children",
             "answers": {
                 "katerina": {
                     "name": "Kate",
@@ -12682,7 +12682,7 @@
                 },
                 {
                     "q": "Who sees photos uploaded with the QR code?",
-                    "a": "Only you. They go to your own album, not to the feed."
+                    "a": "You, in your own album. At some events, such as reunions and graduations, guests can see them too."
                 },
                 {
                     "q": "What if someone joins who shouldn't?",
@@ -12724,9 +12724,9 @@
             "demo": "See the demo",
             "designs": "See the designs",
             "pictures": {
-                "choices": "The page the QR code opens: upload photos, leave a message",
-                "album": "The gallery with all the guests' photos and videos",
-                "qr": "StoryWall QR code",
+                "choices": "Event QR code page on a phone: upload photos, leave a message",
+                "album": "Gallery of guest photos and videos uploaded by QR code",
+                "qr": "QR code for guest photos",
                 "laughing": "Post of the couple laughing at the party",
                 "cheering": "Post of the couple with their friends",
                 "father": "The bride with her father"
@@ -12764,10 +12764,10 @@
                 "GENDER_REVEAL": "Gender Reveals"
             },
             "pictures": {
-                "WEDDING": "The couple's first dance",
-                "BAPTISM": "Family with the baby outside the church",
-                "PRIVATE_PARTY": "Friends taking a selfie at a party",
-                "GENDER_REVEAL": "Couple opening a box of blue balloons"
+                "WEDDING": "Wedding photo by a guest: the first dance",
+                "BAPTISM": "Baptism photo by a guest: the family with the baby",
+                "PRIVATE_PARTY": "Party photo by a guest: friends taking a selfie",
+                "GENDER_REVEAL": "Gender reveal photo: a couple opening a box of blue balloons"
             },
             "more": "And for birthdays, joint wedding and baptism days, civil partnerships and baby showers."
         },
@@ -12780,7 +12780,7 @@
                 "text": "Put the <b>QR</b> code on the tables. They scan and upload.",
                 "qr": "One QR code",
                 "qrNote": "on the tables",
-                "qrAlt": "StoryWall QR code",
+                "qrAlt": "QR code for event photos",
                 "photos": "photos",
                 "guests": [
                     {
@@ -12855,7 +12855,7 @@
             "scan": "Open your phone camera and scan. You'll get the same upload page your guests get.",
             "tap": "Already on your phone? Tap the button to see the same upload page your guests get.",
             "demo": "See the demo",
-            "page": "The page the QR code opens: upload photos, leave a message",
+            "page": "Event QR code page on a phone: upload photos, leave a message",
             "qr": "QR code to try the upload page"
         },
         "cards": {
@@ -13006,7 +13006,7 @@
                 },
                 {
                     "q": "Who can see the photos?",
-                    "a": "Only you. Everything uploaded with the QR code goes to your own gallery, and other guests don't see it."
+                    "a": "You, in your own gallery. At some events, such as reunions and graduations, guests can see them too."
                 },
                 {
                     "q": "Do photos lose quality, like on WhatsApp?",
@@ -13104,7 +13104,7 @@
                 "laptop": "Laptop"
             },
             "designLabel": "Design {name}",
-            "pictureAlt": "Invitation: {name}",
+            "pictureAlt": "Digital invitation: {name}",
             "more": "More designs"
         },
         "homeLabel": "StoryWall home",

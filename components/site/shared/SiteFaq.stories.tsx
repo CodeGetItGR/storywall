@@ -21,7 +21,7 @@ const COPY = {
             },
             {
                 q: 'Ποιος βλέπει τις φωτογραφίες;',
-                a: 'Μόνο εσύ. Ό,τι ανεβαίνει με το QR πάει στη δική σου Συλλογή, και δεν το βλέπουν οι άλλοι καλεσμένοι.',
+                a: 'Εσύ, στη δική σου Συλλογή. Σε κάποιες εκδηλώσεις, όπως reunions και αποφοιτήσεις, τις βλέπουν και οι καλεσμένοι.',
             },
             { q: 'Χάνεται η ποιότητα, όπως στο Viber;', a: 'Όχι. Τα αρχεία δεν συμπιέζονται. Τα παίρνεις στην αρχική τους ποιότητα.' },
             {
@@ -39,7 +39,7 @@ const COPY = {
             { q: 'Do guests need an app or an account?', a: 'No. They scan with their phone camera and upload straight from the browser.' },
             {
                 q: 'Who can see the photos?',
-                a: "Only you. Everything uploaded with the QR code goes to your own gallery, and other guests don't see it.",
+                a: 'You, in your own gallery. At some events, such as reunions and graduations, guests can see them too.',
             },
             { q: 'Do photos lose quality, like on WhatsApp?', a: "No. Files aren't compressed. You get them in original quality." },
             {
