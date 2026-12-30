@@ -13,7 +13,7 @@ export function ThemeActions({ slug }: ThemeActionsProps) {
 
     return (
         <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t border-[#151313]/10 bg-white/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-sm min-[761px]:static min-[761px]:z-auto min-[761px]:flex min-[761px]:border-0 min-[761px]:bg-transparent min-[761px]:p-0 min-[761px]:backdrop-blur-none">
-            <a className={cn(SECONDARY_BUTTON, 'min-h-12 max-[760px]:px-3 max-[760px]:text-sm')} href={routes.saveMyDatePreview(slug)}>
+            <a className={cn(SECONDARY_BUTTON, 'min-h-12 max-[760px]:px-3 max-[760px]:text-sm')} href={routes.saveMyDateDemo(slug)}>
                 {t('liveDemo')}
             </a>
             <a className={cn(PRIMARY_BUTTON, 'min-h-12 max-[760px]:px-3 max-[760px]:text-sm')} href={routes.saveMyDateEditorStart(slug)}>

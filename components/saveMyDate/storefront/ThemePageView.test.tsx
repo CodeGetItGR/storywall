@@ -61,7 +61,7 @@ describe('ThemePageView', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Olive' })).toBeInTheDocument();
         expect(screen.getByText('Wedding')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'All designs' })).toHaveAttribute('href', '/invitations');
-        expect(screen.getByRole('link', { name: 'Live demo' })).toHaveAttribute('href', '/save-my-date/preview?theme=olive');
+        expect(screen.getByRole('link', { name: 'Live demo' })).toHaveAttribute('href', '/save-my-date/demo/olive');
         expect(screen.getByRole('link', { name: 'Try it free' }).getAttribute('href')).toContain('theme=olive');
         expect(apiGet).not.toHaveBeenCalled();
     });

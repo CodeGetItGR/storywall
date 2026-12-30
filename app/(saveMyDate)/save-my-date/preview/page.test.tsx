@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -19,20 +19,21 @@ const notFound = vi.hoisted(() =>
         throw new Error('NEXT_NOT_FOUND');
     }),
 );
-vi.mock('next/navigation', () => ({ notFound }));
+const redirect = vi.hoisted(() =>
+    vi.fn((path: string) => {
+        throw new Error(`NEXT_REDIRECT ${path}`);
+    }),
+);
+vi.mock('next/navigation', () => ({ notFound, redirect }));
 
 import Page, { generateMetadata } from './page';
 
 const fetchMock = vi.fn();
 
-// The catalogue knows one active theme; the font catalogue answers an empty list.
-function backend(themeStatus = 200) {
+// Only the font catalogue is asked, and it answers an empty list.
+function backend() {
     fetchMock.mockImplementation(async (url: string) => {
         if (url.includes('/api/invitation-fonts/files')) return new Response('[]', { status: 200 });
-        if (url.endsWith(`/api/invitation-themes/${THEME_PUBLIC_DTO.slug}`) && themeStatus === 200) {
-            return new Response(JSON.stringify(THEME_PUBLIC_DTO), { status: 200 });
-        }
-        if (url.includes('/api/invitation-themes/')) return new Response(null, { status: themeStatus === 200 ? 404 : themeStatus });
         throw new Error(`Unexpected fetch ${url}`);
     });
 }
@@ -45,7 +46,6 @@ async function renderPage(params: Record<string, string> = {}) {
     );
 }
 
-const themeCalls = () => fetchMock.mock.calls.map(([url]) => url as string).filter((url) => url.includes('/api/invitation-themes/'));
 const imageSources = () => [...document.querySelectorAll('img')].map((img) => img.getAttribute('src'));
 
 beforeEach(() => {
@@ -68,38 +68,21 @@ afterEach(() => {
 });
 
 describe('Save my date preview page', () => {
-    it("draws the theme a link names: its starting invitation, design and images", async () => {
+    it("sends a link that names a theme to the theme's live demo", async () => {
         backend();
-        await renderPage({ theme: THEME_PUBLIC_DTO.slug });
-        expect(themeCalls()).toEqual([expect.stringMatching(/\/api\/invitation-themes\/sample-wedding-001$/)]);
-        expect(document.querySelectorAll('[data-section-id]')).toHaveLength(5);
-        expect(screen.getByText('Πρόσκληση')).toBeInTheDocument();
-        expect(imageSources()).toContain('/images/post-florals.png');
-        expect(document.querySelector<HTMLElement>('.smd-invitation')?.getAttribute('style')).toContain('#c9a96e');
-    });
-
-    it('is a 404 for a theme that is not there or not active', async () => {
-        backend();
-        await expect(Page({ searchParams: Promise.resolve({ theme: 'no-such-theme' }) })).rejects.toThrow('NEXT_NOT_FOUND');
-        expect(themeCalls()).toHaveLength(1);
+        await expect(Page({ searchParams: Promise.resolve({ theme: THEME_PUBLIC_DTO.slug }) })).rejects.toThrow('NEXT_REDIRECT /save-my-date/demo/sample-wedding-001');
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('is a 404 without asking the backend when the link names no valid slug', async () => {
         backend();
         await expect(Page({ searchParams: Promise.resolve({ theme: '../admin' }) })).rejects.toThrow('NEXT_NOT_FOUND');
-        expect(themeCalls()).toHaveLength(0);
-    });
-
-    it('fails, rather than showing a 404, when the backend does', async () => {
-        backend(503);
-        await expect(Page({ searchParams: Promise.resolve({ theme: THEME_PUBLIC_DTO.slug }) })).rejects.toThrow('503');
-        expect(notFound).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('keeps the made-up sample without a theme', async () => {
         backend();
         await renderPage({ date: 'calendar', lang: 'en' });
-        expect(themeCalls()).toHaveLength(0);
         expect(document.querySelector('[data-section-id="s-top"]')).not.toBeNull();
         expect(imageSources()).toContain('/images/couple-hero.png');
     });

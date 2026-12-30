@@ -51,7 +51,8 @@ export const routes = {
     // The editor, going on to publish as soon as it opens (back from signing in or paying).
     saveMyDateEditorPublish: (draftId: string) => withQuery(`/save-my-date/editor/${draftId}`, { publish: 1 }),
     saveMyDateEditorStart: (themeSlug: string) => withQuery('/save-my-date/editor', { theme: themeSlug }),
-    saveMyDatePreview: (themeSlug: string) => withQuery('/save-my-date/preview', { theme: themeSlug }),
+    // A design's live demo: today's invitation on a sample event.
+    saveMyDateDemo: (themeSlug: string) => `/save-my-date/demo/${themeSlug}`,
     home: '/home',
     profile: '/profile',
     // The vendor's page across their events (spec 2026-11-01). /partner redirects here.

@@ -45,12 +45,17 @@ function fetchThemeList(eventType: EventTypeConvention): Promise<InvitationTheme
     });
 }
 
-// Server-only: an active theme's page, or null when no active theme has this slug. Cached per request too,
-// so the page and its metadata make one call. Throws when the backend fails.
-export const fetchThemePage = cache(async (slug: string): Promise<InvitationThemePage | null> => {
+// Server-only: an active theme, or null when no active theme has this slug. Throws when the backend fails.
+export async function fetchPublicTheme(slug: string): Promise<InvitationThemePublicDto | null> {
     if (!previewThemeSlug({ theme: slug })) return null;
-    const dto = await serverPublicCachedGetOrNull<InvitationThemePublicDto>(invitationThemeEndpoint(slug), THEME_CATALOGUE_REVALIDATE_SECONDS, {
+    return serverPublicCachedGetOrNull<InvitationThemePublicDto>(invitationThemeEndpoint(slug), THEME_CATALOGUE_REVALIDATE_SECONDS, {
         signedLinks: true,
     });
+}
+
+// Server-only: an active theme's page, or null as above. Cached per request too, so the page and its metadata make one
+// call.
+export const fetchThemePage = cache(async (slug: string): Promise<InvitationThemePage | null> => {
+    const dto = await fetchPublicTheme(slug);
     return dto && readThemePage(dto);
 });
