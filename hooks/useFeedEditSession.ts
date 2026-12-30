@@ -19,6 +19,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedLayoutKeys, readFeedLayout } from '@/lib/feedLayout';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
+import { isDraftPhotoLimit } from '@/lib/invitation/draftPhotos';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
 import { type InvitationEventData, resolveEventProgram, syncEventProgram } from '@/lib/invitation/eventLinks';
 import { heldCard, type ThemeEdits } from '@/lib/themeEditorSave';
@@ -54,7 +55,12 @@ export function useFeedEditSession(
         () => !source && layout.revision === 0 && !sameDocument(readFeedLayout(null, event.theme, guestStart).document, layout.document),
     );
     // The layout the server holds as far as this visit knows: what it opened on, then each layout save that went through.
-    const [base, setBase] = useState(() => ({ revision: opened.revision, document: opened.document, themeSlug: opened.themeSlug ?? '', content: opened.content }));
+    const [base, setBase] = useState(() => ({
+        revision: opened.revision,
+        document: opened.document,
+        themeSlug: opened.themeSlug ?? '',
+        content: opened.content,
+    }));
     const {
         store,
         document,
@@ -95,6 +101,8 @@ export function useFeedEditSession(
     // What a yes in the leave dialog does; null while the dialog is closed.
     const [onLeave, setOnLeave] = useState<(() => void) | null>(null);
     const [failed, setFailed] = useState(false);
+    // The failed save had more photos than an unpaid event may use.
+    const [photoLimit, setPhotoLimit] = useState(false);
     const [conflict, setConflict] = useState(false);
     const [reloading, setReloading] = useState(false);
 
@@ -167,11 +175,30 @@ export function useFeedEditSession(
             onDone();
         } catch (error) {
             if (source ? source.isStale(error) : isStaleRevision(error)) setConflict(true);
-            else setFailed(true);
+            else {
+                setPhotoLimit(isDraftPhotoLimit(error));
+                setFailed(true);
+            }
         } finally {
             inFlight.current = false;
         }
-    }, [base.revision, content, contentDirty, dirty, heldWall, isSwitching, layoutDirty, onDone, saveLayout, saveTitle, saveWallTheme, source, store, typesTitle, unsent]);
+    }, [
+        base.revision,
+        content,
+        contentDirty,
+        dirty,
+        heldWall,
+        isSwitching,
+        layoutDirty,
+        onDone,
+        saveLayout,
+        saveTitle,
+        saveWallTheme,
+        source,
+        store,
+        typesTitle,
+        unsent,
+    ]);
 
     // Someone saved the layout elsewhere: fetch theirs and leave edit mode on it. The held theme goes with it.
     // A source brings in its stored copy itself, and edit mode stays open on that.
@@ -219,6 +246,7 @@ export function useFeedEditSession(
         dirty,
         saving: savingLayout || savingWall || Boolean(source?.saving),
         failed,
+        photoLimit,
         conflict,
         reloading,
         leaving: onLeave !== null,

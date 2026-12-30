@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { DraftPhotoLimitError } from '@/lib/invitation/draftPhotos';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { galleryHasNoRoom, type PhotoSlot, photoSlotKey, setSlotPhoto } from '@/lib/invitation/photoSlots';
 import { compressPhoto, photoFileProblem, type PhotoProblem, photoUploadPercent, photoUploadProblem } from '@/lib/invitation/photoUpload';
@@ -22,6 +23,8 @@ type PhotoSlotUploadsOptions = {
     send: (body: FormData) => Promise<StoredPhoto>;
     // Shows a photo at once from the address the upload answered with.
     addUploaded: (mediaId: string, url: string) => void;
+    // Whether the slot may take a new photo (an unpaid event's limit); absent: always.
+    hasRoomIn?: (slot: PhotoSlot) => Promise<boolean>;
 };
 
 export type PhotoUploadOptions = { queued?: boolean };
@@ -30,7 +33,7 @@ const slotSection = (slot: PhotoSlot) => (slot.kind === 'frame' ? null : slot.se
 
 // A host's photo uploads into photo slots, on an invitation draft or on the feed: a file is
 // checked, made smaller, sent and put in its slot as one undoable edit.
-export function usePhotoSlotUploads({ store, prepare, send, addUploaded }: PhotoSlotUploadsOptions) {
+export function usePhotoSlotUploads({ store, prepare, send, addUploaded, hasRoomIn }: PhotoSlotUploadsOptions) {
     const [uploads] = useState(createPhotoUploadStore);
     const [issue, setIssue] = useState<PhotoIssue | null>(null);
 
@@ -57,6 +60,7 @@ export function usePhotoSlotUploads({ store, prepare, send, addUploaded }: Photo
             const progress = uploads.getState().set;
             progress(key, { percent: 0 });
             try {
+                if (hasRoomIn && !(await hasRoomIn(slot))) throw new DraftPhotoLimitError();
                 await prepare?.();
                 const small = await compressPhoto(file, (percent) => progress(key, { percent: photoUploadPercent('compressing', percent) }));
                 progress(key, { percent: photoUploadPercent('sending', 100) });
@@ -68,6 +72,8 @@ export function usePhotoSlotUploads({ store, prepare, send, addUploaded }: Photo
                     raise('galleryFull');
                     return;
                 }
+                // Another photo may have taken the last place meanwhile.
+                if (hasRoomIn && !(await hasRoomIn(slot))) throw new DraftPhotoLimitError();
                 store.getState().edit(setSlotPhoto(slot, { source: 'media', mediaId: saved.mediaId }, saved));
             } catch (error) {
                 raise(photoUploadProblem(error));
@@ -75,7 +81,7 @@ export function usePhotoSlotUploads({ store, prepare, send, addUploaded }: Photo
                 uploads.getState().clear(key);
             }
         },
-        [addUploaded, prepare, send, store, uploads],
+        [addUploaded, hasRoomIn, prepare, send, store, uploads],
     );
 
     return { uploads, upload, report, issue };

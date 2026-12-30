@@ -148,7 +148,6 @@ export const ReviewStep: Story = {
 };
 
 // The review of a product with the invitation, for a signed-in host: it can be designed before paying.
-
 export const ReviewDesignFirst: Story = {
     parameters: {
         ...nav({ step: 'overview', type: 'wedding', plan: 'WEDDING_INVITATION' }),
