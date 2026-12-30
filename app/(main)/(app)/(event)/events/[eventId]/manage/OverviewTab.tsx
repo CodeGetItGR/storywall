@@ -18,7 +18,7 @@ import type {
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
 import { isDraftWithInvitation } from '@/lib/draftInvitation';
-import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
+import { eventCapabilities } from '@/lib/eventCapabilities';
 
 export default function OverviewTab({
     event,
@@ -87,7 +87,6 @@ export default function OverviewTab({
                 eventType={eventType}
                 startAt={schedule.startAt}
                 endAt={schedule.endAt}
-                asksStartDate={offersDateAndPlace(event)}
                 asksVenue={eventCapabilities(event)?.takesGuests ?? true}
                 projectedCoverage={schedule.projectedCoverage}
                 currentPlan={currentPlan}

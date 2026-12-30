@@ -75,7 +75,7 @@ describe('PUBLIC_CLIENT_NAMESPACES', () => {
     });
 
     it('lists only namespaces that exist in the catalog', () => {
-        const picked = pickPublicMessages(en);
+        const picked = pickPublicMessages(en, true);
         for (const namespace of PUBLIC_CLIENT_NAMESPACES) {
             const value = namespace.split('.').reduce<unknown>((current, key) => (current as Record<string, unknown> | undefined)?.[key], picked);
             expect(value, namespace).toBeDefined();
@@ -85,7 +85,7 @@ describe('PUBLIC_CLIENT_NAMESPACES', () => {
 
 describe('pickPublicMessages', () => {
     it('drops everything outside the listed namespaces', () => {
-        const picked = pickPublicMessages(en);
+        const picked = pickPublicMessages(en, true);
         expect(Object.keys(picked).sort()).toEqual([
             'AccountDrawer',
             'CookieConsent',
@@ -115,5 +115,11 @@ describe('pickPublicMessages', () => {
             'stack',
         ]);
         expect(picked.RootLayout).toBeUndefined();
+    });
+
+    it('leaves the words of the new landing pages out while they are hidden', () => {
+        const { SiteShared, ...rest } = pickPublicMessages(en, true);
+        expect(SiteShared).toBeDefined();
+        expect(pickPublicMessages(en, false)).toEqual(rest);
     });
 });

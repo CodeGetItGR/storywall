@@ -13,6 +13,7 @@ import { siteNoticeKeys } from '@/hooks/useSiteNotices';
 import { pickPublicMessages } from '@/i18n/publicMessages';
 import { discountCampaignKeys } from '@/lib/discountCampaign';
 import { fetchLiveDiscountCampaign } from '@/lib/discountCampaign.server';
+import { showsNewLanding } from '@/lib/newLandingRelease';
 import { makeQueryClient } from '@/lib/queryClient';
 import { getRootMetadata, rootViewport } from '@/lib/rootMetadata';
 import { DISMISSED_COOKIE } from '@/lib/siteNoticeDismissals';
@@ -45,7 +46,7 @@ export default async function LandingLayout({ children }: Readonly<{ children: R
     const createLabel = (await getTranslations('CreateEventPage'))('title');
 
     return (
-        <RootDocument documentScroll messages={pickPublicMessages(await getMessages())}>
+        <RootDocument documentScroll messages={pickPublicMessages(await getMessages(), showsNewLanding())}>
             <PublicProviders>
                 <CreateWizardFlagProvider enabled={showsCreateWizard()} createLabel={createLabel}>
                     <HydrationBoundary state={dehydrate(queryClient)}>

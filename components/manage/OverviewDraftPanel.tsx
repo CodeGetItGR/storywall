@@ -53,7 +53,6 @@ export function OverviewDraftPanel({
     eventType,
     startAt,
     endAt,
-    asksStartDate,
     asksVenue,
     projectedCoverage,
     currentPlan,
@@ -76,8 +75,6 @@ export function OverviewDraftPanel({
     eventType: EventTypeConvention;
     startAt: string | null;
     endAt: string | null;
-    // A draft without posts or the invitation is paid for without a date, and has none to move.
-    asksStartDate: boolean;
     // Whether a missing date is asked for together with the place: only an event that takes guests needs one.
     asksVenue: boolean;
     projectedCoverage: ProjectedCoverageDto | null;
@@ -108,14 +105,15 @@ export function OverviewDraftPanel({
     const planName = usePlanName();
     const locale = useLocale();
     const eventTypeCopy = useLocalizedAppEventTypeCopy();
-    const canPay = !asksStartDate || Boolean(startAt);
+    // No plan is sold without a date: the server refuses to price or take payment for a draft that has none.
+    const canPay = Boolean(startAt);
     const planActivation = currentPlan && currentOption ? getOptionPriceDetails(currentPlan, currentOption) : null;
 
     const duration = useDraftDuration({
         eventId,
         options: durationOptions,
         currentOptionId: savedOptionId,
-        startAt: asksStartDate ? startAt : null,
+        startAt,
     });
     // Checkout needs the main host, a duration on sale that covers the start, and no duration save in flight.
     const canCheckout = canPurchase && Boolean(currentOption) && !duration.isSaving && !duration.selectedTooShort;
@@ -300,7 +298,6 @@ export function OverviewDraftPanel({
                 {canPay && (
                     <ActivationDisclosures
                         projectedCoverage={projectedCoverage}
-                        hasEventDate={asksStartDate}
                         invitationOnly={currentPlan !== undefined && planProduct(currentPlan) === 'INVITATION'}
                     />
                 )}
@@ -359,7 +356,7 @@ export function OverviewDraftPanel({
             </div>
 
             {/* Move the date */}
-            {asksStartDate && startAt && <DraftStartDateModal date={startDate} eventType={eventType} />}
+            {startAt && <DraftStartDateModal date={startDate} eventType={eventType} />}
 
             {/* Add the date, and the place when it is needed */}
             {!canPay && <DraftEventDetailsModal details={eventDetails} eventType={eventType} />}

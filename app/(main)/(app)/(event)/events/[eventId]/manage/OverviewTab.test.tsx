@@ -32,8 +32,8 @@ vi.mock('@/components/inviart/InviartOverviewSection', () => ({ InviartOverviewS
 vi.mock('@/components/manage/overview/FeedEditBannerSection', () => ({ FeedEditBannerSection: () => null }));
 vi.mock('@/components/manage/ManageSkeletons', () => ({ ManageDraftOverviewSkeleton: () => null }));
 vi.mock('@/components/manage/OverviewDraftPanel', () => ({
-    OverviewDraftPanel: ({ themeSection, asksStartDate, asksVenue }: { themeSection?: ReactNode; asksStartDate: boolean; asksVenue: boolean }) => (
-        <div data-testid="draft-panel" data-date={String(asksStartDate)} data-venue={String(asksVenue)}>
+    OverviewDraftPanel: ({ themeSection, asksVenue }: { themeSection?: ReactNode; asksVenue: boolean }) => (
+        <div data-testid="draft-panel" data-venue={String(asksVenue)}>
             {themeSection}
         </div>
     ),
@@ -96,17 +96,16 @@ describe('OverviewTab', () => {
         expect(screen.getByTestId('draft-panel')).toBeInTheDocument();
     });
 
-    it('asks a draft for the date and place its modules need', () => {
+    it('asks a draft for its place only when its plan takes guests', () => {
         const asks = (moduleKeys: string[]) => {
             cleanup();
             renderOverview('DRAFT', capabilitiesOf(moduleKeys.map((moduleKey) => ({ moduleKey, isEnabled: true }))));
-            const { date, venue } = screen.getByTestId('draft-panel').dataset;
-            return { date, venue };
+            return screen.getByTestId('draft-panel').dataset.venue;
         };
-        expect(asks(['posts', 'gallery'])).toEqual({ date: 'true', venue: 'true' });
-        expect(asks(['save_my_date'])).toEqual({ date: 'true', venue: 'false' });
-        expect(asks(['save_my_date', 'gallery'])).toEqual({ date: 'true', venue: 'false' });
-        expect(asks(['gallery'])).toEqual({ date: 'false', venue: 'false' });
+        expect(asks(['posts', 'gallery'])).toBe('true');
+        expect(asks(['save_my_date'])).toBe('false');
+        expect(asks(['save_my_date', 'gallery'])).toBe('false');
+        expect(asks(['gallery'])).toBe('false');
     });
 
     it("names a live event's plan after it left the public list", () => {

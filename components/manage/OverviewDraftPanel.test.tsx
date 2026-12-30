@@ -66,7 +66,6 @@ const OPTION = { id: 'o', months: 6, priceAmountMinor: 4_900, promoPriceAmountMi
 const PLAN = { name: 'QR', priceCurrency: 'EUR', moduleKeys: ['gallery'] };
 
 function renderPanel(props: {
-    asksStartDate: boolean;
     startAt: string | null;
     asksVenue?: boolean;
     sellsAddons?: boolean;
@@ -105,48 +104,51 @@ describe('OverviewDraftPanel', () => {
     });
     afterEach(() => {
         cleanup();
+        vi.clearAllMocks();
         vi.unstubAllGlobals();
     });
 
-    it('lets a lite draft pay without a date, and has no date to move', () => {
-        renderPanel({ asksStartDate: false, startAt: null });
+    // A photo QR or guest book draft: the server refuses its payment without a date, like every other.
+    it('asks a draft that takes no guests for its date before Pay, and lets a passed one be moved', () => {
+        renderPanel({ asksVenue: false, startAt: null });
+        fireEvent.click(screen.getByRole('button', { name: /draft.addStartDate/ }));
+        expect(mocks.openDetails).toHaveBeenCalledOnce();
+        expect(screen.getByText('event details modal')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /draft.payAndPublish/ })).toBeNull();
+        expect(mocks.quoteEnabled).toBe(false);
+        cleanup();
 
+        renderPanel({ asksVenue: false, startAt: '2027-06-01T10:00:00Z' });
         expect(screen.getByRole('button', { name: /draft.payAndPublish/ })).toBeTruthy();
-        expect(screen.queryByText('draft.addStartDate')).toBeNull();
-        expect(screen.getByText('consent')).toBeTruthy();
-        expect(screen.queryByText('start date modal')).toBeNull();
-        expect(screen.queryByText('datesFixedTitle')).toBeNull();
+        expect(screen.getByText('start date modal')).toBeTruthy();
+        expect(screen.getByText('datesFixedTitle')).toBeTruthy();
         expect(mocks.quoteEnabled).toBe(true);
-    });
-
-    it("does not limit a lite draft's durations by a date it may still hold", () => {
-        renderPanel({ asksStartDate: false, startAt: '2027-06-01T10:00:00Z' });
-        expect(mocks.durationStartAt).toBeNull();
+        expect(mocks.durationStartAt).toBe('2027-06-01T10:00:00Z');
     });
 
     it('links to the add-ons only when the plan sells some, for the main host', () => {
-        renderPanel({ asksStartDate: false, startAt: null, sellsAddons: true });
+        renderPanel({ startAt: null, sellsAddons: true });
         expect(screen.getByRole('link', { name: 'addons.manageTitle' })).toHaveAttribute('href', '/events/e1/settings/addons');
         cleanup();
-        renderPanel({ asksStartDate: false, startAt: null, sellsAddons: true, canPurchase: false });
+        renderPanel({ startAt: null, sellsAddons: true, canPurchase: false });
         expect(screen.queryByRole('link', { name: 'addons.manageTitle' })).toBeNull();
         cleanup();
-        renderPanel({ asksStartDate: false, startAt: null });
+        renderPanel({ startAt: null });
         expect(screen.queryByRole('link', { name: 'addons.manageTitle' })).toBeNull();
     });
 
     it('leads to the invitation when it can be designed, and paying comes back to it', () => {
-        renderPanel({ asksStartDate: true, startAt: '2027-06-01T10:00:00Z', designsInvitation: true });
+        renderPanel({ startAt: '2027-06-01T10:00:00Z', designsInvitation: true });
         expect(screen.getByRole('link', { name: 'draft.designInvitation' })).toHaveAttribute('href', '/events/e1/feed');
         expect(mocks.returnTo).toBe('/events/e1/feed?view=invitation');
         cleanup();
-        renderPanel({ asksStartDate: true, startAt: '2027-06-01T10:00:00Z' });
+        renderPanel({ startAt: '2027-06-01T10:00:00Z' });
         expect(screen.queryByRole('link', { name: 'draft.designInvitation' })).toBeNull();
         expect(mocks.returnTo).toBeUndefined();
     });
 
     it('still asks a full draft without a date for one', () => {
-        renderPanel({ asksStartDate: true, startAt: null });
+        renderPanel({ startAt: null });
 
         expect(screen.getByText('draft.addStartDate')).toBeTruthy();
         expect(screen.queryByRole('button', { name: /draft.payAndPublish/ })).toBeNull();
@@ -155,7 +157,7 @@ describe('OverviewDraftPanel', () => {
     });
 
     it('holds Pay back on an invitation without a date, and asks for no place', () => {
-        renderPanel({ asksStartDate: true, asksVenue: false, startAt: null });
+        renderPanel({ asksVenue: false, startAt: null });
 
         expect(screen.getByText('draft.addStartDate')).toBeTruthy();
         expect(screen.queryByRole('button', { name: /draft.payAndPublish/ })).toBeNull();
@@ -163,7 +165,7 @@ describe('OverviewDraftPanel', () => {
     });
 
     it('opens the date and place from the button that asks for them', () => {
-        renderPanel({ asksStartDate: true, startAt: null });
+        renderPanel({ startAt: null });
 
         expect(screen.getByText('event details modal')).toBeTruthy();
         expect(screen.queryByText('start date modal')).toBeNull();
@@ -173,7 +175,7 @@ describe('OverviewDraftPanel', () => {
     });
 
     it('lets a full draft with a date pay, as before', () => {
-        renderPanel({ asksStartDate: true, startAt: '2027-06-01T10:00:00Z' });
+        renderPanel({ startAt: '2027-06-01T10:00:00Z' });
 
         expect(screen.getByRole('button', { name: /draft.payAndPublish/ })).toBeTruthy();
         expect(screen.getByText('start date modal')).toBeTruthy();
