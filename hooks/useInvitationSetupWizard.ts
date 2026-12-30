@@ -40,14 +40,15 @@ export type SetupWizardInput = {
     layout: SetupLayout;
     sessions: EventSessionResponseDto[];
     account: EventGiftAccountResponseDto | null;
-    // The gift account is the primary host's only.
+    // The gift account is the primary host's only; with a writer, anyone's.
     canEditAccount: boolean;
     // null: the host isn't asked for their role.
     role: SetupRoleInput | null;
     // Whether the feed has the Invitation | Social Feed switch.
     hasSwitch: boolean;
     onClose: () => void;
-    // Where everything is saved when there is no event yet.
+    // Where everything is saved when there is no event yet. Then nothing that takes an account is asked: no role, no
+    // partner and no Quiz & Polls.
     writer?: EventWriter;
 };
 
@@ -77,8 +78,14 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
 
     const config = setupConfig(event.eventType);
     // As they were when the wizard opened: an answer empties its question, and the step stays.
-    const [steps] = useState(() => setupSteps(event.eventType, { role: roleInput !== null, partner: Boolean(event.partnerBrandingPrompt) }));
-    const extras = useMemo(() => (config?.extras ?? []).filter((id) => isExtraAvailable(document, id, context)), [config, context, document]);
+    const [steps] = useState(() =>
+        setupSteps(event.eventType, { role: !writer && roleInput !== null, partner: !writer && Boolean(event.partnerBrandingPrompt) }),
+    );
+    const isTrial = writer !== undefined;
+    const extras = useMemo(
+        () => (config?.extras ?? []).filter((id) => !(isTrial && id === 'quizPolls') && isExtraAvailable(document, id, context)),
+        [config, context, document, isTrial],
+    );
     const [index, setIndex] = useState(0);
     const [form, setForm] = useState<SetupExtraId | null>(null);
     // The extra last opened or ticked: the picture shows it, and its tile gets the focus back.
@@ -252,8 +259,9 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     // --- Extras ---
 
     const canOpen = useCallback(
-        (id: SetupExtraId) => !isToggleOnly(store.getState().document, id, context) && (id !== 'gift' || !extraModule(id, context) || canEditAccount),
-        [canEditAccount, context, store],
+        (id: SetupExtraId) =>
+            !isToggleOnly(store.getState().document, id, context) && (id !== 'gift' || !extraModule(id, context) || canEditAccount || isTrial),
+        [canEditAccount, context, isTrial, store],
     );
 
     // Until the end, what the host typed waits hidden for another tap.

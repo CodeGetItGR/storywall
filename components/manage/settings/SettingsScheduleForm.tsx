@@ -35,8 +35,15 @@ export function SettingsScheduleForm({ event, label, onSavedAction, writer }: Se
             </FormFieldLabel>
 
             {/* End */}
-            <FormFieldLabel label={t('fields.endAt')} required labelClassName={settingsLabelClass}>
-                <DateTimeField required value={form.endAt} onChange={form.handleEndAtChange} min={form.endAtMin} inputClassName={settingsInputClass} />
+            <FormFieldLabel label={t('fields.endAt')} required={form.needsEnd} optional={!form.needsEnd} labelClassName={settingsLabelClass}>
+                <DateTimeField
+                    required={form.needsEnd}
+                    requireBoth
+                    value={form.endAt}
+                    onChange={form.handleEndAtChange}
+                    min={form.endAtMin}
+                    inputClassName={settingsInputClass}
+                />
                 {/* End presets */}
                 <div className="flex flex-wrap gap-1.5">
                     {form.endAtPresets.map((preset) => (

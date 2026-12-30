@@ -339,7 +339,7 @@ describe("the host's role", () => {
     });
 
     it('still has its roles when the question no longer applies', () => {
-        const role = asked();
+        const role = askedRole();
         const { wizard, reask } = setup({ role });
         reask(null);
         expect(wizard().role).toMatchObject({ options: role.options, isLoading: false, reload: role.reload });
@@ -948,6 +948,30 @@ describe('with a writer', () => {
         await next();
         expect(saveLayout.mock.lastCall?.[0]).toMatchObject({ revision: 9 });
         expect(text(saveLayout.mock.lastCall?.[0].document)).toContain('Join us');
+        nothingOnTheServer();
+    });
+
+    it('asks nothing about an account: no role, no partner, no Quiz & Polls', () => {
+        const event = bare({ partnerBrandingPrompt: { displayName: 'Barn Venue', noticeVersion: 'v1' } });
+        event.modules = storyModules(['save_my_date', 'rsvp', 'wishlist', 'quiz_polls']);
+        const role = askedRole();
+        expect(setup({ event, role }).wizard().steps).toEqual(['role', 'names', 'place', 'photo', 'text', 'extras', 'partner']);
+        const { wizard } = setup({ event, role, writer: trial(event) });
+        expect(wizard().steps).toEqual(['names', 'place', 'photo', 'text', 'extras']);
+        expect(wizard().extras).not.toContain('quizPolls');
+        expect(wizard().extras).toContain('gift');
+    });
+
+    it('lets anyone write the gift account, and saves it through the writer', async () => {
+        const event = bare({ modules: storyModules(['save_my_date', 'rsvp', 'wishlist']) });
+        const writer = trial(event);
+        const { wizard, next, skipTo } = setup({ event, writer, canEditAccount: false });
+        skipTo(4);
+        act(() => wizard().tapExtra('gift'));
+        expect(wizard().form).toBe('gift');
+        act(() => wizard().draft.setGiftAccount({ iban: 'GR1601101250000000012300695', accountHolder: 'Anna', bankName: 'Bank' }));
+        await next();
+        expect(writer.saveGiftAccount).toHaveBeenCalledWith(expect.objectContaining({ iban: 'GR1601101250000000012300695', accountHolder: 'Anna' }));
         nothingOnTheServer();
     });
 });

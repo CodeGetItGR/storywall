@@ -23,11 +23,11 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function open(part: SettingsPart, writer = testEventWriter()) {
+function open(part: SettingsPart, writer = testEventWriter(), shown = event, hasWriter = true) {
     const onClose = vi.fn();
     render(
         <TestApp app={{ event: null, user: null, member: null }}>
-            <SettingsPartEditor event={event} part={part} label="Field" isDesktop canUploadCover onCloseAction={onClose} writer={writer} />
+            <SettingsPartEditor event={shown} part={part} label="Field" isDesktop canUploadCover onCloseAction={onClose} writer={hasWriter ? writer : undefined} />
         </TestApp>,
     );
     const submit = () => act(async () => void fireEvent.submit(document.querySelector('form')!));
@@ -42,6 +42,20 @@ describe('the settings sheets with a writer', () => {
         expect(writer.saveEvent).toHaveBeenCalledWith({ title: 'Anna & Nikos' });
         expect(onClose).toHaveBeenCalledOnce();
         expect(server.calls).toEqual([]);
+    });
+
+    it('save a start with no end, which only an event needs', async () => {
+        const dateless = { ...event, schedule: { ...event.schedule, startAt: null, endAt: null, coverageEndsAt: null, projectedCoverage: null, timezone: null } };
+        const { writer, submit } = open('date', testEventWriter(), dateless);
+        const [startDate, endDate] = document.querySelectorAll('input[type="date"]');
+        expect(endDate).not.toBeRequired();
+        fireEvent.change(startDate, { target: { value: '2090-07-03' } });
+        fireEvent.change(document.querySelector('input[type="time"]')!, { target: { value: '18:00' } });
+        await submit();
+        expect(writer.saveEvent).toHaveBeenCalledWith({ startAt: new Date('2090-07-03T18:00').toISOString(), timezone: expect.any(String) });
+        cleanup();
+        open('date', undefined, dateless, false);
+        expect(document.querySelectorAll('input[type="date"]')[1]).toBeRequired();
     });
 
     it('stay open with a message when it fails', async () => {
