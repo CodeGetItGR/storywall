@@ -8,6 +8,7 @@ import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventGiftAccountRequestDto, EventGiftAccountResponseDto } from '@/lib/api/types';
 import { giftAccountKeys } from '@/lib/giftAccount';
+import { isTrialEvent } from '@/lib/invitationTrial/trialEvent';
 
 export function useGiftAccount(eventId: string | null) {
     const { isAuthenticated } = useAuth();
@@ -23,7 +24,7 @@ export function useGiftAccount(eventId: string | null) {
                 throw error;
             }
         },
-        enabled: Boolean(eventId) && isAuthenticated && wishlistReadable,
+        enabled: Boolean(eventId) && !isTrialEvent(eventId) && isAuthenticated && wishlistReadable,
     });
 }
 

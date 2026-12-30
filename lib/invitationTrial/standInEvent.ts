@@ -10,12 +10,12 @@ import type {
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
 import { markedSettings } from '@/lib/invitationSetup/opening';
+import { TRIAL_EVENT_ID } from '@/lib/invitationTrial/trialEvent';
 import type { TrialDetails } from '@/lib/invitationTrial/types';
 import { liveInitialOptions, publicAssignablePlans } from '@/lib/planTiers';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
-// The event the host's editor reads while there is none: never stored, never sent. Its id names no event.
-export const TRIAL_EVENT_ID = 'invitation-trial';
+export { TRIAL_EVENT_ID };
 
 type StandInInput = {
     eventType: EventTypeConvention;
@@ -60,6 +60,7 @@ function standInCover(id: string | null, mediaUrl: string | null, createdAt: str
     };
 }
 
+// The event the host's editor reads while there is none: never stored, never sent.
 export function standInEvent({ eventType, details, coverUrl, modules, createdAt, mainSessionTitle }: StandInInput): EventDetailResponseDto {
     const created = newEventTime(createdAt);
     const unmarked = { id: TRIAL_EVENT_ID, brandingSettings: {} };

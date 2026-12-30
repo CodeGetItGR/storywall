@@ -8,6 +8,7 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventPatchDto, EventRequestDto, EventResponseDto } from '@/lib/api/types';
 import { billingKeys, extensionOptionsKeys, quoteKeys, upgradeOptionsKeys } from '@/lib/billingKeys';
+import { isTrialEvent } from '@/lib/invitationTrial/trialEvent';
 
 export const eventKeys = {
     all: ['events'] as const,
@@ -29,7 +30,7 @@ export function useEvent(eventId: string | null) {
     return useQuery({
         queryKey: eventKeys.detail(eventId ?? ''),
         queryFn: () => fetchEventDetail(eventId!),
-        enabled: Boolean(eventId) && isAuthenticated,
+        enabled: Boolean(eventId) && !isTrialEvent(eventId) && isAuthenticated,
         staleTime,
     });
 }

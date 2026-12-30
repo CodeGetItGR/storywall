@@ -20,7 +20,7 @@ type FeedCanvasToolOptions = {
     onRemoveElement: (elementId: string) => void;
     onRemovePhoto: (slot: PhotoFieldSlot) => void;
     // The event's pages, for a place the event fills.
-    fieldLinks: EventFieldLinks;
+    fieldLinks: EventFieldLinks | null;
 };
 
 // Feed edit mode's tools inside a Save my date block: a photo the host added gets a ✕ (Open question 7), a spacer its

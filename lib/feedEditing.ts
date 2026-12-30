@@ -22,7 +22,88 @@ import type { SettingsPart } from '@/lib/settingsPreview';
 
 // What edit mode may change. all: a host's Save my date event (only Save my date events have edit mode, KAN-344).
 // theme: an admin editing a Save my date theme's feed version (KAN-280): its invitation blocks only, no theme pick.
-export type FeedEditScope = 'all' | 'theme';
+// visitor: someone designing an invitation with no event yet.
+export type FeedEditScope = 'all' | 'theme' | 'visitor';
+
+export type FeedEditFeatures = {
+    // The title is typed on the cover.
+    typesTitle: boolean;
+    // The event's own fields, in the cover's settings.
+    eventParts: boolean;
+    // The Themes button, with the event type's invitation designs.
+    invitationThemes: boolean;
+    // Social Feed's themes and "No theme", among them.
+    wallThemes: boolean;
+    // The frame's camera opens the event's cover photo.
+    coverPhoto: boolean;
+    // The add-ons the plan sells, in the Add section sheet.
+    addons: boolean;
+    // Social Feed's sections. Edit mode has drawn none since it is always the Invitation (KAN-344).
+    feedSections: boolean;
+    // RSVP is drawn as a picture where there is no form to draw, with or without its module.
+    rsvpPicture: boolean;
+    // What only a theme sets: effects, transitions and fonts.
+    adminOptions: boolean;
+    // Links to the event's other pages.
+    eventLinks: boolean;
+    // The saved text styles, which need an account.
+    textPresets: boolean;
+    // An unpaid invitation's photo limit.
+    photoLimit: boolean;
+    tour: boolean;
+};
+
+const FEATURES: Record<FeedEditScope, FeedEditFeatures> = {
+    all: {
+        typesTitle: true,
+        eventParts: true,
+        invitationThemes: true,
+        wallThemes: true,
+        coverPhoto: true,
+        addons: true,
+        feedSections: true,
+        rsvpPicture: false,
+        adminOptions: false,
+        eventLinks: true,
+        textPresets: true,
+        photoLimit: true,
+        tour: true,
+    },
+    theme: {
+        typesTitle: false,
+        eventParts: false,
+        invitationThemes: false,
+        wallThemes: false,
+        coverPhoto: false,
+        addons: false,
+        feedSections: false,
+        rsvpPicture: true,
+        adminOptions: true,
+        eventLinks: true,
+        textPresets: true,
+        photoLimit: false,
+        tour: false,
+    },
+    visitor: {
+        typesTitle: true,
+        eventParts: true,
+        invitationThemes: true,
+        wallThemes: false,
+        coverPhoto: true,
+        addons: false,
+        feedSections: false,
+        rsvpPicture: true,
+        adminOptions: false,
+        eventLinks: false,
+        textPresets: false,
+        photoLimit: true,
+        tour: true,
+    },
+};
+
+export function feedEditFeatures(scope: FeedEditScope): FeedEditFeatures {
+    return FEATURES[scope];
+}
 
 type DocumentDraft = Draft<InvitationDocument>;
 type Block = Pick<InvitationSection, 'id' | 'type' | 'locked'>;

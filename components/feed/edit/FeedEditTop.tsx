@@ -69,7 +69,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { defaultLookWash } from '@/lib/defaultLook';
 import { eventCapabilities } from '@/lib/eventCapabilities';
 import { FEED_BANDS_CLASS } from '@/lib/feedColumn';
-import { feedBlockControls, type FeedEditScope } from '@/lib/feedEditing';
+import { feedBlockControls, feedEditFeatures, type FeedEditScope } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedEventData } from '@/lib/feedEventDetails';
 import { coverTakesEditTaps } from '@/lib/feedGraduates';
@@ -145,22 +145,23 @@ export function FeedEditTop({
     endLine,
 }: FeedEditTopProps) {
     const t = useTranslations('InvitationEditor');
-    // An admin's theme: its invitation blocks only, no theme to pick, no event fields, no feed sections or module blocks.
-    const themeOnly = scope === 'theme';
+    const features = feedEditFeatures(scope);
+    // Undefined: the event's own pages.
+    const links = features.eventLinks ? undefined : null;
     const { blockName } = useFeedSectionName(event.eventType);
     const preview = useSettingsPreview(event, true, true);
     const eventData = useMemo(() => feedEventData(event), [event]);
     // The title typed on the feed, held until Save (KAN-279). Not typed on an admin's theme feed (KAN-280), whose title
     // is the sample event's.
-    const session = useFeedEditSession(event, onDone, eventData, themeOnly ? null : preview.labels.title, source);
+    const session = useFeedEditSession(event, onDone, eventData, features.typesTitle ? preview.labels.title : null, source);
     const { eventText } = session;
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
-    // An unpaid event's photo limit; a theme's own images have none.
-    const room = useDraftPhotoRoom(event, session.store);
+    // An unpaid invitation's photo limit; a theme's own images have none.
+    const unpaidRoom = useDraftPhotoRoom(event, session.store);
+    const room = features.photoLimit ? unpaidRoom : null;
     const uploadImage = useMemo(() => {
-        if (source) return source.uploadImage;
-        const upload = feedImageUploader(event.id);
+        const upload = source?.uploadImage ?? feedImageUploader(event.id);
         return room ? room.limited(upload) : upload;
     }, [event.id, room, source]);
     const sheetUploads = useMemo(() => ({ uploadImage, remember: uploads.remember }), [uploadImage, uploads.remember]);
@@ -169,7 +170,7 @@ export function FeedEditTop({
         store: session.store,
         remember: uploads.remember,
         sendPhoto: source?.sendPhoto,
-        hasRoomIn: source ? undefined : room?.hasRoomIn,
+        hasRoomIn: room?.hasRoomIn,
     });
     const { previewing, toggle: togglePreview } = useFeedEditPreview();
     // Undo and redo (KAN-329): every edit until Save or Cancel. Not while previewing or saving.
@@ -192,7 +193,8 @@ export function FeedEditTop({
         slotTones,
         asGuest: previewing,
         wallTheme: session.wallTheme,
-        ofTheme: themeOnly,
+        ofTheme: features.rsvpPicture,
+        links,
     });
     const { defaultLook } = view;
     useEditPageTheme(event.id, session.wallTheme, session.background, view.backdrop, defaultLook && defaultLookWash(defaultLook));
@@ -201,22 +203,23 @@ export function FeedEditTop({
     const designMedia = defaultLook ? view.ctx.media : uploads.media;
     const inLook = drawsLook(view, 'invitation');
     const fonts = useInvitationFonts(true);
-    const textPresets = useFeedTextPresets(fonts.data);
-    const textLock = useFeedTextLock(event);
+    const textPresets = useFeedTextPresets(fonts.data, features.textPresets);
+    const textLock = useFeedTextLock(event, links);
     const sheet = useFeedBlockSheet(
         session.store,
         session.document,
         design,
         designMedia,
         fonts.data,
-        themeOnly ? NO_EVENT_PARTS : preview.parts,
+        features.eventParts ? preview.parts : NO_EVENT_PARTS,
         sheetUploads,
         {
             eventType: event.eventType,
             startOn: startOn === 'cover' ? view.frame.cover.id : null,
             eventId: event.id,
+            links,
             takesGuests: eventCapabilities(event)?.takesGuests ?? true,
-            admin: themeOnly,
+            admin: features.adminOptions,
         },
     );
     // A module block has nothing to set: its tool is set on its own page.
@@ -232,7 +235,7 @@ export function FeedEditTop({
     });
     const { selected, selectedId, select } = selection;
     const hostOptions = useMemo(() => ({ rsvpMoves: view.rsvpMoves }), [view.rsvpMoves]);
-    const addedLook = useFeedThemeTarget(themeOnly ? null : session.themeSlug);
+    const addedLook = useFeedThemeTarget(features.invitationThemes ? session.themeSlug : null);
     const actions = useFeedBlockActions(session.store, session.document, event, hostOptions, selection.selectAdded, addedLook);
     const addingInvitation = actions.adding !== null;
     const sectionPreviews = useFeedSectionPreviews({
@@ -247,8 +250,8 @@ export function FeedEditTop({
         eventData,
     });
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
-    const tiles = useFeedModuleTiles(session.document, event, addingInvitation && !themeOnly);
-    const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && !themeOnly);
+    const tiles = useFeedModuleTiles(session.document, event, addingInvitation && features.addons);
+    const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && features.invitationThemes);
     const readyTexts = useFeedReadyTexts(session.store, sheet.section, design, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = view.frame.middle.map((section) => section.id);
@@ -260,6 +263,7 @@ export function FeedEditTop({
         ctx: view.ctx,
         remember: uploads.remember,
         uploadImage,
+        links,
     });
     // A Graduation event's top: the first graduate's add and the photo tools on each graduate (KAN-306).
     const graduatesTop = useFeedGraduatesTop({
@@ -271,11 +275,11 @@ export function FeedEditTop({
     // The theme's frame on the cover (KAN-329): its photo moves and zooms here; its camera opens the event's cover photo.
     const coverTools = {
         ...graduatesTop,
-        frame: { edit: session.store.getState().edit, onAddPhoto: themeOnly ? undefined : () => preview.openEditor('cover') },
+        frame: { edit: session.store.getState().edit, onAddPhoto: features.coverPhoto ? () => preview.openEditor('cover') : undefined },
     };
-    // The feed editor's tour (KAN-339), for hosts: its photos step names the photo tools on the page.
+    // The feed editor's tour (KAN-339): its photos step names the photo tools on the page.
     const feedTour = useFeedEditTour({
-        enabled: !themeOnly,
+        enabled: features.tour,
         waiting: panels.themeOpen,
         sections: view.frame.middle,
         coverFrame: coverFrame(view.frame.cover, view.ctx) !== null,
@@ -367,13 +371,13 @@ export function FeedEditTop({
 
     // An admin's theme feed has no event to ask for, so it shows the form as guests would see it. The form's own space
     // plus this makes the room for the tools (FEED_TOOLS_ROOM).
-    const rsvpForm = rsvp ?? (themeOnly && <LazyInvitationRsvpPicture event={event} />);
+    const rsvpForm = rsvp ?? (features.rsvpPicture && <LazyInvitationRsvpPicture event={event} />);
     const rsvpBlock = rsvpForm ? <div className="pt-4">{rsvpForm}</div> : placeholder(t('sectionNames.feedRsvp'));
 
     const guestPieces: Partial<FeedTopProps> = { ...guest, coverTools: undefined };
 
     const frame = (
-        <FeedEventTitleContext.Provider value={themeOnly ? null : { text: eventText.titleText, editable: !previewing }}>
+        <FeedEventTitleContext.Provider value={features.typesTitle ? { text: eventText.titleText, editable: !previewing } : null}>
             <FeedTopFrame
                 view={view}
                 mode="invitation"
@@ -452,7 +456,7 @@ export function FeedEditTop({
                         <FeedEditBar
                             span={span}
                             onSettings={settingsId ? openSelected : null}
-                            onThemes={themeOnly ? undefined : panels.openTheme}
+                            onThemes={features.invitationThemes ? panels.openTheme : undefined}
                             onAdd={actions.showAdd ? addHere : null}
                             onUndo={session.canUndo ? undo : null}
                             onRedo={session.canRedo ? redo : null}
@@ -513,10 +517,11 @@ export function FeedEditTop({
                 />
 
                 {/* Theme */}
-                {!themeOnly && (
+                {features.invitationThemes && (
                     <FeedEditThemeSheet
                         event={event}
                         session={session}
+                        wallThemes={features.wallThemes}
                         open={panels.themeOpen}
                         isDesktop={preview.isDesktop}
                         onClose={panels.closeTheme}
@@ -529,8 +534,7 @@ export function FeedEditTop({
                     open={addingInvitation}
                     items={invitationItems}
                     tiles={
-                        tiles.length > 0 &&
-                        !themeOnly && <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
+                        tiles.length > 0 && <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
                     }
                     onAdd={actions.add}
                     elementKinds={actions.elementKinds}
@@ -556,7 +560,7 @@ export function FeedEditTop({
                     open={session.conflict}
                     isReloading={session.reloading}
                     onReload={session.reload}
-                    subject={themeOnly ? 'theme' : 'invitation'}
+                    subject={features.adminOptions ? 'theme' : 'invitation'}
                 />
             </InlineTextEditing>
         </PhotoUploadsContext.Provider>
