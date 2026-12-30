@@ -11487,6 +11487,286 @@
             "description": "Put one QR code on the tables. Guests scan it and upload photos and videos from their phone, with no app and no sign-up."
         },
         "h1": "<b>QR CODE</b> photo sharing",
+        "hero": {
+            "label": "QR Photo Upload",
+            "title": "Photos and videos<br></br>all in one place!",
+            "lead": "Put one QR code on the tables. Guests scan it and upload photos and videos from their phone, with no app. You download everything in one click.",
+            "demo": "See the demo",
+            "designs": "See the designs",
+            "pictures": {
+                "choices": "The page the QR code opens: upload photos, leave a message",
+                "album": "The gallery with all the guests' photos and videos",
+                "qr": "StoryWall QR code",
+                "laughing": "Post of the couple laughing at the party",
+                "cheering": "Post of the couple with their friends",
+                "father": "The bride with her father"
+            },
+            "strip": {
+                "label": "Occasions and features",
+                "occasions": {
+                    "WEDDING": "Weddings",
+                    "WEDDING_BAPTISM": "Wedding & baptism",
+                    "BAPTISM": "Baptisms",
+                    "GENDER_REVEAL": "Gender Reveals",
+                    "CIVIL_WEDDING": "Civil weddings",
+                    "CIVIL_PARTNERSHIP": "Civil partnerships",
+                    "BIRTHDAY": "Birthdays"
+                },
+                "features": [
+                    "No app",
+                    "One QR code for everything",
+                    "No sign-up",
+                    "Original quality",
+                    "Photos & videos",
+                    "All in one click",
+                    "No app"
+                ]
+            }
+        },
+        "events": {
+            "label": "For every occasion",
+            "title": "One QR code, <g>for every occasion.</g>",
+            "intro": "Wedding, baptism or party. Put it on the tables and collect every moment.",
+            "names": {
+                "WEDDING": "Weddings",
+                "BAPTISM": "Baptisms",
+                "PRIVATE_PARTY": "Parties",
+                "GENDER_REVEAL": "Gender Reveals"
+            },
+            "pictures": {
+                "WEDDING": "The couple's first dance",
+                "BAPTISM": "Family with the baby outside the church",
+                "PRIVATE_PARTY": "Friends taking a selfie at a party",
+                "GENDER_REVEAL": "Couple opening a box of blue balloons"
+            },
+            "more": "And for birthdays, joint wedding and baptism days, civil partnerships and baby showers."
+        },
+        "collection": {
+            "label": "Your guests' photos in your gallery",
+            "title": "The best photos <g>are on your guests' phones.</g>",
+            "intro": "Two easy ways to collect them.",
+            "onTheDay": {
+                "title": "On the day",
+                "text": "Put the <b>QR</b> code on the tables. They scan and upload.",
+                "qr": "One QR code",
+                "qrNote": "on the tables",
+                "qrAlt": "StoryWall QR code",
+                "photos": "photos",
+                "guests": [
+                    {
+                        "name": "Anna",
+                        "role": "bride's friend",
+                        "count": "34",
+                        "alt": "Photo by Anna, bride's friend"
+                    },
+                    {
+                        "name": "George",
+                        "role": "best man",
+                        "count": "21",
+                        "alt": "Photo by George, best man"
+                    },
+                    {
+                        "name": "Nick",
+                        "role": "groom's friend",
+                        "count": "47",
+                        "alt": "Photo by Nick, groom's friend"
+                    },
+                    {
+                        "name": "Kate",
+                        "role": "cousin",
+                        "count": "18",
+                        "alt": "Photo by Kate, cousin"
+                    }
+                ],
+                "toasts": [
+                    "<b>Nick</b> uploaded 47 photos",
+                    "<b>Kate</b> uploaded 18 photos"
+                ]
+            },
+            "dayAfter": {
+                "title": "The day after",
+                "text": "Send them a <b>link</b> and they upload whatever is still on their phones.",
+                "link": "Your link",
+                "sent": "Sent",
+                "time": "Monday, 11:20 AM",
+                "reply": "We had the best time!",
+                "message": "Good morning! Please add your photos here.",
+                "upload": "Upload photos",
+                "page": "The page the link opens: upload photos, leave a message",
+                "toast": "<b>Kate</b> uploaded 3 photos"
+            },
+            "album": {
+                "label": "Your gallery",
+                "couple": "Chloe & James",
+                "quality": "Original quality",
+                "pictures": {
+                    "dress": "Doing up the wedding dress",
+                    "earring": "The bride putting on her earring",
+                    "church": "Guests outside the church",
+                    "arrival": "The couple arriving",
+                    "table": "The couple at their table",
+                    "dance": "The first dance",
+                    "party": "The couple dancing at the party",
+                    "crowd": "A full dance floor",
+                    "seaside": "Friends at a table by the sea",
+                    "evening": "Two friends with their drinks"
+                }
+            },
+            "facts": [
+                "Seen <b>only by you</b>",
+                "All in <b>original quality</b>",
+                "Download everything <b>in one click</b>"
+            ]
+        },
+        "tryIt": {
+            "label": "Try it now",
+            "eyebrow": "Try it now",
+            "title": "Scan it. <g>See what your guests will see.</g>",
+            "scan": "Open your phone camera and scan. You'll get the same upload page your guests get.",
+            "tap": "Already on your phone? Tap the button to see the same upload page your guests get.",
+            "demo": "See the demo",
+            "page": "The page the QR code opens: upload photos, leave a message",
+            "qr": "QR code to try the upload page"
+        },
+        "cards": {
+            "label": "QR code cards for your tables",
+            "title": "QR code cards, <g>ready for your tables.</g>",
+            "intro": "Pick a design that matches your event and print one for every table.",
+            "designs": {
+                "roses": "QR code table card with a gold rose design",
+                "frame": "QR code table card with a gold frame design",
+                "olive": "QR code table card with an olive branch design",
+                "pampas": "QR code table card with a pampas grass design",
+                "flowers": "QR code table card with a blue flower design"
+            },
+            "picks": {
+                "roses": "Gold rose design",
+                "frame": "Gold frame design",
+                "olive": "Olive branch design",
+                "pampas": "Pampas grass design",
+                "flowers": "Blue flower design"
+            },
+            "previous": "Previous design",
+            "next": "Next design",
+            "a5": "14.8 × 21 cm",
+            "a6": "10.5 × 14.8 cm",
+            "facts": [
+                "Prints in <b>A5 or A6</b>",
+                "Comes as a <b>file and a link</b>",
+                "Designs <b>for every style</b>",
+                "Your QR code <b>never changes</b>"
+            ]
+        },
+        "day": {
+            "label": "Every moment of the day",
+            "pick": "Choose an occasion",
+            "eyebrow": "One day, one QR code",
+            "title": "Every moment of the day, <g>through your guests' eyes.</g>",
+            "tabs": {
+                "WEDDING": "Weddings",
+                "BAPTISM": "Baptisms"
+            },
+            "steps": {
+                "WEDDING": [
+                    {
+                        "time": "E.g. Sunday, 4:00 PM",
+                        "title": "Getting ready",
+                        "text": "The bridesmaids film the bride getting dressed and upload it as soon as they spot the QR code on their table.",
+                        "alt": "Bridesmaids helping the bride get ready"
+                    },
+                    {
+                        "time": "6:30 PM",
+                        "title": "Leaving home",
+                        "text": "A hug with Dad, on the phone of someone who was there.",
+                        "alt": "The bride hugging her father before the ceremony"
+                    },
+                    {
+                        "time": "7:30 PM",
+                        "title": "The ceremony",
+                        "text": "Guests catch the vows from every seat.",
+                        "alt": "The ceremony, photo by a guest"
+                    },
+                    {
+                        "time": "8:30 PM",
+                        "title": "The exit",
+                        "text": "Confetti, petals and dozens of phones in the air. Not one shot gets lost.",
+                        "alt": "The newlyweds leaving the church"
+                    },
+                    {
+                        "time": "Monday, 12:00 PM",
+                        "title": "The day after",
+                        "text": "The night is over, the photos aren't. Send the link and collect the rest.",
+                        "alt": "Selfie of the couple at the airport, the day after",
+                        "badge": "And after the wedding"
+                    }
+                ],
+                "BAPTISM": [
+                    {
+                        "time": "E.g. Saturday, 5:00 PM",
+                        "title": "Setting up",
+                        "text": "Grandma and the aunts set out the candle and the favors.",
+                        "alt": "Baptism candle and party favors"
+                    },
+                    {
+                        "time": "6:00 PM",
+                        "title": "The ceremony",
+                        "text": "The first smile after the font, on an aunt's phone.",
+                        "alt": "The baby in the godmother's arms, next to the priest"
+                    },
+                    {
+                        "time": "7:00 PM",
+                        "title": "All in white",
+                        "text": "Everyone wants a photo with the baby and the parents.",
+                        "alt": "The baby dressed in white with both parents"
+                    },
+                    {
+                        "time": "9:00 PM",
+                        "title": "The celebration",
+                        "text": "Dancing under the string lights, with a different shot from every table.",
+                        "alt": "The family dancing at the baptism party"
+                    },
+                    {
+                        "time": "Sunday, 12:00 PM",
+                        "title": "The day after",
+                        "text": "Send the link to the family and collect the rest.",
+                        "alt": "Grandma with the baby on the sofa, the day after",
+                        "badge": "And after the baptism"
+                    }
+                ]
+            }
+        },
+        "compare": {
+            "label": "A basic photo QR code or StoryWall",
+            "title": "One QR code for the photos. <g>One StoryWall for the whole event.</g>",
+            "intro": "Most QR code services do one thing. With StoryWall, the QR code is part of your event's own page.",
+            "feature": "Feature",
+            "basic": "Basic QR code",
+            "yes": "Yes",
+            "no": "No",
+            "rows": {
+                "uploads": "Photos and videos by QR code",
+                "noApp": "No app and no sign-up",
+                "quality": "Original quality downloads",
+                "online": "Time online",
+                "invitation": "Digital invitation",
+                "rsvp": "Guest RSVP",
+                "feed": "Posts, comments and stories",
+                "wishbook": "Guest book as a PDF"
+            },
+            "values": {
+                "onlineBasic": "Often just 1 month",
+                "online": "12 months",
+                "wishbookBasic": "Often costs extra",
+                "wishbook": "In packages with a guest book"
+            }
+        },
+        "closing": {
+            "label": "Get started",
+            "title": "Put out one QR code. <g>Collect it all.</g>",
+            "text": "You leave it on the table. Your guests do the rest.",
+            "demo": "See the demo",
+            "packages": "See packages"
+        },
         "faq": {
             "heading": "Everything you want to know <g>before you start.</g>",
             "items": [
