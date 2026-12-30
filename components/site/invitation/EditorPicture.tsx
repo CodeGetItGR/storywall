@@ -15,7 +15,7 @@ export function EditorPicture({ locale, t }: { locale: Locale; t: InvitationText
     return (
         <SiteMotion
             aria-label={t('features.editor.alt')}
-            className="[container-type:inline-size] pointer-events-none relative -mx-1.5 mt-4.5 aspect-[1352/839] overflow-hidden min-[901px]:absolute min-[901px]:top-34.75 min-[901px]:-left-1 min-[901px]:m-0 min-[901px]:w-161.25"
+            className="[container-type:inline-size] pointer-events-none relative -mx-1.5 mt-4.5 aspect-[1352/839] overflow-hidden min-[901px]:absolute min-[901px]:bottom-0 min-[901px]:-left-1 min-[901px]:m-0 min-[901px]:w-161.25"
             role="img"
         >
             {/* Designs to choose from */}

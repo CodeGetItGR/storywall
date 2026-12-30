@@ -25,7 +25,7 @@ export function ScatteredReply({ look, order, t }: ScatteredReplyProps) {
         <Loop className={cn('[container-type:inline-size] absolute', place)} move={cardFloat(order * 1.2)}>
             <div
                 className={cn(
-                    'absolute top-1/2 left-[17cqw] -mt-[13cqw] flex h-[26cqw] items-center gap-[4cqw] rounded-[4cqw] bg-white px-[4cqw] shadow-[0_5cqw_8cqw_-3cqw_rgba(40,35,30,.4)]',
+                    'absolute top-1/2 left-[17cqw] -mt-[13cqw] flex h-[26cqw] items-center gap-[4cqw] rounded-[4cqw] bg-white px-[4cqw] shadow-[0_5cqw_8cqw_-3cqw_rgba(40,35,30,.5)]',
                     card,
                     turn,
                 )}
@@ -33,7 +33,7 @@ export function ScatteredReply({ look, order, t }: ScatteredReplyProps) {
                 {/* App */}
                 <span
                     className={cn(
-                        'absolute -left-[17cqw] grid size-[14cqw] place-items-center rounded-full bg-white shadow-[0_2cqw_5cqw_-1cqw_rgba(40,35,30,.4)]',
+                        'absolute -left-[17cqw] grid size-[14cqw] place-items-center rounded-full bg-white shadow-[0_2cqw_5cqw_-1cqw_rgba(40,35,30,.5)]',
                         icon,
                     )}
                 >
@@ -46,11 +46,11 @@ export function ScatteredReply({ look, order, t }: ScatteredReplyProps) {
                 />
                 {/* Reply */}
                 <span className="block min-w-0 leading-none">
-                    <span className="block text-[4.4cqw] font-semibold">{t(`${words}.name`)}</span>
+                    <span className="block text-[4.3cqw] font-medium">{t(`${words}.name`)}</span>
                     <span className="mt-[1cqw] block text-[3.3cqw] text-[#8b867e]">{t(`${words}.when`)}</span>
                     <span
                         className={cn(
-                            'mt-[1.4cqw] flex w-max items-center gap-[2.4cqw] rounded-full px-[4cqw] py-[1.9cqw] text-[4cqw] font-semibold',
+                            'mt-[1.4cqw] flex w-max items-center gap-[3cqw] rounded-full px-[4.6cqw] py-[2.2cqw] text-[4.2cqw] font-semibold',
                             isNo ? 'bg-[#fbe3e1] text-[#b3423b]' : 'bg-[#e3f1e4] text-[#2e5e35]',
                         )}
                     >

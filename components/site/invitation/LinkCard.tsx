@@ -6,7 +6,10 @@ import { cn } from '@/lib/utils';
 export function LinkCard({ t }: { t: InvitationText }) {
     return (
         <article
-            className={cn(FEATURE_CARD, 'bg-[linear-gradient(110deg,#d6f1f4_0%,#e7f6ee_45%,#f8fbe4_100%)] min-[901px]:col-span-5 min-[901px]:h-90')}
+            className={cn(
+                FEATURE_CARD,
+                'bg-[linear-gradient(110deg,#d6f1f4_0%,#e7f6ee_45%,#f8fbe4_100%)] min-[901px]:col-span-5 min-[901px]:min-h-90',
+            )}
         >
             <FeatureHead icon="link" shineDelay={3.6} title={t.rich('features.link.title', INVITATION_RICH)} />
             <p className={FEATURE_TEXT}>{t('features.link.text')}</p>

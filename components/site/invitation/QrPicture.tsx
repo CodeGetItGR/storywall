@@ -21,7 +21,7 @@ const PRINTS: SmallPrintLook[] = [
 // The gallery on a phone, the page the code opens behind it, and guests' photos all around.
 export function QrPicture({ locale, t }: { locale: Locale; t: InvitationText }) {
     return (
-        <SiteMotion className="[container-type:inline-size] relative aspect-[1000/1095] w-full max-w-73">
+        <SiteMotion className="[container-type:inline-size] relative aspect-[1000/1095] w-full max-w-71.5">
             {/* Photos: decoration */}
             <div aria-hidden="true">
                 {PRINTS.map((print) => (

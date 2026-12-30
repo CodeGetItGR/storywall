@@ -22,15 +22,15 @@ export function EditorTools({ t }: { t: InvitationText }) {
     return (
         <div aria-hidden="true" className="text-white">
             {/* Lettering */}
-            <div className="absolute top-[12.2cqw] left-[8.4cqw] w-[17.2cqw] rounded-[1cqw] bg-[#2f2e33] p-[1.1cqw] shadow-[0_2cqw_4cqw_-1cqw_rgba(0,0,0,.45)]">
+            <div className="absolute top-[12.2cqw] left-[8.4cqw] w-[17.2cqw] rounded-[1cqw] bg-[#2f2e33] p-[1cqw] shadow-[0_2cqw_4cqw_-1cqw_rgba(0,0,0,.45)]">
                 <p className="text-[1.2cqw] leading-none font-semibold">{t('features.editor.style')}</p>
                 {LETTERING.map((lettering, index) => (
-                    <div className="relative mt-[.7cqw] px-[.6cqw] py-[.5cqw]" key={lettering}>
+                    <div className="relative mt-[.4cqw] px-[.6cqw] py-[.35cqw]" key={lettering}>
                         <p className="text-[.9cqw] leading-none text-white/50 uppercase">
                             {index === CALLIGRAPHIC ? t('features.editor.calligraphic') : t('features.editor.styleName', { number: index + 1 })}
                         </p>
-                        <p className={cn('mt-[.3cqw] truncate text-[1.6cqw] leading-[1.1]', lettering)}>{t('features.editor.couple')}</p>
-                        <p className="mt-[.2cqw] text-[.95cqw] leading-none text-white/70">{t('features.editor.date')}</p>
+                        <p className={cn('mt-[.2cqw] truncate text-[1.5cqw] leading-[1.1]', lettering)}>{t('features.editor.couple')}</p>
+                        <p className="mt-[.1cqw] text-[.9cqw] leading-none text-white/70">{t('features.editor.date')}</p>
                         {index === PICKED && (
                             <>
                                 <Loop className="absolute inset-0 rounded-[.7cqw] border border-white/30 bg-white/12" move={EDITOR.pickedStyle} />

@@ -13,14 +13,14 @@ export function StyleCard({ locale, t, themes }: StyleCardProps) {
         <article
             className={cn(
                 FEATURE_CARD,
-                'h-95 bg-[linear-gradient(110deg,#f8cfdf_0%,#fbe7ef_45%,#e7dbf9_100%)] min-[901px]:col-span-7 min-[901px]:h-90',
+                'bg-[linear-gradient(110deg,#f8cfdf_0%,#fbe7ef_45%,#e7dbf9_100%)] min-[901px]:col-span-7 min-[901px]:min-h-90',
             )}
         >
             <FeatureHead icon="look" shineDelay={2.4} title={t('features.style.title')} />
             <p className={FEATURE_TEXT}>{t.rich('features.style.text', INVITATION_RICH)}</p>
             {/* Designs passing by */}
             <InvitationMarquee
-                className="absolute inset-x-0 top-30 -bottom-10 min-[901px]:top-32"
+                className="-mx-4.5 mt-1 -mb-16 h-75 min-[901px]:absolute min-[901px]:inset-x-0 min-[901px]:top-32 min-[901px]:-bottom-10 min-[901px]:m-0 min-[901px]:h-auto"
                 copy={<StylePictures locale={locale} t={t} themes={themes} />}
                 seconds={46}
                 trackClassName="pt-6"

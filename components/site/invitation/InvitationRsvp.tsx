@@ -16,7 +16,7 @@ export function InvitationRsvp({ locale, t }: { locale: Locale; t: InvitationTex
     return (
         <section
             {...landingSectionAttributes('feature_details')}
-            className={cn(SITE_WRAP, 'pt-14.5 pb-5 text-center min-[901px]:pt-17.5 min-[901px]:pb-15')}
+            className={cn(SITE_WRAP, 'pt-14.5 pb-5 text-center min-[901px]:pt-17.5 min-[901px]:pb-9.5')}
             id={INVITATION_SECTION.rsvp}
         >
             {/* Heading */}

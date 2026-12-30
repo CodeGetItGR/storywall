@@ -14,7 +14,7 @@ const BARS = ['h-[1.5cqw]', 'h-[2.8cqw]', 'h-[2cqw]', 'h-[3.5cqw]', 'h-[2.4cqw]'
 // The printed book, the same wishes on a phone, and the three ways to keep them: PDF, voice, online.
 export function WishbookPicture({ locale, t }: { locale: Locale; t: InvitationText }) {
     return (
-        <SiteMotion className="[container-type:inline-size] relative aspect-[1000/1139] w-full max-w-70">
+        <SiteMotion className="[container-type:inline-size] relative aspect-[1000/1139] w-full max-w-68.5">
             {/* Book: decoration, its wishes are on the phone too */}
             <WishbookPages t={t} />
             {/* The wishes on a phone */}

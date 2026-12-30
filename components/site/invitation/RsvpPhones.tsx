@@ -35,7 +35,7 @@ export function RsvpPhones({ locale, t }: { locale: Locale; t: InvitationText })
             </span>
             <SiteMotion className="[container-type:inline-size] pointer-events-none relative aspect-[1742/1026] w-full max-w-250 translate-x-[5%] min-[601px]:translate-x-[4.3%]">
                 {/* The host's numbers */}
-                <PhoneScene alt={t('rsvp.phones.numbersAlt')} className="top-[17.2cqw] left-[59.7cqw] w-[30cqw]" screen={replies} sizes={SIZES}>
+                <PhoneScene alt={t('rsvp.phones.numbersAlt')} className="top-[19.2cqw] left-[61cqw] w-[30cqw]" screen={replies} sizes={SIZES}>
                     <div aria-hidden="true">
                         <Loop move={REPLY.oldNumbers}>
                             {OLD_NUMBERS.map(({ value, width, x }) => (
@@ -61,7 +61,7 @@ export function RsvpPhones({ locale, t }: { locale: Locale; t: InvitationText })
                 {/* The host's list */}
                 <PhoneScene
                     alt={t('rsvp.phones.repliesAlt')}
-                    className="top-[7.5cqw] left-[30.9cqw] w-[31cqw]"
+                    className="top-[9.2cqw] left-[31.4cqw] w-[31cqw]"
                     phoneClassName="[&_img]:object-[0_-171cqw]"
                     screen={replies}
                     sizes={SIZES}
@@ -76,7 +76,7 @@ export function RsvpPhones({ locale, t }: { locale: Locale; t: InvitationText })
                 {/* The guest's form */}
                 <PhoneScene
                     alt={t('rsvp.phones.formAlt')}
-                    className="top-0 left-[1.7cqw] w-[32.2cqw]"
+                    className="top-[1.4cqw] left-[.6cqw] w-[33cqw]"
                     screen={siteScreen('rsvp-form', locale)}
                     sizes={SIZES}
                 >

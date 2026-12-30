@@ -22,7 +22,7 @@ const HEARTS = [EXTRA_HEARTS.first, EXTRA_HEARTS.second, EXTRA_HEARTS.third];
 // The feed on a phone, a post behind it, and what guests leave on it floating around.
 export function FeedPicture({ locale, t }: { locale: Locale; t: InvitationText }) {
     return (
-        <SiteMotion className="[container-type:inline-size] relative aspect-[1000/977] w-full max-w-81.5">
+        <SiteMotion className="[container-type:inline-size] relative aspect-[1000/977] w-full max-w-80">
             {/* A post, behind */}
             <SitePhone
                 alt={t('extras.cards.socialFeed.secondAlt')}

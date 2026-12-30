@@ -18,13 +18,23 @@ const REPLIES = [
 export function RsvpCard({ locale, t }: { locale: Locale; t: InvitationText }) {
     return (
         <article
-            className={cn(FEATURE_CARD, 'bg-[linear-gradient(150deg,#ddd5f8_0%,#ebeefc_50%,#d2e9f9_100%)] min-[901px]:col-span-5 min-[901px]:h-75')}
+            className={cn(
+                FEATURE_CARD,
+                'bg-[linear-gradient(150deg,#ddd5f8_0%,#ebeefc_50%,#d2e9f9_100%)] min-[901px]:col-span-5 min-[901px]:min-h-75',
+            )}
         >
             <SiteMotion className="flex flex-col">
                 {/* Words */}
-                <FeatureHead className="min-[901px]:max-w-[calc(100%-200px)]" icon="ok" shineDelay={1.2} title={t('features.rsvp.title')} />
-                <p className={cn(FEATURE_TEXT, 'min-[901px]:max-w-[calc(100%-200px)]')}>{t('features.rsvp.text')}</p>
-                <ul className="mt-3.5 flex flex-wrap gap-2 min-[901px]:max-w-[calc(100%-180px)]">
+                <FeatureHead
+                    className="min-[901px]:max-w-[calc(100%-150px)] min-[1061px]:max-w-[calc(100%-200px)]"
+                    icon="ok"
+                    shineDelay={1.2}
+                    title={t('features.rsvp.title')}
+                />
+                <p className={cn(FEATURE_TEXT, 'min-[901px]:max-w-[calc(100%-150px)] min-[1061px]:max-w-[calc(100%-200px)]')}>
+                    {t('features.rsvp.text')}
+                </p>
+                <ul className="mt-3.5 flex flex-wrap gap-2 min-[901px]:max-w-[calc(100%-145px)] min-[1061px]:max-w-[calc(100%-180px)]">
                     {REPLIES.map(({ color, key, mark, move }) => (
                         <Loop
                             as="li"
@@ -45,7 +55,7 @@ export function RsvpCard({ locale, t }: { locale: Locale; t: InvitationText }) {
             </SiteMotion>
             <a
                 className={cn(
-                    'mt-5 inline-block text-[15px] font-bold text-[#e8615f] hover:underline min-[901px]:absolute min-[901px]:bottom-5.5 min-[901px]:left-6 min-[901px]:m-0',
+                    'mt-5 inline-block text-[15px] font-bold text-[#e8615f] hover:underline min-[901px]:mt-3 min-[1061px]:absolute min-[1061px]:bottom-5.5 min-[1061px]:left-6 min-[1061px]:m-0',
                     SITE_FOCUS,
                 )}
                 href={`#${INVITATION_SECTION.rsvp}`}

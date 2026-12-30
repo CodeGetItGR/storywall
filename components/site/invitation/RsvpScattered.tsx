@@ -11,7 +11,7 @@ const REPLIES: ScatteredReplyLook[] = [
         app: 'Viber',
         turn: '-rotate-8',
         card: 'w-[72cqw]',
-        icon: 'top-[42%]',
+        icon: 'top-[22%]',
         place: 'top-[1%] left-[2%] w-[90%] min-[601px]:top-0 min-[601px]:left-[1%] min-[601px]:w-[72%] aspect-[545/269]',
     },
     {
@@ -28,7 +28,7 @@ const REPLIES: ScatteredReplyLook[] = [
         app: 'Messenger',
         turn: 'rotate-3',
         card: 'w-[68cqw]',
-        icon: 'top-[22%]',
+        icon: 'top-[8%]',
         place: 'top-[36%] left-[4%] w-[84%] min-[601px]:top-[35%] min-[601px]:left-0 min-[601px]:w-[64%] aspect-[491/237]',
     },
     {
@@ -36,7 +36,7 @@ const REPLIES: ScatteredReplyLook[] = [
         app: 'Email',
         turn: '-rotate-10',
         card: 'w-[74cqw]',
-        icon: 'top-[48%]',
+        icon: 'top-[30%]',
         place: 'top-[53%] left-[2%] w-[94%] min-[601px]:top-[51%] min-[601px]:left-[8%] min-[601px]:w-[79%] aspect-[599/288]',
     },
     {
@@ -66,7 +66,7 @@ export function RsvpScattered({ t }: { t: InvitationText }) {
             {/* Replies in five apps */}
             <SiteMotion
                 aria-label={t('rsvp.without.cardsLabel')}
-                className="relative mt-4.5 -mb-[16%] aspect-[480/760] w-full saturate-[.55] min-[601px]:-mx-5 min-[601px]:mb-0 min-[601px]:aspect-square min-[601px]:w-[calc(100%+40px)]"
+                className="relative mt-4.5 -mb-[16%] aspect-[480/760] w-full saturate-[.55] min-[601px]:-mx-5 min-[601px]:-mt-1 min-[601px]:mb-0 min-[601px]:aspect-square min-[601px]:w-[calc(100%+40px)]"
                 role="img"
             >
                 {REPLIES.map((look, index) => (

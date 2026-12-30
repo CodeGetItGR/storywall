@@ -24,7 +24,7 @@ const BADGE = screenPlace({ x: 950, y: 560 + DROP, width: 140, height: 80 });
 // The guest list on a phone, its numbers climbing as replies come in.
 export function RsvpCount({ locale, t }: { locale: Locale; t: InvitationText }) {
     return (
-        <div className="pointer-events-none relative order-first -mt-5 mb-4.5 h-71.5 w-43.5 self-center min-[901px]:absolute min-[901px]:top-0 min-[901px]:right-8.25 min-[901px]:m-0">
+        <div className="pointer-events-none relative order-first -mt-5 mb-4.5 h-71.5 w-43.5 self-center min-[901px]:absolute min-[901px]:top-0 min-[901px]:right-4 min-[901px]:m-0 min-[901px]:w-37.5 min-[1061px]:right-8.25 min-[1061px]:w-43.5">
             <PhoneScene
                 alt={t('features.rsvp.alt')}
                 className="-top-20 w-full"

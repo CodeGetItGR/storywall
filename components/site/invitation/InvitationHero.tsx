@@ -19,14 +19,14 @@ export function InvitationHero({ locale, marquee, price, t }: InvitationHeroProp
     return (
         <section className="relative bg-[linear-gradient(100deg,#fff1d4_0%,#fdf1e2_50%,#fbe4e4_100%)] pb-17.5 min-[901px]:mx-auto min-[901px]:mt-1 min-[901px]:min-h-158 min-[901px]:w-[min(var(--site-w),100%-32px)] min-[901px]:rounded-[40px] min-[901px]:pb-0">
             {/* Words */}
-            <div className="relative z-1 px-5 pt-7.5 min-[901px]:w-[58%] min-[901px]:px-0 min-[901px]:pt-19.5 min-[901px]:pb-30 min-[901px]:pl-28">
-                <p className="mb-4 flex items-baseline gap-2 text-[14px] font-bold">
+            <div className="relative z-1 px-5 pt-7.5 min-[901px]:w-[58%] min-[901px]:px-0 min-[901px]:pt-19.5 min-[901px]:pb-30 min-[901px]:pl-[clamp(40px,100vw-888px,112px)]">
+                <p className="mb-5 flex items-baseline gap-2 text-[14px] leading-none font-bold">
                     {t('hero.for')} <HeroWord words={t.raw('hero.words') as string[]} />
                 </p>
                 <h1
                     className={cn(
                         SITE_SERIF,
-                        'mb-8.5 text-[38px] leading-[1.08] font-normal tracking-[-.005em] min-[901px]:text-[clamp(40px,4.2vw,54px)]',
+                        'mb-6.5 text-[38px] leading-[1.08] font-normal tracking-[-.005em] min-[901px]:mb-8.5 min-[901px]:text-[clamp(40px,4.2vw,54px)]',
                     )}
                 >
                     {t.rich('h1', {

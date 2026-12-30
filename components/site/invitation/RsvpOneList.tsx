@@ -76,7 +76,10 @@ export function RsvpOneList({ t }: { t: InvitationText }) {
             {/* What the host sees */}
             <ul className="mt-5.5">
                 {ROWS.map(({ drawing, key, look, move }) => (
-                    <li className="group/row flex items-center gap-4 border-t border-[rgba(160,80,60,.14)] py-4.5 first:border-t-0" key={key}>
+                    <li
+                        className="group/row flex items-center gap-4 border-t border-[rgba(160,80,60,.14)] py-4.5 first:border-t-0 min-[901px]:py-5"
+                        key={key}
+                    >
                         <span
                             className={cn(
                                 'grid size-14 shrink-0 place-items-center rounded-[17px] shadow-[0_8px_16px_-12px_rgba(120,60,40,.35)] transition-transform duration-350 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/row:scale-[1.12] group-hover/row:-rotate-8 motion-reduce:transform-none motion-reduce:transition-none',

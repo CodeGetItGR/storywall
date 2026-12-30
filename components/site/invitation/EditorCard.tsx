@@ -9,7 +9,7 @@ export function EditorCard({ locale, t }: { locale: Locale; t: InvitationText })
         <article
             className={cn(
                 FEATURE_CARD,
-                'bg-[linear-gradient(120deg,#c9ecdc_0%,#e3f5ec_45%,#f8fbe0_100%)] pb-0 min-[901px]:col-span-7 min-[901px]:row-span-2 min-[901px]:h-135',
+                'bg-[linear-gradient(120deg,#c9ecdc_0%,#e3f5ec_45%,#f8fbe0_100%)] pb-0 min-[901px]:col-span-7 min-[901px]:row-span-2 min-[901px]:min-h-135',
             )}
         >
             <FeatureHead icon="look" title={t('features.editor.title')} />

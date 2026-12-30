@@ -29,7 +29,7 @@ export function ExtraCard({ extra, locale, t }: { extra: InvitationExtra; locale
             )}
         >
             {/* Picture */}
-            <div className="-mx-2.5 mb-2 flex h-80 items-end justify-center overflow-hidden">
+            <div className="-mx-2.5 mb-2 flex h-80 items-end justify-center overflow-hidden pb-1.5">
                 <Picture locale={locale} t={t} />
             </div>
             {/* Words */}

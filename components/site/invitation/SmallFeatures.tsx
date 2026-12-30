@@ -4,11 +4,11 @@ import type { InvitationText } from '@/components/site/invitation/richText';
 import { SITE_SERIF } from '@/components/site/shared/siteStyles';
 import { cn } from '@/lib/utils';
 
-type SmallFeature = { color: string; icon: FeatureIconName; key: string; wide?: boolean };
+type SmallFeature = { color: string; icon: FeatureIconName; isTall?: boolean; key: string; wide?: boolean };
 
 export const FIRST_FEATURES: SmallFeature[] = [
-    { key: 'schedule', icon: 'clock', color: '#3b8fd9', wide: true },
-    { key: 'countdown', icon: 'calendar', color: '#8b6ad6' },
+    { key: 'schedule', icon: 'clock', color: '#3b8fd9', isTall: true, wide: true },
+    { key: 'countdown', icon: 'calendar', color: '#8b6ad6', isTall: true },
     { key: 'photos', icon: 'photo', color: '#d9558f', wide: true },
     { key: 'gifts', icon: 'gift', color: '#2f9e6e', wide: true },
     { key: 'dressCode', icon: 'shirt', color: '#e0a030' },
@@ -28,11 +28,13 @@ export const MORE_FEATURES: SmallFeature[] = [
 export function SmallFeatures({ features, t }: { features: SmallFeature[]; t: InvitationText }) {
     return (
         <ul className="relative col-span-2 mt-2.5 flex snap-x snap-proximity [scrollbar-width:none] gap-2.5 overflow-x-auto pt-0.5 pb-2.5 min-[901px]:contents [&::-webkit-scrollbar]:hidden">
-            {features.map(({ color, icon, key, wide }) => (
+            {features.map(({ color, icon, isTall, key, wide }) => (
                 <li
                     className={cn(
-                        'group/card shrink-0 basis-[40%] snap-start rounded-[22px] bg-[linear-gradient(160deg,#fdeee4,#fff6ef)] px-4 pt-4.5 pb-4 min-[901px]:rounded-[28px] min-[901px]:px-6.25 min-[901px]:pt-6.25 min-[901px]:pb-5.75',
+                        'group/card shrink-0 basis-[40%] snap-start rounded-[22px] bg-[linear-gradient(160deg,#fdeee4,#fff6ef)] px-4 pt-4.5 pb-4 min-[901px]:rounded-[28px] min-[901px]:px-3.5 min-[901px]:pt-6.25 min-[901px]:pb-5.75 min-[1040px]:px-6.25',
                         wide ? 'min-[901px]:col-span-3' : 'min-[901px]:col-span-2',
+                        // Beside the editor card: with the RSVP card above them, as tall as it.
+                        isTall && 'min-[901px]:min-h-56',
                     )}
                     key={key}
                 >
@@ -45,7 +47,7 @@ export function SmallFeatures({ features, t }: { features: SmallFeature[]; t: In
                     >
                         <FeatureIcon className="size-4.75" name={icon} />
                     </span>
-                    <h3 className={cn(SITE_SERIF, 'text-[16px] leading-[1.15] font-bold min-[901px]:text-[18px] min-[901px]:leading-[1.12]')}>
+                    <h3 className={cn(SITE_SERIF, 'text-[16px] leading-[1.15] font-bold min-[901px]:leading-[1.12] min-[1040px]:text-[18px]')}>
                         {t(`features.small.${key}.title`)}
                     </h3>
                     <p className="mt-1.5 text-[13px] leading-[1.35] text-[#555] min-[901px]:mt-2 min-[901px]:text-[14px] min-[901px]:leading-[1.45]">
