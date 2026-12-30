@@ -1,0 +1,177 @@
+{
+    "feed-top": {
+        "en": {
+            "width": 1170,
+            "height": 2532,
+            "stops": [
+                { "name": "top", "y": 0 },
+                { "name": "stories", "y": 393 }
+            ]
+        },
+        "el": {
+            "width": 1170,
+            "height": 2532,
+            "stops": [
+                { "name": "top", "y": 0 },
+                { "name": "stories", "y": 393 }
+            ]
+        }
+    },
+    "feed-post": { "en": { "width": 1170, "height": 2532, "stops": [] }, "el": { "width": 1170, "height": 2532, "stops": [] } },
+    "feed-strip": {
+        "en": {
+            "width": 1170,
+            "height": 7302,
+            "stops": [
+                { "name": "top", "y": 0 },
+                { "name": "stories", "y": 393 },
+                { "name": "first-post", "y": 624 },
+                { "name": "second-post", "y": 1205 },
+                { "name": "third-post", "y": 1787 }
+            ]
+        },
+        "el": {
+            "width": 1170,
+            "height": 7302,
+            "stops": [
+                { "name": "top", "y": 0 },
+                { "name": "stories", "y": 393 },
+                { "name": "first-post", "y": 624 },
+                { "name": "second-post", "y": 1205 },
+                { "name": "third-post", "y": 1787 }
+            ]
+        }
+    },
+    "feed-bar": { "en": { "width": 1170, "height": 288, "stops": [] }, "el": { "width": 1170, "height": 288, "stops": [] } },
+    "feed-bar-menu": { "en": { "width": 1170, "height": 2532, "stops": [] }, "el": { "width": 1170, "height": 2532, "stops": [] } },
+    "feed-new-post": {
+        "en": {
+            "width": 1170,
+            "height": 4017,
+            "stops": [
+                { "name": "new-post", "y": 0 },
+                { "name": "before", "y": 483 }
+            ]
+        },
+        "el": {
+            "width": 1170,
+            "height": 4017,
+            "stops": [
+                { "name": "new-post", "y": 0 },
+                { "name": "before", "y": 483 }
+            ]
+        }
+    },
+    "invitation-wedding": {
+        "en": {
+            "width": 1170,
+            "height": 11265,
+            "stops": [
+                { "name": "section-1", "y": 0 },
+                { "name": "section-2", "y": 688 },
+                { "name": "section-3", "y": 868 },
+                { "name": "section-4", "y": 1398 },
+                { "name": "section-5", "y": 1641 },
+                { "name": "section-6", "y": 2399 },
+                { "name": "section-7", "y": 2862 }
+            ]
+        },
+        "el": {
+            "width": 1170,
+            "height": 11265,
+            "stops": [
+                { "name": "section-1", "y": 0 },
+                { "name": "section-2", "y": 688 },
+                { "name": "section-3", "y": 868 },
+                { "name": "section-4", "y": 1398 },
+                { "name": "section-5", "y": 1641 },
+                { "name": "section-6", "y": 2399 },
+                { "name": "section-7", "y": 2862 }
+            ]
+        }
+    },
+    "invitation-wedding-dark": {
+        "en": {
+            "width": 1170,
+            "height": 13488,
+            "stops": [
+                { "name": "section-1", "y": 0 },
+                { "name": "section-2", "y": 780 },
+                { "name": "section-3", "y": 1105 },
+                { "name": "section-4", "y": 1728 },
+                { "name": "section-5", "y": 2171 },
+                { "name": "section-6", "y": 3134 },
+                { "name": "section-7", "y": 3602 }
+            ]
+        },
+        "el": {
+            "width": 1170,
+            "height": 13488,
+            "stops": [
+                { "name": "section-1", "y": 0 },
+                { "name": "section-2", "y": 780 },
+                { "name": "section-3", "y": 1105 },
+                { "name": "section-4", "y": 1728 },
+                { "name": "section-5", "y": 2171 },
+                { "name": "section-6", "y": 3134 },
+                { "name": "section-7", "y": 3602 }
+            ]
+        }
+    },
+    "invitation-baptism": {
+        "en": {
+            "width": 1170,
+            "height": 12162,
+            "stops": [
+                { "name": "section-1", "y": 0 },
+                { "name": "section-2", "y": 708 },
+                { "name": "section-3", "y": 899 },
+                { "name": "section-4", "y": 1532 },
+                { "name": "section-5", "y": 1976 },
+                { "name": "section-6", "y": 2676 },
+                { "name": "section-7", "y": 3123 }
+            ]
+        },
+        "el": {
+            "width": 1170,
+            "height": 12162,
+            "stops": [
+                { "name": "section-1", "y": 0 },
+                { "name": "section-2", "y": 708 },
+                { "name": "section-3", "y": 899 },
+                { "name": "section-4", "y": 1532 },
+                { "name": "section-5", "y": 1976 },
+                { "name": "section-6", "y": 2676 },
+                { "name": "section-7", "y": 3123 }
+            ]
+        }
+    },
+    "invitation-editor": { "en": { "width": 1170, "height": 2532, "stops": [] }, "el": { "width": 1170, "height": 2532, "stops": [] } },
+    "rsvp-form": { "en": { "width": 1170, "height": 2532, "stops": [] }, "el": { "width": 1170, "height": 2532, "stops": [] } },
+    "rsvp-replies": {
+        "en": {
+            "width": 1170,
+            "height": 6372,
+            "stops": [
+                { "name": "numbers", "y": 190 },
+                { "name": "guests", "y": 537 }
+            ]
+        },
+        "el": {
+            "width": 1170,
+            "height": 6486,
+            "stops": [
+                { "name": "numbers", "y": 211 },
+                { "name": "guests", "y": 575 }
+            ]
+        }
+    },
+    "rsvp-guest-list": { "en": { "width": 1170, "height": 5427, "stops": [] }, "el": { "width": 1170, "height": 5427, "stops": [] } },
+    "qr-choices": { "en": { "width": 1170, "height": 2532, "stops": [] }, "el": { "width": 1170, "height": 2532, "stops": [] } },
+    "qr-upload": { "en": { "width": 1170, "height": 2532, "stops": [] }, "el": { "width": 1170, "height": 2532, "stops": [] } },
+    "gallery": { "en": { "width": 1170, "height": 4263, "stops": [] }, "el": { "width": 1170, "height": 4329, "stops": [] } },
+    "wishbook": {
+        "en": { "width": 1170, "height": 3954, "stops": [{ "name": "messages", "y": 559 }] },
+        "el": { "width": 1170, "height": 4023, "stops": [{ "name": "messages", "y": 582 }] }
+    }
+}
