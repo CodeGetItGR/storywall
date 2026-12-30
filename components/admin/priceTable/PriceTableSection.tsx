@@ -73,6 +73,7 @@ export function PriceTableSection({
             {/* Edit prices */}
             {drawer?.kind === 'edit' && (
                 <PriceTableDrawer
+                    key={drawer.id}
                     open={pane.isDrawerOpen}
                     table={drawer.table}
                     eventTypeName={typeName(drawer.table.eventType)}
@@ -85,6 +86,7 @@ export function PriceTableSection({
             {/* Copy to other event types */}
             {drawer?.kind === 'copy' && (
                 <PriceTableCopyDrawer
+                    key={drawer.id}
                     open={pane.isDrawerOpen}
                     table={drawer.table}
                     eventTypes={eventTypes}

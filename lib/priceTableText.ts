@@ -75,9 +75,15 @@ export function staleEventTypes(error: unknown): string[] | null {
 }
 
 // Why a price table request was refused. Empty when the server gives no reason of its own.
-export function priceTableErrorLines(error: unknown, ctx: PriceTableTextContext): string[] {
+// `eventTypeName`: a copy can be refused for several event types, so each reason starts with its own.
+export function priceTableErrorLines(error: unknown, ctx: PriceTableTextContext, eventTypeName?: (eventTypeKey: string) => string): string[] {
     if (staleEventTypes(error)) return [ctx.t('priceTable.stale')];
     if (getErrorCode(error) !== ERROR_CODES.PRICE_TABLE_REFUSED) return [];
     const refusals = getErrorDetail(error, 'refusals');
-    return Array.isArray(refusals) ? priceTableRefusalLines(refusals as PriceTableRefusalDto[], ctx) : [];
+    if (!Array.isArray(refusals)) return [];
+    if (!eventTypeName) return priceTableRefusalLines(refusals as PriceTableRefusalDto[], ctx);
+    const lines = (refusals as PriceTableRefusalDto[]).flatMap((refusal) =>
+        refusalLine(refusal, ctx).map((line) => `${eventTypeName(refusal.eventType)}: ${line}`),
+    );
+    return [...new Set(lines)];
 }

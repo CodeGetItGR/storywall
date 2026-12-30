@@ -46,8 +46,8 @@ export function usePriceTableText(currency: string, oldPlans?: PriceTableOldPlan
             refusalLines: (refusals: PriceTableRefusalDto[]) => priceTableRefusalLines(refusals, ctx),
             noticeLines: (notices: PriceTableNoticeDto[]) => priceTableNoticeLines(notices, ctx),
             // Never empty: an error without a reason of its own gets the usual message.
-            errorLines: (error: unknown) => {
-                const lines = priceTableErrorLines(error, ctx);
+            errorLines: (error: unknown, eventTypeName?: (eventTypeKey: string) => string) => {
+                const lines = priceTableErrorLines(error, ctx, eventTypeName);
                 return lines.length > 0 ? lines : [t(`errors.${adminErrorMessageKey(error)}`)];
             },
         };

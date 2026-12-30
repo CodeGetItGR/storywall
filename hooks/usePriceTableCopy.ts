@@ -59,10 +59,10 @@ export function usePriceTableCopy(table: PriceTableResponseDto, onSavedAction: (
         setIsBusy(true);
         setError(null);
         try {
+            // Stays busy once saved: the drawer slides away with its button still on screen.
             onSavedAction(await copy(reviewed.request));
         } catch (failure) {
             handleFailure(failure);
-        } finally {
             setIsBusy(false);
         }
     }

@@ -146,6 +146,20 @@ describe('EventTypePlansPane', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
+    it('confirms again, on the newer table, when the prices changed before a restore', async () => {
+        const tables = { WEDDING: priceTableFixture() };
+        api.post.mockRejectedValueOnce(STALE).mockResolvedValueOnce(priceTableFixture({ status: 'OFF_SALE', canRestore: false }));
+        openPane(tables);
+        fireEvent.click(await screen.findByRole('button', { name: 'Restore old plans' }));
+        const dialog = within(await screen.findByRole('dialog'));
+        tables.WEDDING = priceTableFixture({ version: 'v2', rows: priceTableFixture().rows.filter(({ product }) => product === 'QR') });
+        fireEvent.click(dialog.getByRole('button', { name: 'Restore old plans' }));
+        expect(await dialog.findByText('The prices changed since you opened them. Check them again.')).toBeInTheDocument();
+        await waitFor(() => expect(dialog.queryByText('Digital invitation')).toBeNull());
+        fireEvent.click(dialog.getByRole('button', { name: 'Restore old plans' }));
+        await waitFor(() => expect(api.post).toHaveBeenLastCalledWith('/api/admin/price-tables/WEDDING/restore-old-plans', { version: 'v2' }));
+    });
+
     it('says why the old plans cannot come back, by their names', async () => {
         api.post.mockRejectedValue(
             new ApiError(409, {
@@ -226,6 +240,28 @@ describe('EventTypePlansPane', () => {
             ]);
             await reviewBoth();
             expect(await screen.findByRole('button', { name: 'Put on sale' })).toBeDisabled();
+        });
+
+        it('says which type stopped a save that was refused after the review', async () => {
+            api.post.mockImplementation((path: string) =>
+                path.endsWith('/review')
+                    ? Promise.resolve([reviewFixture({ eventType: 'BAPTISM' }), reviewFixture({ eventType: 'REUNION' })])
+                    : Promise.reject(
+                          new ApiError(409, {
+                              errorCode: 5235,
+                              details: {
+                                  refusals: ['BAPTISM', 'REUNION'].map((eventType) =>
+                                      refusalFixture('STORAGE_MISSING', { eventType, product: 'QR' }),
+                                  ),
+                              },
+                          }),
+                      ),
+            );
+            await reviewBoth();
+            fireEvent.click(await screen.findByRole('button', { name: 'Put on sale' }));
+            expect(await screen.findByText('Baptism: Add storage for QR Photo Upload.')).toBeInTheDocument();
+            expect(screen.getByText('Reunion: Add storage for QR Photo Upload.')).toBeInTheDocument();
+            expect(button('Put on sale')).toBeDisabled();
         });
 
         it('goes back to the picked types when a table changed meanwhile', async () => {

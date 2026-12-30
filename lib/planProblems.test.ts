@@ -93,6 +93,11 @@ describe('planRefusalLines', () => {
         expect(lines('el', 3)).toEqual(['Η ενότητα Δημοσιεύσεις δεν μπορεί να αφαιρεθεί: 3 εκδηλώσεις έχουν αυτό το πλάνο.']);
     });
 
+    it('sends a change to a price table plan, or beside a table, to the price table', () => {
+        expect(planRefusalLines(refusal(5237, {}), context('en'))).toEqual(['This plan is set in the price table.']);
+        expect(planRefusalLines(refusal(5238, {}), context('el'))).toEqual(['Αυτός ο τύπος πουλάει μόνο ό,τι έχει ο πίνακας τιμών του.']);
+    });
+
     it('is empty for an error without reasons', () => {
         expect(planRefusalLines(refusal(5021, {}), context('en'))).toEqual([]);
         expect(planRefusalLines(refusal(2001, {}), context('en'))).toEqual([]);

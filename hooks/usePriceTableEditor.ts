@@ -88,10 +88,10 @@ export function usePriceTableEditor(table: PriceTableResponseDto, onSavedAction:
         setIsBusy(true);
         setError(null);
         try {
+            // Stays busy once saved: the drawer slides away with its button still on screen.
             onSavedAction(await save(reviewed.request));
         } catch (failure) {
             await handleFailure(failure);
-        } finally {
             setIsBusy(false);
         }
     }
@@ -126,6 +126,7 @@ export function usePriceTableEditor(table: PriceTableResponseDto, onSavedAction:
         shownErrors,
         error,
         isBusy,
+        hasChanges,
         // A table on sale has nothing to save until something changes; one off sale can go back as it is.
         canReview: base.status !== 'ON_SALE' || hasChanges,
         // A refusal can also come with the save itself, when a campaign or a price changed after the review.

@@ -4822,6 +4822,7 @@
                 "oldPlans": "Old plans",
                 "restore": "Restore old plans",
                 "restoreBody": "The new plans go off sale and the old ones return. Paid events do not change.",
+                "discardBody": "The prices you typed will be lost.",
                 "goesOnSale": "Goes on sale",
                 "goesOffSale": "Goes off sale",
                 "changes": "Changes",

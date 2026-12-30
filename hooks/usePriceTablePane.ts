@@ -6,7 +6,8 @@ import { usePriceTable } from '@/hooks/usePriceTables';
 import { ApiError } from '@/lib/api/client';
 import type { PriceTableResponseDto } from '@/lib/api/types';
 
-type Drawer = { kind: 'edit' | 'copy'; table: PriceTableResponseDto };
+// `id` tells one opening from the next, which can come while the last one still slides away.
+type Drawer = { id: number; kind: 'edit' | 'copy'; table: PriceTableResponseDto };
 
 // An event type's price table and what is open on top of it. `plansUpdatedAt`: when the plan list was last read.
 export function usePriceTablePane(eventTypeKey: string, plansUpdatedAt: number) {
@@ -30,7 +31,7 @@ export function usePriceTablePane(eventTypeKey: string, plansUpdatedAt: number) 
     const openDrawer = useCallback(
         (kind: Drawer['kind']) => {
             if (!table) return;
-            setDrawer({ kind, table });
+            setDrawer((last) => ({ id: (last?.id ?? 0) + 1, kind, table }));
             setIsDrawerOpen(true);
         },
         [table],

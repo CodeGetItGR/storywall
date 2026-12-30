@@ -15,6 +15,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({ ...(await importOrigina
 vi.mock('@refinedev/core', () => ({ useInvalidate: () => vi.fn().mockResolvedValue(undefined) }));
 
 const onSaved = vi.fn();
+const onClose = vi.fn();
 
 function openDrawer(table: PriceTableResponseDto = priceTableFixture(), locale: 'en' | 'el' = 'en') {
     render(
@@ -24,7 +25,7 @@ function openDrawer(table: PriceTableResponseDto = priceTableFixture(), locale: 
                     open
                     table={table}
                     eventTypeName="Wedding"
-                    onCloseAction={vi.fn()}
+                    onCloseAction={onClose}
                     onClosedAction={vi.fn()}
                     onSavedAction={onSaved}
                 />
@@ -176,5 +177,85 @@ describe('PriceTableDrawer', () => {
         await screen.findByRole('alert');
         fireEvent.click(button('Put on sale'));
         await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    });
+
+    it('takes a product, and one of a size, off sale when its price is cleared', async () => {
+        openDrawer();
+        type(price('QR Photo Upload'), '');
+        type(price('All four together'), ' ');
+        review();
+        await screen.findByRole('button', { name: 'Put on sale' });
+        expect(reviewedRow('QR')).toBeUndefined();
+        expect(reviewedRow('ALL')).toMatchObject({ guests: 100, priceAmountMinor: null });
+        expect(reviewedRow('FEED')).toMatchObject({ guests: 100, priceAmountMinor: 5_000 });
+    });
+
+    it('offers only what the event type can sell', () => {
+        const table = priceTableFixture();
+        openDrawer({ ...table, rows: table.rows.filter(({ product }) => product === 'QR' || product === 'FEED') });
+        expect(screen.queryByRole('group', { name: 'Digital invitation' })).toBeNull();
+        expect(screen.queryByRole('group', { name: 'All four together' })).toBeNull();
+        expect(screen.getAllByRole('group', { name: 'Social Feed' })).toHaveLength(2);
+    });
+
+    it('lets a table that was taken off sale go back as it is', async () => {
+        openDrawer(priceTableFixture({ status: 'OFF_SALE', canRestore: false }));
+        expect(button('Review')).toBeEnabled();
+        review();
+        await screen.findByRole('button', { name: 'Put on sale' });
+        expect(reviewedRow('QR')).toMatchObject({ priceAmountMinor: 3_000 });
+    });
+
+    it('cannot be put on sale twice, also while the drawer slides away', async () => {
+        api.put.mockResolvedValue(priceTableFixture({ version: 'v2' }));
+        openDrawer();
+        type(price('QR Photo Upload'), '31');
+        review();
+        const putOnSale = await screen.findByRole('button', { name: 'Put on sale' });
+        fireEvent.click(putOnSale);
+        fireEvent.click(putOnSale);
+        await waitFor(() => expect(onSaved).toHaveBeenCalled());
+        expect(button('Put on sale')).toBeDisabled();
+        fireEvent.click(button('Put on sale'));
+        expect(api.put).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes the reader to the top of each step, and to why a request failed', async () => {
+        api.post.mockRejectedValueOnce(new ApiError(500, {}));
+        openDrawer();
+        type(price('QR Photo Upload'), '31');
+        review();
+        const alert = await screen.findByRole('alert');
+        expect(screen.getByRole('group', { name: 'Edit prices' })).toHaveFocus();
+        expect(screen.getByRole('group', { name: 'Edit prices' })).toContainElement(alert);
+        expect(price('QR Photo Upload').value).toBe('31');
+
+        review();
+        await screen.findByRole('button', { name: 'Put on sale' });
+        expect(screen.getByRole('group', { name: 'Review' })).toHaveFocus();
+        fireEvent.click(button('Back'));
+        expect(screen.getByRole('group', { name: 'Edit prices' })).toHaveFocus();
+    });
+
+    it('asks before closing throws away what was typed', async () => {
+        openDrawer();
+        type(price('QR Photo Upload'), '31');
+        fireEvent.keyDown(price('QR Photo Upload'), { key: 'Escape' });
+        expect(await screen.findByText('Discard changes?')).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('Keep editing'));
+        await waitFor(() => expect(screen.queryByText('Discard changes?')).toBeNull());
+        expect(price('QR Photo Upload').value).toBe('31');
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+        fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes at once when nothing was typed', () => {
+        openDrawer();
+        fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText('Discard changes?')).toBeNull();
     });
 });

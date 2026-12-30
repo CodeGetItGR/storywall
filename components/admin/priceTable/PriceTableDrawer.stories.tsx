@@ -74,6 +74,17 @@ export const ReviewRefused: Story = {
     },
 };
 
+// Closing with something typed asks first.
+export const DiscardChanges: Story = {
+    async play({ globals }) {
+        const dialog = within(await waitForOpen('dialog'));
+        await userEvent.type(dialog.getAllByRole('textbox')[0], '1');
+        await userEvent.keyboard('{Escape}');
+        const { discardBody } = copyFor(globals).AdminPage.plans.priceTable;
+        await expect(await within(document.body).findByText(discardBody)).toBeInTheDocument();
+    },
+};
+
 // Somebody saved in between: the newer table, with what was typed here kept.
 export const ChangedMeanwhile: Story = {
     beforeEach({ msw }) {
