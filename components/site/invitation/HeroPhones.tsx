@@ -23,7 +23,7 @@ const ICONS = [
 
 export function HeroPhones({ locale, t }: { locale: Locale; t: InvitationText }) {
     return (
-        <SiteMotion className="pointer-events-none relative mx-auto mt-6 mb-3 aspect-[1040/1067] w-[calc(100%-48px)] max-w-105 min-[901px]:absolute min-[901px]:top-13.5 min-[901px]:-right-7.25 min-[901px]:m-0 min-[901px]:w-[min(560px,56vw)] min-[901px]:max-w-none">
+        <SiteMotion className="pointer-events-none relative mx-auto mt-6 mb-3 aspect-[1040/1067] w-[calc(100%-48px)] max-w-105 min-[901px]:absolute min-[901px]:top-13.5 min-[901px]:-right-7.25 min-[901px]:m-0 min-[901px]:w-[min(560px,54vw)] min-[901px]:max-w-none">
             {/* Drawings around the phones: decoration */}
             {ICONS.map(({ head, left, name, seconds, shape, top, width }) => (
                 <Loop

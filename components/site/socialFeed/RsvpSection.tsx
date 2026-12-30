@@ -41,12 +41,12 @@ export function RsvpSection({ moreHref }: { moreHref: string | null }) {
                 rate={1.25}
                 start={0.35}
             >
-                <div className="absolute top-[7cqw] left-[8.5cqw] whitespace-nowrap text-[#1d1d1f] min-[901px]:top-[3.2cqw] min-[901px]:left-[3.2cqw]">
+                <div className="absolute top-[7cqw] left-[8.5cqw] origin-top-left whitespace-nowrap text-[#1d1d1f] max-[375px]:scale-90 max-[339px]:scale-82 min-[901px]:top-[3.2cqw] min-[901px]:left-[3.2cqw]">
                     <WithoutBadge className="mb-2.5 -ml-1 min-[901px]:mb-2.25">{t('without')}</WithoutBadge>
                     <p className="text-[20px] leading-[1.35] text-[#6f6a65]">{t('withoutText')}</p>
                 </div>
                 <div className="absolute top-[115.5cqw] right-[3cqw] bottom-0 left-[3cqw] overflow-hidden rounded-[30px] bg-[linear-gradient(160deg,#e2f4ec_0%,#f3f8ee_48%,#fff3e9_100%)] min-[901px]:top-0 min-[901px]:right-0 min-[901px]:left-[37.4cqw] min-[901px]:rounded-[40px]">
-                    <div className="absolute top-[7cqw] left-[5.5cqw] whitespace-nowrap text-[#1d1d1f] min-[901px]:top-[3.2cqw] min-[901px]:left-[4.5cqw]">
+                    <div className="absolute top-[7cqw] left-[5.5cqw] origin-top-left whitespace-nowrap text-[#1d1d1f] max-[375px]:scale-90 max-[339px]:scale-82 min-[901px]:top-[3.2cqw] min-[901px]:left-[4.5cqw]">
                         <WithBadge className="mb-2.5 -ml-1 min-[901px]:mb-2.25">{t('with')}</WithBadge>
                         <p className="text-[20px] leading-[1.35]">{t.rich('withText', { g: (chunks) => <SiteGradient>{chunks}</SiteGradient> })}</p>
                     </div>

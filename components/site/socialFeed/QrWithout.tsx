@@ -125,7 +125,7 @@ export function QrWithout() {
                                         <b className="block text-[14px] leading-[17px] text-[#1d1d1f]">{name}</b>
                                         <small className="text-[11.5px] leading-[17px] text-[#77706a]">{app}</small>
                                     </div>
-                                    <p className="mx-0 mt-0.25 mb-0 text-[14px] leading-[1.3] whitespace-nowrap text-[#444]">{text}</p>
+                                    <p className="mx-0 mt-0.25 mb-0 text-[min(14px,4.1cqw)] leading-[1.3] whitespace-nowrap text-[#444]">{text}</p>
                                 </div>
                             </FeedLoop>
                         );
