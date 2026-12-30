@@ -14,6 +14,7 @@ import { HomeWishbook } from '@/components/site/home/HomeWishbook';
 import { SiteShowcase } from '@/components/site/shared/SiteShowcase';
 import type { AppLandingReviewDto } from '@/lib/api/types';
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
+import { showsBundle } from '@/lib/site/home/sections';
 import { SITE_SECTION } from '@/lib/site/links';
 import type { SitePrices } from '@/lib/site/prices';
 import { showcaseOccasions } from '@/lib/site/showcase';
@@ -45,7 +46,7 @@ export function HomeSections({ plans, prices, reviews, themes }: HomeSectionsPro
             <HomeWishbook />
             {/* All together */}
             <HomeJourney prices={prices} />
-            <HomeCombo prices={prices} />
+            {showsBundle(prices) && <HomeCombo prices={prices} />}
             <HomeReviews reviews={reviews} />
             {/* Plans. Ads, notices and older pages still link to #pricing. */}
             <div id="pricing">{plans}</div>

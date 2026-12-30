@@ -28,6 +28,7 @@ const REVIEW: AppLandingReviewDto = {
     locale: 'el',
 };
 const NOTHING_ON_SALE = { ...SITE_CONFIG, planTiers: [] };
+const ONLY_APART = { ...SITE_CONFIG, planTiers: SITE_CONFIG.planTiers.filter(({ code }) => code !== 'ALL') };
 
 type Options = { locale?: 'el' | 'en'; config?: AppConfigResponseDto; reviews?: AppLandingReviewDto[]; themes?: InvitationThemeCardDto[] };
 
@@ -66,6 +67,7 @@ describe('HomeSections', () => {
         ['everything there', {}],
         ['no designs', { themes: [] }],
         ['nothing on sale', { config: NOTHING_ON_SALE }],
+        ['no plan with all four', { config: ONLY_APART }],
     ] as const)('has one place for every link of the header and of the page: %s', (_, options) => {
         const page = mount(options as Options);
         const ids = [...page.querySelectorAll('[id]')].map(({ id }) => id);
@@ -95,6 +97,15 @@ describe('HomeSections', () => {
 
     it('shows no price while nothing is on sale', () => {
         expect(mount({ config: NOTHING_ON_SALE }).textContent).not.toMatch(/€|\{/);
+    });
+
+    it('offers all four together only when a plan sells them', () => {
+        expect(mount().querySelector('#combo')).not.toBeNull();
+        const page = mount({ config: ONLY_APART });
+        expect(page.querySelector('#combo')).toBeNull();
+        expect(hrefs(page).filter((href) => href!.includes('product=ALL'))).toEqual([]);
+        // Without any price, which is also how the page looks when the server doesn't answer, everything stays.
+        expect(mount({ config: NOTHING_ON_SALE }).querySelector('#combo')).not.toBeNull();
     });
 
     it('shows reviews only when there are three in the language', () => {

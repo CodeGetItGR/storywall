@@ -28,6 +28,12 @@ export function hasPackages(prices: SitePrices): boolean {
     return prices.bundle !== null || homeProducts(prices).some(({ price }) => price !== null);
 }
 
+// Whether the page offers all four together: not while other products are on sale and that plan isn't. With no price at
+// all, as when the server doesn't answer, the page keeps every section.
+export function showsBundle(prices: SitePrices): boolean {
+    return prices.bundle !== null || !hasPackages(prices);
+}
+
 export function homeProfessions(locale: Locale): { type: VendorPageType; href: string }[] {
     return VENDOR_PAGE_TYPES.map((type) => ({ type, href: getVendorPagePath(type, locale) }));
 }

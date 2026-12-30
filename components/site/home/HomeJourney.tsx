@@ -6,7 +6,7 @@ import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import { SITE_FOCUS, SITE_SERIF, SITE_WRAP } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
 import { landingClickAttributes } from '@/lib/landingTracking';
-import { type HomeProductKey, homeProducts, productPageHref } from '@/lib/site/home/sections';
+import { type HomeProductKey, homeProducts, productPageHref, showsBundle } from '@/lib/site/home/sections';
 import type { SitePrice, SitePrices } from '@/lib/site/prices';
 import { cn } from '@/lib/utils';
 
@@ -53,15 +53,17 @@ export function HomeJourney({ prices }: { prices: SitePrices }) {
                     </li>
                 ))}
             </ul>
-            <span
-                aria-hidden="true"
-                className={cn(
-                    SIGN,
-                    'relative z-2 mx-auto mt-2.5 -mb-4.25 bg-[linear-gradient(135deg,#14b8a6,#5eead4)] text-[24px] min-[901px]:mt-3.5',
-                )}
-            >
-                =
-            </span>
+            {showsBundle(prices) && (
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        SIGN,
+                        'relative z-2 mx-auto mt-2.5 -mb-4.25 bg-[linear-gradient(135deg,#14b8a6,#5eead4)] text-[24px] min-[901px]:mt-3.5',
+                    )}
+                >
+                    =
+                </span>
+            )}
         </section>
     );
 }
