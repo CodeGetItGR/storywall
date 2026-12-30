@@ -1,21 +1,31 @@
+'use client';
+
 import { getImageProps } from 'next/image';
+import { useRef } from 'react';
 
 import type { SiteScreen } from '@/components/site/shared/SitePhone';
-import { SCENE_PHONE_SIZES } from '@/lib/site/home/scene';
+import { useSiteNearScreen } from '@/hooks/useSiteNearScreen';
+import { SCENE_PICTURE, scenePicture } from '@/lib/site/home/scene';
 import { cn } from '@/lib/utils';
 
 type SceneScreenProps = { className?: string; eager?: boolean; screen: SiteScreen };
 
-// An app screen drawn a second time, over a phone that already shows and names it: decoration, without an alt text.
+// The one file every visitor gets: 640px, sharp on the densest phone.
+const FILE_WIDTH = 320;
+
+// An app screen drawn a second time, over a phone that already shows and names it: decoration, so a background.
 export function SceneScreen({ className, eager = false, screen: { src, width, height } }: SceneScreenProps) {
-    const { alt: _alt, ...image } = getImageProps({
-        alt: src,
-        src,
-        width,
-        height,
-        sizes: SCENE_PHONE_SIZES,
-        loading: eager ? 'eager' : 'lazy',
-    }).props;
-    // eslint-disable-next-line jsx-a11y/alt-text, @next/next/no-img-element
-    return <img {...image} aria-hidden="true" className={cn('block h-auto w-full max-w-none select-none', className)} draggable={false} />;
+    const ref = useRef<HTMLDivElement>(null);
+    const isNear = useSiteNearScreen(ref, !eager);
+    const file = getImageProps({ alt: '', src, width: FILE_WIDTH, height: Math.round((FILE_WIDTH * height) / width) }).props.src;
+
+    return (
+        <div
+            aria-hidden="true"
+            className={cn(SCENE_PICTURE, className)}
+            data-loaded={eager || isNear || undefined}
+            ref={ref}
+            style={scenePicture(file, width, height)}
+        />
+    );
 }

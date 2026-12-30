@@ -28,7 +28,7 @@ export function WishScene({ copy, screen }: WishSceneProps) {
                 <ProtectedImage
                     alt={copy.bookAlt}
                     className="h-auto w-full max-w-none"
-                    sizes="(min-width: 901px) 585px, 425px"
+                    sizes="(min-width: 901px) 585px, calc(121.4vw - 78px)"
                     src="/site/home/wish-book.webp"
                     {...HOME_ART['wish-book']}
                 />

@@ -133,7 +133,8 @@ describe('HomeSections', () => {
         expect(live.filter((href) => href!.startsWith(`${getForBusinessPath('el')}/`))).toHaveLength(7);
     });
 
-    it('names every picture that isn’t decoration', () => {
-        for (const image of mount().querySelectorAll('img:not([aria-hidden=true])')) expect(image.getAttribute('alt')).toBeTruthy();
+    // Decoration is drawn as a background.
+    it('names every picture', () => {
+        for (const image of mount().querySelectorAll('img')) expect(image.getAttribute('alt')).toBeTruthy();
     });
 });

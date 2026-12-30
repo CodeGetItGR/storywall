@@ -105,7 +105,7 @@ export function HomePartners() {
                             href={href}
                             {...landingClickAttributes({ event: 'business', target: type })}
                         >
-                            <SceneArt art={PICTURES[type]} className="size-13 object-contain" />
+                            <SceneArt art={PICTURES[type]} className="size-13" />
                             {t(`professions.${type}`)}
                         </a>
                     </li>
