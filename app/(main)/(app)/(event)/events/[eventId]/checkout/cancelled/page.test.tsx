@@ -1,4 +1,5 @@
 import { cleanup, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { readPendingCheckout, rememberPendingCheckout } from '@/lib/billing';
@@ -21,6 +22,12 @@ describe('CheckoutCancelledPage', () => {
         render(<CheckoutCancelledPage />);
         expect(router.replace).toHaveBeenCalledWith('/events/e-1/feed?view=invitation');
         expect(readPendingCheckout('e-1')).toBeNull();
+    });
+
+    it('still goes back when its effect runs twice', () => {
+        rememberPendingCheckout('e-1', 'o-1', null, draftInvitationReturnPath('e-1'));
+        render(<CheckoutCancelledPage />, { wrapper: StrictMode });
+        expect(router.replace).toHaveBeenLastCalledWith('/events/e-1/feed?view=invitation');
     });
 
     it.each([
