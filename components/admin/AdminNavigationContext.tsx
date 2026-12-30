@@ -110,6 +110,8 @@ export type AdminFocus = {
     // An account's events: the Events list opens filtered to this host.
     hostUserId?: string;
     hostLabel?: string;
+    // A plan's events: the Events list opens filtered to this plan.
+    planCode?: string;
     // A 500's reference, carried from a bug report into the Errors list.
     errorRef?: string;
 };

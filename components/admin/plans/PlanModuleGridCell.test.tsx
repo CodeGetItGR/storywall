@@ -7,15 +7,16 @@ import messages from '@/messages/en.json';
 
 const VENDORS = { maxVendors: 5, allowedTypes: ['PLANNER', 'MUSIC'], accessDaysAfterEvent: 30, proStorageBytes: 5368709120 };
 
-function renderCell(config: Record<string, unknown>) {
+function renderCell(config: Record<string, unknown>, moduleKey = 'vendors', lockedOnKeys: string[] = [], readOnly = false) {
     return render(
         <NextIntlClientProvider locale="en" messages={messages}>
             <table>
                 <tbody>
                     <tr>
                         <PlanModuleGridCell
-                            cell={{ planId: 'p1', moduleKey: 'vendors', kind: 'included', config, seedConfig: {} }}
+                            cell={{ planId: 'p1', moduleKey, kind: 'included', config, seedConfig: {}, lockedOnKeys }}
                             failed={false}
+                            readOnly={readOnly}
                             onClickAction={vi.fn()}
                         />
                     </tr>
@@ -38,11 +39,24 @@ describe('PlanModuleGridCell', () => {
         expect(text).not.toMatch(/maxVendors|allowedTypes|proStorageBytes|\[|\{/);
     });
 
+    it('only shows the settings of a price table plan, with nothing to press', () => {
+        const { container } = renderCell(VENDORS, 'vendors', [], true);
+        expect(container.textContent).toContain('Max vendors 5');
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
     it('says All when every type is allowed and None when none is', () => {
         renderCell({ ...VENDORS, allowedTypes: ['PLANNER', 'VENUE', 'PHOTOGRAPHER', 'VIDEOGRAPHER', 'DECORATION', 'CATERING', 'MUSIC', 'OTHER'] });
         expect(screen.getByText('All')).toBeInTheDocument();
         cleanup();
         renderCell({ ...VENDORS, allowedTypes: [] });
         expect(screen.getByText('None')).toBeInTheDocument();
+    });
+
+    it('says On for a setting that counts as on whatever is saved', () => {
+        const { container } = renderCell({ qrUploadEnabled: false }, 'gallery', ['qrUploadEnabled']);
+        expect(container).toHaveTextContent('Guest QR upload On');
+        cleanup();
+        expect(renderCell({ qrUploadEnabled: false }, 'gallery').container).toHaveTextContent('Guest QR upload Off');
     });
 });

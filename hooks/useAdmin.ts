@@ -61,6 +61,7 @@ export const adminKeys = {
     platformModules: ['admin', 'platform-modules'] as const,
     platformEventTypes: ['admin', 'platform-event-types'] as const,
     eventTypeModules: (eventTypeKey: string) => ['admin', 'event-types', eventTypeKey, 'modules'] as const,
+    priceTable: (eventTypeKey: string) => ['admin', 'price-tables', eventTypeKey] as const,
     planTierModuleConfigs: (planId: string) => ['admin', 'plan-tiers', planId, 'module-configs'] as const,
     unprocessedWebhooks: ['admin', 'webhooks', 'unprocessed'] as const,
     notificationSweep: ['admin', 'notifications', 'sweep'] as const,
@@ -89,8 +90,9 @@ export const adminKeys = {
         ['admin', 'reaction-types', eventTypeKey ?? 'ALL', Boolean(includeArchived)] as const,
 };
 
-export function useAdminCollaborators() {
+export function useAdminCollaborators({ enabled = true }: { enabled?: boolean } = {}) {
     return useQuery({
+        enabled,
         queryKey: adminKeys.collaborators,
         queryFn: () => api.get<CollaboratorResponseDto[]>(endpoints.admin.collaborators.list),
     });
@@ -168,8 +170,9 @@ export function useSaveCollaborationCode(collaboratorId: string | null) {
     });
 }
 
-export function useAdminDiscountCodes() {
+export function useAdminDiscountCodes({ enabled = true }: { enabled?: boolean } = {}) {
     return useQuery({
+        enabled,
         queryKey: adminKeys.discountCodes,
         queryFn: () => api.get<DiscountCodeResponseDto[]>(endpoints.admin.discountCodes.list),
     });
@@ -550,8 +553,9 @@ function paidServicesPath(kind?: PaidServiceKind, includeArchived?: boolean): st
     return query ? `${endpoints.admin.paidServices.list}?${query}` : endpoints.admin.paidServices.list;
 }
 
-export function useAdminPaidServices(kind?: PaidServiceKind, includeArchived = false) {
+export function useAdminPaidServices(kind?: PaidServiceKind, includeArchived = false, { enabled = true }: { enabled?: boolean } = {}) {
     return useQuery({
+        enabled,
         queryKey: adminKeys.paidServices(kind, includeArchived),
         queryFn: () => api.get<PaidServiceResponseDto[]>(paidServicesPath(kind, includeArchived)),
     });

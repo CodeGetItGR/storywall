@@ -1,6 +1,7 @@
 import type { RsvpReportType } from '@/lib/api/types';
 import { DEFAULT_DEMO_EVENT_TYPE_SLUG } from '@/lib/demo/demoEventTypes';
 import { demoEventBasePath } from '@/lib/demo/demoRouting';
+import type { SiteProduct } from '@/lib/site/products';
 
 type RouteQueryValue = string | number | boolean | null | undefined;
 
@@ -59,6 +60,7 @@ export const routes = {
     businessSection: (section: 'printPrices') => withQuery('/business', { section }),
     events: {
         // run: the wizard run the entry belongs to (see CREATE_EVENT_RUN_PARAM).
+        // product: what the visitor chose on a landing page, one of SITE_PRODUCTS (lib/site/products.ts).
         new: (
             params: {
                 step?: string | null;
@@ -67,6 +69,7 @@ export const routes = {
                 plan?: string | null;
                 option?: string | null;
                 code?: string | null;
+                product?: SiteProduct | null;
             } = {},
         ) => withQuery('/events/new', params),
         manage: (eventId: string, params: { tab?: ManageTab | null; section?: string | null; cancelled?: boolean | null } = {}) =>

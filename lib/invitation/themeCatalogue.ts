@@ -1,4 +1,5 @@
 import type { Locale } from '@/i18n/config';
+import type { EventTypeConvention } from '@/lib/api/types';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
 
 // A theme as GET /api/invitation-themes?eventType= lists it (guestwall-be InvitationThemeCardDto).
@@ -33,7 +34,7 @@ export function hostThemeListTypes(eventType: HostThemeEventType): readonly Host
     return isCatalogueEventType(eventType) ? CATALOGUE_EVENT_TYPES : [eventType];
 }
 
-export function invitationThemesEndpoint(eventType: HostThemeEventType): string {
+export function invitationThemesEndpoint(eventType: EventTypeConvention): string {
     return `/api/invitation-themes?eventType=${eventType}`;
 }
 

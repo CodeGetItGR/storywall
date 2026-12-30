@@ -31,14 +31,14 @@ describe('EventOverviewStep', () => {
             eventTypes: [{ eventTypeKey: 'WEDDING' }],
             startAt: '2027-01-15T18:00',
             projectedCoverage: null,
-            selectedPlan: { name: 'QR' },
+            selectedPlan: { name: 'QR', moduleKeys: ['gallery'] },
             selectedOption: { months: 6 },
         };
     });
     afterEach(cleanup);
 
     it('asks for the title and gift on a plan without a details step, with no date', () => {
-        renderStep({ asksDetails: false, startAt: '2027-01-15T18:00' });
+        renderStep({ asksDate: false, startAt: '2027-01-15T18:00' });
 
         expect(screen.getByRole('textbox', { name: 'title field' })).toBeTruthy();
         expect(screen.getByText('gift fields')).toBeTruthy();
@@ -52,7 +52,7 @@ describe('EventOverviewStep', () => {
 
     it('lists what an applied code takes off', () => {
         renderStep({
-            asksDetails: true,
+            asksDate: true,
             appliedCheckoutCode: 'PARTNER10',
             checkoutCodePreview: { ...codePreview, breakdown: { discounts: [{ source: 'CODE', label: 'PARTNER10', percent: 10 }] } },
         });
@@ -62,7 +62,7 @@ describe('EventOverviewStep', () => {
 
     it('lists no discount for a code the current sale beats', () => {
         renderStep({
-            asksDetails: true,
+            asksDate: true,
             appliedCheckoutCode: 'PARTNER10',
             checkoutCodePreview: {
                 ...codePreview,
@@ -80,23 +80,27 @@ describe('EventOverviewStep', () => {
     // The backend keeps the code when the sale takes off just as much.
     it('lists no discount for a code that takes off as much as the current sale', () => {
         renderStep({
-            asksDetails: true,
+            asksDate: true,
             appliedCheckoutCode: 'PARTNER10',
-            checkoutCodePreview: { ...codePreview, payableAmountMinor: 4_900, breakdown: { discounts: [{ source: 'CODE', label: 'PARTNER10', percent: 10 }] } },
+            checkoutCodePreview: {
+                ...codePreview,
+                payableAmountMinor: 4_900,
+                breakdown: { discounts: [{ source: 'CODE', label: 'PARTNER10', percent: 10 }] },
+            },
         });
         expect(screen.queryByText('overview.discount')).toBeNull();
         expect(screen.queryByText(/€0\.00/)).toBeNull();
     });
 
     it('puts the title above the price', () => {
-        renderStep({ asksDetails: false });
+        renderStep({ asksDate: false });
         const field = screen.getByRole('textbox', { name: 'title field' });
         const pricing = screen.getByRole('heading', { name: 'overview.pricing' });
         expect(field.compareDocumentPosition(pricing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('sums up what the details step asked on a full plan', () => {
-        renderStep({ asksDetails: true });
+        renderStep({ asksDate: true });
 
         expect(screen.queryByRole('textbox', { name: 'title field' })).toBeNull();
         expect(screen.queryByText('gift fields')).toBeNull();

@@ -13,6 +13,7 @@ vi.mock('@/hooks/usePlanMarketingCopy', () => {
         guestsUpTo: (count: number) => `Up to ${count} guests`,
         guestsUnlimited: 'Unlimited guests',
         moduleWithDetail: (label: string, detail: string) => `${label} · ${detail}`,
+        planName: (plan: { name: string }) => plan.name,
     };
     const moduleName = (key: string) => key;
     return { usePlanMarketingCopy: () => ({ copy, moduleName }) };

@@ -1,5 +1,32 @@
-import type { EventCapabilitiesDto, OrderSummaryDto, UpgradeCoverageOptionDto, UpgradeOptionResponseDto } from '@/lib/api/types';
+import type { EventCapabilitiesDto, OrderSummaryDto, PlanTierResponseDto, UpgradeCoverageOptionDto, UpgradeOptionResponseDto } from '@/lib/api/types';
 import { eventCapabilities } from '@/lib/eventCapabilities';
+import { findPlanByCode, isLitePlan } from '@/lib/planTiers';
+
+// Whether a plan's limit leaves more room than the one reached. No limit is always more.
+export function hasMoreThan(limit: number | null, reached: number): boolean {
+    return limit === null || limit > reached;
+}
+
+// Whether a plan takes more guests than those reached. A plan that takes none has no guest limit, which isn't more room.
+export function takesMoreGuests(plan: PlanTierResponseDto, reached: number): boolean {
+    return !isLitePlan(plan) && hasMoreThan(plan.maxMembers, reached);
+}
+
+export type PlanUpgrade = { entry: UpgradeOptionResponseDto; plan: PlanTierResponseDto };
+
+// The upgrade a "this is full" message suggests: the first the server offers whose plan helps. The next one in the
+// list may be another product with no more room.
+export function firstUpgradeWith(
+    options: UpgradeOptionResponseDto[],
+    plans: PlanTierResponseDto[],
+    helps: (plan: PlanTierResponseDto) => boolean,
+): PlanUpgrade | undefined {
+    for (const entry of options) {
+        const plan = findPlanByCode(plans, 'EVENT', entry.planTierCode);
+        if (plan && helps(plan)) return { entry, plan };
+    }
+    return undefined;
+}
 
 // A target plan's upgrade durations, shortest first.
 export function upgradeDurations(entry: UpgradeOptionResponseDto): UpgradeCoverageOptionDto[] {

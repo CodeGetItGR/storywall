@@ -33,6 +33,14 @@ describe('useGiftSection', () => {
         expect(result.current.available).toBe(true);
     });
 
+    it('offers it on a giftable plan that left the public list', () => {
+        mocks.billing = { data: { planTierCode: 'GOLD', plan: plans[0] }, isLoading: false };
+        const { result } = renderHook(() =>
+            useGiftSection('event-1', { isPrimaryHost: true, eventModules: coHosts, planTiers: [], plansLoading: false }),
+        );
+        expect(result.current.available).toBe(true);
+    });
+
     // Billing can arrive before the app's settings, which hold the plans: until both are in, the answer isn't known.
     it('is loading while the plans are, even once billing is in', () => {
         const { result, rerender } = renderHook(

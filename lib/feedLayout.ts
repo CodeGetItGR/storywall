@@ -97,8 +97,9 @@ export function newFeedBlock(type: FeedSectionType): InvitationSection {
 
 // What a new feed starts with besides the feed's own blocks. promptText: the photo prompt a new event of some types
 // starts with (hooks/useFeedStarterPrompt), shown in Feed mode until the host changes it. sections: the hidden Save my
-// date sections a new event of its type starts with (lib/feedStarterSections).
-export type FeedStart = { promptText?: string; sections?: readonly InvitationSection[] };
+// date sections a new event of its type starts with (lib/feedStarterSections). rsvpHidden: the event was live before its
+// invitation brought RSVP, so its page asks for no reply until the host shows the block (owner, 2026-12-30).
+export type FeedStart = { promptText?: string; sections?: readonly InvitationSection[]; rsvpHidden?: boolean };
 
 // What an event with no saved layout draws: today's feed. Each block draws only when it has
 // something to show (an RSVP to ask for). The start's sections go in order before RSVP, which stays last unless the start
@@ -108,7 +109,9 @@ export function defaultFeedLayout(start: FeedStart = {}): InvitationDocument {
     const rsvp = blocks.findIndex((section) => section.type === 'feedRsvp');
     const added = start.sections ?? [];
     const last = added.some((section) => section.type === 'feedRsvp') ? [] : blocks.slice(rsvp);
-    const sections = [...blocks.slice(0, rsvp), ...added, ...last];
+    const sections = [...blocks.slice(0, rsvp), ...added, ...last].map((section) =>
+        start.rsvpHidden && section.type === 'feedRsvp' ? { ...section, visible: false } : section,
+    );
     if (start.promptText) sections.push(starterPrompt(start.promptText));
     return { schemaVersion: INVITATION_SCHEMA_VERSION, themeId: WALL_THEME_ID, overrides: {}, sections };
 }

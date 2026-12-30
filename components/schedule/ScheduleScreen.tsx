@@ -22,6 +22,7 @@ import { useScheduleSessionLimit } from '@/hooks/useScheduleSessionLimit';
 import type { EventSessionResponseDto } from '@/lib/api/types';
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { toDatetimeLocalValue } from '@/lib/datetime';
+import { isDraftWithInvitation } from '@/lib/draftInvitation';
 import { eventHomeHref } from '@/lib/eventCapabilities';
 import { hostsScheduleAvailable, isEventWritable } from '@/lib/eventLifecycle';
 import { routes } from '@/lib/routes';
@@ -36,11 +37,13 @@ export function ScheduleScreen() {
     const toErrorMessage = useApiErrorMessage();
     const locale = useLocale();
     const searchParams = useSearchParams();
-    const canWrite = isEventWritable(activeEvent?.status);
+    // The invitation's schedule is filled in before the event is paid too.
+    const isSetup = isDraftWithInvitation(activeEvent);
+    const canWrite = isEventWritable(activeEvent?.status) || isSetup;
     const scheduleModule = activeEvent?.modules.find((module_) => module_.moduleKey === 'schedule');
     const scheduleEnabled = scheduleModule?.isAvailable ?? false;
     // Save my date opens the schedule to its host, for the invitation (KAN-328); guests still need the Schedule module.
-    const hostScheduleEnabled = hostsScheduleAvailable(activeEvent?.modules);
+    const hostScheduleEnabled = hostsScheduleAvailable(activeEvent?.modules) || isSetup;
     // Hosts, and planners while their access is open.
     const canEdit = useCanEditSchedule(eventId, isHost);
     const canManageSchedule = canEdit && canWrite && hostScheduleEnabled;

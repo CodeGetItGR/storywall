@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
     play: async ({ canvasElement }) => {
-        await userEvent.click(within(canvasElement).getByRole('button', { name: /38/ }));
+        await userEvent.click(within(canvasElement).getByRole('button', { name: /29/ }));
         await expect(pay).toHaveBeenCalled();
     },
 };

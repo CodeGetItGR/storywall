@@ -88,6 +88,27 @@ describe('LandingFooter', () => {
         expect(screen.queryByRole('link', { name: 'BAPTISM.name' })).not.toBeInTheDocument();
     });
 
+    it('opens the new home page at the sections it has', async () => {
+        render(await LandingFooter({ anchorBase: '/el', topHref: '#top' }));
+
+        const explore = screen.getAllByRole('link', { name: /^exploreLinks\.(platform|howItWorks|features|plans|faq)$/ });
+        expect(explore.map((link) => link.getAttribute('href'))).toEqual(['/el#products', '/el#paketa', '/el#faq']);
+    });
+
+    it('keeps the old home page sections on production until launch', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        render(await LandingFooter({ anchorBase: '/el', topHref: '#top' }));
+
+        const explore = screen.getAllByRole('link', { name: /^exploreLinks\.(platform|howItWorks|features|plans|faq)$/ });
+        expect(explore.map((link) => link.getAttribute('href'))).toEqual([
+            '/el#platformStories',
+            '/el#howItWorks',
+            '/el#experience',
+            '/el#pricing',
+            '/el#faq',
+        ]);
+    });
+
     it('points the anchors back at the landing when rendered elsewhere', async () => {
         render(await LandingFooter({ anchorBase: '/el', topHref: '#top' }));
 

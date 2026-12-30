@@ -16,6 +16,7 @@ export function FeatureAddonCheckout({
         FeatureAddons,
         | 'offers'
         | 'selectedCodes'
+        | 'broughtCodes'
         | 'pickedCount'
         | 'totalMinor'
         | 'currency'
@@ -35,15 +36,15 @@ export function FeatureAddonCheckout({
 
     return (
         <div>
-            {/* Add-ons */}
+            {/* Add-ons: one a ticked add-on brings is ticked with it */}
             <ul className="mt-4 divide-y divide-ink/10">
                 {state.offers.map(({ service }) => (
                     <li key={service.id}>
                         <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2 has-disabled:cursor-not-allowed has-disabled:opacity-60">
                             <input
                                 type="checkbox"
-                                checked={state.selectedCodes.has(service.code)}
-                                disabled={disabled}
+                                checked={state.selectedCodes.has(service.code) || state.broughtCodes.has(service.code)}
+                                disabled={disabled || state.broughtCodes.has(service.code)}
                                 data-service-code={service.code}
                                 onChange={state.handleToggleChange}
                                 className="h-5 w-5 shrink-0 accent-primary"

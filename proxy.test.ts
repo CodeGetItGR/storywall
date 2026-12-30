@@ -295,6 +295,19 @@ describe('proxy partner page locale', () => {
         expect(res.status).toBe(200);
         expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('en');
     });
+
+    it.each([
+        ['/digital-invitations', 'el-GR', 'en'],
+        ['/social-feed', 'el-GR', 'en'],
+        ['/qr-photo-sharing', 'el-GR', 'en'],
+        ['/el/ilektroniko-prosklitirio', 'en-US', 'el'],
+        ['/el/social-feed', 'en-US', 'el'],
+        ['/el/qr-photo-upload', 'en-US', 'el'],
+    ])('renders %s in its own language for a %s browser', async (path, browser, locale) => {
+        const res = await proxy(partnerRequest(`http://localhost${path}`, browser));
+        expect(res.status).toBe(200);
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe(locale);
+    });
 });
 
 describe('proxy legal page locale', () => {

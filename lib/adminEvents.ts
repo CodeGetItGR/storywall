@@ -11,7 +11,7 @@ import type {
     StatementGround,
 } from '@/lib/api/types';
 import { isExplanationValid, trimLikeBackend } from '@/lib/guidelinesRules';
-import { knownConfigFields } from '@/lib/planModuleConfig';
+import { knownConfigFields, lockedOnKeys } from '@/lib/planModuleConfig';
 
 export const EVENTS_HASH_ROOT = '#events';
 
@@ -211,6 +211,8 @@ export function closeRequest(kind: CloseKind, draft: RestrictionDraft): AdminEve
 export type EventModuleRow = AdminEventDetailDto['modules'][number] & {
     grant: AdminEventDetailDto['moduleGrants'][number] | null;
     configs: AdminEventModuleConfig[];
+    // The settings that count as on whatever `configs` says.
+    lockedOnKeys: string[];
 };
 
 // Each module with the admin grant behind it, if any. A grant can sit under a plan or bought
@@ -225,10 +227,12 @@ function byFieldOrder(moduleKey: string) {
 
 export function eventModuleRows(event: Pick<AdminEventDetailDto, 'modules' | 'moduleGrants' | 'moduleConfigs'>): EventModuleRow[] {
     const grants = new Map(event.moduleGrants.map((grant) => [grant.moduleKey, grant]));
+    const held = event.modules.filter((module) => module.source !== 'NONE').map((module) => module.moduleKey);
     return event.modules.map((module) => ({
         ...module,
         grant: grants.get(module.moduleKey) ?? null,
         configs: event.moduleConfigs.filter((config) => config.moduleKey === module.moduleKey).sort(byFieldOrder(module.moduleKey)),
+        lockedOnKeys: held.includes(module.moduleKey) ? lockedOnKeys(module.moduleKey, held) : [],
     }));
 }
 

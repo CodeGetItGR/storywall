@@ -94,6 +94,12 @@ function plan(code: string, moduleKeys: string[]) {
 
 const QR = plan('QR', ['gallery']);
 const START = plan('START', ['posts', 'gallery']);
+const INVITATION = plan('INVITATION', ['save_my_date']);
+
+// The form's datetime-local value for a moment some days from now.
+function inDays(days: number): string {
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
 
 function openWizard(search: string) {
     mocks.params = new URLSearchParams(search);
@@ -123,7 +129,8 @@ describe('useCreateEventFormController', () => {
         it('has no details step and continues from the plan to the overview', () => {
             const { result } = openWizard('step=plan&plan=QR');
 
-            expect(result.current.asksDetails).toBe(false);
+            expect(result.current.asksDate).toBe(false);
+            expect(result.current.asksVenue).toBe(false);
             expect(result.current.steps).toEqual(['type', 'plan', 'overview']);
             expect(result.current.stepAfterPlan).toBe('overview');
 
@@ -270,7 +277,8 @@ describe('useCreateEventFormController', () => {
         it('keeps the details step and its requirements', () => {
             const { result } = openWizard('step=details&plan=START');
 
-            expect(result.current.asksDetails).toBe(true);
+            expect(result.current.asksDate).toBe(true);
+            expect(result.current.asksVenue).toBe(true);
             expect(result.current.steps).toEqual(['type', 'plan', 'details', 'overview']);
             expect(result.current.stepAfterPlan).toBe('details');
             expect(mocks.replace).not.toHaveBeenCalled();
@@ -313,12 +321,12 @@ describe('useCreateEventFormController', () => {
             fillDetails(result);
 
             act(() => result.current.onSelectPlan('QR'));
-            expect(result.current.asksDetails).toBe(false);
+            expect(result.current.asksDate).toBe(false);
             expect(result.current.title).toBe('Our wedding');
             expect(result.current.startAt).toBe('2027-01-15T18:00');
 
             act(() => result.current.onSelectPlan('START'));
-            expect(result.current.asksDetails).toBe(true);
+            expect(result.current.asksDate).toBe(true);
             expect(result.current.locationName).toBe('Church');
             expect(result.current.canSubmitDetails).toBe(true);
 
@@ -346,12 +354,68 @@ describe('useCreateEventFormController', () => {
         });
     });
 
+    describe('a plan that asks for the date only', () => {
+        beforeEach(() => {
+            mocks.plans = [START, QR, INVITATION];
+        });
+
+        it('keeps the details step, complete with a title and a date', () => {
+            const { result } = openWizard('step=details&plan=INVITATION');
+            expect(result.current.asksDate).toBe(true);
+            expect(result.current.asksVenue).toBe(false);
+            expect(result.current.steps).toEqual(['type', 'plan', 'details', 'overview']);
+
+            act(() => result.current.onTitleChange(changeEvent('Our wedding')));
+            expect(result.current.canSubmitDetails).toBe(false);
+
+            act(() => result.current.onStartAtChange(inDays(30)));
+            expect(result.current.canSubmitDetails).toBe(true);
+        });
+
+        it('sends back from the overview until there is a date', () => {
+            openWizard('step=overview&plan=INVITATION');
+            expect(mocks.replace).toHaveBeenCalledWith(expect.stringContaining('step=details'));
+        });
+
+        it('refuses a date the length does not cover', () => {
+            const { result } = openWizard('step=details&plan=INVITATION');
+            act(() => {
+                result.current.onTitleChange(changeEvent('Our wedding'));
+                result.current.onStartAtChange(inDays(200));
+            });
+            expect(result.current.scheduleError).toBe('validation.startTooFarAhead');
+            expect(result.current.canSubmitDetails).toBe(false);
+        });
+
+        it('creates the event with its date, leaving out a place typed for another plan', async () => {
+            const startAt = inDays(30);
+            const { result } = openWizard('step=overview&plan=INVITATION');
+            act(() => {
+                result.current.onTitleChange(changeEvent('Our wedding'));
+                result.current.onStartAtChange(startAt);
+                result.current.onLocationNameChange(changeEvent('Church'));
+                result.current.onLocationAddressChange(changeEvent('Main St 1'));
+            });
+            await act(async () => result.current.handleSubmit(submitEvent()));
+
+            const input = mocks.create.mock.calls[0][0];
+            expect(input).toMatchObject({ planTierCode: 'INVITATION', startAt: new Date(startAt).toISOString(), timezone: expect.any(String) });
+            expect(input).not.toHaveProperty('locationName');
+            expect(input).not.toHaveProperty('locationAddress');
+            expect(input).not.toHaveProperty('mapsUrl');
+            expect(mocks.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
+        });
+    });
+
     describe('a plan with Save my date (KAN-345)', () => {
         it('keeps the old form on the wall presets, saving no Save my date theme', async () => {
             mocks.plans = [plan('SMD', ['save_my_date'])];
             const { result } = openWizard('step=overview&plan=SMD');
             expect(result.current.saveMyDateThemes.uses).toBe(false);
-            act(() => result.current.onTitleChange(changeEvent('Our wedding')));
+            act(() => {
+                result.current.onTitleChange(changeEvent('Our wedding'));
+                result.current.onStartAtChange(inDays(30));
+            });
 
             await act(async () => result.current.handleSubmit(submitEvent()));
 

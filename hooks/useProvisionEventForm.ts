@@ -19,6 +19,7 @@ import type { AdminWelcomePreviewRequestDto, EventResponseDto, EventTypeConventi
 import { getCreateEventCatalogEntry, getInitialSessionTitleKey } from '@/lib/createEventCatalog';
 import { effectiveThemePresetId } from '@/lib/createEventSteps';
 import { datetimeLocalValueToIso, getScheduleDatetimeLocalBounds, isDatetimeLocalBefore } from '@/lib/datetime';
+import { planAsksDate, planAsksVenue } from '@/lib/planTiers';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
 
 export type ProvisionEventStep = 'event' | 'review' | 'success';
@@ -87,6 +88,9 @@ export function useProvisionEventForm(host: ProvisionHost, options: ProvisionEve
     const selectedThemePreset = themePresets?.find((preset) => preset.id === selectedThemePresetId) ?? null;
     const timezoneOptions = useMemo(() => getSupportedTimezones(), []);
     const isTimezoneValid = timezoneOptions.includes(timezone);
+    // The server takes no end without a start.
+    const isStartRequired = planAsksDate(selectedPlan) || Boolean(endAt);
+    const isVenueRequired = planAsksVenue(selectedPlan);
     const { startAtMin, startAtMax, endAtMin } = getScheduleDatetimeLocalBounds({ startAt, endAt });
     const scheduleError = startAt && isDatetimeLocalBefore(startAt, startAtMin) ? tCreate('validation.startInPast') : null;
     const endAtError = startAt && endAt && !isDatetimeLocalBefore(startAt, endAt) ? tCreate('validation.endBeforeStart') : null;
@@ -98,14 +102,13 @@ export function useProvisionEventForm(host: ProvisionHost, options: ProvisionEve
         selectedEventType &&
         selectedPlan &&
         title.trim() &&
-        startAt &&
+        (startAt || !isStartRequired) &&
         isTimezoneValid &&
         !scheduleError &&
         !endAtError &&
         !rsvpDeadlineError &&
         (!planHasGiftAccount || giftAccount.isValid) &&
-        locationName.trim() &&
-        locationAddress.trim() &&
+        (!isVenueRequired || (locationName.trim() && locationAddress.trim())) &&
         vendorSettings.errorKeys.length === 0,
     );
 
@@ -143,8 +146,8 @@ export function useProvisionEventForm(host: ProvisionHost, options: ProvisionEve
         }
         if (step !== 'review' || !canReview || !selectedEventType || !selectedPlan) return;
 
-        const startAtIso = datetimeLocalValueToIso(startAt);
-        if (!startAtIso) return;
+        const startAtIso = startAt ? (datetimeLocalValueToIso(startAt) ?? undefined) : undefined;
+        if (isStartRequired && !startAtIso) return;
         const endAtIso = endAt ? (datetimeLocalValueToIso(endAt) ?? undefined) : undefined;
         const scheduleItems = planHasSchedule ? schedule.toRequest() : [];
         const giftAccountRequest = planHasGiftAccount ? giftAccount.toRequest() : undefined;
@@ -168,8 +171,8 @@ export function useProvisionEventForm(host: ProvisionHost, options: ProvisionEve
                     startAt: startAtIso,
                     endAt: endAtIso,
                     timezone,
-                    locationName: locationName.trim(),
-                    locationAddress: locationAddress.trim(),
+                    locationName: locationName.trim() || undefined,
+                    locationAddress: locationAddress.trim() || undefined,
                     mapsUrl: mapsUrl.trim() || undefined,
                     brandingSettings: {},
                     initialSessionTitle,
@@ -228,6 +231,7 @@ export function useProvisionEventForm(host: ProvisionHost, options: ProvisionEve
         setSubtitle,
         startAt,
         setStartAt,
+        isStartRequired,
         endAt,
         setEndAt,
         endAtError,
@@ -239,6 +243,7 @@ export function useProvisionEventForm(host: ProvisionHost, options: ProvisionEve
         setTimezone,
         timezoneOptions,
         timezoneError,
+        isVenueRequired,
         locationName,
         setLocationName,
         locationAddress,

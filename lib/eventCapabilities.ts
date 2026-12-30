@@ -1,4 +1,5 @@
 import type { EventCapabilitiesDto, EventDetailResponseDto, EventModuleResponseDto } from '@/lib/api/types';
+import { isDraftWithInvitation } from '@/lib/draftInvitation';
 import { isEventDeleted, isModuleAvailable } from '@/lib/eventLifecycle';
 import { routes } from '@/lib/routes';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
@@ -31,17 +32,9 @@ export function isLiveLiteEvent(event: CapabilitiesInput | null | undefined): bo
     return eventCapabilities(event)?.kind === 'LITE';
 }
 
-// A Wishbook, QR or Bundle event: lite, and it opens on its wishbook or photo gallery page.
-export function hasLitePageHome(event: Pick<CapabilitiesInput, 'capabilities' | 'suspended'>): boolean {
-    const capabilities = eventCapabilities(event);
-    return capabilities?.kind === 'LITE' && capabilities.home !== 'MANAGE';
-}
-
-// Whether the host is offered the date and place (Settings, the Overview's date, the help steps). A Wishbook, QR
-// or Bundle event never is, even when its plan also has Save my date: they stay on the event, just not offered.
-// A Save my date–only event keeps them for its invitation (KAN-328).
+// Whether the host is offered the date and place (Settings, the Overview's date, the help steps): on every event with
+// the feed or the invitation, which shows them (KAN-328), whatever page the event opens on.
 export function offersDateAndPlace(event: Pick<CapabilitiesInput, 'capabilities' | 'suspended'>): boolean {
-    if (hasLitePageHome(event)) return false;
     return eventCapabilities(event)?.showsDetailsSettings ?? true;
 }
 
@@ -59,9 +52,10 @@ export function liteModulePages(modules: EventModuleResponseDto[]): LiteModulePa
     return pages;
 }
 
-// Where "home" goes for an event: draft and deleted events have no feed and land on manage, every other
-// event on the page its capabilities name.
+// Where "home" goes for an event: an unpaid event with the invitation opens on it, other draft and deleted events have no
+// feed and land on manage, every other event on the page its capabilities name.
 export function eventHomeHref(event: CapabilitiesInput): string {
+    if (isDraftWithInvitation(event)) return routes.events.feed(event.id);
     if (event.status === 'DRAFT' || isEventDeleted(event)) return routes.events.manage(event.id);
     switch (eventCapabilities(event)?.home) {
         case 'GALLERY':

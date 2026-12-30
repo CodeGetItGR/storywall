@@ -2,6 +2,7 @@ import type { EventTypeConvention, PlanTierResponseDto } from '@/lib/api/types';
 import { CREATE_EVENT_FEATURE_KEYS, type CreateEventFeatureKey, featurePriority, isCreateEventFeatureKey } from '@/lib/createEventFeatures';
 import { joinLine } from '@/lib/createEventWizardReview';
 import { isLitePlan } from '@/lib/planTiers';
+import { parseSiteProduct } from '@/lib/site/products';
 import { bySortOrder } from '@/lib/sortOrder';
 
 const HIGHLIGHT_COUNT = 3;
@@ -30,7 +31,7 @@ export function guestChips(fullPlans: PlanTierResponseDto[]): GuestChip[] {
 }
 
 // The plan card's line under the name: "Up to 300 guests · 25 GB", or "25 GB" for a lite plan.
-export function planCardSummary(plan: Pick<PlanTierResponseDto, 'requirements'>, audience: string, storage: string): string {
+export function planCardSummary(plan: Pick<PlanTierResponseDto, 'requirements'>, audience: string | null, storage: string): string {
     return joinLine(isLitePlan(plan) ? [storage] : [audience, storage]);
 }
 
@@ -40,6 +41,16 @@ function orderedFeatures(moduleKeys: string[], eventType: EventTypeConvention): 
     const order = [...priority, ...CREATE_EVENT_FEATURE_KEYS.filter((key) => !priority.includes(key))];
     return order.filter((key) => moduleKeys.includes(key) && isCreateEventFeatureKey(key));
 }
+
+// The plan a product's other plans build on: the one before it. A price table's sizes differ in guests and storage
+// alone, so each of them is described by itself.
+export function planBefore(productPlans: PlanTierResponseDto[], code: string): PlanTierResponseDto | undefined {
+    const index = productPlans.findIndex((plan) => plan.code === code);
+    return index > 0 && !parseSiteProduct(productPlans[index].product) ? productPlans[index - 1] : undefined;
+}
+
+// A tile on the plan card: a feature, or the invitation, which the type step's features leave out.
+export type PlanTileKey = CreateEventFeatureKey | 'save_my_date';
 
 function addedFeatures(
     plan: PlanTierResponseDto,
@@ -51,26 +62,22 @@ function addedFeatures(
 }
 
 // The plan card's tiles: up to three modules this plan adds over the previous one, or the first
-// plan's own top three.
-export function planHighlights(
-    plan: PlanTierResponseDto,
-    previous: PlanTierResponseDto | undefined,
-    eventType: EventTypeConvention,
-): CreateEventFeatureKey[] {
-    return addedFeatures(plan, previous, eventType).slice(0, HIGHLIGHT_COUNT);
+// plan's own top three. The invitation leads.
+export function planHighlights(plan: PlanTierResponseDto, previous: PlanTierResponseDto | undefined, eventType: EventTypeConvention): PlanTileKey[] {
+    const addsInvitation = plan.moduleKeys.includes('save_my_date') && !previous?.moduleKeys.includes('save_my_date');
+    const features = addedFeatures(plan, previous, eventType);
+    return (addsInvitation ? (['save_my_date', ...features] as const) : features).slice(0, HIGHLIGHT_COUNT);
 }
 
 export type CompareLine =
-    | { kind: 'own'; keys: CreateEventFeatureKey[]; more: boolean }
-    | { kind: 'plus'; previousName: string; keys: CreateEventFeatureKey[] }
-    | { kind: 'same'; previousName: string };
+    { kind: 'own'; keys: CreateEventFeatureKey[]; more: boolean } | { kind: 'plus'; keys: CreateEventFeatureKey[] } | { kind: 'same' };
 
 // A compare-sheet row's feature line (copy rows 37-39).
 export function compareLine(plan: PlanTierResponseDto, previous: PlanTierResponseDto | undefined, eventType: EventTypeConvention): CompareLine {
     const added = addedFeatures(plan, previous, eventType);
     if (!previous) return { kind: 'own', keys: added.slice(0, HIGHLIGHT_COUNT), more: added.length > HIGHLIGHT_COUNT };
-    if (added.length === 0) return { kind: 'same', previousName: previous.name };
-    return { kind: 'plus', previousName: previous.name, keys: added.slice(0, HIGHLIGHT_COUNT) };
+    if (added.length === 0) return { kind: 'same' };
+    return { kind: 'plus', keys: added.slice(0, HIGHLIGHT_COUNT) };
 }
 
 // Ends in a question mark: "?", the Greek one ";" (U+037E) or a plain ";" typed in its place.

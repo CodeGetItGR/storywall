@@ -67,7 +67,8 @@ export function useFeedPhaseParts({
     hasSocialFeed,
     column,
 }: PhasePartsInput) {
-    const active = pageMode !== null && !editing;
+    // An unpaid event has a bar of its own (DraftInvitationBar).
+    const active = pageMode !== null && !editing && event.status !== 'DRAFT';
     // After the event RSVP leaves the page (KAN-323), the card and the bar too.
     const rsvpPending = promptsRsvp && !isEventEnded(event);
     const { phase, now } = useFeedPhase(event);

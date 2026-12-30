@@ -9,10 +9,11 @@ import { useEventQrLinks } from '@/hooks/useQrLinks';
 import type { Locale } from '@/i18n/config';
 import { getPublicLandingPath } from '@/i18n/publicLocale';
 import { demoQrNoticeKey, demoQrResolution } from '@/lib/demo/demoQrLanding';
-import type { DemoGuestPage } from '@/lib/demo/demoRouting';
+import { type DemoGuestPage, demoGuestPagePathForEvent } from '@/lib/demo/demoRouting';
 import { qrLandingPlan, qrLandingStart, resolveQrLandingToken } from '@/lib/qrLanding';
 import { routes } from '@/lib/routes';
 import { useActiveEvent } from '@/providers/EventProvider';
+import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 type QrLandingView = 'chooser' | 'upload' | 'wish';
 
@@ -21,11 +22,20 @@ type QrLandingView = 'chooser' | 'upload' | 'wish';
 export function useDemoQrLanding(page: DemoGuestPage) {
     const event = useActiveEvent();
     const locale = useLocale() as Locale;
+    // On only for a demo event with a designed invitation (DemoShell).
+    const hasInvitation = useFeedEditorEnabled();
+    const invitationFeedPath = event && hasInvitation ? demoGuestPagePathForEvent(event.id, 'invitation') : null;
     const { data: qrLinks, isLoading } = useEventQrLinks(event?.id ?? null);
 
-    const scanned = useMemo(() => (event && qrLinks ? demoQrResolution(event, qrLinks, page) : null), [event, qrLinks, page]);
+    const scanned = useMemo(
+        () => (event && qrLinks ? demoQrResolution(event, qrLinks, page, { hasInvitation }) : null),
+        [event, qrLinks, page, hasInvitation],
+    );
     const resolution = scanned?.resolution;
-    const plan = useMemo(() => qrLandingPlan(resolution, { isMember: false, hasWishbook: false }), [resolution]);
+    const plan = useMemo(
+        () => qrLandingPlan(resolution, { isMember: false, hasWishbook: false, invitationFeedPath }),
+        [resolution, invitationFeedPath],
+    );
     const start = qrLandingStart(plan);
     const startView: QrLandingView | null = start === 'upload' || start === 'wish' || start === 'chooser' ? start : null;
 

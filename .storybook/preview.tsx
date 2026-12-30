@@ -22,6 +22,9 @@ import { waitForAssets } from './waitForAssets';
 // between Storybook runs. hooks/__mocks__/useGiftClaimUrl.ts fixes it.
 sb.mock('../hooks/useGiftClaimUrl.ts');
 
+// The landing pages read the config on the server. lib/site/__mocks__/loadSiteConfig.ts answers with a fixed one.
+sb.mock('../lib/site/loadSiteConfig.ts');
+
 const messages = { en, el } as const;
 
 // A fixed zone and clock keep dates in snapshots the same on every machine.

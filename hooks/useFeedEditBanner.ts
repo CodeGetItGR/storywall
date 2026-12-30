@@ -1,6 +1,7 @@
 'use client';
 
 import { useStoragePurchasePaused } from '@/hooks/useBillingWithdrawals';
+import { useFeedChangesAllowed } from '@/hooks/useFeedChangesAllowed';
 import { usePurchaseBlock } from '@/hooks/usePurchaseBlock';
 import type { EventDetailResponseDto, EventStatus, PaidServiceResponseDto, PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 import { isEventWritable, isModuleAvailable } from '@/lib/eventLifecycle';
@@ -11,7 +12,6 @@ import { INCIDENT_MODE } from '@/lib/incident';
 import { setupConfig } from '@/lib/invitationSetup/config';
 import { setupHref } from '@/lib/invitationSetup/opening';
 import { routes } from '@/lib/routes';
-import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 type FeedEditBannerInput = {
     event: Pick<EventDetailResponseDto, 'id' | 'modules' | 'eventType'>;
@@ -25,7 +25,7 @@ type FeedEditBannerInput = {
 // outside the demo, the same viewers usePlanUpgradeHref answers for. setupHref: the setup wizard again, on an event type
 // that has one.
 export function useFeedEditBanner({ event, eventStatus, paidServices, modules, currentPlan }: FeedEditBannerInput) {
-    const flag = useFeedEditorEnabled();
+    const flag = useFeedChangesAllowed();
     const purchaseBlock = usePurchaseBlock();
     const saveMyDate = isModuleAvailable(event.modules, 'save_my_date');
     const addon = saveMyDateAddon(paidServices, modules, currentPlan);

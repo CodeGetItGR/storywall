@@ -33,6 +33,7 @@ function layoutOf(sections: unknown[]): PublicFeedDto['layout'] {
 const countdown = { ...SAMPLE_SECTIONS.countdown, id: 'countdown' } as InvitationSection;
 const faq = { ...SAMPLE_SECTIONS.faq, id: 'faq' } as InvitationSection;
 const quiz = feedModuleSection('quiz_polls', () => 'quiz');
+const gifts = feedModuleSection('wishlist', () => 'gifts');
 
 function feedOf(overrides: Partial<PublicFeedDto>): PublicFeedDto {
     return {
@@ -106,6 +107,18 @@ export const OnePage: Story = {
 // RSVP closed and no modules: only the cover, details and the lock at the end.
 export const Plain: Story = {
     args: { feed: feedOf({ layout: null, rsvpOpen: false, modules: [] }) },
+};
+
+// Sold as an invitation alone: nobody joins, so the couple's gift account shows in place.
+export const GiftAccount: Story = {
+    args: {
+        inviteToken: null,
+        feed: feedOf({
+            layout: layoutOf([countdown, faq, gifts]),
+            modules: ['save_my_date', 'wishlist'],
+            giftAccount: { iban: 'GR1601101250000000012300695', accountHolder: 'Μαρία Παπαδοπούλου', bankName: 'Εθνική Τράπεζα', note: null },
+        }),
+    },
 };
 
 // Without Save my date, the RSVP form opens from Yes.

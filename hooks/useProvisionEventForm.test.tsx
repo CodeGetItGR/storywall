@@ -2,10 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useProvisionEventForm } from '@/hooks/useProvisionEventForm';
-import type { AdminProvisionEventRequestDto, PlanTierResponseDto } from '@/lib/api/types';
+import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
+import type { AdminProvisionEventRequestDto, PlanRequirementsDto, PlanTierResponseDto } from '@/lib/api/types';
 
 const mocks = vi.hoisted(() => ({
     moduleKeys: [] as string[],
+    requirements: null as PlanRequirementsDto | null,
     presetsArg: undefined as string | null | undefined,
     calls: [] as unknown[],
     vendorsApplicability: null as string | null,
@@ -29,6 +31,7 @@ vi.mock('@/hooks/useAdmin', () => ({
                 eventTypeKey: 'BAPTISM',
                 sortOrder: 0,
                 moduleKeys: mocks.moduleKeys,
+                requirements: mocks.requirements,
                 initialOptions: [{ id: 'opt-1', months: 12, kind: 'INITIAL', isActive: true }],
             } as unknown as PlanTierResponseDto,
         ],
@@ -110,6 +113,7 @@ async function submitTwice(result: { current: ReturnType<typeof useProvisionEven
 
 beforeEach(() => {
     mocks.moduleKeys = [];
+    mocks.requirements = null;
     mocks.presetsArg = undefined;
     mocks.calls = [];
     mocks.vendorsApplicability = null;
@@ -202,6 +206,65 @@ describe('useProvisionEventForm', () => {
         act(() => fillRequired(result.current));
         await submitTwice(result);
         expect((mocks.calls.at(-1) as AdminProvisionEventRequestDto).notifyHost).toBe(false);
+    });
+});
+
+describe('useProvisionEventForm asking for a date and a place', () => {
+    function openOn(moduleKeys: string[]) {
+        mocks.requirements = planRequirementsOf(moduleKeys);
+        const { result } = renderHook(() => useProvisionEventForm(HOST));
+        act(() => {
+            result.current.setPlanTierCode('GRANT');
+            result.current.setTitle('Baptism');
+            result.current.setTimezone('Europe/Athens');
+        });
+        return result;
+    }
+
+    it('needs neither for a plan of photos, and sends neither when they are empty', async () => {
+        const result = openOn(['gallery']);
+        expect(result.current.isStartRequired).toBe(false);
+        expect(result.current.isVenueRequired).toBe(false);
+        expect(result.current.canReview).toBe(true);
+
+        act(() => result.current.setLocationName('   '));
+        await submitTwice(result);
+        const { event } = mocks.calls[0] as AdminProvisionEventRequestDto;
+        expect(event).toMatchObject({ title: 'Baptism', timezone: 'Europe/Athens' });
+        for (const key of ['startAt', 'endAt', 'locationName', 'locationAddress'] as const) expect(event[key]).toBeUndefined();
+    });
+
+    it('sends what was typed all the same', async () => {
+        const result = openOn(['gallery']);
+        act(() => fillRequired(result.current));
+        await submitTwice(result);
+        expect((mocks.calls[0] as AdminProvisionEventRequestDto).event).toMatchObject({
+            startAt: new Date('2999-06-01T12:00').toISOString(),
+            locationName: 'Church',
+            locationAddress: 'Main St 1',
+        });
+    });
+
+    it('needs the date once an end is typed', () => {
+        const result = openOn(['gallery']);
+        act(() => result.current.setEndAt('2999-06-01T23:00'));
+        expect(result.current.isStartRequired).toBe(true);
+        expect(result.current.canReview).toBe(false);
+        act(() => result.current.setStartAt('2999-06-01T12:00'));
+        expect(result.current.canReview).toBe(true);
+    });
+
+    it('needs the date and no place for the invitation, and both with posts', () => {
+        const invitation = openOn(['save_my_date']);
+        expect(invitation.current.canReview).toBe(false);
+        act(() => invitation.current.setStartAt('2999-06-01T12:00'));
+        expect(invitation.current.canReview).toBe(true);
+
+        const posts = openOn(['posts']);
+        act(() => posts.current.setStartAt('2999-06-01T12:00'));
+        expect(posts.current.canReview).toBe(false);
+        act(() => fillRequired(posts.current));
+        expect(posts.current.canReview).toBe(true);
     });
 });
 

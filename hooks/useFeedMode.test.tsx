@@ -17,7 +17,12 @@ vi.mock('@/lib/overlayHistory', () => history);
 
 const SMD = [{ moduleKey: 'save_my_date', isAvailable: true, isEnabled: true }];
 const event = (modules = SMD) =>
-    ({ id: 'e-1', modules, schedule: { startAt: '2026-12-20T15:00:00Z', timezone: 'Europe/Athens' }, sessions: [] }) as unknown as EventDetailResponseDto;
+    ({
+        id: 'e-1',
+        modules,
+        schedule: { startAt: '2026-12-20T15:00:00Z', timezone: 'Europe/Athens' },
+        sessions: [],
+    }) as unknown as EventDetailResponseDto;
 const wrapper = ({ children }: { children: ReactNode }) => <FeedEditorFlagProvider enabled>{children}</FeedEditorFlagProvider>;
 
 beforeEach(() => {
@@ -66,6 +71,28 @@ describe('useFeedMode', () => {
         const { result } = renderHook(() => useFeedMode(invitationOnly), { wrapper });
         expect(result.current).toMatchObject({ available: false, mode: null, pageMode: 'invitation', expected: 'invitation' });
         expect(storedFeedModePick('e-1')).toBeNull();
+    });
+});
+
+describe('an unpaid event with the invitation', () => {
+    const draft = (isAvailableForSetup?: boolean) =>
+        ({
+            ...event([{ moduleKey: 'save_my_date', isAvailable: false, isEnabled: true, isAvailableForSetup } as never]),
+            status: 'DRAFT',
+            deletedAt: null,
+            capabilities: { takesGuests: true },
+        }) as EventDetailResponseDto;
+
+    it('is the invitation with no switch, whatever a link asks for', () => {
+        nav.search = 'view=feed';
+        const { result } = renderHook(() => useFeedMode(draft(true)), { wrapper });
+        expect(result.current).toMatchObject({ available: false, mode: null, pageMode: 'invitation', expected: 'invitation' });
+        expect(storedFeedModePick('e-1')).toBeNull();
+    });
+
+    it('is the one page from an older server', () => {
+        const { result } = renderHook(() => useFeedMode(draft()), { wrapper });
+        expect(result.current.pageMode).toBe('single');
     });
 });
 
