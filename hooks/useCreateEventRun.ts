@@ -10,6 +10,7 @@ import {
     CREATE_EVENT_CODE_PARAM,
     CREATE_EVENT_OPTION_PARAM,
     CREATE_EVENT_PLAN_PARAM,
+    CREATE_EVENT_PRODUCT_PARAM,
     CREATE_EVENT_RUN_PARAM,
     CREATE_EVENT_TYPE_PARAM,
     newCreateEventRunId,
@@ -21,6 +22,7 @@ import { replaceWizardEntry } from '@/lib/createEventWizardHistory';
 import { withWizardParams } from '@/lib/createEventWizardUrl';
 import { replacePageUrl } from '@/lib/overlayHistory';
 import { routes } from '@/lib/routes';
+import { parseSiteProduct } from '@/lib/site/products';
 
 // How long a step back past a wizard entry may take before the host is sent to
 // the draft instead (there may be nothing to go back to).
@@ -38,8 +40,9 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
     const searchParams = useSearchParams();
     const run = searchParams.get(CREATE_EVENT_RUN_PARAM);
     const step = searchParams.get('step');
-    // Kept so the form, which mounts once the run is known, opens on the linked type, plan, duration and code.
+    // Kept so the form, which mounts once the run is known, opens on the linked type, product, plan, duration and code.
     const type = searchParams.get(CREATE_EVENT_TYPE_PARAM);
+    const product = parseSiteProduct(searchParams.get(CREATE_EVENT_PRODUCT_PARAM));
     const plan = searchParams.get(CREATE_EVENT_PLAN_PARAM);
     const option = searchParams.get(CREATE_EVENT_OPTION_PARAM);
     const code = searchParams.get(CREATE_EVENT_CODE_PARAM);
@@ -62,7 +65,7 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
                     replaceWizardEntry(withWizardParams(new URL(window.location.href), { run: nextRun }));
                     return;
                 }
-                replacePageUrl(routes.events.new({ step, run: newCreateEventRunId(), type, plan, option, code }));
+                replacePageUrl(routes.events.new({ step, run: newCreateEventRunId(), type, product, plan, option, code }));
             });
             return () => window.clearTimeout(write);
         }
@@ -86,7 +89,7 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
         window.history.back();
         const fallback = window.setTimeout(() => router.replace(draftPage), STEP_BACK_FALLBACK_MS);
         return () => window.clearTimeout(fallback);
-    }, [checkedRun, code, mode, option, plan, router, run, step, type]);
+    }, [checkedRun, code, mode, option, plan, product, router, run, step, type]);
 
     return { isReady: Boolean(run) && checkedRun === run };
 }

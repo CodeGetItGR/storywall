@@ -4,6 +4,7 @@ import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventFormController } from '@/hooks/useCreateEventFormController';
+import { TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
@@ -258,7 +259,14 @@ describe('useCreateEventFormController in wizard mode', () => {
         plansEnabled.data = [
             { code: 'QR', name: 'QR', moduleKeys: ['gallery'], requirements: planRequirementsOf(['gallery']), coverageOptions: [option], initialOptions: [option] },
         ];
-        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode: 'QR' });
+        writeCreateEventWizardDraft({
+            ...savedDraft,
+            step: 'overview',
+            eventType: 'WEDDING',
+            planCode: 'QR',
+            startAt: IN_A_MONTH,
+            locationAddress: 'Athens',
+        });
         window.history.replaceState(null, '', '/?create=1&run=r1&step=overview');
         params.current = new URLSearchParams('create=1&run=r1&step=overview');
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: false, role: 'USER' } };
@@ -274,6 +282,79 @@ describe('useCreateEventFormController in wizard mode', () => {
     });
 });
 
+describe('the product in the wizard', () => {
+    function open(search: string) {
+        window.history.replaceState(null, '', `/?create=1&run=r1${search}`);
+        params.current = new URLSearchParams(window.location.search);
+        return renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
+    }
+    beforeEach(() => {
+        plansEnabled.data = TABLE_PLANS;
+    });
+
+    it("opens the plan step on the link's product, in any case", () => {
+        const { result } = open('&type=wedding&product=qr_wishbook');
+        expect(result.current.step).toBe('plan');
+        expect(result.current.selectedCode).toBe('WEDDING_QR_WISHBOOK');
+        expect(readCreateEventWizardDraft()?.product).toBe('QR_WISHBOOK');
+    });
+
+    it('stays on the type step when the link names only a product, and keeps it for later', () => {
+        writeCreateEventWizardDraft({ ...savedDraft, eventType: 'WEDDING', planCode: 'WEDDING_FEED_100', step: 'details' });
+        const { result } = open('&product=ALL');
+        expect(result.current.step).toBe('type');
+        act(() => result.current.onSelectEventType('BAPTISM'));
+        expect(result.current.selectedCode).toBe('WEDDING_ALL_100');
+    });
+
+    it('takes a plan in the link over its product', () => {
+        expect(open('&type=wedding&product=ALL&plan=WEDDING_FEED_200').result.current.selectedCode).toBe('WEDDING_FEED_200');
+        expect(open('&type=wedding&product=ALL&plan=GONE').result.current.selectedCode).toBe('WEDDING_ALL_100');
+    });
+
+    it("falls back to today's plan for a product not on sale", () => {
+        const today = open('&type=wedding').result.current.selectedCode;
+        plansEnabled.data = TABLE_PLANS.filter((plan) => plan.product !== 'QR');
+        expect(open('&type=wedding&product=QR').result.current.selectedCode).toBe(today);
+        expect(open('&type=wedding&product=CAKE').result.current.selectedCode).toBe(today);
+    });
+
+    it('keeps the saved size only when the link asks for the same product', () => {
+        writeCreateEventWizardDraft({ ...savedDraft, eventType: 'WEDDING', product: 'ALL', planCode: 'WEDDING_ALL_300' });
+        expect(open('&type=wedding&product=ALL').result.current.selectedCode).toBe('WEDDING_ALL_300');
+        writeCreateEventWizardDraft({ ...savedDraft, eventType: 'WEDDING', product: 'ALL', planCode: 'WEDDING_ALL_300' });
+        expect(open('&type=wedding&product=FEED').result.current.selectedCode).toBe('WEDDING_FEED_100');
+    });
+
+    it('remembers a product only once it was chosen', () => {
+        const { result } = open('');
+        expect(readCreateEventWizardDraft()?.product).toBeNull();
+        act(() => result.current.onSelectPlan('WEDDING_ALL_200'));
+        expect(readCreateEventWizardDraft()?.product).toBe('ALL');
+        act(() => result.current.onSelectEventType('BAPTISM'));
+        expect(result.current.selectedCode).toBe('WEDDING_ALL_100');
+    });
+
+    it("takes the link's choices out of the URL, so a reload keeps what was picked since", () => {
+        const { result, unmount } = open('&type=wedding&product=FEED&code=SPRING');
+        expect(window.location.search).toBe('?create=1&run=r1&step=plan');
+        act(() => result.current.onSelectPlan('WEDDING_ALL_200'));
+        unmount();
+
+        params.current = new URLSearchParams(window.location.search);
+        const again = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper }).result.current;
+        expect(again).toMatchObject({ step: 'plan', selectedEventType: 'WEDDING', selectedCode: 'WEDDING_ALL_200', checkoutCode: 'SPRING' });
+    });
+
+    it('asks for the date and place on every product', () => {
+        for (const plan of TABLE_PLANS) {
+            const { result, unmount } = open(`&type=wedding&plan=${plan.code}`);
+            expect(result.current).toMatchObject({ selectedCode: plan.code, asksDate: true, asksVenue: true });
+            unmount();
+        }
+    });
+});
+
 describe('the Save my date theme in the wizard (KAN-345)', () => {
     function smdPlan(code: string, moduleKeys: string[]) {
         const id = `${code}-6`;
@@ -285,7 +366,15 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         plansEnabled.data = [smdPlan(planCode, moduleKeys)];
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
         checkout.consentSatisfied = true;
-        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode, title: 'Our wedding', startAt });
+        writeCreateEventWizardDraft({
+            ...savedDraft,
+            step: 'overview',
+            eventType: 'WEDDING',
+            planCode,
+            title: 'Our wedding',
+            startAt,
+            locationAddress: 'Athens',
+        });
         window.history.replaceState(null, '', '/?create=1&run=r1&step=overview');
         params.current = new URLSearchParams('create=1&run=r1&step=overview');
         return renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
@@ -392,6 +481,9 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
 
         await act(async () => result.current.handleSubmit(submitEvent()));
 
+        // The date and place are sent on every product.
+        expect(checkout.create.mock.calls[0][0]).toMatchObject({ planTierCode: 'QR', locationName: 'Church', locationAddress: 'Athens' });
+        expect(checkout.create.mock.calls[0][0].startAt).toBeTruthy();
         expect(saveDraftFeedTheme).not.toHaveBeenCalled();
         expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
     });

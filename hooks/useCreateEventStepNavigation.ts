@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 
 import { leaveWizardEntry, pushWizardEntry, replaceWizardEntry } from '@/lib/createEventWizardHistory';
-import { withWizardParams } from '@/lib/createEventWizardUrl';
+import { wizardStepUrl } from '@/lib/createEventWizardUrl';
 import { routes } from '@/lib/routes';
 import type { CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
 
@@ -24,7 +24,7 @@ export function useCreateEventStepNavigation(mode: CreateEventFlowMode, run: str
                 back: (previous: CreateEventStep) => router.push(routes.events.new({ step: previous, run }), { scroll: false }),
             };
         }
-        const urlFor = (step: CreateEventStep) => withWizardParams(new URL(window.location.href), { step, run, account: null });
+        const urlFor = (step: CreateEventStep) => wizardStepUrl(new URL(window.location.href), step, run);
         return {
             push: (step: CreateEventStep) => pushWizardEntry(urlFor(step), 'step'),
             replace: (step: CreateEventStep) => replaceWizardEntry(urlFor(step)),

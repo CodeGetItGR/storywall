@@ -8,12 +8,13 @@ import { DetailsPreview } from '@/components/event/create/wizard/details/Details
 import { DetailsTimeZone } from '@/components/event/create/wizard/details/DetailsTimeZone';
 import { LiteDetailsStep } from '@/components/event/create/wizard/details/LiteDetailsStep';
 import { useCreateEventWizardDetails } from '@/hooks/useCreateEventWizardDetails';
+import { isLitePlan } from '@/lib/planTiers';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
-// A plan that asks for no place has its own, shorter step.
+// Every plan asks for the same; one that takes no guests shows its own picture instead of the feed's.
 export function DetailsStep() {
-    const { asksVenue } = useCreateEventForm();
-    return asksVenue ? <FullDetailsStep /> : <LiteDetailsStep />;
+    const { selectedPlan } = useCreateEventForm();
+    return selectedPlan && isLitePlan(selectedPlan) ? <LiteDetailsStep /> : <FullDetailsStep />;
 }
 
 function FullDetailsStep() {

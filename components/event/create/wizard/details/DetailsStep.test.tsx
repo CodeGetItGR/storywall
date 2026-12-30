@@ -23,8 +23,6 @@ vi.mock('@/components/event/create/EventDetailsStep', () => ({
     ),
 }));
 
-vi.mock('@/components/event/create/EventTitleField', () => ({ EventTitleField: () => <p>title field</p> }));
-vi.mock('@/components/event/create/EventGiftFields', () => ({ EventGiftFields: () => <p>gift fields</p> }));
 vi.mock('@/components/event/create/wizard/details/LitePlanArt', () => ({ LitePlanArt: () => <p>plan picture</p> }));
 vi.mock('@/components/event/create/EventTimezoneField', () => ({ EventTimezoneField: () => <input aria-label="tz-field" /> }));
 vi.mock('@/components/common/ProtectedImage', () => ({
@@ -101,23 +99,24 @@ describe('DetailsStep (wizard)', () => {
     });
 });
 
-describe('DetailsStep (wizard) without a place', () => {
-    it('asks an invitation plan for the title and date, with the time zone as one line', () => {
-        setup({ asksVenue: false, selectedPlan: { moduleKeys: ['save_my_date'] } });
+describe('DetailsStep (wizard) on a plan that takes no guests', () => {
+    const requirements = { takesGuests: false };
+
+    it('asks for the same fields, without the notes about the feed', () => {
+        setup({ selectedPlan: { moduleKeys: ['save_my_date'], requirements } });
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CreateEventPage.wizard.details.heading');
         expect(screen.getByTestId('fields')).toHaveAttribute('data-hint', 'false');
+        expect(screen.getByTestId('fields')).toHaveAttribute('data-placeholder', 'CreateEventPage.wizard.details.addressPlaceholder');
         expect(screen.getByText(/CreateEventPage.wizard.details.timeZone:Europe\/Athens/)).toBeInTheDocument();
         expect(screen.queryByText('plan picture')).not.toBeInTheDocument();
         expect(screen.queryByText('CreateEventPage.wizard.details.receptionLater')).not.toBeInTheDocument();
     });
 
-    it('asks a photo plan for the title only', () => {
-        setup({ asksDate: false, asksVenue: false, selectedPlan: { moduleKeys: ['gallery'] } });
+    it('shows a photo plan as guests meet it, over the same fields', () => {
+        setup({ selectedPlan: { moduleKeys: ['gallery'], requirements } });
 
         expect(screen.getByText('plan picture')).toBeInTheDocument();
-        expect(screen.getByText('title field')).toBeInTheDocument();
-        expect(screen.getByText('gift fields')).toBeInTheDocument();
-        expect(screen.queryByTestId('fields')).not.toBeInTheDocument();
+        expect(screen.getByTestId('fields')).toBeInTheDocument();
     });
 });

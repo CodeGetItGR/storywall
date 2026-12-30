@@ -36,12 +36,14 @@ import type {
 import { navigateToCheckout } from '@/lib/billing';
 import { checkoutAttribution } from '@/lib/campaignAttribution';
 import { getInitialSessionTitleKey } from '@/lib/createEventCatalog';
+import { resolveCreateEventPlan } from '@/lib/createEventProducts';
 import { usesSaveMyDateThemes } from '@/lib/createEventSaveMyDateTheme';
 import {
     adjacentCreateEventStep,
     CREATE_EVENT_CODE_PARAM,
     CREATE_EVENT_OPTION_PARAM,
     CREATE_EVENT_PLAN_PARAM,
+    CREATE_EVENT_PRODUCT_PARAM,
     CREATE_EVENT_RUN_PARAM,
     CREATE_EVENT_STEPS,
     CREATE_EVENT_TYPE_PARAM,
@@ -57,13 +59,14 @@ import {
     visibleCreateEventSteps,
 } from '@/lib/createEventSteps';
 import { needsAccountStep } from '@/lib/createEventWizardAccount';
-import { CREATE_EVENT_STEP_PARAM } from '@/lib/createEventWizardUrl';
+import { CREATE_EVENT_STEP_PARAM, hasWizardLinkParams } from '@/lib/createEventWizardUrl';
 import { eventWindowFromLocalStart, formatDate, getScheduleDatetimeLocalBounds, isDatetimeLocalAfter, isDatetimeLocalBefore } from '@/lib/datetime';
 import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
-import { defaultSelectedPlan, liveInitialOptions, planAsksDate, planAsksVenue, resolveInitialOption } from '@/lib/planTiers';
+import { liveInitialOptions, planAsksDate, planAsksVenue, resolveInitialOption } from '@/lib/planTiers';
+import { parseSiteProduct, planProduct, type SiteProduct } from '@/lib/site/products';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
 import type { CreateEventFormValue, CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
@@ -94,8 +97,18 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // Set during render, not in an effect, so the step never renders once without being counted.
     if (needsAccount && !isBootstrapping && !accountStepShown) setAccountStepShown(true);
     const showAccountStep = isWizard && (accountStepShown || (needsAccount && !isBootstrapping));
-    // A link may pick the plan and its duration (?plan=, ?option=); a code or id not on sale falls back.
-    const [linkedPlanCode] = useState(() => searchParams.get(CREATE_EVENT_PLAN_PARAM) ?? saved?.planCode ?? '');
+    // A link may pick the product, the plan and its duration (?product=, ?plan=, ?option=); one not on sale falls back.
+    const [linkedProduct] = useState(() => parseSiteProduct(searchParams.get(CREATE_EVENT_PRODUCT_PARAM)));
+    const [linkedPlanCode] = useState(() => {
+        const inLink = searchParams.get(CREATE_EVENT_PLAN_PARAM);
+        // A saved plan of another product gives way to the link's product.
+        const savedCode = !linkedProduct || saved?.product === linkedProduct ? saved?.planCode : null;
+        return inLink ?? savedCode ?? '';
+    });
+    // The product asked for by the link, else the one saved. A picked plan replaces it (see keptProduct).
+    const [requestedProduct, setRequestedProduct] = useState<SiteProduct | null>(
+        () => linkedProduct ?? (searchParams.has(CREATE_EVENT_PLAN_PARAM) ? null : (saved?.product ?? null)),
+    );
     const [linkedOptionId] = useState(() => searchParams.get(CREATE_EVENT_OPTION_PARAM));
     const durationPicks = useDurationPicks(linkedPlanCode && linkedOptionId ? { [linkedPlanCode]: linkedOptionId } : (saved?.durationPicks ?? {}));
     const previewCreateEventCode = usePreviewCreateEventCode();
@@ -152,7 +165,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // fail-closed if a stale or malformed response includes a disabled type.
     const eventTypes = appConfig?.eventTypes.filter((eventType) => eventType.isEnabled) ?? [];
     const step = resolveCreateEventStep(
-        searchParams.get('step') ?? (isWizard ? (saved?.step ?? null) : null),
+        // A link to a product opens on the plan step, so the host sees it, wherever the saved run had got to.
+        searchParams.get('step') ?? (isWizard && !linkedProduct ? (saved?.step ?? null) : null),
         eventTypes.map((type) => type.eventTypeKey),
         requestedTypeSlug,
     );
@@ -170,7 +184,10 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const planTiersQuery = usePlanTiersForEventType(selectedEventType, (isAuthenticated || isWizard) && Boolean(appConfig), isWizard);
     // A plan with no duration on sale can't be bought, so it isn't offered.
     const eventPlans = useMemo(() => (planTiersQuery.data ?? []).filter((plan) => liveInitialOptions(plan).length > 0), [planTiersQuery.data]);
-    const selectedPlan = defaultSelectedPlan(eventPlans, selectedPlanCode);
+    const selectedPlan = resolveCreateEventPlan(eventPlans, { planCode: selectedPlanCode, product: requestedProduct });
+    // The product to stay on for another event type and after a reload: the picked plan's, else the one asked for. A
+    // plan the wizard chose by itself says nothing about what the host wants.
+    const keptProduct = selectedPlan && selectedPlan.code === selectedPlanCode ? planProduct(selectedPlan) : requestedProduct;
     const selectedCode = selectedPlan?.code ?? selectedPlanCode;
     const selectedOption = selectedPlan ? resolveInitialOption(selectedPlan, durationPicks.picks[selectedPlan.code]) : null;
     const gift = useCreateEventGift(selectedPlan, saved?.gift ?? null);
@@ -195,11 +212,13 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         ? saveMyDateThemes.available
         : isThemeStepAvailable({ planHasTheme, isLoading: themePresetsQuery.isLoading, presets: themePresets });
     const selectedThemePresetId = effectiveThemePresetId(themePresetId, themePresets);
-    const asksDate = planAsksDate(selectedPlan);
-    const asksVenue = planAsksVenue(selectedPlan);
+    // The wizard asks for the date and place on every product: the event is held by them. The old page asks only what
+    // the plan needs.
+    const asksDate = isWizard || planAsksDate(selectedPlan);
+    const asksVenue = isWizard || planAsksVenue(selectedPlan);
     // The old page leaves the details step out when the plan asks for no date, and asks for the title on
-    // the overview step. The wizard keeps the step for the title.
-    const detailsStepShown = asksDate || isWizard;
+    // the overview step.
+    const detailsStepShown = asksDate;
     const steps = useMemo(
         () => visibleCreateEventSteps(themeStepAvailable, showAccountStep, detailsStepShown),
         [detailsStepShown, showAccountStep, themeStepAvailable],
@@ -301,17 +320,22 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     }, [appConfig, detailsStepShown, isBootstrapping, navigation, planTiersQuery.isLoading, reachableStep, showAccountStep, step, themeStepAvailable]);
 
     // The pop-up opens on a URL with no step (it resumes the saved one). Write the step into that entry,
-    // so going Back to it later shows that step instead of resuming wherever the host got to.
+    // so going Back to it later shows that step instead of resuming wherever the host got to. The link's own choices
+    // leave the URL with it, once the config has told which type they are for: a reload then keeps what the host
+    // picked since.
     const hasStepParam = searchParams.has(CREATE_EVENT_STEP_PARAM);
+    const hasLinkParams = hasWizardLinkParams(searchParams);
     useEffect(() => {
-        if (isWizard && run && !hasStepParam) navigation.replace(step);
-    }, [hasStepParam, isWizard, navigation, run, step]);
+        if (!isWizard || !run) return;
+        if (hasLinkParams ? Boolean(appConfig) : !hasStepParam) navigation.replace(step);
+    }, [appConfig, hasLinkParams, hasStepParam, isWizard, navigation, run, step]);
 
     const onSelectEventType = useCallback(
         (type: EventTypeConvention) => {
             if (type === selectedEventType) return;
             setEventType(type);
             setSelectedPlanCode('');
+            setRequestedProduct(keptProduct);
             setThemePresetId(null);
             setSaveMyDateThemeSlug(null);
             setTitle('');
@@ -329,7 +353,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             setCheckoutCode('');
             setIsCheckoutPending(false);
         },
-        [durationPicks, resetGift, selectedEventType],
+        [durationPicks, keptProduct, resetGift, selectedEventType],
     );
 
     const onTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => setTitle(e.target.value), []);
@@ -350,6 +374,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             run,
             step,
             eventType: eventType ?? (requestedTypeSlug ? selectedEventType : null),
+            product: keptProduct,
             planCode: selectedPlanCode,
             durationPicks: durationPicks.picks,
             title,
@@ -372,6 +397,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         gift.details.value,
         gift.isGift,
         isWizard,
+        keptProduct,
         locationAddress,
         locationName,
         mapsUrl,
@@ -397,22 +423,32 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         previewCreateEventCode.reset();
     }, [previewCreateEventCode]);
 
+    const pickPlan = useCallback(
+        (code: string) => {
+            setSelectedPlanCode(code);
+            // If this plan leaves the sale, another of its product takes its place.
+            const plan = eventPlans.find((entry) => entry.code === code);
+            setRequestedProduct(plan ? planProduct(plan) : null);
+        },
+        [eventPlans],
+    );
+
     const onSelectPlan = useCallback(
         (code: string) => {
             if (code !== selectedCode) clearCheckoutCodePreview();
-            setSelectedPlanCode(code);
+            pickPlan(code);
         },
-        [clearCheckoutCodePreview, selectedCode],
+        [clearCheckoutCodePreview, pickPlan, selectedCode],
     );
 
     // Picking a duration on a card also picks that card's plan.
     const onSelectPlanDuration = useCallback(
         (code: string, optionId: string) => {
             if (code !== selectedCode || optionId !== selectedOption?.id) clearCheckoutCodePreview();
-            setSelectedPlanCode(code);
+            pickPlan(code);
             durationPicks.pickDuration(code, optionId);
         },
-        [clearCheckoutCodePreview, durationPicks, selectedCode, selectedOption?.id],
+        [clearCheckoutCodePreview, durationPicks, pickPlan, selectedCode, selectedOption?.id],
     );
 
     const onCheckoutCodeChange = useCallback(

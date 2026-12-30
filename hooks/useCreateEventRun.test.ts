@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe('useCreateEventRun', () => {
     it('adds a run id after the mount, keeping the step and the linked type, plan and duration', () => {
-        nav.search = 'step=details&type=baby-shower&plan=START&option=o3&code=SUMMER27';
+        nav.search = 'step=details&type=baby-shower&product=ALL&plan=START&option=o3&code=SUMMER27';
         window.history.replaceState(null, '', `/events/new?${nav.search}`);
 
         renderHook(() => useCreateEventRun());
@@ -30,6 +30,7 @@ describe('useCreateEventRun', () => {
         const params = new URLSearchParams(window.location.search);
         expect(params.get('step')).toBe('details');
         expect(params.get('type')).toBe('baby-shower');
+        expect(params.get('product')).toBe('ALL');
         expect(params.get('plan')).toBe('START');
         expect(params.get('option')).toBe('o3');
         expect(params.get('code')).toBe('SUMMER27');

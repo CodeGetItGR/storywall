@@ -3,20 +3,15 @@
 import { useTranslations } from 'next-intl';
 
 import { EventDetailsStep } from '@/components/event/create/EventDetailsStep';
-import { EventGiftFields } from '@/components/event/create/EventGiftFields';
-import { EventTitleField } from '@/components/event/create/EventTitleField';
 import { CREATE_EVENT_WIZARD_HEADING_ID } from '@/components/event/create/wizard/createEventWizardIds';
 import { DetailsTimeZone } from '@/components/event/create/wizard/details/DetailsTimeZone';
 import { LitePlanArt } from '@/components/event/create/wizard/details/LitePlanArt';
 import { useCreateEventWizardDetails } from '@/hooks/useCreateEventWizardDetails';
 import { useLiteDetailsStep } from '@/hooks/useLiteDetailsStep';
-import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
-// The details of a plan that asks for no place: the plan as guests meet it, then the title, the date when the plan
-// needs one, and the gift option.
+// The details of a plan that takes no guests: the plan as guests meet it, then the title, date, place and gift.
 export function LiteDetailsStep() {
     const t = useTranslations('CreateEventPage.wizard.details');
-    const { asksDate } = useCreateEventForm();
     const { art } = useLiteDetailsStep();
     const { timeZone } = useCreateEventWizardDetails();
 
@@ -30,20 +25,12 @@ export function LiteDetailsStep() {
                 {t('heading')}
             </h1>
 
-            {asksDate ? (
-                /* Title, date and gift */
-                <EventDetailsStep showScheduleHint={false} timezoneField={<DetailsTimeZone {...timeZone} />} />
-            ) : (
-                <>
-                    {/* Title */}
-                    <div className="w-full">
-                        <EventTitleField />
-                    </div>
-
-                    {/* Gift */}
-                    <EventGiftFields />
-                </>
-            )}
+            {/* Fields */}
+            <EventDetailsStep
+                showScheduleHint={false}
+                addressPlaceholder={t('addressPlaceholder')}
+                timezoneField={<DetailsTimeZone {...timeZone} />}
+            />
         </div>
     );
 }

@@ -52,7 +52,7 @@ describe('withWizardParams', () => {
 
 describe('withoutWizardParams', () => {
     it('removes every wizard param and keeps the page', () => {
-        expect(withoutWizardParams(at('/el?src=ig&create=1&step=plan&run=r&type=wedding&plan=BASIC&option=o&code=C#top'))).toBe('/el?src=ig#top');
+        expect(withoutWizardParams(at('/el?src=ig&create=1&step=plan&run=r&type=wedding&product=ALL&plan=BASIC&option=o&code=C#top'))).toBe('/el?src=ig#top');
     });
 });
 
