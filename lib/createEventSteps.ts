@@ -45,19 +45,23 @@ export function adjacentCreateEventStep(steps: readonly CreateEventStep[], step:
     return steps[steps.indexOf(step) + offset] ?? step;
 }
 
-// The date, place and first session of the event to create. A plan that doesn't ask for them sends none, whatever
-// was typed before switching to it.
+// The date, place and first session of the event to create. What the plan doesn't ask for isn't sent, whatever was
+// typed before switching to it.
 export function createEventDetailsRequest(
-    asksDetails: boolean,
+    asks: { date: boolean; venue: boolean },
     details: { startAt: string; timezone: string; locationName: string; locationAddress: string; mapsUrl: string; initialSessionTitle?: string },
 ): Pick<EventRequestDto, 'startAt' | 'timezone' | 'locationName' | 'locationAddress' | 'mapsUrl' | 'initialSessionTitle'> {
-    if (!asksDetails) return {};
+    if (!asks.date) return {};
     return {
         startAt: new Date(details.startAt).toISOString(),
         timezone: details.timezone,
-        locationName: details.locationName.trim(),
-        locationAddress: details.locationAddress.trim(),
-        mapsUrl: details.mapsUrl.trim() || undefined,
+        ...(asks.venue
+            ? {
+                  locationName: details.locationName.trim(),
+                  locationAddress: details.locationAddress.trim(),
+                  mapsUrl: details.mapsUrl.trim() || undefined,
+              }
+            : {}),
         initialSessionTitle: details.initialSessionTitle,
     };
 }

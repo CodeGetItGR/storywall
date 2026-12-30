@@ -39,7 +39,10 @@ function makePlan(overrides: Partial<PlanTierResponseDto> = {}): PlanTierRespons
 
 describe('buildPlanUpgradeDiff', () => {
     it('returns only changed limits and module additions', () => {
-        const diff = buildPlanUpgradeDiff(makePlan(), makePlan({ storageBytes: 50_000, maxMembers: 500, moduleKeys: ['gallery', 'rsvp'] }));
+        const diff = buildPlanUpgradeDiff(
+            makePlan({ moduleKeys: ['posts', 'gallery'] }),
+            makePlan({ storageBytes: 50_000, maxMembers: 500, moduleKeys: ['posts', 'gallery', 'rsvp'] }),
+        );
 
         expect(diff.limitChanges).toEqual([
             { key: 'storage', current: 10_000, target: 50_000 },
@@ -50,9 +53,24 @@ describe('buildPlanUpgradeDiff', () => {
     });
 
     it('reports unlimited limits and removed modules accurately', () => {
-        const diff = buildPlanUpgradeDiff(makePlan({ moduleKeys: ['gallery', 'stories'] }), makePlan({ maxMembers: null }));
+        const diff = buildPlanUpgradeDiff(
+            makePlan({ moduleKeys: ['posts', 'gallery', 'stories'] }),
+            makePlan({ maxMembers: null, moduleKeys: ['posts', 'gallery'] }),
+        );
 
         expect(diff.limitChanges).toContainEqual({ key: 'members', current: 100, target: null });
         expect(diff.removedModuleKeys).toEqual(['stories']);
+    });
+
+    it('says nothing about guests between plans that take none', () => {
+        const diff = buildPlanUpgradeDiff(makePlan(), makePlan({ maxMembers: 500, moduleKeys: ['gallery', 'wishbook'] }));
+
+        expect(diff.limitChanges).toEqual([]);
+    });
+
+    it('counts every guest as added when the current plan takes none', () => {
+        const diff = buildPlanUpgradeDiff(makePlan(), makePlan({ moduleKeys: ['posts', 'gallery'] }));
+
+        expect(diff.limitChanges).toEqual([{ key: 'members', current: 0, target: 100 }]);
     });
 });

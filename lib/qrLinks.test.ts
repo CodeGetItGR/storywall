@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventModuleResponseDto, QrLinkResponseDto } from '@/lib/api/types';
-import { findAutoInviteQrLink, findGuestQrLink, isGalleryOpenToGuests, isInvitationQrLink, isMemberArchiveEnabled } from '@/lib/qrLinks';
+import {
+    findAutoInviteQrLink,
+    findGuestQrLink,
+    isGalleryOpenToGuests,
+    isGalleryQrFeatureEnabled,
+    isInvitationQrLink,
+    isMemberArchiveEnabled,
+} from '@/lib/qrLinks';
 
 function gallery(isAvailable: boolean, configuration: Record<string, unknown> | null): EventModuleResponseDto[] {
     return [{ moduleKey: 'gallery', isAvailable, configuration } as EventModuleResponseDto];
@@ -15,6 +22,28 @@ describe('isMemberArchiveEnabled', () => {
         expect(isMemberArchiveEnabled(gallery(true, { memberArchiveAfterEnd: 'true' }))).toBe(false);
         expect(isMemberArchiveEnabled(gallery(true, null))).toBe(false);
         expect(isMemberArchiveEnabled(undefined)).toBe(false);
+    });
+});
+
+describe('isGalleryQrFeatureEnabled', () => {
+    const posts = { moduleKey: 'posts', isEnabled: true, isAvailable: true, configuration: null } as EventModuleResponseDto;
+
+    it('follows the setting on an event with posts, off when it is missing', () => {
+        expect(isGalleryQrFeatureEnabled([posts, ...gallery(true, { qrUploadEnabled: true })])).toBe(true);
+        expect(isGalleryQrFeatureEnabled([posts, ...gallery(true, { qrUploadEnabled: false })])).toBe(false);
+        expect(isGalleryQrFeatureEnabled([posts, ...gallery(true, null)])).toBe(false);
+    });
+
+    it('is always on without posts, whatever the setting says', () => {
+        expect(isGalleryQrFeatureEnabled(gallery(true, null))).toBe(true);
+        expect(isGalleryQrFeatureEnabled([{ ...posts, isEnabled: false }, ...gallery(true, { qrUploadEnabled: false })])).toBe(true);
+        // A row can be on for a module the event hasn't paid for, as the backend reads it.
+        expect(isGalleryQrFeatureEnabled([{ ...posts, isIncluded: false }, ...gallery(true, { qrUploadEnabled: false })])).toBe(true);
+    });
+
+    it('is off without an open gallery', () => {
+        expect(isGalleryQrFeatureEnabled(gallery(false, { qrUploadEnabled: true }))).toBe(false);
+        expect(isGalleryQrFeatureEnabled(undefined)).toBe(false);
     });
 });
 

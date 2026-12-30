@@ -134,7 +134,10 @@ export function ProvisionEventForm({ form }: { form: ProvisionEventFormState }) 
                         {!selectedPlan.isPublic ? (
                             <span className="rounded-full bg-status-neutral-wash px-2 py-1 font-bold text-status-neutral">{t('internal')}</span>
                         ) : null}
-                        <span>{t('memberLimit', { value: formatLimitValue(selectedPlan.maxMembers, 'count') ?? tAdmin('unlimited') })}</span>
+                        {/* Only a plan with Posts takes guests */}
+                        {selectedPlan.moduleKeys.includes('posts') ? (
+                            <span>{t('memberLimit', { value: formatLimitValue(selectedPlan.maxMembers, 'count') ?? tAdmin('unlimited') })}</span>
+                        ) : null}
                         <span>{t('storageLimit', { value: formatLimitValue(selectedPlan.storageBytes, 'bytes') ?? tAdmin('unlimited') })}</span>
                     </div>
                 ) : null}
@@ -177,9 +180,9 @@ export function ProvisionEventForm({ form }: { form: ProvisionEventFormState }) 
                     />
                     {form.fieldError('description') ? <span className="text-xs text-status-danger">{form.fieldError('description')}</span> : null}
                 </AdminField>
-                <AdminField label={fieldLabels.startAt} required>
+                <AdminField label={fieldLabels.startAt} required={form.isStartRequired} optional={!form.isStartRequired}>
                     <input
-                        required
+                        required={form.isStartRequired}
                         type="datetime-local"
                         value={form.startAt}
                         min={form.startAtMin}
@@ -237,11 +240,21 @@ export function ProvisionEventForm({ form }: { form: ProvisionEventFormState }) 
                     {t('locationSection')}
                 </h3>
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <AdminField label={fieldLabels.locationName} required>
-                        <input required value={form.locationName} onChange={handleLocationNameChange} className={adminInputClass()} />
+                    <AdminField label={fieldLabels.locationName} required={form.isVenueRequired} optional={!form.isVenueRequired}>
+                        <input
+                            required={form.isVenueRequired}
+                            value={form.locationName}
+                            onChange={handleLocationNameChange}
+                            className={adminInputClass()}
+                        />
                     </AdminField>
-                    <AdminField label={t('locationAddress')} required>
-                        <input required value={form.locationAddress} onChange={handleLocationAddressChange} className={adminInputClass()} />
+                    <AdminField label={t('locationAddress')} required={form.isVenueRequired} optional={!form.isVenueRequired}>
+                        <input
+                            required={form.isVenueRequired}
+                            value={form.locationAddress}
+                            onChange={handleLocationAddressChange}
+                            className={adminInputClass()}
+                        />
                     </AdminField>
                 </div>
                 <AdminField label={t('mapsUrl')} optional>

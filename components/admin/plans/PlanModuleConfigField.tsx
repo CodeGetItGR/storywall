@@ -15,6 +15,7 @@ export function PlanModuleConfigField({
     field,
     value,
     limited,
+    lockedOn = false,
     error,
     onLimitModeChangeAction,
     onLimitValueChangeAction,
@@ -24,6 +25,8 @@ export function PlanModuleConfigField({
     field: KnownConfigField;
     value: string;
     limited: boolean;
+    // A switch that counts as on whatever is saved.
+    lockedOn?: boolean;
     error?: string;
     onLimitModeChangeAction: (key: string, limited: boolean) => void;
     onLimitValueChangeAction: (key: string, value: string) => void;
@@ -62,7 +65,8 @@ export function PlanModuleConfigField({
                 <AdminSwitch
                     label={t(`fields.${field.key}`)}
                     description={field.hint ? t(`fieldHints.${field.key}`) : undefined}
-                    checked={value === 'true'}
+                    checked={lockedOn || value === 'true'}
+                    disabled={lockedOn}
                     onCheckedChangeAction={handleSwitchChange}
                 />
             </div>

@@ -10,6 +10,7 @@ import { eventCapabilities } from '@/lib/eventCapabilities';
 import { isEventWritable, isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedEditHref } from '@/lib/feedEditLink';
 import { guestChoiceRows, guestsSeeInvitation } from '@/lib/invitationsQr';
+import { eventPlanName } from '@/lib/ownPlan';
 import { findPlanByCode } from '@/lib/planTiers';
 import { isGalleryQrFeatureEnabled, isInvitationQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
@@ -60,7 +61,7 @@ export function useInvitationsQrScreen() {
         memberCount,
         memberLimit,
         // Only read with eventUsage: the capacity panel shows when usage exists.
-        currentPlanName: currentPlan?.name ?? eventUsage?.planTier ?? '',
+        currentPlanName: eventPlanName(currentPlan, eventUsage),
         nextPlanName: isFull ? nextUpgradeOption?.planTierName : undefined,
         upgradeHref: routes.events.manage(eventId, { tab: 'billing' }),
         // Joins, slots and limits: nothing to count where nobody can join.

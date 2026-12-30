@@ -20,13 +20,8 @@ import { navigateToCheckout } from '@/lib/billing';
 import { checkoutAttribution } from '@/lib/campaignAttribution';
 import { getInitialSessionTitleKey } from '@/lib/createEventCatalog';
 import { getCurrentDatetimeLocalValue } from '@/lib/datetime';
-import {
-    invitationPlanAddonCodes,
-    invitationPlanAddons,
-    invitationPlanTotal,
-    retryAddonChanges,
-    showsRsvpSection,
-} from '@/lib/invitation/addonStep';
+import { saveMyDateAddon } from '@/lib/featureAddons';
+import { invitationPlanTotal, retryAddonChanges } from '@/lib/invitation/addonStep';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { type InvitationDraftDto, invitationDraftKeys } from '@/lib/invitation/drafts';
 import { invitationEventDetails, invitationEventRequest, plansWithInvitation } from '@/lib/invitation/invitationEvent';
@@ -61,8 +56,7 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
     // A plan with no length on sale can't be bought, so it isn't offered. A plan without the
     // invitation is offered when it sells it as an add-on (KAN-82).
     const allPlans = useMemo(
-        () =>
-            plansWithInvitation(plansQuery.data ?? [], paidServices, platformModules).filter((plan) => liveInitialOptions(plan).length > 0),
+        () => plansWithInvitation(plansQuery.data ?? [], paidServices, platformModules).filter((plan) => liveInitialOptions(plan).length > 0),
         [paidServices, plansQuery.data, platformModules],
     );
 
@@ -73,24 +67,18 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
     const selectedPlan = defaultSelectedPlan(plans, planCode);
     const selectedOption = selectedPlan ? resolveInitialOption(selectedPlan, durationPicks.picks[selectedPlan.code]) : null;
 
-    // The Save my date add-on under each plan that lacks it, and RSVP on the chosen plan when the
-    // invitation asks for replies.
-    const showsRsvp = useMemo(() => showsRsvpSection(document), [document]);
+    // The Save my date add-on under each plan that lacks it.
     const planAddons = useMemo(
         () =>
             Object.fromEntries(
                 plans.flatMap((plan): [string, PaidServiceResponseDto][] => {
-                    const addon = invitationPlanAddons(plan, paidServices ?? [], platformModules ?? [], false).saveMyDate;
+                    const addon = saveMyDateAddon(paidServices ?? [], platformModules ?? [], plan);
                     return addon ? [[plan.code, addon]] : [];
                 }),
             ),
         [paidServices, plans, platformModules],
     );
-    const selectedAddons = useMemo(
-        () => invitationPlanAddons(selectedPlan, paidServices ?? [], platformModules ?? [], showsRsvp),
-        [paidServices, platformModules, selectedPlan, showsRsvp],
-    );
-    const [rsvpTicked, setRsvpTicked] = useState(false);
+    const selectedAddon = selectedPlan ? (planAddons[selectedPlan.code] ?? null) : null;
     // The opt-ins already on the made event, so a retry adds and removes only what changed.
     const appliedAddons = useRef<string[]>([]);
 
@@ -118,7 +106,6 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
     );
 
     const onTitleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setTitle(event.target.value), []);
-    const handleRsvpChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setRsvpTicked(event.currentTarget.checked), []);
 
     const canSubmit =
         Boolean(selectedPlan && selectedOption) &&
@@ -156,10 +143,10 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
         return event.id;
     }, [created, details, eventStart, eventTitle, eventType, queryClient, selectedOption, selectedPlan, t]);
 
-    // The chosen add-ons join the activation payment. One already on the event counts as added.
+    // The invitation add-on joins the activation payment. One already on the event counts as added.
     const applyAddons = useCallback(
         async (eventId: string) => {
-            const { add, remove } = retryAddonChanges(invitationPlanAddonCodes(selectedAddons, rsvpTicked), appliedAddons.current);
+            const { add, remove } = retryAddonChanges(selectedAddon ? [selectedAddon.code] : [], appliedAddons.current);
             for (const code of add) {
                 try {
                     await api.post<EventAddonDto>(endpoints.events.addons(eventId), { paidServiceCode: code });
@@ -173,7 +160,7 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
                 appliedAddons.current = appliedAddons.current.filter((applied) => applied !== code);
             }
         },
-        [rsvpTicked, selectedAddons],
+        [selectedAddon],
     );
 
     const submit = useCallback(
@@ -216,8 +203,8 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
     const isLoadingPlans = enabled && (plansQuery.isLoading || appConfig.isLoading);
     // None until the plans and add-ons have loaded and a plan is chosen.
     const total = useMemo(
-        () => (isLoadingPlans ? null : invitationPlanTotal(selectedPlan, selectedOption, selectedAddons, rsvpTicked)),
-        [isLoadingPlans, rsvpTicked, selectedAddons, selectedOption, selectedPlan],
+        () => (isLoadingPlans ? null : invitationPlanTotal(selectedPlan, selectedOption, selectedAddon)),
+        [isLoadingPlans, selectedAddon, selectedOption, selectedPlan],
     );
 
     return {
@@ -228,9 +215,6 @@ export function useInvitationEventCheckout({ draftId, eventType, document, enabl
         selectedCode: selectedPlan?.code ?? '',
         durationPicks: durationPicks.picks,
         planAddons,
-        rsvpAddon: selectedAddons.rsvp,
-        rsvpTicked,
-        handleRsvpChange,
         total,
         selectPlan,
         selectDuration: durationPicks.pickDuration,

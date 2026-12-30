@@ -123,6 +123,9 @@ const savedDraft = {
     checkoutCode: '',
 };
 
+// A saved date a month from now, as the datetime-local field keeps it.
+const IN_A_MONTH = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+
 beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/?create=1&run=r1');
@@ -278,11 +281,11 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         return { code, name: code, moduleKeys, requirements: planRequirementsOf(moduleKeys), coverageOptions: [option], initialOptions: [option] };
     }
 
-    function openOverview(planCode: string, moduleKeys: string[]) {
+    function openOverview(planCode: string, moduleKeys: string[], startAt = IN_A_MONTH) {
         plansEnabled.data = [smdPlan(planCode, moduleKeys)];
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
         checkout.consentSatisfied = true;
-        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode, title: 'Our wedding' });
+        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode, title: 'Our wedding', startAt });
         window.history.replaceState(null, '', '/?create=1&run=r1&step=overview');
         params.current = new URLSearchParams('create=1&run=r1&step=overview');
         return renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
@@ -295,6 +298,12 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         expect(result.current.steps).toContain('theme');
         expect(result.current.saveMyDateThemes.uses).toBe(true);
         expect(result.current.saveMyDateThemes.pickedSlug).toBe('gamos-001');
+    });
+
+    // A run saved before the plan asked for a date has none.
+    it('sends a saved run without a date back to the details step', () => {
+        openOverview('SMD', ['save_my_date'], '');
+        expect(window.location.search).toContain('step=details');
     });
 
     // Production sells the event's invitation while the standalone Save my date stays hidden there.

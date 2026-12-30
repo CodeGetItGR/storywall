@@ -6,11 +6,12 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
-import type { ConfigObject } from '@/lib/planModuleConfig';
+import { type ConfigObject, lockedOnKeys } from '@/lib/planModuleConfig';
 
 export type PlanModuleCell =
     | { planId: string; moduleKey: string; kind: 'unsupported' }
-    | { planId: string; moduleKey: string; kind: 'included'; config: ConfigObject; seedConfig: ConfigObject }
+    // lockedOnKeys: the settings that count as on whatever `config` says.
+    | { planId: string; moduleKey: string; kind: 'included'; config: ConfigObject; seedConfig: ConfigObject; lockedOnKeys: string[] }
     | { planId: string; moduleKey: string; kind: 'excluded'; config: ConfigObject; seedConfig: ConfigObject; unlock: PaidServiceResponseDto | null };
 
 export type PlanModuleGridRow = {
@@ -76,7 +77,14 @@ export function buildPlanModuleGrid({
             const configRow = configsByPlanId.get(plan.id)?.find((row) => row.moduleKey === module.moduleKey);
             const config = configRow?.defaultConfig ?? seedConfig;
             if (plan.moduleKeys.includes(module.moduleKey)) {
-                return { planId: plan.id, moduleKey: module.moduleKey, kind: 'included', config, seedConfig };
+                return {
+                    planId: plan.id,
+                    moduleKey: module.moduleKey,
+                    kind: 'included',
+                    config,
+                    seedConfig,
+                    lockedOnKeys: lockedOnKeys(module.moduleKey, plan.moduleKeys),
+                };
             }
             return {
                 planId: plan.id,

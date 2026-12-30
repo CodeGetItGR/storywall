@@ -22,6 +22,10 @@ vi.mock('@/components/event/create/EventDetailsStep', () => ({
         </div>
     ),
 }));
+
+vi.mock('@/components/event/create/EventTitleField', () => ({ EventTitleField: () => <p>title field</p> }));
+vi.mock('@/components/event/create/EventGiftFields', () => ({ EventGiftFields: () => <p>gift fields</p> }));
+vi.mock('@/components/event/create/wizard/details/LitePlanArt', () => ({ LitePlanArt: () => <p>plan picture</p> }));
 vi.mock('@/components/event/create/EventTimezoneField', () => ({ EventTimezoneField: () => <input aria-label="tz-field" /> }));
 vi.mock('@/components/common/ProtectedImage', () => ({
     // eslint-disable-next-line @next/next/no-img-element
@@ -30,7 +34,8 @@ vi.mock('@/components/common/ProtectedImage', () => ({
 
 function setup(overrides: Record<string, unknown> = {}) {
     form.current = {
-        asksDetails: true,
+        asksDate: true,
+        asksVenue: true,
         eventTypes: [{ eventTypeKey: 'WEDDING', imageUrl: null }],
         selectedEventType: 'WEDDING',
         title: 'Anna & Kostas',
@@ -93,5 +98,26 @@ describe('DetailsStep (wizard)', () => {
     it('opens the time zone field when it has an error', () => {
         setup({ timezoneError: 'Pick a time zone' });
         expect(screen.getByLabelText('tz-field')).toBeInTheDocument();
+    });
+});
+
+describe('DetailsStep (wizard) without a place', () => {
+    it('asks an invitation plan for the title and date, with the time zone as one line', () => {
+        setup({ asksVenue: false, selectedPlan: { moduleKeys: ['save_my_date'] } });
+
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CreateEventPage.wizard.details.heading');
+        expect(screen.getByTestId('fields')).toHaveAttribute('data-hint', 'false');
+        expect(screen.getByText(/CreateEventPage.wizard.details.timeZone:Europe\/Athens/)).toBeInTheDocument();
+        expect(screen.queryByText('plan picture')).not.toBeInTheDocument();
+        expect(screen.queryByText('CreateEventPage.wizard.details.receptionLater')).not.toBeInTheDocument();
+    });
+
+    it('asks a photo plan for the title only', () => {
+        setup({ asksDate: false, asksVenue: false, selectedPlan: { moduleKeys: ['gallery'] } });
+
+        expect(screen.getByText('plan picture')).toBeInTheDocument();
+        expect(screen.getByText('title field')).toBeInTheDocument();
+        expect(screen.getByText('gift fields')).toBeInTheDocument();
+        expect(screen.queryByTestId('fields')).not.toBeInTheDocument();
     });
 });

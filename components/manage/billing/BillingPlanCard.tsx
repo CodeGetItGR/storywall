@@ -9,9 +9,19 @@ import type { EventScheduleDto, EventUsageResponseDto } from '@/lib/api/types';
  * What the host has right now: the plan, how long photos are kept, and storage and members
  * against their limits. The event's status is not repeated here: the page header shows it.
  */
-export function BillingPlanCard({ data, schedule, usage }: { data: BillingData; schedule: EventScheduleDto; usage: EventUsageResponseDto | null }) {
+export function BillingPlanCard({
+    data,
+    schedule,
+    usage,
+    takesGuests = true,
+}: {
+    data: BillingData;
+    schedule: EventScheduleDto;
+    usage: EventUsageResponseDto | null;
+    takesGuests?: boolean;
+}) {
     const t = useTranslations('EventPlanSettingsPage');
-    const { keptUntil, meters } = useBillingPlanCard(schedule, usage);
+    const { keptUntil, meters } = useBillingPlanCard(schedule, usage, takesGuests);
     const discountLine = useBillingDiscountLine(data.discount);
     const hasFacts = keptUntil !== null || meters.length > 0;
 
@@ -43,7 +53,7 @@ export function BillingPlanCard({ data, schedule, usage }: { data: BillingData; 
                         </div>
                     )}
 
-                    {/* Storage and members */}
+                    {/* Storage, and members when the event takes guests */}
                     {meters.map((meter) => (
                         <BillingUsageMeter key={meter.key} meter={meter} unlimitedLabel={t('compare.unlimited')} />
                     ))}

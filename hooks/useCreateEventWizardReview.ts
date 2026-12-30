@@ -25,8 +25,11 @@ export function useCreateEventWizardReview() {
             photoSrc: createEventTypePhoto(form.selectedEventType, type?.imageUrl ?? null),
             alt: typeCopy(form.selectedEventType).name,
             title: form.trimmedTitle,
-            // A lite plan asks for no date or place: any left from another plan aren't saved.
-            line: form.asksDetails ? joinLine([formatEventDateParts(locale, form.startAt, null)?.date, form.locationName]) : '',
+            // What the plan doesn't ask for isn't saved, even when it was typed for another plan.
+            line: joinLine([
+                form.asksDate ? formatEventDateParts(locale, form.startAt, null)?.date : null,
+                form.asksVenue ? form.locationName : null,
+            ]),
             onEdit: form.goToDetails,
         },
         plan:

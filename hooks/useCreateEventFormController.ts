@@ -63,7 +63,7 @@ import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
-import { defaultSelectedPlan, liveInitialOptions, planAsksEventDetails, resolveInitialOption } from '@/lib/planTiers';
+import { defaultSelectedPlan, liveInitialOptions, planAsksDate, planAsksVenue, resolveInitialOption } from '@/lib/planTiers';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
 import type { CreateEventFormValue, CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
@@ -195,10 +195,11 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         ? saveMyDateThemes.available
         : isThemeStepAvailable({ planHasTheme, isLoading: themePresetsQuery.isLoading, presets: themePresets });
     const selectedThemePresetId = effectiveThemePresetId(themePresetId, themePresets);
-    const asksDetails = planAsksEventDetails(selectedPlan);
-    // The old page leaves the details step out when the plan asks for no date or place, and asks for the title on
+    const asksDate = planAsksDate(selectedPlan);
+    const asksVenue = planAsksVenue(selectedPlan);
+    // The old page leaves the details step out when the plan asks for no date, and asks for the title on
     // the overview step. The wizard keeps the step for the title.
-    const detailsStepShown = asksDetails || isWizard;
+    const detailsStepShown = asksDate || isWizard;
     const steps = useMemo(
         () => visibleCreateEventSteps(themeStepAvailable, showAccountStep, detailsStepShown),
         [detailsStepShown, showAccountStep, themeStepAvailable],
@@ -227,8 +228,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
               ? t('validation.startTooFarAhead', { date: formatDate(locale, latestStartAt, { dateStyle: 'medium' }) })
               : null;
     useFlowEvent(appConfig ? { name: 'Create Step', step, type: selectedEventType } : null);
-    useFlowEvent(asksDetails && scheduleIssue ? { name: 'Create Blocked', reason: scheduleIssue } : null);
-    const projectedCoverage = asksDetails && scheduleError ? null : coverageIfPaidNow;
+    useFlowEvent(asksDate && scheduleIssue ? { name: 'Create Blocked', reason: scheduleIssue } : null);
+    const projectedCoverage = asksDate && scheduleError ? null : coverageIfPaidNow;
     const timezoneError = timezone && !isTimezoneValid ? t('validation.invalidTimezone') : null;
     const trimmedTitle = title.trim();
     const trimmedLocationName = locationName.trim();
@@ -237,8 +238,9 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const canReachPlan = eventTypes.length > 0;
     const canReachDetails = canReachPlan && Boolean(selectedCode && selectedOption);
     // What was typed for another plan stays in the form, and counts only on a plan that asks for it.
-    const hasRequiredDetails = !asksDetails || Boolean(startAt && isTimezoneValid && !scheduleError && trimmedLocationName && trimmedLocationAddress);
-    const canSubmitDetails = Boolean(trimmedTitle && hasRequiredDetails && gift.isValid);
+    const hasRequiredDate = !asksDate || Boolean(startAt && isTimezoneValid && !scheduleError);
+    const hasRequiredVenue = !asksVenue || Boolean(trimmedLocationName && trimmedLocationAddress);
+    const canSubmitDetails = Boolean(trimmedTitle && hasRequiredDate && hasRequiredVenue && gift.isValid);
     // Without a details step, the title is asked on the overview step itself.
     const canReachOverview = canReachDetails && (!detailsStepShown || canSubmitDetails);
     // While the account still needs signing in, review isn't reachable yet: the account step is.
@@ -469,7 +471,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             let eventId = existingDraft ? createdDraftEventId : null;
             let draftEvent = existingDraft ? createdDraftEvent : null;
             // A plan that doesn't ask for a date has none, whatever was typed before switching to it.
-            const draftStartAt = asksDetails ? startAt : '';
+            const draftStartAt = asksDate ? startAt : '';
 
             if (!eventId) {
                 const input: EventRequestDto = {
@@ -478,14 +480,17 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                     coverageOptionId: selectedOption.id,
                     eventType: selectedEventType,
                     visibility: 'PRIVATE',
-                    ...createEventDetailsRequest(asksDetails, {
-                        startAt,
-                        timezone,
-                        locationName: trimmedLocationName,
-                        locationAddress: trimmedLocationAddress,
-                        mapsUrl,
-                        initialSessionTitle,
-                    }),
+                    ...createEventDetailsRequest(
+                        { date: asksDate, venue: asksVenue },
+                        {
+                            startAt,
+                            timezone,
+                            locationName: trimmedLocationName,
+                            locationAddress: trimmedLocationAddress,
+                            mapsUrl,
+                            initialSessionTitle,
+                        },
+                    ),
                     brandingSettings: {},
                     themePresetId: selectedThemePresetId ?? undefined,
                 };
@@ -508,7 +513,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                     setIsCheckoutPending(false);
                     trackFlow({ name: 'Checkout Error', from: 'wizard', code: flowErrorCode(err) });
                     const errors = getFieldErrors(err) ?? {};
-                    if (asksDetails && Object.keys(errors).length > 0) {
+                    if (asksDate && Object.keys(errors).length > 0) {
                         goToStep('details');
                         return;
                     }
@@ -628,7 +633,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         },
         [
             appliedCheckoutCode,
-            asksDetails,
+            asksDate,
+            asksVenue,
             canSubmitDetails,
             clearDraft,
             consent,
@@ -681,7 +687,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         goToNextStep,
         goToPreviousStep,
         steps,
-        asksDetails,
+        asksDate,
+        asksVenue,
         stepAfterPlan: adjacentCreateEventStep(steps, 'plan', 1),
 
         eventTypes,

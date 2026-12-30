@@ -71,7 +71,7 @@ describe('createEventSteps', () => {
         };
 
         it('sends the date, place and first session for a plan that asks for them', () => {
-            expect(createEventDetailsRequest(true, details)).toEqual({
+            expect(createEventDetailsRequest({ date: true, venue: true }, details)).toEqual({
                 startAt: new Date('2027-06-12T18:00').toISOString(),
                 timezone: 'Europe/Athens',
                 locationName: 'Church',
@@ -81,8 +81,16 @@ describe('createEventSteps', () => {
             });
         });
 
+        it('sends the date without the place for a plan that asks only for the date', () => {
+            expect(createEventDetailsRequest({ date: true, venue: false }, details)).toEqual({
+                startAt: new Date('2027-06-12T18:00').toISOString(),
+                timezone: 'Europe/Athens',
+                initialSessionTitle: 'Ceremony',
+            });
+        });
+
         it('sends none of them for a plan that does not, even when they were typed', () => {
-            expect(createEventDetailsRequest(false, details)).toEqual({});
+            expect(createEventDetailsRequest({ date: false, venue: false }, details)).toEqual({});
         });
     });
 

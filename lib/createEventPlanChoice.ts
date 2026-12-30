@@ -30,7 +30,7 @@ export function guestChips(fullPlans: PlanTierResponseDto[]): GuestChip[] {
 }
 
 // The plan card's line under the name: "Up to 300 guests · 25 GB", or "25 GB" for a lite plan.
-export function planCardSummary(plan: Pick<PlanTierResponseDto, 'requirements'>, audience: string, storage: string): string {
+export function planCardSummary(plan: Pick<PlanTierResponseDto, 'requirements'>, audience: string | null, storage: string): string {
     return joinLine(isLitePlan(plan) ? [storage] : [audience, storage]);
 }
 

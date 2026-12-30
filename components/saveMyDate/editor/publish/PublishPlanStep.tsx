@@ -6,7 +6,6 @@ import { useId } from 'react';
 
 import { WithdrawalConsentSection } from '@/components/checkout/WithdrawalConsentSection';
 import { EventPlanSelector } from '@/components/plan/EventPlanSelector';
-import { FeatureAddonCheckRow } from '@/components/plan/FeatureAddonCheckRow';
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import type { InvitationEventCheckout } from '@/hooks/useInvitationEventCheckout';
 import { formatMoney } from '@/lib/billing';
@@ -50,16 +49,6 @@ export function PublishPlanStep({ checkout, onBack, onCancel }: PublishPlanStepP
                 <p className="text-ink-muted">{t('noInvitationPlans')}</p>
             )}
 
-            {/* RSVP add-on, when the invitation asks for replies */}
-            {hasPlans && checkout.rsvpAddon && (
-                <FeatureAddonCheckRow
-                    service={checkout.rsvpAddon}
-                    checked={checkout.rsvpTicked}
-                    disabled={checkout.isPending}
-                    onChange={checkout.handleRsvpChange}
-                />
-            )}
-
             {/* Event details the invitation doesn't give */}
             {hasPlans && checkout.needsTitle && (
                 <div className="flex flex-col gap-1.5">
@@ -99,7 +88,7 @@ export function PublishPlanStep({ checkout, onBack, onCancel }: PublishPlanStepP
                 </p>
             )}
 
-            {/* Total: the plan and the add-ons picked */}
+            {/* Total: the plan, and the invitation when it is an add-on */}
             {hasPlans && checkout.total && (
                 <p className="text-base font-bold tabular-nums">
                     {tFeatures('total', { amount: formatMoney(locale, checkout.total.amountMinor, checkout.total.currency) })}

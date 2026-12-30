@@ -109,7 +109,8 @@ function offerFields(plan: PlanTierResponseDto, memberRoles: MemberRoleCatalog):
         modules: [...plan.moduleKeys].sort(),
         moduleConfigs: plan.moduleConfigs ?? {},
         storage: plan.storageBytes,
-        guests: plan.maxMembers,
+        // Only a plan with posts takes guests; without them the number says nothing.
+        guests: plan.moduleKeys.includes('posts') ? plan.maxMembers : null,
         name: plan.name,
         // The card's role line counts the type's active roles, so copies of different types can
         // read differently. Only a plan with the module shows the line.

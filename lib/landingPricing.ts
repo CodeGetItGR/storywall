@@ -13,7 +13,7 @@ import { activeRoles, type MemberRoleCatalog } from '@/lib/memberRoles';
 import { mediaEstimate } from '@/lib/planComparison';
 import { configCount, type ConfigObject } from '@/lib/planModuleConfig';
 import { enabledModuleKeys } from '@/lib/planModules';
-import { liveInitialOptions, shortestInitialOption } from '@/lib/planTiers';
+import { isLitePlan, liveInitialOptions, shortestInitialOption } from '@/lib/planTiers';
 
 // The search param that picks the event type the landing pricing shows, as an event type slug
 // (see lib/eventTypeSlug.ts), so a link can open on it.
@@ -38,7 +38,8 @@ export type LandingPlanDuration = {
 
 export type LandingPlan = {
     code: string;
-    audience: string;
+    // Null on a plan without posts: it takes no guests.
+    audience: string | null;
     features: string[];
     includedFeatures?: string[];
     name: string;
@@ -50,6 +51,11 @@ export type LandingPlan = {
     durations: LandingPlanDuration[];
     defaultDurationId: string;
 };
+
+// The card's line under its name: guests and storage, or the storage alone.
+export function planLimitsLine(plan: Pick<LandingPlan, 'audience' | 'storage'>): string {
+    return plan.audience ? `${plan.audience} · ${plan.storage}` : plan.storage;
+}
 
 export interface LandingPlanCopy {
     coHosts: (max: number | null) => string;
@@ -171,7 +177,8 @@ function moduleFeatureLabel(
             return max === 0 ? null : copy.coHosts(max);
         }
         case 'gallery':
-            return config?.qrUploadEnabled === true ? copy.moduleWithDetail(label(), copy.qrUpload) : label();
+            // Without posts guest upload is always on, whatever the plan's setting says.
+            return config?.qrUploadEnabled === true || isLitePlan(plan) ? copy.moduleWithDetail(label(), copy.qrUpload) : label();
         case 'member_roles': {
             // Plans don't cap roles: the count is the event type's catalog, and
             // the plan only decides whether members may type their own.
@@ -226,7 +233,7 @@ export function buildLandingPlan(
 
     return {
         code: plan.code,
-        audience: plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers),
+        audience: isLitePlan(plan) ? null : plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers),
         features,
         includedFeatures: includedFeatures.length > 0 ? includedFeatures : undefined,
         name: plan.name,

@@ -9,6 +9,7 @@ import { AppLink } from '@/components/ui/AppLink';
 import { ProStorageMeter } from '@/components/vendors/ProStorageMeter';
 import { type UseRightContextPanelResult } from '@/hooks/useRightContextPanel';
 import { formatBytes } from '@/lib/format';
+import { eventPlanName } from '@/lib/ownPlan';
 import { routes } from '@/lib/routes';
 import { hasProAllowance } from '@/lib/vendors';
 
@@ -80,7 +81,7 @@ export function HostContextSections({ panel, showMembersUsage = true }: { panel:
             {eventUsage && (
                 <UsagePanel
                     title={t('usageTitle')}
-                    planName={currentPlan?.name ?? eventUsage.planTier}
+                    planName={eventPlanName(currentPlan, eventUsage)}
                     nextPlanName={nextUpgradeOption?.planTierName}
                     upgradeHref={routes.events.manage(activeEvent.id, { tab: 'billing' })}
                     includedModuleKeys={includedModuleKeys}

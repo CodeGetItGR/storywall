@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { EventAddonDto, EventModuleResponseDto, PaidServiceResponseDto, PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 import {
     addonsStorageArea,
+    broughtFeatureAddons,
     featureAddonMode,
     featureAddonOffers,
     featureAddonsTotalMinor,
@@ -72,9 +73,9 @@ describe('featureAddonOffers', () => {
         const withoutFeed = { ...plan, moduleKeys: ['wishbook'] } as PlanTierResponseDto;
         const offers = featureAddonOffers({ ...base, plan: withoutFeed, ownedAddons: [owned('SMD')], mode: 'draft' });
         expect(offers.find((offer) => offer.service.code === 'SMD')).toMatchObject({ added: true, retired: true });
-        expect(featureAddonOffers({ ...base, plan: withoutFeed, ownedAddons: [owned('SMD')], mode: 'checkout' }).map((offer) => offer.service.code)).toEqual(
-            ['RSVP', 'GALLERY'],
-        );
+        expect(
+            featureAddonOffers({ ...base, plan: withoutFeed, ownedAddons: [owned('SMD')], mode: 'checkout' }).map((offer) => offer.service.code),
+        ).toEqual(['RSVP', 'GALLERY']);
     });
 
     it('keeps a draft pick removable after it leaves the catalogue', () => {
@@ -84,10 +85,9 @@ describe('featureAddonOffers', () => {
 
     it('does not list a draft pick its plan now includes', () => {
         const including = { ...plan, moduleKeys: ['posts', 'save_my_date'] } as PlanTierResponseDto;
-        expect(featureAddonOffers({ ...base, plan: including, ownedAddons: [owned('SMD')], mode: 'draft' }).map((offer) => offer.service.code)).toEqual([
-            'RSVP',
-            'GALLERY',
-        ]);
+        expect(
+            featureAddonOffers({ ...base, plan: including, ownedAddons: [owned('SMD')], mode: 'draft' }).map((offer) => offer.service.code),
+        ).toEqual(['RSVP', 'GALLERY']);
     });
 
     // The server refuses it: a plan's config has a row for each module its event type supports.
@@ -141,9 +141,21 @@ describe('featureAddonOffers', () => {
 describe('pickedFeatureAddons and featureAddonsTotalMinor', () => {
     it('keeps only ticked add-ons still on offer, in catalogue order, and sums their prices', () => {
         const offers = featureAddonOffers({ ...base, mode: 'checkout' });
-        const picked = pickedFeatureAddons(offers, new Set(['SMD', 'RSVP', 'GONE']));
-        expect(picked.map((service) => service.code)).toEqual(['RSVP', 'SMD']);
-        expect(featureAddonsTotalMinor(picked)).toBe(3800);
+        const picked = pickedFeatureAddons(offers, new Set(['SMD', 'GALLERY', 'GONE']));
+        expect(picked.map((service) => service.code)).toEqual(['GALLERY', 'SMD']);
+        expect(featureAddonsTotalMinor(picked)).toBe(saveMyDate.priceAmountMinor + gallery.priceAmountMinor);
+    });
+
+    // The server refuses a payment for both.
+    it('leaves out an add-on another ticked one brings, and sells it on its own', () => {
+        const offers = featureAddonOffers({ ...base, mode: 'checkout' });
+        const both = new Set(['SMD', 'RSVP']);
+        expect(pickedFeatureAddons(offers, both).map((service) => service.code)).toEqual(['SMD']);
+        expect(pickedFeatureAddons(offers, new Set(['RSVP'])).map((service) => service.code)).toEqual(['RSVP']);
+
+        expect([...broughtFeatureAddons(offers, both)]).toEqual(['RSVP']);
+        expect([...broughtFeatureAddons(offers, new Set(['SMD']))]).toEqual(['RSVP']);
+        expect(broughtFeatureAddons(offers, new Set(['RSVP'])).size).toBe(0);
     });
 
     it('never picks an add-on a draft already added', () => {
@@ -171,7 +183,9 @@ describe('saveMyDateAddon', () => {
     it('is not sold on a plan without the feed, where the invitation could not open', () => {
         const wishbook = { ...plan, moduleKeys: ['wishbook'] };
         expect(saveMyDateAddon(paidServices, platformModules, wishbook)).toBeNull();
-        expect(featureAddonOffers({ ...base, plan: wishbook, eventModules: [], mode: 'draft' }).map((offer) => offer.service.code)).not.toContain('SMD');
+        expect(featureAddonOffers({ ...base, plan: wishbook, eventModules: [], mode: 'draft' }).map((offer) => offer.service.code)).not.toContain(
+            'SMD',
+        );
     });
 
     it('finds the Save my date add-on sold on the plan', () => {

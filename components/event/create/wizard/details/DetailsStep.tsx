@@ -10,10 +10,10 @@ import { LiteDetailsStep } from '@/components/event/create/wizard/details/LiteDe
 import { useCreateEventWizardDetails } from '@/hooks/useCreateEventWizardDetails';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
-// A lite plan asks only for the title: its own step.
+// A plan that asks for no place has its own, shorter step.
 export function DetailsStep() {
-    const { asksDetails } = useCreateEventForm();
-    return asksDetails ? <FullDetailsStep /> : <LiteDetailsStep />;
+    const { asksVenue } = useCreateEventForm();
+    return asksVenue ? <FullDetailsStep /> : <LiteDetailsStep />;
 }
 
 function FullDetailsStep() {

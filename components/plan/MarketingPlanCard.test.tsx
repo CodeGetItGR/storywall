@@ -114,6 +114,11 @@ describe('MarketingPlanCard', () => {
         expect(screen.getByText('Up to 300 guests · 25 GB')).toBeInTheDocument();
     });
 
+    it('shows the storage alone on a plan that takes no guests', () => {
+        renderCard({ cardPlan: { ...plan, audience: null } });
+        expect(screen.getByText('25 GB')).toBeInTheDocument();
+    });
+
     it('marks the selected plan as pressed', () => {
         renderCard({ onSelectAction: vi.fn(), selected: true });
         expect(screen.getByRole('button', { name: 'STORY' })).toHaveAttribute('aria-pressed', 'true');

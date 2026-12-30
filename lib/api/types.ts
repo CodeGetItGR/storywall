@@ -203,9 +203,28 @@ export interface PlanTierResponseDto {
     extensionOptions: CoverageOptionResponseDto[];
     // What buying the plan asks of the event (event-capabilities-fe-integration.md §2). null on ACCOUNT plans.
     requirements: PlanRequirementsDto | null;
+    // Admin answers only: what is wrong with a plan on sale. Missing or empty when nothing is.
+    problems?: PlanProblemDto[] | null;
+    // Admin answers only: how many paid events are on the plan.
+    paidEventCount?: number | null;
 }
 
-// All three true when the plan includes posts, false for a lite plan.
+export type PlanProblemCode = 'NEEDS_POSTS' | 'NEEDS_POSTS_OR_INVITATION' | 'NOTHING_TO_OPEN' | 'PRICE_TOO_LOW' | 'NO_DURATION';
+
+// One thing that keeps a plan off sale.
+export interface PlanProblemDto {
+    code: PlanProblemCode;
+    // The modules guests can't use. Filled for the two NEEDS_ codes only.
+    moduleKeys: ModuleKey[];
+    // The length whose price is too low. Filled for PRICE_TOO_LOW only.
+    kind: CoverageOptionKind | null;
+    months: number | null;
+    minimumAmountMinor: number | null;
+    currency: string | null;
+}
+
+// All three true when the plan includes posts. Without posts, needsSchedule is true only with the invitation; the
+// other two are false.
 export interface PlanRequirementsDto {
     takesGuests: boolean;
     needsSchedule: boolean;
@@ -1057,7 +1076,8 @@ export interface EventRequestDto {
     eventType: EventTypeConvention;
     visibility: EventVisibility; // required on this DTO despite the entity's DB default of PRIVATE
     // Optional since KAN-108: a plan with requirements.needsSchedule false sends none of startAt, endAt, timezone
-    // or location. A plan that needs a schedule gets 400 3122 without startAt, and startAt needs timezone (3008).
+    // or location; one with needsVenue false sends no location. A plan that needs a schedule gets 400 3133 without
+    // startAt, and startAt needs timezone (3008).
     startAt?: string;
     endAt?: string; // optional — omitted, the server fills startAt + 24h
     timezone?: string;
@@ -1291,6 +1311,9 @@ export interface PublicFeedDto {
     modules?: string[];
     // When the event was made, for the ready invitation of new events. Missing from an older backend.
     createdAt?: string | null;
+    // The couple's bank account, only on an invitation without posts whose Gift account section is shown. Null or
+    // missing everywhere else.
+    giftAccount?: Pick<EventGiftAccountResponseDto, 'iban' | 'accountHolder' | 'bankName' | 'note'> | null;
 }
 
 // A photo uploaded for the feed layout (guestwall-be FeedLayoutImageDto). url expires: never store it in a document.
@@ -2335,13 +2358,13 @@ export interface VoidCollaborationRedemptionRequestDto {
 }
 // POST /api/events/{eventId}/upgrade-checkout — host, ACTIVE only (billing-fe-guide §7d).
 // The date and place an upgrade gives an event that has none (lite-events-without-date-fe-integration.md §5).
-// The server fills the end when it is left out.
+// The server fills the end when it is left out. The place only when requirements.needsVenue asks for it.
 export interface EventDetailsRequestDto {
     startAt: string;
     endAt?: string;
     timezone: string;
-    locationName: string;
-    locationAddress: string;
+    locationName?: string;
+    locationAddress?: string;
     mapsUrl?: string;
 }
 export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {
@@ -2350,8 +2373,9 @@ export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {
     planTierCode: PlanTierCode;
     // Required since 2026-09-23: one of that plan's options[].coverageOptionId.
     coverageOptionId: string;
-    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3122 without
-    // them); ignored otherwise. They reach the event only when the payment settles.
+    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3133 without
+    // them), with the place only when needsVenue is too; ignored otherwise. They reach the event only when the
+    // payment settles.
     details?: EventDetailsRequestDto;
 }
 // POST /api/events/{eventId}/extension-checkout — primary host, ACTIVE only
@@ -2556,6 +2580,9 @@ export interface EventBillingResponseDto {
     // When the media above the storage limit will be deleted after a withdrawal
     // or lost chargeback lowered the limit. Null when nothing is scheduled.
     storageTrimDueAt: string | null;
+    // The event's own plan, also when it is hidden or archived: GET /api/config leaves those out. Missing from an
+    // older backend. Read it through eventOwnPlan.
+    plan?: PlanTierResponseDto | null;
 }
 
 // --- Withdrawal (billing-fe-guide.md §9) — replaces the old admin-approved refund flow ---
@@ -3943,6 +3970,11 @@ export interface GalleryModuleConfiguration {
     memberArchiveAfterEnd?: boolean;
 }
 
+export interface RsvpModuleConfiguration {
+    // The event was live before its invitation brought RSVP: the block starts hidden until the host's first save.
+    startsHidden?: boolean;
+}
+
 // GET /api/events/{eventId}/media/member-archive. availableFrom is null unless NOT_YET; parts is
 // empty unless READY. Part urls are presigned and expire: fetch again for each download.
 export type MemberArchiveAvailability = 'NOT_YET' | 'PREPARING' | 'READY' | 'UNAVAILABLE';
@@ -4267,6 +4299,8 @@ export interface QuotaExceededDetails {
 export interface EventUsageResponseDto {
     eventId: string;
     planTier: PlanTierCode;
+    // The plan's name, on sale or not. Missing from an older backend.
+    planTierName?: string;
     storageBytes: number;
     planStorageBytes: number | null;
     extraStorageBytes: number;

@@ -16,7 +16,7 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
-import { offersDateAndPlace } from '@/lib/eventCapabilities';
+import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
 
 export default function OverviewTab({
     event,
@@ -85,6 +85,7 @@ export default function OverviewTab({
                 startAt={schedule.startAt}
                 endAt={schedule.endAt}
                 asksStartDate={offersDateAndPlace(event)}
+                asksVenue={eventCapabilities(event)?.takesGuests ?? true}
                 projectedCoverage={schedule.projectedCoverage}
                 currentPlan={currentPlan}
                 currentOption={currentOption}
@@ -110,7 +111,7 @@ export default function OverviewTab({
     return (
         <div className="flex flex-col gap-8">
             {/* Journey */}
-            <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? null} counts={counts} />
+            <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? eventUsage?.planTierName ?? null} counts={counts} />
 
             {/* Customize the feed */}
             <FeedEditBannerSection event={event} eventStatus={eventStatus} paidServices={paidServices} modules={modules} currentPlan={currentPlan} />

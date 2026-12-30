@@ -8,20 +8,33 @@ import {
     getOptionPriceDetails,
     isLitePlan,
     liveInitialOptions,
-    planAsksEventDetails,
+    planAsksDate,
+    planAsksVenue,
     qrPagePlans,
     resolveInitialOption,
     shortestInitialOption,
     splitLitePlans,
 } from '@/lib/planTiers';
 
-describe('planAsksEventDetails', () => {
-    it('reads the plan requirements, and asks until the plan is known', () => {
-        expect(planAsksEventDetails({ requirements: planRequirementsOf(['gallery']) })).toBe(false);
-        expect(planAsksEventDetails({ requirements: planRequirementsOf(['wishbook']) })).toBe(false);
-        expect(planAsksEventDetails({ requirements: planRequirementsOf(['posts', 'gallery']) })).toBe(true);
-        expect(planAsksEventDetails({ requirements: null })).toBe(true);
-        expect(planAsksEventDetails(undefined)).toBe(true);
+describe('planAsksDate and planAsksVenue', () => {
+    const asks = (moduleKeys: string[]) => {
+        const plan = { requirements: planRequirementsOf(moduleKeys) };
+        return { date: planAsksDate(plan), venue: planAsksVenue(plan) };
+    };
+
+    it('ask for both with posts, the date with the invitation, and neither for photos or wishes', () => {
+        expect(asks(['posts', 'gallery'])).toEqual({ date: true, venue: true });
+        expect(asks(['save_my_date'])).toEqual({ date: true, venue: false });
+        expect(asks(['save_my_date', 'gallery'])).toEqual({ date: true, venue: false });
+        expect(asks(['gallery'])).toEqual({ date: false, venue: false });
+        expect(asks(['wishbook'])).toEqual({ date: false, venue: false });
+    });
+
+    it('ask until the plan is known', () => {
+        for (const plan of [{ requirements: null }, undefined]) {
+            expect(planAsksDate(plan)).toBe(true);
+            expect(planAsksVenue(plan)).toBe(true);
+        }
     });
 });
 
