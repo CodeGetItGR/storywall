@@ -558,7 +558,7 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
 
         it('is not offered on an older server, which would send the host to manage', () => {
             const { result, rerender } = openOverview('SMD', ['save_my_date', 'posts']);
-            plansEnabled.data = plansEnabled.data?.map((plan) => ({ ...plan, product: undefined }));
+            plansEnabled.data = [{ ...smdPlan('SMD', ['save_my_date', 'posts']), product: undefined }];
             rerender();
             expect(result.current.canDesignFirst).toBe(false);
         });
