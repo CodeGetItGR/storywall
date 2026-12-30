@@ -8,15 +8,17 @@ import { planProduct, SITE_PRODUCTS, type SiteProduct } from '@/lib/site/product
 
 // label is the amount alone; from asks the page to put its own "from" before it.
 export type SitePrice = { amountMinor: number; currency: string; label: string; from: boolean };
-// before: the invitation and Social Feed bought apart. feedUpgrade: what an invitation pays to become "all four".
-export type SiteBundle = { now: SitePrice; before: string | null; feedUpgrade: string | null };
+// before: the invitation and Social Feed bought apart, and saving what "all four" takes off that. feedUpgrade: what an
+// invitation pays to become "all four".
+export type SiteBundle = { now: SitePrice; before: string | null; saving?: string | null; feedUpgrade: string | null };
 export type SitePrices = { products: Partial<Record<SiteProduct, SitePrice>>; bundle: SiteBundle | null };
 
+type Amount = { amountMinor: number; currency: string };
 // One price a plan is on sale at, with any running sale taken off.
-type Offer = { product: SiteProduct; eventType: EventTypeConvention; amountMinor: number; currency: string };
+type Offer = Amount & { product: SiteProduct; eventType: EventTypeConvention };
 
 // The pages say every product stays online for 12 months, so only that length's price stands next to it.
-const SITE_MONTHS = 12;
+export const SITE_MONTHS = 12;
 
 // €69 in English, 69€ in Greek, with decimals only when there are cents.
 export function formatSiteAmount(amountMinor: number, currency: string, locale: Locale): string {
@@ -53,11 +55,12 @@ function siteOffers(config: AppConfigResponseDto): Offer[] {
     });
 }
 
-function cheapest(offers: Offer[]): Offer | null {
-    return offers.reduce<Offer | null>((lowest, offer) => (!lowest || offer.amountMinor < lowest.amountMinor ? offer : lowest), null);
+function cheapest<T extends Amount>(offers: T[]): T | null {
+    return offers.reduce<T | null>((lowest, offer) => (!lowest || offer.amountMinor < lowest.amountMinor ? offer : lowest), null);
 }
 
-function sitePrice(offers: Offer[], locale: Locale): SitePrice | null {
+// The lowest of several prices for one thing.
+export function sitePrice(offers: Amount[], locale: Locale): SitePrice | null {
     const lowest = cheapest(offers);
     if (!lowest) return null;
     const { amountMinor, currency } = lowest;
@@ -87,6 +90,7 @@ function siteBundle(offers: Offer[], now: SitePrice, locale: Locale): SiteBundle
     return {
         now,
         before: apart !== null && apart > now.amountMinor ? formatSiteAmount(apart, now.currency, locale) : null,
+        saving: apart !== null && apart > now.amountMinor ? formatSiteAmount(apart - now.amountMinor, now.currency, locale) : null,
         feedUpgrade: upgrade !== null && upgrade > 0 ? formatSiteAmount(upgrade, now.currency, locale) : null,
     };
 }

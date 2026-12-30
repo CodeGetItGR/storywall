@@ -170,6 +170,7 @@ describe('sitePrices bundle', () => {
         expect(sitePrices(config(plans), 'en').bundle).toEqual({
             now: { amountMinor: 13900, currency: 'EUR', label: '€139', from: false },
             before: '€164',
+            saving: '€25',
             feedUpgrade: '€64',
         });
     });
