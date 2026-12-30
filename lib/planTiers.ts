@@ -102,32 +102,6 @@ export function findPlanByCode(plans: PlanTierResponseDto[], scope: PlanScope, c
     return publicAssignablePlans(plans, scope).find((plan) => plan.code === code);
 }
 
-// The plan an "upgrade to X" hint names. An EVENT plan has no price of its own,
-// so it is the next plan of the same event type in catalog order that is on
-// sale. An ACCOUNT plan is the first dearer one in the same currency.
-export function findNextPlan(plans: PlanTierResponseDto[], scope: PlanScope, code: string): PlanTierResponseDto | undefined {
-    const currentPlan = scopedPlans(plans, scope).find((plan) => plan.code === code);
-    if (!currentPlan) return undefined;
-
-    if (scope === 'EVENT') {
-        return publicAssignablePlans(plans, 'EVENT').find(
-            (plan) => plan.eventTypeKey === currentPlan.eventTypeKey && plan.sortOrder > currentPlan.sortOrder && liveInitialOptions(plan).length > 0,
-        );
-    }
-
-    const currentPriceAmountMinor = currentPlan.priceAmountMinor;
-    const currentPriceCurrency = currentPlan.priceCurrency;
-    if (currentPriceAmountMinor === null || !currentPriceCurrency) return undefined;
-
-    return publicAssignablePlans(plans, scope).find(
-        (plan) =>
-            plan.code !== currentPlan.code &&
-            plan.priceCurrency === currentPriceCurrency &&
-            plan.priceAmountMinor !== null &&
-            plan.priceAmountMinor > currentPriceAmountMinor,
-    );
-}
-
 export function findPlansUnlockingModule(plans: PlanTierResponseDto[], moduleKey: ModuleKey): PlanTierResponseDto[] {
     return publicAssignablePlans(plans, 'EVENT').filter((plan) => plan.moduleKeys.includes(moduleKey));
 }

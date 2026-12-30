@@ -1,11 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 import type { EventInvitationResponseDto, EventMemberResponseDto } from '@/lib/api/types';
 
 import { type MembersPanelProps, useMembersPage } from './useMembersPage';
 
 let coHostsFull = false;
+let upgradeCodes: string[] = [];
 
 vi.mock('@/hooks/useModuleCopy', () => {
     const copy = (moduleKey: string) => ({ name: moduleKey, description: `${moduleKey} description`, cardLabel: moduleKey, Icon: () => null });
@@ -15,9 +17,12 @@ vi.mock('@/hooks/useModuleCopy', () => {
         useModuleCopyResolver: () => (_eventType: unknown, moduleKey: string) => copy(moduleKey),
     };
 });
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'en' }));
+vi.mock('next-intl', () => ({
+    useTranslations: () => (key: string, values?: object) => (values ? `${key}:${JSON.stringify(values)}` : key),
+    useLocale: () => 'en',
+}));
 vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { reportTargetTypes: ['MEMBER'] } }) }));
-vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: [] }) }));
+vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: upgradeCodes.map((planTierCode) => ({ planTierCode })) }) }));
 vi.mock('@/hooks/useCoHostCapacity', () => ({
     useCoHostCapacity: () => ({ isFull: coHostsFull, used: 0, limit: null, percent: 0, valueLabel: '', fullNotice: null }),
 }));
@@ -95,6 +100,7 @@ const baseProps: MembersPanelProps = {
 
 beforeEach(() => {
     coHostsFull = false;
+    upgradeCodes = [];
 });
 
 describe('useMembersPage', () => {
@@ -122,6 +128,21 @@ describe('useMembersPage', () => {
 
         coHostsFull = false;
         expect(renderHook(() => useMembersPage({ ...baseProps, eventModules: [] })).result.current.canInviteCoHost).toBe(false);
+    });
+
+    it('names, once full, the first upgrade that takes more guests', () => {
+        const props = {
+            ...baseProps,
+            eventUsage: { planTier: 'FEED_100', memberCount: 100, memberLimit: 100, memberPercent: 100 } as never,
+            planTiers: [eventPlan('ALL_100', ['posts'], { maxMembers: 100 }), eventPlan('FEED_200', ['posts'], { maxMembers: 200 })],
+        };
+        upgradeCodes = ['ALL_100', 'FEED_200'];
+        expect(renderHook(() => useMembersPage(props)).result.current.membersFullNotice).toBe(
+            'invitations.full.noticeWithUpgrade:{"plan":"FEED_200","seats":200}',
+        );
+
+        upgradeCodes = ['ALL_100'];
+        expect(renderHook(() => useMembersPage(props)).result.current.membersFullNotice).toBe('invitations.full.notice');
     });
 
     it('opens and closes the invite sheet', () => {

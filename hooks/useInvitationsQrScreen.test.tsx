@@ -3,17 +3,21 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { useInvitationsQrScreen } from '@/hooks/useInvitationsQrScreen';
 import { capabilitiesOf } from '@/lib/__fixtures__/eventCapabilities';
+import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 
 const mocks = vi.hoisted(() => ({
     event: null as Record<string, unknown> | null,
     usage: { planTier: 'P', memberLimit: 50, memberCount: 1 } as Record<string, unknown>,
+    plans: [] as unknown[],
+    upgrades: [] as unknown[],
 }));
 
 vi.mock('@/components/routing/EventRouteGate', () => ({
     useEventRouteContext: () => ({ activeEvent: mocks.event, eventId: 'e1', isHost: true }),
 }));
-vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { planTiers: [] } }) }));
-vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: [], isLoading: false }) }));
+vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { planTiers: mocks.plans } }) }));
+vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: mocks.upgrades, isLoading: false }) }));
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/hooks/useIsPrimaryHost', () => ({ useIsPrimaryHost: () => true }));
 vi.mock('@/hooks/useQrLinks', () => ({
     useEventQrLinks: () => ({ data: [], isLoading: false }),
@@ -46,6 +50,18 @@ describe('useInvitationsQrScreen', () => {
 
         mocks.event = event(['posts', 'gallery']);
         expect(renderHook(() => useInvitationsQrScreen()).result.current.rows).toEqual(['join']);
+    });
+
+    it('suggests, once full, the first upgrade that takes more guests', () => {
+        mocks.event = event(['posts']);
+        mocks.usage = { planTier: 'P', memberLimit: 50, memberCount: 50 };
+        mocks.plans = [eventPlan('ALL_50', ['posts'], { maxMembers: 50 }), eventPlan('FEED_100', ['posts'], { maxMembers: 100 })];
+        mocks.upgrades = [{ planTierCode: 'ALL_50' }, { planTierCode: 'FEED_100' }];
+        expect(renderHook(() => useInvitationsQrScreen()).result.current.nextPlanName).toBe('FEED_100');
+
+        mocks.upgrades = [{ planTierCode: 'ALL_50' }];
+        expect(renderHook(() => useInvitationsQrScreen()).result.current.nextPlanName).toBeUndefined();
+        mocks.usage = { planTier: 'P', memberLimit: 50, memberCount: 1 };
     });
 
     it('names a plan that left the public list, by its code while the backend sends no name', () => {

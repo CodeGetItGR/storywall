@@ -4,6 +4,7 @@ import { useEventRouteContext } from '@/components/routing/EventRouteGate';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useUpgradeOptions } from '@/hooks/useBilling';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
+import { usePlanName } from '@/hooks/usePlanName';
 import { useEventQrLinks, useEventQrLinkStats } from '@/hooks/useQrLinks';
 import { useEventUsage } from '@/hooks/useUsage';
 import { eventCapabilities } from '@/lib/eventCapabilities';
@@ -14,6 +15,7 @@ import { eventPlanName } from '@/lib/ownPlan';
 import { findPlanByCode } from '@/lib/planTiers';
 import { isGalleryQrFeatureEnabled, isInvitationQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
+import { firstUpgradeWith, hasMoreThan } from '@/lib/upgradeOptions';
 import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 // Everything Invitations & QR codes shows, for a host or a planner (QR_READ).
@@ -28,6 +30,7 @@ export function useInvitationsQrScreen() {
     const feedEditorEnabled = useFeedEditorEnabled();
     const { data: upgradeOptions = [], isLoading: upgradesLoading } = useUpgradeOptions(eventId, isHost && isPrimaryHost);
     const { data: appConfig } = useAppConfig();
+    const planName = usePlanName();
     const currentPlan = eventUsage ? findPlanByCode(appConfig?.planTiers ?? [], 'EVENT', eventUsage.planTier) : undefined;
 
     const isWritable = isEventWritable(activeEvent?.status);
@@ -35,7 +38,9 @@ export function useInvitationsQrScreen() {
     const memberLimit = eventUsage?.memberLimit ?? null;
     const memberCount = eventUsage?.memberCount ?? 0;
     const isFull = memberLimit !== null && memberCount >= memberLimit;
-    const nextUpgradeOption = upgradeOptions[0];
+    const nextPlan = isFull
+        ? firstUpgradeWith(upgradeOptions, appConfig?.planTiers ?? [], (plan) => hasMoreThan(plan.maxMembers, memberLimit))?.plan
+        : undefined;
     const isLoading = qrLinksLoading || statsLoading || usageLoading || upgradesLoading;
     // The gallery upload code isn't listed: scanning the join code offers uploading too (KAN-208).
     // The guest code lives on a lite event's home. Both are left out of this list and its count.
@@ -61,8 +66,8 @@ export function useInvitationsQrScreen() {
         memberCount,
         memberLimit,
         // Only read with eventUsage: the capacity panel shows when usage exists.
-        currentPlanName: eventPlanName(currentPlan, eventUsage),
-        nextPlanName: isFull ? nextUpgradeOption?.planTierName : undefined,
+        currentPlanName: eventPlanName(currentPlan, eventUsage, planName),
+        nextPlanName: nextPlan && planName(nextPlan),
         upgradeHref: routes.events.manage(eventId, { tab: 'billing' }),
         // Joins, slots and limits: nothing to count where nobody can join.
         qrLinkStats: takesGuests ? qrLinkStats : [],

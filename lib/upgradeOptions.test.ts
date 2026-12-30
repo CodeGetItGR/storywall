@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 import type { PriceBreakdown, UpgradeCoverageOptionDto, UpgradeOptionResponseDto } from '@/lib/api/types';
-import { linkedUpgradeDuration, pickedUpgradeDuration, upgradeDurations } from '@/lib/upgradeOptions';
+import { firstUpgradeWith, hasMoreThan, linkedUpgradeDuration, pickedUpgradeDuration, upgradeDurations } from '@/lib/upgradeOptions';
 
 function makeDuration(overrides: Partial<UpgradeCoverageOptionDto> = {}): UpgradeCoverageOptionDto {
     return {
@@ -42,6 +43,31 @@ describe('pickedUpgradeDuration', () => {
     it('falls back to the shortest when nothing, or something no longer offered, is picked', () => {
         expect(pickedUpgradeDuration(entry, undefined)?.coverageOptionId).toBe('plus-6');
         expect(pickedUpgradeDuration(entry, 'plus-24')?.coverageOptionId).toBe('plus-6');
+    });
+});
+
+describe('firstUpgradeWith', () => {
+    const plans = [
+        eventPlan('ALL_100', ['posts'], { maxMembers: 100, storageBytes: 30 }),
+        eventPlan('FEED_200', ['posts'], { maxMembers: 200, storageBytes: 20 }),
+        eventPlan('OPEN', ['posts'], { maxMembers: null, storageBytes: null }),
+    ];
+    const offer = (...codes: string[]) => codes.map((planTierCode) => ({ ...entry, planTierCode }));
+
+    it("takes the first of the server's upgrades that has more of what is full", () => {
+        const options = offer('ALL_100', 'FEED_200', 'OPEN');
+        expect(firstUpgradeWith(options, plans, (plan) => hasMoreThan(plan.maxMembers, 100))?.plan.code).toBe('FEED_200');
+        expect(firstUpgradeWith(options, plans, (plan) => hasMoreThan(plan.storageBytes, 10))?.plan.code).toBe('ALL_100');
+    });
+
+    it('counts no limit as more', () => {
+        expect(firstUpgradeWith(offer('ALL_100', 'OPEN'), plans, (plan) => hasMoreThan(plan.maxMembers, 100))?.plan.code).toBe('OPEN');
+    });
+
+    it('is nothing when no upgrade has more, or its plan is unknown', () => {
+        expect(firstUpgradeWith(offer('ALL_100'), plans, (plan) => hasMoreThan(plan.maxMembers, 100))).toBeUndefined();
+        expect(firstUpgradeWith(offer('GONE'), plans, () => true)).toBeUndefined();
+        expect(firstUpgradeWith([], plans, () => true)).toBeUndefined();
     });
 });
 

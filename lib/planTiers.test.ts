@@ -4,7 +4,6 @@ import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import type { CoverageOptionResponseDto, PlanTierResponseDto } from '@/lib/api/types';
 import {
     defaultSelectedPlan,
-    findNextPlan,
     getOptionPriceDetails,
     isLitePlan,
     liveInitialOptions,
@@ -83,59 +82,6 @@ function makePlan(overrides: Partial<PlanTierResponseDto> = {}): PlanTierRespons
         ...overrides,
     };
 }
-
-describe('findNextPlan', () => {
-    function eventPlan(overrides: Partial<PlanTierResponseDto> = {}): PlanTierResponseDto {
-        return makePlan({ priceAmountMinor: null, initialOptions: [makeOption()], ...overrides });
-    }
-
-    it('does not cross event types when catalog rows share a display name', () => {
-        const plans = [
-            eventPlan({ id: 'wedding-signature', code: 'WEDDING_SIGNATURE', name: 'SIGNATURE', sortOrder: 1 }),
-            eventPlan({ id: 'social-signature', code: 'SOCIAL_SIGNATURE', name: 'SIGNATURE', eventTypeKey: 'SOCIAL_EVENT', sortOrder: 2 }),
-            eventPlan({ id: 'wedding-premium', code: 'WEDDING_PREMIUM', name: 'PREMIUM', sortOrder: 3 }),
-        ];
-
-        expect(findNextPlan(plans, 'EVENT', 'WEDDING_SIGNATURE')?.code).toBe('WEDDING_PREMIUM');
-    });
-
-    it('takes the next event plan in catalog order, whatever its durations cost', () => {
-        const plans = [
-            eventPlan(),
-            eventPlan({ id: 'cheaper-next', code: 'CHEAPER_NEXT', sortOrder: 1, initialOptions: [makeOption({ priceAmountMinor: 100 })] }),
-            eventPlan({ id: 'top', code: 'TOP', sortOrder: 2 }),
-        ];
-
-        expect(findNextPlan(plans, 'EVENT', 'WEDDING_START')?.code).toBe('CHEAPER_NEXT');
-    });
-
-    it('skips event plans with no duration on sale', () => {
-        const plans = [
-            eventPlan(),
-            eventPlan({ id: 'off-sale', code: 'OFF_SALE', sortOrder: 1, initialOptions: [] }),
-            eventPlan({ id: 'retired', code: 'RETIRED', sortOrder: 2, initialOptions: [makeOption({ active: false })] }),
-            eventPlan({ id: 'upgrade', code: 'UPGRADE', sortOrder: 3 }),
-        ];
-
-        expect(findNextPlan(plans, 'EVENT', 'WEDDING_START')?.code).toBe('UPGRADE');
-    });
-
-    it('takes the first dearer account plan in the same currency', () => {
-        const accountPlan = (overrides: Partial<PlanTierResponseDto>) => makePlan({ scope: 'ACCOUNT', eventTypeKey: null, ...overrides });
-        const plans = [
-            accountPlan({ code: 'ACCOUNT_START' }),
-            accountPlan({ id: 'same-price', code: 'SAME_PRICE', sortOrder: 1 }),
-            accountPlan({ id: 'wrong-currency', code: 'WRONG_CURRENCY', sortOrder: 2, priceAmountMinor: 10_000, priceCurrency: 'USD' }),
-            accountPlan({ id: 'upgrade', code: 'UPGRADE', sortOrder: 3, priceAmountMinor: 10_000 }),
-        ];
-
-        expect(findNextPlan(plans, 'ACCOUNT', 'ACCOUNT_START')?.code).toBe('UPGRADE');
-    });
-
-    it('returns no fallback when the current catalog row is missing', () => {
-        expect(findNextPlan([eventPlan()], 'EVENT', 'STALE_PLAN')).toBeUndefined();
-    });
-});
 
 describe('plan durations', () => {
     const plan = makePlan({

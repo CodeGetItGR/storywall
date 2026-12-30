@@ -1,14 +1,18 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRightContextPanel } from '@/hooks/useRightContextPanel';
 import { capabilitiesOf } from '@/lib/__fixtures__/eventCapabilities';
+import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 
 const mocks = vi.hoisted(() => ({
     activeEvent: null as Record<string, unknown> | null,
     hostItems: [] as { key: string }[],
     toolItems: [] as { key: string }[],
     invitationOpen: false,
+    config: undefined as Record<string, unknown> | undefined,
+    upgrades: [] as unknown[],
+    usage: null as Record<string, unknown> | null,
 }));
 
 vi.mock('@/providers/EventProvider', () => ({
@@ -16,15 +20,16 @@ vi.mock('@/providers/EventProvider', () => ({
     useEventContextLoading: () => false,
     useIsHost: () => true,
 }));
-vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: undefined }) }));
-vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: [] }) }));
+vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: mocks.config }) }));
+vi.mock('@/hooks/useBilling', () => ({ useUpgradeOptions: () => ({ data: mocks.upgrades }) }));
 vi.mock('@/hooks/useFeedMode', () => ({ useInvitationViewOpen: () => mocks.invitationOpen }));
 vi.mock('@/hooks/useGalleryArchive', () => ({ useGallerySummary: () => ({ data: null }) }));
 vi.mock('@/hooks/useIsPrimaryHost', () => ({ useIsPrimaryHost: () => true }));
 vi.mock('@/hooks/useModuleCopy', () => ({ useModuleCopy: () => (moduleKey: string) => ({ name: moduleKey, description: '' }) }));
 vi.mock('@/hooks/useQrLinks', () => ({ useEventQrLinks: () => ({ data: [] }) }));
 vi.mock('@/hooks/useToolsMenuItems', () => ({ useHostMenuItems: () => mocks.hostItems, useToolsMenuItems: () => mocks.toolItems }));
-vi.mock('@/hooks/useUsage', () => ({ useEventUsage: () => ({ data: null }) }));
+vi.mock('@/hooks/useUsage', () => ({ useEventUsage: () => ({ data: mocks.usage }) }));
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/hooks/useWishbook', () => ({ useWishbook: () => ({ data: undefined }) }));
 
 const galleryWithQr = { moduleKey: 'gallery', isEnabled: true, isAvailable: true, configuration: { qrUploadEnabled: true } };
@@ -50,6 +55,57 @@ describe('useRightContextPanel links', () => {
         mocks.activeEvent = event([galleryWithQr]);
         const { result } = renderHook(() => useRightContextPanel());
         expect(result.current.showInvitationsQr).toBe(false);
+    });
+});
+
+describe('the plan the panel suggests', () => {
+    const usage = {
+        planTier: 'FEED_100',
+        planTierName: 'Feed',
+        storageBytes: 1,
+        planStorageBytes: 10,
+        storageLimitBytes: 10,
+        memberCount: 1,
+        memberLimit: 100,
+    };
+
+    beforeEach(() => {
+        mocks.activeEvent = event([{ moduleKey: 'posts', isEnabled: true, isAvailable: true }]);
+        mocks.config = {
+            modules: [],
+            planTiers: [
+                eventPlan('FEED_100', ['posts'], { maxMembers: 100, storageBytes: 10 }),
+                eventPlan('ALL_100', ['posts'], { maxMembers: 100, storageBytes: 20 }),
+                eventPlan('ALL_200', ['posts'], { maxMembers: 200, storageBytes: 20 }),
+            ],
+        };
+        mocks.upgrades = [{ planTierCode: 'ALL_100' }, { planTierCode: 'ALL_200' }];
+    });
+    afterEach(() => {
+        mocks.config = undefined;
+        mocks.upgrades = [];
+        mocks.usage = null;
+    });
+
+    const suggested = (overrides: Record<string, unknown>) => {
+        mocks.usage = { ...usage, ...overrides };
+        return renderHook(() => useRightContextPanel()).result.current.nextPlanName;
+    };
+
+    it('is the first upgrade while nothing is full', () => {
+        expect(suggested({})).toBe('ALL_100');
+    });
+
+    it('has more of what is full', () => {
+        expect(suggested({ memberCount: 100 })).toBe('ALL_200');
+        expect(suggested({ storageBytes: 10 })).toBe('ALL_100');
+        // Storage bought apart stays with the event, so the plans' own storage is compared.
+        expect(suggested({ storageBytes: 25, storageLimitBytes: 25 })).toBe('ALL_100');
+    });
+
+    it('is left out when no upgrade has more', () => {
+        mocks.upgrades = [{ planTierCode: 'ALL_100' }];
+        expect(suggested({ memberCount: 100 })).toBeUndefined();
     });
 });
 
