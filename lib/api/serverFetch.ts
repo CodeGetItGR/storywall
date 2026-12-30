@@ -71,23 +71,6 @@ export async function serverPublicGet<T>(path: string): Promise<T> {
     return res.json() as Promise<T>;
 }
 
-// Server-only: like serverPublicGet, but a 404 resolves to null, for public resources a link may
-// name that don't exist.
-export async function serverPublicGetOrNull<T>(path: string): Promise<T | null> {
-    const locale = await getServerLocale();
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-        headers: { 'Accept-Language': locale },
-        cache: 'no-store',
-    });
-
-    if (res.status === 404) return null;
-    if (!res.ok) {
-        throw new Error(`Server fetch failed for ${path} with status ${res.status}`);
-    }
-
-    return res.json() as Promise<T>;
-}
-
 // How long a saved response with signed picture links may be reused. The backend signs them for an hour and hands
 // them out with at least forty minutes left, so a page always gets links with twenty-five or more.
 export const SIGNED_LINK_WINDOW_SECONDS = 900;

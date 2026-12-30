@@ -1,8 +1,11 @@
-import type { EventDetailResponseDto, EventSessionResponseDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, EventSessionResponseDto, EventTypeConvention } from '@/lib/api/types';
+import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
 import { datetimeLocalValueToIso } from '@/lib/datetime';
 import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
+import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import type { SectionCopy } from '@/lib/invitation/newSection';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import { type InvitationThemePublicDto,readFeedVersion, readThemePreview } from '@/lib/invitation/themePreview';
 import { themeImageIds } from '@/lib/invitation/themeSwitch';
@@ -17,6 +20,8 @@ export type WizardPreviewInput = {
     title: string;
     // The wizard's datetime-local value and time zone; empty when not typed.
     startAt: string;
+    // When it starts if not typed, as an ISO moment; the samples' date without one.
+    sampleStartAt?: string;
     timezone: string;
     locationName: string;
     locationAddress: string;
@@ -50,7 +55,7 @@ export function wizardPreviewEvent(input: WizardPreviewInput): EventDetailRespon
     const typedTitle = input.title.trim();
     const title = typedTitle || (input.themeDocument ? themeFeedTitle(input.eventType, input.themeDocument) : themeFeedSamplesTitle(input.eventType));
     const base = themeFeedEvent(input.eventType, title);
-    const start = datetimeLocalValueToIso(input.startAt) ?? THEME_FEED_SAMPLE_TIME;
+    const start = datetimeLocalValueToIso(input.startAt) ?? input.sampleStartAt ?? THEME_FEED_SAMPLE_TIME;
     const timezone = input.timezone || THEME_FEED_SAMPLE_TIME_ZONE;
     const sample = SAMPLE_SECTIONS.locations.data;
     const placeName = input.locationName.trim() || sample.ceremony;
@@ -75,4 +80,25 @@ export function wizardPreviewLayout(dto: InvitationThemePublicDto, start: Invita
     // The same switch a new event's feed goes through, so the preview shows what the event will start with.
     const document = planFeedThemeSwitch(start, { ...preview, imageIds: themeImageIds(dto.assetUrls), feedDocument: readFeedVersion(dto) }, new Set());
     return { document, theme: preview.theme, media: preview.media, pageTone: preview.pageTone, slotTones: preview.slotTones, revision: 0, themeSlug: dto.slug };
+}
+
+export type ThemeOnSampleInput = {
+    // The plan's modules: they decide the starting sections.
+    moduleKeys: readonly string[];
+    // The starting sections' headings, in the viewer's language.
+    sectionCopy: SectionCopy;
+    event: Omit<WizardPreviewInput, 'themeDocument'>;
+};
+
+// The theme on the preview's event, starting from the sections an event created now gets. Throws when the theme isn't in
+// the format the feed draws.
+export function themeOnSampleEvent(dto: InvitationThemePublicDto, input: ThemeOnSampleInput): { event: EventDetailResponseDto; layout: FeedLayoutView } {
+    // Any moment from EVERY_SECTION_SINCE on gives the starter sections an event created now gets; a fixed one
+    // keeps the layout the same on every render.
+    const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: input.event.eventType as EventTypeConvention, createdAt: EVERY_SECTION_SINCE }, input.moduleKeys);
+    const start = defaultFeedLayout({ sections: starterSections(starter, input.sectionCopy) });
+    return {
+        event: wizardPreviewEvent({ ...input.event, themeDocument: readThemePreview(dto).document }),
+        layout: wizardPreviewLayout(dto, start),
+    };
 }
