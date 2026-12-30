@@ -25,12 +25,20 @@ describe('useCreateEventStepNavigation', () => {
         window.history.replaceState(null, '', '/el?create=1&type=baptism');
         const { result } = renderHook(() => useCreateEventStepNavigation('wizard', 'r1'));
         result.current.push('plan');
-        expect(`${window.location.pathname}${window.location.search}`).toBe('/el?create=1&type=baptism&step=plan&run=r1');
+        expect(`${window.location.pathname}${window.location.search}`).toBe('/el?create=1&step=plan&run=r1');
         expect(wizardDepth()).toBe(1);
         result.current.replace('details');
-        expect(window.location.search).toBe('?create=1&type=baptism&step=details&run=r1');
+        expect(window.location.search).toBe('?create=1&step=details&run=r1');
         expect(wizardDepth()).toBe(1);
         expect(router.push).not.toHaveBeenCalled();
+    });
+
+    // The saved answers hold them; left in the URL, a reload would put them back over a later choice.
+    it("drops the link's own choices, keeping the page's params", () => {
+        window.history.replaceState(null, '', '/el?src=ig&create=1&type=wedding&product=ALL&plan=P&option=o&code=C');
+        const { result } = renderHook(() => useCreateEventStepNavigation('wizard', 'r1'));
+        result.current.replace('plan');
+        expect(window.location.search).toBe('?src=ig&create=1&step=plan&run=r1');
     });
 
     it('goes back one entry from a step the wizard pushed', () => {

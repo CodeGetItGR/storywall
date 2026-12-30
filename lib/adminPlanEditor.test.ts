@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
-import { billingPeriodOptions, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
+import { billingPeriodOptions, planAfterPatch, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 
 function plan(overrides: Partial<PlanTierResponseDto> = {}): PlanTierResponseDto {
@@ -45,20 +45,40 @@ function form() {
 
 const t = (key: string) => key;
 
+describe('planAfterPatch', () => {
+    const before = plan({ priceCurrency: 'EUR', storageBytes: 1024, maxMembers: 10 });
+
+    it('takes the new values, and null for a limit set to Unlimited', () => {
+        const patch = { name: 'Plus', isPublic: false, priceCurrency: 'USD', storageBytes: 512, maxMembers: null, clearMaxMembers: true };
+        expect(planAfterPatch(before, patch)).toEqual({
+            ...before,
+            name: 'Plus',
+            isPublic: false,
+            priceCurrency: 'USD',
+            storageBytes: 512,
+            maxMembers: null,
+        });
+    });
+
+    it('keeps what the patch leaves out', () => {
+        expect(planAfterPatch(before, { priceCurrency: null })).toEqual(before);
+    });
+});
+
 describe('planPatchFromFormData isGiftable', () => {
     it('sends the gift flag for an EVENT plan', () => {
-        expect(planPatchFromFormData(plan(), form(), { visibility: 'LIVE', isGiftable: false }).isGiftable).toBe(false);
+        expect(planPatchFromFormData(plan(), form(), { visibility: 'LIVE', isGiftable: false, limits: {} }).isGiftable).toBe(false);
     });
 
     it('leaves it out for an ACCOUNT plan', () => {
         expect(
-            planPatchFromFormData(plan({ scope: 'ACCOUNT', eventTypeKey: null }), form(), { visibility: 'LIVE', isGiftable: false }),
+            planPatchFromFormData(plan({ scope: 'ACCOUNT', eventTypeKey: null }), form(), { visibility: 'LIVE', isGiftable: false, limits: {} }),
         ).not.toHaveProperty('isGiftable');
     });
 });
 
 describe('planPatchFromFormData clear flags', () => {
-    const controls = { visibility: 'LIVE', isGiftable: true } as const;
+    const controls = { visibility: 'LIVE', isGiftable: true, limits: { storageBytes: 1024, maxMembers: 10 } } as const;
     const saved = {
         storageBytes: 1024,
         maxMembers: 10,
@@ -68,52 +88,61 @@ describe('planPatchFromFormData clear flags', () => {
     };
     const filled = () => {
         const data = form();
-        data.set('storageAmount', '1');
-        data.set('storageUnit', 'GB');
-        data.set('maxMembers', '10');
         data.set('discountPercent', '20');
         data.set('discountStartsAt', '2026-01-01T00:00');
         data.set('discountEndsAt', '2026-02-01T00:00');
         return data;
     };
+    const flagsOf = (patch: object) => Object.keys(patch).filter((key) => key.startsWith('clear'));
 
     it.each([
-        ['storageAmount', 'clearStorageBytes'],
-        ['maxMembers', 'clearMaxMembers'],
         ['discountPercent', 'clearDiscountPercent'],
         ['discountStartsAt', 'clearDiscountStartsAt'],
         ['discountEndsAt', 'clearDiscountEndsAt'],
     ] as const)('emptying %s sends only %s', (input, flag) => {
         const data = filled();
         data.set(input, '');
-        const patch = planPatchFromFormData(plan(saved), data, controls);
-        const flags = Object.keys(patch).filter((key) => key.startsWith('clear'));
-        expect(flags).toEqual([flag]);
+        expect(flagsOf(planPatchFromFormData(plan(saved), data, controls))).toEqual([flag]);
+    });
+
+    it.each([
+        ['storageBytes', 'clearStorageBytes'],
+        ['maxMembers', 'clearMaxMembers'],
+    ] as const)('picking Unlimited for %s sends only %s', (limit, flag) => {
+        const limits = { ...controls.limits, [limit]: null };
+        expect(flagsOf(planPatchFromFormData(plan(saved), filled(), { ...controls, limits }))).toEqual([flag]);
     });
 
     it('sends no flag for a value that was already empty', () => {
-        const patch = planPatchFromFormData(plan(), form(), controls);
-        expect(Object.keys(patch).filter((key) => key.startsWith('clear'))).toEqual([]);
+        const limits = { storageBytes: null, maxMembers: null };
+        expect(flagsOf(planPatchFromFormData(plan(), form(), { ...controls, limits }))).toEqual([]);
     });
 
-    it('sends no limit flag for an ACCOUNT plan, which has no limit fields', () => {
+    it('sends no limit flag for an ACCOUNT plan, which has no limits', () => {
         const before = plan({ ...saved, scope: 'ACCOUNT', eventTypeKey: null });
-        const patch = planPatchFromFormData(before, form(), controls);
+        const patch = planPatchFromFormData(before, form(), { ...controls, limits: { storageBytes: null, maxMembers: null } });
         expect(patch.clearStorageBytes).toBeUndefined();
         expect(patch.clearMaxMembers).toBeUndefined();
     });
 
-    it('lists an emptied limit as unlimited', () => {
-        const data = filled();
-        data.set('maxMembers', '');
+    it('lists a limit set to Unlimited', () => {
         const before = plan(saved);
-        const changes = planChangeSummary(before, planPatchFromFormData(before, data, controls), t);
-        expect(changes).toContainEqual({ label: 'fields.maxMembers', before: '10', after: 'unlimited' });
+        const patch = planPatchFromFormData(before, filled(), { ...controls, limits: { storageBytes: 1024, maxMembers: null } });
+        expect(planChangeSummary(before, patch, t)).toContainEqual({ label: 'fields.maxMembers', before: '10', after: 'unlimited' });
+    });
+
+    it('neither clears nor lists a limit that is not sent', () => {
+        const before = plan(saved);
+        const patch = planPatchFromFormData(before, filled(), { ...controls, limits: {} });
+        const labels = planChangeSummary(before, patch, t).map((change) => change.label);
+        expect(flagsOf(patch)).toEqual([]);
+        expect(labels).not.toContain('fields.storage');
+        expect(labels).not.toContain('fields.maxMembers');
     });
 });
 
 describe('planChangeSummary fields that cannot be emptied', () => {
-    const controls = { visibility: 'LIVE', isGiftable: true } as const;
+    const controls = { visibility: 'LIVE', isGiftable: true, limits: {} } as const;
     const labels = (before: PlanTierResponseDto, data: FormData) =>
         planChangeSummary(before, planPatchFromFormData(before, data, controls), t).map((change) => change.label);
 
@@ -228,7 +257,7 @@ describe('planSaveWarnings', () => {
 
 // The server reads a null in this patch as "leave it", so clearing has to send an empty string.
 describe('planPatchFromFormData clearing optional text', () => {
-    const controls = { visibility: 'LIVE', isGiftable: true } as const;
+    const controls = { visibility: 'LIVE', isGiftable: true, limits: {} } as const;
 
     it.each(['description', 'discountLabel'] as const)('sends an empty string when %s is cleared', (field) => {
         const patch = planPatchFromFormData(plan({ [field]: 'Old text' }), form(), controls);
@@ -266,12 +295,12 @@ describe('planPatchFromFormData clearing optional text', () => {
 
 describe('planChangeSummary isGiftable', () => {
     it('lists a changed gift flag', () => {
-        const patch = planPatchFromFormData(plan(), form(), { visibility: 'LIVE', isGiftable: false });
+        const patch = planPatchFromFormData(plan(), form(), { visibility: 'LIVE', isGiftable: false, limits: {} });
         expect(planChangeSummary(plan(), patch, t)).toContainEqual({ label: 'fields.isGiftable', before: 'Enabled', after: 'Disabled' });
     });
 
     it('lists nothing when it is unchanged', () => {
-        const patch = planPatchFromFormData(plan(), form(), { visibility: 'LIVE', isGiftable: true });
+        const patch = planPatchFromFormData(plan(), form(), { visibility: 'LIVE', isGiftable: true, limits: {} });
         expect(planChangeSummary(plan(), patch, t).map((change) => change.label)).not.toContain('fields.isGiftable');
     });
 });

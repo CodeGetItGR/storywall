@@ -23,6 +23,8 @@ function matrixRow(moduleKey: ModuleKey, applicability: EventTypeModuleResponseD
 }
 
 const MODULES = [moduleItem('posts', 0), moduleItem('theme', 1), moduleItem('rsvp', 2)];
+// Posts and the invitation, with everything they bring.
+const BRINGING = ['posts', 'save_my_date', 'gallery', 'schedule', 'rsvp'].map(moduleItem);
 
 function checkbox(value: string) {
     return { currentTarget: { value } } as unknown as ChangeEvent<HTMLInputElement>;
@@ -30,8 +32,8 @@ function checkbox(value: string) {
 
 let client: QueryClient;
 
-function render(initialEventTypeKey: 'WEDDING' | null) {
-    return renderHook(() => usePlanCreateAssignments([], MODULES, initialEventTypeKey), {
+function render(initialEventTypeKey: 'WEDDING' | null, modules = MODULES) {
+    return renderHook(() => usePlanCreateAssignments([], modules, initialEventTypeKey), {
         wrapper: ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
 }
@@ -70,5 +72,38 @@ describe('usePlanCreateAssignments', () => {
 
         expect(result.current.orderedModules.map((item) => item.moduleKey)).toEqual(['posts', 'theme', 'rsvp']);
         expect(api.get).not.toHaveBeenCalled();
+    });
+
+    it('ticks and locks what Posts and the invitation bring', () => {
+        const { result } = render(null, BRINGING);
+
+        act(() => result.current.handleModuleChange(checkbox('posts')));
+        expect(result.current.moduleKeys).toEqual(['posts', 'gallery', 'schedule']);
+        expect(result.current.lockedModuleKeys).toEqual(['gallery', 'schedule']);
+
+        act(() => result.current.handleModuleChange(checkbox('save_my_date')));
+        expect(result.current.moduleKeys).toEqual(['posts', 'save_my_date', 'gallery', 'schedule', 'rsvp']);
+        expect(result.current.lockedModuleKeys).toEqual(['gallery', 'schedule', 'rsvp']);
+    });
+
+    it('puts back what was ticked before once Posts is unticked', () => {
+        const { result } = render(null, BRINGING);
+
+        act(() => result.current.handleModuleChange(checkbox('gallery')));
+        act(() => result.current.handleModuleChange(checkbox('posts')));
+        act(() => result.current.handleModuleChange(checkbox('posts')));
+
+        expect(result.current.moduleKeys).toEqual(['gallery']);
+        expect(result.current.lockedModuleKeys).toEqual([]);
+    });
+
+    it('does not bring a module the event type does not support', async () => {
+        api.get.mockResolvedValue([matrixRow('schedule', 'UNSUPPORTED')]);
+
+        const { result } = render('WEDDING', BRINGING);
+        act(() => result.current.handleModuleChange(checkbox('posts')));
+
+        await waitFor(() => expect(result.current.moduleKeys).toEqual(['posts', 'gallery']));
+        expect(result.current.lockedModuleKeys).toEqual(['gallery']);
     });
 });

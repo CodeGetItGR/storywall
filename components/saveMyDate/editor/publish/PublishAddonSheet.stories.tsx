@@ -12,11 +12,6 @@ import { PublishAddonSheet } from '@/components/saveMyDate/editor/publish/Publis
 import type { AppConfigResponseDto, EventStatus } from '@/lib/api/types';
 
 const draft = storyDraft();
-// The invitation asks for replies, so RSVP is offered too.
-const document = {
-    ...draft.document,
-    sections: draft.document.sections.map((section) => (section.type === 'rsvp' ? { ...section, visible: true } : section)),
-};
 
 // A small plan with posts only, selling the invitation and RSVP as add-ons.
 const appConfig = {
@@ -69,13 +64,13 @@ const meta = {
     component: PublishAddonSheet,
     decorators: [withAppContext],
     parameters: { app: { appConfig } },
-    args: { step: { open: true, eventId: 'evt-wedding', close: fn(), fallBack: fn() }, draftId: draft.id, document },
+    args: { step: { open: true, eventId: 'evt-wedding', close: fn(), fallBack: fn() }, draftId: draft.id },
 } satisfies Meta<typeof PublishAddonSheet>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// A live event: the add-ons are paid on their own.
+// A live event: the invitation is paid on its own.
 export const LiveEvent: Story = {
     beforeEach({ msw }) {
         msw.use(...handlers('ACTIVE'));
@@ -84,11 +79,12 @@ export const LiveEvent: Story = {
         const copy = copyFor(globals).InvitationEditor;
         const sheet = within(await waitForOpen('dialog'));
         await expect(await sheet.findByRole('heading', { name: copy.addOnTitle }, SLOW)).toBeVisible();
-        await expect(sheet.getByRole('checkbox', { name: new RegExp(storyRsvpAddon.name) })).not.toBeChecked();
+        // RSVP comes with the invitation, so it isn't sold beside it.
+        await expect(sheet.queryByRole('checkbox', { name: new RegExp(storyRsvpAddon.name) })).toBeNull();
     },
 };
 
-// A draft event: the add-ons join its plan's payment.
+// A draft event: the invitation joins its plan's payment.
 export const DraftEvent: Story = {
     beforeEach({ msw }) {
         msw.use(...handlers('DRAFT'));
@@ -105,7 +101,10 @@ export const DraftEvent: Story = {
 // The event's billing and features are still loading.
 export const Loading: Story = {
     beforeEach({ msw }) {
-        msw.use(http.get('*/api/events/:eventId/billing', () => delay('infinite')), ...handlers('ACTIVE'));
+        msw.use(
+            http.get('*/api/events/:eventId/billing', () => delay('infinite')),
+            ...handlers('ACTIVE'),
+        );
     },
     play: async () => {
         const sheet = within(await waitForOpen('dialog'));
@@ -134,7 +133,10 @@ export const CoveredNow: Story = {
 // The event's features can't be read: the plan dialog takes over.
 export const ReadFailed: Story = {
     beforeEach({ msw }) {
-        msw.use(http.get('*/api/events/:eventId/modules', () => new HttpResponse(null, { status: 500 })), ...handlers('ACTIVE'));
+        msw.use(
+            http.get('*/api/events/:eventId/modules', () => new HttpResponse(null, { status: 500 })),
+            ...handlers('ACTIVE'),
+        );
     },
     play: async ({ args }) => {
         await waitFor(() => expect(args.step.fallBack).toHaveBeenCalledWith('plan'), SLOW);

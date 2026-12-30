@@ -38,3 +38,12 @@ export const Numbers: Story = {
 export const Loading: Story = {
     args: { totals: null, isLoading: true },
 };
+
+// With how many times the invitation was opened, on an event that has one.
+export const WithInvitationOpens: Story = {
+    args: { invitationOpens: 24 },
+    play: async ({ canvasElement, globals }) => {
+        const label = copyFor(globals).ManagePage.rsvpStats.invitationOpens.replace('{count}', '24');
+        await expect(within(canvasElement).getByText(label)).toBeInTheDocument();
+    },
+};

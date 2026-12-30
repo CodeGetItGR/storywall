@@ -45,19 +45,23 @@ export function adjacentCreateEventStep(steps: readonly CreateEventStep[], step:
     return steps[steps.indexOf(step) + offset] ?? step;
 }
 
-// The date, place and first session of the event to create. A plan that doesn't ask for them sends none, whatever
-// was typed before switching to it.
+// The date, place and first session of the event to create. What the plan doesn't ask for isn't sent, whatever was
+// typed before switching to it.
 export function createEventDetailsRequest(
-    asksDetails: boolean,
+    asks: { date: boolean; venue: boolean },
     details: { startAt: string; timezone: string; locationName: string; locationAddress: string; mapsUrl: string; initialSessionTitle?: string },
 ): Pick<EventRequestDto, 'startAt' | 'timezone' | 'locationName' | 'locationAddress' | 'mapsUrl' | 'initialSessionTitle'> {
-    if (!asksDetails) return {};
+    if (!asks.date) return {};
     return {
         startAt: new Date(details.startAt).toISOString(),
         timezone: details.timezone,
-        locationName: details.locationName.trim(),
-        locationAddress: details.locationAddress.trim(),
-        mapsUrl: details.mapsUrl.trim() || undefined,
+        ...(asks.venue
+            ? {
+                  locationName: details.locationName.trim(),
+                  locationAddress: details.locationAddress.trim(),
+                  mapsUrl: details.mapsUrl.trim() || undefined,
+              }
+            : {}),
         initialSessionTitle: details.initialSessionTitle,
     };
 }
@@ -89,6 +93,8 @@ export const CREATE_EVENT_RUN_PARAM = 'run';
 
 // The event type a link opens the wizard on, as an event type slug (see lib/eventTypeSlug.ts).
 export const CREATE_EVENT_TYPE_PARAM = 'type';
+// The product a link opens the plan step on (SITE_PRODUCTS). A plan in the same link wins over it.
+export const CREATE_EVENT_PRODUCT_PARAM = 'product';
 // The plan (its code) and duration (its coverage option id) a link opens the wizard with.
 export const CREATE_EVENT_PLAN_PARAM = 'plan';
 export const CREATE_EVENT_OPTION_PARAM = 'option';
@@ -120,15 +126,21 @@ export function newCreateEventRunId(): string {
 type CreateEventCheckout = {
     eventId: string;
     returned: boolean;
+    // The host chose to design first: Back opens the invitation, not manage.
+    designed: boolean;
 };
 
 function createEventCheckoutKey(run: string): string {
     return `storywall.createEventCheckout.${run}`;
 }
 
-export function rememberCreateEventCheckout(run: string, eventId: string, returned = false): void {
+export function rememberCreateEventCheckout(
+    run: string,
+    eventId: string,
+    { returned = false, designed = false }: Partial<Omit<CreateEventCheckout, 'eventId'>> = {},
+): void {
     try {
-        const value: CreateEventCheckout = { eventId, returned };
+        const value: CreateEventCheckout = { eventId, returned, designed };
         window.sessionStorage.setItem(createEventCheckoutKey(run), JSON.stringify(value));
     } catch {
         // Storage blocked: Back from checkout falls back to the wizard's own start.
@@ -140,7 +152,9 @@ export function readCreateEventCheckout(run: string): CreateEventCheckout | null
         const value = window.sessionStorage.getItem(createEventCheckoutKey(run));
         if (!value) return null;
         const parsed = JSON.parse(value) as Partial<CreateEventCheckout>;
-        return typeof parsed.eventId === 'string' ? { eventId: parsed.eventId, returned: parsed.returned === true } : null;
+        return typeof parsed.eventId === 'string'
+            ? { eventId: parsed.eventId, returned: parsed.returned === true, designed: parsed.designed === true }
+            : null;
     } catch {
         return null;
     }
@@ -174,11 +188,17 @@ const FLASH_DURATION_MS = 1800;
 function flashRow(row: Element): void {
     if (typeof row.animate !== 'function') return;
     const primary = getComputedStyle(row).getPropertyValue('--primary').trim() || '#ff6b6b';
-    const on = { backgroundColor: `color-mix(in srgb, ${primary} 22%, transparent)`, boxShadow: `0 0 0 8px color-mix(in srgb, ${primary} 22%, transparent)` };
+    const on = {
+        backgroundColor: `color-mix(in srgb, ${primary} 22%, transparent)`,
+        boxShadow: `0 0 0 8px color-mix(in srgb, ${primary} 22%, transparent)`,
+    };
     const off = { backgroundColor: 'transparent', boxShadow: '0 0 0 8px transparent' };
-    row.animate([on, off, on, off].map((frame) => ({ ...frame, borderRadius: '6px' })), {
-        duration: FLASH_DURATION_MS,
-        delay: FLASH_DELAY_MS,
-        easing: 'ease-in-out',
-    });
+    row.animate(
+        [on, off, on, off].map((frame) => ({ ...frame, borderRadius: '6px' })),
+        {
+            duration: FLASH_DURATION_MS,
+            delay: FLASH_DELAY_MS,
+            easing: 'ease-in-out',
+        },
+    );
 }

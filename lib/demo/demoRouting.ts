@@ -13,14 +13,15 @@ export function demoEventBasePath(eventId: string): string | null {
 
 // The demo's stand-ins for the pages a guest's QR code or invite link opens (/q/{token} and
 // /invite/{token}), which the backend refuses for a demo event.
-export type DemoGuestPage = 'upload' | 'invite';
+// 'invitation' is the join link's feed (/q/{token}/feed): the designed invitation as a guest without an account sees it.
+export type DemoGuestPage = 'upload' | 'invite' | 'invitation';
 
 export function demoGuestPagePath(eventTypeSlug: string, page: DemoGuestPage): string {
     return `/demo/${eventTypeSlug}/${page}`;
 }
 
 // The guest pages stand alone, like the real ones: no demo bar and no tab bar around them.
-const DEMO_GUEST_PAGE_PATTERN = /^\/demo\/[^/]+\/(upload|invite)\/?$/;
+const DEMO_GUEST_PAGE_PATTERN = /^\/demo\/[^/]+\/(upload|invite|invitation)\/?$/;
 
 export function isDemoGuestPagePath(pathname: string | null): boolean {
     return pathname !== null && DEMO_GUEST_PAGE_PATTERN.test(pathname);

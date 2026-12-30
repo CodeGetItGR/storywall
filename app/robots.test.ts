@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { globSync } from 'node:fs';
+
+import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import robots from '@/app/robots';
@@ -24,7 +27,11 @@ describe('robots', () => {
         const paths = ['/invitations', '/invitations/olive', '/el/prosklitiria', '/el/prosklitiria/olive'];
         for (const group of groups) {
             const disallowed = [group.disallow ?? []].flat();
-            for (const path of paths) expect(disallowed.filter((prefix) => path.startsWith(prefix)), path).toEqual([]);
+            for (const path of paths)
+                expect(
+                    disallowed.filter((prefix) => path.startsWith(prefix)),
+                    path,
+                ).toEqual([]);
         }
     });
 
@@ -75,6 +82,17 @@ describe('robots', () => {
             expect(isBlocked('/landing/04-wedding-reception-santorini.webp')).toBe(false);
             expect(isBlocked('/_next/image?url=%2Flanding%2Fguest-viewing-the-storywall-invitation-on-a-phone.webp&w=640&q=75')).toBe(false);
         });
+
+        // docs/seo-guidelines.md: a transparent picture on an indexable page is either unoptimized or kept out.
+        it('blocks every cutout of the new pages, and none of their photos and app screens', async () => {
+            const files = globSync('public/site/**/*.{webp,png,jpg}').map((file) => file.replaceAll('\\', '/'));
+            expect(files.length).toBeGreaterThan(200);
+            const blocked = files.filter((file) => isBlocked(file.replace(/^public/, '')));
+            const seeThrough: string[] = [];
+            for (const file of files) if (!(await sharp(file).stats()).isOpaque) seeThrough.push(file);
+            // The header's logo is unoptimized.
+            expect(blocked.sort()).toEqual(seeThrough.filter((file) => file !== 'public/site/shared/storywall.webp').sort());
+        }, 30_000);
 
         it('still keeps the image crawler out of private paths', () => {
             expect(imageCrawlerRules()).toEqual(expect.arrayContaining(['/events/', '/post/', '/q/', '/c/']));

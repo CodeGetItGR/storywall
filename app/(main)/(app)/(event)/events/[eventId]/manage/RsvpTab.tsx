@@ -5,6 +5,7 @@ import { RsvpDeadlineCard } from '@/components/manage/rsvp/RsvpDeadlineCard';
 import { RsvpHeadlineTiles } from '@/components/manage/rsvp/RsvpHeadlineTiles';
 import { RsvpListPanel } from '@/components/manage/rsvp/RsvpListPanel';
 import { RsvpReportCards } from '@/components/manage/rsvp/RsvpReportCards';
+import { useInvitationVisits } from '@/hooks/useInvitationVisits';
 import type { RosterMember, RosterRsvp } from '@/hooks/useRsvpRoster';
 import { useRsvpStatsReport } from '@/hooks/useRsvpStatsReport';
 
@@ -23,6 +24,7 @@ type RsvpTabProps = {
 // The two columns are `contents` on phones, so `order` interleaves their blocks.
 export default function RsvpTab({ eventId, members, rsvps, startAt, rsvpDeadline, timeZone, canWrite }: RsvpTabProps) {
     const stats = useRsvpStatsReport(eventId);
+    const invitationOpens = useInvitationVisits(eventId);
 
     return (
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18.75rem] lg:items-start lg:gap-8">
@@ -31,7 +33,7 @@ export default function RsvpTab({ eventId, members, rsvps, startAt, rsvpDeadline
                 {/* Numbers (nothing on a failed load: the attendance block says so once) */}
                 {(stats.isLoading || stats.report) && (
                     <div className="order-2 lg:order-none">
-                        <RsvpHeadlineTiles totals={stats.report?.totals ?? null} isLoading={stats.isLoading} />
+                        <RsvpHeadlineTiles totals={stats.report?.totals ?? null} isLoading={stats.isLoading} invitationOpens={invitationOpens} />
                     </div>
                 )}
 

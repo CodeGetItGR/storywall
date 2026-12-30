@@ -83,7 +83,7 @@ function CreateEventFormBody() {
         onSelectPlanDuration,
         isPlansLoading,
         selectedPlan,
-        asksDetails,
+        asksDate,
     } = useCreateEventForm();
     const formShellRef = useRef<HTMLDivElement>(null);
     useScrollTopOnChange(formShellRef, step);
@@ -130,8 +130,8 @@ function CreateEventFormBody() {
                             />
                         )}
 
-                        {/* Not until the plan is known: a link to a plan that asks for no details moves on to the overview. */}
-                        {step === 'details' && selectedPlan && asksDetails && <EventDetailsStep />}
+                        {/* Not until the plan is known: a link to a plan that asks for no date moves on to the overview. */}
+                        {step === 'details' && selectedPlan && asksDate && <EventDetailsStep />}
 
                         {step === 'theme' && <EventThemeStep />}
 

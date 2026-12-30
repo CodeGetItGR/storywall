@@ -3,10 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CheckoutReviewBoundary from './CheckoutReviewBoundary';
 
-const mocks = vi.hoisted(() => ({
-    storageMutate: vi.fn(),
-    navigateToCheckout: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+    const basic = { code: 'BASIC', name: 'Basic', scope: 'EVENT', sortOrder: 0, priceCurrency: 'EUR' };
+    return {
+        basic,
+        planTiers: [basic] as object[],
+        billing: { planTierCode: 'BASIC' } as Record<string, unknown>,
+        storageMutate: vi.fn(),
+        navigateToCheckout: vi.fn(),
+    };
+});
 
 vi.mock('next/navigation', () => ({
     useParams: () => ({ eventId: 'event-1' }),
@@ -28,7 +34,7 @@ vi.mock('@/hooks/useAppConfig', () => ({
         error: null,
         refetch: vi.fn(),
         data: {
-            planTiers: [{ code: 'BASIC', name: 'Basic', scope: 'EVENT', sortOrder: 0, priceCurrency: 'EUR' }],
+            planTiers: mocks.planTiers,
             paidServices: [{ code: 'STORAGE_5GB', kind: 'STORAGE_PACK', name: '5 GB', priceAmountMinor: 500, priceCurrency: 'EUR' }],
             withdrawal: { termsVersion: '2026-09-25' },
             coverage: { minDaysAfterStart: 7 },
@@ -39,7 +45,7 @@ vi.mock('@/hooks/useAppConfig', () => ({
 vi.mock('@/hooks/useBilling', () => {
     const idle = { isPending: false, mutateAsync: vi.fn(), reset: vi.fn() };
     return {
-        useEventBilling: () => ({ isLoading: false, error: null, refetch: vi.fn(), data: { planTierCode: 'BASIC' } }),
+        useEventBilling: () => ({ isLoading: false, error: null, refetch: vi.fn(), data: mocks.billing }),
         useUpgradeOptions: () => ({ isLoading: false, error: null, refetch: vi.fn(), data: [] }),
         useUpgradeCheckout: () => idle,
         useStorageCheckout: () => ({ ...idle, mutateAsync: mocks.storageMutate }),
@@ -109,6 +115,8 @@ describe('CheckoutReviewBoundary — storage pack', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mocks.planTiers = [mocks.basic];
+        mocks.billing = { planTierCode: 'BASIC' };
         mocks.storageMutate.mockResolvedValue({ orderId: 'order-1', redirectUrl: 'https://pay.example/1' });
     });
 
@@ -118,6 +126,14 @@ describe('CheckoutReviewBoundary — storage pack', () => {
         expect(screen.getByText('items.storagePack')).toBeInTheDocument();
         expect(screen.getByText('rules.PRO_RATA_BY_TIME')).toBeInTheDocument();
         expect(screen.getByText('vatIncluded withdrawWithin')).toBeInTheDocument();
+    });
+
+    it('still opens when the event is on a plan that left the public list', () => {
+        mocks.planTiers = [];
+        mocks.billing = { planTierCode: 'BASIC', plan: mocks.basic };
+        render(<CheckoutReviewBoundary />);
+
+        expect(screen.getByText('items.storagePack')).toBeInTheDocument();
     });
 
     it('asks for withdrawal consent before a storage pack can be bought', () => {

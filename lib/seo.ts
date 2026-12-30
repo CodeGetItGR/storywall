@@ -5,10 +5,12 @@ import {
     getForBusinessPath,
     getInvitationCataloguePath,
     getInvitationThemePath,
+    getProductPagePath,
     getPublicLandingPath,
     getQrWeddingPath,
     getVendorPagePath,
     localizeLegalHref,
+    type ProductPage,
     type VendorPageType,
 } from '@/i18n/publicLocale';
 
@@ -82,6 +84,14 @@ export function qrWeddingLanguageAlternates(): Record<string, string> {
     const languages: Record<string, string> = {};
     for (const locale of locales) languages[locale] = absoluteUrl(getQrWeddingPath(locale));
     languages['x-default'] = absoluteUrl(getQrWeddingPath(defaultLocale));
+    return languages;
+}
+
+// Same shape for one product page.
+export function productPageLanguageAlternates(page: ProductPage): Record<string, string> {
+    const languages: Record<string, string> = {};
+    for (const locale of locales) languages[locale] = absoluteUrl(getProductPagePath(page, locale));
+    languages['x-default'] = absoluteUrl(getProductPagePath(page, defaultLocale));
     return languages;
 }
 
@@ -199,6 +209,16 @@ export function buildQrWeddingMetadata(locale: Locale, copy: PageMetadataCopy): 
         locale,
         path: getQrWeddingPath(locale),
         languages: qrWeddingLanguageAlternates(),
+        copy,
+    });
+}
+
+// A product page's OG image is its route's own opengraph-image.
+export function buildProductPageMetadata(page: ProductPage, locale: Locale, copy: PageMetadataCopy): Metadata {
+    return buildIndexableMetadata({
+        locale,
+        path: getProductPagePath(page, locale),
+        languages: productPageLanguageAlternates(page),
         copy,
     });
 }

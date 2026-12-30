@@ -54,6 +54,20 @@ describe('EventModuleConfigItem', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
         expect(onEdit).toHaveBeenCalledWith('vendors', 'allowedTypes');
     });
+
+    it('says On, with nothing to edit, for a setting that counts as on whatever is saved', () => {
+        const upload: AdminEventModuleConfig = {
+            moduleKey: 'gallery',
+            configKey: 'qrUploadEnabled',
+            kind: 'FLAG',
+            planValue: true,
+            effectiveValue: false,
+            override: { ...OVERRIDE, value: null, enabled: false },
+        };
+        const { container } = withIntl(<EventModuleConfigItem config={upload} lockedOn editable onEditAction={vi.fn()} />);
+        expect(container).toHaveTextContent(/^Guest QR uploadOn$/);
+        expect(screen.queryByRole('button')).toBeNull();
+    });
 });
 
 describe('EventLimitPreview', () => {

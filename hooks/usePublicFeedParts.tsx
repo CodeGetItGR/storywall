@@ -7,6 +7,7 @@ import { FeedModuleBlock } from '@/components/feed/layout/FeedModuleBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { MembersOnlyLock } from '@/components/feed/membersOnly/MembersOnlyLock';
 import { FeedScheduleBlock } from '@/components/feed/sections/FeedScheduleBlock';
+import { PublicFeedGiftBlock } from '@/components/publicFeed/PublicFeedGiftBlock';
 import type { usePublicFeedView } from '@/hooks/usePublicFeedView';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { coverGraduates } from '@/lib/feedGraduates';
@@ -16,9 +17,10 @@ import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The pieces the signed-out page hands the feed's top (KAN-246): the cover without a host's tools, module blocks
-// whose Open joins first, and the locks of members-only sections. Where nobody can join, neither is drawn.
+// whose Open joins first, and the locks of members-only sections. Where nobody can join, neither is drawn, but the gift
+// account is, in place.
 export function usePublicFeedParts(view: ReturnType<typeof usePublicFeedView>) {
-    const { event, coverEvent, moduleHref, locks, lockName, joinHref } = view;
+    const { event, coverEvent, moduleHref, locks, lockName, joinHref, giftAccount } = view;
 
     const cover = useCallback(
         (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
@@ -35,16 +37,17 @@ export function usePublicFeedParts(view: ReturnType<typeof usePublicFeedView>) {
         [coverEvent],
     );
 
-    // The schedule's timeline, or the module's name with Open.
+    // The schedule's timeline, the gift account, or the module's name with Open.
     const moduleBlock = useCallback(
         (section: InvitationSection) => {
             const key = moduleOfBlock(section);
             if (!key || !isModuleAvailable(event.modules, key)) return null;
             if (drawsScheduleTimeline(section, event)) return <FeedScheduleBlock event={event} />;
+            if (key === 'wishlist' && giftAccount) return <PublicFeedGiftBlock eventType={event.eventType} account={giftAccount} />;
             const href = moduleHref(key);
             return href ? <FeedModuleBlock module={key} eventType={event.eventType} href={href} available /> : null;
         },
-        [event, moduleHref],
+        [event, giftAccount, moduleHref],
     );
 
     const locked = useCallback(

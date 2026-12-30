@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import type { BillingUpgradeTarget } from '@/hooks/useEventBillingPanel';
+import { usePlanName } from '@/hooks/usePlanName';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 import { formatMoney } from '@/lib/billing';
 import { formatBytes, formatSignedDelta, numberFormat } from '@/lib/format';
@@ -57,12 +58,16 @@ export function useBillingUpgradeRows({
     const tDurations = useTranslations('Durations');
     const locale = useLocale();
 
+    const planName = usePlanName();
+
     return useMemo(() => {
         const countFormat = numberFormat(locale);
         return targets.flatMap(({ entry, plan }) => {
             const duration = pickedUpgradeDuration(entry, picks[entry.planTierCode]);
             if (!duration) return [];
 
+            // The server names a plan that isn't in the public list.
+            const name = plan ? planName(plan) : entry.planTierName;
             const diff = currentPlan && plan ? buildPlanUpgradeDiff(currentPlan, plan) : null;
             const amount = formatMoney(locale, duration.payableAmountMinor, entry.currency);
 
@@ -83,7 +88,7 @@ export function useBillingUpgradeRows({
             return [
                 {
                     code: entry.planTierCode,
-                    name: entry.planTierName,
+                    name,
                     durations: upgradeDurations(entry).map((option) => ({ id: option.coverageOptionId, months: option.months })),
                     durationId: duration.coverageOptionId,
                     monthsAdded: duration.monthsAdded,
@@ -91,7 +96,7 @@ export function useBillingUpgradeRows({
                     priceLabel: t('compare.upgradeDueNow', { amount }),
                     buttonLabel: t('upgrade.cta'),
                     buttonAriaLabel: t('upgrade.buttonAria', {
-                        plan: entry.planTierName,
+                        plan: name,
                         duration: tDurations('months', { count: duration.months }),
                         amount,
                     }),
@@ -103,5 +108,5 @@ export function useBillingUpgradeRows({
                 },
             ];
         });
-    }, [currentPlan, eventId, extraStorageBytes, locale, picks, t, tDurations, targets]);
+    }, [currentPlan, eventId, extraStorageBytes, locale, picks, planName, t, tDurations, targets]);
 }

@@ -99,6 +99,7 @@ export const endpoints = {
     campaignVisits: { record: '/api/public/campaign-visits' },
     campaignLinks: { target: (shortCode: string) => `/api/public/campaign-links/${shortCode}` },
     linkClicks: { record: '/api/public/link-clicks' },
+    invitationVisits: { record: '/api/public/invitation-visits' },
 
     newsletter: {
         subscribe: '/api/newsletter/subscribe',
@@ -158,6 +159,7 @@ export const endpoints = {
         memberRoles: (eventId: string) => `/api/events/${eventId}/member-roles`,
         sessions: (eventId: string) => `/api/events/${eventId}/sessions`,
         rsvps: (eventId: string) => `/api/events/${eventId}/rsvps`,
+        invitationVisits: (eventId: string) => `/api/events/${eventId}/invitation-visits`,
         rsvpReport: (eventId: string, reportType: RsvpReportType) =>
             `/api/events/${eventId}/rsvps/report?reportType=${encodeURIComponent(reportType)}`,
         rsvpsExport: (eventId: string, reportType: RsvpReportType) =>
@@ -522,6 +524,13 @@ export const endpoints = {
             duplicate: (id: string) => `/api/admin/plan-tiers/${id}/duplicate`,
             coverageOptions: (id: string) => `/api/admin/plan-tiers/${id}/coverage-options`,
             coverageOption: (id: string, optionId: string) => `/api/admin/plan-tiers/${id}/coverage-options/${optionId}`,
+        },
+        priceTables: {
+            byEventType: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}`,
+            review: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/review`,
+            copy: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/copy`,
+            copyReview: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/copy/review`,
+            restoreOldPlans: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/restore-old-plans`,
         },
         eventTypes: {
             modules: (eventTypeKey: string) => `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules`,

@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 type FeedEditRowProps = {
     saving: boolean;
     failed: boolean;
+    // The save failed on an unpaid event's photo limit.
+    photoLimit?: boolean;
     // Showing the feed as guests will see it.
     previewing: boolean;
     onPreview: () => void;
@@ -35,7 +37,19 @@ const ICON = 'h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4';
 // Edit mode's top row (owner's mockup, 2026-12-21): Save, Cancel, the tour's "?" and the preview eye, then the switch at
 // the right. It stays at the top of the screen while the page scrolls; taps between its buttons reach the page. The save
 // error sits under it.
-export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, onSave, onTour, modeSwitch, action, cancelRef }: FeedEditRowProps) {
+export function FeedEditRow({
+    saving,
+    failed,
+    photoLimit = false,
+    previewing,
+    onPreview,
+    onCancel,
+    onSave,
+    onTour,
+    modeSwitch,
+    action,
+    cancelRef,
+}: FeedEditRowProps) {
     const t = useTranslations('InvitationEditor');
     const tFeed = useTranslations('FeedEditor');
     const previewLabel = previewing ? tFeed('edit') : t('preview');
@@ -47,7 +61,14 @@ export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, o
             <div className="pointer-events-none! flex items-center justify-between gap-2 *:pointer-events-auto">
                 <div className="flex gap-1 sm:gap-2">
                     {/* Save */}
-                    <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className={FEED_EDIT_ROW_BUTTON} data-editor-tour="save">
+                    <button
+                        type="button"
+                        onClick={onSave}
+                        disabled={saving}
+                        aria-busy={saving}
+                        className={FEED_EDIT_ROW_BUTTON}
+                        data-editor-tour="save"
+                    >
                         {saving ? (
                             <Loader2 className={cn(ICON, 'animate-spin text-[#17917f]')} aria-hidden="true" />
                         ) : (
@@ -105,7 +126,7 @@ export function FeedEditRow({ saving, failed, previewing, onPreview, onCancel, o
             {/* Save error */}
             {failed && (
                 <div role="alert" className="self-start rounded-xl bg-background/95 px-3 py-2 text-sm text-destructive shadow-sm">
-                    {tFeed('saveFailed')}
+                    {photoLimit ? t('photos.errors.draftFull') : tFeed('saveFailed')}
                 </div>
             )}
         </div>

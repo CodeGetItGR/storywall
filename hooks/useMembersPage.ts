@@ -8,6 +8,7 @@ import { useUpgradeOptions } from '@/hooks/useBilling';
 import { useCoHostCapacity } from '@/hooks/useCoHostCapacity';
 import { useMemberModeration } from '@/hooks/useMemberModeration';
 import { useMemberRoleSheet } from '@/hooks/useMemberRoleSheet';
+import { usePlanName } from '@/hooks/usePlanName';
 import { usePromoteCoHost } from '@/hooks/usePromoteCoHost';
 import type {
     EventHostResponseDto,
@@ -21,6 +22,7 @@ import { selectPendingCoHostInvitations } from '@/lib/eventInvitations';
 import { guestMembers, sortHosts } from '@/lib/eventMembers';
 import { canManageMemberRoles } from '@/lib/memberRoles';
 import { findPlanByCode } from '@/lib/planTiers';
+import { firstUpgradeWith, takesMoreGuests } from '@/lib/upgradeOptions';
 import { useActiveEvent, useActiveMember } from '@/providers/EventProvider';
 
 export type MembersPanelProps = {
@@ -51,6 +53,7 @@ export function useMembersPage({
     isPrimaryHost,
 }: MembersPanelProps) {
     const t = useTranslations('ManagePage');
+    const planName = usePlanName();
     const locale = useLocale();
     const { data: appConfig } = useAppConfig();
     const activeEvent = useActiveEvent();
@@ -66,16 +69,17 @@ export function useMembersPage({
     const memberCount = eventUsage?.memberCount ?? 0;
     const membersFull = memberLimit !== null && memberCount >= memberLimit;
     const currentPlan = eventUsage ? findPlanByCode(planTiers, 'EVENT', eventUsage.planTier) : undefined;
-    const nextPlan = upgradeOptions[0] ? findPlanByCode(planTiers, 'EVENT', upgradeOptions[0].planTierCode) : undefined;
-    const coHostCapacity = useCoHostCapacity(hosts, currentPlan, nextPlan, activeEvent?.modules);
+    const nextPlan =
+        memberLimit === null ? undefined : firstUpgradeWith(upgradeOptions, planTiers, (plan) => takesMoreGuests(plan, memberLimit))?.plan;
+    const coHostCapacity = useCoHostCapacity(hosts, currentPlan, { options: upgradeOptions, plans: planTiers }, activeEvent?.modules);
 
     // Same wording and rule as today's notice under the bars.
     const membersFullNotice =
         canWrite && membersFull
             ? nextPlan
                 ? nextPlan.maxMembers === null
-                    ? t('invitations.full.noticeWithUnlimitedUpgrade', { plan: nextPlan.name })
-                    : t('invitations.full.noticeWithUpgrade', { plan: nextPlan.name, seats: nextPlan.maxMembers })
+                    ? t('invitations.full.noticeWithUnlimitedUpgrade', { plan: planName(nextPlan) })
+                    : t('invitations.full.noticeWithUpgrade', { plan: planName(nextPlan), seats: nextPlan.maxMembers })
                 : t('invitations.full.notice')
             : null;
 

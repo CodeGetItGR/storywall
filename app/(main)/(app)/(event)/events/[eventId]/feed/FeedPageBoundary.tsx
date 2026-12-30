@@ -16,6 +16,7 @@ import { useEventPosts } from '@/hooks/usePosts';
 import { setMemberRsvpIdInCaches, useRsvp } from '@/hooks/useRsvps';
 import { ApiError } from '@/lib/api/client';
 import { EVENT_MODULE_KEYS, type ModuleKeyConvention } from '@/lib/api/types';
+import { draftSetupEvent } from '@/lib/draftInvitation';
 import { feedPostCount, uniqueById } from '@/lib/postQueries';
 import { useActiveMember, useEventContextLoading, useIsHost } from '@/providers/EventProvider';
 
@@ -32,7 +33,9 @@ export function FeedPageBoundary({ eventId }: { eventId: string }) {
     const currentMemberRsvpId = activeMember?.rsvpId ?? null;
     const { data: appConfig } = useAppConfig();
 
-    const { event, error, status, retry } = useEventPageLoad(eventId);
+    const { event: loadedEvent, error, status, retry } = useEventPageLoad(eventId);
+    // Before the event is paid, the page is its host's invitation: what it is made of counts as available, here only.
+    const event = useMemo(() => loadedEvent && draftSetupEvent(loadedEvent), [loadedEvent]);
     const postsReadable = useModuleReadable(eventId, 'posts');
     const rsvpReadable = useModuleReadable(eventId, 'rsvp');
     useEventFeedStream(postsReadable ? eventId : null);

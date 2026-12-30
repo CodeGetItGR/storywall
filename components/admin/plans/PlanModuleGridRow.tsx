@@ -12,12 +12,14 @@ export function PlanModuleGridRow({
     row,
     moduleName,
     failedPlanIds,
+    readOnlyPlanIds,
     onRequestApplicabilityAction,
     onCellClickAction,
 }: {
     row: GridRow;
     moduleName: string;
     failedPlanIds: string[];
+    readOnlyPlanIds: string[];
     onRequestApplicabilityAction: (moduleKey: string, next: EventTypeModuleApplicability) => void;
     onCellClickAction: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
@@ -38,7 +40,13 @@ export function PlanModuleGridRow({
             </th>
             {/* Plan cells */}
             {row.cells.map((cell) => (
-                <PlanModuleGridCell key={cell.planId} cell={cell} failed={failedPlanIds.includes(cell.planId)} onClickAction={onCellClickAction} />
+                <PlanModuleGridCell
+                    key={cell.planId}
+                    cell={cell}
+                    failed={failedPlanIds.includes(cell.planId)}
+                    readOnly={readOnlyPlanIds.includes(cell.planId)}
+                    onClickAction={onCellClickAction}
+                />
             ))}
         </tr>
     );

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { MouseEvent } from 'react';
 
 import { LandingPricingCta } from '@/components/landing/LandingPricingCta';
-import { type LandingPlan, pickedLandingDuration } from '@/lib/landingPricing';
+import { type LandingPlan, pickedLandingDuration, planLimitsLine } from '@/lib/landingPricing';
 import { cn } from '@/lib/utils';
 
 type QrWeddingPlanCardProps = {
@@ -84,10 +84,8 @@ export function QrWeddingPlanCard({
                 </div>
             </div>
 
-            {/* Audience */}
-            <p className="mt-2.25 mb-5.25 font-[Arial,sans-serif] text-[15px] text-[#888]">
-                {plan.audience} · {plan.storage}
-            </p>
+            {/* Guests and storage */}
+            <p className="mt-2.25 mb-5.25 font-[Arial,sans-serif] text-[15px] text-[#888]">{planLimitsLine(plan)}</p>
 
             {/* Duration */}
             {singleDuration ? (

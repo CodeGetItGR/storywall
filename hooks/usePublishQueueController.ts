@@ -1,11 +1,14 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
+import { fetchUpgradeOptions } from '@/hooks/useBilling';
 import { pollMediaUntilProcessed, useUploadMediaBatch } from '@/hooks/useMedia';
+import { usePlanName } from '@/hooks/usePlanName';
 import { useCreatePlaylistSuggestion } from '@/hooks/usePlaylist';
 import { useCreatePost } from '@/hooks/usePosts';
 import { useCreateStoriesBatch } from '@/hooks/useStories';
@@ -13,8 +16,10 @@ import type { PendingStory } from '@/hooks/useStoryComposerController';
 import { ERROR_CODES, getErrorCode, getQuotaExceededDetails, isModuleNotAvailableError } from '@/lib/api/errors';
 import type { MediaBatchUploadResponseDto, MediaResponseDto, StoryBatchFailureDto } from '@/lib/api/types';
 import { getAuthState, subscribeAuthState } from '@/lib/auth/tokenStore';
-import { findNextPlan } from '@/lib/planTiers';
+import { upgradeOptionsKeys } from '@/lib/billingKeys';
+import { findPlanByCode } from '@/lib/planTiers';
 import { bakeStoryFilter, STORY_FILTER_PRESETS } from '@/lib/story/storyFilters';
+import { firstUpgradeWith, hasMoreThan } from '@/lib/upgradeOptions';
 import type {
     PostPublishJob,
     PostPublishPayload,
@@ -87,6 +92,8 @@ export function usePublishQueueController(): PublishQueueContextValue {
     const tPlaylist = useTranslations('PlaylistPage');
     const toErrorMessage = useApiErrorMessage();
     const { data: appConfig } = useAppConfig();
+    const planName = usePlanName();
+    const queryClient = useQueryClient();
     const createPost = useCreatePost();
     const uploadBatch = useUploadMediaBatch();
     const createStories = useCreateStoriesBatch();
@@ -143,11 +150,31 @@ export function usePublishQueueController(): PublishQueueContextValue {
         return failure.message;
     }
 
-    function getPostErrorMessage(error: unknown): string {
+    // The plan the "storage is full" message names: the first of the server's upgrades with more storage. The server
+    // lists them for the main host only, the one who can buy; everyone else reads the message without a plan.
+    async function storageUpgradeName(eventId: string, error: unknown): Promise<string | null> {
+        const details = getQuotaExceededDetails(error);
+        if (!details) return null;
+        try {
+            const options = await queryClient.fetchQuery({
+                queryKey: upgradeOptionsKeys.event(eventId),
+                queryFn: () => fetchUpgradeOptions(eventId),
+                retry: false,
+            });
+            const plans = appConfig?.planTiers ?? [];
+            // Storage bought apart counts in the limit and stays after an upgrade, so the plans' own storage is compared.
+            const reached = findPlanByCode(plans, 'EVENT', details.planCode)?.storageBytes ?? details.limit;
+            const next = firstUpgradeWith(options, plans, (plan) => hasMoreThan(plan.storageBytes, reached));
+            return next ? planName(next.plan) : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async function getPostErrorMessage(eventId: string, error: unknown): Promise<string> {
         if (getErrorCode(error) === ERROR_CODES.EVENT_STORAGE_LIMIT_EXCEEDED) {
-            const details = getQuotaExceededDetails(error);
-            const nextPlan = details ? findNextPlan(appConfig?.planTiers ?? [], 'EVENT', details.planCode) : undefined;
-            return nextPlan ? tComposer('storageLimitExceededWithPlan', { plan: nextPlan.name }) : tComposer('storageLimitExceeded');
+            const plan = await storageUpgradeName(eventId, error);
+            return plan ? tComposer('storageLimitExceededWithPlan', { plan }) : tComposer('storageLimitExceeded');
         }
         if (isModuleNotAvailableError(error)) return tComposer('moduleUnavailable');
         return toErrorMessage(error, tComposer('genericSubmitFailed'));
@@ -182,7 +209,9 @@ export function usePublishQueueController(): PublishQueueContextValue {
             result = await uploadBatch.mutateAsync({ eventId, files, context: 'POST', signal: run.controller.signal, onBusy: busyReporter(jobId) });
         } catch (error) {
             if (isStopped(run)) return null;
-            updateJob(jobId, (current) => ({ ...current, status: 'error', error: getPostErrorMessage(error) }));
+            const message = await getPostErrorMessage(eventId, error);
+            if (isStopped(run)) return null;
+            updateJob(jobId, (current) => ({ ...current, status: 'error', error: message }));
             return null;
         }
 
@@ -260,7 +289,9 @@ export function usePublishQueueController(): PublishQueueContextValue {
             });
         } catch (error) {
             if (isStopped(run)) return;
-            updateJob(jobId, (current) => ({ ...current, status: 'error', error: getPostErrorMessage(error) }));
+            const message = await getPostErrorMessage(payload.eventId, error);
+            if (isStopped(run)) return;
+            updateJob(jobId, (current) => ({ ...current, status: 'error', error: message }));
             return;
         }
 

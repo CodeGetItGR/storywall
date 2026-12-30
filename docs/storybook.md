@@ -124,3 +124,11 @@ CI runs the same steps through `scripts/visual/ci.ts`: one job builds Storybook,
 The report page is built from `scripts/visual/report/` (`src/`, `index.html` and `vite.config.ts`). After changing any of these, `scripts/visual/config.ts`, or the React or Vite version, run `npm run visual:page` and commit `scripts/visual/report/dist/index.html`. The check fails if that file is out of date. If it conflicts in a merge, run `npm run visual:page` instead of resolving it by hand.
 
 The code is in `scripts/visual/`, and the design is in `docs/superpowers/specs/2026-11-06-visual-regression-tool-design.md`.
+
+## App screens on the landing pages
+
+The phones on the landing pages show pictures of the stories in `components/site/screens`, in Greek and English. `npm run site-screens` takes them (`-- --only feed-top` for some of them, `-- --storybook <dir>` to use a built Storybook) and writes `public/site/screens` and `lib/site/screens.json`, which pages read through `siteScreen()` in `lib/site/screens.ts`.
+
+- `data-site-screen` marks the box to save. `data-scroll-stop="name"` marks where a phone pauses while it scrolls.
+- A new screen needs a story and a line in `scripts/site-screens/screens.ts`.
+- After each merge to `staging`, the `Site screens` workflow takes them again and opens a pull request when one changed. To get the same pictures on your computer, run the script in the workflow's container: Windows draws text differently.

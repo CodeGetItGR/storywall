@@ -55,6 +55,7 @@ export function OrderWithdrawalDetails({ flow }: { flow: OrderWithdrawalFlow }) 
                         {t('storageAfter', { from: storage.from ?? t('unlimited'), to: storage.to ?? t('unlimited'), usage: storage.usage })}
                     </p>
                 )}
+                {preview.usedBeforeDate && <p className="text-xs text-ink-muted">{t('usedBeforeDate')}</p>}
                 {preview.scheduleMovedAfterPayment && <p className="text-xs text-ink-muted">{t('reviewed')}</p>}
                 <WithdrawalExcludedOrders orders={preview.excludedOrders} />
             </div>
@@ -82,7 +83,7 @@ export function OrderWithdrawalDetails({ flow }: { flow: OrderWithdrawalFlow }) 
                     rows={2}
                     maxLength={limits.withdrawalReasonMaxLength}
                     placeholder={t('reasonPlaceholder')}
-                    className="resize-none mt-1 w-full rounded-md bg-background px-3 py-2 text-sm text-ink border border-primary/15"
+                    className="mt-1 w-full resize-none rounded-md border border-primary/15 bg-background px-3 py-2 text-sm text-ink"
                 />
             </label>
 

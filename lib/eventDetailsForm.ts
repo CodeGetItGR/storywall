@@ -45,13 +45,15 @@ export function rememberEventDetailsValues(key: string, values: EventDetailsValu
     }
 }
 
-// The server fills the end when it is left out. Null until there is a start.
-export function eventDetailsRequest(values: EventDetailsValues): EventDetailsRequestDto | null {
+// The server fills the end when it is left out. Null until there is a start. Without asksVenue it is the date alone,
+// whatever place was typed earlier.
+export function eventDetailsRequest(values: EventDetailsValues, asksVenue = true): EventDetailsRequestDto | null {
     const start = new Date(values.startAt);
     if (!values.startAt || Number.isNaN(start.getTime())) return null;
+    const date = { startAt: start.toISOString(), timezone: values.timezone };
+    if (!asksVenue) return date;
     return {
-        startAt: start.toISOString(),
-        timezone: values.timezone,
+        ...date,
         locationName: values.locationName.trim(),
         locationAddress: values.locationAddress.trim(),
         mapsUrl: values.mapsUrl.trim() || undefined,

@@ -9,15 +9,21 @@ vi.mock('@/components/layout/right-context-panel/MediaSummarySection', () => ({ 
 vi.mock('@/components/layout/right-context-panel/QrLinksSection', () => ({ QrLinksSection: () => null }));
 vi.mock('@/components/layout/right-context-panel/RsvpSummarySection', () => ({ RsvpSummarySection: () => null }));
 vi.mock('@/components/layout/right-context-panel/WishbookSummarySection', () => ({ WishbookSummarySection: () => null }));
-vi.mock('@/components/plan/UsagePanel', () => ({ UsagePanel: () => <p>usage</p> }));
+vi.mock('@/components/plan/UsagePanel', () => ({
+    UsagePanel: ({ planName, nextPlanName }: { planName: string; nextPlanName?: string }) => (
+        <p data-plan={planName} data-next={nextPlanName}>
+            usage
+        </p>
+    ),
+}));
 vi.mock('@/components/vendors/ProStorageMeter', () => ({ ProStorageMeter: ({ usedBytes }: { usedBytes: number }) => <p>pro {usedBytes}</p> }));
 
 function panel(usage: Record<string, unknown>) {
     return {
         activeEvent: { id: 'e1' },
         eventUsage: { planTier: 'PLUS', storageBytes: 0, storageLimitBytes: null, storagePercent: 0, memberCount: 0, memberLimit: null, memberPercent: 0, ...usage },
-        currentPlan: undefined,
-        nextUpgradeOption: undefined,
+        currentPlanName: 'Story',
+        nextPlanName: 'Signature',
         includedModuleKeys: [],
         actionItems: [],
         showRsvpSummary: false,
@@ -40,5 +46,12 @@ describe('HostContextSections Pro meter', () => {
     it('shows no Pro meter without one', () => {
         render(<HostContextSections panel={panel({ proStorageBytes: 0, proUsedBytes: 0 })} />);
         expect(screen.queryByText(/^pro /)).toBeNull();
+    });
+});
+
+describe('HostContextSections plan names', () => {
+    it("shows the event's plan and the suggested one", () => {
+        render(<HostContextSections panel={panel({})} />);
+        expect(screen.getByText('usage').dataset).toMatchObject({ plan: 'Story', next: 'Signature' });
     });
 });

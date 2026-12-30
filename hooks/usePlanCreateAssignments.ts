@@ -4,6 +4,7 @@ import { type ChangeEvent, useMemo, useState } from 'react';
 
 import { useEventTypeModuleMatrix } from '@/hooks/useEventTypeModuleMatrix';
 import type { EventTypeConvention, ModuleKey, PlatformEventTypeResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
+import { bringerOf, withIncludedModules } from '@/lib/includedModules';
 
 export function usePlanCreateAssignments(
     eventTypes: PlatformEventTypeResponseDto[],
@@ -24,8 +25,13 @@ export function usePlanCreateAssignments(
         () => modules.filter((moduleItem) => !unsupported.has(moduleItem.moduleKey)).sort((left, right) => left.sortOrder - right.sortOrder),
         [modules, unsupported],
     );
+    // What is picked and what it brings. The picks themselves stay, so unticking Posts puts back what was ticked before it.
     // A module picked before the type's support loaded, or under another type, drops out once unsupported.
-    const moduleKeys = useMemo(() => pickedModuleKeys.filter((key) => !unsupported.has(key)), [pickedModuleKeys, unsupported]);
+    const moduleKeys = useMemo(() => {
+        const offered = new Set(orderedModules.map((moduleItem) => moduleItem.moduleKey));
+        return withIncludedModules(pickedModuleKeys.filter((key) => offered.has(key))).filter((key) => offered.has(key));
+    }, [orderedModules, pickedModuleKeys]);
+    const lockedModuleKeys = useMemo(() => moduleKeys.filter((key) => bringerOf(key, moduleKeys) !== null), [moduleKeys]);
 
     function handleEventTypeSelect(event: ChangeEvent<HTMLSelectElement>) {
         setEventTypeKey((event.currentTarget.value || null) as EventTypeConvention | null);
@@ -44,6 +50,7 @@ export function usePlanCreateAssignments(
     return {
         eventTypeKey,
         moduleKeys,
+        lockedModuleKeys,
         orderedEventTypes,
         orderedModules,
         handleEventTypeSelect,

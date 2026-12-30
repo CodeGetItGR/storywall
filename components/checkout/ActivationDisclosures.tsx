@@ -10,17 +10,21 @@ import { formatDate } from '@/lib/datetime';
  * What activation means, said before the pay button. The kept-until line
  * renders from `projectedCoverage` (the server's for a draft, an estimate from
  * the picked duration in the create wizard) and drops out when it is absent. The line about moving the
- * event's date is left out when the event has no date to move.
+ * event's date is left out when the event has no date to move. An invitation sold
+ * alone keeps no guest photos, so its lines speak of the event instead.
  */
 export function ActivationDisclosures({
     projectedCoverage,
     hasEventDate = true,
+    invitationOnly = false,
 }: {
     projectedCoverage: ProjectedCoverageDto | null;
     hasEventDate?: boolean;
+    invitationOnly?: boolean;
 }) {
     const t = useTranslations('CheckoutReviewPage.activation');
     const locale = useLocale();
+    const kept = invitationOnly ? 'invitation.' : '';
     const dateOf = (value: string) => formatDate(locale, value, { dateStyle: 'medium' });
 
     const lines = [
@@ -30,12 +34,12 @@ export function ActivationDisclosures({
                   {
                       key: 'keptUntil',
                       icon: Trash2,
-                      title: t('keptUntilTitle', { date: dateOf(projectedCoverage.coverageEndsAt) }),
-                      body: t('keptUntilBody', { months: projectedCoverage.hostingMonths }),
+                      title: t(`${kept}keptUntilTitle`, { date: dateOf(projectedCoverage.coverageEndsAt) }),
+                      body: t(`${kept}keptUntilBody`, { months: projectedCoverage.hostingMonths }),
                   },
               ]
             : []),
-        ...(hasEventDate ? [{ key: 'datesFixed', icon: Lock, title: t('datesFixedTitle'), body: t('datesFixedBody') }] : []),
+        ...(hasEventDate ? [{ key: 'datesFixed', icon: Lock, title: t('datesFixedTitle'), body: t(`${kept}datesFixedBody`) }] : []),
     ];
 
     return (

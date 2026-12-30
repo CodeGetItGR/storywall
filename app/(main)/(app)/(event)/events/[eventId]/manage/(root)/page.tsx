@@ -17,6 +17,7 @@ import type {
     EventUsageResponseDto,
     ExtensionOptionResponseDto,
     GiftHandoverResponseDto,
+    InvitationVisitsDto,
     MediaSummaryDto,
     RsvpReportDto,
     RsvpResponseDto,
@@ -33,9 +34,11 @@ import { galleryArchiveKeys } from '@/lib/galleryArchive';
 import { giftKeys } from '@/lib/gift';
 import { fetchHostThemes } from '@/lib/invitation/serverThemeCatalogue';
 import { hasHostThemes, type HostThemeEventType, invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
+import { invitationVisitKeys } from '@/lib/invitationVisits';
 import { parseManageSection } from '@/lib/manageSections';
 import { makeQueryClient } from '@/lib/queryClient';
 import { routes } from '@/lib/routes';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 import { wishbookKeys } from '@/lib/wishbook/queries';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
@@ -137,7 +140,9 @@ export default async function Page({ params, searchParams }: PageProps) {
             // offered on a live event's Theme tab.
             const opensThemeGrid = feedEditor && !isDraft && wantsThemePresets;
             const themeGrid = opensThemeGrid && hasHostThemes(event.eventType) ? prefetchThemeGrid(event.eventType) : null;
-            const [usage, gift, lists, themePresets] = await Promise.all([
+            // The RSVP tab's line under its numbers (useInvitationVisits).
+            const opensCount = !isDraft && opensRsvp && isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY);
+            const [usage, gift, lists, themePresets, visits] = await Promise.all([
                 serverGet<EventUsageResponseDto>(endpoints.events.usage(eventId), accessToken).catch(() => null),
                 isDraft ? undefined : serverGetOrNull<GiftHandoverResponseDto>(endpoints.events.gift(eventId), accessToken).catch(() => undefined),
                 isDraft
@@ -153,10 +158,12 @@ export default async function Page({ params, searchParams }: PageProps) {
                               : null,
                       ]).catch(() => null),
                 wantsThemePresets ? serverGet<ThemePresetDto[]>(endpoints.events.themePresets(eventId), accessToken).catch(() => null) : null,
+                opensCount ? serverGet<InvitationVisitsDto>(endpoints.events.invitationVisits(eventId), accessToken).catch(() => null) : null,
             ]);
 
             if (usage) queryClient.setQueryData(usageKeys.event(eventId), usage);
             if (themePresets) queryClient.setQueryData(eventThemeKeys.presets(eventId), themePresets);
+            if (visits) queryClient.setQueryData(invitationVisitKeys.total(eventId), visits);
             if (gift !== undefined) queryClient.setQueryData(giftKeys.event(eventId), gift);
             if (lists) {
                 const [members, rsvps, invitations, rsvpReport] = lists;

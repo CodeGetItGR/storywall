@@ -17,6 +17,10 @@ describe('eventDetailsRequest', () => {
         });
     });
 
+    it('sends the date alone when no place is asked for', () => {
+        expect(eventDetailsRequest(VALUES, false)).toEqual({ startAt: new Date('2027-06-01T18:00').toISOString(), timezone: 'Europe/Athens' });
+    });
+
     it('has no request without a start', () => {
         expect(eventDetailsRequest({ ...VALUES, startAt: '' })).toBeNull();
     });

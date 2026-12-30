@@ -22,11 +22,14 @@ export default function BillingTab({
     eventId,
     schedule,
     canPurchase,
+    takesGuests = true,
     isDeleted = false,
     withdrawalOnly = false,
 }: {
     eventId: string;
     schedule: EventScheduleDto;
+    // False on an event without posts: its plan card shows no members.
+    takesGuests?: boolean;
     // Only the event's main host can buy anything for it.
     canPurchase: boolean;
     isDeleted?: boolean;
@@ -77,7 +80,7 @@ export default function BillingTab({
                 <StorageTrimNotice dueAt={data.storageTrimDueAt} />
 
                 {/* Your plan */}
-                <BillingPlanCard data={data} schedule={schedule} usage={panel.usage} />
+                <BillingPlanCard data={data} schedule={schedule} usage={panel.usage} takesGuests={takesGuests} />
 
                 {/* Upgrade and extend: side by side on desktop, one under the other on phones */}
                 {!withdrawalOnly && (

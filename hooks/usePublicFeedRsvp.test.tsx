@@ -47,6 +47,16 @@ describe('usePublicFeedRsvp on an invitation', () => {
         expect(mount({ eventId: 'e2' }).result.current.view).toBe('form');
     });
 
+    it('sends and stores nothing in the demo, but shows the answer', async () => {
+        const { result } = mount({ eventId: 'demo', isDemo: true });
+        await act(async () => {
+            expect(await result.current.send(reply)).toEqual({ ok: true });
+        });
+        expect(post).not.toHaveBeenCalled();
+        expect(window.localStorage).toHaveLength(0);
+        expect(result.current.view).toBe('answer');
+    });
+
     it('keeps nothing when the reply is refused', async () => {
         post.mockResolvedValue({ ok: false, message: 'No' });
         const { result } = mount();

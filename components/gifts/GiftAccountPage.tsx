@@ -16,7 +16,7 @@ import { useGiftAccount } from '@/hooks/useGiftAccount';
 import { useGiftAccountEditor } from '@/hooks/useGiftAccountEditor';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
 import { useActiveModuleCopy } from '@/hooks/useModuleCopy';
-import { useModuleReadable } from '@/hooks/useModuleReadable';
+import { useModuleReadableForSetup } from '@/hooks/useModuleReadableForSetup';
 import { usePlanUpgradeHref } from '@/hooks/usePlanUpgradeHref';
 import { routes } from '@/lib/routes';
 
@@ -26,7 +26,7 @@ export function GiftAccountPage() {
     const { eventId } = useEventRouteContext();
     const account = useGiftAccount(eventId);
     const editor = useGiftAccountEditor(eventId);
-    const wishlistReadable = useModuleReadable(eventId, 'wishlist');
+    const wishlistReadable = useModuleReadableForSetup(eventId, 'wishlist');
     const upgradeHref = usePlanUpgradeHref(eventId);
 
     // Only a finished fetch decides between details, setup and the empty state.

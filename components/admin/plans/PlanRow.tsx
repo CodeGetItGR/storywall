@@ -7,18 +7,11 @@ import type { MouseEvent } from 'react';
 import { AdminOrderArrows } from '@/components/admin/AdminOrderArrows';
 import { AdminSortableRow } from '@/components/admin/AdminSortableRow';
 import { PlanSharedGroupChip } from '@/components/admin/plans/PlanSharedGroupChip';
-import { type Visibility, visibilityOf } from '@/lib/adminVisibility';
+import { PlanStatusBadge } from '@/components/admin/plans/PlanStatusBadge';
+import { visibilityOf } from '@/lib/adminVisibility';
 import type { PlanTierResponseDto, PlatformEventTypeResponseDto } from '@/lib/api/types';
 import { formatLimitValue, formatPlanMoney, liveInitialOptions } from '@/lib/planTiers';
 import type { MoveDirection } from '@/lib/sortOrder';
-import { cn } from '@/lib/utils';
-
-const STATUS_DOT: Record<Visibility, string> = { LIVE: 'bg-status-good', HIDDEN: 'bg-status-warn', ARCHIVED: 'bg-status-neutral' };
-const STATUS_PILL: Record<Visibility, string> = {
-    LIVE: 'bg-status-good-wash text-status-good',
-    HIDDEN: 'bg-status-warn-wash text-status-warn',
-    ARCHIVED: 'bg-status-neutral-wash text-status-neutral',
-};
 
 const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-canvas hover:text-ink';
 
@@ -48,6 +41,8 @@ export function PlanRow({
     const t = useTranslations('AdminPage');
     const locale = useLocale();
     const status = visibilityOf(plan);
+    // An event plan without Posts takes no guests, so its member limit says nothing.
+    const takesGuests = plan.scope !== 'EVENT' || plan.moduleKeys.includes('posts');
     const price = formatPlanMoney(plan, locale);
     const liveMonths = liveInitialOptions(plan)
         .map((option) => option.months)
@@ -69,7 +64,16 @@ export function PlanRow({
                 {price === null ? t('plans.noPrice') : liveMonths.length > 1 ? t('plans.columns.fromPrice', { price }) : price}
             </td>
             <td className="px-2.5 py-2 font-mono text-ink-muted">{formatLimitValue(plan.storageBytes, 'bytes') ?? t('unlimited')}</td>
-            <td className="px-2.5 py-2 font-mono text-ink-muted">{formatLimitValue(plan.maxMembers, 'count') ?? t('unlimited')}</td>
+            <td className="px-2.5 py-2 font-mono text-ink-muted">
+                {takesGuests ? (
+                    (formatLimitValue(plan.maxMembers, 'count') ?? t('unlimited'))
+                ) : (
+                    <>
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">{t('plans.grid.notIncluded')}</span>
+                    </>
+                )}
+            </td>
             <td className="px-2.5 py-2 font-mono text-ink-muted">
                 {liveMonths.length > 0 ? (
                     t('plans.columns.durationList', { months: liveMonths.join(' · ') })
@@ -78,10 +82,7 @@ export function PlanRow({
                 )}
             </td>
             <td className="px-2.5 py-2">
-                <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold', STATUS_PILL[status])}>
-                    <span className={cn('h-1.5 w-1.5 rounded-full', STATUS_DOT[status])} />
-                    {t(`plans.status.${status}`)}
-                </span>
+                <PlanStatusBadge status={status} />
             </td>
             <td className="px-2.5 py-2">
                 <PlanSharedGroupChip plan={plan} allPlans={allPlans} eventTypes={eventTypes} onSelectEventTypeAction={onSelectEventTypeAction} />

@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useInvitationEventCheckout } from '@/hooks/useInvitationEventCheckout';
 import { ApiError } from '@/lib/api/client';
 import type { PaidServiceResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
-import type { InvitationDocument } from '@/lib/invitation/document';
 import { sampleInvitationPlan } from '@/lib/invitation/samplePlan';
 import { SAMPLE_DOCUMENT } from '@/lib/invitation/samples';
 
@@ -75,13 +74,8 @@ vi.mock('@/lib/billing', async (importOriginal) => ({
     navigateToCheckout: mocks.navigate,
 }));
 
-const withoutRsvp: InvitationDocument = {
-    ...SAMPLE_DOCUMENT,
-    sections: SAMPLE_DOCUMENT.sections.map((section) => (section.type === 'rsvp' ? { ...section, visible: false } : section)),
-};
-
-function renderCheckout(document: InvitationDocument = SAMPLE_DOCUMENT) {
-    const hook = renderHook(() => useInvitationEventCheckout({ draftId: 'draft-1', eventType: 'WEDDING', document, enabled: true }));
+function renderCheckout() {
+    const hook = renderHook(() => useInvitationEventCheckout({ draftId: 'draft-1', eventType: 'WEDDING', document: SAMPLE_DOCUMENT, enabled: true }));
     act(() => {
         hook.result.current.onTitleChange({ target: { value: 'Maria & Nikos' } } as ChangeEvent<HTMLInputElement>);
         hook.result.current.onStartAtChange('2099-06-01T18:00');
@@ -95,10 +89,6 @@ async function submit(hook: ReturnType<typeof renderCheckout>) {
     await act(async () => {
         await hook.result.current.submit(submitEvent());
     });
-}
-
-function tickRsvp(hook: ReturnType<typeof renderCheckout>, checked: boolean) {
-    act(() => hook.result.current.handleRsvpChange({ currentTarget: { checked } } as ChangeEvent<HTMLInputElement>));
 }
 
 const addonPosts = () => mocks.post.mock.calls.filter(([path]) => String(path).endsWith('/addons'));
@@ -129,40 +119,18 @@ describe('useInvitationEventCheckout add-ons', () => {
         expect(result.current.planAddons).toEqual({ SMALL: saveMyDate });
     });
 
-    it('offers RSVP on the chosen plan only when the invitation asks for replies and the plan lacks it', () => {
-        const { result } = renderCheckout();
-        expect(result.current.rsvpAddon).toBeNull();
-
-        act(() => result.current.selectPlan('SMALL'));
-        expect(result.current.rsvpAddon).toEqual(rsvp);
-
-        const hidden = renderCheckout(withoutRsvp);
-        act(() => hidden.result.current.selectPlan('SMALL'));
-        expect(hidden.result.current.rsvpAddon).toBeNull();
-    });
-
-    it('offers RSVP on a plan that has the invitation but not RSVP', () => {
-        mocks.plans = [full, sampleInvitationPlan({ id: 'plan-mid', code: 'MID', moduleKeys: ['posts', 'save_my_date'] })];
-        const { result } = renderCheckout();
-        act(() => result.current.selectPlan('MID'));
-
-        expect(result.current.planAddons).toEqual({});
-        expect(result.current.rsvpAddon).toEqual(rsvp);
-    });
-
-    it('opts into the add-ons after making the event and before the checkout', async () => {
+    it('opts into the invitation, never RSVP beside it, after making the event and before the checkout', async () => {
         const hook = renderCheckout();
         act(() => hook.result.current.selectPlan('SMALL'));
-        tickRsvp(hook, true);
         await submit(hook);
 
-        expect(addonPosts().map(([, body]) => body)).toEqual([{ paidServiceCode: 'SMD' }, { paidServiceCode: 'RSVP' }]);
+        expect(addonPosts().map(([, body]) => body)).toEqual([{ paidServiceCode: 'SMD' }]);
         const paths = mocks.post.mock.calls.map(([path]) => path);
-        expect(paths).toEqual(['/api/events', '/api/events/evt-1/addons', '/api/events/evt-1/addons', '/api/events/evt-1/checkout']);
+        expect(paths).toEqual(['/api/events', '/api/events/evt-1/addons', '/api/events/evt-1/checkout']);
         expect(mocks.navigate).toHaveBeenCalled();
     });
 
-    it('adds nothing on a plan that has the invitation, with RSVP left unticked', async () => {
+    it('adds nothing on a plan that has the invitation', async () => {
         const hook = renderCheckout();
         await submit(hook);
 
@@ -184,7 +152,7 @@ describe('useInvitationEventCheckout add-ons', () => {
         expect(mocks.navigate).toHaveBeenCalled();
     });
 
-    it('on a retry, adds only what is new and takes out an RSVP the host unticked', async () => {
+    it('on a retry, adds nothing again', async () => {
         let checkoutFails = true;
         mocks.post.mockImplementation(async (path: string) => {
             if (path === '/api/events') return { id: 'evt-1' };
@@ -193,17 +161,15 @@ describe('useInvitationEventCheckout add-ons', () => {
         });
         const hook = renderCheckout();
         act(() => hook.result.current.selectPlan('SMALL'));
-        tickRsvp(hook, true);
         await submit(hook);
         expect(hook.result.current.error).toBe('api-1');
 
         checkoutFails = false;
         mocks.post.mockClear();
-        tickRsvp(hook, false);
         await submit(hook);
 
         expect(addonPosts()).toEqual([]);
-        expect(mocks.del).toHaveBeenCalledWith('/api/events/evt-1/addons/RSVP');
+        expect(mocks.del).not.toHaveBeenCalled();
         expect(mocks.post.mock.calls.map(([path]) => path)).toEqual(['/api/events/evt-1/checkout']);
     });
 
@@ -237,24 +203,23 @@ describe('useInvitationEventCheckout add-ons', () => {
     });
 
     it('on a retry after a refused opt-in, keeps the event and adds only what is still missing', async () => {
-        let rsvpRefused = true;
-        mocks.post.mockImplementation(async (path: string, body?: { paidServiceCode?: string }) => {
+        let addonRefused = true;
+        mocks.post.mockImplementation(async (path: string) => {
             if (path === '/api/events') return { id: 'evt-1' };
-            if (path.endsWith('/addons') && body?.paidServiceCode === 'RSVP' && rsvpRefused) throw new ApiError(503, { errorCode: 1 });
+            if (path.endsWith('/addons') && addonRefused) throw new ApiError(503, { errorCode: 1 });
             return { url: 'https://pay' };
         });
         const hook = renderCheckout();
         act(() => hook.result.current.selectPlan('SMALL'));
-        tickRsvp(hook, true);
         await submit(hook);
         expect(hook.result.current.error).toBe('api-1');
         expect(hook.result.current.plans.map((plan) => plan.code)).toEqual(['SMALL']);
 
-        rsvpRefused = false;
+        addonRefused = false;
         mocks.post.mockClear();
         await submit(hook);
 
-        expect(addonPosts().map(([, body]) => body)).toEqual([{ paidServiceCode: 'RSVP' }]);
+        expect(addonPosts().map(([, body]) => body)).toEqual([{ paidServiceCode: 'SMD' }]);
         expect(mocks.post.mock.calls.map(([path]) => path)).toEqual(['/api/events/evt-1/addons', '/api/events/evt-1/checkout']);
         expect(mocks.navigate).toHaveBeenCalled();
     });
@@ -288,15 +253,12 @@ describe('useInvitationEventCheckout add-ons', () => {
         expect(mocks.post.mock.calls.map(([path]) => path)).toEqual(['/api/events/evt-1/checkout']);
     });
 
-    it('totals the chosen length and the add-ons picked', () => {
+    it('totals the chosen length and the invitation', () => {
         const hook = renderCheckout();
         expect(hook.result.current.total).toEqual({ amountMinor: 4900, currency: 'EUR' });
 
         act(() => hook.result.current.selectPlan('SMALL'));
         expect(hook.result.current.total).toEqual({ amountMinor: 4900 + 2900, currency: 'EUR' });
-
-        tickRsvp(hook, true);
-        expect(hook.result.current.total).toEqual({ amountMinor: 4900 + 2900 + 900, currency: 'EUR' });
     });
     it('shows no total while the plans load', () => {
         mocks.plansLoading = true;

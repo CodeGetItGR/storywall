@@ -32,6 +32,7 @@ import { DeleteSectionDialog } from '@/components/saveMyDate/editor/sections/Del
 import { InlineTextEditing } from '@/components/saveMyDate/editor/text/InlineTextEditing';
 import { useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
 import { useCloseSheetOnPageTyping } from '@/hooks/useCloseSheetOnPageTyping';
+import { useDraftPhotoRoom } from '@/hooks/useDraftPhotoRoom';
 import { useElementSpan } from '@/hooks/useElementSpan';
 import { useFeedBlockActions } from '@/hooks/useFeedBlockActions';
 import type { FeedBlockToolActions } from '@/hooks/useFeedBlockHandlers';
@@ -158,9 +159,21 @@ export function FeedEditTop({
     const { eventText } = session;
     // The saved layout's photos plus the ones the host uploads while editing.
     const uploads = useFeedUploadedMedia(session.media);
-    const uploadImage = useMemo(() => source?.uploadImage ?? feedImageUploader(event.id), [event.id, source?.uploadImage]);
+    // An unpaid event's photo limit; a theme's own images have none.
+    const room = useDraftPhotoRoom(event, session.store);
+    const uploadImage = useMemo(() => {
+        if (source) return source.uploadImage;
+        const upload = feedImageUploader(event.id);
+        return room ? room.limited(upload) : upload;
+    }, [event.id, room, source]);
     const sheetUploads = useMemo(() => ({ uploadImage, remember: uploads.remember }), [uploadImage, uploads.remember]);
-    const photoSlots = useFeedPhotoUploads({ eventId: event.id, store: session.store, remember: uploads.remember, sendPhoto: source?.sendPhoto });
+    const photoSlots = useFeedPhotoUploads({
+        eventId: event.id,
+        store: session.store,
+        remember: uploads.remember,
+        sendPhoto: source?.sendPhoto,
+        hasRoomIn: source ? undefined : room?.hasRoomIn,
+    });
     const eye = useFeedEditPreview();
     const openingPreview = useFeedOpeningPreview();
     // The eye's preview, or the opening's: it opens onto the page as guests see it.
@@ -415,6 +428,7 @@ export function FeedEditTop({
                 <FeedEditRow
                     saving={session.saving}
                     failed={session.failed}
+                    photoLimit={session.photoLimit}
                     previewing={previewing}
                     onPreview={onPreview}
                     onCancel={session.cancel}
