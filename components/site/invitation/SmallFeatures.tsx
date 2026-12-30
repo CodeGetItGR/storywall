@@ -1,7 +1,9 @@
 import { ICON_HOVER } from '@/components/site/invitation/FeatureCard';
 import { FeatureIcon, type FeatureIconName } from '@/components/site/invitation/featureIcons';
 import type { InvitationText } from '@/components/site/invitation/richText';
+import { ScrollRow } from '@/components/site/shared/ScrollRow';
 import { SITE_SERIF } from '@/components/site/shared/siteStyles';
+import { INVITATION_SECTION } from '@/lib/site/invitationPage';
 import { cn } from '@/lib/utils';
 
 type SmallFeature = { color: string; icon: FeatureIconName; isTall?: boolean; key: string; wide?: boolean };
@@ -27,7 +29,10 @@ export const MORE_FEATURES: SmallFeature[] = [
 // Small cards between the large ones. On a phone they are a row to swipe.
 export function SmallFeatures({ features, t }: { features: SmallFeature[]; t: InvitationText }) {
     return (
-        <ul className="relative col-span-2 mt-2.5 flex snap-x snap-proximity [scrollbar-width:none] gap-2.5 overflow-x-auto pt-0.5 pb-2.5 min-[901px]:contents [&::-webkit-scrollbar]:hidden">
+        <ScrollRow
+            className="relative col-span-2 mt-2.5 flex snap-x snap-proximity [scrollbar-width:none] gap-2.5 overflow-x-auto pt-0.5 pb-2.5 min-[901px]:contents [&::-webkit-scrollbar]:hidden"
+            labelledBy={INVITATION_SECTION.features}
+        >
             {features.map(({ color, icon, isTall, key, wide }) => (
                 <li
                     className={cn(
@@ -55,6 +60,6 @@ export function SmallFeatures({ features, t }: { features: SmallFeature[]; t: In
                     </p>
                 </li>
             ))}
-        </ul>
+        </ScrollRow>
     );
 }

@@ -20,7 +20,7 @@ export function InvitationFeatures({ locale, t, themes }: InvitationFeaturesProp
         <section {...landingSectionAttributes('features')} className={cn(SITE_WRAP, 'pt-10 pb-9 min-[901px]:pt-17.5 min-[901px]:pb-14')}>
             {/* Heading */}
             <div className={cn(SITE_SERIF, 'mb-8 text-center min-[901px]:mb-14')}>
-                <h2 className="text-[32px] leading-[1.1] font-bold min-[901px]:text-[clamp(32px,3vw,40px)]">
+                <h2 className="text-[32px] leading-[1.1] font-bold min-[901px]:text-[clamp(32px,3vw,40px)]" id={INVITATION_SECTION.features}>
                     <SiteGradient>{t('features.heading')}</SiteGradient>
                 </h2>
                 <p className="mt-1.5 text-[22px] leading-[1.25] min-[901px]:text-[clamp(22px,2.2vw,30px)] max-[900px]:[&>br]:hidden">

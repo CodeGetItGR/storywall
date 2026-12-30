@@ -10,16 +10,15 @@ type HeroStripProps = { items: MarqueeItem[]; t: InvitationText };
 export function HeroStrip({ items, t }: HeroStripProps) {
     return (
         <div className="absolute -bottom-6.25 left-1/2 z-2 h-12.5 w-[min(898px,100%-40px)] -translate-x-1/2 rounded-full bg-white px-2 shadow-[0_22px_34px_-18px_rgba(60,40,20,.28),0_2px_6px_rgba(0,0,0,.04)] min-[601px]:-bottom-7.5 min-[601px]:h-14.5">
-            <section aria-label={t('marquee.label')} className="h-full">
-                <InvitationMarquee
-                    pausesOnHover
-                    className="h-full [mask-image:linear-gradient(90deg,transparent_0,#000_7%,#000_93%,transparent_100%)]"
-                    copy={<StripItems isCopy items={items} t={t} />}
-                    seconds={48}
-                >
-                    <StripItems items={items} t={t} />
-                </InvitationMarquee>
-            </section>
+            <InvitationMarquee
+                pausesOnHover
+                className="h-full [mask-image:linear-gradient(90deg,transparent_0,#000_7%,#000_93%,transparent_100%)]"
+                copy={<StripItems isCopy items={items} t={t} />}
+                label={t('marquee.label')}
+                seconds={48}
+            >
+                <StripItems items={items} t={t} />
+            </InvitationMarquee>
         </div>
     );
 }

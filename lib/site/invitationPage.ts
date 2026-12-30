@@ -9,7 +9,7 @@ import type { SitePrices } from '@/lib/site/prices';
 // The "live example": the demo wedding's invitation, as a guest sees it.
 export const INVITATION_DEMO_HREF = `/demo/${DEFAULT_DEMO_EVENT_TYPE_SLUG}/invitation`;
 
-export const INVITATION_SECTION = { rsvp: 'rsvp', price: 'times', extras: 'premium' } as const;
+export const INVITATION_SECTION = { features: 'features', rsvp: 'rsvp', price: 'times', extras: 'premium' } as const;
 
 // The strip under the hero. Each key is a word in SiteInvitation.marquee; the event type is the page an occasion opens.
 const MARQUEE_OCCASIONS = [

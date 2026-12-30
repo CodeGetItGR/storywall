@@ -22,6 +22,7 @@ export function StyleCard({ locale, t, themes }: StyleCardProps) {
             <InvitationMarquee
                 className="-mx-4.5 mt-1 -mb-16 h-75 min-[901px]:absolute min-[901px]:inset-x-0 min-[901px]:top-32 min-[901px]:-bottom-10 min-[901px]:m-0 min-[901px]:h-auto"
                 copy={<StylePictures locale={locale} t={t} themes={themes} />}
+                label={t('features.style.title')}
                 seconds={46}
                 trackClassName="pt-6"
             >
