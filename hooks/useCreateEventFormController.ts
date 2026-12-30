@@ -65,6 +65,7 @@ import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
+import { withEnabledModules } from '@/lib/planModules';
 import { liveInitialOptions, planAsksDate, planAsksVenue, resolveInitialOption } from '@/lib/planTiers';
 import { parseSiteProduct, planProduct, type SiteProduct } from '@/lib/site/products';
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
@@ -146,13 +147,10 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const updateDraft = useUpdateEvent(createdDraftEventId);
     // A link may carry a discount code (?code=); the field opens with it filled (EventOverviewDiscountCode).
     const [checkoutCode, setCheckoutCode] = useState(() => searchParams.get(CREATE_EVENT_CODE_PARAM)?.trim() ?? saved?.checkoutCode ?? '');
-    const [appliedCheckoutCode, setAppliedCheckoutCode] = useState<string | null>(null);
-    const [checkoutCodePreview, setCheckoutCodePreview] = useState<CollaborationCodePreviewResponseDto | null>(null);
+    // The code applied, its preview, and what it was priced for.
+    const [appliedCode, setAppliedCode] = useState<{ code: string; preview: CollaborationCodePreviewResponseDto; pricedFor: string } | null>(null);
     const [checkoutCodeError, setCheckoutCodeError] = useState<string | null>(null);
     const [isCheckoutPending, setIsCheckoutPending] = useState(false);
-    // A branded partner's code asks for the partner credit before checkout.
-    const partnerBranding = usePartnerBrandingConsent(appliedCheckoutCode ? (checkoutCodePreview?.partnerBranding ?? null) : null);
-
     useResetOnBfcacheRestore(
         useCallback(() => {
             createEvent.reset();
@@ -183,13 +181,25 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // The wizard shows plans before sign-up; the old flow only ever runs signed in.
     const planTiersQuery = usePlanTiersForEventType(selectedEventType, (isAuthenticated || isWizard) && Boolean(appConfig), isWizard);
     // A plan with no duration on sale can't be bought, so it isn't offered.
-    const eventPlans = useMemo(() => (planTiersQuery.data ?? []).filter((plan) => liveInitialOptions(plan).length > 0), [planTiersQuery.data]);
+    const configModules = appConfig?.modules;
+    const eventPlans = useMemo(
+        () => withEnabledModules(planTiersQuery.data ?? [], configModules ?? []).filter((plan) => liveInitialOptions(plan).length > 0),
+        [configModules, planTiersQuery.data],
+    );
     const selectedPlan = resolveCreateEventPlan(eventPlans, { planCode: selectedPlanCode, product: requestedProduct });
     // The product to stay on for another event type and after a reload: the picked plan's, else the one asked for. A
     // plan the wizard chose by itself says nothing about what the host wants.
     const keptProduct = selectedPlan && selectedPlan.code === selectedPlanCode ? planProduct(selectedPlan) : requestedProduct;
     const selectedCode = selectedPlan?.code ?? selectedPlanCode;
     const selectedOption = selectedPlan ? resolveInitialOption(selectedPlan, durationPicks.picks[selectedPlan.code]) : null;
+    // A code counts only for the type, plan and duration it was priced for, also when they change by themselves (a plan
+    // that leaves the sale).
+    const codeSelection = [selectedEventType, selectedCode, selectedOption?.id].join(':');
+    const liveCode = appliedCode?.pricedFor === codeSelection ? appliedCode : null;
+    const appliedCheckoutCode = liveCode?.code ?? null;
+    const checkoutCodePreview = liveCode?.preview ?? null;
+    // A branded partner's code asks for the partner credit before checkout.
+    const partnerBranding = usePartnerBrandingConsent(checkoutCodePreview?.partnerBranding ?? null);
     const gift = useCreateEventGift(selectedPlan, saved?.gift ?? null);
     // As a wall preset's pick does, a new pick clears the error a withdrawn theme left.
     const onPickSaveMyDateTheme = useCallback((slug: string) => {
@@ -317,7 +327,17 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             // The old flow, or an account that never needed it (a legacy or shared link).
             navigation.replace('overview');
         }
-    }, [appConfig, detailsStepShown, isBootstrapping, navigation, planTiersQuery.isLoading, reachableStep, showAccountStep, step, themeStepAvailable]);
+    }, [
+        appConfig,
+        detailsStepShown,
+        isBootstrapping,
+        navigation,
+        planTiersQuery.isLoading,
+        reachableStep,
+        showAccountStep,
+        step,
+        themeStepAvailable,
+    ]);
 
     // The pop-up opens on a URL with no step (it resumes the saved one). Write the step into that entry,
     // so going Back to it later shows that step instead of resuming wherever the host got to. The link's own choices
@@ -351,6 +371,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             resetGift();
             durationPicks.resetPicks();
             setCheckoutCode('');
+            setAppliedCode(null);
+            setCheckoutCodeError(null);
             setIsCheckoutPending(false);
         },
         [durationPicks, keptProduct, resetGift, selectedEventType],
@@ -417,8 +439,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // A code preview prices one plan at one duration, so it goes stale when
     // either changes. The typed code stays so the host can apply it again.
     const clearCheckoutCodePreview = useCallback(() => {
-        setAppliedCheckoutCode(null);
-        setCheckoutCodePreview(null);
+        setAppliedCode(null);
         setCheckoutCodeError(null);
         previewCreateEventCode.reset();
     }, [previewCreateEventCode]);
@@ -471,8 +492,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         const trimmedCode = checkoutCode.trim();
         if (!trimmedCode || !selectedCode || !selectedOption) return;
         setCheckoutCodeError(null);
-        setAppliedCheckoutCode(null);
-        setCheckoutCodePreview(null);
+        setAppliedCode(null);
 
         try {
             const preview = await previewCreateEventCode.mutateAsync({
@@ -481,12 +501,11 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                 coverageOptionId: selectedOption.id,
                 collaborationCode: trimmedCode,
             });
-            setAppliedCheckoutCode(trimmedCode);
-            setCheckoutCodePreview(preview);
+            setAppliedCode({ code: trimmedCode, preview, pricedFor: codeSelection });
         } catch (err) {
             setCheckoutCodeError(toErrorMessage(err, t('collaboration.invalid')));
         }
-    }, [checkoutCode, previewCreateEventCode, selectedCode, selectedEventType, selectedOption, t, toErrorMessage]);
+    }, [checkoutCode, codeSelection, previewCreateEventCode, selectedCode, selectedEventType, selectedOption, t, toErrorMessage]);
 
     const handleSubmit = useCallback(
         async (e: React.SubmitEvent<HTMLFormElement>) => {

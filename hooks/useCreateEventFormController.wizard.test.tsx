@@ -18,7 +18,8 @@ const auth = vi.hoisted(() => ({
     current: { isAuthenticated: false, isBootstrapping: false, user: null as null | { emailVerified: boolean | null; role: string } },
 }));
 const plansEnabled = vi.hoisted(() => ({ calls: [] as unknown[][], data: [] as unknown[] }));
-const checkout = vi.hoisted(() => ({ consentSatisfied: false, create: vi.fn(), post: vi.fn(), navigateToCheckout: vi.fn() }));
+const checkout = vi.hoisted(() => ({ consentSatisfied: false, create: vi.fn(), post: vi.fn(), navigateToCheckout: vi.fn(), previewCode: vi.fn() }));
+const config = vi.hoisted(() => ({ modules: [] as { moduleKey: string; isEnabled: boolean }[] }));
 const smd = vi.hoisted(() => ({ result: { status: 'saved' } as { status: string; error?: unknown }, calls: [] as unknown[] }));
 const pending = vi.hoisted(() => ({ remembered: [] as [string, string][] }));
 const themeCard = vi.hoisted(() => ({
@@ -41,7 +42,7 @@ vi.mock('@/hooks/useAppConfig', () => ({
                 { eventTypeKey: 'WEDDING', isEnabled: true },
                 { eventTypeKey: 'BAPTISM', isEnabled: true },
             ],
-            modules: [],
+            modules: config.modules,
             media: null,
             coverage: {},
         },
@@ -59,7 +60,7 @@ vi.mock('@/hooks/useEvent', () => ({
     useCreateEvent: () => ({ mutateAsync: checkout.create, reset: vi.fn(), isPending: false, error: null }),
     useUpdateEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock('@/hooks/useBilling', () => ({ usePreviewCreateEventCode: () => ({ mutateAsync: vi.fn(), reset: vi.fn(), isPending: false }) }));
+vi.mock('@/hooks/useBilling', () => ({ usePreviewCreateEventCode: () => ({ mutateAsync: checkout.previewCode, reset: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useGift', () => ({ useSaveGift: () => ({ mutateAsync: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useWithdrawalConsent', () => ({
     useWithdrawalConsent: () => ({
@@ -133,6 +134,7 @@ beforeEach(() => {
     params.current = new URLSearchParams('create=1&run=r1');
     plansEnabled.calls = [];
     plansEnabled.data = [];
+    config.modules = [];
     auth.current = { isAuthenticated: false, isBootstrapping: false, user: null };
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     checkout.consentSatisfied = false;
@@ -257,7 +259,14 @@ describe('useCreateEventFormController in wizard mode', () => {
     it('sends an unverified account from review to the account step', () => {
         const option = { id: 'QR-6', kind: 'INITIAL', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null, sortOrder: 0, active: true };
         plansEnabled.data = [
-            { code: 'QR', name: 'QR', moduleKeys: ['gallery'], requirements: planRequirementsOf(['gallery']), coverageOptions: [option], initialOptions: [option] },
+            {
+                code: 'QR',
+                name: 'QR',
+                moduleKeys: ['gallery'],
+                requirements: planRequirementsOf(['gallery']),
+                coverageOptions: [option],
+                initialOptions: [option],
+            },
         ];
         writeCreateEventWizardDraft({
             ...savedDraft,
@@ -344,6 +353,47 @@ describe('the product in the wizard', () => {
         params.current = new URLSearchParams(window.location.search);
         const again = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper }).result.current;
         expect(again).toMatchObject({ step: 'plan', selectedEventType: 'WEDDING', selectedCode: 'WEDDING_ALL_200', checkoutCode: 'SPRING' });
+    });
+
+    it('reads what a plan contains without the features switched off in admin, as the landing pages do', () => {
+        config.modules = ['posts', 'gallery'].map((moduleKey) => ({ moduleKey, isEnabled: true }));
+        config.modules.push({ moduleKey: 'save_my_date', isEnabled: false });
+        const { id: _id, ...feed } = TABLE_PLANS[1];
+        plansEnabled.data = [{ ...feed, product: null, moduleKeys: ['posts', 'gallery', 'save_my_date'] }];
+        const { result } = open('&type=wedding&product=FEED');
+        expect(result.current.eventPlans[0].moduleKeys).toEqual(['posts', 'gallery']);
+        act(() => result.current.onSelectPlan(feed.code));
+        expect(readCreateEventWizardDraft()?.product).toBe('FEED');
+    });
+
+    describe('with a code applied', () => {
+        async function applied() {
+            checkout.previewCode.mockResolvedValue({ payableAmountMinor: 100, currency: 'EUR' });
+            const opened = open('&type=wedding&product=FEED&code=SPRING');
+            await act(async () => opened.result.current.applyCheckoutCode());
+            expect(opened.result.current).toMatchObject({ appliedCheckoutCode: 'SPRING', checkoutCodePreview: { payableAmountMinor: 100 } });
+            return opened;
+        }
+        const dropped = { appliedCheckoutCode: null, checkoutCodePreview: null };
+
+        it('drops the discount and keeps the typed code when the product changes', async () => {
+            const { result } = await applied();
+            act(() => result.current.onSelectPlan('WEDDING_ALL_100'));
+            expect(result.current).toMatchObject({ ...dropped, checkoutCode: 'SPRING' });
+        });
+
+        it('drops the discount when the event type changes', async () => {
+            const { result } = await applied();
+            act(() => result.current.onSelectEventType('BAPTISM'));
+            expect(result.current).toMatchObject(dropped);
+        });
+
+        it('drops the discount when its plan leaves the sale and another size takes its place', async () => {
+            const { result, rerender } = await applied();
+            plansEnabled.data = TABLE_PLANS.filter((plan) => plan.code !== 'WEDDING_FEED_100');
+            rerender();
+            expect(result.current).toMatchObject({ ...dropped, selectedCode: 'WEDDING_FEED_200', checkoutCode: 'SPRING' });
+        });
     });
 
     it('asks for the date and place on every product', () => {
