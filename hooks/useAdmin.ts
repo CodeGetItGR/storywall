@@ -61,6 +61,7 @@ export const adminKeys = {
     platformModules: ['admin', 'platform-modules'] as const,
     platformEventTypes: ['admin', 'platform-event-types'] as const,
     eventTypeModules: (eventTypeKey: string) => ['admin', 'event-types', eventTypeKey, 'modules'] as const,
+    priceTable: (eventTypeKey: string) => ['admin', 'price-tables', eventTypeKey] as const,
     planTierModuleConfigs: (planId: string) => ['admin', 'plan-tiers', planId, 'module-configs'] as const,
     unprocessedWebhooks: ['admin', 'webhooks', 'unprocessed'] as const,
     notificationSweep: ['admin', 'notifications', 'sweep'] as const,

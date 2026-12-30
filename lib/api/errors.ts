@@ -377,6 +377,12 @@ export function getErrorCodeName(error: unknown): string | undefined {
     return (Object.keys(ERROR_CODES) as (keyof typeof ERROR_CODES)[]).find((name) => ERROR_CODES[name] === code);
 }
 
+// One value of an error's `details`.
+export function getErrorDetail(error: unknown, key: string): unknown {
+    const details = error instanceof ApiError ? error.problem?.details : undefined;
+    return typeof details === 'object' && details !== null ? (details as Record<string, unknown>)[key] : undefined;
+}
+
 export function getFieldErrors(error: unknown): Record<string, string> | undefined {
     if (error instanceof ApiError) {
         return error.problem?.errors;

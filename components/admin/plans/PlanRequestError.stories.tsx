@@ -30,3 +30,5 @@ type Story = StoryObj<typeof meta>;
 export const EveryProblem: Story = { args: { error: refusal(5231, { problems: PROBLEMS }) } };
 export const Currency: Story = { args: { error: refusal(5021, { currency: 'XYZ' }) } };
 export const PostsRequired: Story = { args: { error: refusal(5232, { eventCount: 3 }) } };
+export const PlanInPriceTable: Story = { args: { error: refusal(5237, {}) } };
+export const EventTypeHasPriceTable: Story = { args: { error: refusal(5238, {}) } };
