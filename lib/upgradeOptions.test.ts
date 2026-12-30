@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 import type { PriceBreakdown, UpgradeCoverageOptionDto, UpgradeOptionResponseDto } from '@/lib/api/types';
-import { firstUpgradeWith, hasMoreThan, linkedUpgradeDuration, pickedUpgradeDuration, upgradeDurations } from '@/lib/upgradeOptions';
+import { firstUpgradeWith, hasMoreThan, linkedUpgradeDuration, pickedUpgradeDuration, takesMoreGuests, upgradeDurations } from '@/lib/upgradeOptions';
 
 function makeDuration(overrides: Partial<UpgradeCoverageOptionDto> = {}): UpgradeCoverageOptionDto {
     return {
@@ -62,6 +62,14 @@ describe('firstUpgradeWith', () => {
 
     it('counts no limit as more', () => {
         expect(firstUpgradeWith(offer('ALL_100', 'OPEN'), plans, (plan) => hasMoreThan(plan.maxMembers, 100))?.plan.code).toBe('OPEN');
+    });
+
+    it('never counts a plan that takes no guests as room for more', () => {
+        const lite = eventPlan('QR', ['gallery'], { maxMembers: null, requirements: { takesGuests: false, needsSchedule: true, needsVenue: false } });
+        expect(takesMoreGuests(lite, 100)).toBe(false);
+        expect(takesMoreGuests(plans[1], 100)).toBe(true);
+        expect(takesMoreGuests(plans[1], 200)).toBe(false);
+        expect(takesMoreGuests(plans[2], 100)).toBe(true);
     });
 
     it('is nothing when no upgrade has more, or its plan is unknown', () => {

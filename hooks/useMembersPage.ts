@@ -22,7 +22,7 @@ import { selectPendingCoHostInvitations } from '@/lib/eventInvitations';
 import { guestMembers, sortHosts } from '@/lib/eventMembers';
 import { canManageMemberRoles } from '@/lib/memberRoles';
 import { findPlanByCode } from '@/lib/planTiers';
-import { firstUpgradeWith, hasMoreThan } from '@/lib/upgradeOptions';
+import { firstUpgradeWith, takesMoreGuests } from '@/lib/upgradeOptions';
 import { useActiveEvent, useActiveMember } from '@/providers/EventProvider';
 
 export type MembersPanelProps = {
@@ -70,7 +70,7 @@ export function useMembersPage({
     const membersFull = memberLimit !== null && memberCount >= memberLimit;
     const currentPlan = eventUsage ? findPlanByCode(planTiers, 'EVENT', eventUsage.planTier) : undefined;
     const nextPlan =
-        memberLimit === null ? undefined : firstUpgradeWith(upgradeOptions, planTiers, (plan) => hasMoreThan(plan.maxMembers, memberLimit))?.plan;
+        memberLimit === null ? undefined : firstUpgradeWith(upgradeOptions, planTiers, (plan) => takesMoreGuests(plan, memberLimit))?.plan;
     const coHostCapacity = useCoHostCapacity(hosts, currentPlan, { options: upgradeOptions, plans: planTiers }, activeEvent?.modules);
 
     // Same wording and rule as today's notice under the bars.

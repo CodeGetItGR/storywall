@@ -28,7 +28,16 @@ vi.mock('@/providers/FeedEditorFlagProvider', () => ({ useFeedEditorEnabled: () 
 
 function event(moduleKeys: string[]) {
     const modules = moduleKeys.map((moduleKey) => ({ moduleKey, isEnabled: true, isAvailable: true, configuration: {} }));
-    return { id: 'e1', title: 'Wedding', status: 'ACTIVE', deletedAt: null, suspended: false, schedule: { coverageEndsAt: null }, modules, capabilities: capabilitiesOf(modules) };
+    return {
+        id: 'e1',
+        title: 'Wedding',
+        status: 'ACTIVE',
+        deletedAt: null,
+        suspended: false,
+        schedule: { coverageEndsAt: null },
+        modules,
+        capabilities: capabilitiesOf(modules),
+    };
 }
 
 describe('useInvitationsQrScreen', () => {
@@ -60,6 +69,11 @@ describe('useInvitationsQrScreen', () => {
         expect(renderHook(() => useInvitationsQrScreen()).result.current.nextPlanName).toBe('FEED_100');
 
         mocks.upgrades = [{ planTierCode: 'ALL_50' }];
+        expect(renderHook(() => useInvitationsQrScreen()).result.current.nextPlanName).toBeUndefined();
+
+        // A plan that takes no guests has no guest limit, which isn't more room.
+        mocks.plans = [eventPlan('QR', ['gallery'], { requirements: { takesGuests: false, needsSchedule: true, needsVenue: false } })];
+        mocks.upgrades = [{ planTierCode: 'QR' }];
         expect(renderHook(() => useInvitationsQrScreen()).result.current.nextPlanName).toBeUndefined();
         mocks.usage = { planTier: 'P', memberLimit: 50, memberCount: 1 };
     });

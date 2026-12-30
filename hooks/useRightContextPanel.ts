@@ -19,7 +19,7 @@ import { eventPlanName } from '@/lib/ownPlan';
 import { findPlanByCode } from '@/lib/planTiers';
 import { isInvitationQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
-import { firstUpgradeWith, hasMoreThan } from '@/lib/upgradeOptions';
+import { firstUpgradeWith, hasMoreThan, takesMoreGuests } from '@/lib/upgradeOptions';
 import { useActiveEvent, useEventContextLoading, useIsHost } from '@/providers/EventProvider';
 
 // Gathers everything RightContextPanel renders. Draft events hide every
@@ -105,8 +105,8 @@ export function useRightContextPanel({ liteHome = false }: { liteHome?: boolean 
         upgradeOptions,
         planTiers,
         (plan) =>
-            (!storageFull || hasMoreThan(plan.storageBytes, eventUsage.planStorageBytes ?? 0)) &&
-            (!membersFull || hasMoreThan(plan.maxMembers, eventUsage.memberLimit ?? 0)),
+            (!storageFull || hasMoreThan(plan.storageBytes, eventUsage.planStorageBytes ?? eventUsage.storageLimitBytes ?? 0)) &&
+            (!membersFull || takesMoreGuests(plan, eventUsage.memberLimit ?? 0)),
     );
     const globallyEnabledModules = (appConfig?.modules ?? []).filter((module_) => module_.isEnabled);
     const enabledModuleKeys = new Set(globallyEnabledModules.map((module_) => module_.moduleKey));

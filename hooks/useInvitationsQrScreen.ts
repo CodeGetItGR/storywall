@@ -15,7 +15,7 @@ import { eventPlanName } from '@/lib/ownPlan';
 import { findPlanByCode } from '@/lib/planTiers';
 import { isGalleryQrFeatureEnabled, isInvitationQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
-import { firstUpgradeWith, hasMoreThan } from '@/lib/upgradeOptions';
+import { firstUpgradeWith, takesMoreGuests } from '@/lib/upgradeOptions';
 import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 // Everything Invitations & QR codes shows, for a host or a planner (QR_READ).
@@ -39,7 +39,7 @@ export function useInvitationsQrScreen() {
     const memberCount = eventUsage?.memberCount ?? 0;
     const isFull = memberLimit !== null && memberCount >= memberLimit;
     const nextPlan = isFull
-        ? firstUpgradeWith(upgradeOptions, appConfig?.planTiers ?? [], (plan) => hasMoreThan(plan.maxMembers, memberLimit))?.plan
+        ? firstUpgradeWith(upgradeOptions, appConfig?.planTiers ?? [], (plan) => takesMoreGuests(plan, memberLimit))?.plan
         : undefined;
     const isLoading = qrLinksLoading || statsLoading || usageLoading || upgradesLoading;
     // The gallery upload code isn't listed: scanning the join code offers uploading too (KAN-208).

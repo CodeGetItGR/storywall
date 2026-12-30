@@ -103,6 +103,15 @@ describe('the plan the panel suggests', () => {
         expect(suggested({ storageBytes: 25, storageLimitBytes: 25 })).toBe('ALL_100');
     });
 
+    it('is never a plan that takes no guests once the guests are full', () => {
+        mocks.config = {
+            modules: [],
+            planTiers: [eventPlan('QR', ['gallery'], { requirements: { takesGuests: false, needsSchedule: true, needsVenue: false } })],
+        };
+        mocks.upgrades = [{ planTierCode: 'QR' }];
+        expect(suggested({ memberCount: 100 })).toBeUndefined();
+    });
+
     it('is left out when no upgrade has more', () => {
         mocks.upgrades = [{ planTierCode: 'ALL_100' }];
         expect(suggested({ memberCount: 100 })).toBeUndefined();

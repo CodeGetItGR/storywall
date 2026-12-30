@@ -143,6 +143,11 @@ describe('useMembersPage', () => {
 
         upgradeCodes = ['ALL_100'];
         expect(renderHook(() => useMembersPage(props)).result.current.membersFullNotice).toBe('invitations.full.notice');
+
+        // A plan that takes no guests has no guest limit, which isn't more room.
+        const lite = eventPlan('QR', ['gallery'], { requirements: { takesGuests: false, needsSchedule: true, needsVenue: false } });
+        upgradeCodes = ['QR'];
+        expect(renderHook(() => useMembersPage({ ...props, planTiers: [lite] })).result.current.membersFullNotice).toBe('invitations.full.notice');
     });
 
     it('opens and closes the invite sheet', () => {

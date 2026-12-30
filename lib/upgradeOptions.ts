@@ -1,10 +1,15 @@
 import type { EventCapabilitiesDto, OrderSummaryDto, PlanTierResponseDto, UpgradeCoverageOptionDto, UpgradeOptionResponseDto } from '@/lib/api/types';
 import { eventCapabilities } from '@/lib/eventCapabilities';
-import { findPlanByCode } from '@/lib/planTiers';
+import { findPlanByCode, isLitePlan } from '@/lib/planTiers';
 
 // Whether a plan's limit leaves more room than the one reached. No limit is always more.
 export function hasMoreThan(limit: number | null, reached: number): boolean {
     return limit === null || limit > reached;
+}
+
+// Whether a plan takes more guests than those reached. A plan that takes none has no guest limit, which isn't more room.
+export function takesMoreGuests(plan: PlanTierResponseDto, reached: number): boolean {
+    return !isLitePlan(plan) && hasMoreThan(plan.maxMembers, reached);
 }
 
 export type PlanUpgrade = { entry: UpgradeOptionResponseDto; plan: PlanTierResponseDto };
