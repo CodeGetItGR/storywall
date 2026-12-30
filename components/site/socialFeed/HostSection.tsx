@@ -22,7 +22,7 @@ export function HostSection() {
             <SiteSectionHead
                 className="[&_h2]:text-[min(36px,9vw)] [&_h2]:min-[901px]:text-[clamp(36px,4.4vw,56px)]"
                 size="product"
-                title={t.rich('title', { g: (chunks) => <SiteGradient block>{chunks}</SiteGradient> })}
+                title={t.rich('title', { g: (chunks) => <SiteGradient>{chunks}</SiteGradient> })}
             />
             {/* In control */}
             <div className="relative mx-3 my-0 flex h-auto grid-cols-[500px_minmax(0,1fr)] flex-col items-stretch gap-9 overflow-hidden rounded-[30px] bg-[linear-gradient(135deg,#def3ec,#e6f0fb)] px-0 pt-10.5 pb-0 min-[901px]:m-0 min-[901px]:grid min-[901px]:h-140 min-[901px]:flex-row min-[901px]:items-center min-[901px]:gap-7.5 min-[901px]:rounded-[36px] min-[901px]:py-0 min-[901px]:pr-14 min-[901px]:pl-0 min-[901px]:max-[1081px]:grid-cols-[460px_minmax(0,1fr)] min-[901px]:max-[1081px]:gap-3.5 min-[901px]:max-[1081px]:py-0 min-[901px]:max-[1081px]:pr-8.5 min-[901px]:max-[1081px]:pl-0">

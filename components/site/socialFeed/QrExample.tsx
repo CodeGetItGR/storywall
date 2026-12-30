@@ -21,7 +21,7 @@ export function QrExample() {
                 {t('title')}{' '}
                 <span
                     aria-hidden="true"
-                    className="ml-2 inline-flex items-center gap-1.75 rounded-full bg-white pt-1 pr-3 pb-1.25 pl-2.5 align-[4px] text-[14px] leading-[1.2] font-bold text-[#d9304a]"
+                    className="ml-2 inline-flex items-center gap-1.75 rounded-full bg-white pt-1 pr-3 pb-1.25 pl-2.5 align-[4px] [font-family:'Source_Sans_3',sans-serif] text-[14px] leading-[1.2] font-bold text-[#d9304a]"
                 >
                     <span className="relative size-2.25">
                         <FeedLoop as="span" className="absolute inset-0 rounded-full bg-[#f0384d]" play="LIVE_PULSE" />

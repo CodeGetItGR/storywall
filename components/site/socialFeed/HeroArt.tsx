@@ -49,7 +49,7 @@ export function HeroArt() {
             <div className="absolute top-[5.6%] left-[39.55%] aspect-[932/1727] w-[62.28%] min-[901px]:top-[5.14%] min-[901px]:left-[45%] min-[901px]:w-[49.3%]">
                 <SitePhone
                     alt={t('postAlt')}
-                    className="absolute top-[44.2%] left-[42.4%] w-[81.4%] -translate-1/2"
+                    className="absolute top-[44.2%] left-[42.4%] aspect-[206/433] w-[78.5%] -translate-1/2"
                     screen={siteScreen('feed-post', locale)}
                     sizes={PHONE_SIZES}
                 />
@@ -86,7 +86,7 @@ export function HeroArt() {
             <div className="absolute top-[.7%] left-[7.52%] aspect-[1023/1908] w-[68.36%] min-[901px]:top-[.93%] min-[901px]:left-[12.63%] min-[901px]:w-[52.89%]">
                 <SitePhone
                     alt={t('feedAlt')}
-                    className="absolute top-[44.8%] left-[43.1%] w-[83.1%] -translate-1/2"
+                    className="absolute top-[44.8%] left-[43.1%] aspect-[206/433] w-[80.2%] -translate-1/2"
                     priority
                     screen={siteScreen('feed-top', locale)}
                     sizes={PHONE_SIZES}

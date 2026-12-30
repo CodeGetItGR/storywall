@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 const BADGE = cn(
     SITE_SERIF,
-    'flex w-fit items-center gap-2.75 rounded-full pt-2 pr-5.5 pb-2.25 pl-2 text-[27px] leading-[1.2] font-normal tracking-[-.005em] whitespace-nowrap',
+    'flex w-fit items-center gap-2.75 rounded-full pt-2 pr-5.5 pb-2.25 pl-2 text-[27px] leading-[1.2] font-normal tracking-[-.005em] whitespace-nowrap max-[359px]:text-[23px]',
 );
 
 type BadgeProps = { children: ReactNode; className?: string };

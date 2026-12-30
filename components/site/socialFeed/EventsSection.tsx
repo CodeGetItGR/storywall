@@ -45,11 +45,7 @@ export function EventsSection({ hrefs }: { hrefs: Record<string, string | null> 
             id="ekdiloseis"
         >
             {/* Heading */}
-            <SiteSectionHead
-                intro={t('intro')}
-                size="product"
-                title={t.rich('title', { g: (chunks) => <SiteGradient block>{chunks}</SiteGradient> })}
-            />
+            <SiteSectionHead intro={t('intro')} size="product" title={t.rich('title', { g: (chunks) => <SiteGradient>{chunks}</SiteGradient> })} />
             <EventStage label={t('choose')} tabs={tabs}>
                 {/* Colours and drifting shapes */}
                 {EVENT_SAMPLES.map(({ background, chosen, key, shape }, index) => (

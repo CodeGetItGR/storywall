@@ -1,20 +1,37 @@
-import type { ComponentType } from 'react';
+import { type ComponentType,useId } from 'react';
 
 import { MessengerIcon, ViberIcon, WhatsAppIcon } from '@/components/site/socialFeed/FeedIcons';
 
 function ViberLogo() {
-    return <ViberIcon className="size-[72%]" fill="#6f4fc0" />;
+    return (
+        <span className="grid size-[76%] place-items-center rounded-[34%] bg-[#6f4fc0]">
+            <ViberIcon className="size-[74%]" fill="#fff" />
+        </span>
+    );
 }
 
 function WhatsAppLogo() {
-    return <WhatsAppIcon className="size-[74%]" fill="#0fc94b" />;
+    return (
+        <span className="grid size-[76%] place-items-center rounded-full bg-[#2fb457]">
+            <WhatsAppIcon className="size-[74%]" fill="#fff" />
+        </span>
+    );
 }
 
+// The bolt is a hole in the icon's shape, so the white behind shows through.
 function MessengerLogo() {
+    const id = useId();
     return (
-        <span className="grid size-[74%] place-items-center rounded-full bg-[linear-gradient(200deg,#ff5f7d,#a33bff_45%,#0a7cff)]">
-            <MessengerIcon className="size-full" fill="#fff" />
-        </span>
+        <svg className="size-[76%]" viewBox="0 0 24 24">
+            <defs>
+                <linearGradient id={id} x1=".7" x2=".3" y1="0" y2="1">
+                    <stop offset="0" stopColor="#ff5f7d" />
+                    <stop offset=".45" stopColor="#a33bff" />
+                    <stop offset="1" stopColor="#0a7cff" />
+                </linearGradient>
+            </defs>
+            <MessengerIcon fill={`url(#${id})`} />
+        </svg>
     );
 }
 

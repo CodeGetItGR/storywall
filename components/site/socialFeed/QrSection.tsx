@@ -17,13 +17,14 @@ export function QrSection({ moreHref }: { moreHref: string | null }) {
         >
             {/* Heading */}
             <SiteSectionHead
+                className="max-w-235 [&_h2]:text-[34px] [&_h2]:min-[901px]:text-[clamp(34px,4.1vw,50px)]"
                 eyebrow={
                     <SectionName icon="scan" iconClassName="[--k2:#ffb08a]">
                         {t('name')}
                     </SectionName>
                 }
                 size="product"
-                title={t.rich('title', { g: (chunks) => <SiteGradient>{chunks}</SiteGradient> })}
+                title={t.rich('title', { g: (chunks) => <SiteGradient block>{chunks}</SiteGradient> })}
             />
             <QrWithout />
             <QrWith />

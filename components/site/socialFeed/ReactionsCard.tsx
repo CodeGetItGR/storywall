@@ -45,7 +45,7 @@ export function ReactionsCard() {
                 {/* Count */}
                 <span className="absolute -bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-0.75 rounded-full bg-white py-2.25 pr-4.5 pl-3.5 text-[18px] leading-none font-bold shadow-[0_12px_24px_-12px_rgba(120,80,20,.6)]">
                     {COUNTED.map((name) => (
-                        <FeedImage alt={picture(name)} className="size-6.5" key={name} name={`emoji-${name}`} sizes="26px" />
+                        <FeedImage alt={picture(name)} className="size-6.5 last-of-type:mr-1.25" key={name} name={`emoji-${name}`} sizes="26px" />
                     ))}
                     41
                 </span>

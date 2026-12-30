@@ -46,8 +46,8 @@ export const LIKE_COUNT = keyframes(
     [
         [0, 'none'],
         [28, 'none'],
-        [33, 'translateY(-100%)'],
-        [95, 'translateY(-100%)'],
+        [33, 'translateY(-50%)'],
+        [95, 'translateY(-50%)'],
         [100, 'none'],
     ],
     { duration: 9, ease: [0.5, 0, 0.2, 1] },

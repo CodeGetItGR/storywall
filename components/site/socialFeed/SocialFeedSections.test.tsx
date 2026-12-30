@@ -1,14 +1,14 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LandingMotionProvider } from '@/';
 import { SocialFeedSections } from '@/components/site/socialFeed/SocialFeedSections';
 import type { Locale } from '@/i18n/config';
 import type { EventTypeConvention } from '@/lib/api/types';
 import { socialFeedLinks } from '@/lib/site/socialFeed/links';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
+import { LandingMotionProvider } from '@/providers/LandingMotionProvider';
 
 vi.mock('next/font/google', () => ({ Mynerve: () => ({ className: 'hand-font' }) }));
 
@@ -37,6 +37,8 @@ beforeEach(() => {
         },
     );
 });
+
+afterEach(cleanup);
 
 describe('SocialFeedSections', () => {
     it('shows a tab for each kind of event, without a corporate one', () => {

@@ -12,7 +12,7 @@ export const COHOST_BADGE = keyframes(
         [99, 'none', 0],
         [100, 'none', 0],
     ],
-    { duration: PANEL, ease: 'easeOut' },
+    { duration: PANEL, ease: 'easeOut', rest: { opacity: 0 } },
 );
 export const STRANGER_LEAVES = keyframes(
     [
