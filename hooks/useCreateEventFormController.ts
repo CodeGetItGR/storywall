@@ -687,7 +687,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         usesSmdThemes,
     ]);
 
-    // The invitation can be designed before paying for a product that has it. A gift is paid for by its giver first.
+    // The invitation can be designed before paying for a product that has it. A gift is paid for by its giver first. A
+    // server that leaves `product` out of a plan can't do this yet.
     const canDesignFirst =
         isWizard &&
         step === 'overview' &&
@@ -695,6 +696,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         canSubmitDetails &&
         Boolean(selectedOption) &&
         !gift.isGift &&
+        selectedPlan?.product !== undefined &&
         (selectedPlan?.moduleKeys.includes(SAVE_MY_DATE_MODULE_KEY) ?? false);
     const designFirst = useCallback(async () => {
         if (!canDesignFirst) return;
@@ -710,7 +712,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         if (!eventId) return;
         // The next wizard starts fresh.
         clearDraft();
-        // Its setup guide opens by itself. On a server that can't do this yet, the event's guard sends the host on to manage.
+        // Its setup guide opens by itself.
         router.push(routes.events.feed(eventId));
     }, [canDesignFirst, clearDraft, prepareDraft, router, run, saveMyDateThemes.pickedSlug, usesSmdThemes]);
 

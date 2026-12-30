@@ -410,7 +410,15 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
     function smdPlan(code: string, moduleKeys: string[]) {
         const id = `${code}-6`;
         const option = { id, kind: 'INITIAL', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null, sortOrder: 0, active: true };
-        return { code, name: code, moduleKeys, requirements: planRequirementsOf(moduleKeys), coverageOptions: [option], initialOptions: [option] };
+        return {
+            code,
+            name: code,
+            product: null,
+            moduleKeys,
+            requirements: planRequirementsOf(moduleKeys),
+            coverageOptions: [option],
+            initialOptions: [option],
+        };
     }
 
     function openOverview(planCode: string, moduleKeys: string[], startAt = IN_A_MONTH, gift = savedDraft.gift, consentSatisfied = true) {
@@ -546,6 +554,13 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         it('is offered only for a product with the invitation', () => {
             expect(openOverview('SMD', ['save_my_date', 'posts']).result.current.canDesignFirst).toBe(true);
             expect(openOverview('FEED', ['posts', 'gallery']).result.current.canDesignFirst).toBe(false);
+        });
+
+        it('is not offered on an older server, which would send the host to manage', () => {
+            const { result, rerender } = openOverview('SMD', ['save_my_date', 'posts']);
+            plansEnabled.data = plansEnabled.data?.map((plan) => ({ ...plan, product: undefined }));
+            rerender();
+            expect(result.current.canDesignFirst).toBe(false);
         });
 
         it('is never offered for a gift', async () => {
