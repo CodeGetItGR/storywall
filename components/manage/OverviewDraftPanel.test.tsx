@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     durationStartAt: undefined as string | null | undefined,
     quoteEnabled: undefined as boolean | undefined,
     asksVenue: undefined as boolean | undefined,
+    returnTo: undefined as string | undefined,
     openDetails: vi.fn(),
 }));
 
@@ -22,8 +23,9 @@ vi.mock('@/hooks/useDraftDuration', () => ({
     },
 }));
 vi.mock('@/hooks/useDraftActivationCheckout', () => ({
-    useDraftActivationCheckout: (_id: string, { quoteEnabled }: { quoteEnabled: boolean }) => {
+    useDraftActivationCheckout: (_id: string, { quoteEnabled, returnTo }: { quoteEnabled: boolean; returnTo?: string }) => {
         mocks.quoteEnabled = quoteEnabled;
+        mocks.returnTo = returnTo;
         return {
             consent: { consentSatisfied: true },
             partnerBranding: { satisfied: true, notice: null },
@@ -63,7 +65,14 @@ class InertResizeObserver {
 const OPTION = { id: 'o', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null };
 const PLAN = { name: 'QR', priceCurrency: 'EUR' };
 
-function renderPanel(props: { asksStartDate: boolean; startAt: string | null; asksVenue?: boolean; sellsAddons?: boolean; canPurchase?: boolean }) {
+function renderPanel(props: {
+    asksStartDate: boolean;
+    startAt: string | null;
+    asksVenue?: boolean;
+    sellsAddons?: boolean;
+    canPurchase?: boolean;
+    designsInvitation?: boolean;
+}) {
     render(
         <OverviewDraftPanel
             eventId="e1"
@@ -84,6 +93,7 @@ function renderPanel(props: { asksStartDate: boolean; startAt: string | null; as
             cancelledCheckout={false}
             sellsAddons={false}
             asksVenue
+            designsInvitation={false}
             {...props}
         />,
     );
@@ -109,7 +119,7 @@ describe('OverviewDraftPanel', () => {
         expect(mocks.quoteEnabled).toBe(true);
     });
 
-    it('does not limit a lite draft\'s durations by a date it may still hold', () => {
+    it("does not limit a lite draft's durations by a date it may still hold", () => {
         renderPanel({ asksStartDate: false, startAt: '2027-06-01T10:00:00Z' });
         expect(mocks.durationStartAt).toBeNull();
     });
@@ -123,6 +133,16 @@ describe('OverviewDraftPanel', () => {
         cleanup();
         renderPanel({ asksStartDate: false, startAt: null });
         expect(screen.queryByRole('link', { name: 'addons.manageTitle' })).toBeNull();
+    });
+
+    it('leads to the invitation when it can be designed, and paying comes back to it', () => {
+        renderPanel({ asksStartDate: true, startAt: '2027-06-01T10:00:00Z', designsInvitation: true });
+        expect(screen.getByRole('link', { name: 'draft.designInvitation' })).toHaveAttribute('href', '/events/e1/feed');
+        expect(mocks.returnTo).toBe('/events/e1/feed?view=invitation');
+        cleanup();
+        renderPanel({ asksStartDate: true, startAt: '2027-06-01T10:00:00Z' });
+        expect(screen.queryByRole('link', { name: 'draft.designInvitation' })).toBeNull();
+        expect(mocks.returnTo).toBeUndefined();
     });
 
     it('still asks a full draft without a date for one', () => {

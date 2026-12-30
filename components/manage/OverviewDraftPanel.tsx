@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CalendarClock, Clock3, Receipt } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Clock3, Pencil, Receipt } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
 
@@ -35,6 +35,7 @@ import type {
 } from '@/lib/api/types';
 import { formatMoney, formatOptionalMoney } from '@/lib/billing';
 import { focusFirstUncheckedBox } from '@/lib/createEventSteps';
+import { draftInvitationReturnPath } from '@/lib/draftInvitation';
 import { trackFlow } from '@/lib/flowTracking';
 import { GIFT_ACCOUNT_SECTION_ID } from '@/lib/manageSectionTargets';
 import { getOptionPriceDetails } from '@/lib/planTiers';
@@ -66,6 +67,7 @@ export function OverviewDraftPanel({
     activationTotal,
     wishlistAvailable,
     cancelledCheckout,
+    designsInvitation,
     themeSection,
 }: {
     eventId: string;
@@ -93,6 +95,8 @@ export function OverviewDraftPanel({
     activationTotal: number | null;
     wishlistAvailable: boolean;
     cancelledCheckout: boolean;
+    // The invitation can be designed before paying: a link to it, and paying comes back to it.
+    designsInvitation: boolean;
     // The theme picker. It saves on its own and renders nothing when the plan has no themes.
     themeSection?: ReactNode;
 }) {
@@ -116,7 +120,11 @@ export function OverviewDraftPanel({
     const canCheckout = canPurchase && Boolean(currentOption) && !duration.isSaving && !duration.selectedTooShort;
     // Only quoted once there is a start date too.
     const { consent, partnerBranding, collaborationPreview, breakdown, handleCollaborationPreviewChange, submit, error, startPassed, isPending } =
-        useDraftActivationCheckout(eventId, { quoteEnabled: canPay && canCheckout, startAt });
+        useDraftActivationCheckout(eventId, {
+            quoteEnabled: canPay && canCheckout,
+            startAt,
+            returnTo: designsInvitation ? draftInvitationReturnPath(eventId) : undefined,
+        });
     const startDate = useDraftStartDate(eventId, { startAt, endAt, coverageEndsAt: projectedCoverage?.coverageEndsAt ?? null });
     const eventDetails = useDraftEventDetails(eventId, { hostingMonths: currentOption?.months, asksVenue });
     const consentReady = consent.consentSatisfied && partnerBranding.satisfied;
@@ -167,6 +175,17 @@ export function OverviewDraftPanel({
                             <p className="mt-1 text-ink-muted">{tCheckoutReview('intent.activationCancelled.description')}</p>
                         </div>
                     </div>
+                )}
+
+                {/* Invitation */}
+                {designsInvitation && (
+                    <AppLink
+                        href={routes.events.feed(eventId)}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-ink focus-ring transition-colors hover:bg-surface-muted sm:self-start"
+                    >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        {t('draft.designInvitation')}
+                    </AppLink>
                 )}
 
                 {/* Event summary */}

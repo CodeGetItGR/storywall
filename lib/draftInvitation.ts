@@ -65,3 +65,8 @@ export function isDraftInvitationRouteAllowed(pathname: string, event: DraftEven
 export function isDraftInvitationPage(pathname: string, event: DraftEvent & { id: string }): boolean {
     return isDraftWithInvitation(event) && pathname === routes.events.feed(event.id);
 }
+
+// Where paying for an unpaid invitation, and closing the payment page, bring its host back to.
+export function draftInvitationReturnPath(eventId: string): string {
+    return routes.events.feed(eventId, { view: 'invitation' });
+}
