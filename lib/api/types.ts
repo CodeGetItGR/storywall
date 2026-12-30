@@ -3734,6 +3734,29 @@ export interface HeOrSheViewDto {
     myAnswers: Record<string, string>;
 }
 
+// GET and PUT /api/public/feed/{token}/he-or-she: a guest's vote from an invitation's link, with no account. Only on an
+// event with the module and without posts.
+export interface GuestVoteViewDto {
+    status: 'OPEN' | 'CLOSED';
+    closesAt: string | null;
+    // Null without a known X-Vote-Token.
+    myGuess: HeOrSheValue | null;
+    // Null until this browser has voted or voting has closed.
+    tally: { he: number; she: number } | null;
+}
+
+export interface GuestVoteRequestDto {
+    name: string;
+    guess: HeOrSheValue;
+    // The trap for bots: people never see the field.
+    website: string;
+}
+
+// voteToken: only for a new vote. It lets the same browser change it.
+export interface GuestVoteResultDto extends GuestVoteViewDto {
+    voteToken?: string | null;
+}
+
 // PUT /answers: the caller's whole set. An extra question left out has its answer cleared.
 export interface HeOrSheAnswersRequestDto {
     guess: HeOrSheValue;

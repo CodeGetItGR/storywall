@@ -329,6 +329,7 @@ export const endpoints = {
     publicFeed: {
         view: (token: string) => `/api/public/feed/${encodeURIComponent(token)}`,
         rsvp: (token: string) => `/api/public/feed/${encodeURIComponent(token)}/rsvp`,
+        heOrShe: (token: string) => `/api/public/feed/${encodeURIComponent(token)}/he-or-she`,
     },
 
     partners: {

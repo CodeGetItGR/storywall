@@ -22,3 +22,6 @@ type Story = StoryObj<typeof meta>;
 export const Open: Story = {};
 
 export const Sending: Story = { args: { isSending: true } };
+
+// Where the row stays after the tap: a guest's vote from the invitation.
+export const Selected: Story = { args: { selected: 'SHE' } };
