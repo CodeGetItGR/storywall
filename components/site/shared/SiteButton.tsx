@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 // Sizes are the boards': `nav` in the header, `home` on the home page, `product` on the other pages.
 const siteButton = cva(
     cn(
-        'relative inline-flex items-center justify-center rounded-full font-bold whitespace-nowrap transition-[transform,box-shadow] duration-150 hover:-translate-y-px motion-reduce:transition-none',
+        'relative inline-flex items-center justify-center rounded-full font-bold whitespace-nowrap transition-[translate,box-shadow] duration-150 hover:-translate-y-px motion-reduce:transition-none',
         SITE_FOCUS,
     ),
     {
@@ -21,8 +21,7 @@ const siteButton = cva(
                 // Small on a phone: the invisible edge makes it 46px tall to the finger.
                 nav: "h-8.5 gap-1 px-3.5 text-[12px] leading-none before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] min-[901px]:h-9 min-[901px]:gap-1.5 min-[1061px]:px-5",
                 home: 'h-12 gap-1 px-5.5 text-[14px] leading-none min-[901px]:h-10.5 min-[901px]:gap-1.5 min-[901px]:text-[13px]',
-                product:
-                    'h-11 gap-1.5 px-4.5 text-[12.5px] leading-none uppercase min-[901px]:h-11.5 min-[901px]:px-6 min-[901px]:text-[13.5px]',
+                product: 'h-11 gap-1.5 px-4.5 text-[12.5px] leading-none uppercase min-[901px]:h-11.5 min-[901px]:px-6 min-[901px]:text-[13.5px]',
             },
         },
     },

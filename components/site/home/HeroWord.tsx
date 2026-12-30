@@ -19,7 +19,7 @@ export function HeroWord({ words }: { words: readonly string[] }) {
                 className={cn(
                     SITE_GRADIENT_TEXT,
                     SITE_SERIF,
-                    'inline-block min-w-[4ch] text-[27px] leading-[1.55] font-normal transition-[opacity,transform] duration-350 motion-reduce:transition-none',
+                    'inline-block min-w-[4ch] text-[27px] leading-[1.55] font-normal transition-[opacity,translate] duration-350 motion-reduce:transition-none',
                     isLeaving && 'translate-y-1.5 opacity-0',
                 )}
             >

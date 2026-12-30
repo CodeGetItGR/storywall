@@ -96,7 +96,7 @@ export function QrDayTabs({ heading, label, names, steps }: QrDayTabsProps) {
                         <div
                             aria-labelledby={`day-tab-${tab}`}
                             className={cn(
-                                'transition-[opacity,transform,visibility] duration-400 ease-[cubic-bezier(.3,1.3,.5,1)] [grid-area:1/1] motion-reduce:transition-none',
+                                'transition-[opacity,translate,visibility] duration-400 ease-[cubic-bezier(.3,1.3,.5,1)] [grid-area:1/1] motion-reduce:transition-none',
                                 index !== current && 'invisible translate-y-3.5 opacity-0',
                             )}
                             id={`day-${tab}`}

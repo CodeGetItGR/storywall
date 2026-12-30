@@ -39,7 +39,7 @@ export function SitePlanCard({ before = null, price, product }: SitePlanCardProp
                 'relative flex w-full flex-col rounded-[28px] px-6.5 pt-7.5 pb-6',
                 isBundle
                     ? 'border-2 border-transparent shadow-[0_24px_50px_-30px_rgba(242,108,110,.55)] [background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(90deg,#f26c6e,#ffc644)_border-box] min-[901px]:mt-4 min-[901px]:max-w-115'
-                    : 'border border-[#f3e3d9] bg-white shadow-[0_18px_40px_-28px_rgba(120,60,40,.45)] transition-[transform,box-shadow] duration-250 hover:-translate-y-1.5 hover:shadow-[0_26px_50px_-26px_rgba(120,60,40,.5)] motion-reduce:transition-none min-[901px]:w-[calc((100%-48px)/4)]',
+                    : 'border border-[#f3e3d9] bg-white shadow-[0_18px_40px_-28px_rgba(120,60,40,.45)] transition-[translate,box-shadow] duration-250 hover:-translate-y-1.5 hover:shadow-[0_26px_50px_-26px_rgba(120,60,40,.5)] motion-reduce:transition-none min-[901px]:w-[calc((100%-48px)/4)]',
             )}
         >
             {/* Badge */}

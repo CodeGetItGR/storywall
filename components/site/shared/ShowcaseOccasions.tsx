@@ -37,7 +37,7 @@ export function ShowcaseOccasions({ className, occasions, onPick, pickedIndex }:
                         aria-pressed={isPicked}
                         className={cn(
                             SITE_FOCUS,
-                            'relative flex h-10.5 shrink-0 cursor-pointer items-center justify-end overflow-hidden rounded-full pr-3.5 text-right text-[12px] leading-none font-bold uppercase transition-[transform,box-shadow] duration-300 motion-reduce:transition-none min-[601px]:h-13.25 min-[601px]:w-51.25 min-[601px]:px-4.5 min-[601px]:text-[14.5px]',
+                            'relative flex h-10.5 shrink-0 cursor-pointer items-center justify-end overflow-hidden rounded-full pr-3.5 text-right text-[12px] leading-none font-bold uppercase transition-[translate,box-shadow] duration-300 motion-reduce:transition-none min-[601px]:h-13.25 min-[601px]:w-51.25 min-[601px]:px-4.5 min-[601px]:text-[14.5px]',
                             photo ? 'pl-14.5' : 'pl-3.5',
                             isPicked
                                 ? 'shadow-[0_0_0_2px_#fff,0_0_0_4px_#f2a07c] min-[601px]:shadow-[0_0_0_2px_#f2a07c] min-[901px]:translate-x-8.5 min-[901px]:shadow-[0_14px_26px_-16px_rgba(60,40,20,.45)]'

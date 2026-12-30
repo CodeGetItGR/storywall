@@ -32,7 +32,7 @@ export function QrCardPicker({ alts, current, labels, locale, onPick, onStep }: 
                     aria-label={labels.picks[design.key]}
                     aria-pressed={index === current}
                     className={cn(
-                        'relative w-10.25 flex-none overflow-hidden rounded-[6px] bg-white transition-[transform,opacity,box-shadow] duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] motion-reduce:transition-none min-[901px]:w-18.5 min-[901px]:rounded-[8px]',
+                        'relative w-10.25 flex-none overflow-hidden rounded-[6px] bg-white transition-[translate,scale,opacity,box-shadow] duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] motion-reduce:transition-none min-[901px]:w-18.5 min-[901px]:rounded-[8px]',
                         FOCUS,
                         index === current
                             ? '-translate-y-1.5 scale-108 shadow-[0_0_0_3px_#fff,0_0_0_6px_#ff8a72,0_18px_24px_-12px_rgba(90,60,40,.55)]'
