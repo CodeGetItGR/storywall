@@ -40,4 +40,15 @@ describe('RsvpHeadlineTiles', () => {
         const { container } = renderTiles({ totals: null, isLoading: false });
         expect(container).toBeEmptyDOMElement();
     });
+
+    it('says how many times the invitation was opened, even none, and nothing without an invitation', () => {
+        renderTiles({ totals, isLoading: false, invitationOpens: 24 });
+        expect(screen.getByText('Invitation opens: 24')).toBeTruthy();
+        cleanup();
+        renderTiles({ totals, isLoading: false, invitationOpens: 0 });
+        expect(screen.getByText('Invitation opens: 0')).toBeTruthy();
+        cleanup();
+        renderTiles({ totals, isLoading: false, invitationOpens: null });
+        expect(screen.queryByText(/Invitation opens/)).toBeNull();
+    });
 });

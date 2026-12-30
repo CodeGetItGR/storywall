@@ -109,8 +109,10 @@ describe('HomeSections', () => {
         const page = mount({ config: ONLY_APART });
         expect(page.querySelector('#combo')).toBeNull();
         expect(hrefs(page).filter((href) => href!.includes('product=ALL'))).toEqual([]);
-        // Without any price, which is also how the page looks when the server doesn't answer, everything stays.
-        expect(mount({ config: NOTHING_ON_SALE }).querySelector('#combo')).not.toBeNull();
+        // Nor without any price, which is also how the page looks when the server doesn't answer.
+        const unpriced = mount({ config: NOTHING_ON_SALE });
+        expect(unpriced.querySelector('#combo')).toBeNull();
+        expect(hrefs(unpriced).filter((href) => href!.includes('product=ALL') || href!.includes('#combo'))).toEqual([]);
     });
 
     it('shows reviews only when there are three in the language', () => {

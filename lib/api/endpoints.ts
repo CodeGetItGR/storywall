@@ -99,6 +99,7 @@ export const endpoints = {
     campaignVisits: { record: '/api/public/campaign-visits' },
     campaignLinks: { target: (shortCode: string) => `/api/public/campaign-links/${shortCode}` },
     linkClicks: { record: '/api/public/link-clicks' },
+    invitationVisits: { record: '/api/public/invitation-visits' },
 
     newsletter: {
         subscribe: '/api/newsletter/subscribe',
@@ -158,6 +159,7 @@ export const endpoints = {
         memberRoles: (eventId: string) => `/api/events/${eventId}/member-roles`,
         sessions: (eventId: string) => `/api/events/${eventId}/sessions`,
         rsvps: (eventId: string) => `/api/events/${eventId}/rsvps`,
+        invitationVisits: (eventId: string) => `/api/events/${eventId}/invitation-visits`,
         rsvpReport: (eventId: string, reportType: RsvpReportType) =>
             `/api/events/${eventId}/rsvps/report?reportType=${encodeURIComponent(reportType)}`,
         rsvpsExport: (eventId: string, reportType: RsvpReportType) =>

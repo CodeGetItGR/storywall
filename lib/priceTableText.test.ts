@@ -116,7 +116,8 @@ describe('priceTableNoticeLines', () => {
         );
         expect(lines).toEqual([
             'Digital guest book has no price.',
-            'All four together costs no less than buying them apart.',
+            'All four together, up to 100 guests: costs no less than buying them apart.',
+            'All four together, up to 200 guests: costs no less than buying them apart.',
             '1 paid event will have no upgrade.',
             'No price for 12 more months: QR Photo Upload; Social Feed, up to 100 guests.',
         ]);

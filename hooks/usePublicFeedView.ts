@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 import { useFeedPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedSectionName } from '@/hooks/useFeedSectionName';
 import { useFeedTop } from '@/hooks/useFeedTop';
+import { useInvitationVisit } from '@/hooks/useInvitationVisit';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { usePublicFeedRsvp } from '@/hooks/usePublicFeedRsvp';
 import type { PublicFeedDto, QrLinkResolutionDto } from '@/lib/api/types';
@@ -38,6 +39,7 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken, demoJo
     const top = useFeedTop(event, undefined, given);
     // One page, no switch (spec "Signed out"): the invitation with Save my date, else today's one page.
     const mode: FeedPageMode = isModuleAvailable(event.modules, SAVE_MY_DATE_MODULE_KEY) ? 'invitation' : 'single';
+    useInvitationVisit(mode === 'invitation' && demoJoinHref === undefined ? { token } : null);
     const wash = mode === 'invitation' && top.defaultLook ? defaultLookWash(top.defaultLook) : null;
     const coverEvent = useFeedPageTheme(event, top.pageBackground, top.backdrop, wash);
     const rsvp = usePublicFeedRsvp({

@@ -58,7 +58,7 @@ export function priceTableNoticeLines(notices: PriceTableNoticeDto[], ctx: Price
     const { t, planName } = ctx;
     const lines = notices.flatMap(({ code, product, guests, count }) => {
         if (code === 'NO_PRICE' && product) return [t('priceTable.notices.noPrice', { product: planName(product, guests) })];
-        if (code === 'ALL_NOT_CHEAPER') return [t('priceTable.notices.allNotCheaper')];
+        if (code === 'ALL_NOT_CHEAPER') return [t('priceTable.notices.allNotCheaper', { product: planName('ALL', guests) })];
         if (code === 'PAID_EVENTS_WITHOUT_UPGRADE' && count !== null) return [t('priceTable.notices.noUpgrade', { count })];
         return [];
     });

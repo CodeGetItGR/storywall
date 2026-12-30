@@ -633,6 +633,9 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
         ),
 
         // --- RSVPs ---
+        // Nothing counts the demo's visitors: each made-up guest opened the invitation twice.
+        http.get(`${API_BASE_URL}/api/events/:eventId/invitation-visits`, () => HttpResponse.json({ visits: db.list('members').length * 2 })),
+
         http.get(`${API_BASE_URL}/api/events/:eventId/rsvps/report`, ({ request }) => {
             const reportType = new URL(request.url).searchParams.get('reportType') ?? '';
             const event = currentEvent();

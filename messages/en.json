@@ -1696,6 +1696,7 @@
         "rsvpPartyAdults": "{count, plural, one {# adult} other {# adults}}",
         "rsvpPartyChildren": "{count, plural, one {# child} other {# children}}",
         "rsvpStats": {
+            "invitationOpens": "Invitation opens: {count}",
             "daysToGo": "{count, plural, one {# day left} other {# days left}}",
             "deadlineLabel": "RSVP deadline",
             "eventDateLabel": "Event date",
@@ -1942,6 +1943,7 @@
             "upgradeScope": "Any upgrade bought after this one is withdrawn too. Your event stays online.",
             "orderScope": "Your event stays online.",
             "instant": "Refunded straight away.",
+            "usedBeforeDate": "Guests have already used this event. Your request will be reviewed by a person and the refund may be smaller.",
             "reviewed": "Because this event's date was changed after payment, your request will be reviewed by a person.",
             "storageAfter": "Your storage limit goes from {from} to {to}. You hold {usage}.",
             "storageOver": "{over} will be over the limit. Unless you free space by {date}, the newest photos and videos above it will be deleted. Download your photos and videos first.",
@@ -2064,7 +2066,12 @@
             "datesFixedTitle": "Coverage is fixed at payment",
             "datesFixedBody": "Changing your event date later won't change how long your photos are kept.",
             "keptUntilTitle": "Photos kept until {date}",
-            "keptUntilBody": "{months, plural, one {# month} other {# months}} from the day you pay. After that everything is permanently deleted. We'll remind you 7 days and 1 day before."
+            "keptUntilBody": "{months, plural, one {# month} other {# months}} from the day you pay. After that everything is permanently deleted. We'll remind you 7 days and 1 day before.",
+            "invitation": {
+                "keptUntilTitle": "Your event stays online until {date}",
+                "keptUntilBody": "{months, plural, one {# month} other {# months}} from the day you pay. After that everything is permanently deleted. We'll remind you 7 days and 1 day before.",
+                "datesFixedBody": "Changing your event date later won't change how long it stays online."
+            }
         },
         "withdrawalTerms": {
             "title": "Right of withdrawal",
@@ -2271,7 +2278,7 @@
         "invitationCountdown": "Opening the invitation in {seconds, plural, one {# second} other {# seconds}}.",
         "celebration": {
             "heading": "Your event is live",
-            "line": "Share it with your guests so they can start posting."
+            "line": "Share it with your guests."
         }
     },
     "EventCelebration": {
@@ -4845,7 +4852,7 @@
                     "noUpgrade": "{count, plural, one {# paid event} other {# paid events}} will have no upgrade.",
                     "noPrice": "{product} has no price.",
                     "noExtension": "No price for 12 more months: {products}.",
-                    "allNotCheaper": "All four together costs no less than buying them apart."
+                    "allNotCheaper": "{product}: costs no less than buying them apart."
                 },
                 "refusals": {
                     "noPrices": "Add at least one price.",
@@ -12808,10 +12815,7 @@
                         "alt": "Photo by Kate, cousin"
                     }
                 ],
-                "toasts": [
-                    "<b>Nick</b> uploaded 47 photos",
-                    "<b>Kate</b> uploaded 18 photos"
-                ]
+                "toasts": ["<b>Nick</b> uploaded 47 photos", "<b>Kate</b> uploaded 18 photos"]
             },
             "dayAfter": {
                 "title": "The day after",
@@ -12842,11 +12846,7 @@
                     "evening": "Two friends with their drinks"
                 }
             },
-            "facts": [
-                "Seen <b>only by you</b>",
-                "All in <b>original quality</b>",
-                "Download everything <b>in one click</b>"
-            ]
+            "facts": ["Seen <b>only by you</b>", "All in <b>original quality</b>", "Download everything <b>in one click</b>"]
         },
         "tryIt": {
             "label": "Try it now",

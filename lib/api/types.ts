@@ -2702,6 +2702,9 @@ export interface WithdrawalPreviewResponseDto {
     // True when the event's startAt was moved after payment, which forces a HELD
     // outcome. False promises nothing: other, undisclosed reasons can hold a request.
     scheduleMovedAfterPayment: boolean;
+    // Guests used the event so much before its date that it may count as held: the request is HELD and the refund may come
+    // out smaller than totalRefundMinor. Missing from an older backend.
+    usedBeforeDate?: boolean;
     // Added 2026-09-23. EVENT from /withdrawal-preview, ORDER from /orders/{orderId}/withdrawal-preview.
     scope: WithdrawalScope;
     // The order the request would name: the activation (null when none is PAID), or the order in the path.
@@ -3227,6 +3230,14 @@ export interface CampaignVisitRequestDto {
     utmCampaign: string;
     language: VisitorLanguage;
     page: string;
+}
+
+// POST /api/public/invitation-visits. The join link's token, or the event for a signed-in member. Always 204.
+export type InvitationVisitRequestDto = { token: string } | { eventId: string };
+
+// GET /api/events/{eventId}/invitation-visits, hosts only: each visitor counts once a day, hosts never.
+export interface InvitationVisitsDto {
+    visits: number;
 }
 
 // POST /api/public/link-clicks. A click on one of our links between public pages.

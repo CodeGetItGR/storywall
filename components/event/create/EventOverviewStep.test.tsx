@@ -31,7 +31,7 @@ describe('EventOverviewStep', () => {
             eventTypes: [{ eventTypeKey: 'WEDDING' }],
             startAt: '2027-01-15T18:00',
             projectedCoverage: null,
-            selectedPlan: { name: 'QR' },
+            selectedPlan: { name: 'QR', moduleKeys: ['gallery'] },
             selectedOption: { months: 6 },
         };
     });
@@ -82,7 +82,11 @@ describe('EventOverviewStep', () => {
         renderStep({
             asksDate: true,
             appliedCheckoutCode: 'PARTNER10',
-            checkoutCodePreview: { ...codePreview, payableAmountMinor: 4_900, breakdown: { discounts: [{ source: 'CODE', label: 'PARTNER10', percent: 10 }] } },
+            checkoutCodePreview: {
+                ...codePreview,
+                payableAmountMinor: 4_900,
+                breakdown: { discounts: [{ source: 'CODE', label: 'PARTNER10', percent: 10 }] },
+            },
         });
         expect(screen.queryByText('overview.discount')).toBeNull();
         expect(screen.queryByText(/€0\.00/)).toBeNull();

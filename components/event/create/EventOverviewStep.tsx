@@ -16,6 +16,7 @@ import { useLocalizedAppEventTypeCopy } from '@/hooks/useLocalizedAppEventTypeCo
 import { usePlanName } from '@/hooks/usePlanName';
 import { formatMoney } from '@/lib/billing';
 import { getOptionPriceDetails } from '@/lib/planTiers';
+import { planProduct } from '@/lib/site/products';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
 export function EventOverviewStep({ showEventSummary = true }: { showEventSummary?: boolean } = {}) {
@@ -58,8 +59,10 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
     const previewAmount = checkoutCodePreview ? formatMoney(locale, checkoutCodePreview.payableAmountMinor, checkoutCodePreview.currency) : null;
     const finalTotalLabel = previewAmount ?? activationTotalLabel;
     // Nothing when the current sale takes off as much as the code, or more: EventOverviewDiscountCode says when it's more.
-    const discountMinor = codeApplied && checkoutCodePreview && planActivation ? planActivation.amountMinor - checkoutCodePreview.payableAmountMinor : 0;
-    const discountAmountLabel = checkoutCodePreview && discountMinor > 0 ? `-${formatMoney(locale, discountMinor, checkoutCodePreview.currency)}` : null;
+    const discountMinor =
+        codeApplied && checkoutCodePreview && planActivation ? planActivation.amountMinor - checkoutCodePreview.payableAmountMinor : 0;
+    const discountAmountLabel =
+        checkoutCodePreview && discountMinor > 0 ? `-${formatMoney(locale, discountMinor, checkoutCodePreview.currency)}` : null;
 
     return (
         <div className="flex h-full flex-col">
@@ -128,7 +131,11 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
 
             {/* Activation disclosures */}
             <div className="border-t border-border/70 py-5">
-                <ActivationDisclosures projectedCoverage={projectedCoverage} hasEventDate={asksDate} />
+                <ActivationDisclosures
+                    projectedCoverage={projectedCoverage}
+                    hasEventDate={asksDate}
+                    invitationOnly={planProduct(plan) === 'INVITATION'}
+                />
             </div>
 
             {/* Withdrawal consent */}

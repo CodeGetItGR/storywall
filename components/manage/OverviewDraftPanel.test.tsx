@@ -63,7 +63,7 @@ class InertResizeObserver {
 }
 
 const OPTION = { id: 'o', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null };
-const PLAN = { name: 'QR', priceCurrency: 'EUR' };
+const PLAN = { name: 'QR', priceCurrency: 'EUR', moduleKeys: ['gallery'] };
 
 function renderPanel(props: {
     asksStartDate: boolean;

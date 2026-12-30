@@ -1,7 +1,6 @@
 import type { Locale } from '@/i18n/config';
 import { getVendorPagePath, VENDOR_PAGE_TYPES, type VendorPageType } from '@/i18n/publicLocale';
 import { siteProductLinks } from '@/lib/site/links';
-import { hasPackages } from '@/lib/site/packages';
 import type { SitePrice, SitePrices } from '@/lib/site/prices';
 import type { SiteProduct } from '@/lib/site/products';
 
@@ -24,10 +23,9 @@ export function productPageHref(product: HomeProductKey, locale: Locale): string
     return siteProductLinks(locale).find(({ key }) => key === product)?.href ?? null;
 }
 
-// Whether the page offers all four together: not while other products are on sale and that plan isn't. With no price at
-// all, as when the server doesn't answer, the page keeps every section.
+// Whether the page offers all four together: only while that plan has a price (owner, 2026-12-30).
 export function showsBundle(prices: SitePrices): boolean {
-    return prices.bundle !== null || !hasPackages(prices);
+    return prices.bundle !== null;
 }
 
 export function homeProfessions(locale: Locale): { type: VendorPageType; href: string }[] {

@@ -40,6 +40,7 @@ import { trackFlow } from '@/lib/flowTracking';
 import { GIFT_ACCOUNT_SECTION_ID } from '@/lib/manageSectionTargets';
 import { getOptionPriceDetails } from '@/lib/planTiers';
 import { routes } from '@/lib/routes';
+import { planProduct } from '@/lib/site/products';
 
 // Shown where a price can't be worked out yet (the draft's duration is off sale).
 const UNKNOWN_AMOUNT = '—';
@@ -296,7 +297,13 @@ export function OverviewDraftPanel({
                 )}
 
                 {/* Activation disclosures */}
-                {canPay && <ActivationDisclosures projectedCoverage={projectedCoverage} hasEventDate={asksStartDate} />}
+                {canPay && (
+                    <ActivationDisclosures
+                        projectedCoverage={projectedCoverage}
+                        hasEventDate={asksStartDate}
+                        invitationOnly={currentPlan !== undefined && planProduct(currentPlan) === 'INVITATION'}
+                    />
+                )}
 
                 {/* Gift account: like buying, only the main host may set it (4019 otherwise) */}
                 {wishlistAvailable && canPurchase && (
