@@ -88,7 +88,7 @@ export function dropLocalMedia(state: DemoSchema): DemoSchema {
 }
 
 // Presigned URLs and the build time change on every snapshot even when nothing else did.
-const VOLATILE_SNAPSHOT_KEYS = new Set(['snapshotAt', 'presignedUrlsValidUntil', 'mediaUrl', 'thumbnailUrl', 'avatarUrl']);
+const VOLATILE_SNAPSHOT_KEYS = new Set(['snapshotAt', 'presignedUrlsValidUntil', 'mediaUrl', 'thumbnailUrl', 'avatarUrl', 'imageUrls']);
 
 // cyrb53: a short, stable hash, so the saved version stays small.
 function hashString(value: string): string {

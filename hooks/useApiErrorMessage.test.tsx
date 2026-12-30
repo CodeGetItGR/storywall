@@ -27,6 +27,12 @@ describe('useApiErrorMessage', () => {
         expect(describeIn('el', banned)).toBe('Δεν μπορείτε να συμμετάσχετε σε αυτή την εκδήλωση.');
     });
 
+    it('says why an account with many unpaid events cannot create another yet', () => {
+        const many = new ApiError(409, { errorCode: 5234, detail: 'backend detail' });
+        expect(describeIn('en', many)).toBe('You created too many events without publishing. Try again in a few days.');
+        expect(describeIn('el', many)).toBe('Δημιουργήσατε πολλές εκδηλώσεις χωρίς δημοσίευση. Δοκιμάστε ξανά σε λίγες μέρες.');
+    });
+
     it('gives a 429 with a short wait in seconds', () => {
         const limited = new ApiError(429, { errorCode: 3010, retryAfterSeconds: 30 });
 

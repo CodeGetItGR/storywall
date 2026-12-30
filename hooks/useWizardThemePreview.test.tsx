@@ -24,7 +24,8 @@ const FORM = {
     timezone: 'Europe/Athens',
     locationName: 'Άγιος Δημήτριος',
     locationAddress: 'Θεσσαλονίκη',
-    asksDetails: true,
+    asksDate: true,
+    asksVenue: true,
     selectedEventType: 'WEDDING',
     selectedPlan: { moduleKeys: ['save_my_date'] },
 };
@@ -85,9 +86,19 @@ describe('useWizardThemePreview', () => {
         expect(shown).not.toContain('gallery');
     });
 
+    it("keeps the host's date with the sample place when the plan asks for the date only", async () => {
+        server.get.mockResolvedValue(THEME_PUBLIC_DTO);
+        const { result } = preview(THEME_PUBLIC_DTO.slug, { asksVenue: false });
+        await waitFor(() => expect(result.current.state.status).toBe('ready'));
+        const { state } = result.current;
+        if (state.status !== 'ready') throw new Error('not ready');
+        expect(state.event.schedule.startAt).toBe(new Date('2027-06-05T18:00').toISOString());
+        expect(state.event.location.name).toBe(SAMPLE_SECTIONS.locations.data.ceremony);
+    });
+
     it('uses the sample place when the plan asks for no date or place', async () => {
         server.get.mockResolvedValue(THEME_PUBLIC_DTO);
-        const { result } = preview(THEME_PUBLIC_DTO.slug, { asksDetails: false });
+        const { result } = preview(THEME_PUBLIC_DTO.slug, { asksDate: false, asksVenue: false });
         await waitFor(() => expect(result.current.state.status).toBe('ready'));
         const { state } = result.current;
         if (state.status !== 'ready') throw new Error('not ready');

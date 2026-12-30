@@ -33,6 +33,9 @@ export function usePlanModuleGrid({
     );
     const planIds = useMemo(() => columnPlans.map((plan) => plan.id), [columnPlans]);
 
+    // A price table's plans get their modules from their product.
+    const readOnlyPlanIds = useMemo(() => columnPlans.filter((plan) => plan.product).map((plan) => plan.id), [columnPlans]);
+
     const matrixQuery = useEventTypeModuleMatrix(eventTypeKey);
     const configs = usePlanModuleConfigs(planIds);
     const applicability = useModuleApplicabilityChange(eventTypeKey);
@@ -48,6 +51,7 @@ export function usePlanModuleGrid({
             }),
         [columnPlans, configs.configsByPlanId, matrixQuery.data, modules, unlocks],
     );
+    const supportedModules = useMemo(() => grid.rows.filter((row) => row.applicability !== 'UNSUPPORTED').map((row) => row.module), [grid.rows]);
 
     const toggleShowHidden = useCallback(() => setShowHidden((current) => !current), []);
 
@@ -79,11 +83,13 @@ export function usePlanModuleGrid({
 
     return {
         grid,
+        supportedModules,
         showHidden,
         toggleShowHidden,
         isLoading: matrixQuery.isLoading || configs.isLoading,
         error: matrixQuery.error ?? null,
         failedPlanIds: configs.failedPlanIds,
+        readOnlyPlanIds,
         applicability,
         requestApplicability,
         openCell,

@@ -36,7 +36,9 @@ export function ProvisionEventReview({ form, host }: { form: ProvisionEventForm;
         ...(subtitle ? [[tSettings('subtitle'), subtitle] as [string, string]] : []),
         ...(description ? [[t('reviewDescription'), description] as [string, string]] : []),
         [t('reviewType'), eventType ? localizedText(eventType.name, eventType.eventTypeKey) : form.selectedEventType],
-        [fieldLabels.startAt, formatDate(locale, form.startAt, { dateStyle: 'medium', timeStyle: 'short' })],
+        ...(form.startAt
+            ? [[fieldLabels.startAt, formatDate(locale, form.startAt, { dateStyle: 'medium', timeStyle: 'short' })] as [string, string]]
+            : []),
         ...(form.endAt
             ? [[tSettings('endAt'), formatDate(locale, form.endAt, { dateStyle: 'medium', timeStyle: 'short' })] as [string, string]]
             : []),

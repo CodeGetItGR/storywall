@@ -21,8 +21,9 @@ export function useBillingDiscountLine(discount: DiscountSummaryDto | null): str
  * The Your plan card's facts: the coverage end pinned at activation, then storage and
  * members against the limits that actually gate uploads and guests. Limits come from
  * usage, not the plan, because storage packs raise the storage limit above the plan's own.
+ * An event that takes no guests has no members line.
  */
-export function useBillingPlanCard(schedule: EventScheduleDto, usage: EventUsageResponseDto | null) {
+export function useBillingPlanCard(schedule: EventScheduleDto, usage: EventUsageResponseDto | null, takesGuests: boolean) {
     const t = useTranslations('EventPlanSettingsPage');
     const locale = useLocale();
     const formatDate = useBillingDate();
@@ -31,14 +32,16 @@ export function useBillingPlanCard(schedule: EventScheduleDto, usage: EventUsage
     const meters = useMemo<BillingUsageMeterData[]>(() => {
         if (!usage) return [];
         const count = numberFormat(locale).format;
+        const storage: BillingUsageMeterData = {
+            key: 'storage',
+            label: t('compare.storage'),
+            usedLabel: formatBytes(usage.storageBytes),
+            limitLabel: usage.storageLimitBytes === null ? null : formatBytes(usage.storageLimitBytes),
+            percent: usage.storagePercent,
+        };
+        if (!takesGuests) return [storage];
         return [
-            {
-                key: 'storage',
-                label: t('compare.storage'),
-                usedLabel: formatBytes(usage.storageBytes),
-                limitLabel: usage.storageLimitBytes === null ? null : formatBytes(usage.storageLimitBytes),
-                percent: usage.storagePercent,
-            },
+            storage,
             {
                 key: 'members',
                 label: t('compare.members'),
@@ -47,7 +50,7 @@ export function useBillingPlanCard(schedule: EventScheduleDto, usage: EventUsage
                 percent: usage.memberPercent,
             },
         ];
-    }, [locale, t, usage]);
+    }, [locale, t, takesGuests, usage]);
 
     return { keptUntil, meters };
 }

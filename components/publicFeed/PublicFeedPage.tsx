@@ -7,7 +7,14 @@ import type { PublicFeedDto, QrLinkResolutionDto } from '@/lib/api/types';
 import { publicFeedEventId } from '@/lib/publicFeed';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 
-type PublicFeedPageProps = { token: string; feed: PublicFeedDto; resolution: QrLinkResolutionDto; inviteToken: string | null };
+type PublicFeedPageProps = {
+    token: string;
+    feed: PublicFeedDto;
+    resolution: QrLinkResolutionDto;
+    inviteToken: string | null;
+    // The demo's page only (usePublicFeedView).
+    demoJoinHref?: string;
+};
 
 // The join link's feed once it has loaded (KAN-246): the member feed's pieces as a guest with no account, on the
 // event's theme.

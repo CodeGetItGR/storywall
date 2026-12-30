@@ -1,4 +1,5 @@
 import { ApiError } from '@/lib/api/client';
+import { isDraftPhotoLimit } from '@/lib/invitation/draftPhotos';
 
 // The host's photos (old wedartUploadGalleryImage): JPEG, PNG or WebP of at most
 // 10 MB as picked, made smaller in the browser before sending, since the server
@@ -12,8 +13,9 @@ export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const PHOTO_COMPRESSION = { maxSizeMB: 1.5, maxWidthOrHeight: 2560, initialQuality: 0.85, useWebWorker: true } as const;
 
 // Why a photo isn't on the page: a file the server would refuse, a failed upload,
-// a draft or feed (100) or an account (300) with no room left, or a gallery that holds 10 already.
-export type PhotoProblem = 'type' | 'size' | 'failed' | 'full' | 'galleryFull';
+// a draft or feed (100) or an account (300) with no room left, a gallery that holds 10 already, or an unpaid event's
+// invitation at its limit.
+export type PhotoProblem = 'type' | 'size' | 'failed' | 'full' | 'galleryFull' | 'draftFull';
 
 const NO_ROOM_CODES = new Set([5213, 5215, 5228]);
 
@@ -24,6 +26,7 @@ export function photoFileProblem(file: Pick<File, 'type' | 'size'>): PhotoProble
 }
 
 export function photoUploadProblem(error: unknown): PhotoProblem {
+    if (isDraftPhotoLimit(error)) return 'draftFull';
     if (error instanceof ApiError && NO_ROOM_CODES.has(Number(error.problem?.errorCode))) return 'full';
     return 'failed';
 }

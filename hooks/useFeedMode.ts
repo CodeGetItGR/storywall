@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 
 import { isFeedRoute } from '@/components/layout/mobile-tab-bar/utils';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import { isDraftWithInvitation } from '@/lib/draftInvitation';
 import { isInvitationOnly } from '@/lib/eventCapabilities';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import {
@@ -22,13 +23,15 @@ import { saveFeedModePick, serverFeedModePick, storedFeedModePick, subscribeFeed
 import { replacePageUrl } from '@/lib/overlayHistory';
 import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
-type FeedModeEvent = Pick<EventDetailResponseDto, 'id' | 'modules' | 'schedule' | 'sessions' | 'capabilities' | 'suspended'>;
+type FeedModeEvent = Pick<EventDetailResponseDto, 'id' | 'status' | 'deletedAt' | 'modules' | 'schedule' | 'sessions' | 'capabilities' | 'suspended'>;
 
 // What the page opens on. expected: the best guess while the viewer's last pick isn't read yet, for the loading state.
 function useFeedLanding(event: FeedModeEvent | null) {
     const enabled = useFeedEditorEnabled();
+    // Before the event is paid its page is the invitation alone.
+    const draft = enabled && isDraftWithInvitation(event);
     const saveMyDate = enabled && isModuleAvailable(event?.modules, 'save_my_date');
-    const invitationOnly = saveMyDate && event !== null && isInvitationOnly(event);
+    const invitationOnly = draft || (saveMyDate && event !== null && isInvitationOnly(event));
     const available = saveMyDate && !invitationOnly;
     const param = parseFeedModeParam(useSearchParams().get(VIEW_PARAM));
     const raw = useSyncExternalStore(subscribeFeedModePicks, () => (event ? storedFeedModePick(event.id) : null), serverFeedModePick);

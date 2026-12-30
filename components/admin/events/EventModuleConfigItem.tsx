@@ -10,10 +10,13 @@ import { cn } from '@/lib/utils';
 // One setting of a module: what the event gets, marked when an admin changed it, and the edit button.
 export function EventModuleConfigItem({
     config,
+    lockedOn = false,
     editable,
     onEditAction,
 }: {
     config: AdminEventModuleConfig;
+    // Counts as on whatever is saved, so there is nothing to change.
+    lockedOn?: boolean;
     editable: boolean;
     onEditAction: (moduleKey: string, configKey: string) => void;
 }) {
@@ -30,11 +33,11 @@ export function EventModuleConfigItem({
             {/* Label and value */}
             <span className="text-ink-muted">{t(`plans.grid.cell.fields.${config.configKey}`)}</span>
             <span className={cn('font-semibold text-ink', isList ? 'order-last w-full' : 'font-mono tabular-nums')}>
-                {formatValue(config, config.effectiveValue)}
+                {formatValue(config, lockedOn || config.effectiveValue)}
             </span>
 
             {/* Admin change */}
-            {config.override && (
+            {config.override && !lockedOn && (
                 <span
                     className="shrink-0 rounded-full border border-ink/15 bg-card px-1.5 py-px text-[10.5px] font-bold text-ink"
                     title={config.override.reason}
@@ -44,7 +47,7 @@ export function EventModuleConfigItem({
             )}
 
             {/* Edit */}
-            {editable && (
+            {editable && !lockedOn && (
                 <button
                     type="button"
                     onClick={edit}

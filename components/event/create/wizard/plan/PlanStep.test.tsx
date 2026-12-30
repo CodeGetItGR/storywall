@@ -1,12 +1,15 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PlanStep } from '@/components/event/create/wizard/plan/PlanStep';
+import { eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import type { PlanTierResponseDto } from '@/lib/api/types';
 
 const form = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const marketing = vi.hoisted(() => ({ current: { full: [] as unknown[], lite: [] as unknown[] } }));
 
 vi.mock('next-intl', () => ({
+    useLocale: () => 'en',
     useTranslations: (ns: string) => (key: string, values?: Record<string, unknown>) => `${ns}.${key}${values ? JSON.stringify(values) : ''}`,
 }));
 vi.mock('@/providers/createEvent/CreateEventFormContext', () => ({ useCreateEventForm: () => form.current }));
@@ -22,7 +25,7 @@ function option(code: string, months = 6, price = '€99') {
 function entry(code: string, sortOrder: number, maxMembers: number | null, moduleKeys: string[], takesGuests = true) {
     const requirements = takesGuests ? null : { takesGuests: false, needsSchedule: false, needsVenue: false };
     return {
-        config: { code, name: code, sortOrder, maxMembers, moduleKeys, requirements },
+        config: eventPlan(code, moduleKeys, { sortOrder, maxMembers, requirements: requirements ?? undefined }),
         featured: false,
         presentation: {
             code,
@@ -33,6 +36,16 @@ function entry(code: string, sortOrder: number, maxMembers: number | null, modul
             defaultDurationId: `${code}-6`,
         },
     };
+}
+
+// The cards of real plans, as useMarketingPlanOptions builds them.
+function cards(plans: PlanTierResponseDto[]) {
+    const card = (plan: PlanTierResponseDto) => ({
+        ...entry(plan.code, plan.sortOrder, plan.maxMembers, plan.moduleKeys),
+        config: plan,
+    });
+    const lite = plans.filter((plan) => plan.requirements?.takesGuests === false);
+    return { full: plans.filter((plan) => !lite.includes(plan)).map(card), lite: lite.map(card) };
 }
 
 function setup(
@@ -131,5 +144,75 @@ describe('PlanStep', () => {
     it('counts a lite plan as a second plan to compare', () => {
         setup('STORY', { full: [entry('STORY', 1, 10, ['gallery', 'posts'])], lite: [entry('LITE', 0, 10, ['gallery'])] });
         expect(screen.getByRole('button', { name: 'CreateEventPage.wizard.plan.compare' })).toBeInTheDocument();
+    });
+});
+
+describe('PlanStep with several products', () => {
+    const products = () => within(screen.getAllByRole('radiogroup')[0]).getAllByRole('radio');
+
+    it('asks what to buy first, each product with its price for this type', () => {
+        setup('WEDDING_ALL_200', cards(TABLE_PLANS));
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CreateEventPage.wizard.plan.headingLite');
+        expect(screen.getAllByRole('radiogroup')[0]).toHaveAccessibleName('CreateEventPage.wizard.plan.headingLite');
+        expect(products().map((button) => button.textContent)).toEqual(
+            ['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'QR_WISHBOOK', 'ALL'].map((product) => expect.stringContaining(`PlanNames.products.${product}`)),
+        );
+        expect(products()[5]).toHaveAttribute('aria-checked', 'true');
+        expect(products().filter((button) => button.tabIndex === 0)).toHaveLength(1);
+    });
+
+    it('asks for the guests of that product under its own heading', () => {
+        const { onSelectPlan } = setup('WEDDING_ALL_200', cards(TABLE_PLANS));
+        expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('CreateEventPage.wizard.plan.heading');
+        const sizes = within(screen.getByRole('radiogroup', { name: 'CreateEventPage.wizard.plan.heading' })).getAllByRole('radio');
+        expect(sizes).toHaveLength(3);
+        fireEvent.click(sizes[2]);
+        expect(onSelectPlan).toHaveBeenCalledWith('WEDDING_ALL_300');
+    });
+
+    it('asks no guests of a product with one plan', () => {
+        setup('WEDDING_QR', cards(TABLE_PLANS));
+        expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+    });
+
+    it('keeps the guest limit when the product changes, by tap or by arrow key', () => {
+        const { onSelectPlan } = setup('WEDDING_ALL_200', cards(TABLE_PLANS));
+        fireEvent.click(products()[1]);
+        expect(onSelectPlan).toHaveBeenLastCalledWith('WEDDING_FEED_200');
+        fireEvent.keyDown(products()[5], { key: 'ArrowRight' });
+        expect(onSelectPlan).toHaveBeenLastCalledWith('WEDDING_INVITATION');
+    });
+
+    it('leaves the plan alone when its own product is tapped', () => {
+        const { onSelectPlan } = setup('WEDDING_ALL_200', cards(TABLE_PLANS));
+        fireEvent.click(products()[5]);
+        expect(onSelectPlan).not.toHaveBeenCalled();
+    });
+
+    it('names the card by its product, the guests staying on the line below, and shows the invitation first', () => {
+        setup('WEDDING_ALL_200', cards(TABLE_PLANS));
+        expect(screen.getByText('Up to 200 guests · 25 GB')).toBeInTheDocument();
+        expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('PlanNames.products.INVITATION');
+        expect(screen.queryByText(/everythingInPlus/)).not.toBeInTheDocument();
+    });
+
+    it('tells plans without rising guest limits apart by name', () => {
+        const qr = (code: string, sortOrder: number) =>
+            eventPlan(code, ['gallery'], { sortOrder, requirements: { takesGuests: false, needsSchedule: false, needsVenue: false } });
+        setup('QR_A', cards([qr('QR_A', 1), qr('QR_B', 2), TABLE_PLANS[1]]));
+        expect(
+            within(screen.getByRole('radiogroup', { name: 'PlanNames.products.QR' }))
+                .getAllByRole('radio')
+                .map((button) => button.textContent),
+        ).toEqual(['QR_A', 'QR_B']);
+    });
+
+    it('names the guests of price table sizes that do not rise in order, so no two buttons read the same', () => {
+        const [, small, large] = TABLE_PLANS;
+        setup(small.code, cards([{ ...large, sortOrder: 0 }, { ...small, sortOrder: 1 }, TABLE_PLANS[4]]));
+        const labels = within(screen.getByRole('radiogroup', { name: 'PlanNames.products.FEED' }))
+            .getAllByRole('radio')
+            .map((button) => button.textContent);
+        expect(labels).toEqual([expect.stringContaining('"count":200'), expect.stringContaining('"count":100')]);
     });
 });

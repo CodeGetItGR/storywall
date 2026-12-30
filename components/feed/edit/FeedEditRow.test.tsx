@@ -20,6 +20,11 @@ function renderRow(props: Partial<Parameters<typeof FeedEditRow>[0]> = {}) {
 const names = () => screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent);
 
 describe('FeedEditRow', () => {
+    it('says what an unpaid event allows when the save had too many photos', () => {
+        renderRow({ failed: true, photoLimit: true });
+        expect(screen.getByRole('alert').textContent).toBe('You can add up to 15 photos until you publish.');
+    });
+
     it('runs Save, Cancel, ?, the eye, then the switch, and each does its job', () => {
         const onTour = vi.fn();
         const on = renderRow({ onTour, modeSwitch: <button type="button">switch</button> });

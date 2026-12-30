@@ -133,6 +133,12 @@ export function coHostCapacity(
     return { used, limit, isFull: limit !== null && used >= limit };
 }
 
+// Settings that count as on whatever the plan says. On an event with a gallery and no Posts, the QR code is the only
+// way in for photos, so the server always lets guests upload there.
+export function lockedOnKeys(moduleKey: ModuleKey, planModuleKeys: ModuleKey[]): string[] {
+    return moduleKey === 'gallery' && !planModuleKeys.includes('posts') ? ['qrUploadEnabled'] : [];
+}
+
 export function knownConfigFields(moduleKey: ModuleKey): KnownConfigField[] {
     return KNOWN_CONFIG_FIELDS[moduleKey] ?? [];
 }

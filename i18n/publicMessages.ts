@@ -19,6 +19,7 @@ export const PUBLIC_CLIENT_NAMESPACES = [
     'LandingPage.stack',
     'LandingPage.imageAlts',
     'ImageAlt',
+    'SiteShared',
     'LanguageSwitcher',
     'SiteNotice',
     'Modules',
@@ -28,6 +29,7 @@ export const PUBLIC_CLIENT_NAMESPACES = [
     'ForBusinessPage.apply',
     'CookieConsent',
     'PartnerCard',
+    'PlanNames',
     'SaveMyDateStorefront',
     'PageErrorState.retry',
 ] as const;
@@ -62,6 +64,10 @@ export function pickNamespaces(messages: AbstractIntlMessages, namespaces: reado
     return picked;
 }
 
-export function pickPublicMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
-    return pickNamespaces(messages, PUBLIC_CLIENT_NAMESPACES);
+// newLanding: whether the new landing pages show here. Where they don't, their words stay out of the page source.
+export function pickPublicMessages(messages: AbstractIntlMessages, newLanding: boolean): AbstractIntlMessages {
+    return pickNamespaces(
+        messages,
+        newLanding ? PUBLIC_CLIENT_NAMESPACES : PUBLIC_CLIENT_NAMESPACES.filter((namespace) => namespace !== 'SiteShared'),
+    );
 }

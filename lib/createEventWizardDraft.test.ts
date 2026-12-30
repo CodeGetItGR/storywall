@@ -14,6 +14,7 @@ const DRAFT: CreateEventWizardDraft = {
     run: 'r1',
     step: 'details',
     eventType: 'BAPTISM',
+    product: 'FEED',
     planCode: 'BASIC',
     durationPicks: { BASIC: 'opt-12' },
     title: 'Eleni',
@@ -45,6 +46,15 @@ describe('createEventWizardDraft', () => {
         const { saveMyDateThemeSlug: _omitted, ...older } = DRAFT;
         window.localStorage.setItem(CREATE_WIZARD_DRAFT_KEY, JSON.stringify({ ...older, version: 1, savedAt: Date.now() }));
         expect(readCreateEventWizardDraft()?.saveMyDateThemeSlug).toBeNull();
+    });
+
+    it('reads a draft saved before products, or with an unknown one, as no product', () => {
+        const { product: _omitted, ...older } = DRAFT;
+        const stored = (value: object) => window.localStorage.setItem(CREATE_WIZARD_DRAFT_KEY, JSON.stringify({ ...value, version: 1, savedAt: Date.now() }));
+        stored(older);
+        expect(readCreateEventWizardDraft()).toEqual({ ...DRAFT, product: null });
+        stored({ ...older, product: 'CAKE' });
+        expect(readCreateEventWizardDraft()?.product).toBeNull();
     });
 
     it('keeps whether the account step was shown', () => {

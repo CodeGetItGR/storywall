@@ -14,6 +14,7 @@ import { useManageNav } from '@/hooks/useManageNav';
 import { useManageSectionRoute } from '@/hooks/useManageSectionRoute';
 import { useEventRsvps } from '@/hooks/useRsvps';
 import { useEventUsage } from '@/hooks/useUsage';
+import { eventCapabilities } from '@/lib/eventCapabilities';
 import { journeyTimeZone } from '@/lib/eventJourney';
 import { isEventWritable } from '@/lib/eventLifecycle';
 import { attendingGuestPeople } from '@/lib/rsvpGuests';
@@ -135,7 +136,14 @@ export function ManageScreen() {
 
             {section === 'danger' && <DangerZoneTab event={activeEvent} />}
 
-            {section === 'billing' && <BillingTab eventId={eventId} schedule={activeEvent.schedule} canPurchase={canDelete} />}
+            {section === 'billing' && (
+                <BillingTab
+                    eventId={eventId}
+                    schedule={activeEvent.schedule}
+                    canPurchase={canDelete}
+                    takesGuests={eventCapabilities(activeEvent)?.takesGuests ?? true}
+                />
+            )}
         </>
     );
 

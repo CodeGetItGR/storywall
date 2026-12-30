@@ -91,11 +91,11 @@ const RETURN_TO = '/save-my-date/editor/draft-1?publish=1';
 const submitEvent = { preventDefault: vi.fn() } as unknown as SubmitEvent<HTMLFormElement>;
 
 function liveStep(): InvitationAddonStep {
-    return { mode: 'checkout', saveMyDate: { service: saveMyDate, added: false }, rsvp: { service: rsvp, added: false } };
+    return { mode: 'checkout', saveMyDate: { service: saveMyDate, added: false }, draftRsvp: null };
 }
 
 function draftStep(rsvpAdded = false): InvitationAddonStep {
-    return { mode: 'draft', saveMyDate: { service: saveMyDate, added: false }, rsvp: { service: rsvp, added: rsvpAdded } };
+    return { mode: 'draft', saveMyDate: { service: saveMyDate, added: false }, draftRsvp: rsvpAdded ? rsvp : null };
 }
 
 // A draft's activation quote: the plan, and RSVP when the draft has it.
@@ -131,7 +131,6 @@ describe('useInvitationAddonCheckout', () => {
         mocks.checkout.mockResolvedValue({ orderId: 'ord-1', redirectUrl: 'https://pay.test' });
         const { result } = render(liveStep());
 
-        expect(result.current.rsvpTicked).toBe(false);
         expect(result.current.totalMinor).toBe(2900);
         expect(mocks.quote).toHaveBeenLastCalledWith('evt-1', { kind: 'MODULE_UNLOCK', paidServiceCodes: ['SMD'] }, true);
 
@@ -145,13 +144,9 @@ describe('useInvitationAddonCheckout', () => {
         expect(mocks.navigate).toHaveBeenCalledWith('evt-1', expect.objectContaining({ orderId: 'ord-1' }), undefined, RETURN_TO);
     });
 
-    it('adds RSVP to the payment once ticked', () => {
-        mocks.quoteData = { totalMinor: 3500, currency: 'EUR' };
-        const { result } = render(liveStep());
-
-        act(() => result.current.handleRsvpChange({ currentTarget: { checked: true } } as never));
-        expect(mocks.quote).toHaveBeenLastCalledWith('evt-1', { kind: 'MODULE_UNLOCK', paidServiceCodes: ['SMD', 'RSVP'] }, true);
-        expect(result.current.totalMinor).toBe(3500);
+    it("shows the server's total once it answers", () => {
+        mocks.quoteData = { totalMinor: 2500, currency: 'EUR' };
+        expect(render(liveStep()).result.current.totalMinor).toBe(2500);
     });
 
     it('shows a refusal and reloads the offers when they are out of date', async () => {
@@ -185,15 +180,10 @@ describe('useInvitationAddonCheckout', () => {
         expect(mocks.draftSubmit).toHaveBeenCalled();
     });
 
-    it("starts with a draft's earlier RSVP ticked, and takes it out when unticked", async () => {
-        mocks.draftBreakdown = breakdown(10_000);
+    it("takes a draft's earlier RSVP out: the invitation brings it", async () => {
+        mocks.draftBreakdown = breakdown(10_900, true);
         const { result } = render(draftStep(true));
-
-        expect(result.current.rsvpTicked).toBe(true);
         expect(result.current.totalMinor).toBe(12_900);
-
-        act(() => result.current.handleRsvpChange({ currentTarget: { checked: false } } as never));
-        expect(result.current.totalMinor).toBe(12_000);
 
         await act(async () => result.current.submit(submitEvent));
         expect(mocks.add).toHaveBeenCalledWith({ paidServiceCode: 'SMD' });
@@ -238,7 +228,6 @@ describe('useInvitationAddonCheckout', () => {
         mocks.draftSubmit.mockResolvedValue(false);
         const { result } = render(draftStep(true));
 
-        act(() => result.current.handleRsvpChange({ currentTarget: { checked: false } } as never));
         await act(async () => result.current.submit(submitEvent));
         expect(mocks.add).toHaveBeenNthCalledWith(1, { paidServiceCode: 'SMD' });
         expect(mocks.remove).toHaveBeenNthCalledWith(1, 'RSVP');
@@ -251,7 +240,6 @@ describe('useInvitationAddonCheckout', () => {
         mocks.remove.mockRejectedValueOnce(new ApiError(409, { errorCode: 5036 }));
         const { result } = render(draftStep(true));
 
-        act(() => result.current.handleRsvpChange({ currentTarget: { checked: false } } as never));
         await act(async () => result.current.submit(submitEvent));
         expect(result.current.error).toBe('api-5036');
         expect(mocks.remove).toHaveBeenLastCalledWith('SMD');
@@ -279,7 +267,7 @@ describe('useInvitationAddonCheckout', () => {
         expect(result.current.totalMinor).toBe(12_900);
     });
 
-    it('lists the plan and the draft\'s other add-ons, not the step\'s own', () => {
+    it("lists the plan and the draft's other add-ons, not the step's own", () => {
         mocks.draftBreakdown = breakdown(10_900, true);
         const { result } = render(draftStep(true));
 
@@ -289,9 +277,7 @@ describe('useInvitationAddonCheckout', () => {
     it('locks the sheet while payment is in flight', async () => {
         mocks.checkout.mockResolvedValue({ orderId: 'ord-1', redirectUrl: 'https://pay.test' });
         const onPendingChange = vi.fn();
-        const { result } = renderHook(() =>
-            useInvitationAddonCheckout({ eventId: 'evt-1', draftId: 'draft-1', step: liveStep(), onPendingChange }),
-        );
+        const { result } = renderHook(() => useInvitationAddonCheckout({ eventId: 'evt-1', draftId: 'draft-1', step: liveStep(), onPendingChange }));
 
         await act(async () => result.current.submit(submitEvent));
         expect(result.current.isPending).toBe(true);

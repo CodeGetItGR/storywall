@@ -23,6 +23,7 @@ export function EventDetailsStep({ timezoneField, showScheduleHint = true, addre
     const t = useTranslations('CreateEventPage');
     const locale = useLocale();
     const {
+        asksVenue,
         selectedEventType,
         startAt,
         scheduleError,
@@ -51,6 +52,7 @@ export function EventDetailsStep({ timezoneField, showScheduleHint = true, addre
                 <EventTitleField />
 
                 <EventScheduleVenueFields
+                    asksVenue={asksVenue}
                     eventType={selectedEventType}
                     startAt={startAt}
                     startAtMin={startAtMin}

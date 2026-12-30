@@ -171,5 +171,6 @@ Use these sections, in this order:
 
 ## Images
 
-- Every image everywhere must have real alt text. This is a hard requirement with no exceptions: `<img>`, `next/image`, `ProtectedImage`, avatars, logos, icons drawn as images, stickers, background art, and Open Graph images. Never ship `alt=""`, and never leave `alt` optional on a component that renders an image.
+- Every image everywhere must have real alt text. This is a hard requirement: `<img>`, `next/image`, `ProtectedImage`, avatars, logos, icons drawn as images, stickers, background art, and Open Graph images. Never ship `alt=""`, and never leave `alt` optional on a component that renders an image.
+- The one exception is pure decoration on the public landing pages (shapes, textures, glows): hide it from screen readers with `aria-hidden`, or draw it as a CSS background. Anything that shows a product, a person or a moment still needs alt text.
 - Alt text is user-facing copy: localize it, and keep it short and specific to what the image shows (e.g. "Photo by Maria", "Wedding theme preview"). Never use filler like "image" or "photo".

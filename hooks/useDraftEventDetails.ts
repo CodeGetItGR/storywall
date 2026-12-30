@@ -9,15 +9,16 @@ import { projectCoverage } from '@/lib/eventCoverage';
 import { eventDetailsStorageKey } from '@/lib/eventDetailsForm';
 
 /**
- * The date and place of a draft on a plan that needs them and has none. They are saved on the draft before paying:
- * a draft's checkout request carries no details.
+ * The date of a draft that needs one and has none, with its place when it takes guests. They are saved on the draft
+ * before paying: a draft's checkout request carries no details.
  */
-export function useDraftEventDetails(eventId: string, { hostingMonths }: { hostingMonths: number | undefined }) {
+export function useDraftEventDetails(eventId: string, { hostingMonths, asksVenue }: { hostingMonths: number | undefined; asksVenue: boolean }) {
     const toErrorMessage = useApiErrorMessage();
     const updateEvent = useUpdateEvent(eventId);
     const form = useEventDetailsForm({
         storageKey: eventDetailsStorageKey(eventId),
         coverageEndsAt: projectCoverage({ hostingMonths })?.coverageEndsAt,
+        asksVenue,
     });
     const [isOpen, setIsOpen] = useState(false);
     const [error, setError] = useState<string | null>(null);

@@ -6,10 +6,12 @@ import {
     absoluteUrl,
     buildForBusinessMetadata,
     buildLandingMetadata,
+    buildProductPageMetadata,
     buildQrWeddingMetadata,
     forBusinessLanguageAlternates,
     jsonLdHtml,
     landingLanguageAlternates,
+    productPageLanguageAlternates,
     qrWeddingLanguageAlternates,
     SITE_URL,
 } from '@/lib/seo';
@@ -120,6 +122,25 @@ describe('buildQrWeddingMetadata', () => {
         } finally {
             vi.unstubAllEnvs();
         }
+    });
+});
+
+describe('product pages', () => {
+    const copy = { title: 'T', description: 'D', siteName: 'StoryWall', imageAlt: 'A' };
+
+    it('lists both addresses and sends x-default to the English one', () => {
+        expect(productPageLanguageAlternates('invitation')).toEqual({
+            en: `${SITE_URL}/digital-invitations`,
+            el: `${SITE_URL}/el/ilektroniko-prosklitirio`,
+            'x-default': `${SITE_URL}/digital-invitations`,
+        });
+    });
+
+    it('gives each language its own canonical and the shared alternates', () => {
+        const el = buildProductPageMetadata('qr', 'el', copy);
+        expect(el.alternates?.canonical).toBe(`${SITE_URL}/el/qr-photo-upload`);
+        expect(el.alternates?.languages).toEqual(productPageLanguageAlternates('qr'));
+        expect(buildProductPageMetadata('qr', 'en', copy).alternates?.canonical).toBe(`${SITE_URL}/qr-photo-sharing`);
     });
 });
 

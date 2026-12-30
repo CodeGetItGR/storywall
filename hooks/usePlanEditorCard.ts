@@ -11,8 +11,10 @@ import { invalidatePublicConfig } from '@/hooks/useAppConfig';
 import { usePlanDurationsEditor } from '@/hooks/usePlanDurationsEditor';
 import { usePlanEditorState } from '@/hooks/usePlanEditorState';
 import { usePlanEditorUnlocks } from '@/hooks/usePlanEditorUnlocks';
+import { usePlanNoticeLines } from '@/hooks/usePlanNoticeLines';
+import { usePlanProblemText } from '@/hooks/usePlanProblemText';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
-import { type PendingPlanSave, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
+import { type PendingPlanSave, planAfterPatch, planChangeSummary, planPatchFromFormData, planSaveWarnings } from '@/lib/adminPlanEditor';
 import { type Visibility } from '@/lib/adminVisibility';
 import type { PaidServiceResponseDto, PlanTierResponseDto, PlatformEventTypeResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 
@@ -92,6 +94,11 @@ export function usePlanEditorCard({
         setUnlockDraftAction: editor.setUnlockDraft,
     });
 
+    const { problemLines } = usePlanProblemText();
+    const { noticeLines, saveNoticeLines } = usePlanNoticeLines(eventPlans, modules);
+    // With no lengths at all, the Durations section says so itself.
+    const problems = (plan.problems ?? []).filter((problem) => problem.code !== 'NO_DURATION' || plan.initialOptions.length > 0);
+
     const error =
         updatePlan.mutation.error ??
         deletePlan.mutation.error ??
@@ -129,9 +136,14 @@ export function usePlanEditorCard({
     async function handleSaveConfirm() {
         if (!pendingSave) return;
         if (pendingSave.changes.length > 0) {
-            await updatePlan.mutateAsync({ resource: 'plan-tiers', id: plan.id, values: pendingSave.patch });
+            try {
+                await updatePlan.mutateAsync({ resource: 'plan-tiers', id: plan.id, values: pendingSave.patch });
+            } catch {
+                // The confirmation stays open and says why.
+                return;
+            }
         }
-        editor.setPlanChangeCount(0);
+        editor.resetChanges();
         setPendingSave(null);
         onSavedAction(plan.name);
     }
@@ -145,15 +157,14 @@ export function usePlanEditorCard({
     function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!editor.canSave) return;
-        const patch = planPatchFromFormData(plan, new FormData(event.currentTarget), {
-            visibility: editor.visibility,
-            isGiftable: editor.isGiftable,
-        });
+        updatePlan.mutation.reset();
+        const patch = planPatchFromFormData(plan, new FormData(event.currentTarget), editor.controls);
         setPendingSave({
             patch,
             changes: planChangeSummary(plan, patch, t),
             memberships: [],
             warnings: planSaveWarnings(plan, patch, t),
+            notices: saveNoticeLines(plan, planAfterPatch(plan, patch)),
             moduleKeys: null,
         });
     }
@@ -174,8 +185,12 @@ export function usePlanEditorCard({
         visibility: editor.visibility,
         isGiftable: editor.isGiftable,
         handleGiftableChange: editor.handleGiftableChange,
+        limits: editor.limits,
+        handleLimitsChange: editor.handleLimitsChange,
         durations,
         unlockDraft: editor.unlockDraft,
+        problemLines: problemLines(problems),
+        noticeLines: noticeLines(plan),
         error,
         canSave: editor.canSave,
         isSaving,

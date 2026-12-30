@@ -14,6 +14,7 @@ export function demoQrResolution(
     event: EventDetailResponseDto,
     qrLinks: QrLinkResponseDto[],
     page: DemoGuestPage,
+    { hasInvitation = false }: { hasInvitation?: boolean } = {},
 ): { resolution: QrLinkResolutionDto; token: string } | null {
     const join = activeLink(qrLinks.find((link) => link.targetType === 'EVENT_JOIN'));
     const gallery = activeLink(findGalleryQrLink(qrLinks));
@@ -30,6 +31,7 @@ export function demoQrResolution(
         coverMedia: event.coverMedia,
         theme: event.theme,
         wishToken,
+        offersInvitation: hasInvitation,
     } satisfies Partial<QrLinkResolutionDto>;
 
     const resolution: QrLinkResolutionDto =

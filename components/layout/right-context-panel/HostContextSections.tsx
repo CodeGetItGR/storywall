@@ -22,8 +22,8 @@ export function HostContextSections({ panel, showMembersUsage = true }: { panel:
     const {
         activeEvent,
         eventUsage,
-        currentPlan,
-        nextUpgradeOption,
+        currentPlanName,
+        nextPlanName,
         includedModuleKeys,
         actionItems,
         showRsvpSummary,
@@ -80,8 +80,8 @@ export function HostContextSections({ panel, showMembersUsage = true }: { panel:
             {eventUsage && (
                 <UsagePanel
                     title={t('usageTitle')}
-                    planName={currentPlan?.name ?? eventUsage.planTier}
-                    nextPlanName={nextUpgradeOption?.planTierName}
+                    planName={currentPlanName}
+                    nextPlanName={nextPlanName}
                     upgradeHref={routes.events.manage(activeEvent.id, { tab: 'billing' })}
                     includedModuleKeys={includedModuleKeys}
                     items={[

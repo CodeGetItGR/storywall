@@ -7,20 +7,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PendingImage } from '@/hooks/useComposerController';
 import { usePublishQueueController } from '@/hooks/usePublishQueueController';
 import type { PendingStory } from '@/hooks/useStoryComposerController';
+import { eventPlan } from '@/lib/__fixtures__/eventPlans';
+import { ApiError } from '@/lib/api/client';
+import { ERROR_CODES } from '@/lib/api/errors';
 import type { AuthSessionDto } from '@/lib/api/types';
 import { clearSession, setSession } from '@/lib/auth/tokenStore';
 
+const apiGet = vi.fn();
 const apiPost = vi.fn();
 const apiPostForm = vi.fn();
 vi.mock('@/lib/api/client', () => ({
     api: {
+        get: (...a: unknown[]) => apiGet(...a),
         post: (...a: unknown[]) => apiPost(...a),
         postForm: (...a: unknown[]) => apiPostForm(...a),
     },
     ApiError: class ApiError extends Error {},
 }));
 
-vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: undefined }) }));
+const config = vi.hoisted(() => ({ current: undefined as { planTiers: unknown[] } | undefined }));
+vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: config.current }) }));
 
 function makeImage(overrides: Partial<PendingImage> = {}): PendingImage {
     return {
@@ -45,6 +51,8 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 beforeEach(() => {
+    config.current = undefined;
+    apiGet.mockReset();
     apiPost.mockReset();
     apiPostForm.mockReset();
 });
@@ -94,6 +102,41 @@ describe('usePublishQueueController — post jobs', () => {
 
         await waitFor(() => expect(result.current.jobs[0].status).toBe('error'));
         expect(apiPost).not.toHaveBeenCalled();
+    });
+
+    describe('when the storage is full', () => {
+        async function failUpload() {
+            const problem = { errorCode: ERROR_CODES.EVENT_STORAGE_LIMIT_EXCEEDED, details: { planCode: 'FEED_100', used: 14, limit: 14 } };
+            apiPostForm.mockRejectedValue(Object.assign(new (ApiError as unknown as new () => Error)(), { problem }));
+            config.current = {
+                planTiers: [
+                    eventPlan('FEED_100', ['posts'], { storageBytes: 10 }),
+                    // Next in the list, with less room.
+                    eventPlan('QR', ['gallery'], { storageBytes: 5, sortOrder: 1 }),
+                    eventPlan('ALL_100', ['posts'], { storageBytes: 10, sortOrder: 2 }),
+                    eventPlan('FEED_200', ['posts'], { storageBytes: 12, sortOrder: 3 }),
+                ],
+            };
+            const { result } = renderHook(() => usePublishQueueController(), { wrapper });
+            act(() => {
+                result.current.enqueuePost({ eventId: 'event-1', authorMemberId: 'member-1', caption: '', images: [makeImage()] });
+            });
+            await waitFor(() => expect(result.current.jobs[0].status).toBe('error'));
+            return result.current.jobs[0].error;
+        }
+
+        it("names the first of the server's upgrades with more storage", async () => {
+            apiGet.mockResolvedValue([{ planTierCode: 'ALL_100' }, { planTierCode: 'FEED_200' }]);
+            expect(await failUpload()).toContain('storageLimitExceededWithPlan');
+            expect(apiGet).toHaveBeenCalledWith(expect.stringContaining('event-1/upgrade-options'));
+        });
+
+        it('names no plan when none has more, or the server does not say', async () => {
+            apiGet.mockResolvedValue([{ planTierCode: 'ALL_100' }]);
+            expect(await failUpload()).toMatch(/storageLimitExceeded$/);
+            apiGet.mockRejectedValue(new Error('403'));
+            expect(await failUpload()).toMatch(/storageLimitExceeded$/);
+        });
     });
 
     it('retry re-runs the failed job without re-uploading already-uploaded images', async () => {

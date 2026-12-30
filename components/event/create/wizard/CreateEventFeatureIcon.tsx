@@ -3,13 +3,14 @@
 import { type ReactNode, useId } from 'react';
 
 import { GradientIcon } from '@/components/occasions/wedding/mock/GradientIcon';
-import type { CreateEventFeatureKey } from '@/lib/createEventFeatures';
+import type { PlanTileKey } from '@/lib/createEventPlanChoice';
 import { cn } from '@/lib/utils';
 
 // 36px for the big four, 26px for the small row, 30px for the plan card's tiles.
 const SIZE_CLASS = { big: 'size-9', small: 'size-6.5', tile: 'size-7.5' } as const;
 
-const MASK_ICONS: Partial<Record<CreateEventFeatureKey, string>> = {
+const MASK_ICONS: Partial<Record<PlanTileKey, string>> = {
+    save_my_date: '/landing/wedding/icons/invitation.webp',
     gallery: '/landing/wedding/icons/gallery.webp',
     wishbook: '/landing/wedding/icons/wishbook.webp',
     rsvp: '/landing/wedding/icons/rsvp.webp',
@@ -20,7 +21,7 @@ const MASK_ICONS: Partial<Record<CreateEventFeatureKey, string>> = {
 };
 
 // The mockup's line icons for the features the landing has no icon for.
-const LINE_ICONS: Partial<Record<CreateEventFeatureKey, ReactNode>> = {
+const LINE_ICONS: Partial<Record<PlanTileKey, ReactNode>> = {
     qr_cards: (
         <>
             <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -56,7 +57,7 @@ const LINE_ICONS: Partial<Record<CreateEventFeatureKey, ReactNode>> = {
 };
 
 // A feature's icon in the brand gradient. Decorative: its name is always written next to it.
-export function CreateEventFeatureIcon({ featureKey, size }: { featureKey: CreateEventFeatureKey; size: keyof typeof SIZE_CLASS }) {
+export function CreateEventFeatureIcon({ featureKey, size }: { featureKey: PlanTileKey; size: keyof typeof SIZE_CLASS }) {
     const gradientId = useId();
     const mask = MASK_ICONS[featureKey];
     if (mask) return <GradientIcon src={mask} className={SIZE_CLASS[size]} />;

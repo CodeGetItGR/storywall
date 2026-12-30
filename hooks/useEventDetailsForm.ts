@@ -22,17 +22,20 @@ type ServerErrors = { startAt?: string; timezone?: string; locationName?: string
 /**
  * The date and place of an event that has none yet. `earliestStartAt` is the instant whose day the date can go back
  * to (a past date is allowed on an upgrade); without one, the date can't be in the past. `coverageEndsAt` is the
- * coverage the event will have; the date must leave the configured days after it. The values are remembered in the
- * tab under `storageKey`, so a reload or an abandoned checkout doesn't lose them.
+ * coverage the event will have; the date must leave the configured days after it. Without `asksVenue` only the date is
+ * asked for and sent. The values are remembered in the tab under `storageKey`, so a reload or an abandoned checkout
+ * doesn't lose them.
  */
 export function useEventDetailsForm({
     storageKey,
     earliestStartAt = null,
     coverageEndsAt,
+    asksVenue = true,
 }: {
     storageKey: string;
     earliestStartAt?: string | null;
     coverageEndsAt: string | null | undefined;
+    asksVenue?: boolean;
 }) {
     const t = useTranslations('CreateEventPage');
     const locale = useLocale();
@@ -74,9 +77,8 @@ export function useEventDetailsForm({
     const scheduleError = localScheduleError ?? serverErrors.startAt ?? null;
     const timezoneError = serverErrors.timezone ?? (values.timezone && !isTimezoneValid ? t('validation.invalidTimezone') : null);
 
-    const isComplete = Boolean(
-        values.startAt && isTimezoneValid && !scheduleError && !timezoneError && values.locationName.trim() && values.locationAddress.trim(),
-    );
+    const hasVenue = !asksVenue || Boolean(values.locationName.trim() && values.locationAddress.trim());
+    const isComplete = Boolean(values.startAt && isTimezoneValid && !scheduleError && !timezoneError && hasVenue);
 
     // Puts what the server refused on its field. False when the error isn't about these details.
     const applyServerError = useCallback(
@@ -107,6 +109,7 @@ export function useEventDetailsForm({
 
     return {
         ...values,
+        asksVenue,
         startAtMin,
         startAtMax,
         scheduleError,
@@ -120,7 +123,7 @@ export function useEventDetailsForm({
         onLocationAddressChange,
         onMapsUrlChange,
         isComplete,
-        request: eventDetailsRequest(values),
+        request: eventDetailsRequest(values, asksVenue),
         applyServerError,
     };
 }

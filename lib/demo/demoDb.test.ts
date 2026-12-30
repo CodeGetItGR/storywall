@@ -161,9 +161,18 @@ describe('demo store', () => {
     });
 
     it('versions the content, not its presigned URLs or build time', () => {
-        const snapshot = buildFixtureSnapshot();
+        const feedLayout = (sig: string, document: unknown = {}) => ({
+            themeSlug: null,
+            revision: 1,
+            document,
+            design: null,
+            imageUrls: { 'med-1': `https://storage.test/med-1?sig=${sig}` },
+            updatedAt: '2026-01-01T00:00:00Z',
+        });
+        const snapshot = { ...buildFixtureSnapshot(), feedLayout: feedLayout('old') };
         const refreshed = {
             ...snapshot,
+            feedLayout: feedLayout('new'),
             snapshotAt: '2030-01-01T00:00:00Z',
             presignedUrlsValidUntil: '2030-01-01T01:00:00Z',
             media: snapshot.media.map((m) => ({ ...m, mediaUrl: 'https://storage.test/m?sig=new', thumbnailUrl: 'https://storage.test/t?sig=new' })),
@@ -172,6 +181,7 @@ describe('demo store', () => {
         const edited = { ...snapshot, posts: snapshot.posts.map((p) => ({ ...p, content: 'Changed by the admin' })) };
 
         expect(demoContentVersion(refreshed)).toBe(demoContentVersion(snapshot));
+        expect(demoContentVersion({ ...snapshot, feedLayout: feedLayout('old', { sections: [] }) })).not.toBe(demoContentVersion(snapshot));
         expect(demoContentVersion(edited)).not.toBe(demoContentVersion(snapshot));
         expect(demoContentVersion({ ...snapshot, event: { ...snapshot.event, id: 'another-event' } })).not.toBe(demoContentVersion(snapshot));
     });

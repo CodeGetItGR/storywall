@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEventOverviewPlan } from '@/hooks/useEventOverviewPlan';
 import type { EventUsageResponseDto, PlanTierResponseDto } from '@/lib/api/types';
 
-const billing = vi.hoisted(() => ({ addons: [] as { code: string }[] }));
+const billing = vi.hoisted(() => ({ addons: [] as { code: string }[], plan: undefined as unknown }));
 vi.mock('@/hooks/useBilling', () => ({
-    useEventBilling: () => ({ data: { coverageOptionId: 'o1', addons: billing.addons }, isLoading: false }),
+    useEventBilling: () => ({ data: { coverageOptionId: 'o1', addons: billing.addons, plan: billing.plan }, isLoading: false }),
 }));
 
 const plans = [
@@ -31,6 +31,7 @@ describe('useEventOverviewPlan', () => {
     afterEach(() => {
         vi.useRealTimers();
         billing.addons = [];
+        billing.plan = undefined;
     });
 
     // The invitation, sold on its own on a plan with the feed.
@@ -108,5 +109,49 @@ describe('useEventOverviewPlan', () => {
             vi.advanceTimersByTime(60 * 60 * 1000);
         });
         expect(result.current.activationTotal).toBe(10_000);
+    });
+
+    // A hidden or archived plan isn't in the public list, and its unpaid events can still be paid for.
+    describe('a draft whose plan left the public list', () => {
+        const draftOverview = (planTiers: PlanTierResponseDto[]) => {
+            const eventUsage = { planTier: 'START' } as EventUsageResponseDto;
+            return renderHook(() =>
+                useEventOverviewPlan({ eventId: 'e1', eventStatus: 'DRAFT', eventUsage, planTiers, paidServices: [], modules: [], eventModules: [] }),
+            ).result;
+        };
+
+        it('takes the plan, its length and its price from billing', () => {
+            const hidden = { ...plans[0], name: 'Start', isPublic: false, campaignDiscountPercent: null };
+            billing.plan = hidden;
+            const result = draftOverview([]);
+            expect(result.current.currentPlan).toBe(hidden);
+            expect(result.current.currentOption?.id).toBe('o1');
+            expect(result.current.durationUnavailable).toBe(false);
+            expect(result.current.activationTotal).toBe(10_000);
+        });
+
+        it('says the length is gone when it was retired', () => {
+            billing.plan = { ...plans[0], isPublic: false, initialOptions: [] };
+            const result = draftOverview([]);
+            expect(result.current.durationUnavailable).toBe(true);
+            expect(result.current.activationTotal).toBeNull();
+        });
+
+        it('works its price out again when a campaign starts', () => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date('2026-11-03T10:00:00Z'));
+            billing.plan = { ...plans[0], isPublic: false };
+            const result = draftOverview([]);
+            expect(result.current.activationTotal).toBe(10_000);
+
+            act(() => {
+                vi.advanceTimersByTime(30_000);
+            });
+            expect(result.current.activationTotal).toBe(8_000);
+        });
+
+        it('has no plan while the backend sends none', () => {
+            expect(draftOverview([]).current.currentPlan).toBeUndefined();
+        });
     });
 });

@@ -286,7 +286,8 @@ type FeedOptions = {
     layout?: FeedLayoutDto | null;
     flag?: boolean;
     isHost?: boolean;
-    modules?: { moduleKey: string; isAvailable: boolean; isEnabled: boolean }[];
+    modules?: { moduleKey: string; isAvailable: boolean; isEnabled: boolean; isAvailableForSetup?: boolean }[];
+    status?: 'ACTIVE' | 'DRAFT';
     stories?: boolean;
     startAt?: string | null;
     posts?: boolean;
@@ -319,6 +320,7 @@ function renderFeed(
         eventType = 'WEDDING',
         createdAt = '2020-01-01T10:00:00Z',
         wishlist = false,
+        status = 'ACTIVE',
     }: FeedOptions = {},
 ) {
     // staleTime: the seeded layout counts as fresh, so nothing is fetched for real.
@@ -328,7 +330,7 @@ function renderFeed(
     const event = {
         id: 'e-1',
         title: 'Baptism',
-        status: 'ACTIVE',
+        status,
         eventType,
         createdAt,
         hosts: [],
@@ -777,6 +779,56 @@ describe('FeedPageContent RSVP place', { timeout: 15_000 }, () => {
 });
 
 // KAN-320: the phase card above the first post and the bar the page hands the phone tab bar.
+describe('FeedPageContent on an unpaid event', { timeout: 15_000 }, () => {
+    beforeAll(() => import('@/components/feed/edit/FeedEditTop'), 60_000);
+
+    // As FeedPageBoundary hands it over: what the invitation is made of counts as available.
+    const draft = {
+        flag: true,
+        isHost: true,
+        status: 'DRAFT' as const,
+        layout: savedLayout(dressCode),
+        modules: SMD_RSVP.map((module) => ({ ...module, isAvailableForSetup: true })),
+        startAt: '2099-06-01T15:00:00Z',
+        feedPosts: threePosts,
+        eventType: 'OTHER',
+    };
+    const notPublished = () => screen.queryByRole('region', { name: 'title' });
+
+    it('is the invitation with its own bar: no switch, no posts, no composer and no phone bar', async () => {
+        renderFeed(null, draft);
+        expect(await screen.findByTestId('rsvp-host', {}, LAZY_LOOK)).toBeTruthy();
+        expect(notPublished()).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'payAndPublish' }).getAttribute('href')).toBe('/events/e-1/manage');
+        expect(screen.queryByRole('button', { name: 'invitation' })).toBeNull();
+        expect(document.querySelector('#posts')).toBeNull();
+        expect(document.querySelector('#stories')).toBeNull();
+        expect(feedBarSnapshot()).toBeNull();
+        expect(screen.queryByTestId('partner-question')).toBeNull();
+    });
+
+    it('gives its place to the editing bar, and is back when editing ends', async () => {
+        renderFeed(null, draft);
+        fireEvent.click(await screen.findByRole('button', { name: 'edit' }));
+        expect(await screen.findByRole('button', { name: 'cancel' }, LAZY_LOOK)).toBeTruthy();
+        expect(notPublished()).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        await waitFor(() => expect(notPublished()).toBeTruthy());
+    });
+
+    it('is gone once the event is paid', async () => {
+        renderFeed(null, { ...draft, status: 'ACTIVE' });
+        await screen.findByTestId('rsvp-host', {}, LAZY_LOOK);
+        expect(notPublished()).toBeNull();
+    });
+
+    it('waits while the setup guide is open', async () => {
+        renderFeed(null, { ...draft, eventType: 'WEDDING', createdAt: EVERY_SECTION_SINCE });
+        fireEvent.click(await screen.findByTestId('setup', {}, LAZY_LOOK));
+        await waitFor(() => expect(notPublished()).toBeTruthy());
+    });
+});
+
 describe('FeedPageContent phase card and bar', { timeout: 15_000 }, () => {
     const prompt = { ...createFeedModeSection('feedPrompt', () => 'p'), data: { text: 'Show us' } } as InvitationSection;
 

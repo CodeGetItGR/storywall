@@ -14,7 +14,7 @@ import { useFeatureAddons } from '@/hooks/useFeatureAddons';
 import { usePurchaseBlock } from '@/hooks/usePurchaseBlock';
 import type { EventAddonDto } from '@/lib/api/types';
 import { addonsStorageArea } from '@/lib/featureAddons';
-import { scopedPlans } from '@/lib/planTiers';
+import { eventOwnPlan } from '@/lib/ownPlan';
 import { routes } from '@/lib/routes';
 import { useRouteEventId } from '@/providers/EventProvider';
 
@@ -35,10 +35,7 @@ export default function EventAddonsSettingsBoundary() {
         void billing.refetch();
     }, [appConfig, billing]);
 
-    const currentPlan = useMemo(
-        () => scopedPlans(appConfig.data?.planTiers ?? [], 'EVENT').find((plan) => plan.code === data?.planTierCode) ?? null,
-        [appConfig.data?.planTiers, data?.planTierCode],
-    );
+    const currentPlan = useMemo(() => eventOwnPlan(appConfig.data?.planTiers ?? [], data), [appConfig.data?.planTiers, data]);
 
     const storagePacks = useMemo(
         () =>

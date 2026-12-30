@@ -4,9 +4,11 @@ import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventFormController } from '@/hooks/useCreateEventFormController';
+import { TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
+import { readCreateEventCheckout } from '@/lib/createEventSteps';
 import { readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
@@ -17,7 +19,8 @@ const auth = vi.hoisted(() => ({
     current: { isAuthenticated: false, isBootstrapping: false, user: null as null | { emailVerified: boolean | null; role: string } },
 }));
 const plansEnabled = vi.hoisted(() => ({ calls: [] as unknown[][], data: [] as unknown[] }));
-const checkout = vi.hoisted(() => ({ consentSatisfied: false, create: vi.fn(), post: vi.fn(), navigateToCheckout: vi.fn() }));
+const checkout = vi.hoisted(() => ({ consentSatisfied: false, create: vi.fn(), post: vi.fn(), navigateToCheckout: vi.fn(), previewCode: vi.fn() }));
+const config = vi.hoisted(() => ({ modules: [] as { moduleKey: string; isEnabled: boolean }[] }));
 const smd = vi.hoisted(() => ({ result: { status: 'saved' } as { status: string; error?: unknown }, calls: [] as unknown[] }));
 const pending = vi.hoisted(() => ({ remembered: [] as [string, string][] }));
 const themeCard = vi.hoisted(() => ({
@@ -40,7 +43,7 @@ vi.mock('@/hooks/useAppConfig', () => ({
                 { eventTypeKey: 'WEDDING', isEnabled: true },
                 { eventTypeKey: 'BAPTISM', isEnabled: true },
             ],
-            modules: [],
+            modules: config.modules,
             media: null,
             coverage: {},
         },
@@ -58,7 +61,7 @@ vi.mock('@/hooks/useEvent', () => ({
     useCreateEvent: () => ({ mutateAsync: checkout.create, reset: vi.fn(), isPending: false, error: null }),
     useUpdateEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock('@/hooks/useBilling', () => ({ usePreviewCreateEventCode: () => ({ mutateAsync: vi.fn(), reset: vi.fn(), isPending: false }) }));
+vi.mock('@/hooks/useBilling', () => ({ usePreviewCreateEventCode: () => ({ mutateAsync: checkout.previewCode, reset: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useGift', () => ({ useSaveGift: () => ({ mutateAsync: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useWithdrawalConsent', () => ({
     useWithdrawalConsent: () => ({
@@ -123,12 +126,16 @@ const savedDraft = {
     checkoutCode: '',
 };
 
+// A saved date a month from now, as the datetime-local field keeps it.
+const IN_A_MONTH = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+
 beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/?create=1&run=r1');
     params.current = new URLSearchParams('create=1&run=r1');
     plansEnabled.calls = [];
     plansEnabled.data = [];
+    config.modules = [];
     auth.current = { isAuthenticated: false, isBootstrapping: false, user: null };
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     checkout.consentSatisfied = false;
@@ -253,9 +260,23 @@ describe('useCreateEventFormController in wizard mode', () => {
     it('sends an unverified account from review to the account step', () => {
         const option = { id: 'QR-6', kind: 'INITIAL', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null, sortOrder: 0, active: true };
         plansEnabled.data = [
-            { code: 'QR', name: 'QR', moduleKeys: ['gallery'], requirements: planRequirementsOf(['gallery']), coverageOptions: [option], initialOptions: [option] },
+            {
+                code: 'QR',
+                name: 'QR',
+                moduleKeys: ['gallery'],
+                requirements: planRequirementsOf(['gallery']),
+                coverageOptions: [option],
+                initialOptions: [option],
+            },
         ];
-        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode: 'QR' });
+        writeCreateEventWizardDraft({
+            ...savedDraft,
+            step: 'overview',
+            eventType: 'WEDDING',
+            planCode: 'QR',
+            startAt: IN_A_MONTH,
+            locationAddress: 'Athens',
+        });
         window.history.replaceState(null, '', '/?create=1&run=r1&step=overview');
         params.current = new URLSearchParams('create=1&run=r1&step=overview');
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: false, role: 'USER' } };
@@ -271,18 +292,149 @@ describe('useCreateEventFormController in wizard mode', () => {
     });
 });
 
+describe('the product in the wizard', () => {
+    function open(search: string) {
+        window.history.replaceState(null, '', `/?create=1&run=r1${search}`);
+        params.current = new URLSearchParams(window.location.search);
+        return renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
+    }
+    beforeEach(() => {
+        plansEnabled.data = TABLE_PLANS;
+    });
+
+    it("opens the plan step on the link's product, in any case", () => {
+        const { result } = open('&type=wedding&product=qr_wishbook');
+        expect(result.current.step).toBe('plan');
+        expect(result.current.selectedCode).toBe('WEDDING_QR_WISHBOOK');
+        expect(readCreateEventWizardDraft()?.product).toBe('QR_WISHBOOK');
+    });
+
+    it('stays on the type step when the link names only a product, and keeps it for later', () => {
+        writeCreateEventWizardDraft({ ...savedDraft, eventType: 'WEDDING', planCode: 'WEDDING_FEED_100', step: 'details' });
+        const { result } = open('&product=ALL');
+        expect(result.current.step).toBe('type');
+        act(() => result.current.onSelectEventType('BAPTISM'));
+        expect(result.current.selectedCode).toBe('WEDDING_ALL_100');
+    });
+
+    it('takes a plan in the link over its product', () => {
+        expect(open('&type=wedding&product=ALL&plan=WEDDING_FEED_200').result.current.selectedCode).toBe('WEDDING_FEED_200');
+        expect(open('&type=wedding&product=ALL&plan=GONE').result.current.selectedCode).toBe('WEDDING_ALL_100');
+    });
+
+    it("falls back to today's plan for a product not on sale", () => {
+        const today = open('&type=wedding').result.current.selectedCode;
+        plansEnabled.data = TABLE_PLANS.filter((plan) => plan.product !== 'QR');
+        expect(open('&type=wedding&product=QR').result.current.selectedCode).toBe(today);
+        expect(open('&type=wedding&product=CAKE').result.current.selectedCode).toBe(today);
+    });
+
+    it('keeps the saved size only when the link asks for the same product', () => {
+        writeCreateEventWizardDraft({ ...savedDraft, eventType: 'WEDDING', product: 'ALL', planCode: 'WEDDING_ALL_300' });
+        expect(open('&type=wedding&product=ALL').result.current.selectedCode).toBe('WEDDING_ALL_300');
+        writeCreateEventWizardDraft({ ...savedDraft, eventType: 'WEDDING', product: 'ALL', planCode: 'WEDDING_ALL_300' });
+        expect(open('&type=wedding&product=FEED').result.current.selectedCode).toBe('WEDDING_FEED_100');
+    });
+
+    it('remembers a product only once it was chosen', () => {
+        const { result } = open('');
+        expect(readCreateEventWizardDraft()?.product).toBeNull();
+        act(() => result.current.onSelectPlan('WEDDING_ALL_200'));
+        expect(readCreateEventWizardDraft()?.product).toBe('ALL');
+        act(() => result.current.onSelectEventType('BAPTISM'));
+        expect(result.current.selectedCode).toBe('WEDDING_ALL_100');
+    });
+
+    it("takes the link's choices out of the URL, so a reload keeps what was picked since", () => {
+        const { result, unmount } = open('&type=wedding&product=FEED&code=SPRING');
+        expect(window.location.search).toBe('?create=1&run=r1&step=plan');
+        act(() => result.current.onSelectPlan('WEDDING_ALL_200'));
+        unmount();
+
+        params.current = new URLSearchParams(window.location.search);
+        const again = renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper }).result.current;
+        expect(again).toMatchObject({ step: 'plan', selectedEventType: 'WEDDING', selectedCode: 'WEDDING_ALL_200', checkoutCode: 'SPRING' });
+    });
+
+    it('reads what a plan contains without the features switched off in admin, as the landing pages do', () => {
+        config.modules = ['posts', 'gallery'].map((moduleKey) => ({ moduleKey, isEnabled: true }));
+        config.modules.push({ moduleKey: 'save_my_date', isEnabled: false });
+        const { id: _id, ...feed } = TABLE_PLANS[1];
+        plansEnabled.data = [{ ...feed, product: null, moduleKeys: ['posts', 'gallery', 'save_my_date'] }];
+        const { result } = open('&type=wedding&product=FEED');
+        expect(result.current.eventPlans[0].moduleKeys).toEqual(['posts', 'gallery']);
+        act(() => result.current.onSelectPlan(feed.code));
+        expect(readCreateEventWizardDraft()?.product).toBe('FEED');
+    });
+
+    describe('with a code applied', () => {
+        async function applied() {
+            checkout.previewCode.mockResolvedValue({ payableAmountMinor: 100, currency: 'EUR' });
+            const opened = open('&type=wedding&product=FEED&code=SPRING');
+            await act(async () => opened.result.current.applyCheckoutCode());
+            expect(opened.result.current).toMatchObject({ appliedCheckoutCode: 'SPRING', checkoutCodePreview: { payableAmountMinor: 100 } });
+            return opened;
+        }
+        const dropped = { appliedCheckoutCode: null, checkoutCodePreview: null };
+
+        it('drops the discount and keeps the typed code when the product changes', async () => {
+            const { result } = await applied();
+            act(() => result.current.onSelectPlan('WEDDING_ALL_100'));
+            expect(result.current).toMatchObject({ ...dropped, checkoutCode: 'SPRING' });
+        });
+
+        it('drops the discount when the event type changes', async () => {
+            const { result } = await applied();
+            act(() => result.current.onSelectEventType('BAPTISM'));
+            expect(result.current).toMatchObject(dropped);
+        });
+
+        it('drops the discount when its plan leaves the sale and another size takes its place', async () => {
+            const { result, rerender } = await applied();
+            plansEnabled.data = TABLE_PLANS.filter((plan) => plan.code !== 'WEDDING_FEED_100');
+            rerender();
+            expect(result.current).toMatchObject({ ...dropped, selectedCode: 'WEDDING_FEED_200', checkoutCode: 'SPRING' });
+        });
+    });
+
+    it('asks for the date and place on every product', () => {
+        for (const plan of TABLE_PLANS) {
+            const { result, unmount } = open(`&type=wedding&plan=${plan.code}`);
+            expect(result.current).toMatchObject({ selectedCode: plan.code, asksDate: true, asksVenue: true });
+            unmount();
+        }
+    });
+});
+
 describe('the Save my date theme in the wizard (KAN-345)', () => {
     function smdPlan(code: string, moduleKeys: string[]) {
         const id = `${code}-6`;
         const option = { id, kind: 'INITIAL', months: 6, priceAmountMinor: 4_900, promoPriceAmountMinor: null, sortOrder: 0, active: true };
-        return { code, name: code, moduleKeys, requirements: planRequirementsOf(moduleKeys), coverageOptions: [option], initialOptions: [option] };
+        return {
+            code,
+            name: code,
+            product: null,
+            moduleKeys,
+            requirements: planRequirementsOf(moduleKeys),
+            coverageOptions: [option],
+            initialOptions: [option],
+        };
     }
 
-    function openOverview(planCode: string, moduleKeys: string[]) {
+    function openOverview(planCode: string, moduleKeys: string[], startAt = IN_A_MONTH, gift = savedDraft.gift, consentSatisfied = true) {
         plansEnabled.data = [smdPlan(planCode, moduleKeys)];
         auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
-        checkout.consentSatisfied = true;
-        writeCreateEventWizardDraft({ ...savedDraft, step: 'overview', eventType: 'WEDDING', planCode, title: 'Our wedding' });
+        checkout.consentSatisfied = consentSatisfied;
+        writeCreateEventWizardDraft({
+            ...savedDraft,
+            gift,
+            step: 'overview',
+            eventType: 'WEDDING',
+            planCode,
+            title: 'Our wedding',
+            startAt,
+            locationAddress: 'Athens',
+        });
         window.history.replaceState(null, '', '/?create=1&run=r1&step=overview');
         params.current = new URLSearchParams('create=1&run=r1&step=overview');
         return renderHook(() => useCreateEventFormController({ mode: 'wizard' }), { wrapper });
@@ -295,6 +447,12 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         expect(result.current.steps).toContain('theme');
         expect(result.current.saveMyDateThemes.uses).toBe(true);
         expect(result.current.saveMyDateThemes.pickedSlug).toBe('gamos-001');
+    });
+
+    // A run saved before the plan asked for a date has none.
+    it('sends a saved run without a date back to the details step', () => {
+        openOverview('SMD', ['save_my_date'], '');
+        expect(window.location.search).toContain('step=details');
     });
 
     // Production sells the event's invitation while the standalone Save my date stays hidden there.
@@ -323,6 +481,104 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
         expect(vi.mocked(saveDraftFeedTheme).mock.invocationCallOrder[0]).toBeLessThan(checkout.post.mock.invocationCallOrder[0]);
         expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
         expect(pending.remembered).toEqual([]);
+    });
+
+    describe('designing first', () => {
+        it('opens the invitation on its theme, with nothing bought and no consent asked', async () => {
+            const { result } = openOverview('SMD', ['save_my_date']);
+            checkout.consentSatisfied = false;
+            expect(result.current.canDesignFirst).toBe(true);
+
+            await act(async () => result.current.designFirst());
+
+            expect(checkout.create).toHaveBeenCalledTimes(1);
+            expect(smd.calls).toEqual([expect.objectContaining({ slug: 'gamos-001' })]);
+            expect(checkout.post).not.toHaveBeenCalled();
+            expect(checkout.navigateToCheckout).not.toHaveBeenCalled();
+            expect(router.push).toHaveBeenCalledWith('/events/e1/feed');
+        });
+
+        it('ends the run: the next wizard starts fresh, and Back opens the invitation', async () => {
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(readCreateEventWizardDraft()).toBeNull();
+            expect(readCreateEventCheckout('r1')).toEqual({ eventId: 'e1', returned: false, designed: true });
+        });
+
+        // A reload while the theme is still being saved must not create a second event.
+        it('knows its event as soon as it is created, theme and all', async () => {
+            window.sessionStorage.clear();
+            let finish = () => {};
+            vi.mocked(saveDraftFeedTheme).mockImplementationOnce(
+                () => new Promise((resolve) => (finish = () => resolve({ status: 'saved' } as never))),
+            );
+            const { result } = openOverview('SMD', ['save_my_date']);
+            let done: Promise<void> = Promise.resolve();
+            await act(async () => {
+                done = result.current.designFirst();
+            });
+            expect(readCreateEventCheckout('r1')).toEqual({ eventId: 'e1', returned: false, designed: true });
+            expect(pending.remembered).toEqual([['e1', 'gamos-001']]);
+            expect(result.current.isSubmitPending).toBe(true);
+
+            await act(async () => {
+                finish();
+                await done;
+            });
+            expect(pending.remembered).toEqual([]);
+        });
+
+        it('keeps no withdrawn theme for later', async () => {
+            smd.result = { status: 'withdrawn', error: new ApiError(409, { errorCode: ERROR_CODES.THEME_PRESET_NOT_SELECTABLE }) };
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(window.location.search).toContain('step=theme');
+            expect(pending.remembered).toEqual([]);
+        });
+
+        it('stays pending until the invitation opens, so a second tap does nothing', async () => {
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(result.current.isSubmitPending).toBe(true);
+        });
+
+        it('stays on the review when the event could not be created', async () => {
+            checkout.create.mockRejectedValue(new ApiError(409, { errorCode: 5116 }));
+            const { result } = openOverview('SMD', ['save_my_date']);
+            await act(async () => result.current.designFirst());
+            expect(result.current.error).toBe('error');
+            expect(router.push).not.toHaveBeenCalled();
+            expect(result.current.isSubmitPending).toBe(false);
+        });
+
+        it('is offered only for a product with the invitation', () => {
+            expect(openOverview('SMD', ['save_my_date', 'posts']).result.current.canDesignFirst).toBe(true);
+            expect(openOverview('FEED', ['posts', 'gallery']).result.current.canDesignFirst).toBe(false);
+        });
+
+        it('is not offered on an older server, which would send the host to manage', () => {
+            const { result, rerender } = openOverview('SMD', ['save_my_date', 'posts']);
+            plansEnabled.data = [{ ...smdPlan('SMD', ['save_my_date', 'posts']), product: undefined }];
+            rerender();
+            expect(result.current.canDesignFirst).toBe(false);
+        });
+
+        it('is never offered for a gift', async () => {
+            const { result } = openOverview('SMD', ['save_my_date'], IN_A_MONTH, {
+                isGift: true,
+                details: { recipientLabel: 'Maria', giverDisplayName: 'Nikos', recipientEmail: '' },
+            });
+            expect(result.current.gift.isGift).toBe(true);
+            expect(result.current.canDesignFirst).toBe(false);
+            await act(async () => result.current.designFirst());
+            expect(checkout.create).not.toHaveBeenCalled();
+        });
+
+        it('still asks for consent before paying', async () => {
+            const { result } = openOverview('SMD', ['save_my_date'], IN_A_MONTH, savedDraft.gift, false);
+            await act(async () => result.current.handleSubmit(submitEvent()));
+            expect(checkout.create).not.toHaveBeenCalled();
+        });
     });
 
     it('still checks out when the save fails, remembering the theme for the feed', async () => {
@@ -383,6 +639,9 @@ describe('the Save my date theme in the wizard (KAN-345)', () => {
 
         await act(async () => result.current.handleSubmit(submitEvent()));
 
+        // The date and place are sent on every product.
+        expect(checkout.create.mock.calls[0][0]).toMatchObject({ planTierCode: 'QR', locationName: 'Church', locationAddress: 'Athens' });
+        expect(checkout.create.mock.calls[0][0].startAt).toBeTruthy();
         expect(saveDraftFeedTheme).not.toHaveBeenCalled();
         expect(checkout.navigateToCheckout).toHaveBeenCalledWith('e1', expect.anything());
     });

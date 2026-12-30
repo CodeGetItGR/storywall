@@ -3,6 +3,7 @@
 import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
+import { useDraftPhotoRoom } from '@/hooks/useDraftPhotoRoom';
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
 import { useFeedThemeTarget } from '@/hooks/useFeedThemeTarget';
 import { useInvitationSetupCover } from '@/hooks/useInvitationSetupCover';
@@ -65,7 +66,8 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const role = useInvitationSetupRole({ eventId: event.id, input: roleInput, isBusy, onChange: clearError });
     const partner = useInvitationSetupPartner({ event, isBusy, onChange: clearError });
     const schedule = useInvitationSetupSchedule(draft.saved.event, values);
-    const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember });
+    const room = useDraftPhotoRoom(event, store);
+    const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember, hasRoomIn: room?.hasRoomIn });
     const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover });
     const photosUploading = useStore(photos.uploads, (state) => Object.keys(state.uploads).length > 0);
     const uploading = cover.uploading || photosUploading;

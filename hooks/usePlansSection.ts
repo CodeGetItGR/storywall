@@ -71,25 +71,28 @@ export function usePlansSection() {
 
     const plansForType = useMemo(() => allPlans.filter((plan) => plan.eventTypeKey === selectedEventTypeKey), [allPlans, selectedEventTypeKey]);
 
+    // The plans of a price table are listed there, not among the ones made by hand.
+    const handMadePlans = useMemo(() => plansForType.filter((plan) => !plan.product), [plansForType]);
+
     const visiblePlans = useMemo(
         () =>
-            plansForType.filter((plan) => {
+            handMadePlans.filter((plan) => {
                 if (statusFilter !== 'ALL' && visibilityOf(plan) !== statusFilter) return false;
                 if (!needle) return true;
                 return plan.name.toLowerCase().includes(needle) || plan.code.toLowerCase().includes(needle);
             }),
-        [needle, plansForType, statusFilter],
+        [handMadePlans, needle, statusFilter],
     );
 
-    const move = usePlanTierMove(plansForType);
+    const move = usePlanTierMove(handMadePlans);
     // Arrows move a plan within all of its event type's plans, so they only work while nothing is hidden.
     const canReorder = !needle && statusFilter === 'ALL' && !move.isPending;
 
     const statusCounts = useMemo(() => {
-        const counts: Record<PlanStatusFilterValue, number> = { ALL: plansForType.length, LIVE: 0, HIDDEN: 0, ARCHIVED: 0 };
-        for (const plan of plansForType) counts[visibilityOf(plan)] += 1;
+        const counts: Record<PlanStatusFilterValue, number> = { ALL: handMadePlans.length, LIVE: 0, HIDDEN: 0, ARCHIVED: 0 };
+        for (const plan of handMadePlans) counts[visibilityOf(plan)] += 1;
         return counts;
-    }, [plansForType]);
+    }, [handMadePlans]);
 
     // The rail filters types by key and by whether any of their plans match.
     const railEventTypes = useMemo(
@@ -122,6 +125,7 @@ export function usePlansSection() {
         railEventTypes,
         allPlans,
         plansForType,
+        plansUpdatedAt: plansQuery.dataUpdatedAt,
         visiblePlans: move.arrange(visiblePlans),
         statusFilter,
         setStatusFilter,

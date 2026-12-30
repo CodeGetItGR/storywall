@@ -29,7 +29,9 @@ export function useFeedGalleryBlock(event: EventDetailResponseDto, available: bo
     const { tiles, more } = useMemo(() => feedMosaic(items, firstPage?.page.totalElements ?? 0), [firstPage?.page.totalElements, items]);
 
     // Guests open the gallery page only where it is open to them; elsewhere the photos don't lead anywhere.
-    const photosHref = available && (isHost || isGalleryOpenToGuests(event)) ? routes.events.tools.gallery(event.id) : null;
+    // Its page is closed until the event is paid.
+    const photosHref =
+        available && event.status !== 'DRAFT' && (isHost || isGalleryOpenToGuests(event)) ? routes.events.tools.gallery(event.id) : null;
     const canUpload = !INCIDENT_MODE && available && Boolean(member) && isEventWritable(event.status) && !isEventDeleted(event);
 
     return {

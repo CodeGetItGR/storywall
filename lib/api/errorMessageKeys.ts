@@ -168,6 +168,8 @@ export type ApiErrorMessageKey =
     | 'eventStartTooFarAhead'
     | 'eventCreationLocked'
     | 'eventDraftLimitReached'
+    | 'unpaidEventLimitReached'
+    | 'feedLayoutDraftPhotoLimit'
     | 'eventDeleteAlreadyPending'
     | 'eventDeleteNotPrimaryHost'
     | 'eventDeleteOtpExpired'
@@ -376,6 +378,13 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.CAMPAIGN_LINK_MOVE_DISCOUNT]: 'campaignLinkMoveDiscount',
     [ERROR_CODES.CAMPAIGN_CLOSED_FOR_LINKS]: 'campaignClosedForLinks',
     [ERROR_CODES.CAMPAIGN_LINK_NAME_TAKEN]: 'discountCampaignLinkNameTaken',
+    // Admin only. The admin screens show the reasons instead (lib/planProblems.ts).
+    [ERROR_CODES.PLAN_TIER_NOT_SELLABLE]: 'conflict',
+    [ERROR_CODES.PLAN_TIER_POSTS_REQUIRED]: 'conflict',
+    [ERROR_CODES.PRICE_TABLE_REFUSED]: 'conflict',
+    [ERROR_CODES.PRICE_TABLE_STALE]: 'conflict',
+    [ERROR_CODES.PLAN_TIER_IN_PRICE_TABLE]: 'conflict',
+    [ERROR_CODES.EVENT_TYPE_HAS_PRICE_TABLE]: 'conflict',
     [ERROR_CODES.CONFLICT]: 'conflict',
     [ERROR_CODES.CONCURRENT_MODIFICATION]: 'concurrentModification',
     [ERROR_CODES.COVERAGE_ENDED]: 'coverageEnded',
@@ -398,6 +407,8 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.EVENT_START_TOO_FAR_AHEAD]: 'eventStartTooFarAhead',
     [ERROR_CODES.EVENT_CREATION_LOCKED]: 'eventCreationLocked',
     [ERROR_CODES.EVENT_DRAFT_LIMIT_REACHED]: 'eventDraftLimitReached',
+    [ERROR_CODES.UNPAID_EVENT_LIMIT_REACHED]: 'unpaidEventLimitReached',
+    [ERROR_CODES.FEED_LAYOUT_DRAFT_PHOTO_LIMIT]: 'feedLayoutDraftPhotoLimit',
     [ERROR_CODES.EVENT_DELETE_ALREADY_PENDING]: 'eventDeleteAlreadyPending',
     [ERROR_CODES.EVENT_DELETE_NOT_PRIMARY_HOST]: 'eventDeleteNotPrimaryHost',
     [ERROR_CODES.EVENT_DELETE_OTP_EXPIRED]: 'eventDeleteOtpExpired',
@@ -702,5 +713,7 @@ export type RateLimitedMessage =
 // for most of an hour, which reads badly in seconds.
 export function rateLimitedMessage(seconds: number | undefined): RateLimitedMessage {
     if (!seconds) return { key: 'rateLimited' };
-    return seconds > 90 ? { key: 'rateLimitedWithWaitMinutes', values: { minutes: Math.ceil(seconds / 60) } } : { key: 'rateLimitedWithWait', values: { seconds } };
+    return seconds > 90
+        ? { key: 'rateLimitedWithWaitMinutes', values: { minutes: Math.ceil(seconds / 60) } }
+        : { key: 'rateLimitedWithWait', values: { seconds } };
 }

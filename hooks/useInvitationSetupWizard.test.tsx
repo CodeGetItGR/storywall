@@ -40,7 +40,15 @@ vi.mock('@/hooks/useOverlayHistory', () => ({
 // Far enough ahead to be a future event whenever this runs.
 const START = '2090-07-03T15:00:00.000Z';
 const main = storySession({ startAt: START, locationName: 'Church', locationAddress: null });
-const party = storySession({ id: 'ses-party', title: 'Reception', isMain: false, isSecondary: true, displayOrder: 1, startAt: '2090-07-03T18:00:00.000Z', locationName: 'Villa' });
+const party = storySession({
+    id: 'ses-party',
+    title: 'Reception',
+    isMain: false,
+    isSecondary: true,
+    displayOrder: 1,
+    startAt: '2090-07-03T18:00:00.000Z',
+    locationName: 'Villa',
+});
 const wedding = (over: Partial<EventDetailResponseDto> = {}) =>
     storyEvent({
         title: 'Eleni & Nikos',
@@ -82,7 +90,14 @@ type SetupOptions = {
     role?: SetupRoleInput | null;
 };
 
-function setup({ event = wedding(), layout = opened(event), theme, stored = event.brandingSettings, sessions = [main], role = null }: SetupOptions = {}) {
+function setup({
+    event = wedding(),
+    layout = opened(event),
+    theme,
+    stored = event.brandingSettings,
+    sessions = [main],
+    role = null,
+}: SetupOptions = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>
@@ -216,7 +231,8 @@ const askedRole = (over: Partial<SetupRoleInput['options'] & object> = {}, membe
 
 describe("the host's role", () => {
     const asked = askedRole;
-    const sentRoles = () => mocks.put.mock.calls.filter(([url]) => url === endpoints.eventMembers.role(storyHostMember.id)).map(([, body]) => body as object);
+    const sentRoles = () =>
+        mocks.put.mock.calls.filter(([url]) => url === endpoints.eventMembers.role(storyHostMember.id)).map(([, body]) => body as object);
     const pick = (wizard: ReturnType<typeof setup>['wizard'], choice: string) => act(() => wizard().role.pick(choice));
 
     it('is the first step, saved once when it is picked', async () => {
@@ -414,7 +430,7 @@ describe('an event that is not a wedding', () => {
         expect(wizard().draft.values.reception).toMatchObject({ time: '21:00' });
     });
 
-    it("saves the graduates without the empty row, and leaves the dinner in the schedule", async () => {
+    it('saves the graduates without the empty row, and leaves the dinner in the schedule', async () => {
         const { wizard, next, skipTo } = setup({ event: wedding({ eventType: 'GRADUATION', title: 'Graduation' }), sessions: [main, party] });
         skipTo(1);
         expect(wizard().asksReception).toBe(false);
@@ -468,6 +484,15 @@ describe('the invitation', () => {
         await next();
         expect(wizard()).toMatchObject({ index: 3, error: en.FeedEditor.saveFailed });
         expect(text(wizard().draft.document)).toBe('Join us');
+    });
+
+    it('names the photo limit of an unpaid event when the save had too many', async () => {
+        const { wizard, next, skipTo } = setup();
+        skipTo(3);
+        type(wizard, 'Join us');
+        mocks.put.mockRejectedValue(new ApiError(409, { errorCode: 5233 }));
+        await next();
+        expect(wizard()).toMatchObject({ index: 3, error: en.InvitationEditor.photos.errors.draftFull });
     });
 
     it('goes back to the saved text on Skip', () => {
@@ -559,12 +584,22 @@ describe('extras', () => {
         act(() => wizard().removeExtra());
         await next();
         const types = sentLayouts()[0].document.sections.map((section) => section.type);
-        expect(types).toEqual(opened(wedding()).document.sections.map((section) => section.type).filter((type) => type !== 'feedRsvp'));
+        expect(types).toEqual(
+            opened(wedding())
+                .document.sections.map((section) => section.type)
+                .filter((type) => type !== 'feedRsvp'),
+        );
     });
 
     const ask = (document: InvitationDocument, question: string) => {
         const { id } = document.sections.find((section) => section.type === 'faq')!;
-        return setItemField(id, 'faq', (document.sections.find((section) => section.id === id)!.data as { items: { id: string }[] }).items[0].id, 'question', question);
+        return setItemField(
+            id,
+            'faq',
+            (document.sections.find((section) => section.id === id)!.data as { items: { id: string }[] }).items[0].id,
+            'question',
+            question,
+        );
     };
     const questions = (document: InvitationDocument) =>
         document.sections.flatMap((section) => (section.type === 'faq' ? section.data.items.map((item) => item.question) : []));
@@ -613,7 +648,13 @@ describe('the partner question', () => {
         skipTo(4);
         expect(wizard()).toMatchObject({ step: 'extras', isLast: false });
         await next();
-        expect(wizard()).toMatchObject({ step: 'partner', index: 5, isLast: true, ready: false, partner: { choice: null, notice: partnerBrandingPrompt } });
+        expect(wizard()).toMatchObject({
+            step: 'partner',
+            index: 5,
+            isLast: true,
+            ready: false,
+            partner: { choice: null, notice: partnerBrandingPrompt },
+        });
         await saved({ invitationSetup: 'done' });
     });
 

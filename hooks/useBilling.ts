@@ -42,6 +42,10 @@ import { checkoutAdTracking } from '@/lib/tiktokClickId';
 // rather than spinning forever.
 const PENDING_ORDER_POLL_TIMEOUT_MS = 3 * 60 * 1000;
 
+export function fetchUpgradeOptions(eventId: string): Promise<UpgradeOptionResponseDto[]> {
+    return api.get<UpgradeOptionResponseDto[]>(endpoints.events.upgradeOptions(eventId));
+}
+
 export function fetchEventBilling(eventId: string): Promise<EventBillingResponseDto> {
     return api.get<EventBillingResponseDto>(endpoints.events.billing(eventId));
 }
@@ -77,7 +81,7 @@ export function useUpgradeOptions(eventId: string | null, enabled = true) {
 
     return useQuery({
         queryKey: upgradeOptionsKeys.event(eventId ?? ''),
-        queryFn: () => api.get<UpgradeOptionResponseDto[]>(endpoints.events.upgradeOptions(eventId!)),
+        queryFn: () => fetchUpgradeOptions(eventId!),
         enabled: Boolean(eventId) && enabled && isAuthenticated,
     });
 }
