@@ -35,7 +35,7 @@ vi.mock('@/lib/api/serverFetch', () => ({ serverPublicConfigGet: configGet }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isAuthenticated: false, isBootstrapping: false }) }));
 vi.mock('@/components/landing/LandingPage', () => ({ LandingPage: () => <h1>Old home</h1> }));
 vi.mock('@/components/occasions/OccasionPage', () => ({ OccasionPage: () => null }));
-vi.mock('next/font/google', () => ({ Source_Sans_3: () => ({ className: 'site-font' }) }));
+vi.mock('next/font/google', () => ({ Mynerve: () => ({ className: 'hand-font' }), Source_Sans_3: () => ({ className: 'site-font' }) }));
 
 import GreekInvitation, { generateMetadata as greekInvitationMetadata } from '@/app/(landing)/[slug]/ilektroniko-prosklitirio/page';
 import GreekHome, { generateMetadata as greekHomeMetadata } from '@/app/(landing)/[slug]/page';
