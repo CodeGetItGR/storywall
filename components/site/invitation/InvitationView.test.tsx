@@ -11,6 +11,7 @@ import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import { invitationExtras, marqueeItems } from '@/lib/site/invitationPage';
 import { siteProductLinks } from '@/lib/site/links';
 import { sitePrices } from '@/lib/site/prices';
+import { tryDesigns } from '@/lib/site/tryDesign';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 import { LandingMotionProvider } from '@/providers/LandingMotionProvider';
@@ -29,6 +30,7 @@ function View({ config, locale, themes }: Required<Setup>) {
             prices={prices}
             t={t}
             themes={themes}
+            tryDesigns={tryDesigns(config, locale)}
         />
     );
 }
@@ -76,6 +78,13 @@ describe('the invitation page', () => {
         expect(root.querySelector('section')!.textContent).toContain('75€');
         expect(root.querySelector('#times')!.textContent).toContain('75€');
         expect(root.querySelector('#premium')!.textContent).toContain('139€');
+    });
+
+    it('tries the design on screen from the showcase, at the price of its event type', () => {
+        const showcase = page().querySelector('#sxedia')!;
+        const link = showcase.querySelector('a[rel="nofollow"]')!;
+        expect(link.getAttribute('href')).toBe(`/try?design=${STORY_WEDDING_THEMES[0].slug}&lang=el`);
+        expect(showcase.textContent).toContain('από 75€');
     });
 
     it('keeps the box and leaves out every price and the package without a config', () => {

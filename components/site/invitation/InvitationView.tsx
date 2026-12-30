@@ -14,6 +14,7 @@ import { siteFaqItems } from '@/lib/site/faq';
 import type { InvitationExtra, MarqueeItem } from '@/lib/site/invitationPage';
 import type { SitePrices } from '@/lib/site/prices';
 import { showcaseOccasions } from '@/lib/site/showcase';
+import type { TryDesigns } from '@/lib/site/tryDesign';
 import type { FaqEntry } from '@/lib/structuredData';
 
 type InvitationViewProps = {
@@ -23,10 +24,11 @@ type InvitationViewProps = {
     prices: SitePrices;
     t: InvitationText;
     themes: readonly InvitationThemeCardDto[];
+    tryDesigns: TryDesigns;
 };
 
 // Every section of the invitation page, in the board's order. A price box stands where other pages have the plans.
-export function InvitationView({ extras, locale, marquee, prices, t, themes }: InvitationViewProps) {
+export function InvitationView({ extras, locale, marquee, prices, t, themes, tryDesigns }: InvitationViewProps) {
     const price = prices.products.INVITATION ?? null;
     const priceText = price && (price.from ? t('faq.priceFrom', { amount: price.label }) : price.label);
 
@@ -37,7 +39,7 @@ export function InvitationView({ extras, locale, marquee, prices, t, themes }: I
             {/* How it works */}
             <InvitationSteps t={t} />
             {/* Designs */}
-            <SiteShowcase page="invitation" themes={themes} />
+            <SiteShowcase page="invitation" themes={themes} tryDesigns={tryDesigns} />
             {/* Features */}
             <InvitationFeatures locale={locale} t={t} themes={themes} />
             {/* RSVP */}

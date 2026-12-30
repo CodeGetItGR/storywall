@@ -10,6 +10,7 @@ import { invitationExtras, marqueeItems } from '@/lib/site/invitationPage';
 import { siteProductLinks } from '@/lib/site/links';
 import { loadSiteConfig } from '@/lib/site/loadSiteConfig';
 import { sitePrices } from '@/lib/site/prices';
+import { tryDesigns } from '@/lib/site/tryDesign';
 
 // Its board has a price box instead of the plans, so the header's packages link opens the home page's.
 export async function InvitationContent({ locale }: { locale: Locale }) {
@@ -31,6 +32,7 @@ export async function InvitationContent({ locale }: { locale: Locale }) {
                 prices={prices}
                 t={t}
                 themes={themes}
+                tryDesigns={tryDesigns(config, locale)}
             />
         </SitePageFrame>
     );

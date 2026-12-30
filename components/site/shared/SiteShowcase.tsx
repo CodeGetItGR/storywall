@@ -11,20 +11,23 @@ import { landingSectionAttributes } from '@/lib/landingTracking';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
 import { SITE_SECTION } from '@/lib/site/links';
 import { showcaseOccasions } from '@/lib/site/showcase';
+import type { TryDesigns } from '@/lib/site/tryDesign';
 import { cn } from '@/lib/utils';
 
 type SiteShowcaseProps = {
     // The two boards open it with different words.
     page: 'home' | 'invitation';
     themes: readonly InvitationThemeCardDto[];
+    tryDesigns: TryDesigns;
 };
 
 // The real invitation designs, by event type. Left out when there is none.
-export function SiteShowcase({ page, themes }: SiteShowcaseProps) {
+export function SiteShowcase({ page, themes, tryDesigns }: SiteShowcaseProps) {
     const t = useTranslations('SiteShared.showcase');
     const locale = useLocale() as Locale;
     const occasions = showcaseOccasions(themes);
     if (occasions.length === 0) return null;
+    const canTry = occasions.some(({ eventType }) => eventType in tryDesigns);
     const isHome = page === 'home';
 
     return (
@@ -60,16 +63,19 @@ export function SiteShowcase({ page, themes }: SiteShowcaseProps) {
                 </div>
             )}
             {/* The designs */}
-            <ShowcaseStage occasions={occasions} />
+            <ShowcaseStage occasions={occasions} tryDesigns={canTry ? tryDesigns : null} />
             {/* Every design: its page isn't live everywhere yet */}
             {showsSaveMyDate() && (
                 <SiteButton
                     arrow
                     spark
-                    className="mt-5.5 mb-2.5 min-[901px]:h-12.5 min-[901px]:px-6 min-[901px]:text-[15px] [&>svg]:size-4.5"
+                    className={cn(
+                        'mt-5.5 mb-2.5 min-[901px]:h-12.5 min-[901px]:px-6 min-[901px]:text-[15px] [&>svg]:size-4.5',
+                        canTry && 'border border-black/12',
+                    )}
                     href={getInvitationCataloguePath(locale)}
                     size="home"
-                    variant="primary"
+                    variant={canTry ? 'secondary' : 'primary'}
                 >
                     {t('all')}
                 </SiteButton>

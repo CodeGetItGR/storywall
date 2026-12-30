@@ -6,9 +6,11 @@ import { AppLink as Link } from '@/components/ui/AppLink';
 import type { CatalogueColumns } from '@/hooks/useThemeCatalogueColumns';
 import type { Locale } from '@/i18n/config';
 import { getInvitationThemePath } from '@/i18n/publicLocale';
+import type { EventTypeConvention } from '@/lib/api/types';
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
 import { themeCardBackground, themeEventTypeKey } from '@/lib/invitation/themeCatalogue';
 import { routes } from '@/lib/routes';
+import { canTryDesign } from '@/lib/site/tryDesign';
 import { cn } from '@/lib/utils';
 
 type ThemeCardProps = {
@@ -37,7 +39,11 @@ export function ThemeCard({ theme, columns, preload = false }: ThemeCardProps) {
                             alt={alt}
                             className="object-cover"
                             preload={preload}
-                            sizes={columns === 2 ? '(max-width: 650px) 50vw, (max-width: 980px) 50vw, (max-width: 1220px) 33vw, 300px' : '(max-width: 650px) 100vw, (max-width: 980px) 50vw, (max-width: 1220px) 33vw, 300px'}
+                            sizes={
+                                columns === 2
+                                    ? '(max-width: 650px) 50vw, (max-width: 980px) 50vw, (max-width: 1220px) 33vw, 300px'
+                                    : '(max-width: 650px) 100vw, (max-width: 980px) 50vw, (max-width: 1220px) 33vw, 300px'
+                            }
                             src={theme.cardThumbUrl}
                         />
                     ) : null}
@@ -59,9 +65,15 @@ export function ThemeCard({ theme, columns, preload = false }: ThemeCardProps) {
                 <Link className={cn(SECONDARY_BUTTON, 'px-3 text-sm', columns === 2 && 'max-[650px]:px-2 max-[650px]:text-[13px]')} href={href}>
                     {t('catalogue.viewDesign')}
                 </Link>
-                <a className={cn(PRIMARY_BUTTON, 'px-3 text-sm', columns === 2 && 'max-[650px]:px-2 max-[650px]:text-[13px]')} href={routes.saveMyDateEditorStart(theme.slug)}>
-                    {t('catalogue.tryFree')}
-                </a>
+                {canTryDesign(theme.eventType as EventTypeConvention, null) && (
+                    <a
+                        className={cn(PRIMARY_BUTTON, 'px-3 text-sm', columns === 2 && 'max-[650px]:px-2 max-[650px]:text-[13px]')}
+                        href={routes.tryDesign(theme.slug, locale)}
+                        rel="nofollow"
+                    >
+                        {t('catalogue.tryFree')}
+                    </a>
+                )}
             </div>
         </article>
     );
