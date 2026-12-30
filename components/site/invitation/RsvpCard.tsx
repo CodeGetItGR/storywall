@@ -3,7 +3,7 @@ import type { InvitationText } from '@/components/site/invitation/richText';
 import { RsvpCount } from '@/components/site/invitation/RsvpCount';
 import { Loop } from '@/components/site/shared/motion/Loop';
 import { SiteMotion } from '@/components/site/shared/motion/SiteMotion';
-import { SITE_FOCUS } from '@/components/site/shared/siteStyles';
+import { SITE_FOCUS, SITE_TAP } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
 import { INVITATION_SECTION } from '@/lib/site/invitationPage';
 import { REPLY_CHIPS } from '@/lib/site/motion/invitation';
@@ -55,8 +55,9 @@ export function RsvpCard({ locale, t }: { locale: Locale; t: InvitationText }) {
             </SiteMotion>
             <a
                 className={cn(
-                    'mt-5 inline-block text-[15px] font-bold text-[#e8615f] hover:underline min-[901px]:mt-3 min-[1061px]:absolute min-[1061px]:bottom-5.5 min-[1061px]:left-6 min-[1061px]:m-0',
+                    'relative mt-5 inline-block text-[15px] font-bold text-[#e8615f] hover:underline min-[901px]:mt-3 min-[1061px]:absolute min-[1061px]:bottom-5.5 min-[1061px]:left-6 min-[1061px]:m-0',
                     SITE_FOCUS,
+                    SITE_TAP,
                 )}
                 href={`#${INVITATION_SECTION.rsvp}`}
             >
