@@ -1,6 +1,9 @@
+import type { TypedGiftAccount } from '@/hooks/useInvitationGift';
 import type { StoredPhoto } from '@/hooks/usePhotoSlotUploads';
 import type { FeedLayoutSaveRequestDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 import type { FeedLayoutView } from '@/lib/feedLayout';
+import type { SaveStatus } from '@/lib/invitation/draftAutosave';
 import type { ImageUploader } from '@/lib/invitation/editorUploads';
 import type { ThemeEdits } from '@/lib/themeEditorSave';
 
@@ -22,4 +25,11 @@ export type FeedEditSource = {
     uploadImage: ImageUploader;
     // The people's and the galleries' photo slots.
     sendPhoto: (body: FormData) => Promise<StoredPhoto>;
+    // Where the event's own fields go when there is no event yet.
+    event?: EventWriter;
+    // The gift account the invitation shows, when there is no event to read it from.
+    giftAccount?: TypedGiftAccount | null;
+    // It saves by itself: save is then called with every change, without waiting for its answer, and status says how it
+    // went. Edit mode has no Save and no Cancel.
+    autosave?: { status: SaveStatus; retry: () => void };
 };

@@ -232,8 +232,9 @@ export function draftEvent(
     };
 }
 
-// The event as the server answered a save, for the wizard to go on from.
-export function savedEventValues<T extends SetupEvent>(event: T, saved: EventResponseDto): T {
+// The event as a save answered it, for the wizard to go on from: flat from the server, whole from a writer.
+export function savedEventValues<T extends SetupEvent>(event: T, saved: EventResponseDto | EventDetailResponseDto): T {
+    if ('schedule' in saved) return { ...event, title: saved.title, schedule: saved.schedule, location: saved.location };
     const { startAt, endAt, timezone, rsvpDeadline } = saved;
     return {
         ...event,

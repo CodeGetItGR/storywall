@@ -1,4 +1,4 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { storyTheme } from '@/components/admin/saveMyDate/themes/invitationThemeStoryData';
@@ -8,11 +8,15 @@ import {
     blockReport,
     blocks,
     closeSheet,
+    editRow,
     renderFeedEditTop,
+    rowButtons,
     sheetControls,
     stubServer,
+    tap,
     tapBar,
 } from '@/components/feed/edit/feedEditTopTestKit';
+import { testEventWriter } from '@/lib/eventWriter.testUtils';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
@@ -66,7 +70,7 @@ const document = {
     ],
 };
 
-function visitorSource(): FeedEditSource {
+function visitorSource(): FeedEditSource & { event: ReturnType<typeof testEventWriter> } {
     return {
         layout: { ...start, document, revision: 0 },
         save: vi.fn(async () => ({ revision: 1 })),
@@ -75,6 +79,9 @@ function visitorSource(): FeedEditSource {
         reload: async () => {},
         uploadImage: vi.fn(),
         sendPhoto: vi.fn(),
+        event: testEventWriter({ saveEvent: vi.fn().mockResolvedValue(event) }),
+        giftAccount: { iban: 'GR16 0110 1250 0000 0001 2300 695', accountHolder: 'Anna', bankName: 'Bank' },
+        autosave: { status: 'saved', retry: vi.fn() },
     };
 }
 
@@ -90,7 +97,16 @@ describe.each([
 ])('edit mode for a visitor, %s', (_, user) => {
     it('has the tools that need no event, and asks for public things only', async () => {
         const server = stubServer(PUBLIC_ANSWERS);
-        await renderFeedEditTop({ event, scope: 'visitor', source: visitorSource(), app: { event: null, member: null, user } });
+        const source = visitorSource();
+        const rowAction = <button type="button">Publish</button>;
+        await renderFeedEditTop({ event, scope: 'visitor', source, app: { event: null, member: null, user }, rowAction });
+
+        // No Save and no Cancel, and Publish in the preview too.
+        const { help } = en.InvitationEditor.tour;
+        expect(rowButtons()).toEqual([help, en.InvitationEditor.preview, 'Publish']);
+        await tap(within(editRow()).getByRole('button', { name: en.InvitationEditor.preview }));
+        expect(rowButtons()).toEqual([help, en.FeedEditor.edit, 'Publish']);
+        await tap(within(editRow()).getByRole('button', { name: en.FeedEditor.edit }));
 
         expect(barButtons()).toEqual([sectionSettings.open, en.FeedEditor.themes, sections.add, undo, redo]);
         expect(blockNames()).toMatchInlineSnapshot(`
@@ -130,7 +146,7 @@ describe.each([
             },
             "Gift account": {
               "settings": null,
-              "tools": "Open | Delete | Hide section | Drag to move",
+              "tools": "Copy IBAN | Delete | Hide section | Drag to move",
             },
             "Invitation text": {
               "settings": "Done | Add photo",
@@ -168,6 +184,11 @@ describe.each([
         await tapBar(sections.add);
         expect(sheetControls()).toContain('Photo');
         await closeSheet();
+
+        // A hidden section goes to the source, with nothing to press.
+        expect(source.save).not.toHaveBeenCalled();
+        await tap(within(blocks().at(-1)!).getByRole('button', { name: en.InvitationEditor.sections.hide }));
+        expect(source.save).toHaveBeenCalledOnce();
 
         const pages = [...window.document.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')).filter((href) => href?.startsWith('/'));
         expect(pages).toEqual([]);

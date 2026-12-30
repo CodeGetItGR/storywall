@@ -4,15 +4,12 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
-import { useUpdateEvent } from '@/hooks/useEvent';
-import { useCreateEventSession, useDeleteEventSession, useUpdateEventSession } from '@/hooks/useEventSessions';
-import { fetchFeedLayout } from '@/hooks/useFeedLayout';
-import { useFeedLayoutSave } from '@/hooks/useFeedLayoutSave';
 import { useFeedStart } from '@/hooks/useFeedStart';
-import { useSaveGiftAccount } from '@/hooks/useGiftAccount';
 import { type InvitationSetupDraft, readAccount } from '@/hooks/useInvitationSetupDraft';
+import { useInvitationSetupTarget } from '@/hooks/useInvitationSetupTarget';
 import { getFieldErrors } from '@/lib/api/errors';
 import type { EventGiftAccountResponseDto, EventPatchDto, EventSessionResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 import { readFeedLayout } from '@/lib/feedLayout';
 import { isDraftPhotoLimit } from '@/lib/invitation/draftPhotos';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
@@ -43,13 +40,13 @@ type SavesInput = {
     draft: InvitationSetupDraft;
     // The account in full: its note isn't shown here, and the save replaces the whole account.
     account: EventGiftAccountResponseDto | null;
+    writer?: EventWriter;
 };
 
 // Saves what the host typed in the setup wizard, one step at a time. Each answers whether it went through; when it
 // didn't, everything typed stays and `error` says why.
-export function useInvitationSetupSaves({ draft, account }: SavesInput) {
+export function useInvitationSetupSaves({ draft, account, writer }: SavesInput) {
     const { saved, setSaved, store, values, cover, deadline, giftAccount, ticked, context } = draft;
-    const eventId = saved.event.id;
     const t = useTranslations('FeedEditor');
     const tPhotos = useTranslations('InvitationEditor.photos.errors');
     const tPlaces = useTranslations('InvitationEditor.sectionSettings.places');
@@ -57,12 +54,7 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     const start = useFeedStart(saved.event, { forEditing: true });
     const reception = receptionSession(saved.event.eventType, saved.sessions);
 
-    const { mutateAsync: patchEvent } = useUpdateEvent(eventId);
-    const { mutateAsync: createSession } = useCreateEventSession();
-    const { mutateAsync: updateSession } = useUpdateEventSession(reception?.id ?? '', eventId);
-    const { mutateAsync: deleteSession } = useDeleteEventSession(eventId);
-    const { mutateAsync: putLayout } = useFeedLayoutSave(eventId);
-    const { mutateAsync: putAccount } = useSaveGiftAccount(eventId);
+    const target = useInvitationSetupTarget(saved.event.id, reception?.id ?? '', writer);
 
     // A second tap lands before `saving` re-renders.
     const inFlight = useRef(false);
@@ -98,10 +90,10 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     const saveEvent = useCallback(
         async (patch: EventPatchDto) => {
             if (Object.keys(patch).length === 0) return;
-            const answer = await patchEvent(patch);
+            const answer = await target.saveEvent(patch);
             setSaved((current) => ({ ...current, event: savedEventValues(current.event, answer) }));
         },
-        [patchEvent, setSaved],
+        [setSaved, target],
     );
 
     // Someone else may have saved the invitation meanwhile: then theirs is read, the wizard's changes go on top, and it
@@ -111,21 +103,21 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
         const document = store.getState().document;
         if (sameDocument(base.document, document)) return;
         try {
-            const { revision } = await putLayout({ revision: base.revision, themeSlug: base.themeSlug || null, document });
+            const { revision } = await target.saveLayout({ revision: base.revision, themeSlug: base.themeSlug || null, document });
             setSaved((current) => ({ ...current, layout: { ...current.layout, document, revision } }));
         } catch (cause) {
             if (!isStaleRevision(cause)) throw new LayoutSaveError(cause);
             try {
-                const latest = readFeedLayout(await fetchFeedLayout(eventId), saved.event.theme, start);
+                const latest = readFeedLayout(await target.latestLayout(), saved.event.theme, start);
                 const merged = mergeSetupChanges(base.document, document, latest.document);
-                const { revision } = await putLayout({ revision: latest.revision, themeSlug: latest.themeSlug || null, document: merged });
+                const { revision } = await target.saveLayout({ revision: latest.revision, themeSlug: latest.themeSlug || null, document: merged });
                 setSaved((current) => ({ ...current, layout: { ...latest, document: merged, revision } }));
                 store.getState().sync(replaceDocument(merged));
             } catch (retryCause) {
                 throw new LayoutSaveError(retryCause);
             }
         }
-    }, [eventId, putLayout, saved.event.theme, saved.layout, setSaved, start, store]);
+    }, [saved.event.theme, saved.layout, setSaved, start, store, target]);
 
     const saveNames = useCallback(
         () =>
@@ -142,18 +134,18 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
     const saveReception = useCallback(
         async (change: ReturnType<typeof receptionChange>): Promise<EventSessionResponseDto[]> => {
             const { sessions } = saved;
-            if (change.kind === 'create') return [...sessions, await createSession(change.input)];
+            if (change.kind === 'create') return [...sessions, await target.createSession(change.input)];
             if (change.kind === 'update') {
-                const next = await updateSession(change.patch);
+                const next = await target.updateSession(change.id, change.patch);
                 return sessions.map((session) => (session.id === next.id ? next : session));
             }
             if (change.kind === 'delete') {
-                await deleteSession(change.id);
+                await target.deleteSession(change.id);
                 return sessions.filter((session) => session.id !== change.id);
             }
             return sessions;
         },
-        [createSession, deleteSession, saved, updateSession],
+        [saved, target],
     );
 
     // The event's part counts as saved only once the reception is too: trying again sends both, which changes nothing
@@ -163,11 +155,11 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
             run(async () => {
                 const patch = placeStepPatch(saved.event, values);
                 const change = receptionChange(saved.event, saved.sessions, values, tPlaces('reception'));
-                const answer = Object.keys(patch).length > 0 ? await patchEvent(patch) : null;
+                const answer = Object.keys(patch).length > 0 ? await target.saveEvent(patch) : null;
                 const sessions = await saveReception(change);
                 setSaved((current) => ({ ...current, sessions, event: answer ? savedEventValues(current.event, answer) : current.event }));
             }),
-        [patchEvent, run, saveReception, saved.event, saved.sessions, setSaved, tPlaces, values],
+        [run, saveReception, saved.event, saved.sessions, setSaved, tPlaces, target, values],
     );
 
     const savePhoto = useCallback(
@@ -186,10 +178,10 @@ export function useInvitationSetupSaves({ draft, account }: SavesInput) {
         await saveEvent(deadlinePatch(saved.event, deadline));
         const { iban, bankName, accountHolder } = giftAccount;
         if (iban.trim() && JSON.stringify(giftAccount) !== JSON.stringify(saved.account)) {
-            const next = await putAccount({ iban, bankName: bankName.trim(), accountHolder: accountHolder.trim(), note: account?.note ?? undefined });
+            const next = await target.saveGiftAccount({ iban, bankName: bankName.trim(), accountHolder: accountHolder.trim(), note: account?.note ?? undefined });
             setSaved((current) => ({ ...current, account: readAccount(next) }));
         }
-    }, [account?.note, deadline, giftAccount, putAccount, saveEvent, saved.account, saved.event, setSaved]);
+    }, [account?.note, deadline, giftAccount, saveEvent, saved.account, saved.event, setSaved, target]);
 
     const saveExtras = useCallback(
         () =>

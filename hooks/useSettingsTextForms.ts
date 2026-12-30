@@ -7,15 +7,16 @@ import { useAppConfig } from '@/hooks/useAppConfig';
 import { useContentLimits } from '@/hooks/useContentLimits';
 import { useSettingsPartSave } from '@/hooks/useSettingsPartSave';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 import { changedTextFields } from '@/lib/settingsPreview';
 
-type FormArgs = { event: EventDetailResponseDto; onSaved: () => void };
+type FormArgs = { event: EventDetailResponseDto; onSaved: () => void; writer?: EventWriter };
 
 // The title editor: today's single required field.
-export function useSettingsTitleForm({ event, onSaved }: FormArgs) {
+export function useSettingsTitleForm({ event, onSaved, writer }: FormArgs) {
     const limits = useContentLimits();
     const [title, setTitle] = useState(event.title);
-    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved);
+    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved, writer);
     const patch = changedTextFields({ title }, { title: event.title });
 
     function handleTitleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -40,12 +41,12 @@ export function useSettingsTitleForm({ event, onSaved }: FormArgs) {
 }
 
 // The description editor: today's optional text with its counter.
-export function useSettingsDescriptionForm({ event, onSaved }: FormArgs) {
+export function useSettingsDescriptionForm({ event, onSaved, writer }: FormArgs) {
     const { data: appConfig } = useAppConfig();
     const maxLength = appConfig?.contentLimits.eventDescriptionMaxLength ?? 2000;
     const initial = event.description ?? '';
     const [description, setDescription] = useState(initial);
-    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved);
+    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved, writer);
     const patch = changedTextFields({ description }, { description: initial });
 
     function handleDescriptionChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
@@ -69,7 +70,7 @@ export function useSettingsDescriptionForm({ event, onSaved }: FormArgs) {
 }
 
 // The location editor: the place's name and address (both required) and the maps link.
-export function useSettingsLocationForm({ event, onSaved }: FormArgs) {
+export function useSettingsLocationForm({ event, onSaved, writer }: FormArgs) {
     const limits = useContentLimits();
     const initial = {
         locationName: event.location.name ?? '',
@@ -79,7 +80,7 @@ export function useSettingsLocationForm({ event, onSaved }: FormArgs) {
     const [locationName, setLocationName] = useState(initial.locationName);
     const [locationAddress, setLocationAddress] = useState(initial.locationAddress);
     const [mapsUrl, setMapsUrl] = useState(initial.mapsUrl);
-    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved);
+    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved, writer);
     const patch = changedTextFields({ locationName, locationAddress, mapsUrl }, initial);
     const isComplete = Boolean(locationName.trim() && locationAddress.trim());
 

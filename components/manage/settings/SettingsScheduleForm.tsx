@@ -8,12 +8,15 @@ import { DateTimeField } from '@/components/ui/DateTimeField';
 import { FormFieldLabel } from '@/components/ui/FormFieldLabel';
 import { useSettingsScheduleForm } from '@/hooks/useSettingsScheduleForm';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
+
+type SettingsScheduleFormProps = { event: EventDetailResponseDto; label: string; onSavedAction: () => void; writer?: EventWriter };
 
 // The date editor: start (with today's hint) and end (with the end presets).
-export function SettingsScheduleForm({ event, label, onSavedAction }: { event: EventDetailResponseDto; label: string; onSavedAction: () => void }) {
+export function SettingsScheduleForm({ event, label, onSavedAction, writer }: SettingsScheduleFormProps) {
     const t = useTranslations('ManagePage.settings');
     const tCreateEvent = useTranslations('CreateEventPage');
-    const form = useSettingsScheduleForm({ event, onSaved: onSavedAction });
+    const form = useSettingsScheduleForm({ event, onSaved: onSavedAction, writer });
 
     return (
         <form onSubmit={form.handleSubmit} className="flex flex-col gap-4">

@@ -1,14 +1,15 @@
 'use client';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
-import { useUpdateEvent } from '@/hooks/useEvent';
+import { useEventPatch } from '@/hooks/useEventWriting';
 import { getFieldErrors } from '@/lib/api/errors';
 import type { EventPatchDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 
 // Saves one Settings part: only the fields its editor changed, then closes it (onSaved).
-// Each editor has its own instance, so one part's error never shows on another.
-export function useSettingsPartSave(eventId: string, onSaved: () => void) {
-    const updateEvent = useUpdateEvent(eventId);
+// Each editor has its own instance, so one part's error never shows on another. writer: where it goes instead of the event.
+export function useSettingsPartSave(eventId: string, onSaved: () => void, writer?: EventWriter) {
+    const updateEvent = useEventPatch(eventId, writer);
     const toErrorMessage = useApiErrorMessage();
     const fieldErrors = getFieldErrors(updateEvent.error);
 
