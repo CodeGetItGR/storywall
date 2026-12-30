@@ -170,6 +170,7 @@ describe('sitePrices bundle', () => {
         expect(sitePrices(config(plans), 'en').bundle).toEqual({
             now: { amountMinor: 13900, currency: 'EUR', label: '€139', from: false },
             before: '€164',
+            saving: '€25',
             feedUpgrade: '€64',
         });
     });
@@ -193,7 +194,7 @@ describe('sitePrices bundle', () => {
 
     it('strikes no price when that event type lacks one of the two', () => {
         const noFeed = sitePrices(config([makePlan('INVITATION', 7500), makePlan('ALL', 13900)]), 'en').bundle;
-        expect(noFeed).toMatchObject({ before: null, feedUpgrade: '€64' });
+        expect(noFeed).toMatchObject({ before: null, saving: null, feedUpgrade: '€64' });
         const noInvitation = sitePrices(config([makePlan('FEED', 8900), makePlan('ALL', 13900)]), 'en').bundle;
         expect(noInvitation).toMatchObject({ before: null, feedUpgrade: null });
     });

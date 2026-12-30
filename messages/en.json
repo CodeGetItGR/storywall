@@ -11327,7 +11327,206 @@
             "title": "Digital Invitations, Guest Photos & Guest Book | StoryWall",
             "description": "One private place for your event: digital invitation with RSVP, social feed, guest photos by QR code and a digital guest book. No app to download."
         },
-        "h1": "Invitations,<br></br> guest photos<br></br> and guest book<br></br> <g>all in one place</g>",
+        "h1": "Invitations,<br></br> <n>guest photos</n><br></br> <n>and guest book</n><br></br> <g>all in one place</g>",
+        "hero": {
+            "for": "For <word></word>",
+            "words": ["Weddings", "Baptisms", "Gender Reveals", "Parties"],
+            "lead": "Send your invitation with one link. On the day, guests share their photos with a QR code and leave you a message. It all stays in one private place, just for you and your guests.",
+            "example": "See a live example",
+            "free": "Designing your invitation is free.<br></br> You pay only when you publish it.",
+            "experience": "Step inside the StoryWall experience.",
+            "phone": "StoryWall wedding feed on a phone, with guest photos, stories and comments",
+            "newPost": "New post: Post, Story or Song",
+            "menu": {
+                "post": "Post",
+                "story": "Story",
+                "song": "Song"
+            }
+        },
+        "tryFree": "Try it free",
+        "seeDemo": "See the demo",
+        "how": {
+            "eyebrow": "How it works",
+            "heading": "Three steps.<br></br> One story.",
+            "steps": {
+                "create": {
+                    "title": "Create",
+                    "text": "Set up your invitation and your event's StoryWall in minutes."
+                },
+                "share": {
+                    "title": "Share",
+                    "text": "Send the link or show the QR code and everyone's in. No app to download."
+                },
+                "unfold": {
+                    "title": "Watch it unfold",
+                    "text": "Posts, stories, photos, messages and reactions before, during and after your event."
+                }
+            }
+        },
+        "invitation": {
+            "eyebrow": "<b>Free</b> until you publish",
+            "name": "<b>Digital</b> invitations",
+            "big": "Ready in minutes.<br></br> <g>Your whole event in one link!</g>",
+            "copy": "Pick a design, add your details and send one link. Guests see the schedule and maps on their phone and RSVP with one tap.",
+            "more": "All about digital invitations",
+            "baptismAlt": "Digital baptism invitation on a phone",
+            "weddingAlt": "Digital wedding invitation on a phone"
+        },
+        "feed": {
+            "eyebrow": "Your event's own private social feed",
+            "name": "StoryWall <b>Social Feed</b>",
+            "big": "This is where the magic happens!",
+            "copy": "The best moments end up on 100 phones,<br></br> in group chats<br></br> and in stories that vanish after 24 hours.<br></br> In the Social Feed, they all stay together.",
+            "checks": {
+                "posts": "<b>Posts</b> and <b>stories</b> with photos and videos",
+                "private": "<b>For your guests only</b>, no app needed",
+                "reactions": "<b>Comments</b> & <b>reactions</b>, just like social media"
+            },
+            "more": "Explore the Social Feed",
+            "postAlt": "Post with a photo, reactions and comments in the Social Feed",
+            "feedAlt": "A wedding's Social Feed on a phone: photo of the couple, stories and posts",
+            "newPost": "New post",
+            "song": {
+                "date": "date",
+                "month": "month",
+                "time": "time",
+                "clock": "7:30 PM",
+                "text": "\"Perfect\" by Ed Sheeran was just added",
+                "ago": "52d ago",
+                "action": "View songs"
+            },
+            "reply": {
+                "name": "Theodora",
+                "ago": "1 day ago",
+                "answer": "Yes, 3 people"
+            },
+            "included": {
+                "heading": "Social Feed packages can include",
+                "qr": "QR Photo Upload",
+                "rsvp": "RSVP tracking",
+                "wishbook": "Digital guest book"
+            }
+        },
+        "qr": {
+            "eyebrow": "<b>Every guest,</b> a photographer",
+            "name": "<b>QR Photo Upload</b>",
+            "big": "Photos and videos, all in one place!",
+            "quote": "\"Who has the video of the first dance?\"",
+            "question": "You'll be asking for months after the event.",
+            "copy": "Put a QR code on the tables. Guests scan it and upload photos and videos from their phone. You download everything in one click.",
+            "more": "How QR photo sharing works",
+            "pageAlt": "The page the QR code opens: upload photos, leave a message",
+            "galleryAlt": "The gallery with all the guests' photos and videos",
+            "codeAlt": "StoryWall QR code",
+            "offers": {
+                "heading": "What you get",
+                "one": "<b>One QR code</b><br></br> for everything!",
+                "cards": "Ready-made cards<br></br> <b>to print</b>",
+                "designs": "<b>Designs that match</b><br></br> your event's style",
+                "noApp": "No app<br></br> <b>No sign-up</b>",
+                "quality": "<b>Original quality</b><br></br> photos & videos"
+            }
+        },
+        "wishbook": {
+            "eyebrow": "Their words, <b>yours to keep</b>",
+            "name": "<b>Digital guest book</b>",
+            "big": "A guest book<d></d> that<p></p> won't gather dust<d></d> on a shelf",
+            "copy": "Good wishes get lost in cards, group chats and guest books nobody opens again. Your guests <b>write or record</b> a message from their phone. You get them all together, <b>ready to print</b> or <b>on your own web page</b>, where you can press play and hear their voices.",
+            "checks": {
+                "kinds": "<b>Written</b> and <b>voice</b> messages",
+                "absent": "<b>Messages</b> from people who <b>couldn't make it</b>",
+                "online": "<b>Stays online</b> for 12 months"
+            },
+            "bookAlt": "The guest book open: table of contents and guests' messages",
+            "phoneAlt": "The guest book on a phone, with messages from guests",
+            "now": "just now",
+            "writing": "is writing a message…",
+            "page": "Our messages",
+            "wishes": [
+                {
+                    "initials": "DS",
+                    "name": "Diana Summers",
+                    "lines": ["May your life be full of travel, laughter,", "friends and countless good memories."]
+                },
+                {
+                    "initials": "NE",
+                    "name": "Nadia Evans",
+                    "lines": ["Wishing you health, love and people around", "you who share in your joy, always."]
+                }
+            ]
+        },
+        "journey": {
+            "eyebrow": "4 products for your event",
+            "heading": "Pick one, <g>or put them together.</g>",
+            "intro": "Each product is sold on its own. Choose what you need and build your own mix.",
+            "from": "from {price}",
+            "products": {
+                "invitation": {
+                    "name": "Digital invitation",
+                    "text": "One link with the schedule, maps and RSVP."
+                },
+                "socialFeed": {
+                    "name": "Social Feed",
+                    "text": "Guests share posts, stories and reactions as it happens."
+                },
+                "qr": {
+                    "name": "QR Photo Upload",
+                    "text": "All your guests' photos and videos, in one place."
+                },
+                "wishbook": {
+                    "name": "Digital guest book",
+                    "text": "Written and voice messages, yours to keep."
+                }
+            }
+        },
+        "combo": {
+            "eyebrow": "<b>All together,</b> in one experience",
+            "name": "<b>Better together</b>",
+            "big": "Get them all,<br></br> pay less.",
+            "copy": "Get <b>all four together</b>: digital invitation, Social Feed, QR Photo Upload and digital guest book. Your whole event in one place, from the invitation to the last message.",
+            "best": "Best value",
+            "parts": "Invitation + Social Feed<br></br> + QR Photo Upload + Guest book",
+            "save": "You save {amount}",
+            "take": "Get all four",
+            "packages": "See all packages",
+            "feedAlt": "The same wedding's Social Feed on a second phone",
+            "invitationAlt": "Digital wedding invitation on a phone"
+        },
+        "reviews": {
+            "eyebrow": "Reviews",
+            "heading": "What people say <g>once they've lived it.</g>",
+            "quote": "\"{text}\""
+        },
+        "partners": {
+            "eyebrow": "Work with us",
+            "heading": "Are you a photographer,<br></br> wedding planner or DJ?",
+            "intro": "StoryWall has tools for every event professional, inside your client's event.",
+            "how": "How it works",
+            "steps": {
+                "join": {
+                    "title": "You join for free",
+                    "text": "with a link<br></br> from the host"
+                },
+                "guests": {
+                    "title": "Guests see",
+                    "text": "your name<br></br> and your work"
+                },
+                "code": {
+                    "title": "A discount code",
+                    "text": "for you<br></br> and your clients"
+                }
+            },
+            "professions": {
+                "PLANNER": "Wedding planners",
+                "VENUE": "Wedding venues",
+                "PHOTOGRAPHER": "Wedding photographers",
+                "VIDEOGRAPHER": "Wedding videographers",
+                "DECORATION": "Wedding florists",
+                "CATERING": "Wedding caterers",
+                "MUSIC": "Wedding DJs"
+            },
+            "become": "Become a partner"
+        },
         "faq": {
             "heading": "Good to know <g>before you start.</g>",
             "intro": "Answers to the questions we hear most about StoryWall.",
