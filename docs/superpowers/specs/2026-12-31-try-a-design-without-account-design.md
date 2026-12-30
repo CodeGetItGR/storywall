@@ -242,6 +242,16 @@ Publish «Δημοσίευση», «Αποθήκευση…», «Αποθηκε�
 
 > **storywall.createEventWizard.(id):** your answers when you publish such an invitation. The same rules apply as for storywall.createEventWizard.
 
+**Two more lines and a fourth exception, «το κλειδί ψήφου» / "the vote key"** (approved 2026-12-31). The first describes something that is live today and was missing:
+
+> **storywall.publicRsvp.(id):** η απάντησή σου στην πρόσκληση μιας εκδήλωσης χωρίς λογαριασμό, ώστε να τη βλέπεις όταν ξανανοίγεις τον σύνδεσμο.
+
+> **storywall.publicRsvp.(id):** your answer to an event's invitation without an account, so you see it when you open the link again.
+
+> **storywall.guestVote.(id):** το κλειδί για την ψήφο σου στο «Αγόρι ή κορίτσι;» χωρίς λογαριασμό, ώστε να μπορείς να την αλλάξεις. Αποστέλλεται σε εμάς όταν ανοίγεις την πρόσκληση ή ψηφίζεις.
+
+> **storywall.guestVote.(id):** the key to your vote in Boy or Girl? without an account, so you can change it. It is sent to us when you open the invitation or vote.
+
 The existing line about backups (up to 3 months) covers trial photos too.
 
 ## 8. Build order
