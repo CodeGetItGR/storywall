@@ -44,11 +44,18 @@ function show(element: Element, ratio: number) {
     const seen = observers.get(element);
     if (!seen) return;
     act(() =>
-        seen.callback([{ target: element, isIntersecting: ratio > 0, intersectionRatio: ratio } as unknown as IntersectionObserverEntry], {} as IntersectionObserver),
+        seen.callback(
+            [{ target: element, isIntersecting: ratio > 0, intersectionRatio: ratio } as unknown as IntersectionObserverEntry],
+            {} as IntersectionObserver,
+        ),
     );
 }
 
-const RISE: SiteMove = { initial: { opacity: 0, transform: 'translateY(20px)' }, animate: { opacity: 1, transform: 'none' }, transition: { duration: 0.7 } };
+const RISE: SiteMove = {
+    initial: { opacity: 0, transform: 'translateY(20px)' },
+    animate: { opacity: 1, transform: 'none' },
+    transition: { duration: 0.7 },
+};
 const FLOAT: SiteMove = { animate: { transform: ['translateY(0%)', 'translateY(-3%)', 'translateY(0%)'] }, transition: { duration: 6 } };
 
 const FINISHED = JSON.stringify({ opacity: 1, transform: 'none' });

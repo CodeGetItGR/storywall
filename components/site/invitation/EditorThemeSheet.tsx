@@ -17,10 +17,7 @@ export function EditorThemeSheet({ locale, t }: { locale: Locale; t: InvitationT
             </p>
             <div className="mt-[9cqw] grid grid-cols-2 gap-[4cqw]">
                 {DESIGNS.map((name, index) => (
-                    <div
-                        className="relative aspect-[3/4] rounded-[4cqw] border-[1.4cqw] border-white bg-white"
-                        key={index}
-                    >
+                    <div className="relative aspect-[3/4] rounded-[4cqw] border-[1.4cqw] border-white bg-white" key={index}>
                         <ProtectedImage
                             fill
                             alt={t(name === 'baptism' ? 'hero.baptismAlt' : 'hero.weddingAlt')}

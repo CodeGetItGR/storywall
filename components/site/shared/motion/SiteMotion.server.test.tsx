@@ -11,8 +11,12 @@ describe('movement in the server HTML', () => {
     it('is finished, so nothing is hidden', () => {
         const html = renderToString(
             <LandingMotionProvider>
-                <Appear move={{ initial: { opacity: 0, transform: 'scale(0.6)' }, animate: { opacity: 1, transform: 'scale(1)' }, transition: {} }}>one</Appear>
-                <Loop move={{ animate: { transform: ['translateY(0%)', 'translateY(-3%)', 'translateY(0%)'] }, transition: { duration: 6 } }}>two</Loop>
+                <Appear move={{ initial: { opacity: 0, transform: 'scale(0.6)' }, animate: { opacity: 1, transform: 'scale(1)' }, transition: {} }}>
+                    one
+                </Appear>
+                <Loop move={{ animate: { transform: ['translateY(0%)', 'translateY(-3%)', 'translateY(0%)'] }, transition: { duration: 6 } }}>
+                    two
+                </Loop>
             </LandingMotionProvider>,
         );
         expect(html).toContain('opacity:1');
