@@ -1,4 +1,5 @@
 import type { EventCapabilitiesDto, EventDetailResponseDto, EventModuleResponseDto } from '@/lib/api/types';
+import { isDraftWithInvitation } from '@/lib/draftInvitation';
 import { isEventDeleted, isModuleAvailable } from '@/lib/eventLifecycle';
 import { routes } from '@/lib/routes';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
@@ -51,9 +52,10 @@ export function liteModulePages(modules: EventModuleResponseDto[]): LiteModulePa
     return pages;
 }
 
-// Where "home" goes for an event: draft and deleted events have no feed and land on manage, every other
-// event on the page its capabilities name.
+// Where "home" goes for an event: an unpaid event with the invitation opens on it, other draft and deleted events have no
+// feed and land on manage, every other event on the page its capabilities name.
 export function eventHomeHref(event: CapabilitiesInput): string {
+    if (isDraftWithInvitation(event)) return routes.events.feed(event.id);
     if (event.status === 'DRAFT' || isEventDeleted(event)) return routes.events.manage(event.id);
     switch (eventCapabilities(event)?.home) {
         case 'GALLERY':

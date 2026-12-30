@@ -45,7 +45,13 @@ const PLANS = {
     START: { modules: [module_('posts'), module_('gallery')], capabilities: capabilities('FULL', 'FEED') },
     INVITATION: {
         modules: [module_('save_my_date'), module_('rsvp')],
-        capabilities: { ...capabilities('LITE', 'MANAGE'), showsDetailsSettings: true, showsShareLinks: true, showsGuestCode: false, guestCodeActions: [] },
+        capabilities: {
+            ...capabilities('LITE', 'MANAGE'),
+            showsDetailsSettings: true,
+            showsShareLinks: true,
+            showsGuestCode: false,
+            guestCodeActions: [],
+        },
     },
 };
 
@@ -58,7 +64,9 @@ const STATES: Record<string, State> = {
 };
 
 function event_(plan: keyof typeof PLANS, state: keyof typeof STATES = 'live') {
-    return { id: 'e1', ...PLANS[plan], ...STATES[state] };
+    // Nothing is available on a draft.
+    const modules = PLANS[plan].modules.map((module) => (state === 'draft' ? { ...module, isAvailable: false } : module));
+    return { id: 'e1', ...PLANS[plan], ...STATES[state], modules };
 }
 
 describe('eventHomeHref', () => {
@@ -85,6 +93,16 @@ describe('eventHomeHref', () => {
         expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', invitation)).toBe(false);
         const withWishlist = { ...invitation, modules: [...invitation.modules, ...modules(['wishlist'])] };
         expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', withWishlist)).toBe(true);
+    });
+
+    it('opens an unpaid event on its invitation when the server says it can be set up', () => {
+        const draft = event_('INVITATION', 'draft');
+        const modules = draft.modules.map((module) => ({ ...module, isAvailableForSetup: true }));
+        expect(eventHomeHref({ ...draft, modules })).toBe('/events/e1/feed');
+        expect(eventHomeHref({ ...draft, modules, deletedAt: '2026-11-01T00:00:00Z' })).toBe('/events/e1/manage');
+        const start = event_('START', 'draft');
+        const without = start.modules.map((module) => ({ ...module, isAvailableForSetup: true }));
+        expect(eventHomeHref({ ...start, modules: without })).toBe('/events/e1/manage');
     });
 
     it('opens manage for a lite event with neither module', () => {
