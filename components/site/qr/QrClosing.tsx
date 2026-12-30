@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { QrPlansLink } from '@/components/site/qr/QrPlansLink';
 import { SiteButton } from '@/components/site/shared/SiteButton';
 import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import { SITE_SERIF, SITE_WRAP } from '@/components/site/shared/siteStyles';
@@ -40,9 +41,11 @@ export async function QrClosing({ locale }: { locale: Locale }) {
                     >
                         {t('demo')}
                     </SiteButton>
-                    <SiteButton arrow className={BUTTON} href={`#${SITE_SECTION.packages}`} size="product" variant="secondary">
-                        {t('packages')}
-                    </SiteButton>
+                    <QrPlansLink>
+                        <SiteButton arrow className={BUTTON} href={`#${SITE_SECTION.packages}`} size="product" variant="secondary">
+                            {t('packages')}
+                        </SiteButton>
+                    </QrPlansLink>
                 </div>
             </div>
         </section>

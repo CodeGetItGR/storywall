@@ -1,12 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { ProtectedImage } from '@/components/common/ProtectedImage';
+import { QrGuestPhoto } from '@/components/site/qr/QrGuestPhoto';
 import { Loop } from '@/components/site/shared/motion/Loop';
 import { SITE_SERIF } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
 import type { SiteMove } from '@/lib/site/motion/types';
-import { qrPicture } from '@/lib/site/qr';
 import { cn } from '@/lib/utils';
 
 export type QrAlbumPhoto = {
@@ -62,17 +61,7 @@ export async function QrAlbum({ children, className, gridClassName, headClassNam
             {/* Photos */}
             <div className={cn('grid gap-[1.6cqw] min-[901px]:grid-cols-3 min-[901px]:gap-[.9cqw]', gridClassName)}>
                 {photos.map(({ alt, isVideo = false, move, onPhone = true, picture }) => {
-                    const photo = (
-                        <ProtectedImage
-                            alt={t(`pictures.${alt}`)}
-                            className="size-full object-cover"
-                            height={664}
-                            loading="lazy"
-                            sizes="(max-width: 900px) 20vw, 100px"
-                            src={qrPicture(picture)}
-                            width={612}
-                        />
-                    );
+                    const photo = <QrGuestPhoto alt={t(`pictures.${alt}`)} picture={picture} />;
                     return (
                         <div
                             className={cn(

@@ -26,17 +26,20 @@ const PHOTOS: readonly QrAlbumPhoto[] = [
 ];
 
 // The three photos that arrive late, from the guest's phone into the album.
-const LATE = [
+const LATE: readonly { alt: QrAlbumPhoto['alt']; picture: string; way: string }[] = [
     {
         picture: 'album-crowd',
+        alt: 'crowd',
         way: '[--ar:-8deg] [--bx:75.8cqw] [--by:51cqw] min-[901px]:[--bx:67.3cqw] min-[901px]:[--by:21.6cqw]',
     },
     {
         picture: 'album-evening',
+        alt: 'evening',
         way: '[--ar:6deg] [--bx:55cqw] [--by:71.8cqw] min-[901px]:[--bx:87.9cqw] min-[901px]:[--by:21.6cqw]',
     },
     {
         picture: 'album-seaside',
+        alt: 'seaside',
         way: '[--ar:-4deg] [--bx:75.8cqw] [--by:71.8cqw] min-[901px]:[--bx:77.6cqw] min-[901px]:[--by:31.9cqw]',
     },
 ];
@@ -88,8 +91,9 @@ export async function QrDayAfter({ locale }: { locale: Locale }) {
                     >
                         {t('dayAfter.link')}
                     </Loop>
-                    {LATE.map(({ picture, way }, index) => (
+                    {LATE.map(({ alt, picture, way }, index) => (
                         <QrFlyingPhoto
+                            alt={t(`album.pictures.${alt}`)}
                             className={cn('w-[19.2cqw] [--ax:15.4cqw] [--ay:48.4cqw] min-[901px]:[--ax:43.2cqw] min-[901px]:[--ay:15.21cqw]', way)}
                             key={picture}
                             move={LATE_PHOTO_MOVES[index]}

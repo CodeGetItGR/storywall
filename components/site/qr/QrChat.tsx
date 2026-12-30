@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { QrAppIcon } from '@/components/site/qr/QrAppIcons';
+import { QrGuestPhoto } from '@/components/site/qr/QrGuestPhoto';
 import { Loop } from '@/components/site/shared/motion/Loop';
 import { SITE_SERIF } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
@@ -23,10 +24,7 @@ export async function QrChat({ locale }: { locale: Locale }) {
                 {/* Chat, behind the page it ends on */}
                 <div aria-hidden="true">
                     <div className="flex items-center gap-1.5 bg-white px-2.25 pt-4 pb-1.75 shadow-[0_1px_0_#ece9f5] min-[901px]:gap-2 min-[901px]:px-3 min-[901px]:pt-6.5 min-[901px]:pb-2.5">
-                        <span
-                            className="size-6 rounded-full bg-cover bg-center min-[901px]:size-7.5"
-                            style={{ backgroundImage: `url(${qrPicture('guest-dance')})` }}
-                        />
+                        <QrGuestPhoto alt={t('album.pictures.dance')} className="size-6 rounded-full min-[901px]:size-7.5" picture="guest-dance" />
                         <b className="flex-1 text-[min(11px,2.96cqw)] leading-[1.2] text-[#1d1d1f] min-[901px]:text-[12.5px]">{t('album.couple')}</b>
                         <QrAppIcon app="Viber" className="size-4.25 text-[#7360f2] min-[901px]:size-5" />
                     </div>
@@ -44,9 +42,14 @@ export async function QrChat({ locale }: { locale: Locale }) {
                             {t('dayAfter.message')}
                         </p>
                         <Loop className="relative rounded-[11px] bg-[#fff1ee]" move={CHAT_LINK_PRESS}>
-                            <span
-                                className="block aspect-[1/.44] rounded-t-[11px] bg-cover bg-[50%_35%] min-[901px]:aspect-[1/.62] min-[901px]:max-[1080px]:aspect-[1/.52]"
-                                style={{ backgroundImage: `url(${qrPicture('guest-dance')})` }}
+                            <ProtectedImage
+                                alt={t('album.pictures.dance')}
+                                className="aspect-[1/.44] h-auto w-full rounded-t-[11px] object-cover object-[50%_35%] min-[901px]:aspect-[1/.62] min-[901px]:max-[1080px]:aspect-[1/.52]"
+                                height={664}
+                                loading="lazy"
+                                sizes="(max-width: 900px) 45vw, 310px"
+                                src={qrPicture('guest-dance')}
+                                width={612}
                             />
                             <b
                                 className={cn(

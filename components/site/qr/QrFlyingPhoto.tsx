@@ -1,10 +1,10 @@
+import { QrGuestPhoto } from '@/components/site/qr/QrGuestPhoto';
 import { Loop } from '@/components/site/shared/motion/Loop';
 import type { SiteMove } from '@/lib/site/motion/types';
-import { qrPicture } from '@/lib/site/qr';
 import { cn } from '@/lib/utils';
 
 // A photo on its way through a scene. `className` says where it goes, with the variables its movement reads.
-export function QrFlyingPhoto({ className, move, picture }: { className?: string; move: SiteMove; picture: string }) {
+export function QrFlyingPhoto({ alt, className, move, picture }: { alt: string; className?: string; move: SiteMove; picture: string }) {
     return (
         <Loop
             aria-hidden="true"
@@ -14,7 +14,7 @@ export function QrFlyingPhoto({ className, move, picture }: { className?: string
             )}
             move={move}
         >
-            <div className="size-full bg-cover bg-center" style={{ backgroundImage: `url(${qrPicture(picture)})` }} />
+            <QrGuestPhoto alt={alt} picture={picture} />
         </Loop>
     );
 }

@@ -142,7 +142,13 @@ export async function QrOnTheDay({ locale }: { locale: Locale }) {
                     </QrAlbum>
                     {/* Photos on their way */}
                     {GUESTS.map(({ picture, way }, index) => (
-                        <QrFlyingPhoto className={cn('w-[16.93cqw]', AT_CODE, way)} key={picture} move={GUEST_PHOTO_MOVES[index]} picture={picture} />
+                        <QrFlyingPhoto
+                            alt={guests[index].alt}
+                            className={cn('w-[16.93cqw]', AT_CODE, way)}
+                            key={picture}
+                            move={GUEST_PHOTO_MOVES[index]}
+                            picture={picture}
+                        />
                     ))}
                 </SiteMotion>
             </div>

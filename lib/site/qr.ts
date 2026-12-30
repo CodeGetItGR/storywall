@@ -3,6 +3,7 @@ import type { EventTypeConvention } from '@/lib/api/types';
 import { DEFAULT_DEMO_EVENT_TYPE_SLUG } from '@/lib/demo/demoEventTypes';
 import { demoGuestPagePath } from '@/lib/demo/demoRouting';
 import { siteOccasionLinks } from '@/lib/site/links';
+import type { SitePrices } from '@/lib/site/prices';
 
 // The table cards' section, which the hero links to.
 export const QR_CARDS_ID = 'kartes';
@@ -46,6 +47,11 @@ export const ALBUM_GRID = { top: { el: 1074, en: 1005 }, pitch: 531, cell: 496, 
     top: Record<Locale, number>;
     [measure: string]: unknown;
 };
+
+// Whether the plans section has a card to show (SitePlans leaves itself out without one).
+export function hasQrPlans({ products: { INVITATION, FEED, QR, WISHBOOK }, bundle }: SitePrices): boolean {
+    return Boolean(INVITATION ?? FEED ?? QR ?? WISHBOOK ?? bundle);
+}
 
 // The table cards, and where each one's code goes (percent of the card).
 export const QR_CARD_DESIGNS = [

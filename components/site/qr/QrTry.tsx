@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
+import type { QrAlbumPhoto } from '@/components/site/qr/QrAlbum';
+import { QrGuestPhoto } from '@/components/site/qr/QrGuestPhoto';
 import { Loop } from '@/components/site/shared/motion/Loop';
 import { SiteMotion } from '@/components/site/shared/motion/SiteMotion';
 import { SiteButton } from '@/components/site/shared/SiteButton';
@@ -15,11 +17,11 @@ import { siteScreen } from '@/lib/site/screens';
 import { cn } from '@/lib/utils';
 
 // The photos that fly from the code into the phone: where each one turns.
-const PHOTOS = [
-    { picture: 'guest-church', turn: '[--zr:-12deg] [--zx:-62px] [--zy:-104px] min-[901px]:[--zx:-96px] min-[901px]:[--zy:-130px]' },
-    { picture: 'guest-arrival', turn: '[--zr:7deg] [--zx:-20px] [--zy:-122px] min-[901px]:[--zx:-36px] min-[901px]:[--zy:-160px]' },
-    { picture: 'guest-party', turn: '[--zr:-5deg] [--zx:-56px] [--zy:-150px] min-[901px]:[--zx:-78px] min-[901px]:[--zy:-196px]' },
-    { picture: 'album-crowd', turn: '[--zr:10deg] [--zx:-14px] [--zy:-168px] min-[901px]:[--zx:-14px] min-[901px]:[--zy:-218px]' },
+const PHOTOS: readonly { alt: QrAlbumPhoto['alt']; picture: string; turn: string }[] = [
+    { picture: 'guest-church', alt: 'church', turn: '[--zr:-12deg] [--zx:-62px] [--zy:-104px] min-[901px]:[--zx:-96px] min-[901px]:[--zy:-130px]' },
+    { picture: 'guest-arrival', alt: 'arrival', turn: '[--zr:7deg] [--zx:-20px] [--zy:-122px] min-[901px]:[--zx:-36px] min-[901px]:[--zy:-160px]' },
+    { picture: 'guest-party', alt: 'party', turn: '[--zr:-5deg] [--zx:-56px] [--zy:-150px] min-[901px]:[--zx:-78px] min-[901px]:[--zy:-196px]' },
+    { picture: 'album-crowd', alt: 'crowd', turn: '[--zr:10deg] [--zx:-14px] [--zy:-168px] min-[901px]:[--zx:-14px] min-[901px]:[--zy:-218px]' },
 ];
 
 // The code's place and the phone's, for the photos between them.
@@ -28,6 +30,7 @@ const WAY =
 
 export async function QrTry({ locale }: { locale: Locale }) {
     const t = await getTranslations({ locale, namespace: 'SiteQr.tryIt' });
+    const photo = await getTranslations({ locale, namespace: 'SiteQr.collection.album.pictures' });
 
     return (
         <section aria-label={t('label')} className="pt-5 pb-31 min-[901px]:pt-17.5 min-[901px]:pb-35" id="dokimase">
@@ -76,7 +79,7 @@ export async function QrTry({ locale }: { locale: Locale }) {
                             sizes="(max-width: 900px) 215px, 275px"
                         />
                     </Loop>
-                    {PHOTOS.map(({ picture, turn }, index) => (
+                    {PHOTOS.map(({ alt, picture, turn }, index) => (
                         <Loop
                             aria-hidden="true"
                             className={cn(
@@ -86,7 +89,7 @@ export async function QrTry({ locale }: { locale: Locale }) {
                             key={picture}
                             move={TRY_PHOTO_MOVES[index]}
                         >
-                            <div className="size-full bg-cover bg-center" style={{ backgroundImage: `url(${qrPicture(picture)})` }} />
+                            <QrGuestPhoto alt={photo(alt)} picture={picture} />
                         </Loop>
                     ))}
                     <div className="absolute top-44.5 -left-7 size-53 scale-70 min-[901px]:top-42.5 min-[901px]:-left-4.5 min-[901px]:scale-100 min-[901px]:max-[1080px]:-left-8.5">
