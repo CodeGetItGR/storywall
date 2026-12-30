@@ -6,8 +6,6 @@ import { resolveLocalizedText } from '@/lib/localizedText';
 // How many presets a landing story row shows: one row of tiles on desktop.
 export const LANDING_THEME_LIMIT = 6;
 
-// Well under the presigned illustration URLs' one-hour lifetime, so a cached list never
-// hands out an expired link.
 const LANDING_THEMES_REVALIDATE_SECONDS = 300;
 
 export type LandingTheme = {
@@ -25,6 +23,7 @@ export async function getLandingThemes(eventType: EventTypeConvention, locale: s
         const presets = await serverPublicCachedGet<ThemePresetDto[]>(
             endpoints.themePresets.byEventType(eventType),
             LANDING_THEMES_REVALIDATE_SECONDS,
+            { signedLinks: true },
         );
         return presets.slice(0, LANDING_THEME_LIMIT).map((preset) => ({
             backgroundColor: preset.backgroundColor,
