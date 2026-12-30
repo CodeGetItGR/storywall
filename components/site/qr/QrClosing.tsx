@@ -1,18 +1,17 @@
 import { getTranslations } from 'next-intl/server';
 
-import { QrPlansLink } from '@/components/site/qr/QrPlansLink';
 import { SiteButton } from '@/components/site/shared/SiteButton';
 import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import { SITE_SERIF, SITE_WRAP } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
 import { landingClickAttributes, landingSectionAttributes } from '@/lib/landingTracking';
 import { routes } from '@/lib/routes';
-import { SITE_SECTION } from '@/lib/site/links';
 import { cn } from '@/lib/utils';
 
 const BUTTON = 'h-14 w-full text-[16px] min-[901px]:h-14 min-[901px]:w-auto min-[901px]:px-7.5 min-[901px]:text-[16px]';
 
-export async function QrClosing({ locale }: { locale: Locale }) {
+// packagesHref: where the packages button goes; null while nothing is on sale.
+export async function QrClosing({ locale, packagesHref }: { locale: Locale; packagesHref: string | null }) {
     const t = await getTranslations({ locale, namespace: 'SiteQr.closing' });
 
     return (
@@ -41,11 +40,18 @@ export async function QrClosing({ locale }: { locale: Locale }) {
                     >
                         {t('demo')}
                     </SiteButton>
-                    <QrPlansLink>
-                        <SiteButton arrow className={BUTTON} href={`#${SITE_SECTION.packages}`} size="product" variant="secondary">
+                    {packagesHref && (
+                        <SiteButton
+                            arrow
+                            {...landingClickAttributes({ event: 'plans', placement: 'final_cta' })}
+                            className={BUTTON}
+                            href={packagesHref}
+                            size="product"
+                            variant="secondary"
+                        >
                             {t('packages')}
                         </SiteButton>
-                    </QrPlansLink>
+                    )}
                 </div>
             </div>
         </section>

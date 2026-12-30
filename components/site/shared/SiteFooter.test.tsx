@@ -23,7 +23,7 @@ function mount({ company, page = 'home', locale = 'el' }: { company?: AppCompany
         <QueryClientProvider client={client}>
             <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en}>
                 <LandingMotionProvider>
-                    <SiteFooter liveOccasions={['WEDDING']} page={page} />
+                    <SiteFooter liveOccasions={['WEDDING']} packagesHref="#paketa" page={page} />
                 </LandingMotionProvider>
             </NextIntlClientProvider>
         </QueryClientProvider>,

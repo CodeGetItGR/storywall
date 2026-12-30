@@ -14,12 +14,17 @@ import { socialFeedLinks } from '@/lib/site/socialFeed/links';
 const price = (label: string, from: boolean): SitePrice => ({ amountMinor: 0, currency: 'EUR', label, from });
 const PRICES: SitePrices = {
     products: { INVITATION: price('75€', true), FEED: price('89€', true), QR: price('59€', true), WISHBOOK: price('49€', false) },
-    bundle: { now: price('139€', false), before: '164€', feedUpgrade: '64€' },
+    bundle: { now: price('139€', false), before: '164€', saving: '25€', feedUpgrade: '64€' },
 };
 const LIVE: EventTypeConvention[] = ['WEDDING', 'BAPTISM', 'GENDER_REVEAL', 'PRIVATE_PARTY'];
 
 function SocialFeedPage() {
-    return <SocialFeedSections links={socialFeedLinks(useLocale() as Locale, LIVE, true)} plans={<SitePlans prices={PRICES} size="product" />} />;
+    return (
+        <SocialFeedSections
+            links={socialFeedLinks(useLocale() as Locale, { hasDesigns: true, live: LIVE, packages: 'shown' })}
+            plans={<SitePlans prices={PRICES} size="product" />}
+        />
+    );
 }
 
 const meta = {

@@ -43,7 +43,7 @@ export function SocialFeedSections({ links, plans }: { links: SocialFeedLinks; p
                 size="product"
             />
             {/* Last call */}
-            <FinalSection demoHref={links.demo} />
+            <FinalSection demoHref={links.demo} packagesHref={links.packages} />
         </>
     );
 }

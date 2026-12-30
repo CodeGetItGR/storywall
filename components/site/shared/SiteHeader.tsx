@@ -12,10 +12,11 @@ import { siteHeaderLinks, type SitePageKey, siteProductLinks } from '@/lib/site/
 import { cn } from '@/lib/utils';
 
 // Stays on screen, below the notice bar when there is one. A server component: which pages are live is read there.
-export function SiteHeader({ page }: { page: SitePageKey }) {
+// packagesHref: where "packages and pricing" goes.
+export function SiteHeader({ packagesHref, page }: { packagesHref: string; page: SitePageKey }) {
     const t = useTranslations('SiteShared');
     const locale = useLocale() as Locale;
-    const links = siteHeaderLinks(page, locale);
+    const links = siteHeaderLinks(page, locale, packagesHref);
     const linkClass = cn('hover:text-[#f26c6e]', SITE_FOCUS);
 
     return (

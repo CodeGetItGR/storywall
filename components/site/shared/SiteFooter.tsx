@@ -34,20 +34,25 @@ const SMALL_LINK = cn('py-1 hover:text-[#f26c6e] min-[901px]:py-0', SITE_FOCUS);
 type SiteFooterProps = {
     // The event types whose page renders right now (loadLiveOccasions).
     liveOccasions: readonly EventTypeConvention[];
+    // Where "packages and pricing" goes.
+    packagesHref: string;
     page: SitePageKey;
 };
 
 // A server component: which pages are live is read there. The company details and the newsletter come from the config.
-export function SiteFooter({ liveOccasions, page }: SiteFooterProps) {
+export function SiteFooter({ liveOccasions, packagesHref, page }: SiteFooterProps) {
     const t = useTranslations('SiteShared');
     const locale = useLocale() as Locale;
     const columns = [
         { heading: t('links.products'), links: siteProductLinks(locale).map((link) => ({ ...link, label: t(`products.${link.key}`) })) },
-        { heading: t('links.occasions'), links: siteOccasionLinks(locale, liveOccasions).map((link) => ({ ...link, label: t(`occasions.${link.key}`) })) },
+        {
+            heading: t('links.occasions'),
+            links: siteOccasionLinks(locale, liveOccasions).map((link) => ({ ...link, label: t(`occasions.${link.key}`) })),
+        },
         {
             heading: 'StoryWall',
             links: [
-                ...siteCompanyLinks(page, locale).map((link) => ({ ...link, label: t(`links.${link.key}`) })),
+                ...siteCompanyLinks(locale, packagesHref).map((link) => ({ ...link, label: t(`links.${link.key}`) })),
                 { key: 'login', href: routes.login, label: t('login') },
             ],
         },

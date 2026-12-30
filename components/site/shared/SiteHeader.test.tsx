@@ -22,7 +22,7 @@ function mount(page: SitePageKey, locale: Locale, pathname: string) {
     state.pathname = pathname;
     return render(
         <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en}>
-            <SiteHeader page={page} />
+            <SiteHeader packagesHref="#paketa" page={page} />
             <p>outside</p>
         </NextIntlClientProvider>,
     );

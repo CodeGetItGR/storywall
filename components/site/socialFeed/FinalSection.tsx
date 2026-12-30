@@ -3,14 +3,14 @@ import { useTranslations } from 'next-intl';
 import { SiteButton } from '@/components/site/shared/SiteButton';
 import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import { SITE_SERIF, SITE_WRAP } from '@/components/site/shared/siteStyles';
-import { PackagesButton } from '@/components/site/socialFeed/PackagesButton';
 import { landingClickAttributes, landingSectionAttributes } from '@/lib/landingTracking';
 import { cn } from '@/lib/utils';
 
 const BUTTON = 'h-14 w-full px-7.5 text-[16px] min-[901px]:h-14 min-[901px]:w-auto min-[901px]:px-7.5 min-[901px]:text-[16px]';
 
 // The last invitation to try it.
-export function FinalSection({ demoHref }: { demoHref: string }) {
+// packagesHref: null while nothing is on sale.
+export function FinalSection({ demoHref, packagesHref }: { demoHref: string; packagesHref: string | null }) {
     const t = useTranslations('SiteSocialFeed.final');
 
     return (
@@ -39,7 +39,18 @@ export function FinalSection({ demoHref }: { demoHref: string }) {
                         >
                             {t('demo')}
                         </SiteButton>
-                        <PackagesButton className={BUTTON}>{t('packages')}</PackagesButton>
+                        {packagesHref && (
+                            <SiteButton
+                                arrow
+                                className={BUTTON}
+                                href={packagesHref}
+                                size="product"
+                                variant="secondary"
+                                {...landingClickAttributes({ event: 'plans', placement: 'final_cta' })}
+                            >
+                                {t('packages')}
+                            </SiteButton>
+                        )}
                     </div>
                 </div>
             </div>

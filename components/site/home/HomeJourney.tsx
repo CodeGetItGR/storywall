@@ -7,6 +7,7 @@ import { SITE_FOCUS, SITE_SERIF, SITE_WRAP } from '@/components/site/shared/site
 import type { Locale } from '@/i18n/config';
 import { landingClickAttributes } from '@/lib/landingTracking';
 import { type HomeProductKey, homeProducts, productPageHref, showsBundle } from '@/lib/site/home/sections';
+import type { SitePackages } from '@/lib/site/packages';
 import type { SitePrice, SitePrices } from '@/lib/site/prices';
 import { cn } from '@/lib/utils';
 
@@ -20,12 +21,12 @@ const TINTS: Record<HomeProductKey, string> = {
 const SIGN = 'z-1 grid size-8.5 place-items-center justify-self-center rounded-full leading-none text-white shadow-[0_0_0_5px_#fff]';
 
 // The four products and their prices, added up into the bundle below.
-export function HomeJourney({ prices }: { prices: SitePrices }) {
+export function HomeJourney({ packages, prices }: { packages: SitePackages; prices: SitePrices }) {
     const t = useTranslations('SiteHome.journey');
 
     return (
         <section className={cn(SITE_WRAP, 'relative pt-8.5 max-[900px]:w-full max-[900px]:px-5 min-[901px]:pt-14 min-[901px]:text-center')}>
-            <HomePackagesAnchor />
+            <HomePackagesAnchor packages={packages} />
             {/* Heading */}
             <p className="mb-2 text-[12px] tracking-[.02em] uppercase min-[901px]:mb-2.5">{t('eyebrow')}</p>
             <h2 className={cn(SITE_SERIF, 'mb-2.5 text-[31px] leading-[1.1] font-normal min-[901px]:mb-3 min-[901px]:text-[clamp(32px,3.6vw,42px)]')}>

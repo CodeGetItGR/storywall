@@ -35,6 +35,7 @@ const meta = {
         withAppContext,
     ],
     args: {
+        packages: 'shown',
         plans: <SitePlans prices={PRICES} size="home" />,
         prices: PRICES,
         reviews: [],

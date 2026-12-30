@@ -9,7 +9,7 @@ import type { SitePageKey } from '@/lib/site/links';
 
 function FooterOnPage({ page }: { page: SitePageKey }) {
     return (
-        <SiteShell footer={<SiteFooter liveOccasions={['WEDDING']} page={page} />} header={null} page={page}>
+        <SiteShell footer={<SiteFooter liveOccasions={['WEDDING']} packagesHref="#paketa" page={page} />} header={null} page={page}>
             {null}
         </SiteShell>
     );

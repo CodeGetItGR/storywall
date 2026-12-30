@@ -10,7 +10,7 @@ import type { SitePageKey } from '@/lib/site/links';
 
 function HeaderOnPage({ page }: { page: SitePageKey }) {
     return (
-        <SiteShell footer={null} header={<SiteHeader page={page} />} page={page}>
+        <SiteShell footer={null} header={<SiteHeader packagesHref="#paketa" page={page} />} page={page}>
             <div className="h-140" />
         </SiteShell>
     );

@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import { getVendorPagePath, VENDOR_PAGE_TYPES, type VendorPageType } from '@/i18n/publicLocale';
 import { siteProductLinks } from '@/lib/site/links';
+import { hasPackages } from '@/lib/site/packages';
 import type { SitePrice, SitePrices } from '@/lib/site/prices';
 import type { SiteProduct } from '@/lib/site/products';
 
@@ -21,11 +22,6 @@ export function homeProducts({ products }: SitePrices): { key: HomeProductKey; p
 // null: the product's page isn't live, so nothing links to it.
 export function productPageHref(product: HomeProductKey, locale: Locale): string | null {
     return siteProductLinks(locale).find(({ key }) => key === product)?.href ?? null;
-}
-
-// Whether the packages section has a card to show.
-export function hasPackages(prices: SitePrices): boolean {
-    return prices.bundle !== null || homeProducts(prices).some(({ price }) => price !== null);
 }
 
 // Whether the page offers all four together: not while other products are on sale and that plan isn't. With no price at

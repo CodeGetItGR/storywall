@@ -25,8 +25,8 @@ function InvitationPage({ hasPrices, themes }: PageProps) {
 
     return (
         <SiteShell
-            footer={<SiteFooter liveOccasions={['WEDDING', 'BAPTISM']} page="invitation" />}
-            header={<SiteHeader page="invitation" />}
+            footer={<SiteFooter liveOccasions={['WEDDING', 'BAPTISM']} packagesHref="/#paketa" page="invitation" />}
+            header={<SiteHeader packagesHref="/#paketa" page="invitation" />}
             page="invitation"
         >
             <InvitationView

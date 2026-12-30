@@ -12,6 +12,7 @@ import { liveOccasionsInConfig } from '@/lib/occasions/occasions';
 import { makeQueryClient } from '@/lib/queryClient';
 import type { SitePageKey } from '@/lib/site/links';
 import { loadSiteConfig } from '@/lib/site/loadSiteConfig';
+import { packagesHref, sitePackages } from '@/lib/site/packages';
 import type { SitePrice } from '@/lib/site/prices';
 
 type SitePageFrameProps = {
@@ -29,12 +30,19 @@ export async function SitePageFrame({ children, locale, page, price = null }: Si
     if (config) queryClient.setQueryData(appConfigKeys.all, config);
     const liveOccasions = liveOccasionsInConfig(config).map(({ eventType }) => eventType);
 
+    // One answer for the header, the phone's menu and the footer.
+    const packages = packagesHref(page, locale, sitePackages(config, locale));
+
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
             {/* Search data */}
             <SiteStructuredData locale={locale} page={page} price={price} />
             {/* Header, sections, footer */}
-            <SiteShell footer={<SiteFooter liveOccasions={liveOccasions} page={page} />} header={<SiteHeader page={page} />} page={page}>
+            <SiteShell
+                footer={<SiteFooter liveOccasions={liveOccasions} packagesHref={packages} page={page} />}
+                header={<SiteHeader packagesHref={packages} page={page} />}
+                page={page}
+            >
                 {children}
             </SiteShell>
             {/* Cookie consent */}

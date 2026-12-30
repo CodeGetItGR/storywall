@@ -15,6 +15,7 @@ import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import type { Locale } from '@/i18n/config';
 import { liveOccasionsInConfig } from '@/lib/occasions/occasions';
 import { loadSiteConfig } from '@/lib/site/loadSiteConfig';
+import { packagesButtonHref, sitePackages } from '@/lib/site/packages';
 import { sitePrices } from '@/lib/site/prices';
 import type { FaqEntry } from '@/lib/structuredData';
 
@@ -49,7 +50,7 @@ export async function QrContent({ locale }: { locale: Locale }) {
                 size="product"
             />
             {/* Closing */}
-            <QrClosing locale={locale} />
+            <QrClosing locale={locale} packagesHref={packagesButtonHref('qr', locale, sitePackages(config, locale))} />
         </SitePageFrame>
     );
 }

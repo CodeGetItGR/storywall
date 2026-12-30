@@ -11,8 +11,10 @@ import {
     type SitePageKey,
     siteProductLinks,
 } from '@/lib/site/links';
+import { packagesHref } from '@/lib/site/packages';
 
 const PAGES: SitePageKey[] = ['home', ...PRODUCT_PAGES];
+const PACKAGES = ['shown', 'none', 'unknown'] as const;
 
 const hrefs = (links: SiteLink[]) => Object.fromEntries(links.map(({ key, href }) => [key, href]));
 
@@ -22,7 +24,7 @@ afterEach(() => {
 
 describe('siteHeaderLinks', () => {
     it('scrolls to the sections on the home page', () => {
-        expect(siteHeaderLinks('home', 'el')).toEqual([
+        expect(siteHeaderLinks('home', 'el', '#paketa')).toEqual([
             { key: 'products', href: '#products' },
             { key: 'occasions', href: '#occasions' },
             { key: 'packages', href: '#paketa' },
@@ -31,18 +33,16 @@ describe('siteHeaderLinks', () => {
     });
 
     it('opens the home sections from another page, in its language', () => {
-        expect(hrefs(siteHeaderLinks('socialFeed', 'el'))).toMatchObject({
+        expect(hrefs(siteHeaderLinks('socialFeed', 'el', '#paketa'))).toMatchObject({
             products: '/el#products',
             occasions: '/el#occasions',
             partners: '/el#partners',
         });
-        expect(hrefs(siteHeaderLinks('invitation', 'en')).products).toBe('/#products');
+        expect(hrefs(siteHeaderLinks('invitation', 'en', '/#paketa')).products).toBe('/#products');
     });
 
-    it('stays on the page for packages only where it has its own', () => {
-        expect(hrefs(siteHeaderLinks('socialFeed', 'el')).packages).toBe('#paketa');
-        expect(hrefs(siteHeaderLinks('qr', 'en')).packages).toBe('#paketa');
-        expect(hrefs(siteHeaderLinks('invitation', 'el')).packages).toBe('/el#paketa');
+    it('sends packages where it is told', () => {
+        expect(hrefs(siteHeaderLinks('qr', 'el', '/el#paketa')).packages).toBe('/el#paketa');
     });
 });
 
@@ -85,20 +85,25 @@ describe('siteOccasionLinks', () => {
 describe('siteCompanyLinks', () => {
     it('leaves out "become a partner" while its page is hidden', () => {
         vi.stubEnv('VERCEL_ENV', 'production');
-        expect(siteCompanyLinks('invitation', 'el')).toEqual([
+        expect(siteCompanyLinks('el', '/el#paketa')).toEqual([
             { key: 'packages', href: '/el#paketa' },
             { key: 'faq', href: '#faq' },
         ]);
     });
 
     it('links it where the page shows', () => {
-        expect(hrefs(siteCompanyLinks('home', 'el')).becomePartner).toBe('/el/epaggelmaties');
+        expect(hrefs(siteCompanyLinks('el', '#paketa')).becomePartner).toBe('/el/epaggelmaties');
     });
 });
 
 describe('every link', () => {
     const all = locales.flatMap((locale) => [
-        ...PAGES.flatMap((page) => [...siteHeaderLinks(page, locale), ...siteCompanyLinks(page, locale)]),
+        ...PAGES.flatMap((page) =>
+            PACKAGES.flatMap((packages) => {
+                const href = packagesHref(page, locale, packages);
+                return [...siteHeaderLinks(page, locale, href), ...siteCompanyLinks(locale, href)];
+            }),
+        ),
         ...siteProductLinks(locale),
         ...siteOccasionLinks(locale, ['WEDDING', 'BAPTISM', 'GENDER_REVEAL', 'PRIVATE_PARTY']),
     ]);

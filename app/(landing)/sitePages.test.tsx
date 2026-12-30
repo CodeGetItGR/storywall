@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeQueryClient } from '@/lib/queryClient';
 import { absoluteUrl } from '@/lib/seo';
+import { SITE_PRODUCTS } from '@/lib/site/products';
 import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
@@ -31,10 +32,11 @@ vi.mock('next/navigation', async (importOriginal) => ({
     },
 }));
 const configGet = vi.hoisted(() => vi.fn());
+const themesGet = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/serverFetch', () => ({
     serverPublicConfigGet: configGet,
     // The showcase's designs.
-    serverPublicCachedGet: async () => [],
+    serverPublicCachedGet: themesGet,
     serverPublicCachedGetOrNull: async () => null,
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isAuthenticated: false, isBootstrapping: false }) }));
@@ -205,6 +207,7 @@ function onProduction() {
 
 beforeEach(() => {
     configGet.mockReset().mockResolvedValue(SITE_CONFIG);
+    themesGet.mockReset().mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -243,6 +246,42 @@ describe.each(ALL)('$path', (route) => {
         expect(html).toContain('id="faq"');
         expect(text(html)).not.toMatch(/€|\{/);
         expect(types(searchData(html))).not.toContain('Product');
+    });
+});
+
+const WEDDING_THEME = { slug: 'elia', name: 'Ελιά', eventType: 'WEDDING', cardColor: '#fff', cardThumbUrl: null };
+
+describe.each([
+    ['everything there', async () => SITE_CONFIG, [WEDDING_THEME]],
+    ['nothing on sale and no designs', async () => ({ ...SITE_CONFIG, planTiers: [] }), []],
+    ['a backend that is down', () => Promise.reject(new Error('down')), []],
+])('the links between the pages, with %s', (_, config, themes) => {
+    it('land on a page and a section that are there, in the same language', async () => {
+        configGet.mockImplementation(config);
+        themesGet.mockResolvedValue(themes);
+        const pages = new Map<string, string>();
+        for (const route of ALL) pages.set(route.path, await serverHtml(route));
+        const idsOf = (path: string) => [...pages.get(path)!.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+
+        for (const { path, locale, twin } of ALL) {
+            const ids = idsOf(path);
+            expect(
+                ids.filter((id, index) => ids.indexOf(id) !== index),
+                path,
+            ).toEqual([]);
+
+            const hrefs = [...pages.get(path)!.matchAll(/<a [^>]*?href="([^"]+)"/g)].map(([, href]) => unescape(href));
+            for (const href of hrefs) {
+                const url = new URL(href, `https://site${path}`);
+                if (url.host !== 'site') continue;
+                if (pages.has(url.pathname)) {
+                    if (url.hash) expect(idsOf(url.pathname), `${path} → ${href}`).toContain(url.hash.slice(1));
+                    // Only the language switch changes language.
+                    if (url.pathname !== twin) expect(url.pathname.startsWith('/el'), `${path} → ${href}`).toBe(locale === 'el');
+                } else expect(url.hash, `${path} → ${href}`).toBe('');
+                if (url.pathname === '/events/new' && url.search) expect(SITE_PRODUCTS).toContain(url.searchParams.get('product'));
+            }
+        }
     });
 });
 

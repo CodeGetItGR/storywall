@@ -5,6 +5,7 @@ import type { Locale } from '@/i18n/config';
 import { fetchShowcaseThemes } from '@/lib/invitation/serverThemeCatalogue';
 import { landingReviewsFor } from '@/lib/reviews';
 import { loadSiteConfig } from '@/lib/site/loadSiteConfig';
+import { sitePackages } from '@/lib/site/packages';
 import { sitePrices } from '@/lib/site/prices';
 
 export async function HomeContent({ locale }: { locale: Locale }) {
@@ -14,6 +15,7 @@ export async function HomeContent({ locale }: { locale: Locale }) {
     return (
         <SitePageFrame locale={locale} page="home">
             <HomeSections
+                packages={sitePackages(config, locale)}
                 plans={<SitePlansSection locale={locale} size="home" />}
                 prices={sitePrices(config, locale)}
                 reviews={landingReviewsFor(config?.landingReviews, locale)}

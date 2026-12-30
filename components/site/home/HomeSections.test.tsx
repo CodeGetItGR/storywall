@@ -12,6 +12,7 @@ import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
 import { landingReviewsFor } from '@/lib/reviews';
 import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import { siteHeaderLinks } from '@/lib/site/links';
+import { sitePackages } from '@/lib/site/packages';
 import { sitePrices } from '@/lib/site/prices';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
@@ -43,6 +44,7 @@ function mount({ locale = 'el', config = SITE_CONFIG, reviews = [], themes = [TH
             <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en} timeZone="Europe/Athens">
                 <LandingMotionProvider>
                     <HomeSections
+                        packages={sitePackages(config, locale)}
                         plans={<SitePlans prices={prices} size="home" />}
                         prices={prices}
                         reviews={landingReviewsFor(reviews, locale)}
@@ -72,7 +74,10 @@ describe('HomeSections', () => {
         const page = mount(options as Options);
         const ids = [...page.querySelectorAll('[id]')].map(({ id }) => id);
         expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
-        const anchors = [...siteHeaderLinks('home', 'el').map(({ href }) => href!), ...hrefs(page).filter((href) => href!.startsWith('#'))];
+        const anchors = [
+            ...siteHeaderLinks('home', 'el', '#paketa').map(({ href }) => href!),
+            ...hrefs(page).filter((href) => href!.startsWith('#')),
+        ];
         for (const anchor of anchors) expect(ids).toContain(anchor!.slice(1));
     });
 

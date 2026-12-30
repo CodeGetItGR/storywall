@@ -1,13 +1,12 @@
 import { useTranslations } from 'next-intl';
 
-import { SitePlanCard, type SitePlanProduct } from '@/components/site/shared/SitePlanCard';
+import { SitePlanCard } from '@/components/site/shared/SitePlanCard';
 import { SiteGradient, SiteSectionHead } from '@/components/site/shared/SiteSectionHead';
 import { landingSectionAttributes } from '@/lib/landingTracking';
 import { SITE_SECTION } from '@/lib/site/links';
+import { hasPackages, PACKAGE_PRODUCTS } from '@/lib/site/packages';
 import type { SitePrices } from '@/lib/site/prices';
 import { cn } from '@/lib/utils';
-
-const SINGLE_PRODUCTS = ['INVITATION', 'FEED', 'QR', 'WISHBOOK'] as const satisfies readonly SitePlanProduct[];
 
 type SitePlansProps = {
     prices: SitePrices;
@@ -16,13 +15,14 @@ type SitePlansProps = {
 };
 
 // One card per product on sale, and all four together. Left out while nothing is.
-export function SitePlans({ prices: { products, bundle }, size }: SitePlansProps) {
+export function SitePlans({ prices, size }: SitePlansProps) {
+    const { products, bundle } = prices;
     const t = useTranslations('SiteShared.plans');
-    const singles = SINGLE_PRODUCTS.flatMap((product) => {
+    if (!hasPackages(prices)) return null;
+    const singles = PACKAGE_PRODUCTS.flatMap((product) => {
         const price = products[product];
         return price ? [{ product, price }] : [];
     });
-    if (singles.length === 0 && !bundle) return null;
 
     return (
         <section

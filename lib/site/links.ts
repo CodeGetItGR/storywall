@@ -18,27 +18,22 @@ export const SITE_SECTION = {
     faq: 'faq',
 } as const;
 
-// The pages with a packages section of their own. The invitation page has a price box instead.
-const PAGES_WITH_PACKAGES: readonly SitePageKey[] = ['home', 'socialFeed', 'qr'];
-
 // The occasions the site names, in order. Corporate events are left out until there is something to sell.
 const SITE_OCCASIONS = ['WEDDING', 'BAPTISM', 'GENDER_REVEAL', 'PRIVATE_PARTY'] as const satisfies readonly EventTypeConvention[];
 
-function homeSectionHref(section: keyof typeof SITE_SECTION, page: SitePageKey, locale: Locale): string {
+// A section of the home page, from any page.
+export function siteHomeSectionHref(section: keyof typeof SITE_SECTION, page: SitePageKey, locale: Locale): string {
     const anchor = `#${SITE_SECTION[section]}`;
     return page === 'home' ? anchor : `${getPublicLandingPath(locale)}${anchor}`;
 }
 
-function packagesHref(page: SitePageKey, locale: Locale): string {
-    return PAGES_WITH_PACKAGES.includes(page) ? `#${SITE_SECTION.packages}` : homeSectionHref('packages', page, locale);
-}
-
-export function siteHeaderLinks(page: SitePageKey, locale: Locale): SiteLink[] {
+// packages: where "packages and pricing" goes (packagesHref).
+export function siteHeaderLinks(page: SitePageKey, locale: Locale, packages: string): SiteLink[] {
     return [
-        { key: 'products', href: homeSectionHref('products', page, locale) },
-        { key: 'occasions', href: homeSectionHref('occasions', page, locale) },
-        { key: 'packages', href: packagesHref(page, locale) },
-        { key: 'partners', href: homeSectionHref('partners', page, locale) },
+        { key: 'products', href: siteHomeSectionHref('products', page, locale) },
+        { key: 'occasions', href: siteHomeSectionHref('occasions', page, locale) },
+        { key: 'packages', href: packages },
+        { key: 'partners', href: siteHomeSectionHref('partners', page, locale) },
     ];
 }
 
@@ -57,9 +52,9 @@ export function siteOccasionLinks(locale: Locale, live: readonly EventTypeConven
 }
 
 // The footer's StoryWall column, without the log-in link. Every page has its own questions.
-export function siteCompanyLinks(page: SitePageKey, locale: Locale): SiteLink[] {
+export function siteCompanyLinks(locale: Locale, packages: string): SiteLink[] {
     return [
-        { key: 'packages', href: packagesHref(page, locale) },
+        { key: 'packages', href: packages },
         { key: 'faq', href: `#${SITE_SECTION.faq}` },
         ...(showsForBusinessHub() ? [{ key: 'becomePartner', href: getForBusinessPath(locale) }] : []),
     ];

@@ -16,10 +16,12 @@ import type { AppLandingReviewDto } from '@/lib/api/types';
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
 import { showsBundle } from '@/lib/site/home/sections';
 import { SITE_SECTION } from '@/lib/site/links';
+import type { SitePackages } from '@/lib/site/packages';
 import type { SitePrices } from '@/lib/site/prices';
 import { showcaseOccasions } from '@/lib/site/showcase';
 
 type HomeSectionsProps = {
+    packages: SitePackages;
     plans: ReactNode;
     prices: SitePrices;
     reviews: readonly AppLandingReviewDto[];
@@ -27,7 +29,7 @@ type HomeSectionsProps = {
 };
 
 // The home page between its header and its footer.
-export function HomeSections({ plans, prices, reviews, themes }: HomeSectionsProps) {
+export function HomeSections({ packages, plans, prices, reviews, themes }: HomeSectionsProps) {
     return (
         <>
             <HomeHero />
@@ -45,7 +47,7 @@ export function HomeSections({ plans, prices, reviews, themes }: HomeSectionsPro
             <HomeQr />
             <HomeWishbook />
             {/* All together */}
-            <HomeJourney prices={prices} />
+            <HomeJourney packages={packages} prices={prices} />
             {showsBundle(prices) && <HomeCombo prices={prices} />}
             <HomeReviews reviews={reviews} />
             {/* Plans. Ads, notices and older pages still link to #pricing. */}

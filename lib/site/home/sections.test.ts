@@ -3,11 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const live = vi.hoisted(() => ({ pages: true }));
 vi.mock('@/lib/newLandingRelease', () => ({ showsNewLanding: () => live.pages }));
 
-import { hasPackages, homeProducts, homeProfessions, productPageHref } from '@/lib/site/home/sections';
-import type { SitePrice, SitePrices } from '@/lib/site/prices';
+import { homeProducts, homeProfessions, productPageHref } from '@/lib/site/home/sections';
+import type { SitePrice } from '@/lib/site/prices';
 
 const price: SitePrice = { amountMinor: 7500, currency: 'EUR', label: '75€', from: true };
-const NOTHING: SitePrices = { products: {}, bundle: null };
 
 beforeEach(() => {
     live.pages = true;
@@ -35,18 +34,6 @@ describe('productPageHref', () => {
         expect(productPageHref('wishbook', 'el')).toBeNull();
         live.pages = false;
         expect(productPageHref('socialFeed', 'el')).toBeNull();
-    });
-});
-
-describe('hasPackages', () => {
-    it('is true when one product, or all four together, is on sale', () => {
-        expect(hasPackages(NOTHING)).toBe(false);
-        expect(hasPackages({ ...NOTHING, products: { QR: price } })).toBe(true);
-        expect(hasPackages({ ...NOTHING, bundle: { now: price, before: null, saving: null, feedUpgrade: null } })).toBe(true);
-    });
-
-    it('does not count a plan that has no card', () => {
-        expect(hasPackages({ ...NOTHING, products: { QR_WISHBOOK: price } })).toBe(false);
     });
 });
 
