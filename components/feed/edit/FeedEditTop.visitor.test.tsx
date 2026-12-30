@@ -200,14 +200,14 @@ describe('what a visitor changes of the event itself', () => {
     const { eventLock } = en.InvitationEditor;
     const block = (name: string) => blocks().find((item) => item.getAttribute('aria-label') === name)!;
     const open = async () => {
-        stubServer(PUBLIC_ANSWERS);
+        const server = stubServer(PUBLIC_ANSWERS);
         const source = visitorSource();
         await renderFeedEditTop({ event, scope: 'visitor', source, app: { event: null, member: null, user: null } });
-        return source;
+        return { source, asked: () => server.asked().filter((call) => !PUBLIC.test(call)) };
     };
 
     it('opens the date in place from the schedule', async () => {
-        const source = await open();
+        const { source, asked } = await open();
         await tap(block('Wedding schedule'));
         await tapBar(sectionSettings.open);
         await tap(screen.getByRole('button', { name: eventLock.schedule }));
@@ -216,6 +216,7 @@ describe('what a visitor changes of the event itself', () => {
         fireEvent.change(date, { target: { value: '2099-08-01' } });
         await act(async () => void fireEvent.submit(date.form!));
         expect(source.event.saveEvent).toHaveBeenCalledWith(expect.objectContaining({ startAt: expect.stringMatching(/^2099-0[78]-/) }));
+        expect(asked()).toEqual([]);
     });
 
     it('opens the place in place from its map button', async () => {
