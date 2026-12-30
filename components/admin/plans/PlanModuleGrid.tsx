@@ -10,6 +10,7 @@ import { PLAN_MODULE_GRID_ID } from '@/hooks/useEventTypePlansPane';
 import { useLocalizedModuleLabel } from '@/hooks/useLocalizedModuleLabel';
 import { useLocalizedText } from '@/hooks/useLocalizedText';
 import { usePlanModuleGrid } from '@/hooks/usePlanModuleGrid';
+import { usePlanName } from '@/hooks/usePlanName';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
 import type { PaidServiceResponseDto, PlanTierResponseDto, PlatformEventTypeResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
@@ -27,6 +28,7 @@ export function PlanModuleGrid({
 }) {
     const t = useTranslations('AdminPage');
     const localizedText = useLocalizedText();
+    const planName = usePlanName();
     const moduleLabel = useLocalizedModuleLabel(modules);
     const moduleName = (moduleKey: string) => moduleLabel(moduleKey).name;
     const grid = usePlanModuleGrid({ eventTypeKey: eventType.eventTypeKey, plans, modules, unlocks, moduleName });
@@ -64,7 +66,7 @@ export function PlanModuleGrid({
                                     <th className="sticky left-0 z-10 bg-card px-3 py-2 font-bold">{t('plans.grid.title')}</th>
                                     {grid.grid.columns.map(({ plan }) => (
                                         <th key={plan.id} className={cn('min-w-40 px-2.5 py-2 font-bold', !plan.isPublic && 'text-ink-faint/70')}>
-                                            <span className="block truncate text-ink normal-case">{plan.name}</span>
+                                            <span className="block truncate text-ink normal-case">{planName(plan)}</span>
                                         </th>
                                     ))}
                                 </tr>
@@ -76,6 +78,7 @@ export function PlanModuleGrid({
                                         row={row}
                                         moduleName={moduleName(row.moduleKey)}
                                         failedPlanIds={grid.failedPlanIds}
+                                        readOnlyPlanIds={grid.readOnlyPlanIds}
                                         onRequestApplicabilityAction={grid.requestApplicability}
                                         onCellClickAction={grid.handleCellClick}
                                     />

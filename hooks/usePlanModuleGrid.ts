@@ -33,6 +33,9 @@ export function usePlanModuleGrid({
     );
     const planIds = useMemo(() => columnPlans.map((plan) => plan.id), [columnPlans]);
 
+    // A price table's plans get their modules from their product.
+    const readOnlyPlanIds = useMemo(() => columnPlans.filter((plan) => plan.product).map((plan) => plan.id), [columnPlans]);
+
     const matrixQuery = useEventTypeModuleMatrix(eventTypeKey);
     const configs = usePlanModuleConfigs(planIds);
     const applicability = useModuleApplicabilityChange(eventTypeKey);
@@ -86,6 +89,7 @@ export function usePlanModuleGrid({
         isLoading: matrixQuery.isLoading || configs.isLoading,
         error: matrixQuery.error ?? null,
         failedPlanIds: configs.failedPlanIds,
+        readOnlyPlanIds,
         applicability,
         requestApplicability,
         openCell,

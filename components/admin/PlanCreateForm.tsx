@@ -10,12 +10,13 @@ import { AdminDrawer } from '@/components/admin/AdminDrawer';
 import { AdminField, adminInputClass } from '@/components/admin/AdminField';
 import { AdminSection } from '@/components/admin/AdminSection';
 import { PlanCreateNewForm } from '@/components/admin/PlanCreateNewForm';
+import { PlanRequestError } from '@/components/admin/plans/PlanRequestError';
 import { useDuplicatePlanTier } from '@/hooks/useAdmin';
 import { invalidatePublicConfig } from '@/hooks/useAppConfig';
 import { useLocalizedText } from '@/hooks/useLocalizedText';
 import { usePlanNameWarning } from '@/hooks/usePlanNameWarning';
 import { codeFromName } from '@/lib/adminPlanForm';
-import { adminErrorMessageKey, emptyToNull } from '@/lib/adminUtils';
+import { emptyToNull } from '@/lib/adminUtils';
 import type { EventTypeConvention, PlanScope, PlanTierResponseDto, PlatformEventTypeResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 
 type CloneRow = {
@@ -213,7 +214,7 @@ function PlanDuplicateForm({
                     </button>
                 </AdminSection>
 
-                {duplicatePlan.error && <p className="text-sm text-status-danger">{t(`errors.${adminErrorMessageKey(duplicatePlan.error)}`)}</p>}
+                <PlanRequestError error={duplicatePlan.error} />
             </form>
         </AdminDrawer>
     );

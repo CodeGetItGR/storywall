@@ -39,7 +39,8 @@ export function usePriceTableText(currency: string, oldPlans?: PriceTableOldPlan
         return {
             productName,
             lineName,
-            money: (amountMinor: number | null) => (amountMinor === null ? '—' : formatMoney(locale, amountMinor, currency)),
+            money: (amountMinor: number | null, ownCurrency?: string | null) =>
+                amountMinor === null ? '—' : formatMoney(locale, amountMinor, ownCurrency ?? currency),
             storage: (bytes: number | null) => (bytes === null ? '—' : formatGb(bytes, locale)),
             count: (value: number) => value.toLocaleString(locale),
             refusalLines: (refusals: PriceTableRefusalDto[]) => priceTableRefusalLines(refusals, ctx),
