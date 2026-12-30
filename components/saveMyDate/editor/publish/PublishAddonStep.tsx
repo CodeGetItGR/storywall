@@ -14,13 +14,12 @@ type PublishAddonStepProps = {
     onCancel: () => void;
 };
 
-// The invitation as an add-on, with RSVP when the invitation asks for replies, then payment.
-// A draft pays its plan with them, so its plan and other add-ons are listed first.
+// The invitation as an add-on, then payment.
+// A draft pays its plan with it, so its plan and other add-ons are listed first.
 export function PublishAddonStep({ checkout, onCancel }: PublishAddonStepProps) {
     const t = useTranslations('InvitationEditor');
     const tFeatures = useTranslations('EventAddonsSettingsPage.features');
     const locale = useLocale();
-    const { saveMyDate, rsvp } = checkout.step;
 
     return (
         <form onSubmit={checkout.submit} className="flex flex-col gap-4">
@@ -30,23 +29,8 @@ export function PublishAddonStep({ checkout, onCancel }: PublishAddonStepProps) 
             {/* Draft: the plan and the add-ons already on it */}
             {checkout.draftItems && <PriceBreakdownSummary breakdown={checkout.draftItems} showTotal={false} />}
 
-            {/* Add-ons */}
-            <ul className="divide-y divide-ink/10">
-                <li>
-                    {/* Always included */}
-                    <FeatureAddonCheckRow service={saveMyDate.service} checked />
-                </li>
-                {rsvp && (
-                    <li>
-                        <FeatureAddonCheckRow
-                            service={rsvp.service}
-                            checked={checkout.rsvpTicked}
-                            disabled={checkout.isPending}
-                            onChange={checkout.handleRsvpChange}
-                        />
-                    </li>
-                )}
-            </ul>
+            {/* The invitation, always included */}
+            <FeatureAddonCheckRow service={checkout.step.saveMyDate.service} checked />
 
             {/* Total: a draft's waits for its price */}
             {checkout.totalMinor !== null && (

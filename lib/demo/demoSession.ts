@@ -1,4 +1,4 @@
-import type { DemoSnapshotDto, EventUsageResponseDto, FeedLayoutDto, QrCardTemplateDto, WishbookBookDto } from '@/lib/api/types';
+import type { DemoSnapshotDto, EventUsageResponseDto, FeedLayoutDto, PlanTierResponseDto, QrCardTemplateDto, WishbookBookDto } from '@/lib/api/types';
 import { createDemoDb, type DemoDb } from '@/lib/demo/demoDb';
 import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
 import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
@@ -10,7 +10,9 @@ export interface DemoSession {
     viewerUserId: string;
     viewerMemberId: string;
     usage: EventUsageResponseDto;
-    // Display name of usage.planTier, from /api/config → planTiers[]. Falls back to the code.
+    // The plan of usage.planTier, from /api/config → planTiers[]. Null when the config has no such plan.
+    plan: PlanTierResponseDto | null;
+    // Its display name. Falls back to the code.
     planTierName: string;
     // The event's QR card designs. Empty when it has none, or when the backend doesn't send them yet.
     qrCardTemplates: QrCardTemplateDto[];
@@ -25,14 +27,20 @@ export interface DemoSession {
 }
 
 // `snapshot` must already be rebased (see snapshotRebase.ts); `contentVersion` is taken before that.
-export function createDemoSession(eventTypeKey: string, snapshot: DemoSnapshotDto, contentVersion: string, planTierName: string | null): DemoSession {
+export function createDemoSession(
+    eventTypeKey: string,
+    snapshot: DemoSnapshotDto,
+    contentVersion: string,
+    plan: PlanTierResponseDto | null,
+): DemoSession {
     return {
         eventTypeKey,
         eventId: snapshot.event.id,
         viewerUserId: snapshot.viewerUserId,
         viewerMemberId: snapshot.viewerMemberId,
         usage: snapshot.usage,
-        planTierName: planTierName ?? snapshot.usage.planTier,
+        plan,
+        planTierName: plan?.name ?? snapshot.usage.planTier,
         qrCardTemplates: snapshot.qrCardTemplates ?? [],
         wishbookBook: snapshot.wishbookBook ?? null,
         feedLayout: snapshot.feedLayout ?? null,

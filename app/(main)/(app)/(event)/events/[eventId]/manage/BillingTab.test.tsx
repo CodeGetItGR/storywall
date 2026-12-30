@@ -35,7 +35,9 @@ vi.mock('@/hooks/useOrderWithdrawalFlow', () => ({ useOrderWithdrawalFlow: () =>
 vi.mock('@/components/manage/billing/BillingUpgradeSection', () => ({ BillingUpgradeSection: () => <div>upgrade-section</div> }));
 vi.mock('@/components/manage/billing/BillingExtensionSection', () => ({ BillingExtensionSection: () => <div>extension-section</div> }));
 vi.mock('@/components/manage/billing/BillingAddonsSection', () => ({ BillingAddonsSection: () => <div>addons-section</div> }));
-vi.mock('@/components/manage/billing/BillingPlanCard', () => ({ BillingPlanCard: () => <div>plan-summary</div> }));
+vi.mock('@/components/manage/billing/BillingPlanCard', () => ({
+    BillingPlanCard: ({ takesGuests }: { takesGuests: boolean }) => <div data-takes-guests={takesGuests}>plan-summary</div>,
+}));
 vi.mock('@/components/manage/billing/BillingOrdersPanel', () => ({ BillingOrdersPanel: () => <div>orders-panel</div> }));
 vi.mock('@/components/manage/billing/StorageTrimNotice', () => ({ StorageTrimNotice: () => null }));
 vi.mock('@/components/manage/billing/WithdrawalHistory', () => ({ WithdrawalHistory: () => <div>withdrawal-history</div> }));
@@ -63,6 +65,14 @@ describe('BillingTab', () => {
         expect(screen.getByText('upgrade-section')).toBeTruthy();
         expect(screen.getByText('extension-section')).toBeTruthy();
         expect(screen.getByText('addons-section')).toBeTruthy();
+    });
+
+    it('tells the plan card whether the event takes guests, and that it does when nobody says', () => {
+        const { rerender } = render(<BillingTab eventId="e-1" schedule={schedule} canPurchase takesGuests={false} />);
+        expect(screen.getByText('plan-summary').dataset.takesGuests).toBe('false');
+
+        rerender(<BillingTab eventId="e-1" schedule={schedule} canPurchase />);
+        expect(screen.getByText('plan-summary').dataset.takesGuests).toBe('true');
     });
 
     it('shows everything open on one page, in the agreed order', () => {

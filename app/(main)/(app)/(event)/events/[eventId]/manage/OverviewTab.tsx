@@ -5,6 +5,7 @@ import { OverviewJourney } from '@/components/manage/overview/OverviewJourney';
 import { OverviewDraftPanel } from '@/components/manage/OverviewDraftPanel';
 import { ThemePicker } from '@/components/manage/ThemePicker';
 import { useEventOverviewPlan } from '@/hooks/useEventOverviewPlan';
+import { usePlanName } from '@/hooks/usePlanName';
 import type {
     EventDetailResponseDto,
     EventModuleResponseDto,
@@ -16,7 +17,8 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
-import { offersDateAndPlace } from '@/lib/eventCapabilities';
+import { isDraftWithInvitation } from '@/lib/draftInvitation';
+import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
 
 export default function OverviewTab({
     event,
@@ -52,6 +54,7 @@ export default function OverviewTab({
     cancelledCheckout: boolean;
     canPurchase: boolean;
 }) {
+    const planName = usePlanName();
     const {
         currentPlan,
         currentOption,
@@ -85,6 +88,7 @@ export default function OverviewTab({
                 startAt={schedule.startAt}
                 endAt={schedule.endAt}
                 asksStartDate={offersDateAndPlace(event)}
+                asksVenue={eventCapabilities(event)?.takesGuests ?? true}
                 projectedCoverage={schedule.projectedCoverage}
                 currentPlan={currentPlan}
                 currentOption={currentOption}
@@ -98,6 +102,7 @@ export default function OverviewTab({
                 activationTotal={currentPlan?.priceCurrency ? activationTotal : null}
                 wishlistAvailable={wishlistAvailable}
                 cancelledCheckout={cancelledCheckout}
+                designsInvitation={isDraftWithInvitation(event)}
                 // A draft has no settings tab, so its theme is picked here. Hosts may edit a draft.
                 themeSection={<ThemePicker event={event} canWrite />}
             />
@@ -110,7 +115,12 @@ export default function OverviewTab({
     return (
         <div className="flex flex-col gap-8">
             {/* Journey */}
-            <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? null} counts={counts} />
+            <OverviewJourney
+                event={event}
+                eventUsage={eventUsage}
+                planName={currentPlan ? planName(currentPlan) : (eventUsage?.planTierName ?? null)}
+                counts={counts}
+            />
 
             {/* Customize the feed */}
             <FeedEditBannerSection event={event} eventStatus={eventStatus} paidServices={paidServices} modules={modules} currentPlan={currentPlan} />

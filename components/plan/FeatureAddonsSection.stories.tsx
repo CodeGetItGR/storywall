@@ -40,6 +40,7 @@ export const Preselected: Story = {
     args: {
         state: storyFeatureAddons({
             selectedCodes: new Set([storySaveMyDateAddon.code]),
+            broughtCodes: new Set([storyRsvpAddon.code]),
             pickedCount: 1,
             totalMinor: storySaveMyDateAddon.priceAmountMinor,
         }),
@@ -51,12 +52,15 @@ export const Preselected: Story = {
     },
 };
 
-// Two features ticked and the boxes checked: the total and the pay button.
+// The invitation ticked, which brings RSVP, and the boxes checked: the total and the pay button.
 export const ReadyToPay: Story = {
     args: { state: storyFeatureAddonsReady({ pay: fn() }) },
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
-        const pay = canvas.getByRole('button', { name: /38/ });
+        const rsvp = canvas.getByRole('checkbox', { name: new RegExp(storyRsvpAddon.name) });
+        await expect(rsvp).toBeChecked();
+        await expect(rsvp).toBeDisabled();
+        const pay = canvas.getByRole('button', { name: /29/ });
         await expect(pay).toBeEnabled();
         await userEvent.click(pay);
         await expect(args.state.pay).toHaveBeenCalled();

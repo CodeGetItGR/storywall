@@ -523,6 +523,13 @@ export const endpoints = {
             coverageOptions: (id: string) => `/api/admin/plan-tiers/${id}/coverage-options`,
             coverageOption: (id: string, optionId: string) => `/api/admin/plan-tiers/${id}/coverage-options/${optionId}`,
         },
+        priceTables: {
+            byEventType: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}`,
+            review: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/review`,
+            copy: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/copy`,
+            copyReview: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/copy/review`,
+            restoreOldPlans: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/restore-old-plans`,
+        },
         eventTypes: {
             modules: (eventTypeKey: string) => `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules`,
             module: (eventTypeKey: string, moduleKey: string) =>

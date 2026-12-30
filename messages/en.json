@@ -138,6 +138,7 @@
         "emptyInvitationTitle": "Your invitation is empty",
         "emptyInvitationBody": "Tap Edit to add your names, date, photos and schedule.",
         "emptyInvitationAction": "Start editing",
+        "draftOnlyYou": "Only you can see it.",
         "emptyInvitationAlt": "Empty invitation",
         "close": "Close",
         "graduates": "Graduates",
@@ -1133,6 +1134,7 @@
                 "heading": "One last look",
                 "edit": "Edit",
                 "pay": "Pay {amount}",
+                "designFirst": "Design first, pay later",
                 "consentHint": "Tick the boxes to continue."
             },
             "account": {
@@ -1428,6 +1430,7 @@
             "body": "Set a start date before publishing.",
             "bodyReadyToPay": "Complete payment to publish.",
             "payAndPublish": "Pay and publish",
+            "designInvitation": "Design the invitation",
             "openingCheckout": "Opening secure checkout...",
             "addStartDate": "Add a start date to publish",
             "retryIn": "Try again in {seconds}s",
@@ -4550,7 +4553,6 @@
             "discountEndsAt": "Promotion ends",
             "discountBoundHint": "Blank = live immediately",
             "discountEndsAtHint": "Exclusive. Blank = never expires",
-            "blankUnlimited": "Blank = unlimited",
             "codeHint": "Filled in from the name. Change it only if the backend expects a specific code.",
             "isDefault": "Default",
             "isDefaultHint": "Use this when no plan has been chosen yet.",
@@ -4665,7 +4667,7 @@
                 "addons": "Add-ons",
                 "danger": "Danger zone",
                 "addonsHint": "Sell modules that are not included in this plan as paid add-ons.",
-                "limitsHint": "Blank means no limit. These caps apply to every event on this plan.",
+                "limitsHint": "These caps apply to every event on this plan.",
                 "promotion": "Promotion",
                 "promotionHint": "A discount inside its window is charged, not just advertised. Leave the percentage blank to run no promotion.",
                 "availability": "Availability"
@@ -4741,6 +4743,7 @@
                 "cell": {
                     "title": "{module} · {plan}",
                     "includedSwitch": "Included in plan",
+                    "comesWith": "Comes with {module}.",
                     "resetToDefault": "Reset to type default",
                     "invalidNumber": "Enter a whole number of at least {min, number}.",
                     "invalidNumberRange": "Enter a whole number from {min, number} to {max, number}.",
@@ -4798,7 +4801,64 @@
                 "submit": "Create",
                 "confirmTitle": "Create {code}?",
                 "confirmBody": "This adds a new catalog plan immediately. Review limits, pricing, and availability before confirming.",
-                "createSuccess": "{plan} created."
+                "createSuccess": "{plan} created.",
+                "savedHidden": "{plan} was saved as hidden. It isn't on sale."
+            },
+            "problems": {
+                "needsPosts": "Guests can't use these without {posts}: {modules}.",
+                "needsPostsOrInvitation": "Guests can't use these without {posts} or {invitation}: {modules}.",
+                "nothingToOpen": "Guests can't open anything on this plan. Add {posts}, {gallery}, {wishbook} or {invitation}.",
+                "priceTooLow": "The price for {months, plural, one {# month} other {# months}} is too low to charge. The minimum is {amount}.",
+                "currency": "We can't charge in {currency}.",
+                "postsRequired": "{posts} can't be removed: {count, plural, one {# event is} other {# events are}} on this plan."
+            },
+            "notices": {
+                "lostUpgrade": "No upgrade from {from} to {to}. Missing: {modules}.",
+                "noExtension": "No extension on sale.",
+                "paidEvents": "This also changes {count, plural, one {# paid event} other {# paid events}}."
+            },
+            "priceTable": {
+                "edit": "Edit prices",
+                "copy": "Copy to other event types",
+                "putOnSale": "Put on sale",
+                "addSize": "Add size",
+                "oldPlans": "Old plans",
+                "restore": "Restore old plans",
+                "restoreBody": "The new plans go off sale and the old ones return. Paid events do not change.",
+                "discardBody": "The prices you typed will be lost.",
+                "goesOnSale": "Goes on sale",
+                "goesOffSale": "Goes off sale",
+                "changes": "Changes",
+                "offSale": "Off sale",
+                "saved": "The new prices are on sale.",
+                "columns": {
+                    "product": "Product",
+                    "extension": "12 more months"
+                },
+                "invalidPrice": "Type a price like {example}.",
+                "stale": "The prices changed since you opened them. Check them again.",
+                "planInTable": "This plan is set in the price table.",
+                "typeHasTable": "This event type sells only what is in its price table.",
+                "notices": {
+                    "codes": "{count, plural, one {# discount code works} other {# discount codes work}} only on old plans.",
+                    "addons": "{count, plural, one {# add-on works} other {# add-ons work}} only on old plans.",
+                    "noUpgrade": "{count, plural, one {# paid event} other {# paid events}} will have no upgrade.",
+                    "noPrice": "{product} has no price.",
+                    "noExtension": "No price for 12 more months: {products}.",
+                    "allNotCheaper": "All four together costs no less than buying them apart."
+                },
+                "refusals": {
+                    "noPrices": "Add at least one price.",
+                    "storageMissing": "Add storage for {plan}.",
+                    "guestsInvalid": "Add a different number of guests for each size.",
+                    "mustCostMore": "{plan} must cost more than {other}.",
+                    "needsMoreStorage": "{plan} needs at least as much storage as {other}.",
+                    "campaignTooLow": "The campaign “{campaign}” makes {plan} too cheap to charge. The minimum is {amount}.",
+                    "productNotAvailable": "{product} can't be sold for this event type.",
+                    "noOldPlans": "There are no old plans to restore.",
+                    "oldPlanNotSellable": "{plan} can't go back on sale.",
+                    "nothingToCopy": "There are no prices to copy."
+                }
             },
             "restore": "Restore",
             "archiveConfirmTitle": "Archive {plan}?",
@@ -7078,6 +7138,17 @@
         "short": "{count}m",
         "months": "{count, plural, one {# month} other {# months}}"
     },
+    "PlanNames": {
+        "products": {
+            "INVITATION": "Digital invitation",
+            "FEED": "Social Feed",
+            "QR": "QR Photo Upload",
+            "WISHBOOK": "Digital guest book",
+            "QR_WISHBOOK": "QR + guest book",
+            "ALL": "All four together"
+        },
+        "sized": "{product}, up to {count} guests"
+    },
     "PlanUsage": {
         "currentPlan": "Current plan: {plan}",
         "upgradeTo": "Upgrade to {plan}",
@@ -7383,6 +7454,8 @@
         "eventStartTooFarAhead": "This date is too far ahead for your plan's coverage.",
         "eventCreationLocked": "An admin has limited event creation for this account.",
         "eventDraftLimitReached": "You have too many events waiting to be published. Publish or delete one to start another.",
+        "feedLayoutDraftPhotoLimit": "You can add up to 15 photos until you publish.",
+        "unpaidEventLimitReached": "You created too many events without publishing. Try again in a few days.",
         "eventNotDraft": "This event has already been published.",
         "planNotPurchasable": "This plan cannot be bought directly. Contact us to switch to it.",
         "planTierNotAvailableForEventType": "This plan is not available for the selected event type. Choose a different plan or event type.",
@@ -10969,6 +11042,7 @@
                 "size": "The file is over 10 MB.",
                 "failed": "The photo didn't upload. Try again.",
                 "full": "You've reached the photo limit.",
+                "draftFull": "You can add up to 15 photos until you publish.",
                 "galleryFull": "The gallery already has 10 photos."
             },
             "move": "Move photo",

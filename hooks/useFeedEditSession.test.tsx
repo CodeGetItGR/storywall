@@ -202,6 +202,17 @@ describe('useFeedEditSession', () => {
         expect(onDone).not.toHaveBeenCalled();
     });
 
+    it('tells the photo limit of an unpaid event apart from another failed save, until the next try', async () => {
+        mocks.put.mockRejectedValue(new ApiError(409, { errorCode: 5233 }));
+        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
+        hideRsvp(result.current);
+        await act(() => result.current.save());
+        expect(result.current).toMatchObject({ failed: true, photoLimit: true, conflict: false });
+        mocks.put.mockRejectedValue(new Error('down'));
+        await act(() => result.current.save());
+        expect(result.current).toMatchObject({ failed: true, photoLimit: false });
+    });
+
     it('just leaves on Save with nothing changed', async () => {
         const onDone = vi.fn();
         const { result } = renderHook(() => useFeedEditSession(event, onDone), { wrapper });
@@ -560,7 +571,12 @@ describe('useFeedEditSession', () => {
     });
 
     describe('an older event on a theme saved before the finished look', () => {
-        const onRose: FeedLayoutDto = { ...saved, themeSlug: 'rose', document: { ...defaultFeedLayout(), themeId: SAMPLE_DOCUMENT.themeId }, design: SAMPLE_THEME };
+        const onRose: FeedLayoutDto = {
+            ...saved,
+            themeSlug: 'rose',
+            document: { ...defaultFeedLayout(), themeId: SAMPLE_DOCUMENT.themeId },
+            design: SAMPLE_THEME,
+        };
         const older = { ...event, createdAt: '2026-10-01T10:00:00Z' } as EventDetailResponseDto;
         const open = () => {
             client.setQueryData(feedLayoutKeys.detail('e-1'), onRose);
@@ -673,7 +689,15 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
     const themeConflict = new ApiError(409, { errorCode: 5201 });
     function source(overrides: Partial<FeedEditSource> = {}): FeedEditSource {
         return {
-            layout: { document: defaultFeedLayout(), theme: SAMPLE_THEME, media: () => undefined, pageTone: null, slotTones: null, revision: 7, themeSlug: 'rose' },
+            layout: {
+                document: defaultFeedLayout(),
+                theme: SAMPLE_THEME,
+                media: () => undefined,
+                pageTone: null,
+                slotTones: null,
+                revision: 7,
+                themeSlug: 'rose',
+            },
             save: vi.fn().mockResolvedValue({ revision: 8 }),
             isStale: (error) => error === themeConflict,
             saving: false,

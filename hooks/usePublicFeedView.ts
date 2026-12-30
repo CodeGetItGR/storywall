@@ -74,5 +74,5 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken, demoJo
     );
     const lockName = useCallback((type: SectionType) => (type === 'feedModule' ? '' : sectionName(type)), [sectionName]);
 
-    return { event, coverEvent, top, mode, rsvp, joinHref, moduleHref, locks, lockName };
+    return { event, coverEvent, top, mode, rsvp, joinHref, moduleHref, locks, lockName, giftAccount: feed.giftAccount ?? null };
 }

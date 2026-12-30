@@ -131,6 +131,7 @@ describe('buildPlanModuleGrid', () => {
             kind: 'included',
             config: { qrUploadEnabled: false },
             seedConfig: { qrUploadEnabled: true },
+            lockedOnKeys: ['qrUploadEnabled'],
         });
     });
 

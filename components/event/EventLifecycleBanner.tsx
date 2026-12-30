@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { AppLink } from '@/components/ui/AppLink';
+import { isDraftInvitationPage } from '@/lib/draftInvitation';
 import { routes } from '@/lib/routes';
 import { useActiveEvent, useIsHost, useRouteEventId } from '@/providers/EventProvider';
 
@@ -23,6 +24,8 @@ export function EventLifecycleBanner() {
     const actionHref = routes.events.manage(activeEvent.id);
     // The manage page already surfaces this status via its badge and overview panel.
     if (pathname === actionHref) return null;
+    // The unpaid invitation has its own bar (DraftInvitationBar).
+    if (isHost && isDraftInvitationPage(pathname, activeEvent)) return null;
 
     const showAction = isHost;
 

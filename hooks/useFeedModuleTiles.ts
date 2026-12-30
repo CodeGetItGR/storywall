@@ -8,7 +8,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { featureAddonMode, featureAddonOffers } from '@/lib/featureAddons';
 import { premiumTiles } from '@/lib/feedModuleTiles';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
-import { scopedPlans } from '@/lib/planTiers';
+import { eventOwnPlan } from '@/lib/ownPlan';
 
 const NO_MODULES: EventDetailResponseDto['modules'] = [];
 
@@ -21,7 +21,7 @@ export function useFeedModuleTiles(document: InvitationDocument, event: Pick<Eve
     const modules = event.modules ?? NO_MODULES;
 
     return useMemo(() => {
-        const plan = scopedPlans(appConfig.data?.planTiers ?? [], 'EVENT').find((item) => item.code === billing.data?.planTierCode) ?? null;
+        const plan = eventOwnPlan(appConfig.data?.planTiers ?? [], billing.data);
         const offers = billing.data
             ? featureAddonOffers({
                   paidServices: appConfig.data?.paidServices ?? [],

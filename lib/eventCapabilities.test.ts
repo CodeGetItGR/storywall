@@ -4,7 +4,6 @@ import type { EventCapabilitiesDto, EventHome, EventModuleResponseDto, EventStat
 import {
     eventCapabilities,
     eventHomeHref,
-    hasLitePageHome,
     isInvitationOnly,
     isLiteEventRouteAllowed,
     isLiveLiteEvent,
@@ -46,7 +45,13 @@ const PLANS = {
     START: { modules: [module_('posts'), module_('gallery')], capabilities: capabilities('FULL', 'FEED') },
     INVITATION: {
         modules: [module_('save_my_date'), module_('rsvp')],
-        capabilities: { ...capabilities('LITE', 'MANAGE'), showsDetailsSettings: true, showsShareLinks: true, showsGuestCode: false, guestCodeActions: [] },
+        capabilities: {
+            ...capabilities('LITE', 'MANAGE'),
+            showsDetailsSettings: true,
+            showsShareLinks: true,
+            showsGuestCode: false,
+            guestCodeActions: [],
+        },
     },
 };
 
@@ -59,7 +64,9 @@ const STATES: Record<string, State> = {
 };
 
 function event_(plan: keyof typeof PLANS, state: keyof typeof STATES = 'live') {
-    return { id: 'e1', ...PLANS[plan], ...STATES[state] };
+    // Nothing is available on a draft.
+    const modules = PLANS[plan].modules.map((module) => (state === 'draft' ? { ...module, isAvailable: false } : module));
+    return { id: 'e1', ...PLANS[plan], ...STATES[state], modules };
 }
 
 describe('eventHomeHref', () => {
@@ -86,6 +93,16 @@ describe('eventHomeHref', () => {
         expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', invitation)).toBe(false);
         const withWishlist = { ...invitation, modules: [...invitation.modules, ...modules(['wishlist'])] };
         expect(isLiteEventRouteAllowed('/events/e1/tools/gifts', withWishlist)).toBe(true);
+    });
+
+    it('opens an unpaid event on its invitation when the server says it can be set up', () => {
+        const draft = event_('INVITATION', 'draft');
+        const modules = draft.modules.map((module) => ({ ...module, isAvailableForSetup: true }));
+        expect(eventHomeHref({ ...draft, modules })).toBe('/events/e1/feed');
+        expect(eventHomeHref({ ...draft, modules, deletedAt: '2026-11-01T00:00:00Z' })).toBe('/events/e1/manage');
+        const start = event_('START', 'draft');
+        const without = start.modules.map((module) => ({ ...module, isAvailableForSetup: true }));
+        expect(eventHomeHref({ ...start, modules: without })).toBe('/events/e1/manage');
     });
 
     it('opens manage for a lite event with neither module', () => {
@@ -126,25 +143,20 @@ describe('eventCapabilities', () => {
     });
 });
 
-describe('hasLitePageHome', () => {
-    it('is true for the Wishbook, QR and Bundle plans only', () => {
-        expect(hasLitePageHome({ ...PLANS.QR, suspended: false })).toBe(true);
-        expect(hasLitePageHome({ ...PLANS.WISHBOOK, suspended: false })).toBe(true);
-        expect(hasLitePageHome({ ...PLANS.BUNDLE, suspended: false })).toBe(true);
-        expect(hasLitePageHome({ ...PLANS.START, suspended: false })).toBe(false);
-        expect(hasLitePageHome({ ...PLANS.INVITATION, suspended: false })).toBe(false);
-    });
-});
-
 describe('offersDateAndPlace', () => {
     it('offers them on a full event and a Save my date-only event', () => {
         expect(offersDateAndPlace({ ...PLANS.START, suspended: false })).toBe(true);
         expect(offersDateAndPlace({ suspended: false, capabilities: { ...PLANS.INVITATION.capabilities, showsDetailsSettings: true } })).toBe(true);
     });
 
-    it('never offers them on a Wishbook, QR or Bundle event, even when its plan has Save my date', () => {
+    it('does not offer them on a Wishbook, QR or Bundle event', () => {
         expect(offersDateAndPlace({ ...PLANS.QR, suspended: false })).toBe(false);
-        expect(offersDateAndPlace({ suspended: false, capabilities: { ...PLANS.WISHBOOK.capabilities, showsDetailsSettings: true } })).toBe(false);
+        expect(offersDateAndPlace({ ...PLANS.WISHBOOK, suspended: false })).toBe(false);
+        expect(offersDateAndPlace({ ...PLANS.BUNDLE, suspended: false })).toBe(false);
+    });
+
+    it('offers them on a Wishbook, QR or Bundle event that also has Save my date', () => {
+        expect(offersDateAndPlace({ suspended: false, capabilities: { ...PLANS.WISHBOOK.capabilities, showsDetailsSettings: true } })).toBe(true);
     });
 
     it('offers them when the event has no capabilities, as a full event', () => {
@@ -227,6 +239,13 @@ describe('isLiteEventRouteAllowed', () => {
         }
         expect(isLiteEventRouteAllowed('/events/e1/tools/playlist', event_('INVITATION'))).toBe(false);
         expect(isLiteEventRouteAllowed('/events/e1/manage/rsvp/reports/attending', bundle)).toBe(false);
+    });
+
+    it('allows the invitation beside the photo gallery an event opens on', () => {
+        const event = { ...event_('QR'), modules: [module_('gallery'), module_('save_my_date')] };
+        for (const path of ['/events/e1/feed', '/events/e1/location', '/events/e1/tools/schedule', '/events/e1/tools/gallery']) {
+            expect(isLiteEventRouteAllowed(path, event), path).toBe(true);
+        }
     });
 
     it('blocks a module the plan lacks', () => {

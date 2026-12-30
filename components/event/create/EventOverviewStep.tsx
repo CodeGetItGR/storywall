@@ -13,6 +13,7 @@ import { EventOverviewPriceRow } from '@/components/event/create/EventOverviewPr
 import { EventTitleField } from '@/components/event/create/EventTitleField';
 import { useCampaignPriceClock } from '@/hooks/useCampaignPriceClock';
 import { useLocalizedAppEventTypeCopy } from '@/hooks/useLocalizedAppEventTypeCopy';
+import { usePlanName } from '@/hooks/usePlanName';
 import { formatMoney } from '@/lib/billing';
 import { getOptionPriceDetails } from '@/lib/planTiers';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
@@ -20,10 +21,11 @@ import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormConte
 export function EventOverviewStep({ showEventSummary = true }: { showEventSummary?: boolean } = {}) {
     const t = useTranslations('CreateEventPage');
     const tDurations = useTranslations('Durations');
+    const planName = usePlanName();
     const locale = useLocale();
     const eventTypeCopy = useLocalizedAppEventTypeCopy();
     const {
-        asksDetails,
+        asksDate,
         trimmedTitle: title,
         selectedEventType: eventType,
         eventTypes,
@@ -64,9 +66,9 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
             {/* Event Summary: the title is asked here on a plan without a details step (the old page only) */}
             {showEventSummary && (
                 <div className="space-y-4 border-b border-border/70 pb-5">
-                    <ActivationEventSummary eventTitle={asksDetails ? title : null} eventTypeName={eventTypeName} startAt={asksDetails ? startAt : null} />
-                    {!asksDetails && <EventTitleField />}
-                    {!asksDetails && <EventGiftFields />}
+                    <ActivationEventSummary eventTitle={asksDate ? title : null} eventTypeName={eventTypeName} startAt={asksDate ? startAt : null} />
+                    {!asksDate && <EventTitleField />}
+                    {!asksDate && <EventGiftFields />}
                 </div>
             )}
 
@@ -83,7 +85,7 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
 
                 <div className="mt-3 divide-y divide-border/70">
                     <EventOverviewPriceRow
-                        label={plan.name}
+                        label={planName(plan)}
                         detail={t('overview.planActivationFor', { duration: tDurations('months', { count: option.months }) })}
                         amount={planActivation && formatMoney(locale, planActivation.amountMinor, planActivation.currency)}
                         fallback={t('payment.noCharge')}
@@ -126,7 +128,7 @@ export function EventOverviewStep({ showEventSummary = true }: { showEventSummar
 
             {/* Activation disclosures */}
             <div className="border-t border-border/70 py-5">
-                <ActivationDisclosures projectedCoverage={projectedCoverage} hasEventDate={asksDetails} />
+                <ActivationDisclosures projectedCoverage={projectedCoverage} hasEventDate={asksDate} />
             </div>
 
             {/* Withdrawal consent */}

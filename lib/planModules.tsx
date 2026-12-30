@@ -197,6 +197,16 @@ export function enabledModuleKeys(moduleKeys: string[], modules: PlatformModuleR
     return moduleKeys.filter((moduleKey) => enabledKeys.has(moduleKey));
 }
 
+// The plans without the features switched off in admin: a plan can't promise them, nor be sold as one of them. As they
+// are while the modules aren't known.
+export function withEnabledModules(plans: PlanTierResponseDto[], modules: PlatformModuleResponseDto[]): PlanTierResponseDto[] {
+    if (modules.length === 0) return plans;
+    return plans.map((plan) => {
+        const moduleKeys = enabledModuleKeys(plan.moduleKeys, modules);
+        return moduleKeys.length === plan.moduleKeys.length ? plan : { ...plan, moduleKeys };
+    });
+}
+
 export function publicEnabledModules(modules: PlatformModuleResponseDto[]): PlatformModuleResponseDto[] {
     return modules.filter((module_) => module_.isEnabled).sort((left, right) => left.sortOrder - right.sortOrder);
 }
@@ -257,9 +267,7 @@ export function publicAssignableEventAddons(
 
             if (service.kind === 'MODULE_UNLOCK') {
                 return Boolean(
-                    service.grantsModuleKey &&
-                        enabledModuleKeys.has(service.grantsModuleKey) &&
-                        sellableOnPlan(service.grantsModuleKey, plan),
+                    service.grantsModuleKey && enabledModuleKeys.has(service.grantsModuleKey) && sellableOnPlan(service.grantsModuleKey, plan),
                 );
             }
 

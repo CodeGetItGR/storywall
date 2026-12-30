@@ -21,7 +21,7 @@ function snapshotWith(overrides: Partial<DemoSnapshotDto>, ...keys: string[]): D
 const sectionsOf = (layout: FeedLayoutDto | null) => (layout?.document as { sections: object[] }).sections;
 
 describe('hasDemoInvitation', () => {
-    const has = (snapshot: DemoSnapshotDto) => hasDemoInvitation(createDemoSession('WEDDING', snapshot, 'v1', 'Free'));
+    const has = (snapshot: DemoSnapshotDto) => hasDemoInvitation(createDemoSession('WEDDING', snapshot, 'v1', null));
 
     it('needs both a saved invitation and Save my date', () => {
         window.localStorage.clear();
@@ -41,7 +41,7 @@ describe('hasDemoInvitation', () => {
 describe('swapSnapshotLinks', () => {
     it("takes the invitation's new picture links", () => {
         window.localStorage.clear();
-        const session = createDemoSession('WEDDING', snapshotWith({ feedLayout: layoutOf([], { a: 'https://x.test/a?sig=1' }) }), 'v1', 'Free');
+        const session = createDemoSession('WEDDING', snapshotWith({ feedLayout: layoutOf([], { a: 'https://x.test/a?sig=1' }) }), 'v1', null);
         swapSnapshotLinks(session, snapshotWith({ feedLayout: layoutOf([], { a: 'https://x.test/a?sig=2' }) }));
         expect(session.feedLayout?.imageUrls).toEqual({ a: 'https://x.test/a?sig=2' });
     });

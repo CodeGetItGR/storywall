@@ -8,6 +8,7 @@ export function PlanModuleConfigFields({
     fields,
     draft,
     limitedKeys,
+    lockedOnKeys,
     errors,
     onLimitModeChangeAction,
     onLimitValueChangeAction,
@@ -17,6 +18,7 @@ export function PlanModuleConfigFields({
     fields: KnownConfigField[];
     draft: Record<string, string>;
     limitedKeys: string[];
+    lockedOnKeys: string[];
     errors: Record<string, string>;
     onLimitModeChangeAction: (key: string, limited: boolean) => void;
     onLimitValueChangeAction: (key: string, value: string) => void;
@@ -33,6 +35,7 @@ export function PlanModuleConfigFields({
                     field={field}
                     value={draft[field.key] ?? ''}
                     limited={limitedKeys.includes(field.key)}
+                    lockedOn={lockedOnKeys.includes(field.key)}
                     error={errors[field.key]}
                     onLimitModeChangeAction={onLimitModeChangeAction}
                     onLimitValueChangeAction={onLimitValueChangeAction}

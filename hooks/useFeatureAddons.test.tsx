@@ -44,8 +44,8 @@ vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQue
 vi.mock('@/hooks/useAppConfig', () => ({
     useAppConfig: () => ({
         data: {
-            paidServices: [unlock('SMD', 'save_my_date', 2900), unlock('RSVP', 'rsvp', 900)],
-            modules: ['posts', 'rsvp', 'save_my_date'].map((moduleKey, sortOrder) => ({ moduleKey, isEnabled: true, sortOrder })),
+            paidServices: [unlock('SMD', 'save_my_date', 2900), unlock('RSVP', 'rsvp', 900), unlock('WISHES', 'wishbook', 1500)],
+            modules: ['posts', 'rsvp', 'save_my_date', 'wishbook'].map((moduleKey, sortOrder) => ({ moduleKey, isEnabled: true, sortOrder })),
         },
     }),
 }));
@@ -119,17 +119,32 @@ describe('useFeatureAddons', () => {
         mocks.checkout.mockResolvedValue({ orderId: 'ord-1', redirectUrl: 'https://pay.test', buyerType: 'CONSUMER' });
         const { result } = render();
 
-        act(() => result.current.toggle('RSVP'));
+        act(() => result.current.toggle('WISHES'));
         act(() => result.current.toggle('SMD'));
         await act(() => result.current.pay());
 
         expect(mocks.checkout).toHaveBeenCalledWith({
-            paidServiceCodes: ['RSVP', 'SMD'],
+            paidServiceCodes: ['SMD', 'WISHES'],
             requestsImmediateStart: true,
             acknowledgesWithdrawalTerms: true,
             termsVersion: 'v1',
         });
         expect(mocks.navigate).toHaveBeenCalledWith('evt-1', expect.objectContaining({ orderId: 'ord-1' }));
+    });
+
+    it('pays for the invitation alone when RSVP, which it brings, is ticked too', () => {
+        const { result } = render();
+
+        act(() => result.current.toggle('RSVP'));
+        act(() => result.current.toggle('SMD'));
+        expect(result.current.totalMinor).toBe(2900);
+        expect([...result.current.broughtCodes]).toEqual(['RSVP']);
+        expect(mocks.quote).toHaveBeenLastCalledWith('evt-1', { kind: 'MODULE_UNLOCK', paidServiceCodes: ['SMD'] }, true);
+
+        // Without the invitation, RSVP is as the host left it.
+        act(() => result.current.toggle('SMD'));
+        expect(result.current.broughtCodes.size).toBe(0);
+        expect(result.current.totalMinor).toBe(900);
     });
 
     it('unticks an add-on on a second tap', () => {
@@ -190,6 +205,7 @@ describe('useFeatureAddons', () => {
         expect(result.current.offers.map((offer) => [offer.service.code, offer.added])).toEqual([
             ['RSVP', true],
             ['SMD', false],
+            ['WISHES', false],
         ]);
 
         await act(() => result.current.setDraftAddon('SMD', true));

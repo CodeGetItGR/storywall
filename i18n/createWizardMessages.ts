@@ -24,6 +24,7 @@ export const CREATE_WIZARD_NAMESPACES = [
     'Modules',
     'OAuthButtons',
     'OAuthSignupAcceptance',
+    'PlanNames',
     'ProfilePage.business',
     'QrCardPage',
     'QrCodePage',

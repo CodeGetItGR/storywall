@@ -21,15 +21,7 @@ export type PlatformRole = 'USER' | 'ADMIN' | 'MARKETING' | 'GUEST';
 // ones are currently enabled comes from GET /api/config's eventTypeKeys, not
 // this type — build pickers from that, not from this union directly.
 export type EventTypeConvention =
-    | 'WEDDING'
-    | 'BAPTISM'
-    | 'SOCIAL_EVENT'
-    | 'BIRTHDAY'
-    | 'PRIVATE_PARTY'
-    | 'GENDER_REVEAL'
-    | 'BABY_SHOWER'
-    | 'REUNION'
-    | 'GRADUATION';
+    'WEDDING' | 'BAPTISM' | 'SOCIAL_EVENT' | 'BIRTHDAY' | 'PRIVATE_PARTY' | 'GENDER_REVEAL' | 'BABY_SHOWER' | 'REUNION' | 'GRADUATION';
 // Post.type / Reaction.reactionType are free strings server-side.
 // moduleKey is now a closed set on the backend and should match the config payload.
 export const EVENT_MODULE_KEYS = [
@@ -187,6 +179,9 @@ export interface PlanTierResponseDto {
     // unlimited. `{}` for ACCOUNT plans, null from the admin endpoints. See
     // app-config-fe-integration.md §"Per-plan module config and the co-host cap".
     moduleConfigs: Record<string, Record<string, unknown>> | null;
+    // What a plan made from a price table is sold as (lib/site/products.ts); its size is maxMembers. Null on a plan made
+    // by hand, absent from an older server.
+    product?: string | null;
     // The one event type this EVENT-scope plan may be bought for; always null
     // for ACCOUNT-scope plans. Immutable after creation — replaces the old
     // many-to-many `eventTypeKeys` restriction set. See
@@ -205,9 +200,28 @@ export interface PlanTierResponseDto {
     extensionOptions: CoverageOptionResponseDto[];
     // What buying the plan asks of the event (event-capabilities-fe-integration.md §2). null on ACCOUNT plans.
     requirements: PlanRequirementsDto | null;
+    // Admin answers only: what is wrong with a plan on sale. Missing or empty when nothing is.
+    problems?: PlanProblemDto[] | null;
+    // Admin answers only: how many paid events are on the plan.
+    paidEventCount?: number | null;
 }
 
-// All three true when the plan includes posts, false for a lite plan.
+export type PlanProblemCode = 'NEEDS_POSTS' | 'NEEDS_POSTS_OR_INVITATION' | 'NOTHING_TO_OPEN' | 'PRICE_TOO_LOW' | 'NO_DURATION';
+
+// One thing that keeps a plan off sale.
+export interface PlanProblemDto {
+    code: PlanProblemCode;
+    // The modules guests can't use. Filled for the two NEEDS_ codes only.
+    moduleKeys: ModuleKey[];
+    // The length whose price is too low. Filled for PRICE_TOO_LOW only.
+    kind: CoverageOptionKind | null;
+    months: number | null;
+    minimumAmountMinor: number | null;
+    currency: string | null;
+}
+
+// All three true when the plan includes posts. Without posts, needsSchedule is true only with the invitation; the
+// other two are false.
 export interface PlanRequirementsDto {
     takesGuests: boolean;
     needsSchedule: boolean;
@@ -1059,7 +1073,8 @@ export interface EventRequestDto {
     eventType: EventTypeConvention;
     visibility: EventVisibility; // required on this DTO despite the entity's DB default of PRIVATE
     // Optional since KAN-108: a plan with requirements.needsSchedule false sends none of startAt, endAt, timezone
-    // or location. A plan that needs a schedule gets 400 3122 without startAt, and startAt needs timezone (3008).
+    // or location; one with needsVenue false sends no location. A plan that needs a schedule gets 400 3133 without
+    // startAt, and startAt needs timezone (3008).
     startAt?: string;
     endAt?: string; // optional — omitted, the server fills startAt + 24h
     timezone?: string;
@@ -1293,6 +1308,9 @@ export interface PublicFeedDto {
     modules?: string[];
     // When the event was made, for the ready invitation of new events. Missing from an older backend.
     createdAt?: string | null;
+    // The couple's bank account, only on an invitation without posts whose Gift account section is shown. Null or
+    // missing everywhere else.
+    giftAccount?: Pick<EventGiftAccountResponseDto, 'iban' | 'accountHolder' | 'bankName' | 'note'> | null;
 }
 
 // A photo uploaded for the feed layout (guestwall-be FeedLayoutImageDto). url expires: never store it in a document.
@@ -2337,13 +2355,13 @@ export interface VoidCollaborationRedemptionRequestDto {
 }
 // POST /api/events/{eventId}/upgrade-checkout — host, ACTIVE only (billing-fe-guide §7d).
 // The date and place an upgrade gives an event that has none (lite-events-without-date-fe-integration.md §5).
-// The server fills the end when it is left out.
+// The server fills the end when it is left out. The place only when requirements.needsVenue asks for it.
 export interface EventDetailsRequestDto {
     startAt: string;
     endAt?: string;
     timezone: string;
-    locationName: string;
-    locationAddress: string;
+    locationName?: string;
+    locationAddress?: string;
     mapsUrl?: string;
 }
 export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {
@@ -2352,8 +2370,9 @@ export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {
     planTierCode: PlanTierCode;
     // Required since 2026-09-23: one of that plan's options[].coverageOptionId.
     coverageOptionId: string;
-    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3122 without
-    // them); ignored otherwise. They reach the event only when the payment settles.
+    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3133 without
+    // them), with the place only when needsVenue is too; ignored otherwise. They reach the event only when the
+    // payment settles.
     details?: EventDetailsRequestDto;
 }
 // POST /api/events/{eventId}/extension-checkout — primary host, ACTIVE only
@@ -2558,6 +2577,9 @@ export interface EventBillingResponseDto {
     // When the media above the storage limit will be deleted after a withdrawal
     // or lost chargeback lowered the limit. Null when nothing is scheduled.
     storageTrimDueAt: string | null;
+    // The event's own plan, also when it is hidden or archived: GET /api/config leaves those out. Missing from an
+    // older backend. Read it through eventOwnPlan.
+    plan?: PlanTierResponseDto | null;
 }
 
 // --- Withdrawal (billing-fe-guide.md §9) — replaces the old admin-approved refund flow ---
@@ -3933,6 +3955,9 @@ export interface EventModuleResponseDto {
     // Whether the event's plan, an add-on or a grant covers the module, whatever the event's state. isEnabled can be on
     // without it. Missing from an older backend and the demo.
     isIncluded?: boolean;
+    // Whether the host can set the module up now: true before the event is paid too, while isAvailable is still false.
+    // Null outside the event's own module lists, missing from an older backend: read it with canSetUpModule.
+    isAvailableForSetup?: boolean | null;
 }
 
 // `EventModuleResponseDto.configuration` is untyped on the wire (it's a free-form
@@ -3943,6 +3968,11 @@ export interface GalleryModuleConfiguration {
     qrUploadEnabled: boolean;
     // Every member can download the prebuilt archive after the event (REUNION). Absent means off.
     memberArchiveAfterEnd?: boolean;
+}
+
+export interface RsvpModuleConfiguration {
+    // The event was live before its invitation brought RSVP: the block starts hidden until the host's first save.
+    startsHidden?: boolean;
 }
 
 // GET /api/events/{eventId}/media/member-archive. availableFrom is null unless NOT_YET; parts is
@@ -4269,6 +4299,8 @@ export interface QuotaExceededDetails {
 export interface EventUsageResponseDto {
     eventId: string;
     planTier: PlanTierCode;
+    // The plan's name, on sale or not. Missing from an older backend.
+    planTierName?: string;
     storageBytes: number;
     planStorageBytes: number | null;
     extraStorageBytes: number;
@@ -5746,4 +5778,170 @@ export interface OutreachProspectUpdateRequestDto {
     subcategory?: string | null;
     emailEl?: OutreachEmailDto;
     emailEn?: OutreachEmailDto;
+}
+
+// ---- Price tables (price-tables-fe-integration.md): one per event type. The admin types prices, the server makes the plans. ----
+
+export type PriceTableProduct = 'INVITATION' | 'FEED' | 'QR' | 'WISHBOOK' | 'QR_WISHBOOK' | 'ALL';
+
+export interface PriceTableResponseDto {
+    eventType: string;
+    // Sent back with every change. An old one answers 409 PRICE_TABLE_STALE.
+    version: string;
+    // NONE: never saved. OFF_SALE: the old plans were restored, and the rows keep their prices.
+    status: 'NONE' | 'ON_SALE' | 'OFF_SALE';
+    currency: string;
+    months: number;
+    // Every product the type can sell. One with sizes has a row per size, or one without guests.
+    rows: PriceTableRowDto[];
+    // Every other plan of the type: made by hand, or a size no longer in the table.
+    oldPlans: PriceTableOldPlanDto[];
+    canRestore: boolean;
+    // Codes in use and add-ons that work only on archived plans of the type.
+    discountCodes: OldPlansOnlyDto[];
+    addons: OldPlansOnlyDto[];
+}
+
+export type PriceTableRowStatus = 'LIVE' | 'NO_PRICE' | 'OFF_SALE';
+
+export interface PriceTableRowDto {
+    product: PriceTableProduct;
+    guests: number | null;
+    // null until it first goes on sale.
+    code: string | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+    // NO_PRICE only: what it cost before its price was cleared.
+    lastPriceAmountMinor: number | null;
+    status: PriceTableRowStatus;
+    paidEvents: number;
+}
+
+export interface PriceTableOldPlanDto {
+    id: string;
+    code: string;
+    name: string;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    currency: string | null;
+    paidEvents: number;
+    onSale: boolean;
+    assignable: boolean;
+    // Set: restoring brings this one back.
+    replacedAt: string | null;
+}
+
+// A discount code or add-on limited to plans that are all off sale.
+export interface OldPlansOnlyDto {
+    id: string;
+    code: string;
+    name: string | null;
+    // Whose code it is; null for the platform's own and for add-ons.
+    collaboratorId: string | null;
+    planCodes: string[];
+}
+
+export interface PriceTableRequestRowDto {
+    product: PriceTableProduct;
+    // FEED and ALL only.
+    guests: number | null;
+    storageBytes: number | null;
+    // null = not on sale
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+}
+
+export interface PriceTableRequestDto {
+    version: string;
+    rows: PriceTableRequestRowDto[];
+}
+
+export interface PriceTableReviewDto {
+    eventType: string;
+    version: string;
+    replacesTable: boolean;
+    goesOnSale: PriceTablePlanLineDto[];
+    goesOffSale: PriceTablePlanLineDto[];
+    // Stays on sale with another price or storage.
+    changed: PriceTableChangeDto[];
+    // Empty: it can be saved.
+    refusals: PriceTableRefusalDto[];
+    notices: PriceTableNoticeDto[];
+    discountCodes: OldPlansOnlyDto[];
+    addons: OldPlansOnlyDto[];
+}
+
+export interface PriceTablePlanLineDto {
+    code: string;
+    // Plans made by hand only.
+    name: string | null;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    paidEvents: number;
+}
+
+export interface PriceTableValuesDto {
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+}
+
+export interface PriceTableChangeDto {
+    code: string;
+    product: PriceTableProduct;
+    guests: number | null;
+    // A storage change reaches these too.
+    paidEvents: number;
+    before: PriceTableValuesDto;
+    after: PriceTableValuesDto;
+}
+
+export type PriceTableRefusalCode =
+    | 'NO_PRICES'
+    | 'PRODUCT_NOT_AVAILABLE'
+    | 'STORAGE_MISSING'
+    | 'GUESTS_INVALID'
+    | 'PRICE_TOO_LOW'
+    | 'CAMPAIGN_PRICE_TOO_LOW'
+    | 'MUST_COST_MORE'
+    | 'NEEDS_MORE_STORAGE'
+    | 'NO_OLD_PLANS'
+    | 'OLD_PLAN_NOT_SELLABLE'
+    | 'NOTHING_TO_COPY';
+
+// What a code doesn't use is null.
+export interface PriceTableRefusalDto {
+    code: PriceTableRefusalCode;
+    eventType: string;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    otherProduct: PriceTableProduct | null;
+    otherGuests: number | null;
+    // The 12 months, or the 12 more.
+    kind: 'INITIAL' | 'EXTENSION' | null;
+    minimumAmountMinor: number | null;
+    currency: string | null;
+    campaignName: string | null;
+    planCode: string | null;
+    problems: PlanProblemDto[] | null;
+}
+
+export type PriceTableNoticeCode = 'ALL_NOT_CHEAPER' | 'NO_PRICE' | 'NO_EXTENSION_PRICE' | 'PAID_EVENTS_WITHOUT_UPGRADE';
+
+export interface PriceTableNoticeDto {
+    code: PriceTableNoticeCode;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    count: number | null;
+}
+
+export interface PriceTableCopyRequestDto {
+    // The source's.
+    version: string;
+    targets: { eventType: string; version: string }[];
 }

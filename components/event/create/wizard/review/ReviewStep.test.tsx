@@ -22,7 +22,7 @@ vi.mock('@/components/common/ProtectedImage', () => ({
     ProtectedImage: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
 }));
 
-function setup({ asksDetails = true, plansLoading = false } = {}) {
+function setup({ asksDate = true, asksVenue = true, plansLoading = false } = {}) {
     const goToDetails = vi.fn();
     const goToPlan = vi.fn();
     form.current = {
@@ -34,7 +34,8 @@ function setup({ asksDetails = true, plansLoading = false } = {}) {
         selectedPlan: plansLoading ? undefined : { name: 'STORY', maxMembers: 300, storageBytes: null },
         selectedOption: plansLoading ? null : { months: 6 },
         isPlansLoading: plansLoading,
-        asksDetails,
+        asksDate,
+        asksVenue,
         goToDetails,
         goToPlan,
     };
@@ -55,10 +56,16 @@ describe('ReviewStep (wizard)', () => {
     });
 
     it('leaves out a date and place a lite plan never asked for', () => {
-        setup({ asksDetails: false });
+        setup({ asksDate: false, asksVenue: false });
         expect(screen.getByText('Anna & Kostas')).toBeInTheDocument();
         expect(screen.queryByText(/Agios Nikolaos/)).not.toBeInTheDocument();
         expect(screen.queryByText(/2027/)).not.toBeInTheDocument();
+    });
+
+    it('shows only the date on a plan that never asked for the place', () => {
+        setup({ asksVenue: false });
+        expect(screen.getByText(/2027/)).toBeInTheDocument();
+        expect(screen.queryByText(/Agios Nikolaos/)).not.toBeInTheDocument();
     });
 
     it('goes to details from Edit and to the plan from Change', () => {

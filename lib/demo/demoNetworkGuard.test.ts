@@ -2,7 +2,7 @@
 import type { SetupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PlaylistSuggestionResponseDto, QrLinkResponseDto, QrTargetType, WishbookEntryResponseDto } from '@/lib/api/types';
+import type { PlanTierResponseDto, PlaylistSuggestionResponseDto, QrLinkResponseDto, QrTargetType, WishbookEntryResponseDto } from '@/lib/api/types';
 import type { DemoSession } from '@/lib/demo/demoSession';
 import { buildWishFormData } from '@/lib/wishbook/voice';
 
@@ -114,7 +114,7 @@ beforeAll(async () => {
     snapshot.invitationFonts = [{ key: 'olive', familyName: 'Olive Script', fallback: 'serif', url: 'https://r2.test/olive.woff2' }];
     snapshot.typographyPresets = [{ id: 'preset-1', name: 'Olive', titleFont: 'gfs_didot', bodyFont: 'manrope', buttonFont: null }];
     snapshot.playlistSuggestions = [song('sug-low', 'One more', 1), song('sug-top', 'First dance', 5)];
-    const session = createDemoSession('WEDDING', rebaseSnapshot(snapshot), 'v1', 'Free');
+    const session = createDemoSession('WEDDING', rebaseSnapshot(snapshot), 'v1', { code: 'FREE', name: 'Free' } as PlanTierResponseDto);
     demoSession = session;
     server = setupServer(...createDemoHandlers(session, 'http://localhost'));
     // Every request starts here; the ones a handler answered locally are removed again.
@@ -176,6 +176,16 @@ describe('demo network guard', () => {
             expect(res.status, path).toBeLessThan(400);
         }
         expect(left).toEqual([]);
+    });
+
+    it("answers billing with the event's own plan", async () => {
+        const billing = await (await send('GET', '/api/events/evt-demo/billing')).json();
+        expect(billing).toMatchObject({ planTierName: 'Free', plan: { code: 'FREE', name: 'Free' } });
+    });
+
+    it("names the event's plan in the usage answer", async () => {
+        const usage = await (await send('GET', '/api/events/evt-demo/usage')).json();
+        expect(usage).toMatchObject({ planTierName: 'Free' });
     });
 
     it('keeps writes local and visible to later reads', async () => {

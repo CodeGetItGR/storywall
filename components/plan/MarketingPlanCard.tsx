@@ -8,7 +8,7 @@ import { PlanCardExpandToggle } from '@/components/plan/PlanCardExpandToggle';
 import { PlanCardPopularBadge } from '@/components/plan/PlanCardPopularBadge';
 import { PlanCardSelectionLabel } from '@/components/plan/PlanCardSelectionLabel';
 import { useDisclosure } from '@/hooks/useDisclosure';
-import { type LandingPlan, pickedLandingDuration, planCardPriceSize } from '@/lib/landingPricing';
+import { type LandingPlan, pickedLandingDuration, planCardPriceSize, planLimitsLine } from '@/lib/landingPricing';
 import { cn } from '@/lib/utils';
 
 type MarketingPlanCardProps = {
@@ -113,9 +113,7 @@ export function MarketingPlanCard({
                         )}
                     </p>
                 </div>
-                <p className="mt-1 text-sm text-[#151313]/65">
-                    {plan.audience} · {plan.storage}
-                </p>
+                <p className="mt-1 text-sm text-[#151313]/65">{planLimitsLine(plan)}</p>
 
                 {/* Duration: one length is stated, several are a picker */}
                 {singleDuration ? (

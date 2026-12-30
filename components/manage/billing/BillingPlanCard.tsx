@@ -3,15 +3,27 @@ import { useTranslations } from 'next-intl';
 import { BillingUsageMeter } from '@/components/manage/billing/BillingUsageMeter';
 import { useBillingDiscountLine, useBillingPlanCard } from '@/hooks/useBillingPlanCard';
 import type { BillingData } from '@/hooks/useEventBillingPanel';
+import { usePlanName } from '@/hooks/usePlanName';
 import type { EventScheduleDto, EventUsageResponseDto } from '@/lib/api/types';
 
 /**
  * What the host has right now: the plan, how long photos are kept, and storage and members
  * against their limits. The event's status is not repeated here: the page header shows it.
  */
-export function BillingPlanCard({ data, schedule, usage }: { data: BillingData; schedule: EventScheduleDto; usage: EventUsageResponseDto | null }) {
+export function BillingPlanCard({
+    data,
+    schedule,
+    usage,
+    takesGuests = true,
+}: {
+    data: BillingData;
+    schedule: EventScheduleDto;
+    usage: EventUsageResponseDto | null;
+    takesGuests?: boolean;
+}) {
     const t = useTranslations('EventPlanSettingsPage');
-    const { keptUntil, meters } = useBillingPlanCard(schedule, usage);
+    const { keptUntil, meters } = useBillingPlanCard(schedule, usage, takesGuests);
+    const planName = usePlanName();
     const discountLine = useBillingDiscountLine(data.discount);
     const hasFacts = keptUntil !== null || meters.length > 0;
 
@@ -25,7 +37,7 @@ export function BillingPlanCard({ data, schedule, usage }: { data: BillingData; 
                 <h2 id="billing-plan-title" className="text-[13px] font-semibold text-ink-muted">
                     {t('yourPlan.title')}
                 </h2>
-                <p className="text-[26px] leading-tight font-bold text-ink lg:text-[30px]">{data.planTierName}</p>
+                <p className="text-[26px] leading-tight font-bold text-ink lg:text-[30px]">{data.plan ? planName(data.plan) : data.planTierName}</p>
                 {data.eventStatus === 'DRAFT' && <p className="mt-1 text-sm text-ink-muted">{t('summary.DRAFT')}</p>}
 
                 {/* Discount */}
@@ -43,7 +55,7 @@ export function BillingPlanCard({ data, schedule, usage }: { data: BillingData; 
                         </div>
                     )}
 
-                    {/* Storage and members */}
+                    {/* Storage, and members when the event takes guests */}
                     {meters.map((meter) => (
                         <BillingUsageMeter key={meter.key} meter={meter} unlimitedLabel={t('compare.unlimited')} />
                     ))}

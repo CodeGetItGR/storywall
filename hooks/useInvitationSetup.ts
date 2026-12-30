@@ -9,7 +9,7 @@ import type { useFeedMode } from '@/hooks/useFeedMode';
 import type { EventDetailResponseDto, EventMemberResponseDto } from '@/lib/api/types';
 import { setupConfig } from '@/lib/invitationSetup/config';
 import { isSetupRequest, opensByItself, withoutSetupParam } from '@/lib/invitationSetup/opening';
-import { canEditOwnRole, rememberRolePrompt } from '@/lib/memberRoles';
+import { canSetUpOwnRole, rememberRolePrompt } from '@/lib/memberRoles';
 import { replacePageUrl } from '@/lib/overlayHistory';
 import { readPendingFeedTheme } from '@/lib/pendingFeedTheme';
 
@@ -76,7 +76,7 @@ export function useInvitationSetup({ event, editMode, feedMode, themeFailed, mem
     // The wizard asks for the host's role, so this device has asked: the role pop-up doesn't follow it. Marked as soon as the
     // wizard is on its way, before that pop-up could open.
     const coming = open || pending || linked;
-    const askedMemberId = coming && member && canEditOwnRole(event, member) ? member.id : null;
+    const askedMemberId = coming && member && canSetUpOwnRole(event, member) ? member.id : null;
     useEffect(() => {
         if (askedMemberId) rememberRolePrompt(askedMemberId);
     }, [askedMemberId]);

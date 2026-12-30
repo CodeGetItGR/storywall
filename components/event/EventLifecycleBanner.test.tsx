@@ -34,6 +34,20 @@ describe('EventLifecycleBanner', () => {
         expect(screen.getByRole('link', { name: 'DRAFT.action' }).getAttribute('href')).toBe('/events/e-1/manage');
     });
 
+    it('leaves the unpaid invitation to its own bar, and still shows on its other pages', () => {
+        state.event = {
+            ...draftEvent,
+            deletedAt: null,
+            modules: [{ moduleKey: 'save_my_date', isEnabled: true, isAvailable: false, isAvailableForSetup: true }],
+        } as Partial<EventDetailResponseDto>;
+        const { unmount } = render(<EventLifecycleBanner />);
+        expect(screen.queryByText('DRAFT.title')).toBeNull();
+        unmount();
+        state.pathname = '/events/e-1/tools/schedule';
+        render(<EventLifecycleBanner />);
+        expect(screen.getByText('DRAFT.title')).toBeTruthy();
+    });
+
     it('hides on a route that does not name the event, even if the remembered event is a draft', () => {
         state.routeEventId = null;
         state.pathname = '/post/p-1';

@@ -74,7 +74,7 @@ describe('bootstrapDemo', () => {
         expect(result.kind).toBe('ready');
         expect(mocks.fetchAppConfig).not.toHaveBeenCalled();
         expect(clients.demo.getQueryData(['app-config'])).toEqual(CONFIG);
-        expect(mocks.createDemoSession).toHaveBeenCalledWith('WEDDING', SNAPSHOT, 'v1', 'Premium');
+        expect(mocks.createDemoSession).toHaveBeenCalledWith('WEDDING', SNAPSHOT, 'v1', CONFIG.planTiers[0]);
     });
 
     it('never starts mocking once the visitor has left', async () => {

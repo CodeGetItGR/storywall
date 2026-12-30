@@ -46,7 +46,7 @@ function siteOffers(config: AppConfigResponseDto): Offer[] {
     return publicAssignablePlans(config.planTiers, 'EVENT').flatMap((plan) => {
         const { eventTypeKey: eventType, priceCurrency: currency } = plan;
         // A feature switched off in admin is not something the plan can promise.
-        const product = planProduct({ moduleKeys: enabledModuleKeys(plan.moduleKeys, config.modules) });
+        const product = planProduct({ product: plan.product, moduleKeys: enabledModuleKeys(plan.moduleKeys, config.modules) });
         if (!product || !currency || !eventType || !enabledTypes.has(eventType)) return [];
         return liveInitialOptions(plan)
             .filter((option) => option.months === SITE_MONTHS)

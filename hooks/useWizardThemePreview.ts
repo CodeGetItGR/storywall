@@ -28,7 +28,7 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
     const t = useTranslations('CreateEventPage');
     const tHints = useTranslations('SectionStart.hints.program');
     const sectionCopy = useSectionCopy();
-    const { title, startAt, timezone, locationName, locationAddress, asksDetails, selectedEventType, selectedPlan } = useCreateEventForm();
+    const { title, startAt, timezone, locationName, locationAddress, asksDate, asksVenue, selectedEventType, selectedPlan } = useCreateEventForm();
     const query = useQuery({
         queryKey: invitationThemeKeys.publicTheme(slug ?? ''),
         queryFn: () => fetchInvitationTheme(slug ?? ''),
@@ -48,14 +48,14 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
             // keeps the layout the same on every render.
             const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: selectedEventType, createdAt: EVERY_SECTION_SINCE }, moduleKeys ?? []);
             const start = defaultFeedLayout({ sections: starterSections(starter, sectionCopy) });
-            // A plan that asks for no date or place: the samples' stand in, as the draft gets none.
+            // A plan that asks for no date or no place: the sample's stands in, as the draft gets none.
             const event = wizardPreviewEvent({
                 eventType: selectedEventType,
                 title,
-                startAt: asksDetails ? startAt : '',
-                timezone: asksDetails ? timezone : '',
-                locationName: asksDetails ? locationName : '',
-                locationAddress: asksDetails ? locationAddress : '',
+                startAt: asksDate ? startAt : '',
+                timezone: asksDate ? timezone : '',
+                locationName: asksVenue ? locationName : '',
+                locationAddress: asksVenue ? locationAddress : '',
                 labels: { ceremony, reception },
                 themeDocument: readThemePreview(query.data).document,
             });
@@ -71,7 +71,8 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
         moduleKeys,
         sectionCopy,
         title,
-        asksDetails,
+        asksDate,
+        asksVenue,
         startAt,
         timezone,
         locationName,

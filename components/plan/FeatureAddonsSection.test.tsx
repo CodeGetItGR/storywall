@@ -39,20 +39,28 @@ describe('FeatureAddonsSection', () => {
         expect(toggle).toHaveBeenCalledWith(storyGalleryAddon.code);
     });
 
+    it('shows a feature another ticked one brings as ticked, with no way to change it', () => {
+        renderSection(storyFeatureAddons({ selectedCodes: new Set([storySaveMyDateAddon.code]), broughtCodes: new Set([storyRsvpAddon.code]) }));
+
+        const rsvp = screen.getByRole('checkbox', { name: /RSVP/ }) as HTMLInputElement;
+        expect(rsvp.checked && rsvp.disabled).toBe(true);
+        expect((screen.getByRole('checkbox', { name: /Online invitation/ }) as HTMLInputElement).disabled).toBe(false);
+    });
+
     it('shows the total, the consent and the pay button once something is ticked', () => {
         const pay = vi.fn(async () => {});
         renderSection(storyFeatureAddonsReady({ pay }));
 
-        expect(screen.getByText('Total: €38.00')).toBeTruthy();
+        expect(screen.getByText('Total: €29.00')).toBeTruthy();
         expect(screen.getByText(messages.CheckoutReviewPage.withdrawalTerms.addonsBody)).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: 'Pay €38.00' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Pay €29.00' }));
         expect(pay).toHaveBeenCalled();
     });
 
     it('keeps the pay button off until the host may pay', () => {
         renderSection(storyFeatureAddonsReady({ canPay: false }));
 
-        expect((screen.getByRole('button', { name: 'Pay €38.00' }) as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByRole('button', { name: 'Pay €29.00' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     it('pauses buying while a withdrawal is under review', () => {

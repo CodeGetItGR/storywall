@@ -9,9 +9,9 @@ import { eventDetailsStorageKey } from '@/lib/eventDetailsForm';
 import { upgradeEarliestStartAt, upgradeNeedsEventDetails } from '@/lib/upgradeOptions';
 
 /**
- * The date and place an upgrade asks for first when the new plan needs them and the event has none. They go with the
- * checkout request, and reach the event only when the payment settles. Every (re)load starts on the details step,
- * with what was typed remembered.
+ * The date, and the place when the new plan needs one, that an upgrade asks for first when the event has none. They go
+ * with the checkout request, and reach the event only when the payment settles. Every (re)load starts on the details
+ * step, with what was typed remembered.
  */
 export function useUpgradeEventDetails({
     eventId,
@@ -31,6 +31,7 @@ export function useUpgradeEventDetails({
         storageKey: eventDetailsStorageKey(eventId),
         earliestStartAt: needsDetails && event ? upgradeEarliestStartAt(orders ?? [], event.createdAt) : null,
         coverageEndsAt: needsDetails && event ? upgradedCoverageEndsAt(event.schedule.coverageEndsAt, duration?.monthsAdded ?? 0) : null,
+        asksVenue: entry?.requirements.needsVenue !== false,
     });
     const [confirmed, setConfirmed] = useState(false);
     const { applyServerError, isComplete } = form;

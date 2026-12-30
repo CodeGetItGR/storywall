@@ -95,7 +95,7 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
             <PublishSignInDialog signIn={editor.publishing.signIn} />
             <PublishSignInDialog signIn={editor.photos.signIn} title={t('photos.signInTitle')} />
             <PublishEventSheet step={editor.publishing.eventStep} draftId={draft.id} eventType={draft.eventType} document={editor.document} />
-            <PublishAddonSheet step={editor.publishing.addonStep} draftId={draft.id} document={editor.document} />
+            <PublishAddonSheet step={editor.publishing.addonStep} draftId={draft.id} />
             <PublishSheet sheet={editor.publishing.sheet} linkPrefix={LINK_PREFIX} />
             <PublishPlanDialog
                 prompt={editor.publishing.planPrompt}

@@ -20,6 +20,7 @@ import type {
     WishbookEntryResponseDto,
 } from '@/lib/api/types';
 import { prefetchAccessToken, resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
+import { draftSetupEvent } from '@/lib/draftInvitation';
 import { isModuleAvailable, readableModuleKeys } from '@/lib/eventLifecycle';
 import { preloadBannerImage } from '@/lib/feed/bannerImage';
 import { showsFeedEditor } from '@/lib/feedEditorRelease';
@@ -101,11 +102,13 @@ async function prefetchModuleBlocks(queryClient: QueryClient, eventId: string, a
         const event = await resolveServerEventDetail(eventId);
         if (!context || !event) return;
         const readable = readableModuleKeys(event);
+        // An unpaid invitation already shows its gift account; photos and wishes stay closed until it is paid.
+        const drawn = draftSetupEvent(event);
         // Only which blocks show matters here, so no headings.
-        const start = { sections: starterSections(event, NO_COPY) };
-        const gallery = readable.has('gallery') && feedLayoutDrawsModule(layout, event, 'gallery', start);
-        const wishbook = readable.has('wishbook') && feedLayoutDrawsModule(layout, event, 'wishbook', start);
-        const gift = readable.has('wishlist') && feedLayoutDrawsModule(layout, event, 'wishlist', start);
+        const start = { sections: starterSections(drawn, NO_COPY) };
+        const gallery = readable.has('gallery') && feedLayoutDrawsModule(layout, drawn, 'gallery', start);
+        const wishbook = readable.has('wishbook') && feedLayoutDrawsModule(layout, drawn, 'wishbook', start);
+        const gift = readableModuleKeys(drawn).has('wishlist') && feedLayoutDrawsModule(layout, drawn, 'wishlist', start);
         const wishesPath = `${context.isHost ? endpoints.events.wishbook(eventId) : endpoints.events.wishbookMine(eventId)}?page=0&size=${WISHBOOK_PAGE_SIZE}`;
         await Promise.all([
             gallery &&
@@ -141,7 +144,7 @@ async function prefetchFeedTypography(queryClient: QueryClient, eventId: string,
             serverGetOrNull<FeedLayoutDto>(endpoints.events.feedLayout(eventId), accessToken),
             resolveServerEventDetail(eventId),
         ]);
-        if (!event || !feedLayoutTypographyPresetId(layout, event)) return;
+        if (!event || !feedLayoutTypographyPresetId(layout, draftSetupEvent(event))) return;
         const presets = await serverPublicCachedGet<TypographyPresetOption[]>(endpoints.invitationTypographyPresets(event.eventType), 300);
         queryClient.setQueryData(invitationTypographyPresetKeys.list(event.eventType), presets);
     } catch {

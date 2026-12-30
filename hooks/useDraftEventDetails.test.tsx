@@ -25,7 +25,7 @@ function soon(): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}T18:00`;
 }
 
-function renderFilled() {
+function renderFilled(asksVenue = true) {
     rememberEventDetailsValues(eventDetailsStorageKey('e1'), {
         startAt: soon(),
         timezone: getSupportedTimezones()[0],
@@ -33,7 +33,7 @@ function renderFilled() {
         locationAddress: 'Main 1',
         mapsUrl: '',
     });
-    const { result } = renderHook(() => useDraftEventDetails('e1', { hostingMonths: 12 }));
+    const { result } = renderHook(() => useDraftEventDetails('e1', { hostingMonths: 12, asksVenue }));
     act(() => result.current.open());
     return result;
 }
@@ -51,6 +51,16 @@ describe('useDraftEventDetails', () => {
         await act(() => details.current.handleSubmit(submit));
 
         expect(mocks.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ locationName: 'Hall', locationAddress: 'Main 1' }));
+        expect(details.current.isOpen).toBe(false);
+    });
+
+    it('saves only the date on an invitation, whatever place was typed', async () => {
+        mocks.mutateAsync.mockResolvedValue({});
+        const details = renderFilled(false);
+
+        await act(() => details.current.handleSubmit(submit));
+
+        expect(mocks.mutateAsync).toHaveBeenCalledWith({ startAt: new Date(soon()).toISOString(), timezone: getSupportedTimezones()[0] });
         expect(details.current.isOpen).toBe(false);
     });
 
@@ -76,7 +86,7 @@ describe('useDraftEventDetails', () => {
     });
 
     it('saves nothing until the form is complete', async () => {
-        const { result } = renderHook(() => useDraftEventDetails('e2', { hostingMonths: 12 }));
+        const { result } = renderHook(() => useDraftEventDetails('e2', { hostingMonths: 12, asksVenue: true }));
 
         await act(() => result.current.handleSubmit(submit));
 
