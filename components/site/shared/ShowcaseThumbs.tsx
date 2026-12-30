@@ -52,7 +52,7 @@ export function ShowcaseThumbs({ className, onMore, onPick, pickedIndex, themes 
                             <ShowcasePicture
                                 alt={t('designLabel', { name: theme.name })}
                                 className="object-cover object-[50%_20%]"
-                                sizes="154px"
+                                sizes="(min-width: 601px) 154px, 68px"
                                 theme={theme}
                             />
                         </button>

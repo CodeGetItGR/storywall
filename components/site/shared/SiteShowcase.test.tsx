@@ -66,6 +66,14 @@ describe('SiteShowcase', () => {
         expect(screen.queryByRole('button', { name: 'Σχέδιο Ρόδι' })).toBeNull();
     });
 
+    // A phone with three pixels per point must not download a picture meant for a computer.
+    it('asks for the pictures at the size they are drawn', () => {
+        mount();
+        const sizesOf = (name: string) => screen.getByRole('img', { name }).getAttribute('sizes');
+        expect(sizesOf('Προσκλητήριο: Ελιά')).toBe('(min-width: 601px) 295px, 246px');
+        expect(sizesOf('Σχέδιο Ελιά')).toBe('(min-width: 601px) 154px, 68px');
+    });
+
     it('changes device', () => {
         mount();
         expect(pressed('Κινητό')).toBe('true');

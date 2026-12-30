@@ -12,6 +12,11 @@ const FRAMES: Record<Device, string> = {
     laptop: 'aspect-16/10 w-full rounded-t-[16px] rounded-b-[6px] min-[601px]:aspect-auto min-[601px]:h-87.5 min-[901px]:w-140 min-[901px]:max-w-full',
 };
 
+// How wide the picture is drawn. A design's picture has a phone's shape (277 by 480), so the frame's height decides: 510px
+// inside on a computer, at most 426px on a phone. The laptop draws it smaller; one size for all keeps a change of device
+// from loading it again.
+const PICTURE_SIZES = '(min-width: 601px) 295px, 246px';
+
 // The picked design in the picked device.
 export function ShowcaseDevice({ className, device, theme }: { className?: string; device: Device; theme: InvitationThemeCardDto }) {
     const t = useTranslations('SiteShared.showcase');
@@ -29,7 +34,7 @@ export function ShowcaseDevice({ className, device, theme }: { className?: strin
                     alt={t('pictureAlt', { name: theme.name })}
                     className={device === 'phone' ? 'object-cover object-top' : 'object-contain'}
                     key={theme.slug}
-                    sizes="560px"
+                    sizes={PICTURE_SIZES}
                     theme={theme}
                 />
             </div>
