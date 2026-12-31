@@ -11,6 +11,9 @@ export type TrialReception = {
     mapsUrl: string | null;
 };
 
+// The priced extras picked that have no section of their own in the design.
+export type TrialExtra = 'qr' | 'socialFeed';
+
 export type TrialDetails = {
     title: string | null;
     description: string | null;
@@ -25,6 +28,7 @@ export type TrialDetails = {
     reception: TrialReception | null;
     giftAccount: EventGiftAccountRequestDto | null;
     setupMark: SetupMarker | null;
+    extras: TrialExtra[];
 };
 
 // Once it became an event, only id and eventId are sent.

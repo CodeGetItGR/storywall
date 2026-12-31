@@ -1,4 +1,4 @@
-import type { EventTypeConvention } from '@/lib/api/types';
+import type { EventTypeConvention, PlanTierResponseDto } from '@/lib/api/types';
 import { defaultFeedLayout, type FeedLayoutView, type FeedStart, readFeedLayout } from '@/lib/feedLayout';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
@@ -11,6 +11,8 @@ export type TrialStart = {
     eventType: EventTypeConvention;
     // What the visitor may use (standInEvent's trialModules).
     modules: string[];
+    // What it can be published on, for the extras' prices.
+    plans: PlanTierResponseDto[];
     from: { stored: InvitationTrialDto } | { theme: InvitationThemePublicDto };
 };
 

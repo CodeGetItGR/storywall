@@ -9,7 +9,7 @@ import type { InvitationTrialDto } from '@/lib/invitationTrial/types';
 
 const { design, document } = storyTheme();
 const theme: InvitationThemePublicDto = { slug: 'olive', name: 'Olive', eventType: 'WEDDING', design, document, assetUrls: { 'a-1': '/a-1.webp' } };
-const start = { eventType: 'WEDDING', modules: ['save_my_date'] } as const;
+const start = { eventType: 'WEDDING' as const, modules: ['save_my_date'], plans: [] };
 
 describe('trialCopyStart', () => {
     it("starts a new one on the design's own invitation, not stored", () => {

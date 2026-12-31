@@ -1,0 +1,236 @@
+import type { ModuleKey, PlanTierResponseDto, UpgradeOptionResponseDto } from '@/lib/api/types';
+import { moduleOfBlock } from '@/lib/feedModuleBlocks';
+import type { InvitationDocument } from '@/lib/invitation/document';
+import type { FeedModuleKey } from '@/lib/invitation/sections';
+import { getOptionPriceDetails, liveInitialOptions } from '@/lib/planTiers';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
+import { planProduct } from '@/lib/site/products';
+
+// The invitation is one plan, and a few extras cost more (owner, 2026-12-31). Behind it each mix is a plan of its own in
+// the price table, so what is stored, extended and refunded is that plan. An extra's price is what its plan costs over the
+// invitation alone; one nobody priced isn't offered. A paid section or tool later is one more row here.
+
+export type PricedExtraId = 'qr' | 'wishbook' | 'socialFeed';
+
+type PricedExtraRule = { id: PricedExtraId; module: ModuleKey; bringsAll?: boolean };
+
+// In the order they are offered. bringsAll: picking it is the full package, with every other extra in it.
+export const PRICED_EXTRAS: readonly PricedExtraRule[] = [
+    { id: 'qr', module: 'gallery' },
+    { id: 'wishbook', module: 'wishbook' },
+    { id: 'socialFeed', module: 'posts', bringsAll: true },
+];
+
+// The length the landing page's button names its price for.
+const DEFAULT_MONTHS = 12;
+
+export type PricedExtra = {
+    id: PricedExtraId;
+    // included: it comes with something else that is picked.
+    state: 'offered' | 'picked' | 'included';
+    // What it adds to the invitation alone.
+    amountMinor: number;
+    currency: string;
+};
+
+export type InvitationExtras = {
+    base: PlanTierResponseDto;
+    // What is bought: the cheapest with everything picked.
+    plan: PlanTierResponseDto;
+    months: number;
+    // As asked for, without what can't be bought any more.
+    picked: PricedExtraId[];
+    extras: PricedExtra[];
+    baseMinor: number;
+    totalMinor: number;
+    // What the total leaves off the prices shown.
+    savingMinor: number;
+    currency: string;
+};
+
+type Plans = readonly PlanTierResponseDto[];
+type Contents = Pick<PlanTierResponseDto, 'moduleKeys'>;
+
+const hasInvitation = (plan: Contents) => plan.moduleKeys.includes(SAVE_MY_DATE_MODULE_KEY);
+const isAlone = (plan: PlanTierResponseDto) => hasInvitation(plan) && planProduct(plan) === 'INVITATION';
+const inOrder = (ids: readonly PricedExtraId[]) => PRICED_EXTRAS.map(({ id }) => id).filter((id) => ids.includes(id));
+const bringsAll = (id: PricedExtraId) => PRICED_EXTRAS.some((rule) => rule.id === id && rule.bringsAll);
+
+export function extraModuleKey(id: PricedExtraId): ModuleKey {
+    return PRICED_EXTRAS.find((rule) => rule.id === id)!.module;
+}
+
+// What the design shows on the page and what was picked beside it. A tool's block on show is its extra picked.
+export function pickedExtras(document: InvitationDocument, flags: readonly PricedExtraId[]): PricedExtraId[] {
+    const shown = new Set(document.sections.flatMap((section) => (section.visible && moduleOfBlock(section)) || []));
+    return PRICED_EXTRAS.filter(({ id, module }) => flags.includes(id) || shown.has(module as FeedModuleKey)).map(({ id }) => id);
+}
+
+// The extras a plan has over the base.
+function contentsOf(plan: Contents, base: Contents): PricedExtraId[] {
+    return PRICED_EXTRAS.filter(({ module }) => plan.moduleKeys.includes(module) && !base.moduleKeys.includes(module)).map(({ id }) => id);
+}
+
+// An extra is on sale by itself, or as the full package. One that only the package brings isn't offered next to it.
+function isSold(id: PricedExtraId, plans: Plans, base: Contents): boolean {
+    return plans.some((plan) => {
+        const contents = contentsOf(plan, base);
+        return contents.includes(id) && (contents.length === 1 || bringsAll(id));
+    });
+}
+
+function priceAt(plan: PlanTierResponseDto, months: number) {
+    const option = liveInitialOptions(plan).find((entry) => entry.months === months);
+    return option ? getOptionPriceDetails(plan, option) : null;
+}
+const amountAt = (plan: PlanTierResponseDto, months: number) => priceAt(plan, months)?.amountMinor ?? Infinity;
+
+function cheapestAt(plans: Plans, months: number): PlanTierResponseDto | undefined {
+    return plans
+        .filter((plan) => priceAt(plan, months))
+        .reduce<PlanTierResponseDto | undefined>((lowest, plan) => (!lowest || amountAt(plan, months) < amountAt(lowest, months) ? plan : lowest), undefined);
+}
+
+// The length asked for while the invitation is sold for it, else its shortest.
+function lengthOf(plans: Plans, wanted: number): number | null {
+    const months = plans.filter(isAlone).flatMap((plan) => liveInitialOptions(plan).map((option) => option.months));
+    if (months.length === 0) return null;
+    return months.includes(wanted) ? wanted : Math.min(...months);
+}
+
+export function invitationBase(plans: Plans, wanted = DEFAULT_MONTHS): PlanTierResponseDto | undefined {
+    const months = lengthOf(plans, wanted);
+    return months === null ? undefined : cheapestAt(plans.filter(isAlone), months);
+}
+
+type ExtrasOptions = {
+    months?: number;
+    // The plan to stay on while it has exactly what is picked: another size of the full package.
+    keep?: PlanTierResponseDto;
+};
+
+// The invitation of one event type with its extras, their prices and the total. plans: that type's, on sale. null where the
+// invitation alone isn't sold.
+export function invitationExtras(plans: Plans, asked: readonly PricedExtraId[], { months: wanted = DEFAULT_MONTHS, keep }: ExtrasOptions = {}): InvitationExtras | null {
+    const months = lengthOf(plans, wanted);
+    const base = invitationBase(plans, wanted);
+    const basePrice = base && months !== null ? priceAt(base, months) : null;
+    if (!base || months === null || !basePrice) return null;
+
+    const { currency } = basePrice;
+    const priced = plans.filter((plan) => hasInvitation(plan) && priceAt(plan, months)?.currency === currency);
+    const fitting = (ids: readonly PricedExtraId[]) =>
+        ids.length === 0
+            ? base
+            : cheapestAt(
+                  priced.filter((plan) => ids.every((id) => contentsOf(plan, base).includes(id))),
+                  months,
+              );
+
+    const sold = inOrder(PRICED_EXTRAS.map(({ id }) => id).filter((id) => isSold(id, priced, base)));
+    const picked = sold.filter((id) => asked.includes(id)).reduce<PricedExtraId[]>((kept, id) => (fitting([...kept, id]) ? [...kept, id] : kept), []);
+
+    const cheapest = fitting(picked) ?? base;
+    const contents = contentsOf(cheapest, base);
+    const staysOn = keep && priced.includes(keep) && contentsOf(keep, base).join() === contents.join();
+    const plan = staysOn && contents.length > 0 ? keep : cheapest;
+    const packaged = picked.some(bringsAll);
+
+    const extras = sold
+        .filter((id) => fitting([...picked, id]))
+        .map((id): PricedExtra => {
+            const isPicked = picked.includes(id) && (!packaged || bringsAll(id));
+            // The package costs what its picked size does.
+            const own = bringsAll(id) && contents.includes(id) ? plan : fitting([id]);
+            return {
+                id,
+                state: isPicked ? 'picked' : contents.includes(id) ? 'included' : 'offered',
+                amountMinor: own ? Math.max(0, amountAt(own, months) - basePrice.amountMinor) : 0,
+                currency,
+            };
+        });
+
+    const totalMinor = amountAt(plan, months);
+    const chosen = extras.filter(({ state }) => state === 'picked');
+    const difference = totalMinor - chosen.reduce((sum, { amountMinor }) => sum + amountMinor, basePrice.amountMinor);
+    // Two that cost more together than apart: the last one carries the rest, so the lines always make the total.
+    const last = chosen.at(-1);
+    if (last && difference > 0) last.amountMinor += difference;
+
+    return { base, plan, months, picked, extras, baseMinor: basePrice.amountMinor, totalMinor, savingMinor: Math.max(0, -difference), currency };
+}
+
+// What is picked on someone who has this plan.
+export function extrasOfPlan(plans: Plans, plan: PlanTierResponseDto): PricedExtraId[] {
+    const base = invitationBase(plans);
+    if (!base) return [];
+    const contents = contentsOf(plan, base);
+    return contents.find(bringsAll) ? contents.filter(bringsAll) : contents;
+}
+
+export function toggleExtra(picked: readonly PricedExtraId[], id: PricedExtraId): PricedExtraId[] {
+    return inOrder(picked.includes(id) ? picked.filter((entry) => entry !== id) : [...picked, id]);
+}
+
+// The plans that are the invitation with some of its extras, which the create screen sells as one. A mix no tick can reach
+// stays a product of its own.
+export function invitationVariants(plans: Plans): PlanTierResponseDto[] {
+    const base = invitationBase(plans);
+    if (!base) return [];
+    const reachable = (plan: PlanTierResponseDto) => {
+        const contents = contentsOf(plan, base);
+        return contents.some(bringsAll) || contents.every((id) => isSold(id, plans, base));
+    };
+    return plans.filter((plan) => hasInvitation(plan) && reachable(plan));
+}
+
+// --- An event that is paid ------------------------------------------------------------------------------------------
+
+type UpgradeOffer = Pick<UpgradeOptionResponseDto, 'planTierCode' | 'currency'> & {
+    options: Pick<UpgradeOptionResponseDto['options'][number], 'coverageOptionId' | 'months' | 'payableAmountMinor'>[];
+};
+
+export type UpgradeExtra = { id: PricedExtraId; amountMinor: number; currency: string; planCode: string; optionId: string };
+
+// What a host can still add, at what they pay now: the cheapest upgrade that has it and everything the event has, for the
+// shortest length. owned: the event's plan's tools. plans: where an offered plan's contents are read.
+export function upgradeExtras(owned: readonly string[], offers: readonly UpgradeOffer[], plans: Plans): UpgradeExtra[] {
+    if (!owned.includes(SAVE_MY_DATE_MODULE_KEY)) return [];
+    const current: Contents = { moduleKeys: [...owned] };
+    const known = offers.flatMap(({ planTierCode, currency, options }) => {
+        const plan = plans.find(({ code }) => code === planTierCode);
+        const shortest = options.toSorted((left, right) => left.months - right.months)[0];
+        if (!plan || !shortest || !owned.every((key) => plan.moduleKeys.includes(key))) return [];
+        return [{ contents: contentsOf(plan, current), amountMinor: shortest.payableAmountMinor, currency, planCode: planTierCode, optionId: shortest.coverageOptionId }];
+    });
+    return PRICED_EXTRAS.flatMap(({ id }) => {
+        const [found] = known
+            .filter(({ contents }) => contents.includes(id) && (contents.length === 1 || bringsAll(id)))
+            .toSorted((left, right) => left.amountMinor - right.amountMinor);
+        return found ? [{ id, amountMinor: found.amountMinor, currency: found.currency, planCode: found.planCode, optionId: found.optionId }] : [];
+    });
+}
+
+// --- As the guide and the "Add section" sheet list them ------------------------------------------------------------------
+
+export type PricedExtraItem = {
+    id: PricedExtraId;
+    // null: it comes with something else that is picked.
+    amountMinor: number | null;
+    currency: string;
+    checked: boolean;
+    // It is in already, with nothing of its own to add to the page.
+    isLocked: boolean;
+};
+
+// The guest book is a section: it is checked while it is on the page, also when it comes with Social Feed.
+export function pricedExtraItems({ extras }: InvitationExtras, document: InvitationDocument): PricedExtraItem[] {
+    const onPage = pickedExtras(document, []);
+    return extras.map(({ id, state, amountMinor, currency }) => ({
+        id,
+        amountMinor: state === 'included' ? null : amountMinor,
+        currency,
+        checked: id === 'wishbook' ? onPage.includes(id) : state !== 'offered',
+        isLocked: id !== 'wishbook' && state === 'included',
+    }));
+}

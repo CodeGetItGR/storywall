@@ -7160,6 +7160,11 @@
         },
         "sized": "{product}, up to {count} guests"
     },
+    "PricedExtras": {
+        "heading": "Premium · Extra options",
+        "included": "Included",
+        "saving": "You save {amount}"
+    },
     "PlanUsage": {
         "currentPlan": "Current plan: {plan}",
         "upgradeTo": "Upgrade to {plan}",

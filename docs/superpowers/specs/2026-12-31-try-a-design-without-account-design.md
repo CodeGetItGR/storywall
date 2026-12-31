@@ -80,7 +80,20 @@ One editor, not a copy. The admin theme editor already runs it on a made-up even
 |---|---|---|---|
 | Gift | weddings, baptisms, birthdays, baby showers, gender reveals (graduations have none, for any host) | tick and form, as today | every invitation |
 | Boy or Girl? | gender reveals | tick | every invitation (new, see below) |
-| Wishbook | all that have designs today | tick, only while something with both the invitation and Wishbook is on sale | "Invitation + guest book", or all four |
+
+**Priced extras** (owner, 2026-12-31). There is one invitation plan, and everything above is in it. Three extras cost more, and are offered as sections with a price tag:
+
+| Extra | Price tag | What a tap does |
+|---|---|---|
+| QR photos | the "Invitation + QR" price less the invitation's | picks it |
+| Guest book | the "Invitation + guest book" price less the invitation's | adds its section |
+| Social Feed | the all-four price less the invitation's | picks it. It brings everything, so the other two then read "Included" |
+
+- They come after the free sections, under "Premium · Extra options", in the guide's last step and in the editor's "Add section" sheet.
+- An extra with no price in the price table isn't offered. Nobody pays more than the full package: when what is picked costs more apart, they get the full package.
+- **Everyone sees them:** people trying a design, people creating an event the ordinary way (at the plan step), and hosts who already paid. For a host a tap opens today's upgrade payment for the difference. Only the event's first host can pay, so only they see them, and not on an unpaid event, whose plan can't change.
+- Premium sections or tools added later go in the same list (`PRICED_EXTRAS` in `lib/invitationExtras.ts`).
+- Behind it each mix is still a plan of its own in the price table, so storage, extensions and refunds work as they do today.
 
 **Boy or Girl? on an invitation without Social Feed** (owner, 2026-12-31). Today only members of the event can vote, and an event without Social Feed has no guest members. So these guests vote the way they already answer the RSVP there: from the invitation's link, with their name and no account.
 - One tap on Boy or Girl, then the name. The counts show after voting, as today. The browser remembers the vote, and voting again from it changes it.
@@ -114,17 +127,19 @@ One editor, not a copy. The admin theme editor already runs it on a made-up even
 **Details typed here** are saved to the trial first, and Pay takes title, dates, places and deadline only from the trial. If the date changes, the reception moves with it, and a reply deadline that is no longer before the event is cleared. Example names are only drawn, never stored, so they can never be published.
 
 **Extras and the plan**
-- The step opens on the cheapest choice on sale that covers everything they ticked, and lists the others: the invitation alone, with QR photos, with Wishbook, with both, and all four.
-- Where all four saves money against the single prices, it shows the amount, as the landing page does.
-- They can always pick a cheaper choice. It then says what it does not include, and those extras are left out of the invitation at Pay.
+- There are no plans to compare. The step shows the invitation, its price and how long it stays online, then the priced extras to tick or untick, then the total. The extras picked in the guide and the editor are already ticked.
+- Social Feed keeps its question about the number of guests.
+- Where a mix costs less than its parts, the total shows what they save.
+- The ordinary create wizard works the same way: its "Invitation" choice has the extras, and the mixes are no longer choices of their own. Social Feed, QR photos and the guest book are still sold alone there.
+- A guest book section that isn't paid for is left out of the invitation at Pay.
 
 **Combinations are options, not rules.** Which ones to sell, and at what price, is for the owner and the designer to decide, also after this is built. The price table gets three more rows for each event type, next to "QR + guest book", which already works this way: Invitation + QR, Invitation + guest book, Invitation + QR + guest book.
 
 | To sell it like this | In the price table |
 |---|---|
-| Single products and all four only | leave the three rows without a price |
-| Let people combine, prices added up | press "Add up the prices", which fills a row from the single products |
-| A combination with its own discount | type any price |
+| Social Feed as the only extra | leave the three rows without a price |
+| QR photos and the guest book too, prices added up | press "Add up the prices", which fills a row from the single products |
+| A price of its own for an extra | type any price: the tag is the difference from the invitation |
 | Different choices for each event type | each type has its own table |
 
 - A row without a price is not offered anywhere: wizard, landing page, or upgrade.
@@ -196,9 +211,11 @@ Production also has no invitation designs yet. Before the pages are shown, an ad
 | 15 | Third unfinished invitation on an account | Έχετε ήδη 2 προσκλήσεις που δεν τελειώσατε. Διαγράψτε μία για να ξεκινήσετε νέα. | You already have 2 unfinished invitations. Delete one to start another. |
 | 16 | Pay could not create the event | Κάτι δεν πήγε καλά και δεν χρεωθήκατε. Η πρόσκλησή σας είναι αποθηκευμένη. Δοκιμάστε ξανά. | Something went wrong and you haven't been charged. Your invitation is saved. Try again. |
 | 17 | Another plan was already chosen for this invitation | Έχετε ήδη επιλέξει πλάνο για αυτή την πρόσκληση. | You already chose a plan for this invitation. |
-| 18 | Plan step, on a plan without something they ticked (one, then several) | Δεν περιλαμβάνει: {list}. Δεν θα εμφανιστεί στην πρόσκληση. / Δεν περιλαμβάνει: {list}. Δεν θα εμφανιστούν στην πρόσκληση. | Doesn't include: {list}. It won't show on the invitation. / Doesn't include: {list}. They won't show on the invitation. |
 | 19 | Names of the combinations | Προσκλητήριο + QR · Προσκλητήριο + ευχολόγιο · Προσκλητήριο + QR + ευχολόγιο | Invitation + QR · Invitation + guest book · Invitation + QR + guest book |
 | 20 | Price table, button that fills a combination | Άθροιση τιμών | Add up the prices |
+| 21 | Heading over the priced extras (the landing page's own words) | Premium · Επιπλέον επιλογές | Premium · Extra options |
+| 22 | An extra that comes with another (the plans page's own word) | Περιλαμβάνεται | Included |
+| 23 | Text taken from the date and place, for someone trying a design. Hosts keep today's words | Έρχεται από τα στοιχεία που δώσατε. [Αλλαγή] | This comes from the details you gave. [Change] |
 
 ### Reused as they are
 

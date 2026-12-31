@@ -9,6 +9,7 @@ import type {
 } from '@/lib/api/types';
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { EVERY_SECTION_SINCE } from '@/lib/feedStarterSections';
+import { extraModuleKey, invitationExtras } from '@/lib/invitationExtras';
 import { markedSettings } from '@/lib/invitationSetup/opening';
 import { TRIAL_EVENT_ID } from '@/lib/invitationTrial/trialEvent';
 import type { TrialDetails } from '@/lib/invitationTrial/types';
@@ -152,10 +153,15 @@ const TRIAL_MODULES: readonly ModuleKey[] = [SAVE_MY_DATE_MODULE_KEY, 'schedule'
 // What a started invitation still draws with while none is on sale for its event type.
 export const STARTED_TRIAL_MODULES: readonly ModuleKey[] = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp', 'wishlist'];
 
-// What the visitor may use: what the invitations on sale have between them. Pass one event type's plans.
+// What the visitor may use: the invitation's own, and the extras with a price. Where the invitation isn't sold alone, what
+// the plans that have it hold between them. Pass one event type's plans.
 export function trialModules(plans: readonly PlanTierResponseDto[]): string[] {
     const sold = publicAssignablePlans([...plans], 'EVENT').filter(
         (plan) => plan.moduleKeys.includes(SAVE_MY_DATE_MODULE_KEY) && liveInitialOptions(plan).length > 0,
     );
-    return TRIAL_MODULES.filter((moduleKey) => sold.some((plan) => plan.moduleKeys.includes(moduleKey)));
+    const invitation = invitationExtras(sold, []);
+    const has = invitation
+        ? new Set<string>([...invitation.base.moduleKeys, ...invitation.extras.map(({ id }) => extraModuleKey(id))])
+        : new Set(sold.flatMap((plan) => plan.moduleKeys));
+    return TRIAL_MODULES.filter((moduleKey) => has.has(moduleKey));
 }

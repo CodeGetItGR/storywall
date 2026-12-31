@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { isDraftWithInvitation } from '@/lib/draftInvitation';
 import { isInvitationOnly } from '@/lib/eventCapabilities';
 import { EVERY_SECTION_SINCE, isReadyInvitation } from '@/lib/feedStarterSections';
@@ -104,8 +104,13 @@ describe('standInSessions', () => {
 });
 
 describe('trialModules', () => {
-    it('is what every invitation on sale has between them, without Social Feed', () => {
-        expect(trialModules(TABLE_PLANS)).toEqual(['save_my_date', 'schedule', 'rsvp', 'wishbook', 'gallery']);
+    it('is what every plan with the invitation has between them, where it is not sold alone', () => {
+        expect(trialModules(TABLE_PLANS.filter((plan) => plan.product !== 'INVITATION'))).toEqual(['save_my_date', 'schedule', 'rsvp', 'wishbook', 'gallery']);
+    });
+
+    it('is the invitation and the extras with a price, never what only costs more without one', () => {
+        expect(trialModules(TABLE_PLANS)).toEqual(['save_my_date']);
+        expect(trialModules(COMBINATION_PLANS)).toEqual(['save_my_date', 'wishbook', 'gallery']);
     });
 
     it('never has posts, wall themes or quizzes', () => {

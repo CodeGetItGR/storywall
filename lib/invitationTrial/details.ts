@@ -15,6 +15,7 @@ export const EMPTY_TRIAL_DETAILS: TrialDetails = {
     reception: null,
     giftAccount: null,
     setupMark: null,
+    extras: [],
 };
 
 const EMPTY_RECEPTION: TrialReception = { title: null, startAt: null, locationName: null, locationAddress: null, mapsUrl: null };

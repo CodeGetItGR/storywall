@@ -247,3 +247,16 @@ export function canTryDesign(type: EventTypeConvention, config: AppConfigRespons
 - [ ] Review by fresh readers: hosts and admins unchanged; paying; privacy, SEO and texts.
 - [ ] `npx tsc --noEmit`, `npx eslint .`, `npx vitest run` in two shards, `next build --webpack`, all clean, with the counts written down.
 - [ ] The whole path by hand on a local stack with the new server, at phone and computer width.
+
+---
+
+## Addition: priced extras (owner, 2026-12-31)
+
+Spec: "Priced extras" and "Extras and the plan". The rules are in `lib/invitationExtras.ts`, the words and rows in `hooks/usePricedExtras.ts`, a paid host's offers in `hooks/usePaidEventExtras.ts`.
+
+- [x] Rules, saved picks (`TrialDetails.extras`), words, icon
+- [ ] Server: `details.extras` on a trial, allowed values `qr` and `socialFeed`
+- [ ] Plan step: the invitation with its extras and total, for a trial and the ordinary wizard
+- [ ] Guide: the priced extras after the free ones, for a visitor and a paid host
+- [ ] "Add section": the same rows, and the visitor's words on the lock note
+- [ ] Try it on this computer, then every check

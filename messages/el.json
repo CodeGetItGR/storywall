@@ -7289,6 +7289,11 @@
         },
         "sized": "{product}, έως {count} καλεσμένοι"
     },
+    "PricedExtras": {
+        "heading": "Premium · Επιπλέον επιλογές",
+        "included": "Περιλαμβάνεται",
+        "saving": "Γλιτώνεις {amount}"
+    },
     "PlanUsage": {
         "currentPlan": "Τωρινό πλάνο: {plan}",
         "upgradeTo": "Αναβάθμιση σε {plan}",

@@ -14,7 +14,7 @@ import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { standInEvent } from '@/lib/invitationTrial/standInEvent';
 import { trialCopyStart, type TrialStart } from '@/lib/invitationTrial/trialStart';
 import { trialWriter } from '@/lib/invitationTrial/trialWriter';
-import type { TrialDetails } from '@/lib/invitationTrial/types';
+import type { TrialDetails, TrialExtra } from '@/lib/invitationTrial/types';
 import { createTrialCopy, type TrialCopy, type TrialCopyState, type TrialLost } from '@/lib/invitationTrial/workingCopy';
 
 type VisitorTrialInput = {
@@ -33,6 +33,8 @@ export type VisitorTrial = Pick<TrialCopyState, 'id' | 'owned' | 'remembered' | 
     sessions: EventSessionResponseDto[];
     layout: FeedLayoutView;
     details: TrialDetails;
+    plans: TrialStart['plans'];
+    setExtras: (extras: TrialExtra[]) => void;
     // The setup guide's: a step waits until it is saved.
     writer: EventWriter;
     // Edit mode's and its settings': it saves by itself.
@@ -102,6 +104,7 @@ export function useVisitorTrial({ start, onStored, onLost, reload }: VisitorTria
 
     const publishing = useMemo(
         () => ({
+            setExtras: (extras: TrialExtra[]) => copy.change({ details: { ...copy.store.getState().content.details, extras } }),
             saveDetails: (details: TrialDetails) => {
                 copy.change({ details });
                 return copy.settle();
@@ -123,6 +126,7 @@ export function useVisitorTrial({ start, onStored, onLost, reload }: VisitorTria
         sessions: event.sessions ?? [],
         layout,
         details: content.details,
+        plans: start.plans,
         writer,
         editWriter,
         flush: copy.settle,
