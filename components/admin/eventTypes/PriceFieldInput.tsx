@@ -35,9 +35,9 @@ export function PriceFieldInput({
                 aria-label={label}
                 aria-invalid={isWrong || undefined}
                 onChange={handleChange}
-                className="min-h-10 w-full min-w-0 bg-transparent pr-1 pl-3 font-mono text-sm text-ink tabular-nums outline-none"
+                className="min-h-10 w-full min-w-0 bg-transparent pr-1 pl-2.5 font-mono text-sm text-ink tabular-nums outline-none sm:pl-3"
             />
-            <span aria-hidden="true" className="pr-3 text-[13px] whitespace-nowrap text-ink-faint">
+            <span aria-hidden="true" className="pr-2 text-[13px] whitespace-nowrap text-ink-faint sm:pr-3">
                 {unit}
             </span>
         </span>

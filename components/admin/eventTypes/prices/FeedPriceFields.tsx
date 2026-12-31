@@ -9,7 +9,8 @@ import type { PricesTabState } from '@/hooks/usePricesTab';
 
 const wrong = (tab: PricesTabState, key: 'from' | 'first') => (tab.tips[key]?.isError ? tab.tips[key] : null);
 
-// Social Feed's price as a rule: where it starts, what each step adds, and where it ends.
+// Social Feed's price as a rule: where it starts, what each step adds, and where it ends. On a phone the guests' column
+// keeps room for four digits next to «καλεσμένοι».
 export function FeedPriceFields({ tab }: { tab: PricesTabState }) {
     const t = useTranslations('AdminPage.eventTypesPage');
     const { stops } = tab.slider;
@@ -18,7 +19,7 @@ export function FeedPriceFields({ tab }: { tab: PricesTabState }) {
     const feed = t('products.FEED');
 
     return (
-        <div className="mt-3 grid grid-cols-[44px_minmax(0,1fr)_92px] items-center gap-x-2 gap-y-2.5 text-sm text-ink sm:grid-cols-[52px_minmax(0,1fr)_132px] sm:gap-x-3">
+        <div className="mt-3 grid grid-cols-[40px_minmax(124px,1fr)_86px] items-center gap-x-1.5 gap-y-2.5 text-sm text-ink sm:grid-cols-[52px_minmax(0,1fr)_132px] sm:gap-x-3">
             {/* First stop */}
             <span>{t('prices.from')}</span>
             <PriceFormInput field="from" label={t('prices.fields.from')} tab={tab} />

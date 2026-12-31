@@ -21,7 +21,8 @@ export function EventTypesTable({
     const t = useTranslations('AdminPage');
 
     return (
-        <div className="overflow-x-auto rounded-xl bg-card">
+        // relative: the hidden heading of the last column stays inside the scroller, so a phone's page isn't as wide as the table.
+        <div className="relative overflow-x-auto rounded-xl bg-card">
             <table className="w-full min-w-[760px] border-collapse">
                 <thead>
                     <tr className="text-[13px] text-ink-muted [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium">
