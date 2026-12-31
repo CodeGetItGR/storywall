@@ -4,7 +4,13 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { copyFor } from '@/.storybook/copy';
 import { waitForOpen } from '@/.storybook/waitForOpen';
-import { FIRST_REVIEW, NEW_PRICE_TABLE, priceTableFixture, REFUSED_REVIEW } from '@/components/admin/__fixtures__/priceTables';
+import {
+    combinationTableFixture,
+    FIRST_REVIEW,
+    NEW_PRICE_TABLE,
+    priceTableFixture,
+    REFUSED_REVIEW,
+} from '@/components/admin/__fixtures__/priceTables';
 import { PriceTableDrawer } from '@/components/admin/priceTable/PriceTableDrawer';
 
 const REVIEW_URL = '*/api/admin/price-tables/:eventType/review';
@@ -40,6 +46,9 @@ export const Saved: Story = {};
 
 // A type that never had a table: one empty size to start with.
 export const FirstPrices: Story = { args: { table: NEW_PRICE_TABLE } };
+
+// The server also sells the invitation in combinations: only the ones whose products all have prices can be added up.
+export const Combinations: Story = { args: { table: combinationTableFixture() } };
 
 export const Unreadable: Story = {
     async play({ globals }) {

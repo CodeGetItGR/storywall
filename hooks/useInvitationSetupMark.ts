@@ -5,11 +5,12 @@ import { useCallback } from 'react';
 
 import { eventKeys, fetchEventDetail, useUpdateEvent } from '@/hooks/useEvent';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 import { markedSettings, rememberSetupOnDevice, type SetupMarker, setupMarker } from '@/lib/invitationSetup/opening';
 
 // Marks the event's setup wizard closed or finished, on this device at once and then on the event.
-// askedMemberId: the host the wizard asked for their role; null when it didn't.
-export function useInvitationSetupMark(event: EventDetailResponseDto, askedMemberId: string | null) {
+// askedMemberId: the host the wizard asked for their role; null when it didn't. writer: keeps the mark itself, with no event.
+export function useInvitationSetupMark(event: EventDetailResponseDto, askedMemberId: string | null, writer?: EventWriter) {
     const queryClient = useQueryClient();
     const { mutateAsync: patchEvent } = useUpdateEvent(event.id);
     const { mutate: save } = useMutation({
@@ -28,9 +29,13 @@ export function useInvitationSetupMark(event: EventDetailResponseDto, askedMembe
     return useCallback(
         (marker: SetupMarker) => {
             const next = setupMarker(event) === 'done' ? 'done' : marker;
+            if (writer) {
+                writer.mark(next);
+                return;
+            }
             rememberSetupOnDevice(event.id, next);
             save(next);
         },
-        [event, save],
+        [event, save, writer],
     );
 }

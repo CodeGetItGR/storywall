@@ -88,6 +88,8 @@ export function isLiteEventRouteAllowed(pathname: string, event: CapabilitiesInp
         );
         // The only place a live event's gift account is set.
         if (isModuleAvailable(event.modules, 'wishlist')) exact.push(routes.events.tools.gifts(id));
+        // Where the host sees the votes and reveals the answer.
+        if (isModuleAvailable(event.modules, 'he_or_she')) exact.push(routes.events.tools.heOrShe(id));
     }
     if (eventCapabilities(event)?.showsShareLinks) exact.push(routes.events.invitationsQr(id));
     if (exact.includes(pathname)) return true;

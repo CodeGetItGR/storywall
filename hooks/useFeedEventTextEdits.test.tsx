@@ -59,6 +59,53 @@ describe('useFeedEventTextEdits', () => {
         expect(result.current.dirty).toBe(false);
     });
 
+    describe('with a source that saves by itself', () => {
+        // Its event has each title as soon as it is sent.
+        function autosaved() {
+            const sent: string[] = [];
+            let shown = saved;
+            const send = (title: string) => {
+                sent.push(title);
+                shown = { ...shown, title };
+            };
+            const view = renderHook(() => useFeedEventTextEdits(shown, 'Title', store, { send }));
+            const type = (value: string) => {
+                act(() => view.result.current.titleText.onChange(value));
+                view.rerender();
+            };
+            const saveElsewhere = (title: string) => {
+                shown = { ...shown, title };
+                view.rerender();
+            };
+            return { ...view, sent, type, saveElsewhere };
+        }
+
+        it('sends what is typed, never an empty title, and undo goes back to the first one', () => {
+            const { result, rerender, sent, type } = autosaved();
+            type('Our d');
+            type('Our da');
+            type('');
+            expect(sent).toEqual(['Our d', 'Our da']);
+            act(() => store.getState().undo());
+            rerender();
+            expect(result.current.titleText.value).toBe('Our day');
+            expect(sent.at(-1)).toBe('Our day');
+            act(() => store.getState().redo());
+            type('Our da');
+            expect(result.current.titleText.value).toBe('Our da');
+            expect(mocks.mutateAsync).not.toHaveBeenCalled();
+        });
+
+        it('takes a title saved from the Settings row, also one typed before', () => {
+            const { result, sent, type, saveElsewhere } = autosaved();
+            type('Typed');
+            type('Typed two');
+            saveElsewhere('Typed');
+            expect(result.current.titleText.value).toBe('Typed');
+            expect(sent).toEqual(['Typed', 'Typed two']);
+        });
+    });
+
     it('takes the title saved meanwhile from the Settings row', () => {
         const { result, rerender } = renderHook(({ event }) => useFeedEventTextEdits(event, 'Title', store), { initialProps: { event: saved } });
         act(() => result.current.titleText.onChange('Typed'));

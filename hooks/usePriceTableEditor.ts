@@ -9,8 +9,10 @@ import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { PriceTableProduct, PriceTableRequestDto, PriceTableResponseDto, PriceTableReviewDto } from '@/lib/api/types';
 import {
     addSize,
+    addUpCombination,
     canAddSize,
     canRemoveSize,
+    type CombinationProduct,
     isDraftChanged,
     priceTableDraft,
     priceTableDraftErrors,
@@ -109,6 +111,13 @@ export function usePriceTableEditor(table: PriceTableResponseDto, onSavedAction:
         const { id } = event.currentTarget;
         setLeftFields((current) => (current.includes(id) ? current : [...current, id]));
     }, []);
+    const handleAddUp = useCallback(
+        (event: MouseEvent<HTMLButtonElement>) => {
+            const product = event.currentTarget.dataset.product as CombinationProduct;
+            setDraft((current) => addUpCombination(current, product, locale));
+        },
+        [locale],
+    );
     const handleAddSize = useCallback(() => setDraft(addSize), []);
     const handleRemoveSize = useCallback((event: MouseEvent<HTMLButtonElement>) => {
         const { sizeId } = event.currentTarget.dataset;
@@ -138,6 +147,7 @@ export function usePriceTableEditor(table: PriceTableResponseDto, onSavedAction:
         handleFieldChange,
         handleGuestsChange,
         handleFieldBlur,
+        handleAddUp,
         handleAddSize,
         handleRemoveSize,
         goBack,

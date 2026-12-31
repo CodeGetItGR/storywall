@@ -63,7 +63,7 @@ describe('ThemeCatalogue', () => {
         const olive = screen.getByRole('heading', { level: 2, name: 'Olive' }).closest('article') as HTMLElement;
         expect(within(olive).getByAltText('Olive invitation design')).toBeInTheDocument();
         expect(within(olive).getByRole('link', { name: 'View design' })).toHaveAttribute('href', '/invitations/olive');
-        expect(within(olive).getByRole('link', { name: 'Try it free' }).getAttribute('href')).toContain('theme=olive');
+        expect(within(olive).getByRole('link', { name: 'Try it free' }).getAttribute('href')).toBe('/try?design=olive&lang=en');
         expect(within(olive).getByText('Wedding')).toBeInTheDocument();
     });
 
@@ -71,7 +71,10 @@ describe('ThemeCatalogue', () => {
         backend();
         renderCatalogue({ locale: 'el', path: '/el/prosklitiria' });
         const olive = (await screen.findByRole('heading', { level: 2, name: 'Olive' })).closest('article') as HTMLElement;
-        expect(within(olive).getByRole('link', { name: el.SaveMyDateStorefront.catalogue.viewDesign })).toHaveAttribute('href', '/el/prosklitiria/olive');
+        expect(within(olive).getByRole('link', { name: el.SaveMyDateStorefront.catalogue.viewDesign })).toHaveAttribute(
+            'href',
+            '/el/prosklitiria/olive',
+        );
         expect(within(olive).getByAltText('Σχέδιο προσκλητηρίου Olive')).toBeInTheDocument();
     });
 
@@ -135,7 +138,10 @@ describe('ThemeCatalogue', () => {
     });
 
     it('shows the next designs on "More designs"', async () => {
-        backend(Array.from({ length: 30 }, (_, index) => card(`theme-${index}`, `Theme ${index}`)), []);
+        backend(
+            Array.from({ length: 30 }, (_, index) => card(`theme-${index}`, `Theme ${index}`)),
+            [],
+        );
         renderCatalogue();
         await screen.findByRole('heading', { level: 2, name: 'Theme 0' });
         expect(cardNames()).toHaveLength(24);

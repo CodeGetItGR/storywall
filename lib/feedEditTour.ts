@@ -8,7 +8,7 @@ import { EDITOR_TOUR_ATTRIBUTE } from '@/lib/invitation/editorTour';
 import { hasPhotoField } from '@/lib/invitation/photoSlots';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
-export type FeedTourStepId = 'welcome' | 'text' | 'add' | 'sectionTools' | 'photos' | 'themes' | 'preview' | 'save';
+export type FeedTourStepId = 'welcome' | 'text' | 'add' | 'sectionTools' | 'photos' | 'themes' | 'preview' | 'save' | 'publish';
 
 export type FeedTourStep = {
     id: FeedTourStepId;
@@ -31,6 +31,11 @@ export const FEED_TOUR_STEPS: readonly FeedTourStep[] = [
     { id: 'preview', target: marked('preview') },
     { id: 'save', target: marked('save') },
 ];
+
+// Where edit mode saves by itself (FeedEditSource.autosave) there is no Save: the last step is Publish.
+export const FEED_TOUR_STEPS_AUTOSAVED: readonly FeedTourStep[] = FEED_TOUR_STEPS.map((step) =>
+    step.id === 'save' ? { id: 'publish', target: marked('publish') } : step,
+);
 
 // Not tied to an event: another event's edit mode doesn't bring the tour back.
 export const FEED_TOUR_SEEN_KEY = 'storywall:feed-edit-tour:seen:v1';
@@ -67,8 +72,12 @@ export function feedTourPhotoTools({ sections, coverFrame }: PhotoToolsInput): F
 }
 
 // The steps to show: photos only with photo tools, and a step that lights a part only when that part is on the page.
-export function feedTourSteps(photoTools: readonly FeedTourPhotoTool[], isOnPage: (selector: string) => boolean): FeedTourStep[] {
-    return FEED_TOUR_STEPS.filter((step) => {
+export function feedTourSteps(
+    photoTools: readonly FeedTourPhotoTool[],
+    isOnPage: (selector: string) => boolean,
+    steps: readonly FeedTourStep[] = FEED_TOUR_STEPS,
+): FeedTourStep[] {
+    return steps.filter((step) => {
         if (step.id === 'photos') return photoTools.length > 0;
         return step.target === null || isOnPage(step.target);
     });

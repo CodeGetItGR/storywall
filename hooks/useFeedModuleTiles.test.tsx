@@ -2,6 +2,8 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useFeedModuleTiles } from '@/hooks/useFeedModuleTiles';
+import type { PricedExtraView } from '@/hooks/usePricedExtras';
+import type { EventModuleResponseDto } from '@/lib/api/types';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 
 const mocks = vi.hoisted(() => ({
@@ -30,8 +32,10 @@ vi.mock('@/hooks/useBilling', () => ({ useEventBilling: () => ({ data: mocks.bil
 const hidden = { id: 'plan-hidden', code: 'HIDDEN', scope: 'EVENT', moduleKeys: ['posts'] };
 const buysWishbook = [{ module: 'wishbook', action: 'buy', addonCode: 'WISHBOOK' }];
 
-function tiles() {
-    return renderHook(() => useFeedModuleTiles(defaultFeedLayout(), { id: 'e1', modules: [] }, true)).result.current;
+const priced = (id: PricedExtraView['id'], checked = false) => ({ id, checked }) as PricedExtraView;
+
+function tiles(items?: PricedExtraView[], modules: EventModuleResponseDto[] = []) {
+    return renderHook(() => useFeedModuleTiles(defaultFeedLayout(), { id: 'e1', modules }, true, items)).result.current;
 }
 
 describe('useFeedModuleTiles', () => {
@@ -45,5 +49,17 @@ describe('useFeedModuleTiles', () => {
         mocks.planTiers = [hidden];
         mocks.billing = { eventStatus: 'ACTIVE', planTierCode: 'HIDDEN', addons: [] };
         expect(tiles()).toEqual(buysWishbook);
+    });
+
+    it("doesn't sell twice what has a price of its own", () => {
+        expect(tiles([priced('wishbook')])).toEqual([]);
+        expect(tiles([priced('socialFeed')])).toEqual(buysWishbook);
+    });
+
+    it('offers the gallery once QR photos is picked', () => {
+        const modules = [{ moduleKey: 'gallery', isAvailable: true, isEnabled: true } as EventModuleResponseDto];
+        mocks.billing = {};
+        expect(tiles([priced('qr')], modules)).toEqual([]);
+        expect(tiles([priced('qr', true)], modules)).toEqual([{ module: 'gallery', action: 'add' }]);
     });
 });

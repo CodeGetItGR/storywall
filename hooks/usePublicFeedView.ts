@@ -13,6 +13,7 @@ import { defaultLookWash } from '@/lib/defaultLook';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { splitMembersOnly } from '@/lib/feedMembersOnly';
 import type { FeedPageMode } from '@/lib/feedMode';
+import { guestVoteSource } from '@/lib/guestVote';
 import type { FeedModuleKey, SectionType } from '@/lib/invitation/sections';
 import { placeLocks, publicFeedEvent, publicFeedLayout, publicJoinHref, publicModuleHref } from '@/lib/publicFeed';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
@@ -60,6 +61,10 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken, demoJo
         (module: FeedModuleKey) => demoJoinHref ?? (inviteToken ? publicModuleHref(inviteToken, eventId, module) : null),
         [demoJoinHref, eventId, inviteToken],
     );
+    const guestVote = useMemo(
+        () => guestVoteSource({ token, eventId: eventId ?? event.id, joinHref, isDemo: demoJoinHref !== undefined }),
+        [token, eventId, event.id, joinHref, demoJoinHref],
+    );
 
     const rawOrder = useMemo(() => {
         const sections = (feed.layout?.document as { sections?: unknown } | null | undefined)?.sections;
@@ -76,5 +81,18 @@ export function usePublicFeedView({ token, feed, resolution, inviteToken, demoJo
     );
     const lockName = useCallback((type: SectionType) => (type === 'feedModule' ? '' : sectionName(type)), [sectionName]);
 
-    return { event, realEventId: eventId, coverEvent, top, mode, rsvp, joinHref, moduleHref, locks, lockName, giftAccount: feed.giftAccount ?? null };
+    return {
+        event,
+        realEventId: eventId,
+        coverEvent,
+        top,
+        mode,
+        rsvp,
+        joinHref,
+        moduleHref,
+        locks,
+        lockName,
+        giftAccount: feed.giftAccount ?? null,
+        guestVote,
+    };
 }

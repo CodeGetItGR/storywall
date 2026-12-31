@@ -15,7 +15,7 @@ import { takesFeedTextColor } from '@/lib/feedTextColor';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { ImageUploader, UploadedImage } from '@/lib/invitation/editorUploads';
-import { eventFieldLinks } from '@/lib/invitation/eventData';
+import { type EventFieldLinks, eventFieldLinks } from '@/lib/invitation/eventData';
 import type { MediaResolver } from '@/lib/invitation/render';
 import { type InvitationSection, isSaveMyDateSectionType } from '@/lib/invitation/sections';
 import { settingMergeKey, settingsGroups } from '@/lib/invitation/sectionSettings';
@@ -29,12 +29,13 @@ export type FeedSheetUploads = { uploadImage: ImageUploader; remember: (image: P
 
 // eventType: a Graduation event's cover holds the graduates (KAN-306). startOn: the block open as edit mode starts
 // (the empty top's add, outside edit mode, starts it on the cover). eventId: where a schedule's lock note sends the host
-// (KAN-326). takesGuests: false where nobody can join, so no block is offered as members only. admin: a theme's feed,
+// (KAN-326); links: where instead, when that isn't on the event's own pages. takesGuests: false where nobody can join, so no block is offered as members only. admin: a theme's feed,
 // whose Save my date sections also have what only a theme sets: their effect, their transition and the fonts of their style.
 export type FeedSheetOptions = {
     eventType?: EventTypeConvention | null;
     startOn?: string | null;
     eventId?: string | null;
+    links?: EventFieldLinks;
     takesGuests?: boolean;
     admin?: boolean;
 };
@@ -49,7 +50,7 @@ export function useFeedBlockSheet(
     uploadedFonts: InvitationFontDto[] | undefined,
     eventParts: SettingsPart[],
     { uploadImage, remember }: FeedSheetUploads,
-    { eventType = null, startOn = null, eventId = null, takesGuests = true, admin = false }: FeedSheetOptions = {},
+    { eventType = null, startOn = null, eventId = null, links, takesGuests = true, admin = false }: FeedSheetOptions = {},
 ) {
     const [openId, setOpenId] = useState<string | null>(startOn);
     // One item of the block's list to open with it: the graduate the top just added.
@@ -102,7 +103,10 @@ export function useFeedBlockSheet(
         [remember, uploadImage],
     );
     const addUploaded = useCallback((mediaId: string, url: string) => remember({ mediaId, url }), [remember]);
-    const fieldLinks = useMemo(() => (eventId ? eventFieldLinks(eventId) : null), [eventId]);
+    const fieldLinks = useMemo(() => {
+        if (links !== undefined) return links;
+        return eventId ? eventFieldLinks(eventId) : null;
+    }, [eventId, links]);
 
     const scope = useMemo<SettingsScope | null>(
         () =>

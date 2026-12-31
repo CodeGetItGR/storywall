@@ -1,18 +1,17 @@
 'use client';
 
-import { type CSSProperties, useId } from 'react';
+import { useId } from 'react';
 
+import { RsvpHoneypot, RsvpNameField } from '@/components/saveMyDate/invitation/sections/info/RsvpGuestFields';
 import { RsvpSessionRows } from '@/components/saveMyDate/invitation/sections/info/RsvpSessionRows';
 import { useInvitationRsvp } from '@/hooks/useInvitationRsvp';
 import type { InvitationLabels } from '@/lib/invitation/labels';
 import {
     RSVP_DEFAULT_ADULTS,
     RSVP_DEFAULT_CHILDREN,
-    RSVP_HONEYPOT_FIELD,
     RSVP_MAX_ADULTS,
     RSVP_MAX_CHILDREN,
     RSVP_MAX_EMAIL,
-    RSVP_MAX_NAME,
     RSVP_MAX_NOTES,
     RSVP_MAX_PHONE,
     rsvpCountOptions,
@@ -41,8 +40,6 @@ type RsvpFormProps = {
 };
 
 const NO_SESSIONS: RsvpSessionChoice[] = [];
-
-const HONEYPOT_STYLE: CSSProperties = { position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' };
 
 export function RsvpForm({
     labels,
@@ -126,11 +123,7 @@ export function RsvpForm({
                 />
             </div>
             {/* Honeypot: off-screen and hidden from screen readers, so only a bot fills it */}
-            {contact && (
-                <div aria-hidden="true" style={HONEYPOT_STYLE}>
-                    <input name={RSVP_HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
-                </div>
-            )}
+            {contact && <RsvpHoneypot />}
             {/* Submit */}
             <button className="theme-btn rsvp-btn" type="submit" disabled={sending || locked}>
                 {labels.rsvpSubmit}
@@ -153,10 +146,7 @@ function RsvpContactFields({ id, labels }: { id: string; labels: InvitationLabel
     return (
         <>
             {/* Name */}
-            <div>
-                <label htmlFor={`${id}-name`}>{labels.rsvpName}</label>
-                <input id={`${id}-name`} name="guestName" required maxLength={RSVP_MAX_NAME} placeholder={labels.rsvpPlaceholder} />
-            </div>
+            <RsvpNameField id={id} labels={labels} />
             {/* Phone */}
             <div>
                 <label htmlFor={`${id}-phone`}>{labels.rsvpPhone}</label>

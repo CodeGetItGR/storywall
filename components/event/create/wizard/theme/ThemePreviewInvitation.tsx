@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { type ReactNode, useCallback } from 'react';
 
 import { ThemeFeedSurface } from '@/components/admin/saveMyDate/themes/ThemeFeedSurface';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
@@ -17,7 +17,12 @@ import { cn } from '@/lib/utils';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 
-type Props = { event: EventDetailResponseDto; layout: FeedLayoutView };
+type Props = {
+    event: EventDetailResponseDto;
+    layout: FeedLayoutView;
+    // The line the invitation ends with (InvitationFooter); left out while picking a theme.
+    endLine?: ReactNode;
+};
 
 // The theme's invitation on the sample event, as a guest sees the feed's: no host tools, nothing editable (KAN-345).
 // The signed-out event context keeps every host piece away; the flag draws the feed's invitation look.
@@ -31,7 +36,7 @@ export function ThemePreviewInvitation(props: Props) {
     );
 }
 
-function PreviewBody({ event, layout }: Props) {
+function PreviewBody({ event, layout, endLine }: Props) {
     const { view, page, coverEvent } = useThemePreviewInvitation(event, layout);
 
     // The guest's cover, as the admin's sample feed draws it. No round buttons: they open the event's pages, which the
@@ -55,7 +60,7 @@ function PreviewBody({ event, layout }: Props) {
         <ThemeFeedSurface page={page}>
             {/* Invitation */}
             <div className={cn(feedColumnClass(true), 'pb-16')}>
-                <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={null} />
+                <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={null} endLine={endLine} />
             </div>
         </ThemeFeedSurface>
     );

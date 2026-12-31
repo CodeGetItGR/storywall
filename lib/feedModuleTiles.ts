@@ -30,19 +30,22 @@ function hasTypedSchedule(document: InvitationDocument): boolean {
 
 // A tile adds its block when the event has the module, opens the add-on when the plan sells it, else is left out. A
 // tile whose block is already on the layout is left out too (Open question 5), and so is the Schedule tile while the
-// page holds a typed schedule. canAdd: the page has room.
+// page holds a typed schedule. canAdd: the page has room. priced: the tools offered with a price of their own instead.
 export function premiumTiles({
     document,
     modules,
     offers,
     canAdd,
+    priced = [],
 }: {
     document: InvitationDocument;
     modules: readonly EventModuleResponseDto[];
     offers: readonly FeatureAddonOffer[];
     canAdd: boolean;
+    priced?: readonly string[];
 }): PremiumTile[] {
     return PREMIUM_TILE_MODULES.flatMap((module): PremiumTile[] => {
+        if (priced.includes(module)) return [];
         if (module === 'schedule' && hasTypedSchedule(document)) return [];
         if (isModuleAvailable([...modules], module)) return canAdd && !layoutHasModule(document, module) ? [{ module, action: 'add' }] : [];
         const sold = offers.find((item) => item.service.grantsModuleKey === module);

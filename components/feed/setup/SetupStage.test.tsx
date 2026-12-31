@@ -19,6 +19,7 @@ import en from '@/messages/en.json';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useOverlayHistory', () => ({ useOverlayHistory: () => ({ requestClose: () => undefined }) }));
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 // The tools' blocks read the signed-in host; only RSVP and the typed gift account count here.

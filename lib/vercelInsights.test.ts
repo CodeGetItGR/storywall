@@ -15,6 +15,12 @@ describe('redactVitalUrl', () => {
         expect(redactVitalUrl(event)?.url).toBe('https://example.com/reset-password');
     });
 
+    it('hides the id of an invitation that got its address in place', () => {
+        const event = { type: 'vital', url: 'https://example.com/try/trial-1', route: '/try/trial-1' };
+
+        expect(redactVitalUrl(event)).toEqual({ ...event, url: 'https://example.com/try/[trialId]', route: '/try/[trialId]' });
+    });
+
     it("doesn't send a vital without a route", () => {
         expect(redactVitalUrl({ type: 'vital', url: 'https://example.com/q/secret' })).toBeNull();
     });
@@ -49,6 +55,11 @@ describe('pageRoute', () => {
 
     it('only replaces a whole segment', () => {
         expect(pageRoute('/feedback/feed', { slug: 'feed' })).toBe('/feedback/[slug]');
+    });
+
+    it('hides the id of an invitation that got its address in place, with no params', () => {
+        expect(pageRoute('/try/trial-1', {})).toBe('/try/[trialId]');
+        expect(pageRoute('/try', {})).toBe('/try');
     });
 
     it('leaves a page without params as is', () => {

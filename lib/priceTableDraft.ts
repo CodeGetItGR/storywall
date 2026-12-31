@@ -16,7 +16,19 @@ export type PriceTableDraft = {
 // sizeId is null for a product without sizes.
 export type PriceTableRowRef = { sizeId: string | null; product: PriceTableProduct };
 
-export const SINGLE_PRODUCTS = ['INVITATION', 'QR', 'WISHBOOK', 'QR_WISHBOOK'] as const;
+// The invitation sold together with other products, and what each one is made of.
+const COMBINATION_PARTS = {
+    INVITATION_QR: ['INVITATION', 'QR'],
+    INVITATION_BOOK: ['INVITATION', 'WISHBOOK'],
+    INVITATION_QR_BOOK: ['INVITATION', 'QR', 'WISHBOOK'],
+} as const;
+export type CombinationProduct = keyof typeof COMBINATION_PARTS;
+
+export function isCombination(product: PriceTableProduct): product is CombinationProduct {
+    return product in COMBINATION_PARTS;
+}
+
+export const SINGLE_PRODUCTS = ['INVITATION', 'QR', 'WISHBOOK', 'QR_WISHBOOK', 'INVITATION_QR', 'INVITATION_BOOK', 'INVITATION_QR_BOOK'] as const;
 export const SIZED_TABLE_PRODUCTS = ['FEED', 'ALL'] as const;
 export const PRICE_TABLE_FIELDS = ['storage', 'price', 'extension'] as const;
 export const MAX_SIZES = 4;
@@ -82,6 +94,35 @@ export function setRowField(draft: PriceTableDraft, { sizeId, product }: PriceTa
                 : size,
         ),
     };
+}
+
+// What the products inside a combination come to, in hundredths. Null while one of their numbers is missing or unreadable.
+function combinationSums(draft: PriceTableDraft, product: CombinationProduct): Record<PriceTableField, number> | null {
+    const sums = { storage: 0, price: 0, extension: 0 };
+    for (const part of COMBINATION_PARTS[product]) {
+        for (const field of PRICE_TABLE_FIELDS) {
+            const hundredths = parseTypedHundredths(draft.singles[part]?.[field] ?? '');
+            if (hundredths === null) return null;
+            sums[field] += hundredths;
+        }
+    }
+    return sums;
+}
+
+export function canAddUp(draft: PriceTableDraft, product: CombinationProduct): boolean {
+    return combinationSums(draft, product) !== null;
+}
+
+// Fills a combination's row with the sum of its products' rows.
+export function addUpCombination(draft: PriceTableDraft, product: CombinationProduct, locale: string): PriceTableDraft {
+    const sums = combinationSums(draft, product);
+    if (!sums) return draft;
+    const row = {
+        storage: hundredthsToTyped(sums.storage, locale),
+        price: hundredthsToTyped(sums.price, locale),
+        extension: hundredthsToTyped(sums.extension, locale),
+    };
+    return { ...draft, singles: { ...draft.singles, [product]: row } };
 }
 
 export function setGuests(draft: PriceTableDraft, sizeId: string, guests: string): PriceTableDraft {

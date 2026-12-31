@@ -1,6 +1,7 @@
 import type { CoverageOptionResponseDto, EventTypeConvention, ModuleKey, PlanScope, PlanTierResponseDto } from '@/lib/api/types';
 import { promotedAmount, promotedOption } from '@/lib/billing';
 import { formatBytes, numberFormat } from '@/lib/format';
+import { planProduct, type SiteProduct } from '@/lib/site/products';
 
 export function scopedPlans(plans: PlanTierResponseDto[], scope: PlanScope): PlanTierResponseDto[] {
     return plans.filter((plan) => plan.scope === scope).sort((left, right) => left.sortOrder - right.sortOrder);
@@ -128,10 +129,12 @@ export function splitLitePlans<T extends PlanTierResponseDto>(plans: T[]): { ful
 }
 
 // The plans the QR wedding page sells, from the wedding plans on sale in sortOrder: the lite plans with
-// the gallery, then the first full plan. With no such lite plan, every full plan, as before lite plans.
+// the gallery, then the first full plan. With no such lite plan, every full plan, as before lite plans. The
+// combinations with the invitation are sold on the invitation's own pages.
+const INVITATION_COMBINATIONS: (SiteProduct | null)[] = ['INVITATION_QR', 'INVITATION_QR_BOOK'];
 export function qrPagePlans<T extends PlanTierResponseDto>(plans: T[]): T[] {
     const { full, lite } = splitLitePlans(plans);
-    const photoPlans = lite.filter((plan) => plan.moduleKeys.includes('gallery'));
+    const photoPlans = lite.filter((plan) => plan.moduleKeys.includes('gallery') && !INVITATION_COMBINATIONS.includes(planProduct(plan)));
     return photoPlans.length > 0 ? [...photoPlans, ...full.slice(0, 1)] : full;
 }
 

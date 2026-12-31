@@ -19,6 +19,7 @@ import { SITE_SECTION } from '@/lib/site/links';
 import type { SitePackages } from '@/lib/site/packages';
 import type { SitePrices } from '@/lib/site/prices';
 import { showcaseOccasions } from '@/lib/site/showcase';
+import type { TryDesigns } from '@/lib/site/tryDesign';
 
 type HomeSectionsProps = {
     packages: SitePackages;
@@ -26,10 +27,11 @@ type HomeSectionsProps = {
     prices: SitePrices;
     reviews: readonly AppLandingReviewDto[];
     themes: readonly InvitationThemeCardDto[];
+    tryDesigns: TryDesigns;
 };
 
 // The home page between its header and its footer.
-export function HomeSections({ packages, plans, prices, reviews, themes }: HomeSectionsProps) {
+export function HomeSections({ packages, plans, prices, reviews, themes, tryDesigns }: HomeSectionsProps) {
     return (
         <>
             <HomeHero />
@@ -42,7 +44,7 @@ export function HomeSections({ packages, plans, prices, reviews, themes }: HomeS
             ) : (
                 <HomeInvitation />
             )}
-            <SiteShowcase page="home" themes={themes} />
+            <SiteShowcase page="home" themes={themes} tryDesigns={tryDesigns} />
             <HomeFeed />
             <HomeQr />
             <HomeWishbook />

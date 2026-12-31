@@ -221,6 +221,10 @@ export type ApiErrorMessageKey =
     | 'invitationExhausted'
     | 'invitationExpired'
     | 'invitationNotFound'
+    | 'invitationTrialLimit'
+    | 'invitationTrialPlanChosen'
+    | 'invitationTrialsOff'
+    | 'invitationTrialUploadsPaused'
     | 'malformedRequestBody'
     | 'mediaFileCorrupt'
     | 'mediaFileTooLarge'
@@ -385,6 +389,13 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.PRICE_TABLE_STALE]: 'conflict',
     [ERROR_CODES.PLAN_TIER_IN_PRICE_TABLE]: 'conflict',
     [ERROR_CODES.EVENT_TYPE_HAS_PRICE_TABLE]: 'conflict',
+    // The trial's own screens answer these two: they open the event it became, or ask for the acceptance.
+    [ERROR_CODES.INVITATION_TRIAL_PUBLISHED]: 'conflict',
+    [ERROR_CODES.INVITATION_TRIAL_ACCEPTANCE_REQUIRED]: 'conflict',
+    [ERROR_CODES.INVITATION_TRIAL_LIMIT]: 'invitationTrialLimit',
+    [ERROR_CODES.INVITATION_TRIALS_OFF]: 'invitationTrialsOff',
+    [ERROR_CODES.INVITATION_TRIAL_UPLOADS_PAUSED]: 'invitationTrialUploadsPaused',
+    [ERROR_CODES.INVITATION_TRIAL_PLAN_CHOSEN]: 'invitationTrialPlanChosen',
     [ERROR_CODES.CONFLICT]: 'conflict',
     [ERROR_CODES.CONCURRENT_MODIFICATION]: 'concurrentModification',
     [ERROR_CODES.COVERAGE_ENDED]: 'coverageEnded',

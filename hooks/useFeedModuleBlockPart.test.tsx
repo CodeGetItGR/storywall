@@ -27,6 +27,9 @@ vi.mock('@/components/feed/layout/FeedModuleBlock', () => ({
     FeedModuleBlock: ({ available }: { available: boolean }) => <p>{available ? 'opens' : 'closed'}</p>,
 }));
 
+vi.mock('@/components/feed/HeOrSheGuessRow', () => ({ HeOrSheGuessRow: () => <p>guests vote here</p> }));
+vi.mock('@/hooks/useModuleCopy', () => ({ useModuleCopy: () => () => ({ name: 'Boy or Girl?' }) }));
+
 describe('useFeedModuleBlockPart on an unpaid event', () => {
     it("draws another tool's block with its button off, since its page is closed until the event is paid", () => {
         const draw = (status: string) => {
@@ -43,6 +46,25 @@ const drawn = (options?: Parameters<typeof useFeedModuleBlockPart>[1], module: F
     const { result } = renderHook(() => useFeedModuleBlockPart(event, options));
     render(<>{result.current(feedModuleSection(module))}</>);
 };
+
+describe('Boy or Girl? where guests vote from the invitation', () => {
+    const draw = (moduleKeys: string[], asGuest: boolean) => {
+        const modules = moduleKeys.map((moduleKey) => ({ moduleKey, isAvailable: true }));
+        const reveal = { ...event, eventType: 'GENDER_REVEAL', modules } as unknown as EventDetailResponseDto;
+        const { result } = renderHook(() => useFeedModuleBlockPart(reveal, { asGuest }));
+        return render(<>{result.current(feedModuleSection('he_or_she'))}</>).container;
+    };
+
+    it("shows a host the guests' card, with nothing to press", () => {
+        const card = draw(['he_or_she'], true);
+        expect(card.querySelector('[inert]')).toHaveTextContent('guests vote here');
+    });
+
+    it('keeps the tool where guests join, and for the host who opens it', () => {
+        expect(draw(['he_or_she', 'posts'], true)).toHaveTextContent('opens');
+        expect(draw(['he_or_she'], false)).toHaveTextContent('opens');
+    });
+});
 
 describe('useFeedModuleBlockPart', () => {
     it('draws the wishbook for the member who reads the feed', () => {

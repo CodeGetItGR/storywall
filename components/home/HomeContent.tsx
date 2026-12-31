@@ -8,9 +8,12 @@ import { HomeHeader } from '@/components/home/HomeHeader';
 import { HomeNextEventCard } from '@/components/home/HomeNextEventCard';
 import { HOME_SECTION_CLASS_NAME, HomeNextEventCardSkeleton } from '@/components/home/HomeSkeletons';
 import { HomeVerifyEmailState } from '@/components/home/HomeVerifyEmailState';
+import { UnfinishedInvitations } from '@/components/home/UnfinishedInvitations';
 import { useHomeContent } from '@/hooks/useHomeContent';
+import { useUnfinishedInvitations } from '@/hooks/useUnfinishedInvitations';
 
-export function HomeContent() {
+export function HomeContent({ showsUnfinished }: { showsUnfinished: boolean }) {
+    const unfinished = useUnfinishedInvitations(showsUnfinished);
     const { canCreateEvent, emptyState, isLoading, items, showCreateButton, showVerifyBanner } = useHomeContent();
     const feedSectionClassName = HOME_SECTION_CLASS_NAME;
 
@@ -40,6 +43,13 @@ export function HomeContent() {
                     <section className={feedSectionClassName}>
                         <EmailVerificationBanner />
                     </section>
+                )}
+
+                {/* Unfinished invitations */}
+                {unfinished.length > 0 && (
+                    <div className={feedSectionClassName}>
+                        <UnfinishedInvitations invitations={unfinished} />
+                    </div>
                 )}
 
                 {emptyState ? (

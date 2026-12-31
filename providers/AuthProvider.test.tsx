@@ -162,11 +162,14 @@ describe('AuthProvider', () => {
 
     it("forgets the create wizard's answers on logout", async () => {
         window.localStorage.setItem(CREATE_WIZARD_DRAFT_KEY, '{"version":1}');
+        window.localStorage.setItem(`${CREATE_WIZARD_DRAFT_KEY}.t-1`, '{"version":1}');
         const { result } = await renderAuth();
 
         await act(() => result.current.logout());
 
         expect(window.localStorage.getItem(CREATE_WIZARD_DRAFT_KEY)).toBeNull();
+        // Those of a design being published too.
+        expect(window.localStorage.getItem(`${CREATE_WIZARD_DRAFT_KEY}.t-1`)).toBeNull();
     });
 
     describe('with the session the server handed over', () => {

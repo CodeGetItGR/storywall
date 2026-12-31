@@ -1,19 +1,15 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
+import { usePreviewSessionLabels } from '@/hooks/usePreviewSessionLabels';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { getInitialSessionTitleKey } from '@/lib/createEventCatalog';
-import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
-import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
-import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
+import type { FeedLayoutView } from '@/lib/feedLayout';
 import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
-import { readThemePreview } from '@/lib/invitation/themePreview';
-import { WIZARD_PREVIEW_EVENT_ID, wizardPreviewEvent, wizardPreviewLayout } from '@/lib/wizardThemePreview';
+import { themeOnSampleEvent } from '@/lib/wizardThemePreview';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
 export type WizardThemePreviewState =
@@ -25,8 +21,6 @@ export type WizardThemePreviewState =
 // One Save my date theme on the wizard's sample event (KAN-345); slug null: closed. The theme's public answer is the one
 // the step's cards already load.
 export function useWizardThemePreview(slug: string | null): { state: WizardThemePreviewState } {
-    const t = useTranslations('CreateEventPage');
-    const tHints = useTranslations('SectionStart.hints.program');
     const sectionCopy = useSectionCopy();
     const { title, startAt, timezone, locationName, locationAddress, asksDate, asksVenue, selectedEventType, selectedPlan } = useCreateEventForm();
     const query = useQuery({
@@ -34,9 +28,7 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
         queryFn: () => fetchInvitationTheme(slug ?? ''),
         enabled: slug !== null,
     });
-    const sessionTitleKey = getInitialSessionTitleKey(selectedEventType);
-    const ceremony = t.has(sessionTitleKey) ? t(sessionTitleKey) : '';
-    const reception = tHints('reception');
+    const labels = usePreviewSessionLabels(selectedEventType);
     const moduleKeys = selectedPlan?.moduleKeys;
 
     const state = useMemo((): WizardThemePreviewState => {
@@ -44,22 +36,17 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
         if (query.error) return { status: 'failed' };
         if (!query.data) return { status: 'loading' };
         try {
-            // Any moment from EVERY_SECTION_SINCE on gives the starter sections an event created now gets; a fixed one
-            // keeps the layout the same on every render.
-            const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: selectedEventType, createdAt: EVERY_SECTION_SINCE }, moduleKeys ?? []);
-            const start = defaultFeedLayout({ sections: starterSections(starter, sectionCopy) });
             // A plan that asks for no date or no place: the sample's stands in, as the draft gets none.
-            const event = wizardPreviewEvent({
+            const event = {
                 eventType: selectedEventType,
                 title,
                 startAt: asksDate ? startAt : '',
                 timezone: asksDate ? timezone : '',
                 locationName: asksVenue ? locationName : '',
                 locationAddress: asksVenue ? locationAddress : '',
-                labels: { ceremony, reception },
-                themeDocument: readThemePreview(query.data).document,
-            });
-            return { status: 'ready', event, layout: wizardPreviewLayout(query.data, start) };
+                labels,
+            };
+            return { status: 'ready', ...themeOnSampleEvent(query.data, { moduleKeys: moduleKeys ?? [], sectionCopy, event }) };
         } catch {
             return { status: 'failed' };
         }
@@ -77,8 +64,7 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
         timezone,
         locationName,
         locationAddress,
-        ceremony,
-        reception,
+        labels,
     ]);
 
     return { state };

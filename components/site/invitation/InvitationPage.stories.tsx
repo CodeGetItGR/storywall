@@ -13,6 +13,7 @@ import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import { invitationExtras, marqueeItems } from '@/lib/site/invitationPage';
 import { siteProductLinks } from '@/lib/site/links';
 import { sitePrices } from '@/lib/site/prices';
+import { tryDesigns } from '@/lib/site/tryDesign';
 
 type PageProps = { hasPrices: boolean; themes: InvitationThemeCardDto[] };
 
@@ -36,6 +37,7 @@ function InvitationPage({ hasPrices, themes }: PageProps) {
                 prices={prices}
                 t={t}
                 themes={themes}
+                tryDesigns={tryDesigns(hasPrices ? SITE_CONFIG : null, locale)}
             />
         </SiteShell>
     );

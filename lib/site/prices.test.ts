@@ -11,6 +11,9 @@ const MODULES: Record<SiteProduct, string[]> = {
     QR: ['gallery'],
     WISHBOOK: ['wishbook'],
     QR_WISHBOOK: ['gallery', 'wishbook'],
+    INVITATION_QR: ['save_my_date', 'gallery'],
+    INVITATION_BOOK: ['save_my_date', 'wishbook'],
+    INVITATION_QR_BOOK: ['save_my_date', 'gallery', 'wishbook'],
     ALL: ['posts', 'gallery', 'wishbook', 'save_my_date'],
 };
 
@@ -173,6 +176,18 @@ describe('sitePrices bundle', () => {
             saving: '€25',
             feedUpgrade: '€64',
         });
+    });
+
+    it('compares the same while the combinations are on sale', () => {
+        const plans = [makePlan('INVITATION', 7500), makePlan('FEED', 8900), makePlan('ALL', 13900)];
+        const combinations = (['INVITATION_QR', 'INVITATION_BOOK', 'INVITATION_QR_BOOK'] as const).map((product, index) =>
+            makePlan(product, 11900 + index * 100, { product }),
+        );
+        const without = sitePrices(config(plans), 'en');
+        const { bundle, products } = sitePrices(config([...plans, ...combinations]), 'en');
+        expect(bundle).toEqual(without.bundle);
+        expect(products).toMatchObject(without.products);
+        expect(products.INVITATION_QR).toMatchObject({ label: '€119', from: false });
     });
 
     it('takes every number from the event type with the cheapest "all four"', () => {
