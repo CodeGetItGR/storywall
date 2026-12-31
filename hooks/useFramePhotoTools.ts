@@ -42,7 +42,8 @@ const ARROWS: Record<string, { x: number; y: number }> = {
 // Moving and zooming the photo inside a frame, as the old editor did. A mouse or
 // pen drags the photo itself; on a phone a swipe scrolls the page, so the move
 // button drags it and two fingers zoom. The wheel and the buttons zoom too.
-export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit, writes: FramePhotoWrites = ON_ELEMENT) {
+// fingerMoves: one finger drags the photo too, where the page has no need to scroll.
+export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit, writes: FramePhotoWrites = ON_ELEMENT, fingerMoves = false) {
     const surfaceRef = useRef<HTMLDivElement>(null);
     const latest = useRef(element);
     useEffect(() => {
@@ -76,9 +77,9 @@ export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit, write
 
     useGesture(
         {
-            onDrag: ({ first, movement: [x, y], event, memo, cancel }) => {
-                // A finger on the photo scrolls the page; only the move button moves it.
-                if ('pointerType' in event && event.pointerType === 'touch') {
+            onDrag: ({ first, movement: [x, y], event, memo, cancel, pinching }) => {
+                // A finger on the photo scrolls the page, unless it moves the photo here. Two fingers only zoom.
+                if (pinching || (!fingerMoves && 'pointerType' in event && event.pointerType === 'touch')) {
                     cancel();
                     return memo;
                 }

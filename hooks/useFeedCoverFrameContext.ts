@@ -12,6 +12,8 @@ import type { InvitationSection } from '@/lib/invitation/sections';
 export type FeedCoverFrameTools = {
     edit: InvitationEditorState['edit'];
     onAddPhoto?: () => void;
+    // A finger on the photo moves it instead of scrolling the page (the setup guide's photo step).
+    fingerMoves?: boolean;
 };
 
 // The theme's frame on the cover (KAN-329), in Invitation mode only. Each page draws its cover through its own

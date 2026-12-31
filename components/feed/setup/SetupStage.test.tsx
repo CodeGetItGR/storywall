@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, renderHook, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { act } from 'react';
@@ -97,6 +97,8 @@ function Providers({ children }: { children: ReactNode }) {
 const setup = (rsvpDeadline: string | null = null) => render(<Stage event={wedding(rsvpDeadline)} />, { wrapper: Providers });
 
 beforeEach(() => {
+    // jsdom has none.
+    HTMLElement.prototype.setPointerCapture = () => undefined;
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
     vi.stubGlobal(
         'ResizeObserver',
@@ -107,7 +109,10 @@ beforeEach(() => {
         },
     );
 });
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 it('draws the whole RSVP form as a guest sees it, with nothing to send and no word to the host', () => {
     setup('2090-06-01T12:00:00.000Z');
@@ -174,6 +179,41 @@ describe("the cover photo in the theme's frame", () => {
         expect(cover?.data).toMatchObject({ framePhoto: { coverMediaId: 'm-9', zoom: expect.any(Number) } });
         draw();
         expect(screen.getByRole<HTMLButtonElement>('button', { name: zoomOut }).disabled).toBe(false);
+    });
+
+    // A visitor's upload comes without its size: with none, the photo exactly fills the frame and has nowhere to go.
+    it('moves a photo that came without its size, by the handle or by a finger on it', () => {
+        class LoadedImage {
+            onload: (() => void) | null = null;
+            naturalWidth = 1600;
+            naturalHeight = 900;
+            set src(_url: string) {
+                this.onload?.();
+            }
+        }
+        vi.stubGlobal('Image', LoadedImage);
+        vi.stubGlobal('requestAnimationFrame', () => 1);
+        const { draw } = onStep('photo', { ...media, width: null, height: null });
+        const photo = () => document.querySelector('.photo-frame-svg > image')!;
+        const x = () => Number(photo().getAttribute('x'));
+        expect(photo().getAttribute('preserveAspectRatio')).toBe('none');
+        const drag = (target: HTMLElement, dx: number) => {
+            const at = (clientX: number) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, buttons: 1, clientX, clientY: 100 });
+            act(() => {
+                fireEvent.pointerDown(target, at(100));
+                fireEvent.pointerMove(target, at(100 + dx / 2));
+                fireEvent.pointerMove(target, at(100 + dx));
+                fireEvent.pointerUp(target, { ...at(100 + dx), buttons: 0 });
+            });
+            draw();
+        };
+        const centred = x();
+        drag(screen.getByRole('button', { name: move }), 12);
+        const moved = x();
+        expect(moved).toBeGreaterThan(centred);
+        drag(screen.getByTestId('frame-photo-surface'), -12);
+        expect(x()).toBeLessThan(moved);
+        expect(screen.getByTestId('frame-photo-surface').classList).toContain('touch-none');
     });
 
     it("moves the event's own photo too", () => {
