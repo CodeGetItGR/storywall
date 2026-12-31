@@ -25,6 +25,8 @@ export type WizardFooterAction = {
     lock: boolean;
     // The review's error, consent hint and incident note go above the button.
     showReviewNotes: boolean;
+    // Only what went wrong, on another step.
+    showError?: boolean;
     // The review's other way out: design the invitation before paying.
     designFirst?: { label: string; disabled: boolean; onClick: () => void };
 } & ({ submitsForm: string; onClick?: never } | { submitsForm?: never; onClick: () => void });
@@ -45,11 +47,12 @@ export function useCreateEventWizardFooter(): WizardFooterAction | null {
         return { ...base, label: t(`type.continue.${key}`), disabled: !form.canContinueType, onClick: form.goToPlan };
     }
     if (form.step === 'plan') {
-        return { ...base, label: t('plan.continue'), disabled: !form.canContinuePlan, onClick: form.goToDetails };
+        return { ...base, label: t('plan.continue'), disabled: !form.canContinuePlan, onClick: form.trial ? form.goToNextStep : form.goToDetails };
     }
     if (form.step === 'details') {
         // Never disabled: tapping it shows which field is still missing.
-        return { ...base, label: t('plan.continue'), disabled: false, submitsForm: form.formId };
+        const saving = form.trial?.isSavingDetails ?? false;
+        return { ...base, label: t('plan.continue'), disabled: saving, pending: saving, showError: Boolean(form.trial), submitsForm: form.formId };
     }
     if (form.step === 'theme') {
         return { ...base, label: t('plan.continue'), disabled: false, onClick: form.goToNextStep };

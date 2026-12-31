@@ -37,9 +37,11 @@ export function ReviewSummaryCard({ event, plan, planLoading }: CreateEventWizar
                             <span className="text-[15px] font-bold text-ink">{plan.title}</span>
                             <span className="text-[13px] text-[#6f6257]">{plan.detail}</span>
                         </div>
-                        <button type="button" onClick={plan.onChange} aria-describedby={planId} className={linkClass}>
-                            {t('selection.change')}
-                        </button>
+                        {plan.onChange && (
+                            <button type="button" onClick={plan.onChange} aria-describedby={planId} className={linkClass}>
+                                {t('selection.change')}
+                            </button>
+                        )}
                     </div>
                 </>
             )}

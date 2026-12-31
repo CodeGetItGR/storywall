@@ -39,6 +39,8 @@ vi.mock('@/providers/EventProvider', async (importOriginal) => ({
     useActiveMember: () => ({ id: 'm-1' }),
     useIsHost: () => true,
 }));
+// A co-host: only the first one is asked for prices.
+vi.mock('@/hooks/useIsPrimaryHost', () => ({ useIsPrimaryHost: () => false }));
 // The page's query string; empty unless a test opens the page from a link (followUrl).
 const nav = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({

@@ -11,6 +11,10 @@ export const GROUP_TITLE = 'text-base leading-tight font-semibold text-ink';
 // A picked tile, text or row.
 export const PICKED = 'aria-checked:bg-[#fff0ec]';
 
+// An extra's tile.
+export const EXTRA_TILE =
+    'relative flex min-h-16 min-w-0 flex-col items-center gap-1.5 rounded-[14px] pt-2 pb-1.5 text-center text-[clamp(11px,3.05vw,12px)] leading-tight text-ink focus-ring transition-colors lg:min-h-23 lg:gap-2 lg:rounded-[18px] lg:pt-3.5 lg:pb-2.5 lg:text-[13px] lg:aria-checked:font-semibold';
+
 export const ERROR_TEXT = 'text-sm font-medium text-destructive';
 
 // The fields of a form, one under the other.

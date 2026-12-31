@@ -1,7 +1,7 @@
 import { redactApiPath } from '@/lib/betaFeedback/routeTemplates';
 
 // Pages whose last segment is a capability token: whoever holds the URL holds the access.
-const PAGE_TOKEN_ROUTE = /^(\/(?:gift|invite|partners|q))\/[^/]+/;
+const PAGE_TOKEN_ROUTE = /^(\/(?:gift|invite|partners|q|try))\/[^/]+/;
 
 // What Sentry may keep of a URL: no query or fragment (reset tokens, presigned
 // signatures) and no token in the path. Absolute URLs keep their origin.

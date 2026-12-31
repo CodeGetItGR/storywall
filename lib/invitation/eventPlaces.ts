@@ -17,6 +17,8 @@ export type EventPlace = {
     namesSessions?: true;
     // The ceremony's place, when the reception is held there too (weddings and baptisms only).
     withReception?: true;
+    // Only other sessions are held there, not the main one, whose place is the event's own.
+    otherSession?: true;
 };
 
 export type PlaceArt = 'ceremony' | 'welcome' | 'reception';
@@ -58,9 +60,16 @@ function sessionPlaces(event: InvitationEventData): EventPlace[] {
         const known = places.get(key);
         const title = session.title.trim();
         if (known) {
+            if (session.isMain) delete known.otherSession;
             if (title && !known.sessions.includes(title)) known.sessions.push(title);
         } else {
-            places.set(key, { ...found, key, sessions: title ? [title] : [], source: 'schedule' });
+            places.set(key, {
+                ...found,
+                key,
+                sessions: title ? [title] : [],
+                source: 'schedule',
+                ...(!session.isMain && { otherSession: true as const }),
+            });
         }
     }
     if (places.size > 0) return [...places.values()];
@@ -86,8 +95,19 @@ function sessionPlaceKey(session: InvitationEventSession | undefined, event: Inv
 // any other. Without those sessions, the first place is the ceremony and the last the reception.
 function withPlaceArt(places: EventPlace[], event: InvitationEventData): EventPlace[] {
     const sessions = event.sessions ?? [];
-    const ceremony = sessionPlaceKey(sessions.find((item) => item.isMain), event, places) ?? places[0]?.key ?? null;
-    const secondary = sessionPlaceKey(sessions.find((item) => item.isSecondary), event, places);
+    const ceremony =
+        sessionPlaceKey(
+            sessions.find((item) => item.isMain),
+            event,
+            places,
+        ) ??
+        places[0]?.key ??
+        null;
+    const secondary = sessionPlaceKey(
+        sessions.find((item) => item.isSecondary),
+        event,
+        places,
+    );
     const last = places.at(-1)?.key ?? null;
     const reception = secondary && secondary !== ceremony ? secondary : last !== ceremony ? last : null;
     const original = hasReceptionPlaces(event.eventType);

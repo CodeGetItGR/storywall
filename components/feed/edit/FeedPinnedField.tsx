@@ -10,6 +10,7 @@ import { type ChangeEvent, useCallback } from 'react';
 import { FeedPinnedTile } from '@/components/feed/edit/FeedPinnedTile';
 import { SettingsHint } from '@/components/saveMyDate/editor/settings/SettingsControls';
 import { MediaFileInput } from '@/components/ui/MediaFileInput';
+import { usePhotoProblemText } from '@/hooks/usePhotoProblemText';
 import { GALLERY_DRAG_MESSAGES, useSortableDrag } from '@/hooks/useSortableDrag';
 import type { PinnedPhoto } from '@/lib/feedPinned';
 import { PHOTO_ACCEPT, type PhotoProblem } from '@/lib/invitation/photoUpload';
@@ -35,7 +36,7 @@ type FeedPinnedFieldProps = {
 // is room, and why the last photo picked didn't go in.
 export function FeedPinnedField({ photos, media, uploading, problem = null, onAdd, onRemove, onMove }: FeedPinnedFieldProps) {
     const t = useTranslations('FeedEditor');
-    const tErrors = useTranslations('InvitationEditor.photos.errors');
+    const describe = usePhotoProblemText();
     const drag = useSortableDrag(photos.length, onMove, GALLERY_DRAG_MESSAGES);
     const pick = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
@@ -95,7 +96,7 @@ export function FeedPinnedField({ photos, media, uploading, problem = null, onAd
             {/* Problem */}
             {problem && (
                 <div className="mt-1.5">
-                    <SettingsHint tone="error">{tErrors(problem)}</SettingsHint>
+                    <SettingsHint tone="error">{describe(problem)}</SettingsHint>
                 </div>
             )}
         </DndContext>

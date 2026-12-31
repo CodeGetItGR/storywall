@@ -25,7 +25,7 @@ import { drawsScheduleCard, scheduleIsOver } from '@/lib/feedSchedule';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
 import { defaultThemeLook, feedThemeLook, hasThemeDesign } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { eventFieldLinks } from '@/lib/invitation/eventData';
+import { type EventFieldLinks, eventFieldLinks } from '@/lib/invitation/eventData';
 import { isSessionlessProgram } from '@/lib/invitation/eventLinks';
 import { isEmptyForGuests } from '@/lib/invitation/gallery';
 import { hostTypographyTheme } from '@/lib/invitation/hostTypography';
@@ -72,6 +72,7 @@ export type FeedTopView = {
 // What edit mode draws: the document being edited and the theme it shows (a held pick included). asGuest: only the
 // blocks guests will see. wallTheme: the app's own theme edit mode shows, when it isn't the event's (a held pick).
 // typedGift: the gift account as typed in the setup guide. ofTheme: an admin's theme, on its sample event.
+// links: where the event's own fields are changed, when it isn't on the event's own pages.
 export type FeedTopEditing = {
     document: InvitationDocument;
     theme: ThemeDesign;
@@ -82,6 +83,7 @@ export type FeedTopEditing = {
     wallTheme?: EventThemeDto | null;
     typedGift?: TypedGiftAccount;
     ofTheme?: boolean;
+    links?: EventFieldLinks;
 };
 
 // Everything the top of the feed draws, from the saved layout or the default one. While editing,
@@ -122,7 +124,8 @@ export function useFeedTop(event: EventDetailResponseDto, editing?: FeedTopEditi
     // Hosts get the card of a schedule with no sessions, and a Save my date schedule's saved rows with a note under them
     // (KAN-326); guests, and the host previewing as one, no block at all.
     const asHost = isHost && !editing?.asGuest;
-    const scheduleNote = useScheduleNote(asHost ? eventData : null, eventFieldLinks(event.id).schedule);
+    const fieldLinks = editing?.links === undefined ? eventFieldLinks(event.id) : editing.links;
+    const scheduleNote = useScheduleNote(asHost ? eventData : null, fieldLinks?.schedule);
     // With Save my date, RSVP is one of the host's blocks (spec item 17). Read as useFeedMode does, flag included.
     const rsvpMoves = enabled && saveMyDate;
     // A schedule whose last session is over leaves the page (edit mode keeps it). Null until the browser has the time.

@@ -36,6 +36,7 @@ export function FeedEditTour({ tour, photoTools, extras = NO_FEED_TOUR_EXTRAS }:
         themes: { title: tFeed('themes'), body: tFeed('tour.themesBody') },
         preview: { title: t('preview'), body: tFeed('tour.previewBody') },
         save: { title: tFeed('tour.saveTitle'), body: tFeed('tour.saveBody') },
+        publish: { title: t('tour.publishTitle'), body: t('tour.publishBody') },
     };
 
     return createPortal(

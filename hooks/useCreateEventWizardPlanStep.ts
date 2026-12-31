@@ -3,12 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 
+import { type PlanExtraRowView, type PlanExtrasTotalView, useCreateEventPlanExtras } from '@/hooks/useCreateEventPlanExtras';
 import { useCreateEventPlanGroups } from '@/hooks/useCreateEventPlanGroups';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { usePlanName, usePlanNameCopy, usePlanShortName } from '@/hooks/usePlanName';
 import { useRadioGroupKeys } from '@/hooks/useRadioGroupKeys';
 import { asksGuestCount, planBefore, planCardSummary, planHighlights, type PlanTileKey } from '@/lib/createEventPlanChoice';
-import { groupOfPlan, groupSizes, planAfterGroup } from '@/lib/createEventProducts';
+import { groupOfPlan, type GroupSizes, groupSizes, planAfterGroup } from '@/lib/createEventProducts';
+import type { PricedExtraId } from '@/lib/invitationExtras';
 import { pickedLandingDuration } from '@/lib/landingPricing';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
@@ -27,12 +29,23 @@ export type PlanCardView = {
     durationId: string;
 };
 
+// What the invitation's card lists under its length.
+export type PlanExtrasView = {
+    heading: string;
+    rows: PlanExtraRowView[];
+    chips: PlanChipView[];
+    sizesHeading: string | null;
+    sizesLabel: string | null;
+    total: PlanExtrasTotalView | null;
+};
+
 // The plan step as plain values: the products, the sizes of the one picked, the card of the selected plan, and its
 // durations.
 export function useCreateEventWizardPlanStep() {
     const t = useTranslations('CreateEventPage.wizard.plan');
-    const { media, selectedCode, durationPicks, onSelectPlan, onSelectPlanDuration, isPlansLoading, selectedEventType } = useCreateEventForm();
-    const { groups, options, isFull, priceLabel } = useCreateEventPlanGroups();
+    const { media, selectedCode, durationPicks, onSelectPlan, onSelectPlanDuration, isPlansLoading, selectedEventType, trial } = useCreateEventForm();
+    const planGroups = useCreateEventPlanGroups();
+    const { groups, options, isFull, priceLabel } = planGroups;
     const moduleCopy = useModuleCopy(selectedEventType);
     const planNameCopy = usePlanNameCopy();
     const planName = usePlanShortName();
@@ -40,6 +53,8 @@ export function useCreateEventWizardPlanStep() {
     const fullPlanName = usePlanName();
     const group = groupOfPlan(groups, selectedCode);
     const selectedPlan = options.get(selectedCode)?.config;
+    // The invitation, whose card lists the extras to tick.
+    const invitation = useCreateEventPlanExtras(group, planGroups);
     // With one product there is nothing to choose between, so its buttons are left out.
     const hasProducts = groups.length > 1;
 
@@ -52,7 +67,8 @@ export function useCreateEventWizardPlanStep() {
     );
 
     const sizes = useMemo(() => {
-        const found = group ? groupSizes(group) : null;
+        const own: GroupSizes | null = group && !group.base ? groupSizes(group) : null;
+        const found = invitation?.sizes ?? own;
         const chips = (): PlanChipView[] => {
             if (found?.kind === 'guests')
                 return found.chips.map((chip) => ({
@@ -65,18 +81,24 @@ export function useCreateEventWizardPlanStep() {
             return [];
         };
         return { byName: found?.kind === 'names', chips: chips() };
-    }, [fullPlanName, group, selectedCode, t]);
+    }, [fullPlanName, group, invitation?.sizes, selectedCode, t]);
 
     const card: PlanCardView | null = useMemo(() => {
-        const option = options.get(selectedCode);
+        // With extras it stays the card of the invitation alone; they are listed below with their own prices.
+        const option = options.get(invitation?.base.code ?? selectedCode);
         if (!option) return null;
-        const previous = planBefore(group?.plans ?? [], selectedCode);
-        const duration = pickedLandingDuration(option.presentation, durationPicks[option.config.code]);
+        const previous = invitation ? undefined : planBefore(group?.plans ?? [], selectedCode);
+        const lengthId = invitation
+            ? option.presentation.durations.find(({ months }) => months === invitation.months)?.id
+            : durationPicks[option.config.code];
+        const duration = pickedLandingDuration(option.presentation, lengthId);
+        // The storage is the event's, which an extra can raise.
+        const { storage } = (options.get(selectedCode) ?? option).presentation;
         return {
             code: option.config.code,
             // The guests are on the line below.
-            name: planName(option.config),
-            summary: planCardSummary(option.config, option.presentation.audience, option.presentation.storage),
+            name: invitation ? planNameCopy.product('INVITATION') : planName(option.config),
+            summary: planCardSummary(option.config, option.presentation.audience, storage),
             price: duration.price,
             listPrice: duration.listPrice,
             isFull: isFull(option.config.code),
@@ -85,15 +107,17 @@ export function useCreateEventWizardPlanStep() {
                 key,
                 name: key === 'save_my_date' ? planNameCopy.product('INVITATION') : moduleCopy(key).name,
             })),
-            durations: option.presentation.durations.map(({ id, months }) => ({ id, months })),
+            durations: option.presentation.durations
+                .filter(({ months }) => !invitation || invitation.lengths.includes(months))
+                .map(({ id, months }) => ({ id, months })),
             durationId: duration.id,
         };
-    }, [durationPicks, group?.plans, isFull, moduleCopy, options, planName, planNameCopy, selectedCode, selectedEventType]);
+    }, [durationPicks, group?.plans, invitation, isFull, moduleCopy, options, planName, planNameCopy, selectedCode, selectedEventType]);
 
     const onSelectProduct = useCallback(
         (id: string) => {
             const next = groups.find((entry) => entry.id === id);
-            const plan = next && next.id !== group?.id ? planAfterGroup(next, selectedPlan) : undefined;
+            const plan = next && next.id !== group?.id ? (next.base ?? planAfterGroup(next, selectedPlan)) : undefined;
             if (plan) onSelectPlan(plan.code);
         },
         [group?.id, groups, onSelectPlan, selectedPlan],
@@ -103,35 +127,57 @@ export function useCreateEventWizardPlanStep() {
         group?.id ?? null,
         onSelectProduct,
     );
+    const onSelectSize = invitation?.onSelectSize ?? onSelectPlan;
     const onChipKeyDown = useRadioGroupKeys(
         sizes.chips.map((chip) => chip.planCode),
         sizes.chips.some((chip) => chip.selected) ? selectedCode : null,
-        onSelectPlan,
+        onSelectSize,
     );
 
     const guestQuestion = t('heading');
     // With one product, the step asks for the guests at once (not for a plan that takes none).
-    const asksGuestsFirst = !hasProducts && !sizes.byName && asksGuestCount(selectedPlan);
+    const asksGuestsFirst = !hasProducts && !invitation && !sizes.byName && asksGuestCount(selectedPlan);
+
+    const extras: PlanExtrasView | null =
+        invitation && invitation.rows.length > 0
+            ? {
+                  heading: invitation.heading,
+                  rows: invitation.rows,
+                  chips: sizes.chips,
+                  sizesHeading: sizes.byName ? null : guestQuestion,
+                  sizesLabel: sizes.byName ? invitation.sizesName : null,
+                  total: invitation.total,
+              }
+            : null;
+    // The invitation is one row there, whatever is ticked.
+    const compared = groups.reduce((count, entry) => count + (entry.base ? 1 : entry.plans.length), 0);
 
     return {
         isLoading: isPlansLoading || !media,
         isEmpty: options.size === 0,
         heading: asksGuestsFirst ? guestQuestion : t('headingLite'),
         products,
-        chips: sizes.chips,
+        // The invitation asks for the guests on its card.
+        chips: invitation ? [] : sizes.chips,
         // The guest question as a second heading, under the products.
         sizesHeading: hasProducts && !sizes.byName && sizes.chips.length > 0 ? guestQuestion : null,
         // What the chips are sizes of, when no heading says it.
         sizesLabel: sizes.byName ? (group?.name ?? null) : null,
-        // The compare sheet lists every plan; with only one there is nothing to compare.
-        canCompare: options.size > 1,
+        // The compare sheet lists every plan; with only one there is nothing to compare. A design is published on the
+        // invitation.
+        canCompare: !trial && compared > 1,
         card,
-        onSelectPlan,
+        extras,
+        onToggleExtra: (id: PricedExtraId) => invitation?.onToggle(id),
+        onSelectPlan: onSelectSize,
         onSelectProduct,
         onProductKeyDown,
         onChipKeyDown,
         onDurationChange: (optionId: string) => {
-            if (card) onSelectPlanDuration(card.code, optionId);
+            if (!card) return;
+            const months = card.durations.find((duration) => duration.id === optionId)?.months;
+            if (!invitation) onSelectPlanDuration(card.code, optionId);
+            else if (months !== undefined) invitation.onSelectMonths(months);
         },
     };
 }

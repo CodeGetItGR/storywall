@@ -332,6 +332,9 @@ export const api = {
     // Public JSON POST: no Authorization header and no refresh-on-401, for endpoints open to anyone.
     publicPost: <T>(path: string, data?: unknown, options?: RequestInit) =>
         rawFetch<T>(path, { ...options, method: 'POST', body: data ? JSON.stringify(data) : undefined }),
+    // Public JSON PUT, the same way.
+    publicPut: <T>(path: string, data?: unknown, options?: RequestInit) =>
+        rawFetch<T>(path, { ...options, method: 'PUT', body: data ? JSON.stringify(data) : undefined }),
     publicPostForm: <T>(path: string, formData: FormData, options?: RequestInit) => rawPostForm<T>(path, formData, options),
     post: <T>(path: string, data?: unknown, options?: RequestInit) =>
         apiFetch<T>(path, {

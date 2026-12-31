@@ -19,7 +19,7 @@ import type {
 } from '@/lib/api/types';
 import type { SessionHandoff } from '@/lib/auth/sessionHandoff';
 import { clearSession, getAuthState, getSessionGeneration, setSession, subscribeAuthState, updateSessionProfile } from '@/lib/auth/tokenStore';
-import { clearCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { clearAllCreateEventWizardDrafts } from '@/lib/createEventWizardDraft';
 import { trackTikTokCompleteRegistration } from '@/lib/tiktokPixel';
 
 const BOOTSTRAP_TIMEOUT_MS = 8000;
@@ -59,7 +59,7 @@ export interface AuthContextValue {
     // change the URL on the client (replacePageUrl, pushPageEntry) meanwhile: it cuts the
     // re-render short and Next's router keeps the old URL for good (Next 16.4).
     isRefreshingSession: boolean;
-    register:(input: RegisterRequestDto) => Promise<AuthSessionDto>;
+    register: (input: RegisterRequestDto) => Promise<AuthSessionDto>;
     login: (input: { email: string; password: string; inviteToken?: string }) => Promise<AuthSessionDto>;
     oauth: (provider: 'GOOGLE' | 'APPLE', input: OAuthLoginRequestDto) => Promise<AuthSessionDto>;
     logout: () => Promise<void>;
@@ -227,7 +227,7 @@ export function AuthProvider({ children, handoff = null }: { children: ReactNode
         // staleTime happened to elapse.
         resetSessionCaches();
         // The next person on this device must not find this account's half-made event.
-        clearCreateEventWizardDraft();
+        clearAllCreateEventWizardDrafts();
     }, [resetSessionCaches]);
 
     const updateProfile = useCallback((profile: Pick<UserResponseDto, 'firstName' | 'lastName' | 'profilePictureUrl' | 'emailVerified'>) => {

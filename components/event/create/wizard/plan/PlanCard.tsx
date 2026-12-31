@@ -1,12 +1,19 @@
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { PlanHighlights } from '@/components/event/create/wizard/plan/PlanHighlights';
 import { DurationPicker } from '@/components/plan/DurationPicker';
 import type { PlanCardView } from '@/hooks/useCreateEventWizardPlanStep';
 
+type PlanCardProps = {
+    card: PlanCardView;
+    // The invitation's extras, under its length.
+    extras?: ReactNode;
+    onDurationChange: (optionId: string) => void;
+};
+
 // The selected plan: badge, name and price, what it adds, and how long it stays online.
-export function PlanCard({ card, onDurationChange }: { card: PlanCardView; onDurationChange: (optionId: string) => void }) {
+export function PlanCard({ card, extras, onDurationChange }: PlanCardProps) {
     const t = useTranslations('CreateEventPage.wizard.plan');
     const tPricing = useTranslations('LandingPage.pricing');
     const durationLabelId = useId();
@@ -23,7 +30,7 @@ export function PlanCard({ card, onDurationChange }: { card: PlanCardView; onDur
             {/* Name and price */}
             <div className="flex items-end justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1.5">
-                    <span className="text-[26px] font-extrabold tracking-[0.08em] text-ink">{card.name}</span>
+                    <span className="text-[26px] font-extrabold tracking-[0.08em] text-ink max-[359px]:text-xl">{card.name}</span>
                     <span className="text-sm text-[#6f6257]">{card.summary}</span>
                 </div>
                 <div className="flex shrink-0 flex-col items-end">
@@ -60,6 +67,9 @@ export function PlanCard({ card, onDurationChange }: { card: PlanCardView; onDur
                     labelledBy={durationLabelId}
                 />
             </div>
+
+            {/* Extras */}
+            {extras}
         </div>
     );
 }

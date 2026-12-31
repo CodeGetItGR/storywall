@@ -66,6 +66,14 @@ describe('useFeedEditTour', () => {
         expect(result.current.tour.total).toBe(5);
     });
 
+    it('lights Publish in place of Save when edit mode saves by itself', () => {
+        document.body.innerHTML = '<div data-editor-tour="publish"></div>';
+        const { result } = renderHook(() => useFeedEditTour({ enabled: true, sections: [], coverFrame: false, autosaves: true }), { wrapper });
+        act(() => vi.advanceTimersByTime(EDITOR_TOUR_DELAY_MS));
+        for (let step = 1; step < result.current.tour.total; step++) act(() => result.current.tour.next());
+        expect(result.current.tour).toMatchObject({ isLast: true, step: { id: 'publish', target: '[data-editor-tour="publish"]' } });
+    });
+
     it('stays closed once seen; the ? starts it again', () => {
         localStorage.setItem(FEED_TOUR_SEEN_KEY, '1');
         const { result } = renderHook(() => useFeedEditTour({ enabled: true, sections: [], coverFrame: false }), { wrapper });

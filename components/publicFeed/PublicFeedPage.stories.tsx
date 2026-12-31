@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { http, HttpResponse } from 'msw';
 import { userEvent, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
@@ -32,6 +33,7 @@ function layoutOf(sections: unknown[]): PublicFeedDto['layout'] {
 const countdown = { ...SAMPLE_SECTIONS.countdown, id: 'countdown' } as InvitationSection;
 const faq = { ...SAMPLE_SECTIONS.faq, id: 'faq' } as InvitationSection;
 const quiz = feedModuleSection('quiz_polls', () => 'quiz');
+const boyOrGirl = feedModuleSection('he_or_she', () => 'vote');
 const gifts = feedModuleSection('wishlist', () => 'gifts');
 
 function feedOf(overrides: Partial<PublicFeedDto>): PublicFeedDto {
@@ -103,6 +105,23 @@ export const GiftAccount: Story = {
             modules: ['save_my_date', 'wishlist'],
             giftAccount: { iban: 'GR1601101250000000012300695', accountHolder: 'Μαρία Παπαδοπούλου', bankName: 'Εθνική Τράπεζα', note: null },
         }),
+    },
+};
+
+// Sold as an invitation alone, before a gender reveal: guests vote in place.
+export const BoyOrGirl: Story = {
+    args: {
+        inviteToken: null,
+        feed: feedOf({
+            layout: layoutOf([countdown, boyOrGirl]),
+            event: { ...feedOf({}).event, eventType: 'GENDER_REVEAL' },
+            modules: ['save_my_date', 'he_or_she'],
+        }),
+    },
+    beforeEach({ msw }) {
+        msw.use(
+            http.get('*/api/public/feed/:token/he-or-she', () => HttpResponse.json({ status: 'OPEN', closesAt: null, myGuess: null, tally: null })),
+        );
     },
 };
 

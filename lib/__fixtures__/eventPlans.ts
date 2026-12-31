@@ -232,3 +232,22 @@ export const TABLE_PLANS: PlanTierResponseDto[] = [
     tablePlan('QR_WISHBOOK', 6),
     ...tableSizes('ALL', 7, [13900, 16900, 19900]),
 ];
+
+const COMBINATIONS: [string, string[], number][] = [
+    ['INVITATION_QR', ['save_my_date', 'gallery', 'qr_cards'], 11900],
+    ['INVITATION_BOOK', ['save_my_date', 'wishbook', 'qr_cards'], 10900],
+    ['INVITATION_QR_BOOK', ['save_my_date', 'gallery', 'wishbook', 'qr_cards'], 12900],
+];
+
+// The same table once the invitation is also sold together with QR photos and the guest book.
+export const COMBINATION_PLANS: PlanTierResponseDto[] = [
+    ...TABLE_PLANS,
+    ...COMBINATIONS.map(([product, moduleKeys, price], index) =>
+        eventPlan(`WEDDING_${product}`, moduleKeys, {
+            product,
+            name: product,
+            sortOrder: 6.1 + index / 10,
+            initialOptions: eventPlanOptions(`WEDDING_${product}`, [[12, price]]),
+        }),
+    ),
+];

@@ -32,7 +32,9 @@ export function ThemePageContent({ theme }: ThemePageContentProps) {
             <div className="flex flex-col gap-6 min-[761px]:pt-6">
                 {/* Name and event type */}
                 <div>
-                    <h1 className={cn(HEADING_SERIF, 'm-0 text-[clamp(34px,9vw,44px)] leading-[1.02] min-[761px]:text-[clamp(44px,3.6vw,56px)]')}>{theme.name}</h1>
+                    <h1 className={cn(HEADING_SERIF, 'm-0 text-[clamp(34px,9vw,44px)] leading-[1.02] min-[761px]:text-[clamp(44px,3.6vw,56px)]')}>
+                        {theme.name}
+                    </h1>
                     {eventTypeKey ? <p className="mt-2 mb-0 text-[15px] text-[#151313]/60">{t(`eventTypes.${eventTypeKey}`)}</p> : null}
                 </div>
 
@@ -43,7 +45,7 @@ export function ThemePageContent({ theme }: ThemePageContentProps) {
                 <ThemeDetails />
 
                 {/* Live demo and try it free */}
-                <ThemeActions slug={theme.slug} />
+                <ThemeActions theme={theme} />
             </div>
         </div>
     );

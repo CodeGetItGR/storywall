@@ -32,7 +32,8 @@ export function useCreateEventWizardDetails() {
             titleIsPlaceholder: !typedTitle,
             line: joinLine([previewWhen(locale, form.startAt), form.locationName]),
         },
-        showReceptionNote: RECEPTION_NOTE_TYPES.includes(form.selectedEventType),
+        // A design being published may have its reception already.
+        showReceptionNote: !form.trial && RECEPTION_NOTE_TYPES.includes(form.selectedEventType),
         timeZone: {
             zone: form.timezone,
             // An error keeps the field open so it can be fixed.
