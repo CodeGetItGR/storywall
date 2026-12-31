@@ -302,6 +302,23 @@ describe('the Modules tab', () => {
         await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).toBeNull());
     });
 
+    it('saves only what was flipped, on top of what another admin saved since', async () => {
+        const before = moduleChoicesFixture();
+        const { on, off } = before.socialFeed;
+        const since = moduleChoicesFixture({
+            socialFeed: { ...before.socialFeed, on: on.filter((key) => key !== 'playlist'), off: [...off, 'playlist'] },
+        });
+        api.put.mockResolvedValue(since);
+        openPage(MODULES);
+        const feed = await product('Social Feed');
+        fireEvent.click(feed.getByRole('switch', { name: 'Stories' }));
+        api.get.mockResolvedValue(since);
+        fireEvent.click(button('Save'));
+        await waitFor(() => expect(api.put).toHaveBeenCalledOnce());
+        expect(api.put.mock.calls[0][1].socialFeed).toEqual(on.filter((key) => key !== 'playlist' && key !== 'stories'));
+        await waitFor(() => expect(feed.getByRole('switch', { name: 'Playlist' })).not.toBeChecked());
+    });
+
     it('keeps the switches as they were flipped when the save fails', async () => {
         api.put.mockRejectedValue(new ApiError(500, {}));
         openPage(MODULES);

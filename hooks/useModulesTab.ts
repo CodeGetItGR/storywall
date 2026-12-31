@@ -11,15 +11,14 @@ import type { EventTypeConvention, EventTypeModuleChoicesDto } from '@/lib/api/t
 import {
     alwaysThere,
     choiceChanges,
-    choicesRequest,
     flipChoice,
     isInBothProducts,
     isOn,
     type ModuleCard,
     type ModuleChoice,
-    type ModuleChoices,
-    switchedOn,
+    type ModuleFlip,
     switchesOf,
+    withFlips,
 } from '@/lib/eventTypeModules';
 
 // What an event type's products have, while an admin flips switches. Saved together.
@@ -27,10 +26,9 @@ export function useModulesTab(eventType: EventTypeConvention, choices: EventType
     const t = useTranslations('AdminPage.eventTypesPage.modules');
     const tErrors = useTranslations('AdminPage.errors');
     const { nameOf, aboutOf } = useModuleChoiceText(eventType);
-    // null: nothing flipped yet, so the page follows what is saved.
-    const [draft, setDraft] = useState<ModuleChoices | null>(null);
+    const [flips, setFlips] = useState<readonly ModuleFlip[]>([]);
     const { mutate, reset, error, isPending: isSaving } = useSaveEventTypeModuleChoices(eventType);
-    const wanted = draft ?? switchedOn(choices);
+    const wanted = withFlips(choices, flips);
     const changes = choiceChanges(choices, wanted);
     const isChanged = changes.on.length + changes.off.length > 0;
 
@@ -48,13 +46,13 @@ export function useModulesTab(eventType: EventTypeConvention, choices: EventType
 
     const undo = useCallback(() => {
         reset();
-        setDraft(null);
+        setFlips([]);
     }, [reset]);
     const flip = (choice: ModuleChoice) => {
         reset();
-        setDraft(flipChoice(wanted, choice));
+        setFlips(flipChoice(flips, choice, !isOn(wanted, choice)));
     };
-    const save = () => mutate(choicesRequest(wanted), { onSuccess: () => setDraft(null) });
+    const save = () => mutate(flips, { onSuccess: () => setFlips([]) });
     const leaveGuard = useAdminLeaveGuard(isChanged, undo);
 
     return {

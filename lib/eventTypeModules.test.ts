@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { moduleChoicesFixture } from '@/components/admin/__fixtures__/moduleChoices';
-import { alwaysThere, choiceChanges, choicesRequest, flipChoice, isInBothProducts, switchedOn, switchesOf } from '@/lib/eventTypeModules';
+import { alwaysThere, choiceChanges, choicesRequest, flipChoice, isInBothProducts, switchesOf, withFlips } from '@/lib/eventTypeModules';
 
 const WEDDING = moduleChoicesFixture();
 const keys = (items: { key: string }[]) => items.map(({ key }) => key);
@@ -54,24 +54,30 @@ describe('the switches', () => {
 });
 
 describe('changes', () => {
-    const saved = switchedOn(WEDDING);
+    const playlist = { list: 'socialFeed', key: 'playlist' } as const;
 
     it('are what differs from what is saved', () => {
-        const wanted = flipChoice(flipChoice(saved, { list: 'socialFeed', key: 'playlist' }), { list: 'sections', key: 'faq' });
-        expect(choiceChanges(WEDDING, wanted)).toEqual({
+        const flips = flipChoice(flipChoice([], playlist, false), { list: 'sections', key: 'faq' }, true);
+        expect(choiceChanges(WEDDING, withFlips(WEDDING, flips))).toEqual({
             on: [{ list: 'sections', key: 'faq' }],
-            off: [{ list: 'socialFeed', key: 'playlist' }],
+            off: [playlist],
         });
-        expect(choicesRequest(wanted).socialFeed).not.toContain('playlist');
+        expect(choicesRequest(withFlips(WEDDING, flips)).socialFeed).not.toContain('playlist');
     });
 
     it('are none after switching back', () => {
-        const choice = { list: 'socialFeed', key: 'playlist' } as const;
-        expect(choiceChanges(WEDDING, flipChoice(flipChoice(saved, choice), choice))).toEqual({ on: [], off: [] });
+        const flips = flipChoice(flipChoice([], playlist, false), playlist, true);
+        expect(choiceChanges(WEDDING, withFlips(WEDDING, flips))).toEqual({ on: [], off: [] });
+    });
+
+    it('are none when somebody else already saved the same', () => {
+        const { on, always, off } = WEDDING.socialFeed;
+        const since = moduleChoicesFixture({ socialFeed: { always, on: on.filter((key) => key !== 'playlist'), off: [...off, 'playlist'] } });
+        expect(choiceChanges(since, withFlips(since, flipChoice([], playlist, false)))).toEqual({ on: [], off: [] });
     });
 
     it('touch one product only', () => {
-        const wanted = flipChoice(saved, { list: 'invitation', key: 'wishlist' });
+        const wanted = withFlips(WEDDING, flipChoice([], { list: 'invitation', key: 'wishlist' }, false));
         expect(wanted.invitation).not.toContain('wishlist');
         expect(wanted.socialFeed).toContain('wishlist');
     });

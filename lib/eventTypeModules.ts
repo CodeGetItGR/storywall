@@ -5,6 +5,8 @@ import { FEED_ADD_TYPES } from '@/lib/feedAddList';
 
 export type ModuleList = keyof EventTypeModuleChoicesDto;
 export type ModuleChoice = { list: ModuleList; key: string };
+// A switch as an admin left it, not saved yet.
+export type ModuleFlip = ModuleChoice & { isOn: boolean };
 // What is switched on, per list.
 export type ModuleChoices = Readonly<Record<ModuleList, readonly string[]>>;
 
@@ -49,7 +51,7 @@ export function switchesOf(choices: EventTypeModuleChoicesDto, card: ModuleCard)
     );
 }
 
-export function switchedOn(choices: EventTypeModuleChoicesDto): ModuleChoices {
+function switchedOn(choices: EventTypeModuleChoicesDto): ModuleChoices {
     return { invitation: choices.invitation.on, socialFeed: choices.socialFeed.on, sections: choices.sections.on };
 }
 
@@ -57,9 +59,16 @@ export function isOn(choices: ModuleChoices, { list, key }: ModuleChoice): boole
     return choices[list].includes(key);
 }
 
-export function flipChoice(choices: ModuleChoices, choice: ModuleChoice): ModuleChoices {
-    const { list, key } = choice;
-    return { ...choices, [list]: isOn(choices, choice) ? choices[list].filter((item) => item !== key) : [...choices[list], key] };
+export function flipChoice(flips: readonly ModuleFlip[], { list, key }: ModuleChoice, isOn: boolean): ModuleFlip[] {
+    return [...flips.filter((flip) => flip.list !== list || flip.key !== key), { list, key, isOn }];
+}
+
+// What is saved, with the flipped switches on top.
+export function withFlips(choices: EventTypeModuleChoicesDto, flips: readonly ModuleFlip[]): ModuleChoices {
+    return flips.reduce<ModuleChoices>((wanted, { list, key, isOn }) => {
+        const others = wanted[list].filter((item) => item !== key);
+        return { ...wanted, [list]: isOn ? [...others, key] : others };
+    }, switchedOn(choices));
 }
 
 // What saving would switch on and off, in the page's order. Flipped twice is no change.
