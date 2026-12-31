@@ -23,7 +23,6 @@ import {
 import type { ReceptionMove } from '@/lib/createEventWizardDraft';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
-import type { PricedExtraId } from '@/lib/invitationExtras';
 import { isUnpaid, loadPublishedTrial } from '@/lib/invitationTrial/publishedTrial';
 import type { TrialDetails } from '@/lib/invitationTrial/types';
 import { routes } from '@/lib/routes';
@@ -38,8 +37,6 @@ type Selection = {
     typed: TypedDetails;
     plan: PlanTierResponseDto;
     option: CoverageOptionResponseDto;
-    // The extras ticked.
-    extras: readonly PricedExtraId[];
     initialSessionTitle?: string;
 };
 
@@ -108,9 +105,7 @@ export function useCreateEventTrial({ createEvent, startMove, onError, onDetails
 
     // The event made from the invitation: the same one however often it is asked for.
     const create = useCallback(
-        async (now: CreateEventTrial, { typed, plan, option, extras, initialSessionTitle }: Selection): Promise<string | null> => {
-            // Paid for, so guests find it.
-            if (extras.includes('wishbook')) now.showGuestBook();
+        async (now: CreateEventTrial, { typed, plan, option, initialSessionTitle }: Selection): Promise<string | null> => {
             const details = withReceptionTitle(withTypedDetails(now.details, typed), now.texts.reception);
             if (!(await save(now, details))) return null;
             try {

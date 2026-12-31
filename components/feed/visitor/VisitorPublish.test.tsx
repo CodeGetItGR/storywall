@@ -61,6 +61,7 @@ const INV_QR = plan(
     ],
 );
 const INV_BOOK = plan('INV_BOOK', ['wishbook'], [[12, 10900]]);
+const ALL_PLAN = plan('ALL', ['gallery', 'wishbook', 'posts'], [[12, 13900]]);
 const appConfig = { ...(storyWizardAppConfig as unknown as AppConfigResponseDto), modules: [] };
 
 const { publish } = en.InvitationEditor;
@@ -243,18 +244,31 @@ describe('the extras and the plan', () => {
         await waitFor(() => expect(extras()).toEqual([]), { timeout: 5000 });
     }, 30_000);
 
-    it('puts the guest book on the invitation when it is first picked here', async () => {
+    it('puts the guest book on the invitation when it is picked here, and takes it out when it is not', async () => {
         seed();
-        server.state.plans = [INV, INV_BOOK];
+        server.state.plans = [INV, INV_BOOK, ALL_PLAN];
+        const book = () => within(dialog()).getByRole('checkbox', { name: new RegExp(en.PlanNames.products.WISHBOOK) });
+        const books = () =>
+            (server.trials.get('t-1')!.document as { sections: { data: { module?: string } }[] }).sections.filter(({ data }) => data.module === 'wishbook');
         await open();
         await publishIt();
-        fireEvent.click(within(dialog()).getByRole('checkbox', { name: new RegExp(en.PlanNames.products.WISHBOOK) }));
+        fireEvent.click(book());
+        await waitFor(() => expect(books()).toHaveLength(1), { timeout: 5000 });
+        await press(wizard.close);
+        await publishIt();
+        expect(book()).toBeChecked();
+        fireEvent.click(book());
+        await waitFor(() => expect(books()).toHaveLength(0), { timeout: 5000 });
+        await press(wizard.close);
+        await publishIt();
+        expect(book()).not.toBeChecked();
+        // Also under Social Feed, which brings it.
+        fireEvent.click(book());
+        fireEvent.click(within(dialog()).getByRole('checkbox', { name: new RegExp(en.PlanNames.products.FEED) }));
         await go();
-        const tools = () => (server.trials.get('t-1')!.document as { sections: { data: { module?: string } }[] }).sections.flatMap(({ data }) => data.module ?? []);
-        expect(tools()).not.toContain('wishbook');
         await pay();
-        expect(created()[0]).toMatchObject({ planTierCode: 'INV_BOOK' });
-        expect(tools().filter((module) => module === 'wishbook')).toHaveLength(1);
+        expect(created()[0]).toMatchObject({ planTierCode: ALL_PLAN.code });
+        expect(books()).toHaveLength(1);
     }, 30_000);
 
     it('keeps an untick after a reload, and forgets it once the design has other extras', async () => {

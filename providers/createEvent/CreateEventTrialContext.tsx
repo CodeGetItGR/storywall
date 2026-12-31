@@ -19,8 +19,8 @@ export type CreateEventTrial = {
     extras: PricedExtraId[];
     // Keeps on the design what is ticked in the wizard, but for the guest book, which is a section of it.
     setExtras: (extras: TrialExtra[]) => void;
-    // Puts the guest book on the invitation when it isn't there. The next save sends it.
-    showGuestBook: () => void;
+    // Puts the guest book on the invitation, or takes it out. The next save sends it.
+    showGuestBook: (shown: boolean) => void;
     details: TrialDetails;
     // On the signed-in account. Review and Pay wait for it.
     owned: boolean;

@@ -234,7 +234,7 @@ function live(
 ) {
     marketing.current = cards(plans);
     const step = () => (
-        <CreateEventTrialContext.Provider value={trial ? ({ extras, setExtras: keepOnDesign, texts: {} } as unknown as CreateEventTrial) : null}>
+        <CreateEventTrialContext.Provider value={trial ? ({ extras, setExtras: keepOnDesign, showGuestBook: vi.fn(), texts: {} } as unknown as CreateEventTrial) : null}>
             <PlanStep />
         </CreateEventTrialContext.Provider>
     );

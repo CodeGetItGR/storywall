@@ -52,7 +52,9 @@ type Plans = readonly PlanTierResponseDto[];
 type Contents = Pick<PlanTierResponseDto, 'moduleKeys'>;
 
 const hasInvitation = (plan: Contents) => plan.moduleKeys.includes(SAVE_MY_DATE_MODULE_KEY);
-const isAlone = (plan: PlanTierResponseDto) => hasInvitation(plan) && planProduct(plan) === 'INVITATION';
+// One made by hand with an extra already in it isn't what the others are measured against.
+const isAlone = (plan: PlanTierResponseDto) =>
+    hasInvitation(plan) && planProduct(plan) === 'INVITATION' && !PRICED_EXTRAS.some(({ module }) => plan.moduleKeys.includes(module));
 const inOrder = (ids: readonly PricedExtraId[]) => PRICED_EXTRAS.map(({ id }) => id).filter((id) => ids.includes(id));
 const bringsAll = (id: PricedExtraId) => PRICED_EXTRAS.some((rule) => rule.id === id && rule.bringsAll);
 
@@ -187,16 +189,29 @@ export function toggleExtra(picked: readonly PricedExtraId[], id: PricedExtraId)
     return inOrder(picked.includes(id) ? picked.filter((entry) => entry !== id) : [...picked, id]);
 }
 
-// The plans that are the invitation with some of its extras, which the create screen sells as one. A mix no tick can reach
-// stays a product of its own, and so does a plan sold for a length the invitation isn't, which would be lost here.
+// Whether ticking its extras leads to this plan, for a length it is sold for.
+function isReached(plans: Plans, plan: PlanTierResponseDto, contents: PricedExtraId[]): boolean {
+    return liveInitialOptions(plan).some(({ months }) => invitationExtras(plans, contents, { months })?.plan === plan);
+}
+
+// The plans that are the invitation with some of its extras, which the create screen sells as one. What would be lost here
+// stays a product of its own: a mix no tick can reach, one made by hand that costs more than the same from another plan,
+// and a plan in another currency or for a length the invitation isn't sold for. A mix of the price table that costs more
+// than the full package is the full package.
 export function invitationVariants(plans: Plans): PlanTierResponseDto[] {
     const base = invitationBase(plans);
     if (!base) return [];
     const lengths = new Set(plans.filter(isAlone).flatMap((plan) => liveInitialOptions(plan).map(({ months }) => months)));
-    const mixes = plans.filter((plan) => hasInvitation(plan) && liveInitialOptions(plan).every(({ months }) => lengths.has(months)));
+    const mixes = plans.filter(
+        (plan) =>
+            hasInvitation(plan) &&
+            plan.priceCurrency === base.priceCurrency &&
+            liveInitialOptions(plan).every(({ months }) => lengths.has(months)),
+    );
     return mixes.filter((plan) => {
         const contents = contentsOf(plan, base);
-        return contents.some(bringsAll) || contents.every((id) => isSold(id, mixes, base));
+        if (contents.some(bringsAll)) return true;
+        return contents.every((id) => isSold(id, mixes, base)) && (parseSiteProduct(plan.product) !== null || isReached(mixes, plan, contents));
     });
 }
 
@@ -217,7 +232,8 @@ export type UpgradeExtra = { id: PricedExtraId; amountMinor: number; currency: s
 // What a host can still add, at what they pay now: the cheapest upgrade that has it and everything the event has, for the
 // shortest length, or the tool's add-on where that costs no more. Social Feed is the full package, so never an add-on, and
 // an event that has it is offered nothing. owned: the event's plan's tools. plans: where an offered plan's contents are
-// read; one made by hand isn't an extra's price.
+// read; one made by hand isn't an extra's price. Where the full package costs less than one extra, it is what that extra
+// buys.
 export function upgradeExtras(
     owned: readonly string[],
     offers: readonly UpgradeOffer[],
@@ -241,10 +257,12 @@ export function upgradeExtras(
         ];
     });
     return PRICED_EXTRAS.flatMap(({ id, module }): UpgradeExtra[] => {
-        const [found] = known
-            .filter(({ contents }) => contents.includes(id) && (contents.length === 1 || bringsAll(id)))
-            .toSorted((left, right) => left.amountMinor - right.amountMinor);
         const addon = bringsAll(id) ? undefined : addons.find(({ grantsModuleKey }) => grantsModuleKey === module);
+        const having = known.filter(({ contents }) => contents.includes(id));
+        if (!addon && !having.some(({ contents }) => contents.length === 1 || bringsAll(id))) return [];
+        const [found] = having
+            .filter(({ contents }) => contents.length === 1 || contents.some(bringsAll))
+            .toSorted((left, right) => left.amountMinor - right.amountMinor);
         if (addon && (!found || addon.priceAmountMinor <= found.amountMinor))
             return [{ id, amountMinor: addon.priceAmountMinor, currency: addon.priceCurrency, addonCode: addon.code }];
         return found ? [{ id, amountMinor: found.amountMinor, currency: found.currency, planCode: found.planCode, optionId: found.optionId }] : [];

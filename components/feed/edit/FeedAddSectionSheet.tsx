@@ -36,9 +36,10 @@ type FeedAddSectionSheetProps<T extends SectionType> = {
 
 const NO_KINDS: readonly AddedElementKind[] = [];
 const NOTHING = () => {};
+const GROUP_HEADING = 'text-[13px] font-semibold tracking-wide text-ink-muted uppercase';
 
 // The feed's Add section sheet (spec item 11): the intro (not in Feed mode), the spacer and link button, the
-// sections as a plain list, then Premium: the tiles and the extras with a price.
+// sections as a plain list, the tools as tiles, then the extras with a price.
 export function FeedAddSectionSheet<T extends SectionType>({
     kind,
     open,
@@ -77,12 +78,19 @@ export function FeedAddSectionSheet<T extends SectionType>({
                     </ul>
                 )}
 
-                {/* Premium */}
-                {(tiles || priced) && (
+                {/* Tools: no heading while the extras with a price have theirs, which would call these paid too */}
+                {tiles && (
                     <section className="flex flex-col gap-3 pt-2">
-                        <h3 className="text-[13px] font-semibold tracking-wide text-ink-muted uppercase">{priced?.heading ?? tFeed('premium')}</h3>
+                        {!priced && <h3 className={GROUP_HEADING}>{tFeed('premium')}</h3>}
                         {tiles}
-                        {priced && <FeedPricedExtraRows items={priced.items} onPick={priced.onPick} />}
+                    </section>
+                )}
+
+                {/* Extras with a price */}
+                {priced && (
+                    <section className="flex flex-col gap-3 pt-2">
+                        <h3 className={GROUP_HEADING}>{priced.heading}</h3>
+                        <FeedPricedExtraRows items={priced.items} onPick={priced.onPick} />
                     </section>
                 )}
 

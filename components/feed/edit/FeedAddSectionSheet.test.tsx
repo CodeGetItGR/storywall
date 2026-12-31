@@ -115,7 +115,7 @@ describe('FeedAddSectionSheet', () => {
         expect(screen.getByText('tiles')).toBeTruthy();
     });
 
-    it('lists the extras with a price after the tiles, under one heading of their own', () => {
+    it('lists the extras with a price under a heading that the free tools stay out of', () => {
         const onPick = vi.fn();
         const qr = {
             id: 'qr',
@@ -127,9 +127,11 @@ describe('FeedAddSectionSheet', () => {
             href: null,
         } as const;
         renderSheet({ types: [], tiles: <span>tiles</span>, extras: { heading: en.PricedExtras.heading, items: [qr], onPick } });
-        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([en.PricedExtras.heading]);
+        const headings = screen.getAllByRole('heading', { level: 3 });
+        expect(headings.map((heading) => heading.textContent)).toEqual([en.PricedExtras.heading]);
         const row = screen.getByRole('checkbox', { name: 'QR photos, +44€' });
-        expect(screen.getByText('tiles').compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(screen.getByText('tiles').compareDocumentPosition(headings[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(headings[0].compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         fireEvent.click(row);
         expect(onPick).toHaveBeenCalledWith('qr');
         cleanup();

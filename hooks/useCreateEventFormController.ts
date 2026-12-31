@@ -67,7 +67,7 @@ import { eventWindowFromLocalStart, formatDate, getScheduleDatetimeLocalBounds, 
 import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
-import { extrasOfPlan, invitationExtras } from '@/lib/invitationExtras';
+import { invitationExtras } from '@/lib/invitationExtras';
 import { trialPlans } from '@/lib/invitationTrial/plans';
 import { eventOwnPlan } from '@/lib/ownPlan';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
@@ -613,7 +613,6 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                     typed,
                     plan: selectedPlan,
                     option: selectedOption,
-                    extras: extrasOfPlan(eventPlans, selectedPlan),
                     initialSessionTitle,
                 });
                 if (!eventId) setIsCheckoutPending(false);

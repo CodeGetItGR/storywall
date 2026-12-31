@@ -23,7 +23,12 @@ export type WizardGroup = PlanGroup & { base: PlanTierResponseDto | null };
 export function wizardGroups(plans: PlanTierResponseDto[]): WizardGroup[] {
     const base = invitationBase(plans);
     const variants = base ? invitationVariants(plans).sort(bySortOrder) : [];
-    const rest = planGroups(plans.filter((plan) => !variants.includes(plan))).map((group) => ({ ...group, base: null }));
+    const rest = planGroups(plans.filter((plan) => !variants.includes(plan)))
+        // Another invitation made by hand goes by its own name, next to the one above it.
+        .flatMap((group) =>
+            base && group.product === 'INVITATION' ? group.plans.map((plan) => ({ id: `plan:${plan.code}`, product: null, plans: [plan] })) : [group],
+        )
+        .map((group) => ({ ...group, base: null }));
     if (!base) return rest;
     return [{ id: 'INVITATION', product: 'INVITATION', base, plans: [base, ...variants.filter((plan) => plan !== base)] }, ...rest];
 }

@@ -91,7 +91,10 @@ export function useCreateEventPlanExtras(group: PlanGroupView | undefined, { opt
                 // The design has them too, for its editor and the next time it is published. What was ticked before Social
                 // Feed is kept with it.
                 const now = extrasOfPlan(plans, next.plan);
-                design?.setExtras(trialExtras(now.includes(FULL_PACKAGE) ? [...ticked, ...now] : now));
+                const isPackage = now.includes(FULL_PACKAGE);
+                // The guest book is a section of it: paid for, so guests find it. Social Feed ticked alone leaves it as it is.
+                if (!isPackage || id === 'wishbook') design?.showGuestBook(isPackage || now.includes('wishbook'));
+                design?.setExtras(trialExtras(isPackage ? [...ticked, ...now] : now));
             },
             onSelectSize: (code: string) => {
                 const option = optionOf(code);

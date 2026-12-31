@@ -11,7 +11,7 @@ import type { VisitorTrial } from '@/hooks/useVisitorTrial';
 import { usedModules } from '@/lib/createEventTrial';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { pickedExtras } from '@/lib/invitationExtras';
-import { showExtra } from '@/lib/invitationSetup/extras';
+import { dropToolBlocks, showExtra } from '@/lib/invitationSetup/extras';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { isUnpaid, loadPublishedTrial } from '@/lib/invitationTrial/publishedTrial';
 import type { TrialExtra } from '@/lib/invitationTrial/types';
@@ -62,11 +62,14 @@ export function useTrialPublishing(trial: VisitorTrial, onLost: (lost: TrialLost
         },
         [flush, setExtras],
     );
-    const showGuestBook = useCallback(() => {
-        const { eventType, modules } = event;
-        if (extras.includes('wishbook') || !isModuleAvailable(modules, 'wishbook')) return;
-        changeDocument(showExtra('wishbook', { eventType, modules, copy: sectionCopy }, theme));
-    }, [changeDocument, event, extras, sectionCopy, theme]);
+    const showGuestBook = useCallback(
+        (shown: boolean) => {
+            const { eventType, modules } = event;
+            if (extras.includes('wishbook') === shown || !isModuleAvailable(modules, 'wishbook')) return;
+            changeDocument(shown ? showExtra('wishbook', { eventType, modules, copy: sectionCopy }, theme) : dropToolBlocks('wishbook'));
+        },
+        [changeDocument, event, extras, sectionCopy, theme],
+    );
     const value = useMemo<CreateEventTrial | null>(
         () =>
             isOpen && id

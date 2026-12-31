@@ -89,6 +89,14 @@ describe('wizardGroups', () => {
         expect(wizardGroups(plans)).toEqual(planGroups(plans).map((group) => ({ ...group, base: null })));
     });
 
+    it('gives a second invitation made by hand a button of its own', () => {
+        const big = { ...eventPlan('BIG', ['save_my_date', 'schedule', 'rsvp']), initialOptions: eventPlanOptions('BIG', [[12, 12000]]) };
+        const groups = wizardGroups([...COMBINATION_PLANS, big]);
+        expect(new Set(groups.map(({ id }) => id)).size).toBe(groups.length);
+        expect(groupOfPlan(groups, 'BIG')).toMatchObject({ id: 'plan:BIG', plans: [{ code: 'BIG' }] });
+        expect(boughtPlan([...COMBINATION_PLANS, big], big, big.initialOptions[0]).plan?.code).toBe('BIG');
+    });
+
     it('leaves a mix no tick can reach on its own', () => {
         const plans = COMBINATION_PLANS.filter((plan) => plan.product === 'INVITATION' || plan.product === 'INVITATION_QR_BOOK');
         expect(wizardGroups(plans).map((group) => group.id)).toEqual(['INVITATION', 'INVITATION_QR_BOOK']);

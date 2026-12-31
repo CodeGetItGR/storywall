@@ -91,7 +91,7 @@ One editor, not a copy. The admin theme editor already runs it on a made-up even
 
 - They come after the free sections, under "Premium · Extra options", in the guide's last step and in the editor's "Add section" sheet.
 - An extra with no price in the price table isn't offered. Where two extras together have no price of their own, the second one's tag is what it really adds.
-- A paid host is offered a tool's add-on instead of a bigger plan where the add-on costs no more. An event on a plan made by hand keeps the add-ons it was always offered. Nobody pays more than the full package: when what is picked costs more apart, they get the full package.
+- A paid host is offered a tool's add-on instead of a bigger plan where the add-on costs no more, and the full package where that costs less than one extra. An event on a plan made by hand keeps the add-ons it was always offered. Nobody pays more than the full package: when what is picked costs more apart, they get the full package.
 - **Everyone sees them:** people trying a design, people creating an event the ordinary way (at the plan step), and hosts who already paid. For a host a tap opens today's upgrade payment for the difference. Only the event's first host can pay, so only they see them, and not on an unpaid event, whose plan can't change.
 - Premium sections or tools added later go in the same list (`PRICED_EXTRAS` in `lib/invitationExtras.ts`).
 - Behind it each mix is still a plan of its own in the price table, so storage, extensions and refunds work as they do today.
@@ -301,7 +301,7 @@ Written before the code.
 - The same documents, good and broken, get the same answer from the trial and the event.
 - Moving a trial: design, photos, cover with its position and zoom, reception and deadline arrive. A failure at any point leaves no event and an unchanged trial.
 - The same request twice, and twice at once, gives one event, also at the limit of unpaid events. With another plan it is refused.
-- An extra unticked at Publish isn't on the event, so guests don't see its section. A guest book first ticked at Publish gets its section when the event is made, so what is paid for shows.
+- An extra unticked at Publish isn't on the event, so guests don't see its section. Ticking the guest book at Publish puts its section on the invitation at once, and unticking it takes it out.
 - Each combination gives exactly its products' tools and its own storage. Without a price it is not sold. Existing price tables, plans and sold events stay as they are.
 - A vote from the link: saved with its name, changed by the same browser, refused after closing, on a hidden event, or without the tool. The counts are not sent before a vote. Members' voting is unchanged.
 - The gift account moves whole, with today's IBAN check.
