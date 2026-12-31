@@ -185,13 +185,19 @@ describe.each([
           }
         `);
 
-        // No Social Feed theme and no "No theme".
+        // No Social Feed theme and no "No theme". The invitation's opening is theirs to pick.
         await tapBar(en.FeedEditor.themes);
         expect(sheetControls()).toMatchInlineSnapshot(`
           [
             "Done",
             "WEDDING design",
             "WEDDING design",
+            "Envelope",
+            "Doors",
+            "Bow",
+            "Glass",
+            "No opening",
+            "Preview",
           ]
         `);
         await closeSheet();
