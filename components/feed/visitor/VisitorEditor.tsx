@@ -53,17 +53,27 @@ export function VisitorEditor({ trial, guide, onPublish }: VisitorEditorProps) {
         };
     // There is no page to go back to.
     const stay = useCallback(() => {}, []);
+    const above = (
+        <>
+            {/* Kept for, and refusals */}
+            <VisitorKeptNote signedOut={!isAuthenticated} remembered={trial.remembered} error={trial.error} />
+            {/* Setup guide */}
+            {guide && <VisitorGuideButton onOpen={guide.open} />}
+        </>
+    );
 
     return (
         <ThemeFeedSurface page={page}>
             <div className={cn(feedColumnClass(true), 'min-h-dvh pb-24')}>
-                {/* Kept for, and refusals */}
-                <VisitorKeptNote signedOut={!isAuthenticated} remembered={trial.remembered} error={trial.error} />
-                {/* Setup guide */}
-                {guide && <VisitorGuideButton onOpen={guide.open} />}
                 {/* Invitation */}
                 <LazyFeedEditTop
-                    fallback={<InvitationEditorLoading light />}
+                    fallback={
+                        <>
+                            {above}
+                            <InvitationEditorLoading light />
+                        </>
+                    }
+                    above={above}
                     event={trial.event}
                     scope="visitor"
                     source={source}

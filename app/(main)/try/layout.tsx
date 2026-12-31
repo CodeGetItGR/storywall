@@ -19,9 +19,10 @@ export default function TryDesignLayout({ children }: { children: ReactNode }) {
     if (!showsTryDesign()) notFound();
 
     return (
-        <>
+        // The page's own scroll area, as the signed-in pages' (AppShell): the document itself never scrolls.
+        <main className="h-full overflow-y-auto overscroll-contain">
             {children}
             <TryDesignPage />
-        </>
+        </main>
     );
 }

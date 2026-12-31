@@ -32,6 +32,13 @@ describe('the pages of trying a design', () => {
         expect(() => TryDesignLayout({ children: null })).toThrow('404');
     });
 
+    // The page itself never scrolls (RootDocument): without a scroll area of its own the invitation is cut at the screen's end.
+    it('scroll by themselves', () => {
+        const page = TryDesignLayout({ children: null });
+        expect(page.type).toBe('main');
+        expect(page.props.className.split(' ')).toEqual(expect.arrayContaining(['h-full', 'overflow-y-auto']));
+    });
+
     it('stay out of search engines, with the title of the editor', async () => {
         expect(await generateMetadata()).toMatchObject({ title: 'metaTitle', robots: { index: false } });
     });
