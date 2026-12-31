@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { withAdminShell } from '@/.storybook/adminShell';
 import { copyFor } from '@/.storybook/copy';
 import { waitForOpen } from '@/.storybook/waitForOpen';
+import { moduleChoicesFixture, moduleRowsFixture } from '@/components/admin/__fixtures__/moduleChoices';
 import { EVENT_TYPES, eventTypeFixture } from '@/components/admin/__fixtures__/plansSection';
 import {
     GB,
@@ -35,8 +36,13 @@ const TABLES: Record<string, PriceTableResponseDto> = {
     REUNION: { ...NEW_PRICE_TABLE, eventType: 'REUNION' },
 };
 
+// The names and the vendors' settings of a type, as the Modules tab's drawers read them.
+const MODULE_ROWS = moduleRowsFixture({ playlist: { en: 'Songs', el: 'Τραγούδια' } });
+
 const answers = (review: PriceTableReviewDto = reviewFixture()) => [
     http.get('*/api/admin/platform-event-types', () => HttpResponse.json(TYPES)),
+    http.get('*/api/admin/event-types/:eventType/modules/choices', () => HttpResponse.json(moduleChoicesFixture())),
+    http.get('*/api/admin/event-types/:eventType/modules', () => HttpResponse.json(MODULE_ROWS)),
     http.get('*/api/admin/price-settings', () => HttpResponse.json(PRICE_SETTINGS)),
     http.get('*/api/admin/price-tables/:eventType', ({ params }) => HttpResponse.json(TABLES[String(params.eventType)])),
     http.post('*/api/admin/price-tables/:eventType/review', () => HttpResponse.json(review)),
@@ -171,5 +177,47 @@ export const LeavingWithoutSaving: Story = {
         await userEvent.type(await page.findByRole('textbox', { name: products.INVITATION }), '0');
         await userEvent.click(page.getByRole('button', { name: title }));
         await expect(await waitForOpen('dialog')).toBeInTheDocument();
+    },
+};
+
+const openModules: Story['beforeEach'] = ({ msw }) => {
+    window.location.hash = '#event-types/WEDDING/modules';
+    msw.use(...answers());
+};
+
+export const Modules: Story = {
+    beforeEach: openModules,
+    async play({ canvasElement }) {
+        await waitFor(() => expect(within(canvasElement).getAllByRole('switch').length).toBeGreaterThan(20));
+    },
+};
+
+// Something switched on and something switched off, before it is saved.
+export const ModulesChanged: Story = {
+    beforeEach: openModules,
+    async play({ canvasElement, globals }) {
+        const { Modules: names, InvitationEditor } = copyFor(globals);
+        const page = pageOf(canvasElement);
+        await userEvent.click(await page.findByRole('switch', { name: InvitationEditor.sectionNames.faq }));
+        await userEvent.click(page.getByRole('switch', { name: names.playlist.name }));
+        await expect(page.getByRole('status')).toHaveTextContent(names.playlist.name);
+    },
+};
+
+export const ModuleNames: Story = {
+    beforeEach: openModules,
+    async play({ canvasElement, globals }) {
+        await userEvent.click(await pageOf(canvasElement).findByRole('button', { name: copyFor(globals).AdminPage.eventTypesPage.modules.rename }));
+        const dialog = within(await waitForOpen('dialog'));
+        await waitFor(() => expect(dialog.getAllByRole('group').length).toBeGreaterThan(3));
+    },
+};
+
+export const VendorSettings: Story = {
+    beforeEach: openModules,
+    async play({ canvasElement, globals }) {
+        await userEvent.click(await pageOf(canvasElement).findByRole('button', { name: copyFor(globals).AdminPage.eventTypesPage.modules.settings }));
+        const dialog = within(await waitForOpen('dialog'));
+        await expect(await dialog.findAllByRole('spinbutton')).not.toHaveLength(0);
     },
 };

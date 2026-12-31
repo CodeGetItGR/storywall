@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import type { EventTypeTab } from '@/lib/adminEventTypesRouting';
 
-const FACTS = { prices: ['showsIn', 'affects'] } as const satisfies Record<EventTypeTab, readonly string[]>;
+const FACTS = { prices: ['showsIn', 'affects'], modules: ['on', 'off'] } as const satisfies Record<EventTypeTab, readonly string[]>;
 
 // What the open tab is about: where it shows on the site, and which events it reaches.
 export function EventTypeFacts({ tab }: { tab: EventTypeTab }) {
@@ -18,7 +18,7 @@ export function EventTypeFacts({ tab }: { tab: EventTypeTab }) {
                 {FACTS[tab].map((fact) => (
                     <div key={fact} className="flex gap-2">
                         <dt className="shrink-0 font-semibold text-ink">{t(`facts.${fact}`)}</dt>
-                        <dd className="text-ink-muted">{t(`tabs.${tab}.${fact}`)}</dd>
+                        <dd className="text-ink-muted">{t(`tabs.${tab}.${fact}` as Parameters<typeof t>[0])}</dd>
                     </div>
                 ))}
             </dl>

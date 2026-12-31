@@ -159,21 +159,22 @@ export function resolveModuleCopy({
 // module-names-per-event-type-fe-integration.md §2).
 export const MODULE_COPY_FIELDS = ['name', 'description', 'cardLabel'] as const;
 export type ModuleCopyField = (typeof MODULE_COPY_FIELDS)[number];
-export const MODULE_COPY_LOCALES = ['en', 'el'] as const;
+export const MODULE_COPY_LOCALES = ['el', 'en'] as const;
 export type ModuleCopyLocale = (typeof MODULE_COPY_LOCALES)[number];
 export const MODULE_COPY_MAX_LENGTH: Record<ModuleCopyField, number> = { name: 40, description: 160, cardLabel: 40 };
 
 export type ModuleCopyDraft = Record<ModuleCopyField, Record<ModuleCopyLocale, string>>;
 type ModuleCopyOverrides = Partial<Record<ModuleCopyField, LocalizedText | null>>;
 
-export function hasModuleCopyOverride(row: ModuleCopyOverrides): boolean {
-    return MODULE_COPY_FIELDS.some((field) => Boolean(row[field]));
-}
-
 export function moduleCopyDraft(row: ModuleCopyOverrides): ModuleCopyDraft {
     const draft = {} as ModuleCopyDraft;
     for (const field of MODULE_COPY_FIELDS) draft[field] = { en: row[field]?.en ?? '', el: row[field]?.el ?? '' };
     return draft;
+}
+
+export function isModuleCopyChanged(row: ModuleCopyOverrides, draft: ModuleCopyDraft): boolean {
+    const saved = moduleCopyDraft(row);
+    return MODULE_COPY_FIELDS.some((field) => MODULE_COPY_LOCALES.some((locale) => draft[field][locale].trim() !== saved[field][locale]));
 }
 
 // The PATCH body for a draft: a field left empty in both locales goes back to

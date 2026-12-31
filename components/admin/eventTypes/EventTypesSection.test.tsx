@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { moduleChoicesFixture, moduleRowsFixture, VENDORS_CONFIG } from '@/components/admin/__fixtures__/moduleChoices';
 import { EVENT_TYPES } from '@/components/admin/__fixtures__/plansSection';
 import {
     NEW_PRICE_TABLE,
@@ -17,7 +18,7 @@ import { ApiError } from '@/lib/api/client';
 import type { PriceTableResponseDto } from '@/lib/api/types';
 import messages from '@/messages/en.json';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() }));
 vi.mock('@/lib/api/client', async (importOriginal) => ({ ...(await importOriginal<object>()), api }));
 vi.mock('@refinedev/core', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -41,6 +42,8 @@ function openPage(hash = '', tables = TABLES) {
     api.get.mockImplementation((path: string) => {
         const key = /\/price-tables\/(.+)$/.exec(path)?.[1];
         if (key) return Promise.resolve(tables[key]);
+        if (path.endsWith('/modules/choices')) return Promise.resolve(moduleChoicesFixture());
+        if (path.endsWith('/modules')) return Promise.resolve(moduleRowsFixture());
         if (path.endsWith('/price-settings')) return Promise.resolve(PRICE_SETTINGS);
         if (path.includes('event-types')) return Promise.resolve(EVENT_TYPES);
         return Promise.resolve({ media: null });
@@ -259,5 +262,110 @@ describe('the Prices tab', () => {
         expect(field('Invitation').value).toBe('69.99');
         expect(await screen.findByText('16 prices will go on sale')).toBeInTheDocument();
         await waitFor(() => expect(button('Put on sale')).toBeEnabled());
+    });
+});
+
+describe('the Modules tab', () => {
+    const MODULES = '#event-types/WEDDING/modules';
+    const product = async (name: string) => within(await screen.findByRole('region', { name }));
+
+    it('says what is always there, and what each switch is about', async () => {
+        openPage(MODULES);
+        const invitation = await product('Invitation');
+        expect(invitation.getByText('Cover, Invitation text, Date, Schedule, RSVP, Photo, Blank section, QR cards')).toBeInTheDocument();
+        expect(invitation.getByRole('switch', { name: 'Dress code' })).toBeChecked();
+        expect(invitation.getByRole('switch', { name: 'FAQ' })).not.toBeChecked();
+        expect(invitation.getByText('What to wear, with colours.')).toBeInTheDocument();
+        const feed = await product('Social Feed');
+        expect(feed.getByText('Posts, Gallery, Wishbook, Schedule, QR cards')).toBeInTheDocument();
+        expect(feed.getByRole('switch', { name: 'Quiz & Polls' })).not.toBeChecked();
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+
+    it('saves every list together, and says what changes first', async () => {
+        const wanted = moduleChoicesFixture();
+        api.put.mockResolvedValue(moduleChoicesFixture({ socialFeed: { ...wanted.socialFeed, on: ['rsvp'], off: [] } }));
+        openPage(MODULES);
+        const feed = await product('Social Feed');
+        fireEvent.click(feed.getByRole('switch', { name: 'Quiz & Polls' }));
+        fireEvent.click(feed.getByRole('switch', { name: 'Playlist' }));
+        fireEvent.click(feed.getByRole('switch', { name: 'Gift account' }));
+        expect(screen.getByRole('status')).toHaveTextContent('On: Quiz & Polls. Off: Playlist, Gift account (Social Feed).');
+        fireEvent.click(button('Save'));
+        await waitFor(() =>
+            expect(api.put).toHaveBeenCalledWith('/api/admin/event-types/WEDDING/modules/choices', {
+                invitation: wanted.invitation.on,
+                socialFeed: [...wanted.socialFeed.on.filter((key) => key !== 'playlist' && key !== 'wishlist'), 'quiz_polls'],
+                sections: wanted.sections.on,
+            }),
+        );
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).toBeNull());
+    });
+
+    it('keeps the switches as they were flipped when the save fails', async () => {
+        api.put.mockRejectedValue(new ApiError(500, {}));
+        openPage(MODULES);
+        const playlist = (await product('Social Feed')).getByRole('switch', { name: 'Playlist' });
+        fireEvent.click(playlist);
+        fireEvent.click(button('Save'));
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(playlist).not.toBeChecked();
+        fireEvent.click(button('Cancel'));
+        expect(playlist).toBeChecked();
+    });
+
+    it('asks before a flipped switch is lost', async () => {
+        openPage(MODULES);
+        fireEvent.click((await product('Invitation')).getByRole('switch', { name: 'FAQ' }));
+        fireEvent.click(screen.getByRole('tab', { name: /^Prices/ }));
+        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave' }));
+        expect(await screen.findByRole('tab', { name: /^Prices/, selected: true })).toBeInTheDocument();
+    });
+
+    it('renames modules, each with a request of its own, and stays on the one that was refused', async () => {
+        api.patch.mockResolvedValueOnce({}).mockRejectedValueOnce(new ApiError(400, { errorCode: 3057, details: { field: 'name', locale: 'el' } }));
+        openPage(MODULES);
+        fireEvent.click(await screen.findByRole('button', { name: 'Rename modules' }));
+        const dialog = within(await screen.findByRole('dialog', { name: 'Module names' }));
+        const input = (name: string) => dialog.getByRole<HTMLInputElement>('textbox', { name });
+        await dialog.findByRole('group', { name: 'Playlist' });
+        const write = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+        write('Posts, Name, Greek', 'Λεύκωμα');
+        fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+        expect(await dialog.findByText('Fill in both English and Greek.')).toBeInTheDocument();
+        expect(input('Posts, Name, English')).toBeInvalid();
+        expect(api.patch).not.toHaveBeenCalled();
+
+        write('Posts, Name, English', 'Album');
+        write('Playlist, Name, Greek', 'Τραγούδια');
+        write('Playlist, Name, English', 'Songs');
+        fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+        expect(await dialog.findByText('Too long. Shorten it and try again.')).toBeInTheDocument();
+        expect(input('Playlist, Name, Greek')).toBeInvalid();
+        expect(api.patch.mock.calls.map(([path]) => path)).toEqual([
+            '/api/admin/event-types/WEDDING/modules/posts',
+            '/api/admin/event-types/WEDDING/modules/playlist',
+        ]);
+        expect(api.patch.mock.calls[0][1]).toEqual({ name: { en: 'Album', el: 'Λεύκωμα' }, description: null, cardLabel: null });
+    });
+
+    it("changes the vendors' settings, and only while the module is on", async () => {
+        api.patch.mockResolvedValue({});
+        openPage(MODULES);
+        const feed = await product('Social Feed');
+        fireEvent.click(feed.getByRole('button', { name: 'Settings' }));
+        const dialog = within(await screen.findByRole('dialog', { name: 'Vendors' }));
+        const most = await dialog.findByRole('spinbutton', { name: 'Max vendors' });
+        expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+        fireEvent.change(most, { target: { value: '8' } });
+        fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+        await waitFor(() =>
+            expect(api.patch).toHaveBeenCalledWith('/api/admin/event-types/WEDDING/modules/vendors', {
+                defaultConfig: { ...VENDORS_CONFIG, maxVendors: 8 },
+            }),
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        fireEvent.click(feed.getByRole('switch', { name: 'Vendors' }));
+        expect(feed.queryByRole('button', { name: 'Settings' })).toBeNull();
     });
 });

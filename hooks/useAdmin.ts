@@ -61,6 +61,7 @@ export const adminKeys = {
     platformModules: ['admin', 'platform-modules'] as const,
     platformEventTypes: ['admin', 'platform-event-types'] as const,
     eventTypeModules: (eventTypeKey: string) => ['admin', 'event-types', eventTypeKey, 'modules'] as const,
+    eventTypeModuleChoices: (eventTypeKey: string) => ['admin', 'event-types', eventTypeKey, 'module-choices'] as const,
     priceTable: (eventTypeKey: string) => ['admin', 'price-tables', eventTypeKey] as const,
     priceTableReview: (eventTypeKey: string, request: unknown) => ['admin', 'price-table-reviews', eventTypeKey, request] as const,
     priceSettings: ['admin', 'price-settings'] as const,

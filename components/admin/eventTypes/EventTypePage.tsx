@@ -7,6 +7,7 @@ import { EventTypeFacts } from '@/components/admin/eventTypes/EventTypeFacts';
 import { EventTypeStatePill } from '@/components/admin/eventTypes/EventTypeStatePill';
 import { EventTypeTabs } from '@/components/admin/eventTypes/EventTypeTabs';
 import { LoadError } from '@/components/admin/eventTypes/LoadError';
+import { ModulesPanel } from '@/components/admin/eventTypes/modules/ModulesPanel';
 import { PricesTab } from '@/components/admin/eventTypes/prices/PricesTab';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useLocalizedEventTypeName } from '@/hooks/useLocalizedEventTypeName';
@@ -64,9 +65,14 @@ export function EventTypePage({
             {/* The open tab */}
             <div role="tabpanel" id="event-type-panel" aria-labelledby={`event-type-tab-${tab}`} className="space-y-4 pt-4">
                 <EventTypeFacts tab={tab} />
-                {isPending && <LoadingState label={t('plans.loading')} className="min-h-48" />}
-                {error && !table && <LoadError error={error} onRetryAction={handleRetry} />}
-                {table && <PricesTab table={table} />}
+                {tab === 'modules' && <ModulesPanel eventTypeKey={eventType.eventTypeKey} />}
+                {tab === 'prices' && (
+                    <>
+                        {isPending && <LoadingState label={t('plans.loading')} className="min-h-48" />}
+                        {error && !table && <LoadError error={error} onRetryAction={handleRetry} />}
+                        {table && <PricesTab table={table} />}
+                    </>
+                )}
             </div>
         </>
     );

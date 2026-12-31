@@ -1,4 +1,4 @@
-export const EVENT_TYPE_TABS = ['prices'] as const;
+export const EVENT_TYPE_TABS = ['prices', 'modules'] as const;
 export type EventTypeTab = (typeof EVENT_TYPE_TABS)[number];
 // `key` null: the list.
 export type EventTypesView = { key: string | null; tab: EventTypeTab };
