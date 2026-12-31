@@ -13256,7 +13256,9 @@
                     "name": "ALL FOUR TOGETHER",
                     "features": ["Digital invitation", "Social Feed", "QR Photo Upload", "Digital guest book"]
                 }
-            }
+            },
+            "feedIncludes": "QR Photo Upload and guest book included",
+            "photoSpace": "About {photos} photos and {videos} videos"
         },
         "showcase": {
             "home": {

@@ -13302,7 +13302,9 @@
                     "name": "ΚΑΙ ΤΑ 4 ΜΑΖΙ",
                     "features": ["Ηλεκτρονικό προσκλητήριο", "Social Feed", "QR Photo Upload", "Ψηφιακό ευχολόγιο"]
                 }
-            }
+            },
+            "feedIncludes": "Μαζί QR Photo Upload και ευχολόγιο",
+            "photoSpace": "Περίπου {photos} φωτογραφίες και {videos} βίντεο"
         },
         "showcase": {
             "home": {
