@@ -52,7 +52,13 @@ const MODULES = ['save_my_date', 'schedule', 'rsvp', 'wishlist', 'he_or_she', 'w
 
 const event = standInEvent({
     eventType: 'WEDDING',
-    details: { ...EMPTY_TRIAL_DETAILS, title: 'Anna & Nikos', startAt: '2099-07-04T15:00:00Z', timezone: 'Europe/Athens', locationName: 'Saint Nicholas' },
+    details: {
+        ...EMPTY_TRIAL_DETAILS,
+        title: 'Anna & Nikos',
+        startAt: '2099-07-04T15:00:00Z',
+        timezone: 'Europe/Athens',
+        locationName: 'Saint Nicholas',
+    },
     coverUrl: null,
     modules: MODULES,
     createdAt: '2026-12-31T10:00:00Z',
@@ -190,7 +196,9 @@ describe.each([
         await tap(within(blocks().at(-1)!).getByRole('button', { name: en.InvitationEditor.sections.hide }));
         expect(source.save).toHaveBeenCalledOnce();
 
-        const pages = [...window.document.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')).filter((href) => href?.startsWith('/'));
+        const pages = [...window.document.querySelectorAll('a[href]')]
+            .map((link) => link.getAttribute('href'))
+            .filter((href) => href?.startsWith('/'));
         expect(pages).toEqual([]);
         expect(server.asked().filter((call) => !PUBLIC.test(call))).toEqual([]);
     }, 60_000);
