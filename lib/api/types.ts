@@ -5076,6 +5076,7 @@ export type AdminAuditAction =
     | 'INVITATION_TEXT_DELETED'
     | 'QR_CARD_TEMPLATE_DUPLICATED'
     | 'INVIART_COLLECTION_CHANGED'
+    | 'PRICE_SETTINGS_SAVED'
     | 'SHOP_STORE_CREATED'
     | 'SHOP_STORE_UPDATED'
     | 'SHOP_STORE_DELETED'
@@ -5816,7 +5817,8 @@ export interface OutreachProspectUpdateRequestDto {
     emailEn?: OutreachEmailDto;
 }
 
-// ---- Price tables (price-tables-fe-integration.md): one per event type. The admin types prices, the server makes the plans. ----
+// ---- Price tables (price-tables-fe-integration.md): one per event type. The admin types a few numbers, the server works
+// out every price and makes the plans. ----
 
 export type PriceTableProduct =
     'INVITATION' | 'FEED' | 'QR' | 'WISHBOOK' | 'QR_WISHBOOK' | 'INVITATION_QR' | 'INVITATION_BOOK' | 'INVITATION_QR_BOOK' | 'ALL';
@@ -5829,6 +5831,8 @@ export interface PriceTableResponseDto {
     status: 'NONE' | 'ON_SALE' | 'OFF_SALE';
     currency: string;
     months: number;
+    // Read back from the plans on sale.
+    prices: TypedPricesDto;
     // Every product the type can sell. One with sizes has a row per size, or one without guests.
     rows: PriceTableRowDto[];
     // Every other plan of the type: made by hand, or a size no longer in the table.
@@ -5881,19 +5885,87 @@ export interface OldPlansOnlyDto {
     planCodes: string[];
 }
 
-export interface PriceTableRequestRowDto {
-    product: PriceTableProduct;
-    // FEED and ALL only.
-    guests: number | null;
+// What an admin types for one event type: cents, for 12 months. null = not sold.
+export interface TypedPricesDto {
+    invitationAmountMinor: number | null;
+    qrAmountMinor: number | null;
+    // One for every product of the type.
     storageBytes: number | null;
-    // null = not on sale
-    priceAmountMinor: number | null;
-    extensionPriceAmountMinor: number | null;
+    // `from` guests cost `firstAmountMinor`, and every `every` more add `addAmountMinor`, up to `to`. The first two alone: one size.
+    feed: {
+        from: number | null;
+        firstAmountMinor: number | null;
+        every: number | null;
+        addAmountMinor: number | null;
+        // Read back as the last size.
+        to: number | null;
+    };
+}
+
+// The numbers every event type shares.
+export interface SharedPricesDto {
+    wishbookAmountMinor: number;
+    // 0-59, off any two products.
+    twoPercent: number;
+    // 0-59, off the invitation, QR Photo Upload and Wishbook.
+    threePercent: number;
+    // 0-59, off the invitation and Social Feed.
+    withFeedPercent: number;
+    // 1-100: what 12 more months cost, of the price.
+    extensionPercent: number;
 }
 
 export interface PriceTableRequestDto {
     version: string;
-    rows: PriceTableRequestRowDto[];
+    prices: TypedPricesDto;
+}
+
+// GET and PUT /api/admin/price-settings, and the body of its review.
+export interface PriceSettingsDto {
+    version: number;
+    prices: SharedPricesDto;
+}
+
+export interface PriceSettingsReviewDto {
+    ranges: PriceRangeDto[];
+    // The types on sale. Any refusal: nothing can be saved. Their own ranges are empty.
+    types: PriceTableReviewDto[];
+}
+
+// One price and how it was worked out.
+export interface PriceLineDto {
+    product: PriceTableProduct;
+    guests: number | null;
+    // Its products bought apart.
+    sumAmountMinor: number;
+    // Off the sum, before rounding. 0 for a single product.
+    percent: number;
+    priceAmountMinor: number;
+    extensionPriceAmountMinor: number;
+}
+
+export type PriceField =
+    | 'INVITATION'
+    | 'QR'
+    | 'STORAGE'
+    | 'FEED_FIRST'
+    | 'FEED_STEP'
+    | 'FEED_TO'
+    | 'WISHBOOK'
+    | 'TWO_PRODUCTS'
+    | 'THREE_PRODUCTS'
+    | 'WITH_FEED'
+    | 'EXTENSION';
+
+// Which values work while the others stay as they are: cents, or percent.
+export interface PriceRangeDto {
+    field: PriceField;
+    // null: none works.
+    min: number | null;
+    // null with a min: no limit.
+    max: number | null;
+    // Shared numbers: the event types that stop the value typed.
+    refusedBy: string[];
 }
 
 export interface PriceTableReviewDto {
@@ -5906,9 +5978,14 @@ export interface PriceTableReviewDto {
     changed: PriceTableChangeDto[];
     // Empty: it can be saved.
     refusals: PriceTableRefusalDto[];
-    notices: PriceTableNoticeDto[];
+    // Paid events on plans that go off sale, with nothing to upgrade to.
+    paidEventsWithoutUpgrade: number;
     discountCodes: OldPlansOnlyDto[];
     addons: OldPlansOnlyDto[];
+    // Empty while something is half typed.
+    lines: PriceLineDto[];
+    // The prices typed only.
+    ranges: PriceRangeDto[];
 }
 
 export interface PriceTablePlanLineDto {
@@ -5941,20 +6018,20 @@ export interface PriceTableChangeDto {
 export type PriceTableRefusalCode =
     | 'NO_PRICES'
     | 'PRODUCT_NOT_AVAILABLE'
-    | 'STORAGE_MISSING'
-    | 'GUESTS_INVALID'
+    // `field`: STORAGE, FEED_FIRST, FEED_STEP or FEED_TO.
+    | 'INCOMPLETE'
+    | 'TOO_MANY_SIZES'
     | 'PRICE_TOO_LOW'
     | 'CAMPAIGN_PRICE_TOO_LOW'
     | 'MUST_COST_MORE'
-    | 'NEEDS_MORE_STORAGE'
     | 'NO_OLD_PLANS'
-    | 'OLD_PLAN_NOT_SELLABLE'
-    | 'NOTHING_TO_COPY';
+    | 'OLD_PLAN_NOT_SELLABLE';
 
 // What a code doesn't use is null.
 export interface PriceTableRefusalDto {
     code: PriceTableRefusalCode;
     eventType: string;
+    field: PriceField | null;
     product: PriceTableProduct | null;
     guests: number | null;
     otherProduct: PriceTableProduct | null;
@@ -5966,19 +6043,4 @@ export interface PriceTableRefusalDto {
     campaignName: string | null;
     planCode: string | null;
     problems: PlanProblemDto[] | null;
-}
-
-export type PriceTableNoticeCode = 'ALL_NOT_CHEAPER' | 'NO_PRICE' | 'NO_EXTENSION_PRICE' | 'PAID_EVENTS_WITHOUT_UPGRADE';
-
-export interface PriceTableNoticeDto {
-    code: PriceTableNoticeCode;
-    product: PriceTableProduct | null;
-    guests: number | null;
-    count: number | null;
-}
-
-export interface PriceTableCopyRequestDto {
-    // The source's.
-    version: string;
-    targets: { eventType: string; version: string }[];
 }
