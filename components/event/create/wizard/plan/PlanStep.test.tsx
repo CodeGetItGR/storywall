@@ -41,7 +41,7 @@ function entry(code: string, sortOrder: number, maxMembers: number | null, modul
 }
 
 // The cards of real plans, as useMarketingPlanOptions builds them.
-function cards(plans: PlanTierResponseDto[]) {
+function cards(plans: PlanTierResponseDto[], storage: Record<string, string> = {}) {
     const card = (plan: PlanTierResponseDto) => {
         const { presentation, ...rest } = entry(plan.code, plan.sortOrder, plan.maxMembers, plan.moduleKeys);
         const durations = plan.initialOptions.map(({ id, months, priceAmountMinor }) => ({
@@ -50,7 +50,7 @@ function cards(plans: PlanTierResponseDto[]) {
             price: `${priceAmountMinor / 100}€`,
             listPrice: null,
         }));
-        return { ...rest, config: plan, presentation: { ...presentation, durations, defaultDurationId: durations[0].id } };
+        return { ...rest, config: plan, presentation: { ...presentation, storage: storage[plan.code] ?? presentation.storage, durations, defaultDurationId: durations[0].id } };
     };
     const lite = plans.filter((plan) => plan.requirements?.takesGuests === false);
     return { full: plans.filter((plan) => !lite.includes(plan)).map(card), lite: lite.map(card) };
@@ -230,9 +230,14 @@ const keepOnDesign = vi.fn();
 function live(
     plans: PlanTierResponseDto[],
     start: string,
-    { months = 12, trial, extras = [] }: { months?: number; trial?: object; extras?: PricedExtraId[] } = {},
+    {
+        months = 12,
+        trial,
+        extras = [],
+        storage = {},
+    }: { months?: number; trial?: object; extras?: PricedExtraId[]; storage?: Record<string, string> } = {},
 ) {
-    marketing.current = cards(plans);
+    marketing.current = cards(plans, storage);
     const step = () => (
         <CreateEventTrialContext.Provider value={trial ? ({ extras, setExtras: keepOnDesign, showGuestBook: vi.fn(), texts: {} } as unknown as CreateEventTrial) : null}>
             <PlanStep />
@@ -365,6 +370,13 @@ describe('PlanStep with the invitation and its extras', () => {
         live(COMBINATION_PLANS, 'WEDDING_INVITATION', { trial: { isLocked: false, saving: null } });
         for (const product of ['QR', 'WISHBOOK', 'FEED', 'FEED', 'QR']) tap(product);
         expect(keepOnDesign.mock.calls.map(([extras]) => extras)).toEqual([['qr'], ['qr'], ['qr', 'socialFeed'], ['qr'], []]);
+    });
+
+    it('says the storage of what is bought, not of the invitation alone', () => {
+        live(COMBINATION_PLANS, 'WEDDING_INVITATION', { storage: { WEDDING_INVITATION_QR: '50 GB' } });
+        expect(screen.getByText('25 GB')).toBeInTheDocument();
+        tap('QR');
+        expect(screen.getByText('50 GB')).toBeInTheDocument();
     });
 
     it('offers only the lengths everything ticked is sold for', () => {

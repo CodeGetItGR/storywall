@@ -34,9 +34,11 @@ export function PlanExtraRow({ row, onToggle }: { row: PlanExtraRowView; onToggl
             </span>
             {/* Extra */}
             <Image src={row.icon} alt={row.name} width={26} height={26} className="size-6.5 shrink-0" unoptimized />
-            <span className="min-w-0 grow text-[15px] leading-tight font-bold">{row.name}</span>
-            {/* Price */}
-            <span className={cn('shrink-0 text-[15px]', row.isLocked ? 'text-[13px] text-[#6f6257]' : 'font-bold')}>{row.tag}</span>
+            {/* Name and price: under each other where both don't fit */}
+            <span className="flex min-w-0 grow items-center justify-between gap-x-3 max-[359px]:flex-col max-[359px]:items-start">
+                <span className="min-w-0 text-[15px] leading-tight font-bold">{row.name}</span>
+                <span className={cn('shrink-0', row.isLocked ? 'text-[13px] text-[#6f6257]' : 'text-[15px] font-bold')}>{row.tag}</span>
+            </span>
         </button>
     );
 }

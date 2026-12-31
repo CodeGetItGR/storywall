@@ -773,7 +773,6 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             isTrial,
             mapsUrl,
             prepareTrial,
-            eventPlans,
             refreshSaveMyDateThemes,
             saveDraftFeedTheme,
             saveGiftToDraft,

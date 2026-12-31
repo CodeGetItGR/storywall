@@ -92,11 +92,13 @@ export function useCreateEventWizardPlanStep() {
             ? option.presentation.durations.find(({ months }) => months === invitation.months)?.id
             : durationPicks[option.config.code];
         const duration = pickedLandingDuration(option.presentation, lengthId);
+        // The storage is the event's, which an extra can raise.
+        const { storage } = (options.get(selectedCode) ?? option).presentation;
         return {
             code: option.config.code,
             // The guests are on the line below.
             name: invitation ? planNameCopy.product('INVITATION') : planName(option.config),
-            summary: planCardSummary(option.config, option.presentation.audience, option.presentation.storage),
+            summary: planCardSummary(option.config, option.presentation.audience, storage),
             price: duration.price,
             listPrice: duration.listPrice,
             isFull: isFull(option.config.code),

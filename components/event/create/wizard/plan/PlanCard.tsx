@@ -30,7 +30,7 @@ export function PlanCard({ card, extras, onDurationChange }: PlanCardProps) {
             {/* Name and price */}
             <div className="flex items-end justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1.5">
-                    <span className="text-[26px] font-extrabold tracking-[0.08em] text-ink">{card.name}</span>
+                    <span className="text-[26px] font-extrabold tracking-[0.08em] text-ink max-[359px]:text-xl">{card.name}</span>
                     <span className="text-sm text-[#6f6257]">{card.summary}</span>
                 </div>
                 <div className="flex shrink-0 flex-col items-end">
