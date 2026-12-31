@@ -6,6 +6,7 @@ import TryDesignPage from '@/app/(main)/try/PageClient';
 import { barButtons, blocks, editRow, rowButtons, settle, tap, tapBar } from '@/components/feed/edit/feedEditTopTestKit';
 import { router } from '@/components/feed/visitor/navigationMock.testUtils';
 import { fakeTrialServer, opened, press, visit } from '@/components/feed/visitor/visitorTestKit';
+import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 import { ERROR_CODES } from '@/lib/api/errors';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey, trialKey } from '@/lib/invitationTrial/keys';
@@ -142,6 +143,26 @@ describe('starting from a design', () => {
         cleanup();
         await open('/try');
         expect(screen.getByRole('heading')).toHaveTextContent(en.ApiErrors.themePresetNotSelectable);
+    });
+
+    it('starts nothing while no invitation is on sale for its event type', async () => {
+        server.state.plans = [];
+        await open(NEW);
+        expect(screen.getByRole('heading')).toHaveTextContent(en.ApiErrors.themePresetNotSelectable);
+        expect(writes()).toEqual([]);
+    });
+
+    it('still opens one that was started before the sale stopped, whole', async () => {
+        server.state.plans = [];
+        server.seed({ details: DONE });
+        keep();
+        await open('/try/t-1');
+        const whole = blocks().length;
+        cleanup();
+        server.state.plans = [eventPlan('INV', ['save_my_date', 'rsvp', 'schedule', 'gallery'])];
+        await open('/try/t-1');
+        expect(whole).toBeGreaterThan(0);
+        expect(whole).toBe(blocks().length);
     });
 
     it('tries again when the server does not answer', async () => {

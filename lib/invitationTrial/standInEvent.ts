@@ -33,7 +33,15 @@ function newEventTime(createdAt: string): string {
 }
 
 function standInModule(moduleKey: string, createdAt: string): EventModuleResponseDto {
-    return { id: `${TRIAL_EVENT_ID}-${moduleKey}`, eventId: TRIAL_EVENT_ID, moduleKey, isEnabled: true, configuration: null, createdAt, isAvailable: true };
+    return {
+        id: `${TRIAL_EVENT_ID}-${moduleKey}`,
+        eventId: TRIAL_EVENT_ID,
+        moduleKey,
+        isEnabled: true,
+        configuration: null,
+        createdAt,
+        isAvailable: true,
+    };
 }
 
 export function standInCover(id: string | null, mediaUrl: string | null, createdAt: string): MediaResponseDto | null {
@@ -110,7 +118,10 @@ export function standInEvent({ eventType, details, coverUrl, modules, createdAt,
     };
 }
 
-type SessionFields = Pick<EventSessionResponseDto, 'title' | 'startAt' | 'endAt' | 'locationName' | 'locationAddress' | 'mapsUrl' | 'isMain' | 'isSecondary'>;
+type SessionFields = Pick<
+    EventSessionResponseDto,
+    'title' | 'startAt' | 'endAt' | 'locationName' | 'locationAddress' | 'mapsUrl' | 'isMain' | 'isSecondary'
+>;
 
 function standInSession(displayOrder: number, fields: SessionFields): EventSessionResponseDto {
     return {
@@ -137,6 +148,9 @@ export function standInSessions(eventType: EventTypeConvention, details: TrialDe
 
 // The rest of an event opens after it is paid.
 const TRIAL_MODULES: readonly ModuleKey[] = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp', 'wishlist', 'he_or_she', 'wishbook', 'gallery'];
+
+// What a started invitation still draws with while none is on sale for its event type.
+export const STARTED_TRIAL_MODULES: readonly ModuleKey[] = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp', 'gallery'];
 
 // What the visitor may use: what the invitations on sale have between them. Pass one event type's plans.
 export function trialModules(plans: readonly PlanTierResponseDto[]): string[] {

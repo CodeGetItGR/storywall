@@ -14,7 +14,7 @@ import { invitationThemeKeys } from '@/lib/invitation/themeCatalogue';
 import { type InvitationThemePublicDto, readThemePreview } from '@/lib/invitation/themePreview';
 import { forgetTrialKey } from '@/lib/invitationTrial/keys';
 import { openTrial, type TrialVisit } from '@/lib/invitationTrial/openTrial';
-import { trialModules } from '@/lib/invitationTrial/standInEvent';
+import { STARTED_TRIAL_MODULES, trialModules } from '@/lib/invitationTrial/standInEvent';
 import type { TrialStart } from '@/lib/invitationTrial/trialStart';
 import type { TrialLost } from '@/lib/invitationTrial/workingCopy';
 import { routes } from '@/lib/routes';
@@ -70,7 +70,10 @@ async function open(queryClient: QueryClient, visit: TrialVisit, signedIn: boole
     if (found.kind === 'new' && !theme) return { state: 'missing' };
     const from = found.kind === 'stored' ? { stored: found.dto } : { theme: theme! };
     const eventType = found.kind === 'stored' ? found.dto.eventType : (theme!.eventType as EventTypeConvention);
-    return { state: 'ready', start: { eventType, modules: await loadModules(queryClient, eventType), from } };
+    const modules = await loadModules(queryClient, eventType);
+    // Nothing to publish it with: it isn't started. One that already is stays whole.
+    if (modules.length === 0 && found.kind === 'new') return { state: 'missing' };
+    return { state: 'ready', start: { eventType, modules: modules.length > 0 ? modules : [...STARTED_TRIAL_MODULES], from } };
 }
 
 // Opens what the address names, once. Signing in on the page opens nothing again: the screens keep what they have.
