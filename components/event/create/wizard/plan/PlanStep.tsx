@@ -5,12 +5,15 @@ import { useId } from 'react';
 
 import { CREATE_EVENT_WIZARD_HEADING_ID } from '@/components/event/create/wizard/createEventWizardIds';
 import { PlanCard } from '@/components/event/create/wizard/plan/PlanCard';
+import { PlanExtras } from '@/components/event/create/wizard/plan/PlanExtras';
 import { PlanProducts } from '@/components/event/create/wizard/plan/PlanProducts';
 import { PlanSizeChips } from '@/components/event/create/wizard/plan/PlanSizeChips';
 import { PlansSheet } from '@/components/event/create/wizard/plan/PlansSheet';
+import { PlanTrialNoPlans } from '@/components/event/create/wizard/plan/PlanTrialNotes';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useCreateEventPlansSheet } from '@/hooks/useCreateEventPlansSheet';
 import { useCreateEventWizardPlanStep } from '@/hooks/useCreateEventWizardPlanStep';
+import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
 // Step 2: what to buy (when this event type sells more than one product), its size, the plan that fits, and a way to
 // see every plan.
@@ -18,7 +21,10 @@ export function PlanStep() {
     const t = useTranslations('CreateEventPage.wizard.plan');
     const tPage = useTranslations('CreateEventPage');
     const sizesHeadingId = useId();
-    const { isLoading, isEmpty, heading, sizesHeading, sizesLabel, canCompare, products, chips, card, ...step } = useCreateEventWizardPlanStep();
+    const { isLoading, isEmpty, heading, sizesHeading, sizesLabel, canCompare, products, chips, card, extras, ...step } =
+        useCreateEventWizardPlanStep();
+    // Publishing a design made before there was an event.
+    const { trial } = useCreateEventForm();
     const sheet = useCreateEventPlansSheet();
 
     return (
@@ -29,7 +35,9 @@ export function PlanStep() {
             </h1>
 
             {isLoading && <LoadingState label={tPage('loadingPlans')} className="rounded-xl bg-white p-6" />}
-            {!isLoading && isEmpty && <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-600">{tPage('noPlans')}</p>}
+            {!isLoading && isEmpty && (
+                <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-600">{trial ? <PlanTrialNoPlans /> : tPage('noPlans')}</p>
+            )}
 
             {!isLoading && !isEmpty && (
                 <>
@@ -62,7 +70,22 @@ export function PlanStep() {
                     )}
 
                     {/* Plan */}
-                    {card && <PlanCard card={card} onDurationChange={step.onDurationChange} />}
+                    {card && (
+                        <PlanCard
+                            card={card}
+                            extras={
+                                extras && (
+                                    <PlanExtras
+                                        extras={extras}
+                                        onToggle={step.onToggleExtra}
+                                        onSelectSize={step.onSelectPlan}
+                                        onSizeKeyDown={step.onChipKeyDown}
+                                    />
+                                )
+                            }
+                            onDurationChange={step.onDurationChange}
+                        />
+                    )}
 
                     {/* Compare */}
                     {canCompare && (

@@ -55,6 +55,15 @@ describe('useTikTokPixel', () => {
         expect(commands('page')).toHaveLength(2);
     });
 
+    it.each(['/try', '/try/t-1'])('is off while someone designs without an account: %s', async (path) => {
+        writeConsent(ADS_ONLY);
+        pathname = path;
+        const { result } = renderPixel({ user: null });
+        await act(async () => {});
+        expect(result.current).toBe(false);
+        expect(window.ttq).toBeUndefined();
+    });
+
     it('sends no page views on checkout screens', async () => {
         writeConsent(ADS_ONLY);
         const { result } = renderPixel({ user: null, pageViews: false });

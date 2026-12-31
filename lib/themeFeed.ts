@@ -13,6 +13,15 @@ import { readFeedVersion } from '@/lib/invitation/themePreview';
 export const THEME_FEED_EVENT_ID = 'theme-feed-sample';
 export const THEME_FEED_SAMPLE_TIME = '2026-07-12T15:00:00Z';
 export const THEME_FEED_SAMPLE_TIME_ZONE = 'Europe/Athens';
+const SAMPLE_START_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
+
+// The sample's day and hour in the first year where it is at least a month away: a countdown to it is always running.
+export function nextSampleStart(now: Date = new Date()): string {
+    const start = new Date(THEME_FEED_SAMPLE_TIME);
+    start.setUTCFullYear(now.getUTCFullYear());
+    if (start.getTime() - now.getTime() < SAMPLE_START_AHEAD_MS) start.setUTCFullYear(now.getUTCFullYear() + 1);
+    return start.toISOString();
+}
 
 export type ThemeFeed = {
     // The stored theme's revision: the next save names it.

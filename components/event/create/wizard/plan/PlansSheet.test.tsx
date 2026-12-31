@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PlansSheet } from '@/components/event/create/wizard/plan/PlansSheet';
-import { eventPlan, eventPlanOptions, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlan, eventPlanOptions, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }));
@@ -55,7 +55,9 @@ beforeEach(() => {
     marketing.current = ONE_LINE;
     params.current = new URLSearchParams('create=1&step=plan&sheet=plans');
     form.current = {
-        eventPlans: [],
+        get eventPlans() {
+            return [...marketing.current.full, ...marketing.current.lite].map((option) => (option as { config: PlanTierResponseDto }).config);
+        },
         modules: [],
         media: {},
         selectedCode: 'START',
@@ -112,6 +114,25 @@ describe('PlansSheet with several products', () => {
         expect(screen.getAllByRole('group')).toHaveLength(1);
         expect(screen.getByRole('radio', { name: /PlanNames.products.QR/ })).toBeInTheDocument();
         expect(screen.queryByText('LandingPage.pricing.liteHeading')).not.toBeInTheDocument();
+    });
+
+    it('lists the invitation once, without its extras, and keeps them when it is chosen again', () => {
+        const all = (codes: string[]) =>
+            COMBINATION_PLANS.filter((plan) => codes.includes(plan.product!)).map((plan) => entry(plan.code, 1, plan.moduleKeys, plan));
+        marketing.current = { full: all(['FEED', 'ALL']), lite: all(['INVITATION', 'INVITATION_QR', 'INVITATION_BOOK', 'QR']) };
+        form.current = { ...form.current, eventPlans: COMBINATION_PLANS, selectedCode: 'WEDDING_INVITATION_QR' };
+        render(<PlansSheet />);
+        // The invitation, three sizes of Social Feed and QR photos.
+        expect(screen.getAllByRole('radio')).toHaveLength(5);
+        const invitation = screen.getByRole('radio', { name: /PlanNames.products.INVITATION/ });
+        expect(invitation).toBeChecked();
+        expect(invitation).toHaveTextContent('75€');
+        const choose = () => fireEvent.click(screen.getByRole('button', { name: /plans.choose/ }));
+        choose();
+        expect(form.current.onSelectPlan).toHaveBeenLastCalledWith('WEDDING_INVITATION_QR');
+        fireEvent.click(screen.getByRole('radio', { name: /PlanNames.products.QR/ }));
+        choose();
+        expect(form.current.onSelectPlan).toHaveBeenLastCalledWith('WEDDING_QR');
     });
 
     it('compares plans made by hand only inside their product', () => {

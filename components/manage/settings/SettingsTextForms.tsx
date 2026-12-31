@@ -7,12 +7,13 @@ import { SettingsSaveButton } from '@/components/manage/settings/SettingsSaveBut
 import { FormFieldLabel } from '@/components/ui/FormFieldLabel';
 import { useSettingsDescriptionForm, useSettingsLocationForm, useSettingsTitleForm } from '@/hooks/useSettingsTextForms';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 
-type FormProps = { event: EventDetailResponseDto; label: string; onSavedAction: () => void };
+type FormProps = { event: EventDetailResponseDto; label: string; onSavedAction: () => void; writer?: EventWriter };
 
 // The title editor.
-export function SettingsTitleForm({ event, label, onSavedAction }: FormProps) {
-    const form = useSettingsTitleForm({ event, onSaved: onSavedAction });
+export function SettingsTitleForm({ event, label, onSavedAction, writer }: FormProps) {
+    const form = useSettingsTitleForm({ event, onSaved: onSavedAction, writer });
 
     return (
         <form onSubmit={form.handleSubmit} className="flex flex-col gap-5">
@@ -35,9 +36,9 @@ export function SettingsTitleForm({ event, label, onSavedAction }: FormProps) {
 }
 
 // The description editor.
-export function SettingsDescriptionForm({ event, label, onSavedAction }: FormProps) {
+export function SettingsDescriptionForm({ event, label, onSavedAction, writer }: FormProps) {
     const t = useTranslations('ManagePage.settings');
-    const form = useSettingsDescriptionForm({ event, onSaved: onSavedAction });
+    const form = useSettingsDescriptionForm({ event, onSaved: onSavedAction, writer });
 
     return (
         <form onSubmit={form.handleSubmit} className="flex flex-col gap-5">
@@ -63,9 +64,9 @@ export function SettingsDescriptionForm({ event, label, onSavedAction }: FormPro
 }
 
 // The location editor: the place's name, address and maps link.
-export function SettingsLocationForm({ event, label, onSavedAction }: FormProps) {
+export function SettingsLocationForm({ event, label, onSavedAction, writer }: FormProps) {
     const t = useTranslations('ManagePage.settings');
-    const form = useSettingsLocationForm({ event, onSaved: onSavedAction });
+    const form = useSettingsLocationForm({ event, onSaved: onSavedAction, writer });
 
     return (
         <form onSubmit={form.handleSubmit} className="flex flex-col gap-4">

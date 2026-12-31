@@ -5,9 +5,11 @@ import type { ReactNode } from 'react';
 
 import { FeedAddElementChoices } from '@/components/feed/edit/FeedAddElementChoices';
 import { FeedAddSectionRow } from '@/components/feed/edit/FeedAddSectionRow';
+import { FeedPricedExtraRows } from '@/components/feed/edit/FeedPricedExtraRows';
 import { FeedSectionPreviewDialog } from '@/components/feed/edit/FeedSectionPreviewDialog';
 import { Modal, type ModalFinalFocus } from '@/components/ui/modal';
 import { useFeedSectionPreview } from '@/hooks/useFeedSectionPreview';
+import type { usePricedExtras } from '@/hooks/usePricedExtras';
 import type { FeedAddKind } from '@/lib/feedEditing';
 import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import type { SectionType } from '@/lib/invitation/sections';
@@ -21,6 +23,8 @@ type FeedAddSectionSheetProps<T extends SectionType> = {
     items: readonly FeedAddItem<T>[];
     // The Premium tiles, or null when none show. Never in Feed mode.
     tiles: ReactNode | null;
+    // The extras that cost more, after the tiles, while any is sold. Never in Feed mode.
+    extras?: ReturnType<typeof usePricedExtras>;
     onAdd: (type: T) => void;
     // The spacer and link button, added to the end of the block above the "+" (KAN-336, KAN-337). Not in Feed mode.
     elementKinds?: readonly AddedElementKind[];
@@ -32,14 +36,16 @@ type FeedAddSectionSheetProps<T extends SectionType> = {
 
 const NO_KINDS: readonly AddedElementKind[] = [];
 const NOTHING = () => {};
+const GROUP_HEADING = 'text-[13px] font-semibold tracking-wide text-ink-muted uppercase';
 
 // The feed's Add section sheet (spec item 11): the intro (not in Feed mode), the spacer and link button, the
-// sections as a plain list, then Premium.
+// sections as a plain list, the tools as tiles, then the extras with a price.
 export function FeedAddSectionSheet<T extends SectionType>({
     kind,
     open,
     items,
     tiles,
+    extras,
     onAdd,
     elementKinds = NO_KINDS,
     onAddElement = NOTHING,
@@ -49,6 +55,7 @@ export function FeedAddSectionSheet<T extends SectionType>({
     const t = useTranslations('InvitationEditor');
     const tFeed = useTranslations('FeedEditor');
     const preview = useFeedSectionPreview(items);
+    const priced = extras && extras.items.length > 0 ? extras : null;
 
     return (
         <Modal open={open} onClose={onClose} variant="sheet" ariaLabel={t('sections.add')} closeLabel={t('close')} finalFocus={finalFocus}>
@@ -71,16 +78,24 @@ export function FeedAddSectionSheet<T extends SectionType>({
                     </ul>
                 )}
 
-                {/* Premium */}
+                {/* Tools: no heading while the extras with a price have theirs, which would call these paid too */}
                 {tiles && (
                     <section className="flex flex-col gap-3 pt-2">
-                        <h3 className="text-[13px] font-semibold tracking-wide text-ink-muted uppercase">{tFeed('premium')}</h3>
+                        {!priced && <h3 className={GROUP_HEADING}>{tFeed('premium')}</h3>}
                         {tiles}
                     </section>
                 )}
 
+                {/* Extras with a price */}
+                {priced && (
+                    <section className="flex flex-col gap-3 pt-2">
+                        <h3 className={GROUP_HEADING}>{priced.heading}</h3>
+                        <FeedPricedExtraRows items={priced.items} onPick={priced.onPick} />
+                    </section>
+                )}
+
                 {/* Nothing left */}
-                {items.length === 0 && !tiles && <p className="text-ink-muted">{t('sections.nothingToAdd')}</p>}
+                {items.length === 0 && !tiles && !priced && <p className="text-ink-muted">{t('sections.nothingToAdd')}</p>}
             </Modal.Body>
 
             {/* Preview popup */}

@@ -95,6 +95,16 @@ describe('SiteHeader', () => {
 });
 
 describe('SiteHeader phone menu', () => {
+    it('gives the account the same row as the other links, and closes on it', () => {
+        state.user = { role: 'USER', firstName: 'Μαρία' };
+        mount('home', 'el', '/el');
+        fireEvent.click(burger());
+        const account = within(phoneMenu()).getByText('Μαρία').closest('a') as HTMLElement;
+        expect(account).toHaveClass('border-b', 'py-3.25');
+        fireEvent.click(account);
+        expect(phoneMenu()).not.toHaveClass('flex');
+    });
+
     it('opens with focus inside and closes on Escape, back to its button', () => {
         mount('home', 'el', '/el');
         expect(phoneMenu()).not.toHaveClass('flex');

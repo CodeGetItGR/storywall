@@ -4,10 +4,14 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet';
+import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
+import { type PricedExtrasSource, usePricedExtras } from '@/hooks/usePricedExtras';
+import { COMBINATION_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { EventTypeConvention } from '@/lib/api/types';
 import { feedAddList } from '@/lib/feedAddList';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import type { PremiumTile } from '@/lib/feedModuleTiles';
 import { buildFeedSectionPreviews } from '@/lib/feedSectionPreview';
 import type { AddedElementKind } from '@/lib/invitation/addedElements';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
@@ -40,12 +44,29 @@ type InvitationArgs = {
     elementKinds?: AddedElementKind[];
     eventDetails?: RenderContext['eventDetails'];
     eventData?: InvitationEventData;
+    // The Premium tiles, and where the extras with a price come from.
+    tiles?: PremiumTile[];
+    priced?: PricedExtrasSource;
 };
 
+const PAGE = defaultFeedLayout();
+
 // Invitation mode's list, as edit mode hands it to the sheet.
-function InvitationSheet({ eventType, types, onAdd, onClose, elementKinds, eventDetails, eventData }: InvitationArgs) {
+function InvitationSheet({ eventType, types, onAdd, onClose, elementKinds, eventDetails, eventData, tiles, priced }: InvitationArgs) {
+    const extras = usePricedExtras(priced ?? null, PAGE, fn());
     const items = useFeedInvitationAddItems(previews(types, eventType, eventDetails, eventData), eventType);
-    return <FeedAddSectionSheet kind="invitation" open items={items} tiles={null} elementKinds={elementKinds} onAdd={onAdd} onClose={onClose} />;
+    return (
+        <FeedAddSectionSheet
+            kind="invitation"
+            open
+            items={items}
+            tiles={tiles && <FeedPremiumTiles tiles={tiles} eventId="e1" eventType={eventType} onAdd={fn()} />}
+            extras={extras}
+            elementKinds={elementKinds}
+            onAdd={onAdd}
+            onClose={onClose}
+        />
+    );
 }
 
 const meta = {
@@ -75,6 +96,13 @@ export const Birthday: Story = { tags: ['visual-desktop-only'], args: { eventTyp
 export const NothingLeft: Story = { args: { types: [] } };
 // A "+" under a block: the spacer and link button come first (KAN-336, KAN-337).
 export const UnderABlock: Story = { args: { elementKinds: ['spacer', 'link'] } };
+
+// The extras that cost more, after the tiles the event has.
+const trial = (extras: ('qr' | 'socialFeed')[]): PricedExtrasSource => ({ kind: 'trial', plans: COMBINATION_PLANS, extras, setExtras: fn() });
+const PREMIUM = { types: ['faq'] as NewSectionType[], tiles: [{ module: 'he_or_she', action: 'add' }] as PremiumTile[] };
+export const PricedExtras: Story = { args: { ...PREMIUM, priced: trial(['qr']) } };
+// Social Feed brings the other two.
+export const PricedExtrasIncluded: Story = { args: { ...PREMIUM, priced: trial(['socialFeed']) } };
 
 export const PreviewOpen: Story = {
     args: { types: ['faq', 'dressCode'] },

@@ -12,6 +12,8 @@ describe('scrubUrl', () => {
         expect(scrubUrl('/q/abc123?ref=1')).toBe('/q/:token');
         expect(scrubUrl('/gift/abc123')).toBe('/gift/:token');
         expect(scrubUrl('/partners/abc123/stats')).toBe('/partners/:token/stats');
+        expect(scrubUrl('/try/abc123')).toBe('/try/:token');
+        expect(scrubUrl('/try?design=olive')).toBe('/try');
     });
 
     it('replaces API tokens', () => {

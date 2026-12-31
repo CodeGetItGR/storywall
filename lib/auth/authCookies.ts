@@ -33,6 +33,12 @@ export const ACCESS_TOKEN_MAX_AGE_SECONDS = 15 * 60;
 // answers 401 and the cookies are cleared.
 export const REFRESH_TOKEN_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
+// Ends the session a request came with. Only cookies that request sent: the answer to one sent
+// before signing in can arrive after it, and would otherwise delete the new session.
+export function clearSentAuthCookies(sent: { get(name: string): unknown }, answer: { delete(name: string): unknown }): void {
+    for (const name of Object.values(AUTH_COOKIES)) if (sent.get(name)) answer.delete(name);
+}
+
 export function baseCookieOptions() {
     return {
         httpOnly: true,

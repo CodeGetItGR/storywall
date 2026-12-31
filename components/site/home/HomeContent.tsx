@@ -7,6 +7,7 @@ import { landingReviewsFor } from '@/lib/reviews';
 import { loadSiteConfig } from '@/lib/site/loadSiteConfig';
 import { sitePackages } from '@/lib/site/packages';
 import { sitePrices } from '@/lib/site/prices';
+import { tryDesigns } from '@/lib/site/tryDesign';
 
 export async function HomeContent({ locale }: { locale: Locale }) {
     // Without the designs or the config the page is the same, less the sections that show them.
@@ -20,6 +21,7 @@ export async function HomeContent({ locale }: { locale: Locale }) {
                 prices={sitePrices(config, locale)}
                 reviews={landingReviewsFor(config?.landingReviews, locale)}
                 themes={themes}
+                tryDesigns={tryDesigns(config, locale)}
             />
         </SitePageFrame>
     );

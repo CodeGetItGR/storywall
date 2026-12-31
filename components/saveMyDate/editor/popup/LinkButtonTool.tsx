@@ -30,6 +30,7 @@ export function LinkButtonTool({ target, edit, className, lock = null, fieldLink
     const popup = useValuePopup();
     const { open, finish, isOpen } = popup;
     const source = target.kind === 'eventPlace' ? target.source : lock;
+    const otherPlace = target.kind === 'eventPlace' && target.otherSession ? fieldLinks?.otherPlace : undefined;
     const isEmpty = target.kind !== 'eventPlace' && target.value.trim() === '';
 
     // Opens within the tap, so a phone shows its keyboard. Tapped again, it saves and closes.
@@ -55,7 +56,13 @@ export function LinkButtonTool({ target, edit, className, lock = null, fieldLink
 
     return (
         <>
-            <button type="button" className={cn(className, 'link-button-tool')} data-empty={isEmpty || undefined} aria-expanded={isOpen} onClick={onToggle}>
+            <button
+                type="button"
+                className={cn(className, 'link-button-tool')}
+                data-empty={isEmpty || undefined}
+                aria-expanded={isOpen}
+                onClick={onToggle}
+            >
                 {target.label}
             </button>
             {/* Popup */}
@@ -63,7 +70,7 @@ export function LinkButtonTool({ target, edit, className, lock = null, fieldLink
                 <ValuePopup anchor={popup.anchor} label={target.label} onClose={popup.close} finishRef={popup.finishRef}>
                     {target.kind === 'eventPlace' || source ? (
                         /* From the event */
-                        <EventLockNote source={source ?? 'settings'} href={source ? fieldLinks?.[source] : undefined} />
+                        <EventLockNote source={source ?? 'settings'} href={otherPlace ?? (source ? fieldLinks?.[source] : undefined)} />
                     ) : (
                         /* Link */
                         <SettingsTextField

@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import { emptyRowFixture, GB, NEW_PRICE_TABLE, priceTableFixture, rowFixture } from '@/components/admin/__fixtures__/priceTables';
+import {
+    combinationTableFixture,
+    emptyRowFixture,
+    GB,
+    NEW_PRICE_TABLE,
+    priceTableFixture,
+    rowFixture,
+} from '@/components/admin/__fixtures__/priceTables';
 import type { PriceTableResponseDto } from '@/lib/api/types';
 import {
     addSize,
+    addUpCombination,
     canAddSize,
+    canAddUp,
     isDraftChanged,
+    type PriceTableDraft,
     priceTableDraft,
     priceTableDraftErrors,
     priceTableRequest,
@@ -82,6 +92,58 @@ describe('priceTableRequest', () => {
         expect(rowsOf(NEW_PRICE_TABLE, priced)).toEqual([
             { product: 'FEED', guests: null, storageBytes: null, priceAmountMinor: 5_000, extensionPriceAmountMinor: null },
         ]);
+    });
+});
+
+describe('combinations', () => {
+    const fill = (draft: PriceTableDraft, product: 'INVITATION' | 'QR' | 'WISHBOOK', typed: { storage: string; price: string; extension: string }) =>
+        (['storage', 'price', 'extension'] as const).reduce(
+            (current, field) => setRowField(current, { sizeId: null, product }, field, typed[field]),
+            draft,
+        );
+
+    it('loads and saves a table without them as before, and with them empty', () => {
+        expect(Object.keys(priceTableDraft(table, 'el').singles)).toEqual(['INVITATION', 'QR', 'WISHBOOK', 'QR_WISHBOOK']);
+        const current = combinationTableFixture();
+        const draft = priceTableDraft(current, 'el');
+        expect(draft.singles.INVITATION_QR).toEqual({ storage: '', price: '', extension: '' });
+        expect(isDraftChanged(draft, current, 'el')).toBe(false);
+        expect(rowsOf(current, draft)).toEqual(rowsOf(table));
+    });
+
+    it('adds up the storage and both prices of the products inside', () => {
+        let draft = fill(priceTableDraft(combinationTableFixture(), 'el'), 'INVITATION', { storage: '5', price: '75', extension: '20,50' });
+        draft = fill(draft, 'QR', { storage: '15,5', price: '59,90', extension: '15' });
+        draft = fill(draft, 'WISHBOOK', { storage: '1', price: '1.049,20', extension: '10' });
+        expect(addUpCombination(draft, 'INVITATION_QR', 'el').singles.INVITATION_QR).toEqual({
+            storage: '20,50',
+            price: '134,90',
+            extension: '35,50',
+        });
+        expect(addUpCombination(draft, 'INVITATION_BOOK', 'en').singles.INVITATION_BOOK).toEqual({
+            storage: '6',
+            price: '1124.20',
+            extension: '30.50',
+        });
+        expect(addUpCombination(draft, 'INVITATION_QR_BOOK', 'el').singles.INVITATION_QR_BOOK).toEqual({
+            storage: '21,50',
+            price: '1184,10',
+            extension: '45,50',
+        });
+    });
+
+    it('adds nothing up while a number inside is missing or unreadable', () => {
+        const draft = priceTableDraft(combinationTableFixture(), 'el');
+        expect(canAddUp(draft, 'INVITATION_QR')).toBe(true);
+        // The guest book has no price in this table.
+        expect(canAddUp(draft, 'INVITATION_BOOK')).toBe(false);
+        expect(canAddUp(draft, 'INVITATION_QR_BOOK')).toBe(false);
+        expect(addUpCombination(draft, 'INVITATION_BOOK', 'el')).toBe(draft);
+        for (const value of ['', 'x']) {
+            for (const field of ['storage', 'price', 'extension'] as const) {
+                expect(canAddUp(setRowField(draft, { sizeId: null, product: 'QR' }, field, value), 'INVITATION_QR')).toBe(false);
+            }
+        }
     });
 });
 

@@ -7,8 +7,9 @@ import Avatar from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
 import { getInitials } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
-export function LandingProfileBadge() {
+export function LandingProfileBadge({ className, onClick }: { className?: string; onClick?: () => void }) {
     const t = useTranslations('AccountDrawer');
     const tHero = useTranslations('LandingPage.hero');
     const { user } = useAuth();
@@ -18,7 +19,11 @@ export function LandingProfileBadge() {
         <AppLink
             href={routes.home}
             aria-label={tHero('accountHomeLabel')}
-            className="inline-flex items-center gap-2 text-xs font-bold whitespace-nowrap text-[#151313] transition-opacity hover:opacity-60"
+            className={cn(
+                'inline-flex items-center gap-2 text-xs font-bold whitespace-nowrap text-[#151313] transition-opacity hover:opacity-60',
+                className,
+            )}
+            onClick={onClick}
         >
             <Avatar src={user?.profilePictureUrl} initials={getInitials(accountName)} size="sm" alt={accountName} />
             <span>{accountName}</span>

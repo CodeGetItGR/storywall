@@ -1,6 +1,16 @@
 import type { PlanTierResponseDto } from '@/lib/api/types';
 
-export const SITE_PRODUCTS = ['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'QR_WISHBOOK', 'ALL'] as const;
+export const SITE_PRODUCTS = [
+    'INVITATION',
+    'FEED',
+    'QR',
+    'WISHBOOK',
+    'QR_WISHBOOK',
+    'INVITATION_QR',
+    'INVITATION_BOOK',
+    'INVITATION_QR_BOOK',
+    'ALL',
+] as const;
 export type SiteProduct = (typeof SITE_PRODUCTS)[number];
 
 // A product as a link or the server writes it, in upper or lower case. Anything else is null.

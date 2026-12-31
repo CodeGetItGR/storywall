@@ -8,6 +8,8 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventPatchDto, EventRequestDto, EventResponseDto } from '@/lib/api/types';
 import { billingKeys, extensionOptionsKeys, quoteKeys, upgradeOptionsKeys } from '@/lib/billingKeys';
+import { trialKeyHeaders } from '@/lib/invitationTrial/api';
+import { isTrialEvent } from '@/lib/invitationTrial/trialEvent';
 
 export const eventKeys = {
     all: ['events'] as const,
@@ -29,7 +31,7 @@ export function useEvent(eventId: string | null) {
     return useQuery({
         queryKey: eventKeys.detail(eventId ?? ''),
         queryFn: () => fetchEventDetail(eventId!),
-        enabled: Boolean(eventId) && isAuthenticated,
+        enabled: Boolean(eventId) && !isTrialEvent(eventId) && isAuthenticated,
         staleTime,
     });
 }
@@ -74,7 +76,10 @@ export function useCreateEvent() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (input: EventRequestDto) => api.post<EventResponseDto>(endpoints.events.list, input),
+        mutationFn: (input: EventRequestDto) =>
+            input.invitationTrial
+                ? api.post<EventResponseDto>(endpoints.events.list, input, { headers: trialKeyHeaders(input.invitationTrial.id) })
+                : api.post<EventResponseDto>(endpoints.events.list, input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: myEventsKeys.all });
         },

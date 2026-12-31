@@ -29,9 +29,10 @@ export function ShowcaseThumbs({ className, onMore, onPick, pickedIndex, themes 
 
     return (
         <div className={cn('flex w-full flex-col items-center', className)}>
-            {/* The designs: a row on a phone, a column on a computer. The padding leaves room for the picked one's ring. */}
+            {/* The designs: a row on a phone, a column on a computer. The padding leaves room for the picked
+                one's ring and the row's scrollbar. The column has the arrow under it instead of a scrollbar. */}
             <ul
-                className="relative flex w-full [scrollbar-width:none] gap-2 overflow-x-auto scroll-smooth px-1 py-1.25 motion-reduce:scroll-auto min-[601px]:flex-wrap min-[601px]:justify-center min-[601px]:gap-2.25 min-[601px]:overflow-visible min-[901px]:-mt-1.25 min-[901px]:h-132.25 min-[901px]:w-41 min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:justify-start min-[901px]:overflow-y-auto min-[901px]:px-1.25 [&::-webkit-scrollbar]:hidden"
+                className="relative flex w-full gap-2 overflow-x-auto scroll-smooth px-1 pt-1.25 pb-4 motion-reduce:scroll-auto min-[601px]:flex-wrap min-[601px]:justify-center min-[601px]:gap-2.25 min-[601px]:overflow-visible min-[601px]:pb-1.25 min-[901px]:-mt-1.25 min-[901px]:h-132.25 min-[901px]:w-41 min-[901px]:[scrollbar-width:none]! min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:justify-start min-[901px]:overflow-y-auto min-[901px]:px-1.25 min-[901px]:[&::-webkit-scrollbar]:hidden"
                 ref={listRef}
             >
                 {themes.map((theme, index) => (
@@ -40,7 +41,7 @@ export function ShowcaseThumbs({ className, onMore, onPick, pickedIndex, themes 
                             aria-pressed={index === pickedIndex}
                             className={cn(
                                 SITE_FOCUS,
-                                'relative block h-14 w-17 cursor-pointer overflow-hidden rounded-[12px] transition-transform duration-200 hover:scale-103 motion-reduce:transition-none min-[601px]:h-30.5 min-[601px]:w-38.5 min-[601px]:rounded-[18px]',
+                                'relative block h-18.5 w-22.5 cursor-pointer overflow-hidden rounded-[12px] transition-transform duration-200 hover:scale-103 motion-reduce:transition-none min-[601px]:h-30.5 min-[601px]:w-38.5 min-[601px]:rounded-[18px]',
                                 index === pickedIndex
                                     ? 'shadow-[0_0_0_2px_#fff,0_0_0_4px_#f2a07c] min-[601px]:shadow-[0_0_0_3px_#fff,0_0_0_5px_#f2a07c]'
                                     : 'shadow-[0_10px_20px_-14px_rgba(60,40,20,.5)]',
@@ -52,7 +53,7 @@ export function ShowcaseThumbs({ className, onMore, onPick, pickedIndex, themes 
                             <ShowcasePicture
                                 alt={t('designLabel', { name: theme.name })}
                                 className="object-cover object-[50%_20%]"
-                                sizes="(min-width: 601px) 154px, 68px"
+                                sizes="(min-width: 601px) 154px, 90px"
                                 theme={theme}
                             />
                         </button>

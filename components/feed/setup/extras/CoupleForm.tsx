@@ -9,6 +9,7 @@ import { SetupPhotoButton } from '@/components/feed/setup/SetupPhotoButton';
 import { FORM_STACK } from '@/components/feed/setup/setupStyles';
 import { type SetupPerson, useInvitationSetupCouple } from '@/hooks/useInvitationSetupCouple';
 import { useInvitationSetupPersonPhoto } from '@/hooks/useInvitationSetupPersonPhoto';
+import { usePhotoProblemText } from '@/hooks/usePhotoProblemText';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
 import type { PartnerHeading } from '@/lib/invitationSetup/sectionEdits';
 
@@ -64,13 +65,14 @@ function Person({ wizard, person: { partner, name, heading, parents }, couple: {
 function PersonPhoto({ wizard, partner, name }: SetupFormProps & Pick<SetupPerson, 'partner' | 'name'>) {
     const t = useTranslations('Vendors.credit');
     const tPhotos = useTranslations('InvitationEditor.photos');
+    const describe = usePhotoProblemText();
     const photo = useInvitationSetupPersonPhoto(wizard, partner);
 
     return (
         <SetupPhotoButton
             text={tPhotos(photo.uploading ? 'uploading' : photo.hasPhoto ? 'change' : 'empty')}
             label={photo.hasPhoto ? undefined : t('photo', { name })}
-            problem={photo.problem && tPhotos(`errors.${photo.problem}`)}
+            problem={photo.problem && describe(photo.problem)}
             disabled={photo.uploading}
             onPick={photo.pick}
         />

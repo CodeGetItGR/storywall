@@ -34,7 +34,9 @@ async function prefetchEvent(queryClient: ReturnType<typeof makeQueryClient>, dr
     const themeSlug = draft.themeSlug;
     await Promise.all([
         themeSlug
-            ? serverPublicCachedGetOrNull<InvitationThemePublicDto>(invitationThemeEndpoint(themeSlug), THEME_CATALOGUE_REVALIDATE_SECONDS)
+            ? serverPublicCachedGetOrNull<InvitationThemePublicDto>(invitationThemeEndpoint(themeSlug), THEME_CATALOGUE_REVALIDATE_SECONDS, {
+                  signedLinks: true,
+              })
                   .then((theme) => theme && queryClient.setQueryData(invitationThemeKeys.publicTheme(themeSlug), theme))
                   .catch(() => {})
             : null,

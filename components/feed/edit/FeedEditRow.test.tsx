@@ -53,6 +53,42 @@ describe('FeedEditRow', () => {
         expect(screen.getByRole('alert').textContent).toBe(en.FeedEditor.saveFailed);
     });
 
+    describe('with a source that saves by itself', () => {
+        const { retry, saved, saving, notSaved, tour, preview } = en.InvitationEditor;
+        const action = <button type="button">Extra</button>;
+
+        it('says it is saved at the left and has no Save and no Cancel, in the preview too', () => {
+            for (const previewing of [false, true]) {
+                renderRow({ autosave: { status: 'saved', retry: vi.fn() }, onTour: vi.fn(), action, previewing });
+                expect(names()).toEqual([tour.help, previewing ? en.FeedEditor.edit : preview, 'Extra']);
+                expect(screen.getByRole('status')).toHaveTextContent(saved);
+                cleanup();
+            }
+        });
+
+        it('marks its own button for the tour, and nothing when there is none', () => {
+            renderRow({ autosave: { status: 'saved', retry: vi.fn() }, action });
+            expect(document.querySelector('[data-editor-tour="publish"]')).toContainElement(screen.getByRole('button', { name: 'Extra' }));
+            expect(document.querySelector('[data-editor-tour="save"]')).toBeNull();
+            cleanup();
+            renderRow({ autosave: { status: 'saved', retry: vi.fn() } });
+            expect(document.querySelector('[data-editor-tour="publish"]')).toBeNull();
+        });
+
+        it('says it is saving', () => {
+            renderRow({ autosave: { status: 'saving', retry: vi.fn() } });
+            expect(screen.getByRole('status')).toHaveTextContent(saving);
+        });
+
+        it('says a save failed, and tries again', () => {
+            const onRetry = vi.fn();
+            renderRow({ autosave: { status: 'error', retry: onRetry } });
+            expect(screen.getByRole('alert')).toHaveTextContent(notSaved);
+            fireEvent.click(screen.getByRole('button', { name: retry }));
+            expect(onRetry).toHaveBeenCalledOnce();
+        });
+    });
+
     it('marks the eye and Save for the tour to light', () => {
         renderRow();
         expect(screen.getByRole('button', { name: en.InvitationEditor.preview })).toHaveAttribute('data-editor-tour', 'preview');

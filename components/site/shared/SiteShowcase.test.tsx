@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SiteShowcase } from '@/components/site/shared/SiteShowcase';
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
+import type { TryDesigns } from '@/lib/site/tryDesign';
 import el from '@/messages/el.json';
 
 const state = vi.hoisted(() => ({ onScreen: true, still: false, catalogue: true }));
@@ -20,10 +21,15 @@ const theme = (eventType: string, name: string, cardThumbUrl: string | null = '/
 });
 const THEMES = [theme('WEDDING', 'Ελιά'), theme('WEDDING', 'Ρόδι'), theme('BAPTISM', 'Κύκνος', null)];
 
-function mount(themes = THEMES) {
+const TRY: TryDesigns = {
+    WEDDING: { amountMinor: 7500, currency: 'EUR', label: '75€', from: true },
+    BAPTISM: { amountMinor: 6900, currency: 'EUR', label: '69€', from: false },
+};
+
+function mount(themes = THEMES, tryDesigns: TryDesigns = {}) {
     return render(
         <NextIntlClientProvider locale="el" messages={el}>
-            <SiteShowcase page="home" themes={themes} />
+            <SiteShowcase page="home" themes={themes} tryDesigns={tryDesigns} />
         </NextIntlClientProvider>,
     );
 }
@@ -71,7 +77,7 @@ describe('SiteShowcase', () => {
         mount();
         const sizesOf = (name: string) => screen.getByRole('img', { name }).getAttribute('sizes');
         expect(sizesOf('Ηλεκτρονικό προσκλητήριο: Ελιά')).toBe('(min-width: 601px) 295px, 246px');
-        expect(sizesOf('Σχέδιο Ελιά')).toBe('(min-width: 601px) 154px, 68px');
+        expect(sizesOf('Σχέδιο Ελιά')).toBe('(min-width: 601px) 154px, 90px');
     });
 
     it('changes device', () => {
@@ -108,5 +114,61 @@ describe('SiteShowcase', () => {
         state.catalogue = false;
         mount();
         expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    describe('trying a design', () => {
+        const tryLink = () => screen.getByRole('link', { name: 'Δοκίμασε δωρεάν τώρα' });
+        const stage = () => screen.getByRole('group', { name: 'Σχέδια ανά περίσταση' }).parentElement!;
+
+        it("opens the design on screen, in the page's language, and says which one and for how much", () => {
+            mount(THEMES, TRY);
+            expect(tryLink()).toHaveAttribute('href', `/try?design=${encodeURIComponent('Ελιά')}&lang=el`);
+            expect(tryLink()).toHaveAttribute('rel', 'nofollow');
+            expect(tryLink()).toHaveAccessibleDescription('Σχέδιο Ελιά από 75€');
+            fireEvent.click(screen.getByRole('button', { name: 'Σχέδιο Ρόδι' }));
+            expect(tryLink().getAttribute('href')).toContain(encodeURIComponent('Ρόδι'));
+            fireEvent.click(screen.getByRole('button', { name: 'Βάπτιση' }));
+            expect(tryLink()).toHaveAccessibleDescription('Σχέδιο Κύκνος 69€');
+        });
+
+        it('counts as a create click, and never says which design', () => {
+            mount(THEMES, TRY);
+            expect(JSON.parse(tryLink().getAttribute('data-landing-click')!)).toEqual({ event: 'create', placement: 'themes' });
+        });
+
+        it('has no price line without a price', () => {
+            mount(THEMES, { WEDDING: null });
+            expect(tryLink()).toHaveAccessibleDescription('Σχέδιο Ελιά');
+            expect(stage().textContent).not.toContain('€');
+        });
+
+        it('has no button on an event type that cannot be tried, and keeps its place', () => {
+            mount([...THEMES, theme('PRIVATE_PARTY', 'Νύχτα')], { WEDDING: TRY.WEDDING });
+            const place = tryLink().parentElement!;
+            fireEvent.click(screen.getByRole('button', { name: 'Πάρτι' }));
+            expect(screen.queryByRole('link', { name: 'Δοκίμασε δωρεάν τώρα' })).toBeNull();
+            expect(place).toBeInTheDocument();
+            expect(place).toBeEmptyDOMElement();
+        });
+
+        it.each([
+            ['a touch', () => fireEvent.pointerDown(screen.getByRole('img', { name: 'Ηλεκτρονικό προσκλητήριο: Ελιά' }))],
+            ['the mouse', () => fireEvent.mouseEnter(stage())],
+            ['the keyboard', () => act(() => tryLink().focus())],
+        ])('stops at %s, so the link opens the design they saw', (_, reach) => {
+            mount([THEMES[0], THEMES[2]], TRY);
+            reach();
+            act(() => void vi.advanceTimersByTime(20000));
+            expect(tryLink().getAttribute('href')).toContain(encodeURIComponent('Ελιά'));
+        });
+
+        it('leaves the coral look to the button that tries one', () => {
+            const all = () => screen.getByRole('link', { name: /Δες όλα τα σχέδια/ }).className;
+            const { unmount } = mount(THEMES, TRY);
+            expect(all()).not.toContain('linear-gradient');
+            unmount();
+            mount();
+            expect(all()).toContain('linear-gradient');
+        });
     });
 });

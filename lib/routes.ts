@@ -1,6 +1,8 @@
+import type { Locale } from '@/i18n/config';
 import type { RsvpReportType } from '@/lib/api/types';
 import { DEFAULT_DEMO_EVENT_TYPE_SLUG } from '@/lib/demo/demoEventTypes';
 import { demoEventBasePath } from '@/lib/demo/demoRouting';
+import { SHARE_LOCALE_PARAM } from '@/lib/shareLinks';
 import type { SiteProduct } from '@/lib/site/products';
 
 type RouteQueryValue = string | number | boolean | null | undefined;
@@ -46,12 +48,15 @@ export const routes = {
     demoUpload: (eventTypeSlug: string) => `/demo/${eventTypeSlug}/upload`,
     demoGallery: (eventTypeSlug: string) => `/demo/${eventTypeSlug}/tools/gallery`,
     invite: '/invite',
-    // The Save my date editor: a draft, or a new draft from a theme.
+    // The Save my date editor, on a draft.
     saveMyDateEditor: (draftId: string) => `/save-my-date/editor/${draftId}`,
     // The editor, going on to publish as soon as it opens (back from signing in or paying).
     saveMyDateEditorPublish: (draftId: string) => withQuery(`/save-my-date/editor/${draftId}`, { publish: 1 }),
-    saveMyDateEditorStart: (themeSlug: string) => withQuery('/save-my-date/editor', { theme: themeSlug }),
-    saveMyDatePreview: (themeSlug: string) => withQuery('/save-my-date/preview', { theme: themeSlug }),
+    // A design's live demo: today's invitation on a sample event.
+    saveMyDateDemo: (themeSlug: string) => `/save-my-date/demo/${themeSlug}`,
+    // The editor on a design, before signing in, in the language of the page that links to it; then on the started invitation.
+    tryDesign: (slug: string, locale: Locale) => withQuery('/try', { design: slug, [SHARE_LOCALE_PARAM]: locale }),
+    tryTrial: (id: string) => `/try/${id}`,
     home: '/home',
     profile: '/profile',
     // The vendor's page across their events (spec 2026-11-01). /partner redirects here.

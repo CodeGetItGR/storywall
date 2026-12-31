@@ -82,6 +82,12 @@ describe('HostSection closing time', () => {
 });
 
 describe('HostSection questions', () => {
+    it('offers none where guests vote from the link, which shows only the main question', () => {
+        render(<HostSection eventId="e1" view={view()} results={undefined} asksQuestions={false} />);
+        expect(screen.queryByRole('button', { name: 'addQuestion' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'save' })).toBeTruthy();
+    });
+
     it('creates a multiple-choice question from the modal', async () => {
         render(<HostSection eventId="e1" view={view()} results={undefined} />);
         fireEvent.click(screen.getByRole('button', { name: 'addQuestion' }));

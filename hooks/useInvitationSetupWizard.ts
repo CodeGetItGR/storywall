@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
@@ -11,18 +12,23 @@ import type { SetupLayout } from '@/hooks/useInvitationSetupDraft';
 import { useInvitationSetupDraft } from '@/hooks/useInvitationSetupDraft';
 import { useInvitationSetupMark } from '@/hooks/useInvitationSetupMark';
 import { useInvitationSetupPartner } from '@/hooks/useInvitationSetupPartner';
+import { useInvitationSetupPriced } from '@/hooks/useInvitationSetupPriced';
 import { type SetupRoleInput, useInvitationSetupRole } from '@/hooks/useInvitationSetupRole';
 import { useInvitationSetupSaves } from '@/hooks/useInvitationSetupSaves';
 import { useInvitationSetupSchedule } from '@/hooks/useInvitationSetupSchedule';
 import { useInvitationSetupSwitchTip } from '@/hooks/useInvitationSetupSwitchTip';
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
+import type { PricedExtrasSource } from '@/hooks/usePricedExtras';
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import type { PricedExtraId } from '@/lib/invitationExtras';
 import { setupConfig, type SetupExtraId, type SetupStepId, setupSteps } from '@/lib/invitationSetup/config';
 import { newReceptionTime, receptionSession } from '@/lib/invitationSetup/eventValues';
 import {
     dropExtras,
+    dropToolBlocks,
     extraFormSection,
     extraModule,
     holdsHostWork,
@@ -39,13 +45,20 @@ export type SetupWizardInput = {
     layout: SetupLayout;
     sessions: EventSessionResponseDto[];
     account: EventGiftAccountResponseDto | null;
-    // The gift account is the primary host's only.
+    // The gift account is the primary host's only; with a writer, anyone's.
     canEditAccount: boolean;
     // null: the host isn't asked for their role.
     role: SetupRoleInput | null;
     // Whether the feed has the Invitation | Social Feed switch.
     hasSwitch: boolean;
     onClose: () => void;
+    // The step it opens on; absent: the first.
+    startOn?: SetupStepId;
+    // Where everything is saved when there is no event yet. Then nothing that takes an account is asked: no role, no
+    // partner and no Quiz & Polls.
+    writer?: EventWriter;
+    // The extras that cost more, in the last step; null: none is sold.
+    priced?: PricedExtrasSource | null;
 };
 
 export type SetupPlacePart = 'date' | 'ceremony' | 'reception';
@@ -57,9 +70,10 @@ const PEOPLE = { sponsors: 'weddingSponsors', godparents: 'godparents' } as cons
 // Where the host is in the setup wizard, and what each button of its bar does there. The main button saves and moves
 // on; Back and the phone's Back go one level up, keeping what was typed; Skip puts the step back as saved.
 export function useInvitationSetupWizard(input: SetupWizardInput) {
-    const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose } = input;
+    const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose, startOn, writer, priced = null } = input;
+    const router = useRouter();
     const draft = useInvitationSetupDraft({ event, layout, sessions, account });
-    const saves = useInvitationSetupSaves({ draft, account });
+    const saves = useInvitationSetupSaves({ draft, account, writer });
     const theme = useFeedThemeTarget(draft.saved.layout.themeSlug);
     const { store, context, ticked, setTicked, values, change, document } = draft;
     const { saving, isBusy, clearError } = saves;
@@ -67,16 +81,28 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const partner = useInvitationSetupPartner({ event, isBusy, onChange: clearError });
     const schedule = useInvitationSetupSchedule(draft.saved.event, values);
     const room = useDraftPhotoRoom(event, store);
-    const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember, hasRoomIn: room?.hasRoomIn });
-    const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover });
+    const photos = useFeedPhotoUploads({
+        eventId: event.id,
+        store,
+        remember: draft.remember,
+        sendPhoto: writer?.sendPhoto,
+        hasRoomIn: room?.hasRoomIn,
+    });
+    const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover, writer });
     const photosUploading = useStore(photos.uploads, (state) => Object.keys(state.uploads).length > 0);
     const uploading = cover.uploading || photosUploading;
 
     const config = setupConfig(event.eventType);
     // As they were when the wizard opened: an answer empties its question, and the step stays.
-    const [steps] = useState(() => setupSteps(event.eventType, { role: roleInput !== null, partner: Boolean(event.partnerBrandingPrompt) }));
-    const extras = useMemo(() => (config?.extras ?? []).filter((id) => isExtraAvailable(document, id, context)), [config, context, document]);
-    const [index, setIndex] = useState(0);
+    const [steps] = useState(() =>
+        setupSteps(event.eventType, { role: !writer && roleInput !== null, partner: !writer && Boolean(event.partnerBrandingPrompt) }),
+    );
+    const isTrial = writer !== undefined;
+    const extras = useMemo(
+        () => (config?.extras ?? []).filter((id) => !(isTrial && id === 'quizPolls') && isExtraAvailable(document, id, context)),
+        [config, context, document, isTrial],
+    );
+    const [index, setIndex] = useState(() => (startOn ? Math.max(0, steps.indexOf(startOn)) : 0));
     const [form, setForm] = useState<SetupExtraId | null>(null);
     // The extra last opened or ticked: the picture shows it, and its tile gets the focus back.
     const [current, setCurrent] = useState<SetupExtraId | null>(null);
@@ -93,7 +119,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const step: SetupStepId = steps[index];
     const isLast = index === steps.length - 1;
 
-    const mark = useInvitationSetupMark(event, role.askedMemberId);
+    const mark = useInvitationSetupMark(event, role.askedMemberId, writer);
 
     const go = useCallback(
         (to: number) => {
@@ -127,9 +153,69 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         setForm(null);
     }, [clearError, dropEmptyRows]);
 
+    // --- Extras ---
+
+    const canOpen = useCallback(
+        (id: SetupExtraId) =>
+            !isToggleOnly(store.getState().document, id, context) && (id !== 'gift' || !extraModule(id, context) || canEditAccount || isTrial),
+        [canEditAccount, context, isTrial, store],
+    );
+
+    // Until the end, what the host typed waits hidden for another tap.
+    const untick = useCallback(
+        (id: SetupExtraId) => {
+            store.getState().sync(dropExtras([id], context, (section) => holdsHostWork(section, context, values.names)));
+            setTicked((now) => now.filter((item) => item !== id));
+        },
+        [context, setTicked, store, values.names],
+    );
+
+    // A tap on a tile adds the extra and opens its form; a second one opens the form again. Without a form it only
+    // comes and goes.
+    const tapExtra = useCallback(
+        (id: SetupExtraId) => {
+            if (isBusy()) return;
+            setCurrent(id);
+            const on = ticked.includes(id);
+            const opens = canOpen(id);
+            if (on && !opens) {
+                untick(id);
+                return;
+            }
+            if (!on) {
+                store.getState().sync(showExtra(id, context, theme));
+                store.getState().sync(setPartnerNames(values.names, values.names, context, { couple: id === 'couple' }));
+                setTicked((now) => extras.filter((item) => item === id || now.includes(item)));
+            }
+            if (opens) setForm(id);
+        },
+        [canOpen, context, extras, isBusy, setTicked, store, theme, ticked, untick, values.names],
+    );
+
+    const removeExtra = useCallback(() => {
+        if (!form || isBusy()) return;
+        untick(form);
+        closeForm();
+    }, [closeForm, form, isBusy, untick]);
+
+    // The extras that cost more. The guest book is a section like the free ones, so a tap on it does the same.
+    const setPricedBlock = useCallback(
+        (module: 'wishbook' | 'gallery') => {
+            if (module === 'wishbook') tapExtra('wishbook');
+            else store.getState().sync(dropToolBlocks(module));
+        },
+        [store, tapExtra],
+    );
+    const pricedExtras = useInvitationSetupPriced({ priced, document, setBlock: setPricedBlock, writer });
+    const { items: pricedItems, onPick: pickPriced, saveWith: saveWithPicks, restore: restorePicks } = pricedExtras;
+    const freeExtras = useMemo(
+        () => (pricedItems.some(({ id }) => id === 'wishbook') ? extras.filter((id) => id !== 'wishbook') : extras),
+        [extras, pricedItems],
+    );
+
     // --- Close ---
 
-    const dirty = draft.dirty || role.dirty || partner.dirty;
+    const dirty = draft.dirty || role.dirty || partner.dirty || pricedExtras.dirty;
     const unsaved = !ready && (dirty || uploading);
     const close = useCallback(() => {
         if (isBusy()) return;
@@ -178,7 +264,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     // What wasn't picked isn't in the invitation (owner, 2026-12-27). Only something the host had written before the wizard
     // opened stays, hidden.
     const { opened } = draft;
-    const finish = useCallback(async () => {
+    const saveExtrasStep = useCallback(async () => {
         const hadWritten = ({ id }: InvitationSection) => {
             const before = opened.document.sections.find((section) => section.id === id);
             return before !== undefined && holdsHostWork(before, context, opened.names);
@@ -186,10 +272,28 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         const left = extras.filter((id) => !ticked.includes(id));
         store.getState().sync(dropExtras(left, context, hadWritten));
         store.getState().sync(setPartnerNames(values.names, values.names, context, { couple: ticked.includes('couple') }));
-        if (!(await saves.saveExtras())) return;
+        return saves.saveExtras(saveWithPicks);
+    }, [context, extras, opened, saves, saveWithPicks, store, ticked, values.names]);
+    const finish = useCallback(async () => {
+        if (!(await saveExtrasStep())) return;
         mark('done');
         goOn();
-    }, [context, extras, goOn, mark, opened, saves, store, ticked, values.names]);
+    }, [goOn, mark, saveExtrasStep]);
+
+    // On a paid event a tap opens the payment, with the step finished first: the ticks are the host's choice from then on, and
+    // the guide doesn't ask for them again after the payment.
+    const tapPriced = useCallback(
+        async (id: PricedExtraId) => {
+            if (isBusy()) return;
+            const href = pricedItems.find((item) => item.id === id)?.href;
+            if (!href) pickPriced(id);
+            else if (!uploading && (await saveExtrasStep())) {
+                mark('done');
+                router.push(href);
+            }
+        },
+        [isBusy, mark, pickPriced, pricedItems, router, saveExtrasStep, uploading],
+    );
 
     const next = useCallback(async () => {
         if (isBusy() || uploading) return;
@@ -199,7 +303,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         }
         if (form) {
             dropEmptyRows();
-            if (await saves.saveExtras()) setForm(null);
+            if (await saves.saveExtras(saveWithPicks)) setForm(null);
             return;
         }
         if (step === 'extras') {
@@ -219,7 +323,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
             partner: () => run(partner.save, partner.describe),
         }[step];
         if (await save()) goOn();
-    }, [dropEmptyRows, finish, form, goOn, isBusy, partner, preview, role, saves, schedule.problem, step, uploading]);
+    }, [dropEmptyRows, finish, form, goOn, isBusy, partner, preview, role, saveWithPicks, saves, schedule.problem, step, uploading]);
 
     const submit = useCallback(
         (event: SubmitEvent<HTMLFormElement>) => {
@@ -236,59 +340,16 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         else if (step === 'partner') partner.restore();
         else restore(step);
         setPreview(false);
+        if (step === 'extras') restorePicks();
         // Nothing was chosen here, so the next visit doesn't take what is shown for the host's choice.
         if (step === 'extras') mark('closed');
         goOn();
-    }, [form, goOn, isBusy, mark, partner, restore, role, step, uploading]);
+    }, [form, goOn, isBusy, mark, partner, restore, restorePicks, role, step, uploading]);
 
     // Escape closes what is on top; from a step, the wizard.
     const dismiss = useCallback(() => (preview || form ? back() : close()), [back, close, form, preview]);
 
     const togglePreview = useCallback(() => setPreview((shown) => !shown), []);
-
-    // --- Extras ---
-
-    const canOpen = useCallback(
-        (id: SetupExtraId) => !isToggleOnly(store.getState().document, id, context) && (id !== 'gift' || !extraModule(id, context) || canEditAccount),
-        [canEditAccount, context, store],
-    );
-
-    // Until the end, what the host typed waits hidden for another tap.
-    const untick = useCallback(
-        (id: SetupExtraId) => {
-            store.getState().sync(dropExtras([id], context, (section) => holdsHostWork(section, context, values.names)));
-            setTicked((now) => now.filter((item) => item !== id));
-        },
-        [context, setTicked, store, values.names],
-    );
-
-    // A tap on a tile adds the extra and opens its form; a second one opens the form again. Without a form it only
-    // comes and goes.
-    const tapExtra = useCallback(
-        (id: SetupExtraId) => {
-            if (isBusy()) return;
-            setCurrent(id);
-            const on = ticked.includes(id);
-            const opens = canOpen(id);
-            if (on && !opens) {
-                untick(id);
-                return;
-            }
-            if (!on) {
-                store.getState().sync(showExtra(id, context, theme));
-                store.getState().sync(setPartnerNames(values.names, values.names, context, { couple: id === 'couple' }));
-                setTicked((now) => extras.filter((item) => item === id || now.includes(item)));
-            }
-            if (opens) setForm(id);
-        },
-        [canOpen, context, extras, isBusy, setTicked, store, theme, ticked, untick, values.names],
-    );
-
-    const removeExtra = useCallback(() => {
-        if (!form || isBusy()) return;
-        untick(form);
-        closeForm();
-    }, [closeForm, form, isBusy, untick]);
 
     // --- Reception ---
 
@@ -318,7 +379,8 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         index,
         step,
         isLast,
-        extras,
+        extras: freeExtras,
+        priced: { heading: pricedExtras.heading, items: pricedItems },
         form,
         current,
         typedParents,
@@ -340,6 +402,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         dismiss,
         togglePreview,
         tapExtra,
+        tapPriced,
         removeExtra,
         leaving: onLeave !== null,
         leave,

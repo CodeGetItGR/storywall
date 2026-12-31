@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FEED_TOUR_STEPS, feedTourExtras, feedTourPhotoTools, feedTourSteps } from '@/lib/feedEditTour';
+import { FEED_TOUR_STEPS, FEED_TOUR_STEPS_AUTOSAVED, feedTourExtras, feedTourPhotoTools, feedTourSteps } from '@/lib/feedEditTour';
 import { sampleDraftDocument } from '@/lib/invitation/sampleDraft';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -11,6 +11,11 @@ const tools = (sections: InvitationSection[], coverFrame = false) => feedTourPho
 describe('feed tour steps', () => {
     it('runs from welcome to Save, with photos after the section tools', () => {
         expect(FEED_TOUR_STEPS.map((step) => step.id)).toEqual(['welcome', 'text', 'add', 'sectionTools', 'photos', 'themes', 'preview', 'save']);
+    });
+
+    it('ends on Publish where everything saves by itself', () => {
+        const ids = feedTourSteps(['change'], () => true, FEED_TOUR_STEPS_AUTOSAVED).map((step) => step.id);
+        expect(ids).toEqual(['welcome', 'text', 'add', 'sectionTools', 'photos', 'themes', 'preview', 'publish']);
     });
 
     it('leaves out photos without photo tools, and a step whose part is not on the page', () => {

@@ -12,7 +12,8 @@ type HomeIncludedProps = {
     size: 'large' | 'small';
 };
 
-// What else comes with a product, along the bottom of its card. The row scrolls sideways on a phone.
+// What else comes with a product, along the bottom of its card. The row scrolls sideways on a phone; the padding under
+// it keeps the scrollbar off the words.
 export function HomeIncluded({ heading, items, size }: HomeIncludedProps) {
     const headingId = useId();
     const isLarge = size === 'large';
@@ -23,20 +24,17 @@ export function HomeIncluded({ heading, items, size }: HomeIncludedProps) {
             </p>
             <ScrollRow
                 className={cn(
-                    '-mx-5 flex [scrollbar-width:none] gap-3.5 overflow-x-auto px-5 pb-1 text-center min-[901px]:mx-auto min-[901px]:grid min-[901px]:gap-4 min-[901px]:overflow-visible min-[901px]:p-0 [&::-webkit-scrollbar]:hidden',
+                    '-mx-5 flex gap-3.5 overflow-x-auto px-5 pb-4 text-center min-[901px]:mx-auto min-[901px]:grid min-[901px]:gap-4 min-[901px]:overflow-visible min-[901px]:p-0',
                     isLarge ? 'min-[901px]:grid-cols-5' : 'min-[901px]:max-w-127.5 min-[901px]:grid-cols-3',
                 )}
                 labelledBy={headingId}
             >
                 {items.map(({ art, text }) => (
                     <li
-                        className="flex flex-[0_0_38%] flex-col items-center gap-3 text-[14px] leading-[1.2] font-semibold min-[901px]:text-[14.5px]"
+                        className="flex flex-[0_0_44%] flex-col items-center gap-3 text-[15px] leading-[1.2] font-semibold min-[601px]:flex-[0_0_38%] min-[901px]:text-[14.5px]"
                         key={art}
                     >
-                        <SceneArt
-                            art={art}
-                            className={cn('w-auto', isLarge ? 'h-20 min-[901px]:h-24' : 'h-14 brightness-[.6] saturate-[1.8] min-[901px]:h-16')}
-                        />
+                        <SceneArt art={art} className={cn('w-auto', isLarge ? 'h-24' : 'h-16 brightness-[.6] saturate-[1.8]')} />
                         <span className={cn(isLarge && 'font-normal')}>{text}</span>
                     </li>
                 ))}

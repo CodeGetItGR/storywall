@@ -31,6 +31,8 @@ import { heldCard, type ThemeEdits } from '@/lib/themeEditorSave';
 // in the store with the layout so undo covers it; null when it isn't typed here.
 // source: a Save my date theme's feed version instead of the event's layout (KAN-280); see FeedEditSource. With its
 // content, the theme's own design, share image and card are edited too, in the same history and the same Save.
+// A source that saves by itself gets every change as it is made: nothing waits for Save, and leaving asks only while it
+// has something not saved.
 export function useFeedEditSession(
     event: Pick<EventDetailResponseDto, 'id' | 'title' | 'eventType' | 'theme' | 'modules' | 'createdAt'>,
     onDone: () => void,
@@ -78,7 +80,14 @@ export function useFeedEditSession(
         () => (opened.content && design && share ? { design, share, card: heldCard(held, opened.content.card) } : undefined),
         [design, held, opened.content, share],
     );
-    const eventText = useFeedEventTextEdits(event, titleLabel ?? '', store);
+    const autosave = source?.autosave;
+    const writer = source?.event;
+    const titleAutosave = useMemo(
+        // How it went is the source's to say.
+        () => (autosave && writer ? { send: (title: string) => void writer.saveEvent({ title }).catch(() => undefined) } : undefined),
+        [autosave, writer],
+    );
+    const eventText = useFeedEventTextEdits(event, titleLabel ?? '', store, titleAutosave);
     const typesTitle = titleLabel !== null;
     // A schedule added, or brought by another theme, while editing shows the sessions too; an icon stays with its session.
     useEffect(() => {
@@ -89,6 +98,13 @@ export function useFeedEditSession(
     const themes = useFeedEditThemes(event, store, opened, themeSlug, inFlight);
     const layoutDirty = !sameDocument(base.document, document) || themeSlug !== base.themeSlug;
     const contentDirty = content !== undefined && !sameDocument(base.content, content);
+    const sent = useRef({ document: opened.document, themeSlug: opened.themeSlug ?? '' });
+    useEffect(() => {
+        if (!source?.autosave) return;
+        if (themeSlug === sent.current.themeSlug && sameDocument(sent.current.document, document)) return;
+        sent.current = { document, themeSlug };
+        void source.save({ revision: opened.revision, themeSlug: themeSlug || null, document }).catch(() => undefined);
+    }, [document, opened.revision, source, themeSlug]);
     const dirty = layoutDirty || contentDirty || themes.heldWall !== undefined || (typesTitle && eventText.dirty);
     // The stored lightness is the stored page picture's: with another picture the feed measures it itself.
     const samePicture = useMemo(
@@ -106,12 +122,13 @@ export function useFeedEditSession(
     const [conflict, setConflict] = useState(false);
     const [reloading, setReloading] = useState(false);
 
+    const asksToLeave = autosave ? autosave.status !== 'saved' : dirty;
     const leaveOr = useCallback(
         (then: () => void) => {
-            if (dirty) setOnLeave(() => then);
+            if (asksToLeave) setOnLeave(() => then);
             else then();
         },
-        [dirty],
+        [asksToLeave],
     );
     const cancel = useCallback(() => leaveOr(onDone), [leaveOr, onDone]);
     // Leaves edit mode for something else on the page (Social Feed), asking first like Cancel. Nothing while saving.
@@ -145,9 +162,12 @@ export function useFeedEditSession(
         if (inFlight.current) setReopenBack(true);
         else cancel();
     }, [cancel]);
-    useOverlayHistory(onLeave === null && !conflict && !reopenBack, back);
-    useInAppLeaveGuard(dirty && onLeave === null && !conflict, leaveTo);
-    useUnsavedChangesWarning(dirty);
+    const hasConflict = conflict || autosave?.status === 'conflict';
+    // With no Cancel, Back is the browser's own, but for a save that failed.
+    const catchesBack = !autosave || autosave.status === 'error';
+    useOverlayHistory(catchesBack && onLeave === null && !hasConflict && !reopenBack, back);
+    useInAppLeaveGuard(asksToLeave && onLeave === null && !hasConflict, leaveTo);
+    useUnsavedChangesWarning(asksToLeave);
 
     // The layout first (with the held Save my date slug), then the event's typed title, then a held wall
     // preset. A layout that went through is not sent again: after a failed theme write, Save again writes only the theme.
@@ -244,10 +264,10 @@ export function useFeedEditSession(
         undo,
         redo,
         dirty,
-        saving: savingLayout || savingWall || Boolean(source?.saving),
+        saving: savingLayout || savingWall || (!autosave && Boolean(source?.saving)),
         failed,
         photoLimit,
-        conflict,
+        conflict: hasConflict,
         reloading,
         leaving: onLeave !== null,
         save,

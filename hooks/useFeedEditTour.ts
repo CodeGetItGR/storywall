@@ -6,7 +6,7 @@ import { useCallback, useMemo } from 'react';
 import { useEditorTour } from '@/hooks/useEditorTour';
 import { useInvitationReadyTexts } from '@/hooks/useInvitationReadyTexts';
 import { useInvitationTypographyPresets } from '@/hooks/useInvitationTypographyPresets';
-import { FEED_TOUR_SEEN_KEY, FEED_TOUR_STEPS, feedTourExtras, feedTourPhotoTools, type FeedTourStep, feedTourSteps } from '@/lib/feedEditTour';
+import { FEED_TOUR_SEEN_KEY, FEED_TOUR_STEPS, FEED_TOUR_STEPS_AUTOSAVED, feedTourExtras, feedTourPhotoTools, type FeedTourStep, feedTourSteps } from '@/lib/feedEditTour';
 import { readyTextLanguage } from '@/lib/invitation/readyTexts';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -25,6 +25,8 @@ type UseFeedEditTourOptions = {
     eventType?: string | null;
     // The feed wears a Save my date design: the Theme sheet then offers the event type's font pairings.
     onDesign?: boolean;
+    // Edit mode saves by itself: the tour ends on Publish, not Save.
+    autosaves?: boolean;
 };
 
 const isOnPage = (selector: string) => document.querySelector(selector) !== null;
@@ -32,10 +34,20 @@ const isOnPage = (selector: string) => document.querySelector(selector) !== null
 // The feed editor's tour (KAN-339): it opens by itself the first time this browser opens edit mode, and start is the
 // "?" in edit mode's row. Which steps show is read as it starts, from what edit mode has drawn by then. The newer tools'
 // rows (KAN-343) follow the page as it is.
-export function useFeedEditTour({ enabled, waiting = false, sections, coverFrame, look = false, eventType = null, onDesign = false }: UseFeedEditTourOptions) {
+export function useFeedEditTour({
+    enabled,
+    waiting = false,
+    sections,
+    coverFrame,
+    look = false,
+    eventType = null,
+    onDesign = false,
+    autosaves = false,
+}: UseFeedEditTourOptions) {
+    const steps = autosaves ? FEED_TOUR_STEPS_AUTOSAVED : FEED_TOUR_STEPS;
     const photoTools = useMemo(() => feedTourPhotoTools({ sections, coverFrame }), [sections, coverFrame]);
-    const pick = useCallback(() => feedTourSteps(photoTools, isOnPage), [photoTools]);
-    const tour = useEditorTour<FeedTourStep>({ autoStart: enabled && !waiting, steps: FEED_TOUR_STEPS, seenKey: FEED_TOUR_SEEN_KEY, pick });
+    const pick = useCallback(() => feedTourSteps(photoTools, isOnPage, steps), [photoTools, steps]);
+    const tour = useEditorTour<FeedTourStep>({ autoStart: enabled && !waiting, steps, seenKey: FEED_TOUR_SEEN_KEY, pick });
 
     // The same list the invitation text block's settings read, so it is fetched once for both.
     const hasInvitationText = sections.some((section) => section.type === 'invitation');

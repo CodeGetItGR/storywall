@@ -4,6 +4,9 @@ import { CircleHelp, Eye, Loader2, Save, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, Ref } from 'react';
 
+import { EditorSaveStatus } from '@/components/saveMyDate/editor/EditorSaveStatus';
+import type { FeedEditSource } from '@/lib/feedEditSource';
+import type { SaveStatus } from '@/lib/invitation/draftAutosave';
 import { cn } from '@/lib/utils';
 
 type FeedEditRowProps = {
@@ -23,6 +26,8 @@ type FeedEditRowProps = {
     // One more button in its place (an admin's theme, which has no switch): FEED_EDIT_ROW_BUTTON.
     action?: ReactNode;
     cancelRef?: Ref<HTMLButtonElement>;
+    // It saves by itself (FeedEditSource.autosave): the row says how that goes, in place of Save and Cancel.
+    autosave?: FeedEditSource['autosave'];
 };
 
 // Smaller and tighter on phones, so all of it fits at 360 in Greek: under 400 px Cancel shows only its ✕. While saving, Save keeps
@@ -33,6 +38,9 @@ const SHAPE =
 const SHADOW = 'shadow-[0_2px_8px_rgba(36,31,26,0.14)]';
 export const FEED_EDIT_ROW_BUTTON = cn(SHAPE, SHADOW, 'gap-1 border border-[#ffcfa6] bg-white px-2 font-medium text-ink sm:gap-1.5 sm:px-3.5');
 const ICON = 'h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4';
+
+// EditorSaveStatus is empty for these two: the row's alert and the conflict dialog say them.
+const STATUS_SHOWN_BELOW: SaveStatus[] = ['error', 'conflict'];
 
 // Edit mode's top row (owner's mockup, 2026-12-21): Save, Cancel, the tour's "?" and the preview eye, then the switch at
 // the right. It stays at the top of the screen while the page scrolls; taps between its buttons reach the page. The save
@@ -49,6 +57,7 @@ export function FeedEditRow({
     modeSwitch,
     action,
     cancelRef,
+    autosave,
 }: FeedEditRowProps) {
     const t = useTranslations('InvitationEditor');
     const tFeed = useTranslations('FeedEditor');
@@ -60,34 +69,50 @@ export function FeedEditRow({
             {/* Actions */}
             <div className="pointer-events-none! flex items-center justify-between gap-2 *:pointer-events-auto">
                 <div className="flex gap-1 sm:gap-2">
-                    {/* Save */}
-                    <button
-                        type="button"
-                        onClick={onSave}
-                        disabled={saving}
-                        aria-busy={saving}
-                        className={FEED_EDIT_ROW_BUTTON}
-                        data-editor-tour="save"
-                    >
-                        {saving ? (
-                            <Loader2 className={cn(ICON, 'animate-spin text-[#17917f]')} aria-hidden="true" />
-                        ) : (
-                            <Save className={cn(ICON, 'text-[#17917f]')} aria-hidden="true" />
-                        )}
-                        {t('save')}
-                    </button>
-                    {/* Cancel */}
-                    <button
-                        ref={cancelRef}
-                        type="button"
-                        onClick={onCancel}
-                        disabled={saving}
-                        title={t('cancel')}
-                        className={cn(FEED_EDIT_ROW_BUTTON, 'max-[399px]:w-8 max-[399px]:justify-center max-[399px]:px-0')}
-                    >
-                        <X className={ICON} aria-hidden="true" />
-                        <span className="max-[399px]:sr-only">{t('cancel')}</span>
-                    </button>
+                    {autosave ? (
+                        /* Saved state */
+                        <div
+                            className={cn(
+                                SHAPE,
+                                SHADOW,
+                                'bg-white px-1.5 [--smd-editor-muted:var(--color-ink-muted)] sm:px-2.5',
+                                STATUS_SHOWN_BELOW.includes(autosave.status) && 'hidden',
+                            )}
+                        >
+                            <EditorSaveStatus status={autosave.status} />
+                        </div>
+                    ) : (
+                        <>
+                            {/* Save */}
+                            <button
+                                type="button"
+                                onClick={onSave}
+                                disabled={saving}
+                                aria-busy={saving}
+                                className={FEED_EDIT_ROW_BUTTON}
+                                data-editor-tour="save"
+                            >
+                                {saving ? (
+                                    <Loader2 className={cn(ICON, 'animate-spin text-[#17917f]')} aria-hidden="true" />
+                                ) : (
+                                    <Save className={cn(ICON, 'text-[#17917f]')} aria-hidden="true" />
+                                )}
+                                {t('save')}
+                            </button>
+                            {/* Cancel */}
+                            <button
+                                ref={cancelRef}
+                                type="button"
+                                onClick={onCancel}
+                                disabled={saving}
+                                title={t('cancel')}
+                                className={cn(FEED_EDIT_ROW_BUTTON, 'max-[399px]:w-8 max-[399px]:justify-center max-[399px]:px-0')}
+                            >
+                                <X className={ICON} aria-hidden="true" />
+                                <span className="max-[399px]:sr-only">{t('cancel')}</span>
+                            </button>
+                        </>
+                    )}
                     {/* Tour. It keeps its place while previewing, so the eye stays under the finger. */}
                     {onTour && (
                         <button
@@ -120,8 +145,18 @@ export function FeedEditRow({
                 {modeSwitch}
 
                 {/* Another button */}
-                {action}
+                {autosave && action ? <div data-editor-tour="publish">{action}</div> : action}
             </div>
+
+            {/* Not saved */}
+            {autosave?.status === 'error' && (
+                <div role="alert" className="flex items-center gap-3 self-start rounded-xl bg-background/95 px-3 py-2 text-sm text-destructive shadow-sm">
+                    {t('notSaved')}
+                    <button type="button" onClick={autosave.retry} className="min-h-8 font-semibold text-ink underline underline-offset-2">
+                        {t('retry')}
+                    </button>
+                </div>
+            )}
 
             {/* Save error */}
             {failed && (

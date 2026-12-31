@@ -4,9 +4,10 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
-import { storyHostMember, storyModules } from '@/.storybook/fixtures';
+import { storyAppConfig, storyHostMember, storyModules } from '@/.storybook/fixtures';
 import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupEvent, SLOW } from '@/.storybook/invitationSetup';
 import { InvitationSetup } from '@/components/feed/setup/InvitationSetup';
+import { COMBINATION_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -73,6 +74,30 @@ export const Tools: Story = {
     args: { event: WITH_TOOLS },
     parameters: { app: { event: WITH_TOOLS, member: storyHostMember } },
     play: open((copy) => copy.Modules.wishbook.name),
+};
+
+const offer = (planTierCode: string, payableAmountMinor: number) => ({
+    planTierCode,
+    currency: 'EUR',
+    options: [{ coverageOptionId: `${planTierCode}-12`, months: 12, payableAmountMinor }],
+});
+
+// A paid invitation, down at the extras its host can still pay for.
+export const PaidInvitation: Story = {
+    parameters: { app: { event: EVENT, member: storyHostMember, appConfig: { ...storyAppConfig, planTiers: COMBINATION_PLANS } } },
+    beforeEach({ msw }) {
+        msw.use(
+            http.get('*/api/events/:id/billing', () => HttpResponse.json({ planTierCode: 'WEDDING_INVITATION', orders: [] })),
+            http.get('*/api/events/:id/upgrade-options', () =>
+                HttpResponse.json([offer('WEDDING_INVITATION_QR', 4400), offer('WEDDING_INVITATION_BOOK', 3400), offer('WEDDING_ALL_100', 6400)]),
+            ),
+        );
+    },
+    play: async ({ globals }) => {
+        await goToSetupStep(globals, 4);
+        const premium = await within(document.body).findByRole('region', { name: copyFor(globals).PricedExtras.heading }, SLOW);
+        premium.scrollIntoView({ block: 'end' });
+    },
 };
 
 export const Contact: Story = { play: open((copy) => sectionNames(copy).contact) };

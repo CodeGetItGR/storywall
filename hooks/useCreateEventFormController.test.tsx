@@ -73,7 +73,10 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/api/client')>()),
     api: { post: mocks.post, put: vi.fn() },
 }));
-vi.mock('@/lib/billing', () => ({ navigateToCheckout: mocks.navigateToCheckout }));
+vi.mock('@/lib/billing', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/billing')>()),
+    navigateToCheckout: mocks.navigateToCheckout,
+}));
 vi.mock('@/lib/draftFeedTheme', () => ({ saveDraftFeedTheme: vi.fn(async () => ({ status: 'saved' })) }));
 
 let queryClient: QueryClient;

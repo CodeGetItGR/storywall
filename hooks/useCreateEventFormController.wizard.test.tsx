@@ -4,14 +4,17 @@ import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventFormController } from '@/hooks/useCreateEventFormController';
-import { TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlanOptions, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
 import { readCreateEventCheckout } from '@/lib/createEventSteps';
 import { readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { saveDraftFeedTheme } from '@/lib/draftFeedTheme';
+import type { PricedExtraId } from '@/lib/invitationExtras';
+import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
+import { type CreateEventTrial, CreateEventTrialContext } from '@/providers/createEvent/CreateEventTrialContext';
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -403,6 +406,136 @@ describe('the product in the wizard', () => {
             expect(result.current).toMatchObject({ selectedCode: plan.code, asksDate: true, asksVenue: true });
             unmount();
         }
+    });
+});
+
+describe('the invitation and its extras in the wizard', () => {
+    const YEAR_AND_HALF = COMBINATION_PLANS.map((plan) => {
+        const [{ priceAmountMinor }] = plan.initialOptions;
+        const lengths: [number, number][] = [
+            [6, priceAmountMinor - 2000],
+            [12, priceAmountMinor],
+        ];
+        return { ...plan, moduleKeys: [...new Set([...plan.moduleKeys, 'rsvp', 'schedule'])], initialOptions: eventPlanOptions(plan.code, lengths) };
+    });
+    const repriced = (code: string, durations: [number, number][]) =>
+        YEAR_AND_HALF.map((plan) => (plan.code === code ? { ...plan, initialOptions: eventPlanOptions(code, durations) } : plan));
+
+    function open(search: string, trial?: Partial<CreateEventTrial>) {
+        window.history.replaceState(null, '', `/?create=1&run=r1${search}`);
+        params.current = new URLSearchParams(window.location.search);
+        const design = trial
+            ? ({
+                  id: 't-1',
+                  eventType: 'WEDDING',
+                  used: [],
+                  extras: [],
+                  details: EMPTY_TRIAL_DETAILS,
+                  published: null,
+                  texts: {},
+                  ...trial,
+              } as unknown as CreateEventTrial)
+            : null;
+        return renderHook(() => useCreateEventFormController({ mode: 'wizard' }), {
+            wrapper: ({ children }) => <CreateEventTrialContext.Provider value={design}>{wrapper({ children })}</CreateEventTrialContext.Provider>,
+        });
+    }
+    beforeEach(() => {
+        plansEnabled.data = YEAR_AND_HALF;
+    });
+
+    it.each([
+        ['&product=INVITATION_QR', 'WEDDING_INVITATION_QR'],
+        ['&product=ALL', 'WEDDING_ALL_100'],
+        ['&plan=WEDDING_ALL_200', 'WEDDING_ALL_200'],
+        ['&plan=WEDDING_FEED_300', 'WEDDING_FEED_300'],
+    ])('opens a link with %s on its plan', (search, code) => {
+        expect(open(`&type=wedding${search}`).result.current.selectedCode).toBe(code);
+    });
+
+    it('takes the full package for a mix that costs more, in the review too', () => {
+        plansEnabled.data = repriced('WEDDING_INVITATION_QR_BOOK', [[6, 15000]]);
+        const { result } = open('&type=wedding&product=INVITATION_QR_BOOK');
+        expect(result.current).toMatchObject({
+            selectedCode: 'WEDDING_ALL_100',
+            selectedPlan: { code: 'WEDDING_ALL_100' },
+            selectedOption: { months: 6 },
+        });
+    });
+
+    it('keeps every length of a plan the invitation is not sold as long as', () => {
+        plansEnabled.data = repriced('WEDDING_INVITATION_QR', [
+            [3, 9000],
+            [12, 11900],
+        ]);
+        const { result } = open('&type=wedding&product=INVITATION_QR');
+        expect(result.current).toMatchObject({ selectedCode: 'WEDDING_INVITATION_QR', selectedOption: { months: 3 } });
+        const asked = open('&type=wedding&plan=WEDDING_INVITATION_QR&option=WEDDING_INVITATION_QR-12').result.current;
+        expect(asked).toMatchObject({ selectedCode: 'WEDDING_INVITATION_QR', selectedOption: { months: 12 } });
+        expect(asked.durationPicks.WEDDING_INVITATION_QR).toBe('WEDDING_INVITATION_QR-12');
+    });
+
+    it('leaves the old page as it was', () => {
+        plansEnabled.data = repriced('WEDDING_INVITATION_QR_BOOK', [[6, 15000]]);
+        params.current = new URLSearchParams('type=wedding&product=INVITATION_QR_BOOK');
+        auth.current = { isAuthenticated: true, isBootstrapping: false, user: { emailVerified: true, role: 'USER' } };
+        const { result } = renderHook(() => useCreateEventFormController({ mode: 'legacy' }), { wrapper });
+        expect(result.current.selectedCode).toBe('WEDDING_INVITATION_QR_BOOK');
+    });
+
+    describe('publishing a design', () => {
+        const design = (...extras: PricedExtraId[]) => open('&step=plan', { extras }).result.current;
+
+        it.each<[PricedExtraId[], string]>([
+            [[], 'WEDDING_INVITATION'],
+            [['qr'], 'WEDDING_INVITATION_QR'],
+            [['qr', 'wishbook'], 'WEDDING_INVITATION_QR_BOOK'],
+            [['wishbook', 'socialFeed'], 'WEDDING_ALL_100'],
+        ])('opens on the plan of what was picked, for 12 months: %j', (extras, code) => {
+            expect(design(...extras)).toMatchObject({ selectedCode: code, selectedOption: { months: 12 } });
+        });
+
+        it('opens on the cheapest that fits where the invitation alone is not sold', () => {
+            plansEnabled.data = YEAR_AND_HALF.filter((plan) => plan.product !== 'INVITATION');
+            expect(design('qr').selectedCode).toBe('WEDDING_INVITATION_BOOK');
+        });
+
+        it('keeps what was unticked there, until the design has other picks', () => {
+            const first = open('&step=plan', { extras: ['qr'] });
+            act(() => first.result.current.onSelectPlan('WEDDING_INVITATION'));
+            first.unmount();
+            expect(design('qr').selectedCode).toBe('WEDDING_INVITATION');
+            expect(design('qr', 'wishbook').selectedCode).toBe('WEDDING_INVITATION_QR_BOOK');
+        });
+
+        it('counts what is saved again when a campaign starts', () => {
+            vi.useFakeTimers();
+            try {
+                const starts = new Date(Date.now() + 60_000).toISOString();
+                const ends = new Date(Date.now() + 86_400_000).toISOString();
+                plansEnabled.data = YEAR_AND_HALF.map((plan) =>
+                    plan.code === 'WEDDING_ALL_100'
+                        ? { ...plan, campaignDiscountPercent: 10, campaignDiscountStartsAt: starts, campaignDiscountEndsAt: ends }
+                        : plan,
+                );
+                const { result } = open('&step=plan', { extras: ['socialFeed'] });
+                expect(result.current.trial?.saving?.amountMinor).toBe(2500);
+                act(() => vi.advanceTimersByTime(61_000));
+                expect(result.current.trial?.saving?.amountMinor).toBe(3890);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('stays on the plan of the event it became', () => {
+            const published = {
+                event: { id: 'e1', eventType: 'WEDDING', title: 'A', schedule: {}, location: {}, sessions: [] },
+                billing: { planTierCode: 'WEDDING_INVITATION_QR', coverageOptionId: 'WEDDING_INVITATION_QR-6' },
+            } as unknown as CreateEventTrial['published'];
+            const { result } = open('&step=plan', { extras: ['socialFeed'], published });
+            expect(result.current.eventPlans).toHaveLength(1);
+            expect(result.current).toMatchObject({ selectedCode: 'WEDDING_INVITATION_QR', selectedOption: { months: 6 }, trial: { isLocked: true } });
+        });
     });
 });
 

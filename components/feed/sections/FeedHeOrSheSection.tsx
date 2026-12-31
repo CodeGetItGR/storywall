@@ -5,10 +5,11 @@ import type { ReactNode } from 'react';
 
 import { HeOrSheCardShell } from '@/components/feed/HeOrSheCardShell';
 import { HeOrSheGuessRow } from '@/components/feed/HeOrSheGuessRow';
+import { HeOrSheMyGuess } from '@/components/feed/HeOrSheMyGuess';
 import { TallyBar } from '@/components/heOrShe/TallyBar';
 import { useHeOrSheFeedPrompt } from '@/hooks/useHeOrSheFeedPrompt';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
-import type { EventDetailResponseDto, HeOrSheValue } from '@/lib/api/types';
+import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { HE_OR_SHE_MODULE } from '@/lib/heOrShe';
 import { useIsHost } from '@/providers/EventProvider';
@@ -30,7 +31,7 @@ export function FeedHeOrSheSection({ event, placeholder = null }: FeedHeOrSheSec
             {view.kind === 'guess' && <HeOrSheGuessRow isSending={prompt.isSending} error={prompt.error} onGuessAction={prompt.guess} />}
 
             {/* The member's guess */}
-            {(view.kind === 'guessed' || view.kind === 'closed') && view.guess && <MyGuess guess={view.guess} />}
+            {(view.kind === 'guessed' || view.kind === 'closed') && view.guess && <HeOrSheMyGuess guess={view.guess} />}
 
             {/* Closed */}
             {view.kind === 'closed' && <p className="mt-6 text-center text-sm font-semibold text-ink">{t('closed')}</p>}
@@ -42,17 +43,5 @@ export function FeedHeOrSheSection({ event, placeholder = null }: FeedHeOrSheSec
                 </div>
             )}
         </HeOrSheCardShell>
-    );
-}
-
-// "Your guess", then Boy or Girl.
-function MyGuess({ guess }: { guess: HeOrSheValue }) {
-    const t = useTranslations('HeOrShePage');
-
-    return (
-        <p className="mt-6 flex flex-col items-center gap-1 text-center">
-            <span className="text-xs text-ink-muted">{t('yourGuess')}</span>
-            <span className="alegreya text-2xl leading-tight text-ink">{t(guess === 'HE' ? 'he' : 'she')}</span>
-        </p>
     );
 }

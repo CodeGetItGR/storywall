@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type FeedAddItem, FeedAddSectionSheet } from '@/components/feed/edit/FeedAddSectionSheet';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
+import type { usePricedExtras } from '@/hooks/usePricedExtras';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import { buildFeedSectionPreviews } from '@/lib/feedSectionPreview';
 import type { AddedElementKind } from '@/lib/invitation/addedElements';
@@ -34,10 +35,12 @@ function renderSheet({
     types,
     tiles = null,
     elementKinds = [],
+    extras,
 }: {
     types: NewSectionType[];
     tiles?: ReactNode | null;
     elementKinds?: AddedElementKind[];
+    extras?: ReturnType<typeof usePricedExtras>;
 }) {
     const on = { onAdd: vi.fn(), onClose: vi.fn(), onAddElement: vi.fn() };
     const Sheet = () => (
@@ -47,6 +50,7 @@ function renderSheet({
             items={useFeedInvitationAddItems(previews(types), 'WEDDING')}
             tiles={tiles}
             elementKinds={elementKinds}
+            extras={extras}
             {...on}
         />
     );
@@ -109,6 +113,36 @@ describe('FeedAddSectionSheet', () => {
         renderSheet({ types: ['faq'], tiles: <span>tiles</span> });
         expect(screen.getByRole('heading', { name: en.FeedEditor.premium })).toBeTruthy();
         expect(screen.getByText('tiles')).toBeTruthy();
+    });
+
+    it('lists the extras with a price under a heading that the free tools stay out of', () => {
+        const onPick = vi.fn();
+        const qr = {
+            id: 'qr',
+            name: 'QR photos',
+            icon: '/icons/modules/gallery.svg',
+            tag: '+44€',
+            checked: false,
+            isLocked: false,
+            href: null,
+        } as const;
+        renderSheet({ types: [], tiles: <span>tiles</span>, extras: { heading: en.PricedExtras.heading, items: [qr], onPick } });
+        const headings = screen.getAllByRole('heading', { level: 3 });
+        expect(headings.map((heading) => heading.textContent)).toEqual([en.PricedExtras.heading]);
+        const row = screen.getByRole('checkbox', { name: 'QR photos, +44€' });
+        expect(screen.getByText('tiles').compareDocumentPosition(headings[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(headings[0].compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        fireEvent.click(row);
+        expect(onPick).toHaveBeenCalledWith('qr');
+        cleanup();
+        renderSheet({ types: [], extras: { heading: en.PricedExtras.heading, items: [qr], onPick } });
+        expect(screen.queryByText(en.InvitationEditor.sections.nothingToAdd)).toBeNull();
+    });
+
+    it('is as it was where no extra has a price', () => {
+        renderSheet({ types: [], tiles: <span>tiles</span>, extras: { heading: en.PricedExtras.heading, items: [], onPick: vi.fn() } });
+        expect(screen.getByRole('heading', { name: en.FeedEditor.premium })).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: en.PricedExtras.heading })).toBeNull();
     });
 
     it('says when there is nothing to add', () => {

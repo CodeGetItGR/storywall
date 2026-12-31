@@ -21,6 +21,7 @@ const PRIVATE_PATHS = [
     '/partner',
     '/q/',
     '/save-my-date/editor',
+    '/try',
     `${PUBLISHED_INVITATION_PATH_PREFIX}/`,
     CAMPAIGN_SHORT_LINK_PREFIX,
 ];

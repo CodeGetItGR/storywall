@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
 
 import { onDarkPage } from '@/.storybook/pageTone';
-import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
+import { FEED_EDIT_ROW_BUTTON, FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedModeSwitch } from '@/components/feed/layout/FeedModeSwitch';
 
 const meta = {
@@ -48,6 +48,20 @@ const onNarrowPhone: Story = {
 export const NarrowPhone: Story = onNarrowPhone;
 
 export const NarrowPhoneSaving: Story = { ...onNarrowPhone, args: { saving: true } };
+
+// A visitor's invitation, which saves by itself: its state at the left, and a button of its own at the right.
+const savesByItself = {
+    modeSwitch: null,
+    action: (
+        <button type="button" className={FEED_EDIT_ROW_BUTTON}>
+            Publish
+        </button>
+    ),
+};
+
+export const SavedByItself: Story = { args: { ...savesByItself, autosave: { status: 'saved', retry: fn() } } };
+
+export const NotSavedByItself: Story = { args: { ...savesByItself, autosave: { status: 'error', retry: fn() } } };
 
 // An admin editing a theme's feed version: no switch and no tour.
 export const ThemeVersion: Story = { args: { modeSwitch: null, onTour: undefined } };

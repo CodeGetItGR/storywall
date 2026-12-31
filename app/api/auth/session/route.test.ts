@@ -6,10 +6,11 @@ import { SpringAuthError } from '@/lib/auth/springAuth';
 
 import { GET } from './route';
 
-const { refresh, jar, maxAges } = vi.hoisted(() => ({
+const { refresh, jar, maxAges, deleted } = vi.hoisted(() => ({
     refresh: vi.fn(),
     jar: new Map<string, string>(),
     maxAges: new Map<string, number | undefined>(),
+    deleted: [] as string[],
 }));
 
 vi.mock('@/lib/auth/springAuth', async (importOriginal) => {
@@ -24,7 +25,10 @@ vi.mock('next/headers', () => {
             jar.set(name, value);
             maxAges.set(name, options?.maxAge);
         },
-        delete: (name: string) => void jar.delete(name),
+        delete: (name: string) => {
+            deleted.push(name);
+            jar.delete(name);
+        },
     };
     return { cookies: async () => cookieStore, headers: async () => new Headers() };
 });
@@ -33,6 +37,7 @@ beforeEach(() => {
     refresh.mockReset();
     jar.clear();
     maxAges.clear();
+    deleted.length = 0;
     jar.set(AUTH_COOKIES.refreshToken, 'rt');
 });
 
@@ -55,6 +60,14 @@ describe('GET /api/auth/session', () => {
         const res = await GET();
         expect(res.status).toBe(401);
         expect(jar.has(AUTH_COOKIES.refreshToken)).toBe(false);
+    });
+
+    // A sign-in can finish while this is being answered: it must not take the new session away.
+    it('touches no cookie when the browser sent none', async () => {
+        jar.clear();
+        const res = await GET();
+        expect(res.status).toBe(401);
+        expect(deleted).toEqual([]);
     });
 
     it.each([

@@ -9,6 +9,7 @@ import {
     ACCESS_TOKEN_MAX_AGE_SECONDS,
     AUTH_COOKIES,
     baseCookieOptions,
+    clearSentAuthCookies,
     REFRESH_TOKEN_MAX_AGE_SECONDS,
     SESSION_REFRESHED_HEADER,
 } from '@/lib/auth/authCookies';
@@ -20,6 +21,8 @@ import { routes } from '@/lib/routes';
 import { showsSaveMyDate } from '@/lib/saveMyDateRelease';
 import { isSharedLinkPath, readShareLocale, SHARE_LOCALE_PARAM } from '@/lib/shareLinks';
 import { takeVisitSourceParam, VISIT_SOURCE_PARAM } from '@/lib/signupSource';
+import { isTryDesignPath } from '@/lib/tryDesignAddress';
+import { showsTryDesign } from '@/lib/tryDesignRelease';
 import { showsCreateWizard } from '@/lib/unreleasedPages';
 
 // Explicit allowlist, not a denylist: every prefix listed here requires a
@@ -35,9 +38,10 @@ const PROTECTED_PREFIXES = ['/admin', '/feed', '/home', '/notifications', '/prof
 const SAVE_MY_DATE_EDITOR_PREFIX = '/save-my-date/editor';
 
 // Pages that open for everyone and still pass a session, if there is one, on for the page's
-// prefetch: the create wizard (KAN-197) and the Save my date editor.
+// prefetch: the create wizard (KAN-197), trying a design and the Save my date editor.
 function isOpenToVisitors(pathname: string): boolean {
     if (pathname === routes.events.new() && showsCreateWizard()) return true;
+    if (isTryDesignPath(pathname) && showsTryDesign()) return true;
     return pathname.startsWith(SAVE_MY_DATE_EDITOR_PREFIX) && showsSaveMyDate();
 }
 
@@ -145,13 +149,16 @@ function preferredOccasionRedirect(request: NextRequest, { occasion, locale }: {
     return NextResponse.redirect(url);
 }
 
-// A shared link opens in the sharer's language, and the rest of the visit
-// stays in it. A visitor who already picked a language keeps theirs.
+// A shared link opens in the sharer's language, and trying a design in the language of the page its link
+// was on. The rest of the visit stays in it. A visitor who already picked a language keeps theirs.
 function sharedLinkLocale(request: NextRequest): Locale | null {
-    if (!isSharedLinkPath(request.nextUrl.pathname)) return null;
+    const { pathname } = request.nextUrl;
+    if (!isSharedLinkPath(pathname) && !(isTryDesignPath(pathname) && showsTryDesign())) return null;
     if (request.cookies.get(localeCookieName)?.value) return null;
-    return readShareLocale(request.nextUrl.searchParams.get(SHARE_LOCALE_PARAM));
+    return linkLocale(request);
 }
+
+const linkLocale = (request: NextRequest): Locale | null => readShareLocale(request.nextUrl.searchParams.get(SHARE_LOCALE_PARAM));
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
@@ -189,25 +196,30 @@ export async function proxy(request: NextRequest) {
         requestHeaders.set(PUBLIC_LOCALE_HEADER, publicLocale);
         return NextResponse.next({ request: { headers: requestHeaders } });
     }
-    const shareLocale = sharedLinkLocale(request);
-    if (shareLocale) {
-        const requestHeaders = new Headers(request.headers);
-        requestHeaders.set(PUBLIC_LOCALE_HEADER, shareLocale);
-        const response = NextResponse.next({ request: { headers: requestHeaders } });
-        response.cookies.set(localeCookieName, shareLocale, { path: '/', maxAge: localeCookieMaxAge });
+    let shareLocale = sharedLinkLocale(request);
+    // The page itself, in the link's language when it has one.
+    const requestHeaders = new Headers(request.headers);
+    if (shareLocale) requestHeaders.set(PUBLIC_LOCALE_HEADER, shareLocale);
+    const rememberLocale = (response: NextResponse) => {
+        if (shareLocale) response.cookies.set(localeCookieName, shareLocale, { path: '/', maxAge: localeCookieMaxAge });
         return response;
-    }
+    };
+    const signedOutPage = () => rememberLocale(shareLocale ? NextResponse.next({ request: { headers: requestHeaders } }) : NextResponse.next());
     const openToVisitors = isOpenToVisitors(pathname);
+    if (shareLocale && !openToVisitors) return signedOutPage();
     if (!openToVisitors && !isProtectedPath(pathname)) return NextResponse.next();
 
     const session = await resolveSession(request);
 
     if (session.kind === 'signed-out') {
         if (openToVisitors) {
-            const response = NextResponse.next();
+            // Without an account, a new design starts in the language of the page its link was on, whatever the browser
+            // holds from before: the invitation's first texts are written in it.
+            if (isTryDesignPath(pathname)) shareLocale = linkLocale(request);
+            if (shareLocale) requestHeaders.set(PUBLIC_LOCALE_HEADER, shareLocale);
+            const response = signedOutPage();
             // A refresh token Spring refused is dead: drop it, as the login redirect below does.
-            response.cookies.delete(AUTH_COOKIES.accessToken);
-            response.cookies.delete(AUTH_COOKIES.refreshToken);
+            clearSentAuthCookies(request.cookies, response.cookies);
             return response;
         }
         const loginUrl = new URL(routes.login, request.url);
@@ -217,21 +229,19 @@ export async function proxy(request: NextRequest) {
         loginUrl.searchParams.set(AUTH_RETURN_PATH_PARAM, `${pathname}${search}`);
         if (source) loginUrl.searchParams.set(VISIT_SOURCE_PARAM, source);
         const redirect = NextResponse.redirect(loginUrl);
-        redirect.cookies.delete(AUTH_COOKIES.accessToken);
-        redirect.cookies.delete(AUTH_COOKIES.refreshToken);
+        clearSentAuthCookies(request.cookies, redirect.cookies);
         return redirect;
     }
 
     // Without a token the page renders without its server-side prefetch and
     // the client bootstraps through /api/auth/session instead.
-    if (session.kind === 'unavailable') return NextResponse.next();
+    if (session.kind === 'unavailable') return signedOutPage();
 
-    const requestHeaders = new Headers(request.headers);
     requestHeaders.set(ACCESS_TOKEN_HEADER, session.accessToken);
     // Only this proxy says it refreshed, never the browser.
     requestHeaders.delete(SESSION_REFRESHED_HEADER);
     if (session.cookies.length > 0) requestHeaders.set(SESSION_REFRESHED_HEADER, '1');
-    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    const response = rememberLocale(NextResponse.next({ request: { headers: requestHeaders } }));
 
     for (const cookie of session.cookies) {
         response.cookies.set(cookie.name, cookie.value, cookie.options);

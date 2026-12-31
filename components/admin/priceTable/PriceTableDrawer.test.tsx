@@ -3,7 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GB, NEW_PRICE_TABLE, noticeFixture, priceTableFixture, refusalFixture, reviewFixture } from '@/components/admin/__fixtures__/priceTables';
+import {
+    combinationTableFixture,
+    GB,
+    NEW_PRICE_TABLE,
+    noticeFixture,
+    priceTableFixture,
+    refusalFixture,
+    reviewFixture,
+} from '@/components/admin/__fixtures__/priceTables';
 import { PriceTableDrawer } from '@/components/admin/priceTable/PriceTableDrawer';
 import { ApiError } from '@/lib/api/client';
 import type { PriceTableResponseDto } from '@/lib/api/types';
@@ -114,6 +122,29 @@ describe('PriceTableDrawer', () => {
         review();
         await screen.findByRole('button', { name: 'Put on sale' });
         expect(reviewedRow('FEED')).toMatchObject({ guests: 1_000, priceAmountMinor: 5_000, storageBytes: 1.5 * GB });
+    });
+
+    it('fills a combination from its products, and sends it', async () => {
+        openDrawer(combinationTableFixture());
+        expect(button('Add up the prices: Invitation + guest book')).toBeDisabled();
+        expect(button('Add up the prices: Invitation + QR + guest book')).toBeDisabled();
+        fireEvent.click(button('Add up the prices: Invitation + QR'));
+        expect(price('Invitation + QR').value).toBe('60');
+        review();
+        await screen.findByRole('button', { name: 'Put on sale' });
+        expect(reviewedRow('INVITATION_QR')).toEqual({
+            product: 'INVITATION_QR',
+            guests: null,
+            storageBytes: 20 * GB,
+            priceAmountMinor: 6_000,
+            extensionPriceAmountMinor: 3_000,
+        });
+        expect(reviewedRow('INVITATION_BOOK')).toBeUndefined();
+    });
+
+    it('offers to add up only on a combination', () => {
+        openDrawer();
+        expect(screen.queryByRole('button', { name: /Add up the prices/ })).toBeNull();
     });
 
     it('cannot be saved while the review refuses it, and keeps what was typed on the way back', async () => {

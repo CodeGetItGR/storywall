@@ -29,9 +29,13 @@ export function pickAppMessages(messages: AbstractIntlMessages): AbstractIntlMes
     const picked = { ...messages };
     for (const namespace of APP_OMITTED_NAMESPACES) delete picked[namespace];
     for (const part of APP_KEPT_PARTS) {
-        const [namespace, key] = part.split('.');
-        const source = messages[namespace];
-        if (typeof source === 'object' && source !== null && source[key] !== undefined) picked[namespace] = { [key]: source[key] };
+        const keys = part.split('.');
+        const found = keys.reduce<AbstractIntlMessages | string | undefined>(
+            (source, key) => (typeof source === 'object' ? source[key] : undefined),
+            messages,
+        );
+        if (found === undefined) continue;
+        picked[keys[0]] = keys.slice(1).reduceRight<AbstractIntlMessages | string>((inner, key) => ({ [key]: inner }), found) as AbstractIntlMessages;
     }
     return picked;
 }

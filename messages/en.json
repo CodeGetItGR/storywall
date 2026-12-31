@@ -4826,6 +4826,7 @@
             },
             "priceTable": {
                 "edit": "Edit prices",
+                "addUp": "Add up the prices",
                 "copy": "Copy to other event types",
                 "putOnSale": "Put on sale",
                 "addSize": "Add size",
@@ -7167,9 +7168,17 @@
             "QR": "QR Photo Upload",
             "WISHBOOK": "Digital guest book",
             "QR_WISHBOOK": "QR + guest book",
+            "INVITATION_QR": "Invitation + QR",
+            "INVITATION_BOOK": "Invitation + guest book",
+            "INVITATION_QR_BOOK": "Invitation + QR + guest book",
             "ALL": "All four together"
         },
         "sized": "{product}, up to {count} guests"
+    },
+    "PricedExtras": {
+        "heading": "Premium · Extra options",
+        "included": "Included",
+        "saving": "You save {amount}"
     },
     "PlanUsage": {
         "currentPlan": "Current plan: {plan}",
@@ -7478,6 +7487,10 @@
         "eventDraftLimitReached": "You have too many events waiting to be published. Publish or delete one to start another.",
         "feedLayoutDraftPhotoLimit": "You can add up to 15 photos until you publish.",
         "unpaidEventLimitReached": "You created too many events without publishing. Try again in a few days.",
+        "invitationTrialLimit": "You already have 2 unfinished invitations. Delete one to start another.",
+        "invitationTrialsOff": "You can't start a new invitation right now. Try again later.",
+        "invitationTrialUploadsPaused": "You can't upload photos right now. Try again later.",
+        "invitationTrialPlanChosen": "You already chose a plan for this invitation.",
         "eventNotDraft": "This event has already been published.",
         "planNotPurchasable": "This plan cannot be bought directly. Contact us to switch to it.",
         "planTierNotAvailableForEventType": "This plan is not available for the selected event type. Choose a different plan or event type.",
@@ -11051,7 +11064,9 @@
             "note": "This comes from your event. Change it in the event's settings.",
             "settings": "Event settings",
             "rsvp": "RSVP",
-            "schedule": "Event schedule"
+            "schedule": "Event schedule",
+            "visitorNote": "This comes from the details you gave.",
+            "change": "Change"
         },
         "photos": {
             "upload": "Upload photo",
@@ -11415,6 +11430,25 @@
         "deleteReception": {
             "title": "Delete the reception?",
             "body": "It will be removed from the schedule too."
+        }
+    },
+    "InvitationTrial": {
+        "keptNote": "We keep the invitation for 7 days after your last change. It opens only in this browser.",
+        "notRemembered": "If you close this page, your invitation will be lost.",
+        "publishFailed": "Something went wrong and you haven't been charged. Your invitation is saved. Try again.",
+        "gone": {
+            "title": "We can't open this invitation",
+            "signedOut": "If you have an account, sign in. Without one, invitations are deleted 7 days after the last change.",
+            "signedIn": "Unpublished invitations are deleted 30 days after the last change.",
+            "startAgain": "Start again"
+        },
+        "unfinished": {
+            "heading": "Unfinished invitations",
+            "deletedOn": "It will be deleted on {date} if nothing changes."
+        },
+        "delete": {
+            "title": "Delete invitation?",
+            "body": "The invitation and its photos are deleted. This can't be undone."
         }
     },
     "SiteHome": {
@@ -13120,7 +13154,9 @@
             },
             "designLabel": "Design {name}",
             "pictureAlt": "Digital invitation: {name}",
-            "more": "More designs"
+            "more": "More designs",
+            "tryFree": "Try it free",
+            "from": "from {price}"
         },
         "homeLabel": "StoryWall home",
         "menuLabel": "Main menu",

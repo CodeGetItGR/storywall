@@ -9,6 +9,7 @@ import { SiteShell } from '@/components/site/shared/SiteShell';
 import type { AppLandingReviewDto } from '@/lib/api/types';
 import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import { sitePrices } from '@/lib/site/prices';
+import { tryDesigns } from '@/lib/site/tryDesign';
 
 const PRICES = sitePrices(SITE_CONFIG, 'en');
 
@@ -40,6 +41,7 @@ const meta = {
         prices: PRICES,
         reviews: [],
         themes: [...STORY_WEDDING_THEMES, ...STORY_BAPTISM_THEMES],
+        tryDesigns: tryDesigns(SITE_CONFIG, 'en'),
     },
     parameters: { layout: 'fullscreen', app: { user: null, event: null, member: null, appConfig: storyWizardAppConfig } },
 } satisfies Meta<typeof HomeSections>;

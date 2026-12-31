@@ -6,7 +6,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { storyUser, storyWizardAppConfig, storyWizardPlans } from '@/.storybook/fixtures';
 import { CreateEventWizard } from '@/components/event/create/wizard/CreateEventWizard';
-import { PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { EventTypeConvention, PlanTierResponseDto } from '@/lib/api/types';
 import { clearCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { rememberCodeSentAt } from '@/lib/emailCode';
@@ -111,6 +111,23 @@ export const SixProductsOneSize: Story = { parameters: nav({ step: 'plan', type:
 export const CompareSixProducts: Story = {
     parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_ALL_200', sheet: 'plans' }),
     beforeEach: tablePlans,
+};
+
+// The invitation with its three extras: QR photos and the guest book ticked, then Social Feed with everything in it.
+const combinationPlans: Story['beforeEach'] = ({ msw }) => {
+    msw.use(http.get(PLANS_URL, () => HttpResponse.json(COMBINATION_PLANS)));
+};
+
+export const InvitationExtras: Story = {
+    tags: ['visual-mobile-only'],
+    parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_INVITATION_QR_BOOK' }),
+    beforeEach: combinationPlans,
+};
+
+export const InvitationWithSocialFeed: Story = {
+    tags: ['visual-mobile-only'],
+    parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_ALL_200' }),
+    beforeEach: combinationPlans,
 };
 
 // Production's wedding plans: one product, so no product buttons.

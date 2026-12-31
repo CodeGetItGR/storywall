@@ -12,14 +12,16 @@ type FeedEditThemeSheetProps = {
     session: FeedEditSession;
     // Null where the event's look can't be read.
     opening: FeedOpeningChoices | null;
+    // Off: the invitation designs alone, without Social Feed's themes and "No theme".
+    wallThemes?: boolean;
     open: boolean;
     isDesktop: boolean;
     onClose: () => void;
 };
 
 // Edit mode's Theme sheet, with the themes the event can wear. Without Save my date it isn't drawn, so no theme loads.
-export function FeedEditThemeSheet({ event, session, opening, open, isDesktop, onClose }: FeedEditThemeSheetProps) {
-    const grid = useFeedEditThemeGrid(event, session);
+export function FeedEditThemeSheet({ event, session, opening, wallThemes = true, open, isDesktop, onClose }: FeedEditThemeSheetProps) {
+    const grid = useFeedEditThemeGrid(event, session, wallThemes);
     const pairings = useFeedThemeTypography(event, session);
 
     return (

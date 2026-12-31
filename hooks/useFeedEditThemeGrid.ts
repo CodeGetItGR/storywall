@@ -22,7 +22,8 @@ type ThemeGridSession = Pick<FeedEditSession, 'themeSlug' | 'heldWall' | 'backgr
 // and leaves the event's theme as it is. Otherwise "No theme" is the white page and its card is white: the one
 // colour on offer (owner 2026-12-27). A page colour saved while the sheet still had colours stays until a card is
 // picked, and meanwhile no card is the current one; a saved white is "No theme".
-export function useFeedEditThemeGrid(event: EventDetailResponseDto, session: ThemeGridSession) {
+// wallThemes: off, only the Save my date themes are offered.
+export function useFeedEditThemeGrid(event: EventDetailResponseDto, session: ThemeGridSession, wallThemes = true) {
     const picker = useThemePicker(event, true);
     const onWall = session.themeSlug === '';
     const wallCards = useWallThemeOptions(picker, { checkable: onWall });
@@ -80,7 +81,7 @@ export function useFeedEditThemeGrid(event: EventDetailResponseDto, session: The
         [available, isApplied, pickInvitation, pickWall, plain, presets],
     );
 
-    const options = [...plainFirst, ...invitationOptions];
+    const options = wallThemes ? [...plainFirst, ...invitationOptions] : invitationOptions;
     return {
         options,
         fontFaces: themeCards.fontFaces,

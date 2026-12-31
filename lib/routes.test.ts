@@ -12,6 +12,17 @@ describe('routes.events.new', () => {
     });
 });
 
+describe('routes for trying a design', () => {
+    it('opens a design in the language of the page that links to it', () => {
+        expect(routes.tryDesign('olive', 'el')).toBe('/try?design=olive&lang=el');
+        expect(routes.tryDesign('olive', 'en')).toBe('/try?design=olive&lang=en');
+    });
+
+    it('opens a started invitation', () => {
+        expect(routes.tryTrial('trial-1')).toBe('/try/trial-1');
+    });
+});
+
 describe('routes.events for a registered demo event id', () => {
     it('feed() resolves under /demo instead of /events/{id}', () => {
         expect(routes.events.feed(DEMO_EVENT_ID)).toBe('/demo/wedding/feed');
