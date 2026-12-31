@@ -27,15 +27,18 @@ export function EventTypesList({
             <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{t('title')}</h1>
             {list.error && <LoadError error={list.error} onRetryAction={list.retry} />}
 
-            <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_280px]">
-                {/* By event type */}
-                <section>
-                    <h2 className="font-bold text-ink">{t('byType')}</h2>
-                    <p className="mt-0.5 mb-3 text-[13.5px] text-ink-muted">{t('byTypeHint')}</p>
-                    <EventTypesTable rows={list.rows} onOpenAction={onOpenAction} onRestoreAction={list.askRestore} />
-                </section>
-                {/* Same for every event */}
-                {list.settings && <SharedPricesRail prices={list.settings.prices} onEditAction={list.drawer.open} />}
+            {/* Two columns once the space beside the menu fits the whole table */}
+            <div className="@container mt-6">
+                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 @6xl:grid-cols-[minmax(0,1fr)_280px]">
+                    {/* By event type */}
+                    <section>
+                        <h2 className="font-bold text-ink">{t('byType')}</h2>
+                        <p className="mt-0.5 mb-3 text-[13.5px] text-ink-muted">{t('byTypeHint')}</p>
+                        <EventTypesTable rows={list.rows} onOpenAction={onOpenAction} onRestoreAction={list.askRestore} />
+                    </section>
+                    {/* Same for every event */}
+                    {list.settings && <SharedPricesRail prices={list.settings.prices} onEditAction={list.drawer.open} />}
+                </div>
             </div>
 
             {/* Editing a shared number */}

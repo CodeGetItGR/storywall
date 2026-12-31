@@ -14,10 +14,10 @@ export function SharedPricesRail({ prices, onEditAction }: { prices: SharedPrice
     const text = usePriceTableText('EUR');
 
     return (
-        <section className="order-first xl:order-none">
+        <section className="order-first @6xl:order-none">
             <h2 className="font-bold text-ink">{t('same')}</h2>
             <p className="mt-0.5 mb-3 text-[13.5px] text-ink-muted">{t('sameHint')}</p>
-            <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+            <div className="grid gap-3 sm:grid-cols-3 @6xl:grid-cols-1">
                 {/* Wishbook */}
                 <SharedPriceCard block="wishbook" onEditAction={onEditAction}>
                     <p className="font-mono text-xl font-semibold text-ink tabular-nums">{text.money(prices.wishbookAmountMinor)}</p>
