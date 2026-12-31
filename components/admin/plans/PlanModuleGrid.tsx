@@ -4,11 +4,9 @@ import { useTranslations } from 'next-intl';
 
 import { PlanModuleConfigPopover } from '@/components/admin/plans/PlanModuleConfigPopover';
 import { PlanModuleGridRow } from '@/components/admin/plans/PlanModuleGridRow';
-import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { PLAN_MODULE_GRID_ID } from '@/hooks/useEventTypePlansPane';
 import { useLocalizedModuleLabel } from '@/hooks/useLocalizedModuleLabel';
-import { useLocalizedText } from '@/hooks/useLocalizedText';
 import { usePlanModuleGrid } from '@/hooks/usePlanModuleGrid';
 import { usePlanName } from '@/hooks/usePlanName';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
@@ -27,13 +25,10 @@ export function PlanModuleGrid({
     unlocks: PaidServiceResponseDto[];
 }) {
     const t = useTranslations('AdminPage');
-    const localizedText = useLocalizedText();
     const planName = usePlanName();
     const moduleLabel = useLocalizedModuleLabel(modules);
     const moduleName = (moduleKey: string) => moduleLabel(moduleKey).name;
-    const grid = usePlanModuleGrid({ eventTypeKey: eventType.eventTypeKey, plans, modules, unlocks, moduleName });
-    const eventTypeName = localizedText(eventType.name, eventType.eventTypeKey);
-    const pending = grid.applicability.pending;
+    const grid = usePlanModuleGrid({ eventTypeKey: eventType.eventTypeKey, plans, modules, unlocks });
 
     return (
         <section id={PLAN_MODULE_GRID_ID} className="scroll-mt-20">
@@ -79,7 +74,6 @@ export function PlanModuleGrid({
                                         moduleName={moduleName(row.moduleKey)}
                                         failedPlanIds={grid.failedPlanIds}
                                         readOnlyPlanIds={grid.readOnlyPlanIds}
-                                        onRequestApplicabilityAction={grid.requestApplicability}
                                         onCellClickAction={grid.handleCellClick}
                                     />
                                 ))}
@@ -102,36 +96,6 @@ export function PlanModuleGrid({
                     onCloseAction={grid.closeCell}
                 />
             )}
-
-            {/* Applicability confirmation */}
-            <ConfirmActionModal
-                open={Boolean(pending)}
-                onCloseAction={grid.applicability.cancel}
-                title={pending ? t('plans.grid.applicability.confirmTitle', { module: pending.moduleName, eventType: eventTypeName }) : ''}
-                body={
-                    pending && (
-                        <>
-                            <p className="font-mono text-sm">
-                                {t('plans.grid.applicability.confirmBody', {
-                                    before: t(`plans.grid.applicability.${pending.before}`),
-                                    after: t(`plans.grid.applicability.${pending.after}`),
-                                })}
-                            </p>
-                            {pending.after === 'UNSUPPORTED' && (
-                                <p className="mt-2 text-sm text-status-danger">{t('plans.grid.applicability.unsupportedWarning')}</p>
-                            )}
-                            {grid.applicability.error && (
-                                <p className="mt-2 text-sm text-status-danger">{t(`errors.${adminErrorMessageKey(grid.applicability.error)}`)}</p>
-                            )}
-                        </>
-                    )
-                }
-                cancelLabel={t('cancel')}
-                confirmLabel={t('plans.grid.applicability.confirm')}
-                isConfirming={grid.applicability.isSaving}
-                onConfirmAction={grid.applicability.confirm}
-                tone={pending?.after === 'UNSUPPORTED' ? 'danger' : 'default'}
-            />
         </section>
     );
 }
