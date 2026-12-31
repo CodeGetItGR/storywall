@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import type { CoverageOptionResponseDto, PlanTierResponseDto } from '@/lib/api/types';
 import {
@@ -7,6 +8,7 @@ import {
     getOptionPriceDetails,
     isLitePlan,
     liveInitialOptions,
+    openingStops,
     planAsksDate,
     planAsksVenue,
     qrPagePlans,
@@ -14,6 +16,25 @@ import {
     shortestInitialOption,
     splitLitePlans,
 } from '@/lib/planTiers';
+
+describe('openingStops', () => {
+    it('shows one card per product: the one for the fewest guests', () => {
+        expect(openingStops([...TABLE_PLANS].reverse()).map(({ code }) => code)).toEqual([
+            'WEDDING_ALL_100',
+            'WEDDING_QR_WISHBOOK',
+            'WEDDING_WISHBOOK',
+            'WEDDING_QR',
+            'WEDDING_FEED_100',
+            'WEDDING_INVITATION',
+        ]);
+    });
+
+    it('keeps every plan made by hand, and the same product of another event type', () => {
+        const byHand = [eventPlan('START', ['posts'], { maxMembers: 100 }), eventPlan('STORY', ['posts'], { maxMembers: 300 })];
+        const baptism = eventPlan('BAPTISM_FEED_300', ['posts'], { product: 'FEED', maxMembers: 300, eventTypeKey: 'BAPTISM' });
+        expect(openingStops([...byHand, TABLE_PLANS[1], baptism])).toHaveLength(4);
+    });
+});
 
 describe('planAsksDate and planAsksVenue', () => {
     const asks = (moduleKeys: string[]) => {

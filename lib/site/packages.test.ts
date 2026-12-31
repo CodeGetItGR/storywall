@@ -1,29 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
-import { hasPackages, packagesButtonHref, packagesHref, sitePackages } from '@/lib/site/packages';
-import type { SitePrice, SitePrices } from '@/lib/site/prices';
-
-const price: SitePrice = { amountMinor: 7500, currency: 'EUR', label: '75€', from: true };
-const NOTHING: SitePrices = { products: {}, bundle: null };
-
-describe('hasPackages', () => {
-    it('is true when one product, or all four together, is on sale', () => {
-        expect(hasPackages(NOTHING)).toBe(false);
-        expect(hasPackages({ ...NOTHING, products: { QR: price } })).toBe(true);
-        expect(hasPackages({ ...NOTHING, bundle: { now: price, before: null, saving: null, feedUpgrade: null } })).toBe(true);
-    });
-
-    it('does not count a plan that has no card', () => {
-        expect(hasPackages({ ...NOTHING, products: { QR_WISHBOOK: price } })).toBe(false);
-    });
-});
+import { packagesButtonHref, packagesHref, sitePackages } from '@/lib/site/packages';
+import { siteSales } from '@/lib/site/prices';
 
 describe('sitePackages', () => {
     it('tells nothing on sale from a backend that did not answer', () => {
-        expect(sitePackages(SITE_CONFIG, 'el')).toBe('shown');
-        expect(sitePackages({ ...SITE_CONFIG, planTiers: [] }, 'el')).toBe('none');
-        expect(sitePackages(null, 'el')).toBe('unknown');
+        expect(sitePackages(siteSales(SITE_CONFIG))).toBe('shown');
+        expect(sitePackages([])).toBe('none');
+        expect(sitePackages(null)).toBe('unknown');
     });
 });
 

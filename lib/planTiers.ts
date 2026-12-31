@@ -123,6 +123,15 @@ export function planAsksVenue(plan: Pick<PlanTierResponseDto, 'requirements'> | 
     return plan?.requirements?.needsVenue !== false;
 }
 
+// A product sold for several numbers of guests has a plan for each. A list of cards shows the first of them, for the fewest
+// guests; the others are on the slider of the create screen. Plans made by hand all stay.
+export function openingStops(plans: PlanTierResponseDto[]): PlanTierResponseDto[] {
+    const guests = (plan: PlanTierResponseDto) => plan.maxMembers ?? Infinity;
+    const isSmaller = (other: PlanTierResponseDto, plan: PlanTierResponseDto) =>
+        other.product === plan.product && other.eventTypeKey === plan.eventTypeKey && guests(other) < guests(plan);
+    return plans.filter((plan) => !plan.product || !plans.some((other) => isSmaller(other, plan)));
+}
+
 // The plans split into full and lite, each in the input order.
 export function splitLitePlans<T extends PlanTierResponseDto>(plans: T[]): { full: T[]; lite: T[] } {
     return { full: plans.filter((plan) => !isLitePlan(plan)), lite: plans.filter(isLitePlan) };

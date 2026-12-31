@@ -1,8 +1,15 @@
+import type { useTranslations } from 'next-intl';
+
 import type { PlanTierResponseDto } from '@/lib/api/types';
 import { parseSiteProduct, type SiteProduct } from '@/lib/site/products';
 
 // The messages a name is built from (PlanNames).
 export type PlanNameCopy = { product: (product: SiteProduct) => string; sized: (product: string, count: number) => string };
+
+// t: the translations of PlanNames.
+export function planNameCopy(t: ReturnType<typeof useTranslations<'PlanNames'>>): PlanNameCopy {
+    return { product: (product) => t(`products.${product}`), sized: (product, count) => t('sized', { product, count }) };
+}
 
 type NamedPlan = Pick<PlanTierResponseDto, 'name' | 'maxMembers' | 'product'>;
 

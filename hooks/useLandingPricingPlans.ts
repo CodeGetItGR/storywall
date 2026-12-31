@@ -13,7 +13,7 @@ import type { EventTypeConvention } from '@/lib/api/types';
 import { eventTypeSlug } from '@/lib/eventTypeSlug';
 import { resolveLandingCategoryPlans } from '@/lib/landingCategories';
 import { buildLandingRow, type LandingPlan } from '@/lib/landingPricing';
-import { qrPagePlans, splitLitePlans } from '@/lib/planTiers';
+import { openingStops, qrPagePlans, splitLitePlans } from '@/lib/planTiers';
 
 // One event type in the landing pricing picker. id is its LANDING_EVENT_PARAM value. plans are the full
 // plans; litePlans (no posts) are their own row in the section under them.
@@ -53,7 +53,8 @@ export function useLandingPricingPlans(): LandingPricingPlans {
                     if (seen.has(eventTypeKey)) return [];
                     seen.add(eventTypeKey);
                     // Only plans that get a card come back (see isLandingPlanOnSale).
-                    const { plans } = resolveLandingCategoryPlans(planTiers, [eventTypeKey], data.memberRolesByEventType);
+                    const resolved = resolveLandingCategoryPlans(planTiers, [eventTypeKey], data.memberRolesByEventType);
+                    const plans = openingStops(resolved.plans);
                     // Each row rolls a card up into the previous one in it ("Everything in X"). A type with
                     // only lite plans shows them as its plans, with no teaser.
                     const split = splitLitePlans(plans);

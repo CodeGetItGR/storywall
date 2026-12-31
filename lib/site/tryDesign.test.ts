@@ -5,6 +5,7 @@ import type { AppConfigResponseDto, EventTypeConvention, PlanTierResponseDto } f
 import { trialPlan } from '@/lib/createEventTrial';
 import { trialPlans } from '@/lib/invitationTrial/plans';
 import { getOptionPriceDetails } from '@/lib/planTiers';
+import { SHOWCASE_EVENT_TYPES } from '@/lib/site/showcase';
 import { canTryDesign, tryDesigns, tryPrices } from '@/lib/site/tryDesign';
 
 const INVITATION = ['save_my_date', 'schedule', 'rsvp'];
@@ -106,9 +107,9 @@ describe('canTryDesign', () => {
         expect(canTryDesign('BIRTHDAY', null)).toBe(true);
     });
 
-    it.each(['PRIVATE_PARTY', 'SOCIAL_EVENT', 'REUNION'] as const)('is never open for a %s, whose hosts cannot pick a design yet', (type) => {
-        expect(canTryDesign(type, null)).toBe(false);
-        expect(canTryDesign(type, config([plan(type, 'INVITATION', 7500)], { types: [type] }))).toBe(false);
+    it.each(['PRIVATE_PARTY', 'SOCIAL_EVENT', 'REUNION'] as const)('is open for a %s, as for any other type', (type) => {
+        expect(canTryDesign(type, config([plan(type, 'INVITATION', 7500)], { types: [type] }))).toBe(true);
+        expect(canTryDesign(type, config([], { types: [type] }))).toBe(false);
     });
 
     it('is closed while the page it opens is hidden', () => {
@@ -122,13 +123,13 @@ describe('canTryDesign', () => {
 describe('tryDesigns', () => {
     it('gives the event types with a button, each with its price', () => {
         const designs = tryDesigns(config([...PLANS, plan('PRIVATE_PARTY', 'INVITATION', 5000)]), 'en');
-        expect(Object.keys(designs)).toEqual(['WEDDING', 'BAPTISM', 'GENDER_REVEAL']);
+        expect(Object.keys(designs)).toEqual(['WEDDING', 'BAPTISM', 'GENDER_REVEAL', 'PRIVATE_PARTY']);
         expect(designs.BAPTISM).toMatchObject({ label: '€69', from: false });
     });
 
     it('keeps the buttons without a price while the server gave none', () => {
         const designs = tryDesigns(null, 'en');
         expect(designs).toMatchObject({ WEDDING: null, GRADUATION: null });
-        expect(designs).not.toHaveProperty('REUNION');
+        expect(Object.keys(designs)).toEqual([...SHOWCASE_EVENT_TYPES]);
     });
 });

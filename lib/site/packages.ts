@@ -1,24 +1,15 @@
 import type { Locale } from '@/i18n/config';
-import type { AppConfigResponseDto } from '@/lib/api/types';
 import { siteHomeSectionHref, type SitePageKey } from '@/lib/site/links';
-import { type SitePrices, sitePrices } from '@/lib/site/prices';
-import type { SiteProduct } from '@/lib/site/products';
-
-// The products with a card of their own in the packages section, in order. "All four" has its own row.
-export const PACKAGE_PRODUCTS = ['INVITATION', 'FEED', 'QR', 'WISHBOOK'] as const satisfies readonly SiteProduct[];
-
-// Whether the packages section has a card to show.
-export function hasPackages({ bundle, products }: SitePrices): boolean {
-    return bundle !== null || PACKAGE_PRODUCTS.some((product) => products[product]);
-}
+import type { SiteTypeSale } from '@/lib/site/prices';
 
 // What the server knows about the packages section when it sends the page. `unknown`: the backend didn't answer, so the
 // browser asks again and the section may still come.
 export type SitePackages = 'shown' | 'none' | 'unknown';
 
-export function sitePackages(config: AppConfigResponseDto | null, locale: Locale): SitePackages {
-    if (!config) return 'unknown';
-    return hasPackages(sitePrices(config, locale)) ? 'shown' : 'none';
+// sales: null when the backend didn't answer.
+export function sitePackages(sales: readonly SiteTypeSale[] | null): SitePackages {
+    if (!sales) return 'unknown';
+    return sales.length > 0 ? 'shown' : 'none';
 }
 
 // The pages with a packages section of their own. The invitation page has a price box instead.

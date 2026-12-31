@@ -2,9 +2,8 @@ import type { Locale } from '@/i18n/config';
 import type { EventTypeConvention } from '@/lib/api/types';
 import { DEFAULT_DEMO_EVENT_TYPE_SLUG } from '@/lib/demo/demoEventTypes';
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
-import type { InvitationAddonPrices } from '@/lib/site/invitationAddons';
 import { siteOccasionLinks } from '@/lib/site/links';
-import type { SitePrices } from '@/lib/site/prices';
+import type { SiteAddons } from '@/lib/site/prices';
 
 // The "live example": the demo wedding's invitation, as a guest sees it.
 export const INVITATION_DEMO_HREF = `/demo/${DEFAULT_DEMO_EVENT_TYPE_SLUG}/invitation`;
@@ -42,28 +41,15 @@ export function marqueeItems(locale: Locale, live: readonly EventTypeConvention[
     ]);
 }
 
-export type InvitationExtraKey = 'socialFeed' | 'qr' | 'wishbook';
-// amount: what it adds to the invitation's price. href null: its page isn't live, so no "see more".
-export type InvitationExtra = { key: InvitationExtraKey; amount: string | null; from: boolean; href: string | null };
-
-export function invitationExtras(
-    prices: SitePrices,
-    addons: InvitationAddonPrices,
-    hrefs: Partial<Record<InvitationExtraKey, string | null>>,
-): InvitationExtra[] {
-    const upgrade = prices.bundle?.feedUpgrade;
-    const extra = (key: InvitationExtraKey, label?: string | null, from = false): InvitationExtra => ({
-        key,
-        amount: label ? `+${label}` : null,
-        from,
-        href: hrefs[key] ?? null,
-    });
-    return [
-        extra('socialFeed', upgrade),
-        extra('qr', addons.qr?.label, addons.qr?.from),
-        extra('wishbook', addons.wishbook?.label, addons.wishbook?.from),
-    ];
-}
+// What can be added to an invitation, in the board's order.
+export const INVITATION_EXTRAS = [
+    { key: 'socialFeed', product: 'FEED' },
+    { key: 'qr', product: 'QR' },
+    { key: 'wishbook', product: 'WISHBOOK' },
+] as const satisfies readonly { key: string; product: keyof SiteAddons }[];
+export type InvitationExtraKey = (typeof INVITATION_EXTRAS)[number]['key'];
+// null: the product's page isn't live, so its card has no "see more".
+export type InvitationExtraHrefs = Partial<Record<InvitationExtraKey, string | null>>;
 
 const SCREEN_WIDTH = 1170;
 const share = (pixels: number) => `${+((pixels / SCREEN_WIDTH) * 100).toFixed(3)}cqw`;
