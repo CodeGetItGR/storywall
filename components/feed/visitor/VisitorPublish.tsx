@@ -22,7 +22,7 @@ export function VisitorPublish({ trial, onLost }: VisitorPublishProps) {
 export function VisitorPublished({ id, eventId }: { id: string; eventId: string }) {
     const { value, failed, retry, close } = usePublishedTrial(id, eventId);
     return (
-        <div className="h-dvh">
+        <div className="h-full">
             {failed ? <InvitationEditorError light onRetry={retry} /> : <InvitationEditorLoading light />}
             {/* Wizard */}
             {value && <TrialWizard value={value} onClose={close} />}

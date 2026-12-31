@@ -8,7 +8,7 @@ type VisitorStatusScreenProps = { icon: LucideIcon; title: string; text?: ReactN
 // In place of an invitation or a design that can't be opened.
 export function VisitorStatusScreen({ icon: Icon, title, text, action }: VisitorStatusScreenProps) {
     return (
-        <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 py-16 text-center">
+        <div className="flex min-h-full flex-col items-center justify-center bg-background px-6 py-16 text-center">
             <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-brand">
                 <Icon className="h-7 w-7 text-white" aria-hidden="true" />
             </div>

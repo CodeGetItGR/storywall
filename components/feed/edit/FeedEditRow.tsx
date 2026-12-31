@@ -26,6 +26,8 @@ type FeedEditRowProps = {
     // One more button in its place (an admin's theme, which has no switch): FEED_EDIT_ROW_BUTTON.
     action?: ReactNode;
     cancelRef?: Ref<HTMLButtonElement>;
+    // Its own box, to measure.
+    ref?: Ref<HTMLDivElement>;
     // It saves by itself (FeedEditSource.autosave): the row says how that goes, in place of Save and Cancel.
     autosave?: FeedEditSource['autosave'];
 };
@@ -58,6 +60,7 @@ export function FeedEditRow({
     action,
     cancelRef,
     autosave,
+    ref,
 }: FeedEditRowProps) {
     const t = useTranslations('InvitationEditor');
     const tFeed = useTranslations('FeedEditor');
@@ -65,7 +68,10 @@ export function FeedEditRow({
     const tourLabel = t('tour.help');
 
     return (
-        <div className="pointer-events-none sticky top-0 z-30 flex flex-col gap-2 px-3 py-3 font-sans *:pointer-events-auto sm:px-4">
+        <div
+            ref={ref}
+            className="pointer-events-none sticky top-0 z-30 flex flex-col gap-2 px-3 py-3 font-sans *:pointer-events-auto sm:px-4"
+        >
             {/* Actions */}
             <div className="pointer-events-none! flex items-center justify-between gap-2 *:pointer-events-auto">
                 <div className="flex gap-1 sm:gap-2">

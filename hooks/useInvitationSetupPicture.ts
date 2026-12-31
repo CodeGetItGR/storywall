@@ -3,11 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
+import type { FeedCoverTools } from '@/components/feed/layout/FeedTopFrame';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useInvitationSetupNames } from '@/hooks/useInvitationSetupNames';
 import type { InvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { useSectionHinter } from '@/hooks/useSectionHinter';
 import { feedPageTheme } from '@/lib/feedPageTheme';
+import { coverFrame } from '@/lib/feedThemeFrame';
 import { isRsvpClosed } from '@/lib/invitation/rsvpSessions';
 import { draftEvent } from '@/lib/invitationSetup/eventValues';
 import { namedPlaces, stageContent, stageDocument } from '@/lib/invitationSetup/stage';
@@ -15,7 +17,7 @@ import { namedPlaces, stageContent, stageDocument } from '@/lib/invitationSetup/
 // The setup wizard's live picture: the feed's own drawing of the event and the invitation as typed so far. A step's
 // sections have grey hints where nothing is filled in yet; the whole invitation is what a guest would see.
 export function useInvitationSetupPicture({ draft, step, part, current, preview, ready }: InvitationSetupWizard) {
-    const { saved, document, values, cover, deadline, media, ticked, context, giftAccount } = draft;
+    const { saved, store, document, values, cover, deadline, media, ticked, context, giftAccount } = draft;
     const { theme, pageTone, slotTones } = saved.layout;
     const receptionTitle = useTranslations('InvitationEditor.sectionSettings.places')('reception');
     const { place: placeTitle } = useInvitationSetupNames(context.eventType);
@@ -46,7 +48,13 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
         [content.kind, hint, view],
     );
 
-    return { event, coverEvent, view: shownView, page, content, part, giftAccount, rsvpClosed: isRsvpClosed(event.schedule.rsvpDeadline, openedAt) };
+    // The photo step's own tools: the photo moves and zooms in the theme's frame, once it has the id its place is kept for.
+    const { edit } = store.getState();
+    const isPhotoKnown = cover ? cover.media !== null : Boolean(event.coverMedia?.mediaUrl);
+    const movesPhoto = step === 'photo' && content.kind === 'cover' && isPhotoKnown && coverFrame(view.frame.cover, view.ctx) !== null;
+    const coverTools = useMemo<FeedCoverTools | undefined>(() => (movesPhoto ? { frame: { edit } } : undefined), [edit, movesPhoto]);
+
+    return { event, coverEvent, view: shownView, page, content, coverTools, part, giftAccount, rsvpClosed: isRsvpClosed(event.schedule.rsvpDeadline, openedAt) };
 }
 
 export type InvitationSetupPicture = ReturnType<typeof useInvitationSetupPicture>;
