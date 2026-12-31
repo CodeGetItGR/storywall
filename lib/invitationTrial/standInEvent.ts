@@ -150,7 +150,7 @@ export function standInSessions(eventType: EventTypeConvention, details: TrialDe
 const TRIAL_MODULES: readonly ModuleKey[] = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp', 'wishlist', 'he_or_she', 'wishbook', 'gallery'];
 
 // What a started invitation still draws with while none is on sale for its event type.
-export const STARTED_TRIAL_MODULES: readonly ModuleKey[] = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp', 'gallery'];
+export const STARTED_TRIAL_MODULES: readonly ModuleKey[] = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp', 'wishlist'];
 
 // What the visitor may use: what the invitations on sale have between them. Pass one event type's plans.
 export function trialModules(plans: readonly PlanTierResponseDto[]): string[] {

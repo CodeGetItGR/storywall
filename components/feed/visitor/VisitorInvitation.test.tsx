@@ -159,7 +159,7 @@ describe('starting from a design', () => {
         await open('/try/t-1');
         const whole = blocks().length;
         cleanup();
-        server.state.plans = [eventPlan('INV', ['save_my_date', 'rsvp', 'schedule', 'gallery'])];
+        server.state.plans = [eventPlan('INV', ['save_my_date', 'rsvp', 'schedule', 'wishlist'])];
         await open('/try/t-1');
         expect(whole).toBeGreaterThan(0);
         expect(whole).toBe(blocks().length);
