@@ -29,9 +29,9 @@ const RISE = 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-fr
 // Where each part of the place step is in its picture: the date, then the places, the reception last.
 const PART_FOCUS: Record<SetupPlacePart, StageFocus> = { date: 'start', ceremony: 1, reception: 'end' };
 
-// The setup wizard's live picture: the invitation as the feed draws it for a guest, with nothing in it to press. The
-// signed-out event context keeps every host piece away; the flag draws the feed's invitation look. typing: the field being
-// typed in while the phone keyboard is open.
+// The setup wizard's live picture: the invitation as the feed draws it for a guest, with nothing in it to press but the
+// cover photo's move and zoom on the photo step. The signed-out event context keeps every host piece away; the flag
+// draws the feed's invitation look. typing: the field being typed in while the phone keyboard is open.
 export function SetupStage({ picture, typing = null }: SetupStageProps) {
     return (
         <SignedOutEventProvider>
@@ -52,7 +52,7 @@ type SetupStageProps = { picture: InvitationSetupPicture; typing?: SetupTyping |
 
 function StageContent({ picture, typing = null }: SetupStageProps) {
     const t = useTranslations('InvitationEditor');
-    const { coverEvent, event, view, content, part, giftAccount, rsvpClosed } = picture;
+    const { coverEvent, event, view, content, coverTools, part, giftAccount, rsvpClosed } = picture;
     const moduleBlock = useFeedModuleBlockPart(event, { asGuest: true, typedGift: giftAccount });
     const cover = useCallback(
         (topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) => (
@@ -84,8 +84,8 @@ function StageContent({ picture, typing = null }: SetupStageProps) {
 
     if (content.kind === 'cover') {
         return (
-            <FittedPiece key="cover" smallest={0.5} typing={typing} fades={!view.ctx.themeLook}>
-                <FeedLookTop view={view} mode="invitation" cover={cover} stories={null} rsvp={null} />
+            <FittedPiece key="cover" smallest={0.5} typing={typing} fades={!view.ctx.themeLook} pressable={Boolean(coverTools)}>
+                <FeedLookTop view={view} mode="invitation" cover={cover} coverTools={coverTools} stories={null} rsvp={null} />
             </FittedPiece>
         );
     }
@@ -120,11 +120,18 @@ function StageContent({ picture, typing = null }: SetupStageProps) {
 const drawKey = (section: InvitationSection) => (section.type === 'gift' ? `${section.id} ${section.data.iban}` : section.id);
 
 // A piece of the invitation in the middle of the picture, clear of the progress above and the sheet's edge below. A
-// taller one scrolls by itself; nothing in it can be pressed. fades: it fades out into the page at the edges, which a
-// theme's own bands reach.
-type FittedPieceProps = { children: ReactNode; focus?: StageFocus; smallest?: number; typing: SetupTyping | null; fades: boolean };
+// taller one scrolls by itself. fades: it fades out into the page at the edges, which a theme's own bands reach. pressable:
+// it has tools; without them nothing in it can be pressed.
+type FittedPieceProps = {
+    children: ReactNode;
+    focus?: StageFocus;
+    smallest?: number;
+    typing: SetupTyping | null;
+    fades: boolean;
+    pressable?: boolean;
+};
 
-function FittedPiece({ children, focus = 'start', smallest, typing, fades }: FittedPieceProps) {
+function FittedPiece({ children, focus = 'start', smallest, typing, fades, pressable = false }: FittedPieceProps) {
     const t = useTranslations('InvitationEditor');
     const { roomRef, pieceRef, style, box, scrolls } = useInvitationSetupFit(focus, smallest, typing);
 
@@ -140,7 +147,7 @@ function FittedPiece({ children, focus = 'start', smallest, typing, fades }: Fit
             )}
         >
             {/* No transition: the rise's duration would also slow the box's height, and the scroll set as it grows is lost. */}
-            <div inert style={box} className={`overflow-hidden transition-none ${RISE}`}>
+            <div inert={!pressable} style={box} className={`overflow-hidden transition-none ${RISE}`}>
                 <div
                     ref={pieceRef}
                     style={style}

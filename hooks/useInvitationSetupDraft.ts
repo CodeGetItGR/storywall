@@ -13,7 +13,7 @@ import { setupConfig, type SetupExtraId, type SetupStepId } from '@/lib/invitati
 import { namesPatch, placeStepPatch, readDeadline, readEventValues, receptionChange, receptionSession, type SetupEventValues } from '@/lib/invitationSetup/eventValues';
 import { type SetupContext, tickedExtras } from '@/lib/invitationSetup/extras';
 import { setupMarker } from '@/lib/invitationSetup/opening';
-import { replaceDocument } from '@/lib/invitationSetup/sectionEdits';
+import { copyCoverPhotoPlace, replaceDocument } from '@/lib/invitationSetup/sectionEdits';
 
 export type SetupLayout = Pick<ReturnType<typeof useFeedLayout>, 'document' | 'revision' | 'themeSlug' | 'theme' | 'media' | 'pageTone' | 'slotTones'>;
 
@@ -93,8 +93,10 @@ export function useInvitationSetupDraft({ event, layout, sessions, account }: Se
         (step: Exclude<SetupStepId, 'role' | 'partner'>) => {
             if (step === 'names') change({ names: savedValues.names });
             else if (step === 'place') change({ ...savedValues, names: values.names });
-            else if (step === 'photo') setCover(saved.cover);
-            else store.getState().sync(replaceDocument(saved.layout.document));
+            else if (step === 'photo') {
+                setCover(saved.cover);
+                store.getState().sync(copyCoverPhotoPlace(saved.layout.document));
+            } else store.getState().sync(replaceDocument(saved.layout.document));
             if (step === 'extras') {
                 setDeadline(readDeadline(saved.event));
                 setGiftAccount(saved.account);

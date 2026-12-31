@@ -30,7 +30,7 @@ export function VisitorGuide({ trial, startOn, onClose }: VisitorGuideProps) {
     }, [reload]);
 
     return (
-        <div className="h-dvh">
+        <div className="h-full">
             {/* Behind the guide */}
             <InvitationEditorLoading light />
             {/* Guide */}
