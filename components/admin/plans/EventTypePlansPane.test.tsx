@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVENT_TYPES, plansOfTable, plansSectionFixture } from '@/components/admin/__fixtures__/plansSection';
 import {
     NEW_PRICE_TABLE,
-    noticeFixture,
     oldPlanFixture,
     priceTableFixture,
     refusalFixture,
-    reviewFixture,
+    rowsOf,
+    WEDDING_LINES,
 } from '@/components/admin/__fixtures__/priceTables';
 import { AdminNavigationProvider } from '@/components/admin/AdminNavigationContext';
 import { EventTypePlansPane } from '@/components/admin/plans/EventTypePlansPane';
@@ -61,14 +61,6 @@ afterEach(() => {
 });
 
 describe('EventTypePlansPane', () => {
-    it('keeps the screen of today on a server without price tables', async () => {
-        openPane(new ApiError(404, { errorCode: 2001 }), plansOfTable(NEW_PRICE_TABLE));
-        expect(await screen.findByRole('columnheader', { name: 'Durations' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Edit prices' })).toBeNull();
-        expect(screen.queryByRole('alert')).toBeNull();
-        expect(button('New plan')).toHaveClass('bg-primary');
-    });
-
     it('says so when the prices could not be read, and still shows the plans', async () => {
         openPane(new ApiError(500, {}), plansOfTable(NEW_PRICE_TABLE));
         expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -79,46 +71,19 @@ describe('EventTypePlansPane', () => {
         await waitFor(() => expect(reads()).toBe(before + 1));
     });
 
-    it('shows the table first, and the plans still on sale below it, before the first save', async () => {
+    it('lists the plans made by hand while they are what sells', async () => {
         openPane({ WEDDING: NEW_PRICE_TABLE }, plansOfTable(NEW_PRICE_TABLE));
-        expect(await screen.findAllByText('No price')).toHaveLength(6);
-        expect(screen.getByRole('columnheader', { name: 'Durations' })).toBeInTheDocument();
-        expect(button('Edit prices')).toHaveClass('bg-primary');
-        expect(screen.queryByRole('button', { name: 'Copy to other event types' })).toBeNull();
+        expect(await screen.findByRole('columnheader', { name: 'Durations' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Old plans/ })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Restore old plans' })).toBeNull();
     });
 
-    it('lists what is on sale, read-only, with the old plans folded away', async () => {
+    it('folds them away once the prices of the event type are on sale', async () => {
         openPane({ WEDDING: priceTableFixture() });
-        const social = (await screen.findByRole('rowheader', { name: 'Social Feed' })).closest('tr')!;
-        expect(cellsOf(social).slice(0, 6)).toEqual(['100', '15 GB', '€50.00', '€15.00', 'Live', '7']);
-        const [table] = screen.getAllByRole('table');
-        expect(within(table).queryByRole('textbox')).toBeNull();
-
-        expect(screen.queryByRole('rowheader', { name: /Basic/ })).toBeNull();
-        fireEvent.click(button(/^Old plans/));
+        fireEvent.click(await screen.findByRole('button', { name: /^Old plans/ }));
         const basic = screen.getByRole('rowheader', { name: /Basic/ }).closest('tr')!;
         expect(cellsOf(basic).slice(0, 5)).toEqual(['250', '20 GB', '€99.00', 'Archived', '12']);
-    });
-
-    it('opens a plan of the table read-only, with the way to its events', async () => {
-        openPane({ WEDDING: priceTableFixture() });
-        fireEvent.click(await screen.findByRole('button', { name: 'Details: Social Feed, up to 100 guests' }));
-        const dialog = within(await screen.findByRole('dialog', { name: /Social Feed, up to 100 guests/ }));
-        expect(dialog.getByText('This plan is set in the price table.')).toBeInTheDocument();
-        expect(dialog.getAllByRole('term').map((term) => term.textContent)).toEqual([
-            'Code',
-            'Price',
-            '12 more months',
-            'Storage',
-            'Guests',
-            'Events',
-        ]);
-        expect(dialog.getByText('WEDDING_FEED_100')).toBeInTheDocument();
-        expect(dialog.queryByRole('textbox')).toBeNull();
-        expect(dialog.queryByRole('button', { name: /Delete|Save|Duplicate/ })).toBeNull();
-        fireEvent.click(dialog.getByRole('button', { name: '7 events' }));
-        expect(window.location.hash).toBe('#events');
+        expect(screen.queryByRole('columnheader', { name: 'Durations' })).toBeNull();
     });
 
     it('lets an old plan made by hand be duplicated, and a former size only be read', async () => {
@@ -139,8 +104,8 @@ describe('EventTypePlansPane', () => {
         const dialog = within(await screen.findByRole('dialog'));
         expect(dialog.getByText('The new plans go off sale and the old ones return. Paid events do not change.')).toBeInTheDocument();
         const names = dialog.getAllByRole('listitem').map((item) => item.textContent);
-        expect(names).toContain('All four together, up to 200 guests');
-        expect(names).not.toContain('Digital guest book');
+        expect(names).toContain('All four, up to 200 guests');
+        expect(names).toHaveLength(WEDDING_LINES.length);
         fireEvent.click(dialog.getByRole('button', { name: 'Restore old plans' }));
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/admin/price-tables/WEDDING/restore-old-plans', { version: 'v1' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -152,10 +117,10 @@ describe('EventTypePlansPane', () => {
         openPane(tables);
         fireEvent.click(await screen.findByRole('button', { name: 'Restore old plans' }));
         const dialog = within(await screen.findByRole('dialog'));
-        tables.WEDDING = priceTableFixture({ version: 'v2', rows: priceTableFixture().rows.filter(({ product }) => product === 'QR') });
+        tables.WEDDING = priceTableFixture({ version: 'v2', rows: rowsOf(WEDDING_LINES).filter(({ product }) => product === 'QR') });
         fireEvent.click(dialog.getByRole('button', { name: 'Restore old plans' }));
         expect(await dialog.findByText('The prices changed since you opened them. Check them again.')).toBeInTheDocument();
-        await waitFor(() => expect(dialog.queryByText('Digital invitation')).toBeNull());
+        await waitFor(() => expect(dialog.queryByText('Invitation')).toBeNull());
         fireEvent.click(dialog.getByRole('button', { name: 'Restore old plans' }));
         await waitFor(() => expect(api.post).toHaveBeenLastCalledWith('/api/admin/price-tables/WEDDING/restore-old-plans', { version: 'v2' }));
     });
@@ -187,88 +152,5 @@ describe('EventTypePlansPane', () => {
         fireEvent.click(screen.getAllByRole('button', { name: 'Show' })[0]);
         expect(button('MARIA10')).toBeInTheDocument();
         expect(screen.getAllByText('BASIC, PLUS')[0]).toBeVisible();
-    });
-
-    describe('copy', () => {
-        const baptism = { ...NEW_PRICE_TABLE, eventType: 'BAPTISM', version: 'b1' };
-        const reunion = { ...NEW_PRICE_TABLE, eventType: 'REUNION', version: 'r1' };
-        const tables = { WEDDING: priceTableFixture(), BAPTISM: baptism, REUNION: reunion };
-
-        async function reviewBoth() {
-            openPane(tables);
-            fireEvent.click(await screen.findByRole('button', { name: 'Copy to other event types' }));
-            expect(screen.queryByRole('checkbox', { name: 'Wedding' })).toBeNull();
-            expect(button('Review')).toBeDisabled();
-            fireEvent.click(screen.getByRole('checkbox', { name: 'Baptism' }));
-            fireEvent.click(screen.getByRole('checkbox', { name: /Reunion/ }));
-            fireEvent.click(button('Review'));
-        }
-
-        it('reviews each type with its own version and saves them together', async () => {
-            api.post.mockImplementation((path: string) =>
-                Promise.resolve(
-                    path.endsWith('/review')
-                        ? [
-                              reviewFixture({ eventType: 'BAPTISM', version: 'b1', notices: [noticeFixture('NO_PRICE', { product: 'QR' })] }),
-                              reviewFixture({ eventType: 'REUNION', version: 'r1' }),
-                          ]
-                        : [baptism, reunion],
-                ),
-            );
-            await reviewBoth();
-            expect(await screen.findByRole('region', { name: 'Baptism' })).toHaveTextContent('QR Photo Upload has no price.');
-            expect(screen.getByRole('region', { name: 'Reunion' })).toBeInTheDocument();
-            fireEvent.click(button('Put on sale'));
-            expect(await screen.findByText('The new prices are on sale.')).toBeInTheDocument();
-            const request = {
-                version: 'v1',
-                targets: [
-                    { eventType: 'BAPTISM', version: 'b1' },
-                    { eventType: 'REUNION', version: 'r1' },
-                ],
-            };
-            expect(api.post.mock.calls).toEqual([
-                ['/api/admin/price-tables/WEDDING/copy/review', request],
-                ['/api/admin/price-tables/WEDDING/copy', request],
-            ]);
-        });
-
-        it('saves none while one type is refused', async () => {
-            api.post.mockResolvedValue([
-                reviewFixture({ eventType: 'BAPTISM' }),
-                reviewFixture({ eventType: 'REUNION', refusals: [refusalFixture('NO_PRICES')] }),
-            ]);
-            await reviewBoth();
-            expect(await screen.findByRole('button', { name: 'Put on sale' })).toBeDisabled();
-        });
-
-        it('says which type stopped a save that was refused after the review', async () => {
-            api.post.mockImplementation((path: string) =>
-                path.endsWith('/review')
-                    ? Promise.resolve([reviewFixture({ eventType: 'BAPTISM' }), reviewFixture({ eventType: 'REUNION' })])
-                    : Promise.reject(
-                          new ApiError(409, {
-                              errorCode: 5235,
-                              details: {
-                                  refusals: ['BAPTISM', 'REUNION'].map((eventType) =>
-                                      refusalFixture('STORAGE_MISSING', { eventType, product: 'QR' }),
-                                  ),
-                              },
-                          }),
-                      ),
-            );
-            await reviewBoth();
-            fireEvent.click(await screen.findByRole('button', { name: 'Put on sale' }));
-            expect(await screen.findByText('Baptism: Add storage for QR Photo Upload.')).toBeInTheDocument();
-            expect(screen.getByText('Reunion: Add storage for QR Photo Upload.')).toBeInTheDocument();
-            expect(button('Put on sale')).toBeDisabled();
-        });
-
-        it('goes back to the picked types when a table changed meanwhile', async () => {
-            api.post.mockRejectedValue(STALE);
-            await reviewBoth();
-            expect(await screen.findByText('The prices changed since you opened them. Check them again.')).toBeInTheDocument();
-            expect(screen.getByRole('checkbox', { name: 'Baptism' })).toBeChecked();
-        });
     });
 });

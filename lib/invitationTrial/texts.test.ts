@@ -58,7 +58,6 @@ const TEXTS: [key: string, el: string, en: string, values?: Values][] = [
     ['PlanNames.products.INVITATION_QR', 'Προσκλητήριο + QR', 'Invitation + QR'],
     ['PlanNames.products.INVITATION_BOOK', 'Προσκλητήριο + ευχολόγιο', 'Invitation + guest book'],
     ['PlanNames.products.INVITATION_QR_BOOK', 'Προσκλητήριο + QR + ευχολόγιο', 'Invitation + QR + guest book'],
-    ['AdminPage.plans.priceTable.addUp', 'Άθροιση τιμών', 'Add up the prices'],
 ];
 
 describe('the approved texts', () => {
