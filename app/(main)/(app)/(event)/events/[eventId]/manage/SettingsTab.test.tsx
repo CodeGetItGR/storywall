@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -59,7 +60,7 @@ function weddingEvent(overrides: Partial<EventDetailResponseDto> = {}) {
 function renderTab(node: ReactNode) {
     return render(
         <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-            {node}
+            <QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
         </NextIntlClientProvider>,
     );
 }
