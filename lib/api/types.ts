@@ -471,6 +471,9 @@ export interface AppEventTypeResponseDto {
     imageUrl: string | null;
     // GET /api/demo/{eventTypeKey} would answer 200 right now (app-config-fe-integration.md, 2026-10-02).
     hasDemo: boolean;
+    // The sections the type's invitation can have, by their names in lib/invitation/sections. Missing on a server from
+    // before the choice existed: lib/feedAddList has what each type offered then.
+    invitationSections?: string[];
 }
 
 export interface EventTypeVoicePack {
@@ -516,6 +519,7 @@ export interface PlatformEventTypeResponseDto {
     isEnabled: boolean;
     sortOrder: number;
     imageUrl: string | null;
+    invitationSections?: string[];
 }
 
 export interface AppRsvpConfigDto {
@@ -4061,7 +4065,6 @@ export interface EventTypeModuleResponseDto {
 // rows; a plan's live value is PlanTierModuleConfigDto below. See
 // event-lifecycle-locks-and-event-types-fe-integration.md "Admin: editing the matrix".
 export interface EventTypeModulePatchDto {
-    applicability?: EventTypeModuleApplicability;
     defaultConfig?: Record<string, unknown>;
     sortOrder?: number;
     // Omit = unchanged, null = back to the default. Both en and el required when set.
@@ -4069,6 +4072,25 @@ export interface EventTypeModulePatchDto {
     description?: LocalizedText | null;
     cardLabel?: LocalizedText | null;
 }
+
+// What an event type has in one of its lists, by key, each in the order the server knows them.
+export interface EventTypeModuleChoicesPartDto {
+    // There with no switch.
+    always: string[];
+    on: string[];
+    off: string[];
+}
+
+// GET/PUT /api/admin/event-types/{eventTypeKey}/modules/choices: which modules the invitation and Social Feed have on an
+// event of this type, and which sections its invitation can have.
+export interface EventTypeModuleChoicesDto {
+    invitation: EventTypeModuleChoicesPartDto;
+    socialFeed: EventTypeModuleChoicesPartDto;
+    sections: EventTypeModuleChoicesPartDto;
+}
+
+// What is switched on. The rest goes off.
+export type EventTypeModuleChoicesRequestDto = Record<keyof EventTypeModuleChoicesDto, string[]>;
 
 // GET /api/admin/plan-tiers/{planTierId}/modules — one row per module the
 // plan's event type supports. Runtime source of truth for per-plan module
@@ -5076,6 +5098,7 @@ export type AdminAuditAction =
     | 'INVITATION_TEXT_DELETED'
     | 'QR_CARD_TEMPLATE_DUPLICATED'
     | 'INVIART_COLLECTION_CHANGED'
+    | 'EVENT_TYPE_MODULES_SAVED'
     | 'PRICE_SETTINGS_SAVED'
     | 'SHOP_STORE_CREATED'
     | 'SHOP_STORE_UPDATED'

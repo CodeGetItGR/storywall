@@ -546,6 +546,7 @@ export const endpoints = {
         },
         eventTypes: {
             modules: (eventTypeKey: string) => `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules`,
+            moduleChoices: (eventTypeKey: string) => `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules/choices`,
             module: (eventTypeKey: string, moduleKey: string) =>
                 `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules/${encodeURIComponent(moduleKey)}`,
         },

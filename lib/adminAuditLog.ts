@@ -69,6 +69,7 @@ export const AUDIT_ACTIONS: readonly AdminAuditAction[] = [
     'INVITATION_TEXT_DELETED',
     'QR_CARD_TEMPLATE_DUPLICATED',
     'INVIART_COLLECTION_CHANGED',
+    'EVENT_TYPE_MODULES_SAVED',
     'PRICE_SETTINGS_SAVED',
     'SHOP_STORE_CREATED',
     'SHOP_STORE_UPDATED',
@@ -189,7 +190,8 @@ export function auditSummary(entry: Pick<AdminAuditLogResponseDto, 'action' | 'd
             return { kind: 'planModules', planTierCode: text(d.planTierCode), added: list(d.added), removed: list(d.removed) };
         case 'PLAN_MODULE_CONFIG_CHANGED': {
             if (!moduleKey) return null;
-            const object = (value: unknown) => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+            const object = (value: unknown) =>
+                value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
             return { kind: 'planConfig', planTierCode: text(d.planTierCode), moduleKey, before: object(d.before), after: object(d.after) };
         }
         default:

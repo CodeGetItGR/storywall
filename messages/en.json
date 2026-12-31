@@ -2669,7 +2669,9 @@
             "groom": "Groom",
             "bride": "Bride",
             "dad": "Dad",
-            "mum": "Mum"
+            "mum": "Mum",
+            "he": "He",
+            "she": "She"
         },
         "send": "Send",
         "yourAnswer": "Your answer: {answer}",
@@ -4003,7 +4005,8 @@
                 "SHOP_CATEGORY_UPDATED": "Shop category changed",
                 "SHOP_CATEGORY_DELETED": "Shop category deleted",
                 "SHOP_CATEGORY_COLLECTIONS_CHANGED": "Shop category collections changed",
-                "PRICE_SETTINGS_SAVED": "Shared prices changed"
+                "PRICE_SETTINGS_SAVED": "Shared prices changed",
+                "EVENT_TYPE_MODULES_SAVED": "Event type modules changed"
             }
         },
         "errorEvents": {
@@ -4740,15 +4743,6 @@
                 "notIncluded": "Not included",
                 "unlockOnce": "+{price} once",
                 "unlockMonthly": "+{price}/mo",
-                "applicability": {
-                    "label": "Availability for this event type",
-                    "UNSUPPORTED": "Unsupported",
-                    "DEFAULT_ON": "Supported",
-                    "confirmTitle": "Change {module} for {eventType}?",
-                    "confirmBody": "{before} → {after}",
-                    "unsupportedWarning": "The module is removed from every event of this type.",
-                    "confirm": "Apply"
-                },
                 "cell": {
                     "title": "{module} · {plan}",
                     "includedSwitch": "Included in plan",
@@ -4898,20 +4892,9 @@
             "imageRemoveTitle": "Remove the card image?",
             "imageRemoveBody": "The card goes back to its default look.",
             "moduleCopy": {
-                "title": "Module names",
-                "custom": "Custom",
-                "default": "Default",
-                "empty": "No modules are on for this event type.",
                 "loading": "Loading modules…",
-                "name": "Name",
-                "description": "Description",
-                "cardLabel": "Plan card line",
-                "cardLabelHint": "Leave empty to use the name.",
                 "english": "English",
-                "greek": "Greek",
-                "reset": "Reset to default",
-                "resetTitle": "Reset {module} to default?",
-                "resetBody": "The default name and description show again everywhere for this event type."
+                "greek": "Greek"
             }
         },
         "appReviews": {
@@ -5418,7 +5401,6 @@
             "moduleAlreadyGranted": "This module is already on for this event. Refresh the page.",
             "moduleCopyIncomplete": "Fill in both English and Greek.",
             "moduleCopyTooLong": "Too long. Shorten it and try again.",
-            "moduleCopyModuleUnsupported": "This module isn't on for this event type.",
             "moduleNotAvailable": "This event type doesn't support that module.",
             "eventAlreadySuspended": "This event is already suspended. Refresh the page.",
             "eventAlreadyClosed": "This event is already closed. Refresh the page.",
@@ -6828,7 +6810,7 @@
         "eventTypesPage": {
             "title": "Event types",
             "byType": "By event type",
-            "byTypeHint": "Open one to change its prices.",
+            "byTypeHint": "Open one to change its prices and modules.",
             "same": "Same for every event",
             "sameHint": "A change here reaches every event type.",
             "saves": "saves {amount}",
@@ -6856,11 +6838,19 @@
                     "hint": "Products, guests, photo space",
                     "showsIn": "Price pages, create event, upgrades",
                     "affects": "New purchases. Paid events keep what they bought."
+                },
+                "modules": {
+                    "name": "Modules",
+                    "hint": "What each product includes",
+                    "on": "Every event of this type can use it, paid ones too.",
+                    "off": "New events don't get it. Events that have it keep it."
                 }
             },
             "facts": {
                 "showsIn": "Shows in",
-                "affects": "Affects"
+                "affects": "Affects",
+                "on": "On",
+                "off": "Off"
             },
             "leave": {
                 "title": "Leave without saving?",
@@ -6930,6 +6920,69 @@
                 "willChange": "{count, plural, one {# price} other {# prices}} will change",
                 "willGoOnSale": "{count, plural, one {# price} other {# prices}} will go on sale",
                 "keepSpace": "{count, plural, one {# paid event keeps the space it bought} other {# paid events keep the space they bought}}."
+            },
+            "modules": {
+                "always": "Always there:",
+                "turnedOn": "On: {names}.",
+                "turnedOff": "Off: {names}.",
+                "inProduct": "{name} ({product})",
+                "settings": "Settings",
+                "rename": "Rename modules",
+                "cards": {
+                    "invitation": {
+                        "name": "Invitation",
+                        "about": "What a host can add to the invitation.",
+                        "showsIn": "Invitation editor, setup guide"
+                    },
+                    "socialFeed": {
+                        "name": "Social Feed",
+                        "about": "What hosts and guests can use.",
+                        "showsIn": "The feed and its menu"
+                    }
+                },
+                "names": {
+                    "title": "Module names",
+                    "more": "Description and short name",
+                    "empty": "Empty: the usual name.",
+                    "field": "{module}, {field}, {language}",
+                    "name": "Name",
+                    "description": "Description",
+                    "cardLabel": "Short name",
+                    "discardBody": "The names you typed will be lost."
+                },
+                "about": {
+                    "sections": {
+                        "coupleNames": "Both names, written large.",
+                        "coupleProfiles": "Their photos, words and parents.",
+                        "weddingSponsors": "Names and photos.",
+                        "ourStoryProposal": "How it happened, with photos.",
+                        "coupleContact": "The couple's phones.",
+                        "baby": "The child's name and photo.",
+                        "parentsPhoto": "Names and photo.",
+                        "godparents": "Names and photo.",
+                        "graduates": "Everyone who graduates.",
+                        "countdown": "Days left until the event.",
+                        "locations": "Where it happens, with maps.",
+                        "gallery": "Photos the host adds.",
+                        "dressCode": "What to wear, with colours.",
+                        "accommodation": "Where guests can sleep.",
+                        "faq": "Questions guests ask.",
+                        "contact": "Who to call."
+                    },
+                    "modules": {
+                        "rsvp": "Guests say if they're coming and how many.",
+                        "stories": "Moments that stay for a short time.",
+                        "playlist": "Guests suggest songs and vote.",
+                        "member_roles": "Guests pick a role, like best man.",
+                        "co_hosts": "Others who help manage the event.",
+                        "vendors": "The professionals, shown on the event.",
+                        "wishlist": "The hosts' bank details for a monetary gift.",
+                        "quiz_polls": "A quiz about the hosts, and polls.",
+                        "theme": "A picture and a colour for the event.",
+                        "he_or_she": "Guests guess before the reveal."
+                    }
+                },
+                "discardSettings": "Your changes to the settings will be lost."
             }
         }
     },
