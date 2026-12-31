@@ -1,5 +1,6 @@
 import type { CheckoutResponseDto, OrderSummaryDto } from '@/lib/api/types';
 import { readConsent } from '@/lib/consent';
+import { isTryDesignPath } from '@/lib/tryDesignAddress';
 
 // The TikTok pixel (KAN-331). Set only on the production deployment, so local and preview builds
 // never send data to the TikTok ad account. Read on each call so tests can set it.
@@ -91,11 +92,12 @@ function ensureTikTokPixel(): Ttq {
     return ttq;
 }
 
-// Whether the pixel may run now: an id for this deployment and consent to advertising. Loads it on
-// the first call that may. Every track call goes through here, so they are safe to call anywhere.
+// Whether the pixel may run now: an id for this deployment, consent to advertising, and not on /try, whose address
+// names a visitor's invitation. Loads it on the first call that may. Every track call goes through here, so they are safe
+// to call anywhere.
 export function startTikTokPixel(): boolean {
     const pixelId = tiktokPixelId();
-    if (!pixelId || readConsent()?.ads !== true) return false;
+    if (!pixelId || readConsent()?.ads !== true || isTryDesignPath(window.location.pathname)) return false;
 
     const ttq = ensureTikTokPixel();
     if (!ttq._i[pixelId]) {

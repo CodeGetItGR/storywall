@@ -37,9 +37,30 @@ afterEach(() => {
     delete window.TiktokAnalyticsObject;
     document.head.querySelectorAll('script[src^="https://analytics.tiktok.com"]').forEach((script) => script.remove());
     document.cookie = 'sw_consent=; Max-Age=0; Path=/';
+    window.history.replaceState(null, '', '/');
 });
 
 describe('startTikTokPixel', () => {
+    it.each(['/try', '/try/t-1'])('loads and sends nothing on %s, sign-up and payment included', async (path) => {
+        writeConsent({ ads: true, analytics: true });
+        window.history.replaceState(null, '', path);
+        const breakdown = { kind: 'ACTIVATION', totalMinor: 100, currency: 'EUR' };
+
+        expect(startTikTokPixel()).toBe(false);
+        await trackTikTokCompleteRegistration({ userId: 'user-1', email: 'a@example.com' });
+        expect(trackTikTokInitiateCheckout({ orderId: 'order-1', breakdown } as unknown as CheckoutResponseDto)).toBe(false);
+        expect(window.ttq).toBeUndefined();
+    });
+
+    it('sends nothing on /try when an earlier page loaded it', async () => {
+        writeConsent({ ads: true, analytics: true });
+        startTikTokPixel();
+        const before = queued().length;
+        window.history.replaceState(null, '', '/try/t-1');
+        await trackTikTokCompleteRegistration({ userId: 'user-1', email: null });
+        expect(queued()).toHaveLength(before);
+    });
+
     it('loads nothing without consent to advertising', () => {
         writeConsent({ ads: false, analytics: true });
         expect(startTikTokPixel()).toBe(false);
