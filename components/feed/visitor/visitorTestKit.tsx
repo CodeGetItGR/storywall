@@ -151,7 +151,8 @@ export function fakeTrialServer({ eventType = 'WEDDING' } = {}) {
     const serve = (method: string, path: string, key: string | null, body: unknown): [number, unknown] => {
         const [, id, action] = /^\/api\/invitation-trials(?:\/([^/]+))?(?:\/(\w+))?$/.exec(path) ?? [];
         if (path.startsWith('/api/invitation-trials')) {
-            if (!id && method === 'GET') return [200, [...trials.values()].filter((trial) => state.user && owners[trial.id] === state.user)];
+            if (!id && method === 'GET')
+                return [200, [...trials.values()].filter((trial) => state.user && !trial.eventId && owners[trial.id] === state.user)];
             if (!id) {
                 const trial = seed({ ...(body as object), id: `t-${trials.size + 1}` }, state.user);
                 return [201, answer(trial, state.user ? null : trial.key)];
@@ -159,6 +160,10 @@ export function fakeTrialServer({ eventType = 'WEDDING' } = {}) {
             const trial = trials.get(id);
             const owner = owners[id];
             if (!trial || (owner ? owner !== state.user : key !== trial.key)) return [404, { status: 404 }];
+            if (method === 'DELETE') {
+                trials.delete(id);
+                return [200, {}];
+            }
             if (method === 'GET') return [200, trial.eventId ? { id, eventId: trial.eventId } : answer(trial)];
             if (trial.eventId && action !== 'claim') return [409, { status: 409, errorCode: 5239 }];
             if (action === 'claim') {
