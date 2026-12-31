@@ -305,15 +305,18 @@ describe('the extras with a price', () => {
         await openAdd();
     };
 
+    const total = () => within(screen.getByRole('dialog')).getByRole('status');
+
     it('come after the tiles, under their own heading, and are never tiles too', async () => {
         await open();
         expect(screen.getByRole('heading', { name: en.PricedExtras.heading })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: en.FeedEditor.premium })).toBeNull();
         expect(screen.getAllByRole('checkbox').map((row) => row.getAttribute('aria-label'))).toEqual([
-            `${product.QR}, +44€`,
-            `${product.WISHBOOK}, +34€`,
-            `${product.FEED}, +64€`,
+            `${product.QR}, 59€`,
+            `${product.WISHBOOK}, 49€`,
+            `${product.FEED}, From 89€`,
         ]);
+        expect(total()).toBeEmptyDOMElement();
         expect(tile(en.Modules.wishlist.name)).not.toBeNull();
         expect(tile(en.Modules.wishbook.name)).toBeNull();
         expect(within(screen.getByRole('dialog')).queryAllByRole('button', { name: en.Modules.gallery.name })).toHaveLength(1);
@@ -323,6 +326,7 @@ describe('the extras with a price', () => {
         await open();
         await tap(qr());
         expect(qr()).toBeChecked();
+        expect(total()).toHaveTextContent(`${en.PricedExtras.discount}−15€${en.PricedExtras.total}119€`);
         await closeSheet();
         await openAdd();
         expect(qr()).toBeChecked();

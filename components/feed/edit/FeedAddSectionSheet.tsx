@@ -7,6 +7,7 @@ import { FeedAddElementChoices } from '@/components/feed/edit/FeedAddElementChoi
 import { FeedAddSectionRow } from '@/components/feed/edit/FeedAddSectionRow';
 import { FeedPricedExtraRows } from '@/components/feed/edit/FeedPricedExtraRows';
 import { FeedSectionPreviewDialog } from '@/components/feed/edit/FeedSectionPreviewDialog';
+import { PricedExtrasTotal } from '@/components/feed/setup/PricedExtrasTotal';
 import { Modal, type ModalFinalFocus } from '@/components/ui/modal';
 import { useFeedSectionPreview } from '@/hooks/useFeedSectionPreview';
 import type { usePricedExtras } from '@/hooks/usePricedExtras';
@@ -90,7 +91,10 @@ export function FeedAddSectionSheet<T extends SectionType>({
                 {priced && (
                     <section className="flex flex-col gap-3 pt-2">
                         <h3 className={GROUP_HEADING}>{priced.heading}</h3>
-                        <FeedPricedExtraRows items={priced.items} onPick={priced.onPick} />
+                        <div>
+                            <FeedPricedExtraRows items={priced.items} onPick={priced.onPick} />
+                            <PricedExtrasTotal total={priced.total} />
+                        </div>
                     </section>
                 )}
 

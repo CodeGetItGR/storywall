@@ -60,7 +60,7 @@ async function loadPlans(queryClient: QueryClient, eventType: EventTypeConventio
         queryFn: () => api.get<PlanTierResponseDto[]>(endpoints.planTiers.byEventType(eventType)),
         staleTime: STALE_MS,
     });
-    return trialPlans(publicAssignablePlans(plans, 'EVENT'));
+    return publicAssignablePlans(plans, 'EVENT');
 }
 
 async function open(queryClient: QueryClient, visit: TrialVisit, signedIn: boolean): Promise<Opened> {
@@ -73,7 +73,7 @@ async function open(queryClient: QueryClient, visit: TrialVisit, signedIn: boole
     const from = found.kind === 'stored' ? { stored: found.dto } : { theme: theme! };
     const eventType = found.kind === 'stored' ? found.dto.eventType : (theme!.eventType as EventTypeConvention);
     const plans = await loadPlans(queryClient, eventType);
-    const modules = trialModules(plans);
+    const modules = trialModules(trialPlans(plans));
     // Nothing to publish it with: it isn't started. One that already is stays whole.
     if (modules.length === 0 && found.kind === 'new') return { state: 'missing' };
     return { state: 'ready', start: { eventType, modules: modules.length > 0 ? modules : [...STARTED_TRIAL_MODULES], plans, from } };

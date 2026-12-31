@@ -11,7 +11,7 @@ export type TrialStart = {
     eventType: EventTypeConvention;
     // What the visitor may use (standInEvent's trialModules).
     modules: string[];
-    // What it can be published on, for the extras' prices.
+    // Every plan of the event type on sale, for the extras' prices.
     plans: PlanTierResponseDto[];
     from: { stored: InvitationTrialDto } | { theme: InvitationThemePublicDto };
 };
