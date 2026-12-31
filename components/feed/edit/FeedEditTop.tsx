@@ -43,6 +43,7 @@ import { useFeedEditPanels } from '@/hooks/useFeedEditPanels';
 import { useFeedEditPreview } from '@/hooks/useFeedEditPreview';
 import { type FeedEditSession, useFeedEditSession } from '@/hooks/useFeedEditSession';
 import type { FeedEditStart } from '@/hooks/useFeedEditStartOn';
+import { useFeedEditTopSpace } from '@/hooks/useFeedEditTopSpace';
 import { useFeedEditTour } from '@/hooks/useFeedEditTour';
 import { FeedEventTitleContext } from '@/hooks/useFeedEventTitleContext';
 import { useFeedGraduatesTop } from '@/hooks/useFeedGraduatesTop';
@@ -126,6 +127,8 @@ type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'bar' |
     // Beside the feed, and its button in the top row while not previewing (an admin's theme).
     aside?: (edit: FeedEditAside) => ReactNode;
     rowAction?: ReactNode;
+    // Over the first section, before the top row: it scrolls away with the page (a visitor's note and guide button).
+    above?: ReactNode;
 };
 
 // The event's own fields are set on the event: a theme's feed version has none to set.
@@ -144,6 +147,7 @@ export function FeedEditTop({
     source,
     aside,
     rowAction,
+    above,
     graduatesRow,
     cover,
     rsvp,
@@ -341,6 +345,7 @@ export function FeedEditTop({
         [leaveFor, onSocialFeed],
     );
     const { ref: columnRef, span } = useElementSpan();
+    const { aboveRef, rowRef, boxRef } = useFeedEditTopSpace();
     const { openSettings, openAdd } = panels;
     // The + adds after the selected block, or at the end.
     const addHere = useCallback(() => openAdd(selectedId ? { after: selectedId } : null), [openAdd, selectedId]);
@@ -442,9 +447,16 @@ export function FeedEditTop({
                 {/* The uploaded fonts the Style presets name */}
                 {textPresets.fontFaces && <style>{textPresets.fontFaces}</style>}
 
-                {/* Save, Cancel, tour, preview and the switch */}
                 <div ref={columnRef} aria-hidden="true" />
+                {/* Above the row */}
+                {above && (
+                    <div ref={aboveRef} className="pointer-events-none relative z-10 flow-root *:pointer-events-auto">
+                        {above}
+                    </div>
+                )}
+                {/* Save, Cancel, tour, preview and the switch */}
                 <FeedEditRow
+                    ref={rowRef}
                     saving={session.saving}
                     failed={session.failed}
                     photoLimit={session.photoLimit}
@@ -469,8 +481,9 @@ export function FeedEditTop({
                     onDragEnd={drag.onDragEnd}
                 >
                     <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-                        {/* Its own stacking context: the tools stay under the feed's sticky header. */}
-                        <div className={cn('isolate', view.ctx.themeLook && FEED_BANDS_CLASS)}>
+                        {/* Its own stacking context: the tools stay under the feed's sticky header. The first section's
+                            background starts at the top, behind the buttons (owner, 2026-12-31); its content stays under them. */}
+                        <div ref={boxRef} className={cn('isolate -mt-(--feed-edit-top)', view.ctx.themeLook && FEED_BANDS_CLASS)}>
                             {inLook ? (
                                 <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
                                     {frame}

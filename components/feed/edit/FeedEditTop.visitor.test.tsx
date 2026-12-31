@@ -398,3 +398,62 @@ describe('the extras with a price', () => {
         expect(wishbook()).not.toBeChecked();
     }, 30_000);
 });
+
+// jsdom lays nothing out: the heights are given, and the room is read where the page's CSS takes it from.
+describe("the top buttons on the first section's background", () => {
+    const NOTE = 'Kept for 7 days';
+    const heights = { note: 60, row: 40 };
+    const observers = new Set<() => void>();
+    const box = () => window.document.querySelector<HTMLElement>('[style*="--feed-edit-top"]')!;
+    const room = () => box().style.getPropertyValue('--feed-edit-top');
+
+    const open = async () => {
+        stubServer(PUBLIC_ANSWERS);
+        Object.assign(heights, { note: 60, row: 40 });
+        observers.clear();
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(private readonly changed: () => void) {}
+                observe() {
+                    observers.add(this.changed);
+                }
+                unobserve() {}
+                disconnect() {
+                    observers.delete(this.changed);
+                }
+            },
+        );
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+            if (this === editRow()) return heights.row;
+            return this.textContent === NOTE ? heights.note : 0;
+        });
+        await renderFeedEditTop({
+            event,
+            scope: 'visitor',
+            source: visitorSource(),
+            app: { event: null, member: null, user: null },
+            above: <p>{NOTE}</p>,
+        });
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it('reaches up behind the note and the row, and its content stays under them', async () => {
+        await open();
+        expect(room()).toBe('100px');
+        expect(box()).toHaveClass('-mt-(--feed-edit-top)');
+        const [cover] = blocks();
+        expect(box()).toContainElement(cover);
+        const padded = cover.querySelector('.pt-\\(--feed-edit-top\\)');
+        expect(padded?.closest('.feed-block')).toBeInTheDocument();
+        expect(screen.getByText(NOTE).compareDocumentPosition(editRow()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(box()).not.toContainElement(screen.getByText(NOTE));
+    });
+
+    it('follows a row that grows, with a save error under it', async () => {
+        await open();
+        heights.row = 90;
+        act(() => observers.forEach((changed) => changed()));
+        expect(room()).toBe('150px');
+    });
+});

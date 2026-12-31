@@ -25,6 +25,8 @@ type FeedBlockToolsProps = {
 // A card's tools sit inside it (FeedModuleBlock), 12 px from its edges. The block starts at the card's top:
 // the card's own margin collapses out of it.
 const CARD_PLACE = 'inset-x-7 top-3';
+// The cover starts behind edit mode's own buttons (useFeedEditTopSpace).
+const COVER_PLACE = 'inset-x-4 top-[calc(0.75rem+var(--feed-edit-top,0px))]';
 const LABEL = 'pointer-events-none flex shrink-0 items-center gap-1 rounded-full border border-black/10 bg-white/95 px-2.5 py-1 text-[11px] text-[#555]';
 
 // One block's tools (owner's mockup, 2026-12-21): remove and the eye on the left, the drag handle on the right, on the
@@ -42,7 +44,7 @@ export function FeedBlockTools({ section, controls, drag, actions, selected, onC
             data-feed-block-tools
             className={cn(
                 'pointer-events-none absolute z-40 flex items-start justify-between gap-2 transition-none',
-                onCard ? CARD_PLACE : 'inset-x-4 top-3',
+                onCard ? CARD_PLACE : section.type === 'feedCover' ? COVER_PLACE : 'inset-x-4 top-3',
             )}
         >
             <div className="flex min-h-8 min-w-0 items-center gap-2">

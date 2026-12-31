@@ -167,11 +167,14 @@ export function useInvitationSetupSaves({ draft, account, writer }: SavesInput) 
     const savePhoto = useCallback(
         () =>
             run(async () => {
-                if (!cover?.media || cover === saved.cover) return;
-                await saveEvent({ coverMediaId: cover.media.id });
-                setSaved((current) => ({ ...current, cover }));
+                if (cover?.media && cover !== saved.cover) {
+                    await saveEvent({ coverMediaId: cover.media.id });
+                    setSaved((current) => ({ ...current, cover }));
+                }
+                // Last: the photo's place in the theme's frame is kept for the event's cover photo only.
+                await saveLayout();
             }),
-        [cover, run, saveEvent, saved.cover, setSaved],
+        [cover, run, saveEvent, saveLayout, saved.cover, setSaved],
     );
 
     const saveInvitation = useCallback(() => run(saveLayout), [run, saveLayout]);

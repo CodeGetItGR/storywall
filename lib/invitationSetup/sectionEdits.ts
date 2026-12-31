@@ -29,6 +29,18 @@ export function replaceDocument(document: InvitationDocument): LayoutRecipe {
     };
 }
 
+// Where the cover photo sits in the theme's frame, as in another copy of the invitation.
+export function copyCoverPhotoPlace(from: InvitationDocument): LayoutRecipe {
+    return (draft) => {
+        for (const cover of draft.sections) {
+            if (cover.type !== 'feedCover') continue;
+            const kept = from.sections.find((section) => section.id === cover.id);
+            if (kept?.type === 'feedCover' && kept.data.framePhoto) cover.data.framePhoto = kept.data.framePhoto;
+            else delete cover.data.framePhoto;
+        }
+    };
+}
+
 // --- Invitation text ----------------------------------------------------------------------------------------------
 
 // Puts the text in the invitation's text section, adding one when it has none. A hidden one shows once it has a text.
