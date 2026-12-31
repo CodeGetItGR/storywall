@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { countsByValue, defaultSideLabelKeys, isPickType, percentOf, pickOptions, tallyTotal, typesFor } from './quizPolls';
+import { countsByValue, defaultSideLabelKeys, hasSides, isPickType, percentOf, pickOptions, tallyTotal, typesFor } from './quizPolls';
 
 const sides = { he: 'Groom', she: 'Bride' };
 const yesNo = { yes: 'Yes', no: 'No' };
@@ -16,6 +16,21 @@ describe('quizPolls', () => {
     it('names the sides after the couple for a wedding and the parents for a baptism', () => {
         expect(defaultSideLabelKeys('WEDDING')).toEqual({ he: 'groom', she: 'bride' });
         expect(defaultSideLabelKeys('BAPTISM')).toEqual({ he: 'dad', she: 'mum' });
+    });
+
+    it('leaves the names to the host in every other event type', () => {
+        const unnamed = { heLabel: null, sheLabel: null };
+        expect(defaultSideLabelKeys('BIRTHDAY')).toEqual({ he: 'he', she: 'she' });
+        expect(hasSides('WEDDING', unnamed)).toBe(true);
+        expect(hasSides('BAPTISM', undefined)).toBe(true);
+        expect(hasSides('BIRTHDAY', undefined)).toBe(false);
+        expect(hasSides('BIRTHDAY', { ...unnamed, heLabel: 'Nikos' })).toBe(false);
+        expect(hasSides('BIRTHDAY', { heLabel: 'Nikos', sheLabel: 'Maria' })).toBe(true);
+    });
+
+    it('has no He/She question while the two have no names', () => {
+        expect(typesFor('QUIZ', false)).toEqual(['CHOICE', 'YES_NO']);
+        expect(typesFor('POLL', false)).not.toContain('HE_SHE');
     });
 
     it('offers the canonical values of each pick type', () => {

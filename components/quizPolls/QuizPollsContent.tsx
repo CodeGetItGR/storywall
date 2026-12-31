@@ -19,6 +19,7 @@ export function QuizPollsContent({
     memberId,
     sides,
     defaultSides,
+    canAskSides,
     closesOn,
 }: {
     eventId: string;
@@ -28,6 +29,7 @@ export function QuizPollsContent({
     memberId: string | null;
     sides: SideLabels;
     defaultSides: SideLabels;
+    canAskSides: boolean;
     closesOn: string | null;
 }) {
     const t = useTranslations('QuizPollsPage');
@@ -55,7 +57,7 @@ export function QuizPollsContent({
                 onAddAction={editor.openCreate}
                 onEditAction={editor.openEdit}
             />
-            {isHost && <QuestionEditorModal editor={editor} sides={sides} />}
+            {isHost && <QuestionEditorModal editor={editor} sides={sides} canAskSides={canAskSides} />}
 
             {/* Settings */}
             {isHost && <HostSettingsSection eventId={eventId} view={view} defaultSides={defaultSides} />}
