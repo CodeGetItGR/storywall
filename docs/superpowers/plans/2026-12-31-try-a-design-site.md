@@ -259,4 +259,4 @@ Spec: "Priced extras" and "Extras and the plan". The rules are in `lib/invitatio
 - [x] Plan step: the invitation with its extras and total, for a trial and the ordinary wizard
 - [x] Guide: the priced extras after the free ones, for a visitor and a paid host
 - [x] "Add section": the same rows, and the visitor's words on the lock note
-- [ ] Try it on this computer, then every check
+- [x] Try it on this computer, then every check
