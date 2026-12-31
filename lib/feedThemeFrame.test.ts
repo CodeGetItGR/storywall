@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
 import {
     coverFrame,
+    type CoverFrameMedia,
     coverFrameView,
     keepCoverFrame,
     setCoverFramePosition,
@@ -222,12 +223,27 @@ describe('coverFrameView', () => {
         store.getState().undo();
         expect(coverOf(store.getState().document).data).toMatchObject({ framePhoto: { zoom: 1, imageX: 20 } });
     });
+
+    it("takes the photo's size once it is known, over a place kept without one", () => {
+        const start = switchTo(defaultFeedLayout(), SAMPLE_THEME);
+        const store = createInvitationEditorStore(start);
+        const coverId = coverOf(start).id;
+        const place = (media: CoverFrameMedia) =>
+            store.getState().edit((draft) => setCoverFramePosition(draft, coverId, media, { imageX: 20, imageY: 50 }));
+        place({ ...COVER_PHOTO, width: null, height: null });
+        const section = coverOf(store.getState().document);
+        const element = section.elements[0] as PhotoFrameElement;
+        expect(coverFrameView(element, section, ctx(SAMPLE_THEME), COVER_PHOTO).element).toMatchObject({ imageWidth: 1200, imageHeight: 800 });
+        place(COVER_PHOTO);
+        expect(coverOf(store.getState().document).data).toMatchObject({ framePhoto: { imageWidth: 1200, imageHeight: 800 } });
+    });
 });
 
 describe('keepCoverFrame', () => {
     const frame = (id: string) => ({ ...SAMPLE_THEME.frames[0], id });
     const cover = (document: InvitationDocument) => document.sections.find((section) => section.type === 'feedCover')?.elements;
-    const keep = (frames: string[], document: InvitationDocument) => produce(document, (draft) => keepCoverFrame({ frames: frames.map(frame) }, draft));
+    const keep = (frames: string[], document: InvitationDocument) =>
+        produce(document, (draft) => keepCoverFrame({ frames: frames.map(frame) }, draft));
 
     it("puts the theme's first frame on the cover, keeps a known one and drops a removed one", () => {
         const first = keep(['a'], defaultFeedLayout());

@@ -68,6 +68,8 @@ function drag(handle: HTMLElement, dx: number, dy: number) {
 }
 
 beforeEach(() => {
+    // jsdom has none.
+    HTMLElement.prototype.setPointerCapture = () => undefined;
     vi.stubGlobal('requestAnimationFrame', () => 1);
     vi.stubGlobal('cancelAnimationFrame', () => {});
     vi.stubGlobal(
@@ -115,6 +117,17 @@ describe('Frame photo tools', () => {
 
         fireEvent.keyDown(move, { key: 'ArrowLeft' });
         expect(frameIn(store)).toMatchObject({ imageX: 55, imageY: 30 });
+    });
+
+    it('leaves a finger on the photo to the page', () => {
+        const store = renderCanvas();
+        const surface = screen.getByTestId('frame-photo-surface');
+        act(() => {
+            fireEvent.pointerDown(surface, { pointerId: 1, pointerType: 'touch', buttons: 1, clientX: 100, clientY: 100 });
+            fireEvent.pointerMove(surface, { pointerId: 1, pointerType: 'touch', buttons: 1, clientX: 130, clientY: 100 });
+        });
+        expect(frameIn(store).imageX).toBe(50);
+        expect(surface.classList).toContain('touch-pan-y');
     });
 
     it('zooms with the mouse wheel', () => {

@@ -138,8 +138,8 @@ export function coverFrameView(element: PhotoFrameElement, cover: InvitationSect
         imageX: place?.imageX ?? 50,
         imageY: place?.imageY ?? 50,
         zoom: place?.zoom ?? 1,
-        imageWidth: place?.imageWidth ?? photoSide(coverMedia.width),
-        imageHeight: place?.imageHeight ?? photoSide(coverMedia.height),
+        imageWidth: place?.imageWidth || photoSide(coverMedia.width),
+        imageHeight: place?.imageHeight || photoSide(coverMedia.height),
     };
     const media = (mediaId: string) => (mediaId === coverMedia.id ? url : ctx.media(mediaId));
     return { element: drawn, ctx: { ...ctx, media } };
@@ -160,8 +160,8 @@ function placeFor(draft: CoverDraft, coverId: string, coverMedia: CoverFrameMedi
             imageX: kept?.imageX ?? 50,
             imageY: kept?.imageY ?? 50,
             zoom: kept?.zoom ?? 1,
-            imageWidth: kept?.imageWidth ?? photoSide(coverMedia.width),
-            imageHeight: kept?.imageHeight ?? photoSide(coverMedia.height),
+            imageWidth: kept?.imageWidth || photoSide(coverMedia.width),
+            imageHeight: kept?.imageHeight || photoSide(coverMedia.height),
         },
     };
 }

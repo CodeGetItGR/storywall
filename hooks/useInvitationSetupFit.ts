@@ -64,6 +64,7 @@ export function useInvitationSetupFit(focus: StageFocus, smallest?: number, typi
     const style = {
         transform: `translateY(${STAGE_MARGIN + fit.top}px) scale(${fit.scale})`,
         transformOrigin: 'top center',
+        '--setup-scale': fit.scale,
         '--setup-above': `${edges.above}px`,
         '--setup-below': `${edges.below}px`,
         '--setup-side': `${edges.side}px`,

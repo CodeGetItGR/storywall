@@ -32,7 +32,10 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
         return { ...drawn, coverMedia };
     }, [cover, deadline, placeTitle, receptionTitle, saved.event, saved.sessions, values, whole]);
 
-    const drawn = useMemo(() => (whole ? document : stageDocument(document, step, values.names, context)), [context, document, step, values.names, whole]);
+    const drawn = useMemo(
+        () => (whole ? document : stageDocument(document, step, values.names, context)),
+        [context, document, step, values.names, whole],
+    );
     const view = useFeedTop(event, { document: drawn, theme, media, pageTone, slotTones, asGuest: true, typedGift: giftAccount });
     const hint = useSectionHinter(event.eventType);
     const content = useMemo(
@@ -52,9 +55,22 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
     const { edit } = store.getState();
     const isPhotoKnown = cover ? cover.media !== null : Boolean(event.coverMedia?.mediaUrl);
     const movesPhoto = step === 'photo' && content.kind === 'cover' && isPhotoKnown && coverFrame(view.frame.cover, view.ctx) !== null;
-    const coverTools = useMemo<FeedCoverTools | undefined>(() => (movesPhoto ? { frame: { edit } } : undefined), [edit, movesPhoto]);
+    const coverTools = useMemo<FeedCoverTools | undefined>(
+        () => (movesPhoto ? { frame: { edit, fingerMoves: true } } : undefined),
+        [edit, movesPhoto],
+    );
 
-    return { event, coverEvent, view: shownView, page, content, coverTools, part, giftAccount, rsvpClosed: isRsvpClosed(event.schedule.rsvpDeadline, openedAt) };
+    return {
+        event,
+        coverEvent,
+        view: shownView,
+        page,
+        content,
+        coverTools,
+        part,
+        giftAccount,
+        rsvpClosed: isRsvpClosed(event.schedule.rsvpDeadline, openedAt),
+    };
 }
 
 export type InvitationSetupPicture = ReturnType<typeof useInvitationSetupPicture>;
