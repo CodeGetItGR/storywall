@@ -67,6 +67,9 @@ export function PlanStep() {
                         </div>
                     )}
 
+                    {/* Not included */}
+                    {trial && trial.missing.length > 0 && <PlanTrialMissing missing={trial.missing} />}
+
                     {/* Plan */}
                     {card && (
                         <PlanCard
@@ -75,9 +78,6 @@ export function PlanStep() {
                             onDurationChange={step.onDurationChange}
                         />
                     )}
-
-                    {/* Not included */}
-                    {trial && trial.missing.length > 0 && <PlanTrialMissing missing={trial.missing} />}
 
                     {/* Compare */}
                     {canCompare && (
