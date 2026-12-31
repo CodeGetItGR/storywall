@@ -9,6 +9,7 @@ import {
     ACCESS_TOKEN_MAX_AGE_SECONDS,
     AUTH_COOKIES,
     baseCookieOptions,
+    clearSentAuthCookies,
     REFRESH_TOKEN_MAX_AGE_SECONDS,
     SESSION_REFRESHED_HEADER,
 } from '@/lib/auth/authCookies';
@@ -218,8 +219,7 @@ export async function proxy(request: NextRequest) {
             if (shareLocale) requestHeaders.set(PUBLIC_LOCALE_HEADER, shareLocale);
             const response = signedOutPage();
             // A refresh token Spring refused is dead: drop it, as the login redirect below does.
-            response.cookies.delete(AUTH_COOKIES.accessToken);
-            response.cookies.delete(AUTH_COOKIES.refreshToken);
+            clearSentAuthCookies(request.cookies, response.cookies);
             return response;
         }
         const loginUrl = new URL(routes.login, request.url);
@@ -229,8 +229,7 @@ export async function proxy(request: NextRequest) {
         loginUrl.searchParams.set(AUTH_RETURN_PATH_PARAM, `${pathname}${search}`);
         if (source) loginUrl.searchParams.set(VISIT_SOURCE_PARAM, source);
         const redirect = NextResponse.redirect(loginUrl);
-        redirect.cookies.delete(AUTH_COOKIES.accessToken);
-        redirect.cookies.delete(AUTH_COOKIES.refreshToken);
+        clearSentAuthCookies(request.cookies, redirect.cookies);
         return redirect;
     }
 

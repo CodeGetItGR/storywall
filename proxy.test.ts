@@ -421,6 +421,18 @@ describe('proxy trying a design', () => {
         expect(res.headers.get('location')).toBeNull();
     });
 
+    // The answer to a page asked for before signing in can arrive after it: it must not take the new session away.
+    it.each(['/try/trial-1', '/feed'])('touches no session cookie on %s when the browser sent none', async (path) => {
+        const res = await proxy(request({}, `http://localhost${path}`));
+        expect(res.headers.getSetCookie().filter((cookie) => cookie.startsWith('storywall_'))).toEqual([]);
+    });
+
+    it.each(['/try/trial-1', '/feed'])('drops the session cookie Spring refused on %s', async (path) => {
+        refresh.mockRejectedValue(new SpringAuthError(401, null));
+        const res = await proxy(request({ refreshToken: 'dead' }, `http://localhost${path}`));
+        expect(res.cookies.get(AUTH_COOKIES.refreshToken)?.value).toBe('');
+    });
+
     it.each(['/try', '/try/trial-1'])('hands a signed-in visit to %s its session', async (path) => {
         const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, `http://localhost${path}`));
         expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe('at-1');
