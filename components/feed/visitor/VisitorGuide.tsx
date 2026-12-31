@@ -1,0 +1,48 @@
+'use client';
+
+import { useLocale } from 'next-intl';
+import { lazy, Suspense, useCallback, useState } from 'react';
+
+import { EditorConflictDialog } from '@/components/saveMyDate/editor/EditorConflictDialog';
+import { InvitationEditorLoading } from '@/components/saveMyDate/editor/InvitationEditorStatus';
+import { useInvitationReadyTexts } from '@/hooks/useInvitationReadyTexts';
+import type { VisitorTrial } from '@/hooks/useVisitorTrial';
+import { readyTextLanguage } from '@/lib/invitation/readyTexts';
+import { trialGiftAccount } from '@/lib/invitationTrial/trialWriter';
+
+const SetupWizard = lazy(() => import('@/components/feed/setup/SetupWizard').then((module) => ({ default: module.SetupWizard })));
+
+// The hosts' setup guide on a visitor's invitation, before the editor.
+export function VisitorGuide({ trial, onClose }: { trial: VisitorTrial; onClose: () => void }) {
+    const { event, reload } = trial;
+    // Asked for now, so the text step opens with its list already there.
+    useInvitationReadyTexts(event.eventType, readyTextLanguage(useLocale()), true);
+    const [reloading, setReloading] = useState(false);
+    const onReload = useCallback(() => {
+        setReloading(true);
+        void reload();
+    }, [reload]);
+
+    return (
+        <div className="h-dvh">
+            {/* Behind the guide */}
+            <InvitationEditorLoading />
+            {/* Guide */}
+            <Suspense fallback={null}>
+                <SetupWizard
+                    event={event}
+                    layout={trial.layout}
+                    sessions={trial.sessions}
+                    account={trialGiftAccount(trial.details)}
+                    canEditAccount={false}
+                    role={null}
+                    hasSwitch={false}
+                    onClose={onClose}
+                    writer={trial.writer}
+                />
+            </Suspense>
+            {/* Newer changes from another tab */}
+            <EditorConflictDialog open={trial.status === 'conflict'} isReloading={reloading} onReload={onReload} />
+        </div>
+    );
+}

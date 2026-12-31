@@ -36,7 +36,7 @@ function standInModule(moduleKey: string, createdAt: string): EventModuleRespons
     return { id: `${TRIAL_EVENT_ID}-${moduleKey}`, eventId: TRIAL_EVENT_ID, moduleKey, isEnabled: true, configuration: null, createdAt, isAvailable: true };
 }
 
-function standInCover(id: string | null, mediaUrl: string | null, createdAt: string): MediaResponseDto | null {
+export function standInCover(id: string | null, mediaUrl: string | null, createdAt: string): MediaResponseDto | null {
     if (!id || !mediaUrl) return null;
     return {
         id,

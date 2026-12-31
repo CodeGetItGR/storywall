@@ -32,4 +32,6 @@ export type FeedEditSource = {
     // It saves by itself: save is then called with every change, without waiting for its answer, and status says how it
     // went. Edit mode has no Save and no Cancel.
     autosave?: { status: SaveStatus; retry: () => void };
+    // Follows a photo from the pick to its place on the page, so leaving can wait for it.
+    track?: <T>(upload: Promise<T>) => Promise<T>;
 };

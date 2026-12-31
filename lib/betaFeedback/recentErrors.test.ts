@@ -47,6 +47,11 @@ describe('toRouteTemplate', () => {
         expect(toRouteTemplate('/invite/a%20b?next=1', { token: 'a b' })).toBe('/invite/:token');
     });
 
+    it('hides the id of an invitation that got its address in place, with no params', () => {
+        expect(toRouteTemplate(`/try/${TOKEN}`, {})).toBe('/try/:trialId');
+        expect(toRouteTemplate(`/try/${TOKEN}`, { trialId: TOKEN })).toBe('/try/:trialId');
+    });
+
     it('never uses braces or brackets', () => {
         expect(toRouteTemplate(`/partners/${TOKEN}`, { token: TOKEN })).not.toMatch(/[{}[\]]/);
     });

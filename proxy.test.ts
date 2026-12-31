@@ -426,6 +426,28 @@ describe('proxy trying a design', () => {
         expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe('at-1');
     });
 
+    it.each([
+        ['signed out', {}],
+        ['signed in', { accessToken: 'at-1', refreshToken: 'rt' }],
+        ['with a session the server could not renew', { refreshToken: 'rt' }],
+    ] as [string, Parameters<typeof request>[0]][])("opens in its link's language, %s, and remembers it", async (_, cookies) => {
+        refresh.mockRejectedValue(new Error('unreachable'));
+        const res = await proxy(request(cookies, 'http://localhost/try?design=olive&lang=el'));
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('el');
+        expect(res.cookies.get(localeCookieName)?.value).toBe('el');
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe(cookies?.accessToken ?? null);
+    });
+
+    it("keeps a visitor's saved language over the link's, and ignores an unknown one", async () => {
+        const saved = request({}, 'http://localhost/try?design=olive&lang=el');
+        saved.cookies.set(localeCookieName, 'en');
+        for (const req of [saved, request({}, 'http://localhost/try?design=olive&lang=fr')]) {
+            const res = await proxy(req);
+            expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBeNull();
+            expect(res.cookies.get(localeCookieName)).toBeUndefined();
+        }
+    });
+
     it('leaves a page whose name only starts the same alone', async () => {
         const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/trying'));
         expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();

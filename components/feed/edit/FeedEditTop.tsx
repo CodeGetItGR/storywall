@@ -171,6 +171,7 @@ export function FeedEditTop({
         remember: uploads.remember,
         sendPhoto: source?.sendPhoto,
         hasRoomIn: room?.hasRoomIn,
+        track: source?.track,
     });
     const { previewing, toggle: togglePreview } = useFeedEditPreview();
     // Undo and redo (KAN-329): every edit until Save or Cancel. Not while previewing or saving.

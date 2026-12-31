@@ -1,3 +1,5 @@
+import { hideTrialId } from '@/lib/tryDesignAddress';
+
 // Bug reports and crash reports are read by admins, so no capability token
 // may reach them. API paths and page URLs are sent as route templates with
 // `:param` placeholders (beta-feedback-fe-integration.md §4).
@@ -34,7 +36,7 @@ export function toRouteTemplate(pathname: string, params: RouteParams | null | u
         }
     }
 
-    const cleanPath = pathname.split(/[?#]/, 1)[0];
+    const cleanPath = hideTrialId(pathname.split(/[?#]/, 1)[0], ':trialId');
     return cleanPath
         .split('/')
         .map((segment) => {
