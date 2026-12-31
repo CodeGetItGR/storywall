@@ -59,13 +59,14 @@ import {
     stepBefore,
     visibleCreateEventSteps,
 } from '@/lib/createEventSteps';
-import { openingDetails, trialDurations, trialPlan, trialPlans, typedDetailsOf, typedDetailsOfEvent } from '@/lib/createEventTrial';
+import { openingDetails, trialDurations, trialPlan, typedDetailsOf, typedDetailsOfEvent } from '@/lib/createEventTrial';
 import { needsAccountStep } from '@/lib/createEventWizardAccount';
 import { CREATE_EVENT_STEP_PARAM, hasWizardLinkParams } from '@/lib/createEventWizardUrl';
 import { eventWindowFromLocalStart, formatDate, getScheduleDatetimeLocalBounds, isDatetimeLocalAfter, isDatetimeLocalBefore } from '@/lib/datetime';
 import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
+import { trialPlans } from '@/lib/invitationTrial/plans';
 import { eventOwnPlan } from '@/lib/ownPlan';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 import { withEnabledModules } from '@/lib/planModules';

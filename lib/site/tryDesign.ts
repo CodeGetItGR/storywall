@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import type { AppConfigResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { setupConfig } from '@/lib/invitationSetup/config';
-import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
+import { TRIAL_PLAN_MODULES, trialPlans } from '@/lib/invitationTrial/plans';
 import { type SiteOffer, siteOffers, type SitePrice, sitePrice } from '@/lib/site/prices';
 import { SHOWCASE_EVENT_TYPES } from '@/lib/site/showcase';
 import { showsTryDesign } from '@/lib/tryDesignRelease';
@@ -9,11 +9,10 @@ import { showsTryDesign } from '@/lib/tryDesignRelease';
 // The event types whose designs have the button, each with the price beside it. null: the price isn't known.
 export type TryDesigns = Partial<Record<EventTypeConvention, SitePrice | null>>;
 
-// What a plan needs for Publish to offer it.
-const INVITATION_MODULES = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp'];
-
+// Only what Publish offers. A tool switched off in admin counts as missing.
 function tryOffers(config: AppConfigResponseDto): SiteOffer[] {
-    return siteOffers(config).filter(({ moduleKeys }) => INVITATION_MODULES.every((key) => moduleKeys.includes(key)));
+    const offers = siteOffers({ ...config, planTiers: trialPlans(config.planTiers) });
+    return offers.filter(({ moduleKeys }) => TRIAL_PLAN_MODULES.every((key) => moduleKeys.includes(key)));
 }
 
 /** The lowest live 12-month price of a plan with save_my_date, schedule and rsvp, per event type. */

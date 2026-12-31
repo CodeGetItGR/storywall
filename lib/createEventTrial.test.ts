@@ -10,7 +10,6 @@ import {
     savingAgainstSingles,
     trialDurations,
     trialPlan,
-    trialPlans,
     typedDetailsOf,
     usedModules,
     withReceptionTitle,
@@ -19,6 +18,7 @@ import {
 import { toDatetimeLocalValue } from '@/lib/datetime';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
+import { trialPlans } from '@/lib/invitationTrial/plans';
 import type { TrialDetails } from '@/lib/invitationTrial/types';
 
 const BASE = ['save_my_date', 'schedule', 'rsvp'];

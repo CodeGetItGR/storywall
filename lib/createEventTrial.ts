@@ -4,11 +4,9 @@ import { datetimeLocalValueToIso, toDatetimeLocalValue } from '@/lib/datetime';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { mapsUrl } from '@/lib/invitation/mapLinks';
-import { setupConfig } from '@/lib/invitationSetup/config';
 import { receptionSession } from '@/lib/invitationSetup/eventValues';
 import type { TrialDetails } from '@/lib/invitationTrial/types';
 import { getOptionPriceDetails, liveInitialOptions, shortestInitialOption } from '@/lib/planTiers';
-import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 import { planProduct } from '@/lib/site/products';
 
 // Publishing an invitation designed before there was an event, in the create wizard: which plans fit it, and what is
@@ -16,22 +14,8 @@ import { planProduct } from '@/lib/site/products';
 
 // --- Plans ----------------------------------------------------------------------------------------------------------
 
-const REQUIRED = [SAVE_MY_DATE_MODULE_KEY, 'schedule', 'rsvp'] as const;
-// The ceremony and the reception.
-const RECEPTION_SECTIONS = 2;
 // The length the landing page's button names its price for.
 const MONTHS = 12;
-
-function hasReceptionRoom({ eventTypeKey, moduleConfigs }: PlanTierResponseDto): boolean {
-    if (!setupConfig(eventTypeKey ?? '')?.receptionTime) return true;
-    const max = (moduleConfigs?.schedule as { maxSections?: unknown } | undefined)?.maxSections;
-    return typeof max !== 'number' || max >= RECEPTION_SECTIONS;
-}
-
-// The plans an invitation can be published on: with the invitation, its schedule and RSVP, and room for the reception.
-export function trialPlans(plans: readonly PlanTierResponseDto[]): PlanTierResponseDto[] {
-    return plans.filter((plan) => REQUIRED.every((key) => plan.moduleKeys.includes(key)) && hasReceptionRoom(plan));
-}
 
 const yearOption = (plan: PlanTierResponseDto) => liveInitialOptions(plan).find(({ months }) => months === MONTHS);
 

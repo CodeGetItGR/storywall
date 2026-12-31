@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { eventPlan, eventPlanOptions } from '@/lib/__fixtures__/eventPlans';
 import type { AppConfigResponseDto, EventTypeConvention, PlanTierResponseDto } from '@/lib/api/types';
+import { trialPlan } from '@/lib/createEventTrial';
+import { trialPlans } from '@/lib/invitationTrial/plans';
 import { getOptionPriceDetails } from '@/lib/planTiers';
 import { canTryDesign, tryDesigns, tryPrices } from '@/lib/site/tryDesign';
 
@@ -62,16 +64,15 @@ describe('tryPrices', () => {
 
     // The plan Publish opens on when nothing extra is ticked: the cheapest at 12 months that has the invitation.
     it.each(['WEDDING', 'BAPTISM', 'GENDER_REVEAL'] as const)('is what the cheapest invitation plan of a %s charges for 12 months', (type) => {
-        const charged = PLANS.filter((entry) => entry.eventTypeKey === type)
-            .map(
-                (entry) =>
-                    getOptionPriceDetails(
-                        entry,
-                        entry.initialOptions.find((option) => option.months === 12)!,
-                    )!.amountMinor,
-            )
-            .sort((left, right) => left - right);
-        expect(tryPrices(config(PLANS), 'en')[type]?.amountMinor).toBe(charged[0]);
+        const opened = trialPlan(trialPlans(PLANS.filter((entry) => entry.eventTypeKey === type)), INVITATION)!;
+        const option = opened.initialOptions.find(({ months }) => months === 12)!;
+        expect(tryPrices(config(PLANS), 'en')[type]?.amountMinor).toBe(getOptionPriceDetails(opened, option)!.amountMinor);
+    });
+
+    it('leaves out a plan without room for the reception, as Publish does', () => {
+        const cramped = plan('WEDDING', 'INVITATION', 1000, INVITATION, { moduleConfigs: { schedule: { maxSections: 1 } } });
+        expect(tryPrices(config([cramped, ...PLANS]), 'en').WEDDING?.amountMinor).toBe(7500);
+        expect(canTryDesign('WEDDING', config([cramped]))).toBe(false);
     });
 
     it('counts only plans with the invitation, the schedule and RSVP', () => {
