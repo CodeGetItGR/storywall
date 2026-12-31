@@ -54,7 +54,7 @@ describe('useInvitationThemeCards', () => {
     });
 
     it('asks for nothing, and never loads, for an event type without themes', () => {
-        const { result } = renderHook(() => useInvitationThemeCards('SOCIAL_EVENT', { enabled: true }), { wrapper });
+        const { result } = renderHook(() => useInvitationThemeCards('CORPORATE', { enabled: true }), { wrapper });
         expect(result.current).toMatchObject({ cards: [], isLoading: false });
         expect(apiGet).not.toHaveBeenCalled();
     });

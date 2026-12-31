@@ -66,7 +66,7 @@ const BAPTISM: SetupConfig = {
     receptionTime: '14:00',
 };
 
-// And baby showers and gender reveals.
+// And every other type without a guide of its own.
 const BIRTHDAY: SetupConfig = {
     steps: STEPS,
     extras: ['rsvp', 'program', 'contact', 'stay', 'gift', 'dressCode', 'gallery', 'faq', 'wishbook', 'heOrShe'],
@@ -77,7 +77,17 @@ const BIRTHDAY: SetupConfig = {
 // Its graduates take the cover photo's place at the top.
 const GRADUATION: SetupConfig = { ...BIRTHDAY, steps: ['names', 'place', 'graduates', 'text', 'extras'] };
 
-const SETUPS: Readonly<Record<string, SetupConfig>> = { WEDDING, BAPTISM, BIRTHDAY, BABY_SHOWER: BIRTHDAY, GENDER_REVEAL: BIRTHDAY, GRADUATION };
+const SETUPS: Readonly<Record<string, SetupConfig>> = {
+    WEDDING,
+    BAPTISM,
+    BIRTHDAY,
+    BABY_SHOWER: BIRTHDAY,
+    GENDER_REVEAL: BIRTHDAY,
+    GRADUATION,
+    PRIVATE_PARTY: BIRTHDAY,
+    SOCIAL_EVENT: BIRTHDAY,
+    REUNION: BIRTHDAY,
+};
 
 // null: the wizard isn't there for this event type.
 export function setupConfig(eventType: string): SetupConfig | null {

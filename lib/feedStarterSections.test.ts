@@ -168,7 +168,7 @@ describe('everySection', () => {
     });
 
     it('gives a type without a guide every section', () => {
-        const own = fresh('REUNION', 'rsvp', 'wishbook');
+        const own = fresh('CORPORATE', 'rsvp', 'wishbook');
         expect(starterSections(own, sectionCopy('el'))).toEqual(everySection(own, sectionCopy('el')));
     });
 

@@ -22,7 +22,16 @@ export function isCatalogueEventType(value: unknown): value is CatalogueEventTyp
 
 // The event types whose hosts can dress their feed in a Save my date theme: the catalogue's, and those whose themes show
 // only where a host picks one.
-export const HOST_THEME_EVENT_TYPES = [...CATALOGUE_EVENT_TYPES, 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION'] as const;
+export const HOST_THEME_EVENT_TYPES = [
+    ...CATALOGUE_EVENT_TYPES,
+    'BIRTHDAY',
+    'BABY_SHOWER',
+    'GENDER_REVEAL',
+    'GRADUATION',
+    'PRIVATE_PARTY',
+    'SOCIAL_EVENT',
+    'REUNION',
+] as const;
 export type HostThemeEventType = (typeof HOST_THEME_EVENT_TYPES)[number];
 
 export function hasHostThemes(value: unknown): value is HostThemeEventType {
