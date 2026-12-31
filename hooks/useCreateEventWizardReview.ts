@@ -7,6 +7,7 @@ import { usePlanShortName } from '@/hooks/usePlanName';
 import { createEventTypePhoto } from '@/lib/createEventCatalog';
 import { joinLine, planRowDetail } from '@/lib/createEventWizardReview';
 import { formatEventDateParts } from '@/lib/datetime';
+import { liveInitialOptions } from '@/lib/planTiers';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
 // The review's summary card: the event (Edit → details) and the plan (Change → plan).
@@ -21,6 +22,8 @@ export function useCreateEventWizardReview() {
     const type = form.eventTypes.find((entry) => entry.eventTypeKey === form.selectedEventType);
     const plan = form.selectedPlan;
     const option = form.selectedOption;
+    // The plan of an event that exists stays; with one duration there is nothing left to change.
+    const canChangePlan = !form.trial?.isLocked || (plan && liveInitialOptions(plan).length > 1);
 
     return {
         event: {
@@ -44,7 +47,7 @@ export function useCreateEventWizardReview() {
                           guestsUnlimited: tPricing('guestsUnlimited'),
                           storageUnlimited: tPricing('storageUnlimited'),
                       }),
-                      onChange: form.goToPlan,
+                      onChange: canChangePlan ? form.goToPlan : null,
                   }
                 : null,
         // A resumed run on the review: the plan row waits for the plans (KAN-205).

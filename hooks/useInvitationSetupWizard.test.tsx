@@ -11,7 +11,9 @@ import type { SetupRoleInput } from '@/hooks/useInvitationSetupRole';
 import { useInvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import type { EventDetailResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto, MemberRoleOptionDto } from '@/lib/api/types';
+import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventPatchDto, EventSessionResponseDto, FeedLayoutDto, MemberRoleOptionDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
+import { testEventWriter } from '@/lib/eventWriter.testUtils';
 import { readFeedLayout } from '@/lib/feedLayout';
 import { everySection, starterSections } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
@@ -30,6 +32,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/api/client')>();
     return { ...actual, api: { ...actual.api, get: mocks.get, put: mocks.put, patch: mocks.patch, post: mocks.post, del: mocks.del } };
 });
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useOverlayHistory', () => ({
     useOverlayHistory: (open: boolean, onClose: () => void) => {
         mocks.overlay(open, onClose);
@@ -88,6 +91,8 @@ type SetupOptions = {
     stored?: object;
     sessions?: EventSessionResponseDto[];
     role?: SetupRoleInput | null;
+    writer?: EventWriter;
+    canEditAccount?: boolean;
 };
 
 function setup({
@@ -97,6 +102,8 @@ function setup({
     stored = event.brandingSettings,
     sessions = [main],
     role = null,
+    writer,
+    canEditAccount = true,
 }: SetupOptions = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
@@ -120,7 +127,7 @@ function setup({
     mocks.post.mockImplementation(async (_url: string, input: object) => ({ ...party, id: 'ses-new', ...input }));
     const { result, rerender, unmount } = renderHook(
         (props: { event: EventDetailResponseDto; role: SetupRoleInput | null }) =>
-            useInvitationSetupWizard({ ...props, layout, sessions, account: null, canEditAccount: true, hasSwitch: true, onClose }),
+            useInvitationSetupWizard({ ...props, layout, sessions, account: null, canEditAccount, hasSwitch: true, onClose, writer }),
         { wrapper, initialProps: { event, role } },
     );
     const wizard = () => result.current;
@@ -333,7 +340,7 @@ describe("the host's role", () => {
     });
 
     it('still has its roles when the question no longer applies', () => {
-        const role = asked();
+        const role = askedRole();
         const { wizard, reask } = setup({ role });
         reask(null);
         expect(wizard().role).toMatchObject({ options: role.options, isLoading: false, reload: role.reload });
@@ -832,5 +839,140 @@ describe('leaving', () => {
         expect(onClose).not.toHaveBeenCalled();
         phoneBack();
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+});
+
+// A design someone tries with no event yet (lib/eventWriter): every save goes to its writer, none to the server.
+describe('with a writer', () => {
+    // It keeps what it is sent, as a trial does.
+    function trial(event: EventDetailResponseDto) {
+        let now = event;
+        return testEventWriter({
+            saveEvent: vi.fn(async ({ title, startAt, timezone, rsvpDeadline, locationName, locationAddress, mapsUrl }: EventPatchDto) => {
+                now = {
+                    ...now,
+                    title: title ?? now.title,
+                    schedule: {
+                        ...now.schedule,
+                        startAt: startAt ?? now.schedule.startAt,
+                        timezone: timezone ?? now.schedule.timezone,
+                        rsvpDeadline: rsvpDeadline ?? now.schedule.rsvpDeadline,
+                    },
+                    location: {
+                        name: locationName ?? now.location.name,
+                        address: locationAddress ?? now.location.address,
+                        mapsUrl: mapsUrl ?? now.location.mapsUrl,
+                    },
+                };
+                return now;
+            }),
+            createSession: vi.fn(async (input) => ({ ...party, id: 'ses-new', ...input }) as EventSessionResponseDto),
+            updateSession: vi.fn(async (id, patch) => ({ ...party, id, ...patch }) as EventSessionResponseDto),
+            saveGiftAccount: vi.fn(async (input) => ({ note: null, ...input }) as EventGiftAccountResponseDto),
+        });
+    }
+    const none = { startAt: null, endAt: null, timezone: null };
+    const bare = (over: Partial<EventDetailResponseDto> = {}) =>
+        wedding({ title: '', schedule: { ...wedding().schedule, ...none }, location: { name: null, address: null, mapsUrl: null }, ...over });
+    const nothingOnTheServer = () => {
+        for (const mock of [mocks.patch, mocks.post, mocks.del, mocks.put]) expect(mock).not.toHaveBeenCalled();
+    };
+
+    it('saves the names, the date, the places, the photo and the invitation through it', async () => {
+        const event = bare();
+        const writer = trial(event);
+        const { wizard, next } = setup({ event, sessions: [{ ...main, startAt: null }], writer });
+        act(() => wizard().draft.change({ names: ['Maria', 'John'] }));
+        await next();
+        expect(writer.saveEvent).toHaveBeenLastCalledWith({ title: 'Maria & John' });
+        act(() => wizard().draft.change({ date: '2090-07-03', time: '18:00', ceremony: { name: 'Church', address: '' }, reception: { time: '21:00', name: 'Villa', address: '' } }));
+        await next();
+        expect(writer.saveEvent).toHaveBeenLastCalledWith(expect.objectContaining({ locationName: 'Church', startAt: expect.any(String) }));
+        expect(vi.mocked(writer.saveEvent).mock.lastCall?.[0]).not.toHaveProperty('endAt');
+        expect(writer.createSession).toHaveBeenCalledWith(expect.objectContaining({ isSecondary: true, locationName: 'Villa' }));
+        act(() => wizard().draft.setCover({ url: 'blob:1', media: storyMedia('m-9') }));
+        await next();
+        expect(writer.saveEvent).toHaveBeenLastCalledWith({ coverMediaId: 'm-9' });
+        expect(wizard().step).toBe('text');
+        // What is saved is what the wizard goes on from: nothing is left to send.
+        expect(wizard()).toMatchObject({ error: null, draft: { dirty: false } });
+
+        act(() => wizard().back());
+        act(() => wizard().back());
+        act(() => wizard().draft.change({ reception: { time: '22:00', name: 'Villa', address: '' } }));
+        await next();
+        expect(writer.updateSession).toHaveBeenCalledWith('ses-new', expect.objectContaining({ startAt: expect.any(String) }));
+        act(() => wizard().back());
+        act(() => wizard().draft.change({ reception: null }));
+        await next();
+        expect(writer.deleteSession).toHaveBeenCalledWith('ses-new');
+        nothingOnTheServer();
+    });
+
+    it('uploads the photo to it, and marks through it', async () => {
+        vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:1', revokeObjectURL: () => {} }));
+        const event = bare();
+        const writer = { ...trial(event), uploadCover: vi.fn().mockResolvedValue(storyMedia('m-7')) };
+        const { wizard, onClose } = setup({ event, writer });
+        const file = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+        await act(async () => wizard().cover.pick(file));
+        expect(writer.uploadCover).toHaveBeenCalledWith(file);
+        expect(wizard().draft.cover?.media?.id).toBe('m-7');
+        act(() => wizard().close());
+        act(() => wizard().leave());
+        expect(writer.mark).toHaveBeenCalledWith('closed');
+        expect(onClose).toHaveBeenCalledOnce();
+        // Its id is no event's: this device keeps nothing under it.
+        expect(window.localStorage).toHaveLength(0);
+        nothingOnTheServer();
+        expect(mocks.get).not.toHaveBeenCalled();
+    });
+
+    it('goes on top of what was saved meanwhile, read through it', async () => {
+        const event = bare();
+        const stored: FeedLayoutDto = {
+            themeSlug: null,
+            revision: 9,
+            document: opened(event).document,
+            design: null,
+            imageUrls: {},
+            updatedAt: '2026-11-22T10:00:00Z',
+        };
+        const saveLayout = vi
+            .fn()
+            .mockRejectedValueOnce(new ApiError(409, { errorCode: DRAFT_REVISION_STALE_ERROR_CODE }))
+            .mockResolvedValue({ revision: 10 });
+        const writer = { ...trial(event), saveLayout, latestLayout: vi.fn().mockResolvedValue(stored) };
+        const { wizard, next, skipTo } = setup({ event, writer });
+        skipTo(3);
+        act(() => wizard().draft.store.getState().sync(setSetupText('Join us', wizard().draft.context)));
+        await next();
+        expect(saveLayout.mock.lastCall?.[0]).toMatchObject({ revision: 9 });
+        expect(text(saveLayout.mock.lastCall?.[0].document)).toContain('Join us');
+        nothingOnTheServer();
+    });
+
+    it('asks nothing about an account: no role, no partner, no Quiz & Polls', () => {
+        const event = bare({ partnerBrandingPrompt: { displayName: 'Barn Venue', noticeVersion: 'v1' } });
+        event.modules = storyModules(['save_my_date', 'rsvp', 'wishlist', 'quiz_polls']);
+        const role = askedRole();
+        expect(setup({ event, role }).wizard().steps).toEqual(['role', 'names', 'place', 'photo', 'text', 'extras', 'partner']);
+        const { wizard } = setup({ event, role, writer: trial(event) });
+        expect(wizard().steps).toEqual(['names', 'place', 'photo', 'text', 'extras']);
+        expect(wizard().extras).not.toContain('quizPolls');
+        expect(wizard().extras).toContain('gift');
+    });
+
+    it('lets anyone write the gift account, and saves it through the writer', async () => {
+        const event = bare({ modules: storyModules(['save_my_date', 'rsvp', 'wishlist']) });
+        const writer = trial(event);
+        const { wizard, next, skipTo } = setup({ event, writer, canEditAccount: false });
+        skipTo(4);
+        act(() => wizard().tapExtra('gift'));
+        expect(wizard().form).toBe('gift');
+        act(() => wizard().draft.setGiftAccount({ iban: 'GR1601101250000000012300695', accountHolder: 'Anna', bankName: 'Bank' }));
+        await next();
+        expect(writer.saveGiftAccount).toHaveBeenCalledWith(expect.objectContaining({ iban: 'GR1601101250000000012300695', accountHolder: 'Anna' }));
+        nothingOnTheServer();
     });
 });

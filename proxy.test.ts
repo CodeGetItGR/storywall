@@ -410,6 +410,80 @@ describe('proxy invitation editor', () => {
     });
 });
 
+describe('proxy trying a design', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each(['/try?design=olive&lang=el', '/try/trial-1'])('opens %s signed out', async (path) => {
+        const res = await proxy(new NextRequest(`http://localhost${path}`));
+        expect(res.status).toBe(200);
+        expect(res.headers.get('location')).toBeNull();
+    });
+
+    // The answer to a page asked for before signing in can arrive after it: it must not take the new session away.
+    it.each(['/try/trial-1', '/feed'])('touches no session cookie on %s when the browser sent none', async (path) => {
+        const res = await proxy(request({}, `http://localhost${path}`));
+        expect(res.headers.getSetCookie().filter((cookie) => cookie.startsWith('storywall_'))).toEqual([]);
+    });
+
+    it.each(['/try/trial-1', '/feed'])('drops the session cookie Spring refused on %s', async (path) => {
+        refresh.mockRejectedValue(new SpringAuthError(401, null));
+        const res = await proxy(request({ refreshToken: 'dead' }, `http://localhost${path}`));
+        expect(res.cookies.get(AUTH_COOKIES.refreshToken)?.value).toBe('');
+    });
+
+    it.each(['/try', '/try/trial-1'])('hands a signed-in visit to %s its session', async (path) => {
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, `http://localhost${path}`));
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe('at-1');
+    });
+
+    it.each([
+        ['signed out', {}],
+        ['signed in', { accessToken: 'at-1', refreshToken: 'rt' }],
+        ['with a session the server could not renew', { refreshToken: 'rt' }],
+    ] as [string, Parameters<typeof request>[0]][])("opens in its link's language, %s, and remembers it", async (_, cookies) => {
+        refresh.mockRejectedValue(new Error('unreachable'));
+        const res = await proxy(request(cookies, 'http://localhost/try?design=olive&lang=el'));
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('el');
+        expect(res.cookies.get(localeCookieName)?.value).toBe('el');
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe(cookies?.accessToken ?? null);
+    });
+
+    // Its first texts are written in this language, so a Greek page must not start an English invitation.
+    it("opens in its link's language for a visitor whose browser holds another one", async () => {
+        const saved = request({}, 'http://localhost/try?design=olive&lang=el');
+        saved.cookies.set(localeCookieName, 'en');
+        const res = await proxy(saved);
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('el');
+        expect(res.cookies.get(localeCookieName)?.value).toBe('el');
+    });
+
+    it("keeps an account's saved language over the link's, and ignores an unknown one", async () => {
+        const saved = request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/try?design=olive&lang=el');
+        saved.cookies.set(localeCookieName, 'en');
+        const unknown = request({}, 'http://localhost/try?design=olive&lang=fr');
+        unknown.cookies.set(localeCookieName, 'en');
+        for (const req of [saved, unknown, request({}, 'http://localhost/try?design=olive&lang=fr')]) {
+            const res = await proxy(req);
+            expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBeNull();
+            expect(res.cookies.get(localeCookieName)).toBeUndefined();
+        }
+    });
+
+    it('leaves a page whose name only starts the same alone', async () => {
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/trying'));
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();
+    });
+
+    it('lets the production site show its not-found page until launch', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/try'));
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();
+    });
+});
+
 describe('proxy matcher', () => {
     function runs(url: string) {
         return unstable_doesMiddlewareMatch({ config, url });

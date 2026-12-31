@@ -12,6 +12,7 @@ import { SettingsTextField } from '@/components/saveMyDate/editor/settings/Setti
 import type { ProgramSection } from '@/hooks/useProgramItemsSettings';
 import type { SettingsScope } from '@/hooks/useSectionSettingsPanel';
 import { useSettingsHint } from '@/hooks/useSettingsHint';
+import type { EventFieldLink } from '@/lib/invitation/eventData';
 import type { EventFieldSource } from '@/lib/invitation/eventLinks';
 import type { ProgramItemPatch } from '@/lib/invitation/sectionSettingsEdits';
 import { cn } from '@/lib/utils';
@@ -23,7 +24,7 @@ type ProgramItemFormProps = {
     item: ProgramItem;
     // Set when the moment is one of the event's sessions (KAN-84): then only its icon changes here.
     lock?: EventFieldSource | null;
-    lockHref?: string;
+    lockHref?: EventFieldLink;
     onChange: (itemId: string, patch: ProgramItemPatch) => void;
     onDelete: (itemId: string) => void;
     onDone: () => void;

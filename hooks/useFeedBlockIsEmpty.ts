@@ -9,6 +9,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { isTrialEvent } from '@/lib/invitationTrial/trialEvent';
 import { useContentAccessMode, useIsHost } from '@/providers/EventProvider';
 
 type Options = {
@@ -44,9 +45,9 @@ export function useFeedBlockIsEmpty(event: EventDetailResponseDto, { enabled, si
             const key = moduleOfBlock(section);
             if (key === 'wishlist') return lacksGift;
             if (isDemoVisitor && (key === 'he_or_she' || key === 'quiz_polls')) return true;
-            // Only members read these two (useFeedModuleBlockPart).
-            return !isAuthenticated && (key === 'gallery' || key === 'wishbook');
+            // Only members read these two (useFeedModuleBlockPart); a design with no event yet draws them empty.
+            return !isAuthenticated && !isTrialEvent(event.id) && (key === 'gallery' || key === 'wishbook');
         },
-        [enabled, event.modules, isAuthenticated, isDemoVisitor, isVendor, lacksGift, signedOut],
+        [enabled, event.id, event.modules, isAuthenticated, isDemoVisitor, isVendor, lacksGift, signedOut],
     );
 }

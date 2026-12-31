@@ -1,5 +1,6 @@
 import type { PlatformRole } from '@/lib/api/types';
 import { routes } from '@/lib/routes';
+import { trialIdOfPath } from '@/lib/tryDesignAddress';
 
 // `next` is a generic "return here after sign-in" path. Nothing here knows
 // about any specific destination: a caller that wants the user back on a
@@ -45,6 +46,10 @@ export function isCreateEventPath(path: string): boolean {
     return new URL(path, APP_ORIGIN).pathname === routes.events.new();
 }
 
+function isTrialPath(path: string): boolean {
+    return trialIdOfPath(new URL(path, APP_ORIGIN).pathname) !== null;
+}
+
 function isAdminPath(path: string): boolean {
     const pathname = new URL(path, APP_ORIGIN).pathname;
     return pathname === routes.admin || pathname.startsWith(`${routes.admin}/`);
@@ -66,11 +71,12 @@ export function getPostAuthRedirectPath(role: PlatformRole, returnPath: string |
 // to an event, so it lands on home (which also explains email verification).
 // `next` is followed with an invite: the invite page sets it to that event's
 // feed, since bare /feed opens whichever event is active. Without one, only a
-// create form link is followed, so a plan picked on a landing page is kept; the
-// form sends an unverified account home and remembers the link.
+// create form link is followed, so a plan picked on a landing page is kept (the
+// form sends an unverified account home and remembers the link), or the design
+// they made before signing up.
 export function getPostRegisterRedirectPath(role: PlatformRole, hasInvite: boolean, returnPath: string | null = null): string {
     if (role === 'ADMIN') return routes.admin;
     const safePath = getSafeReturnPath(returnPath);
-    if (!hasInvite) return safePath && isCreateEventPath(safePath) ? safePath : routes.home;
+    if (!hasInvite) return safePath && (isCreateEventPath(safePath) || isTrialPath(safePath)) ? safePath : routes.home;
     return safePath ?? routes.feed;
 }

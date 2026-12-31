@@ -38,8 +38,12 @@ export function invitationEventDataFromDetail(event: EventDetailResponseDto, joi
     };
 }
 
-// Where the host changes each value the invitation takes from its event (KAN-84).
-export type EventFieldLinks = Readonly<Record<EventFieldSource, string>>;
+// A page, or what opens the value's sheet in place when the event has no pages yet.
+export type EventFieldLink = string | (() => void);
+
+// Where the host changes each value the invitation takes from its event (KAN-84). Undefined: nowhere from here.
+// otherPlace: a place that isn't the event's own, such as the reception's, when it is changed somewhere else than the rest.
+export type EventFieldLinks = Readonly<Record<EventFieldSource, EventFieldLink | undefined> & { otherPlace?: EventFieldLink }>;
 
 export function eventFieldLinks(eventId: string): EventFieldLinks {
     return {

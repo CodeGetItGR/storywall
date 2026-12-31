@@ -52,7 +52,9 @@ export function EventPlacesSection({ section, places, contrast, ctx }: EventPlac
                             <PlaceArt place={place} ctx={ctx} />
 
                             {/* Sessions */}
-                            {!asOriginal && place.sessions.length > 0 && <SectionText {...text} path="note" value={place.sessions.join(' · ')} tag="p" />}
+                            {!asOriginal && place.sessions.length > 0 && (
+                                <SectionText {...text} path="note" value={place.sessions.join(' · ')} tag="p" />
+                            )}
 
                             {/* Place */}
                             {place.name && <SectionText {...text} path={paths.name} value={place.name} tag="h3" />}
@@ -60,7 +62,12 @@ export function EventPlacesSection({ section, places, contrast, ctx }: EventPlac
 
                             {/* Map */}
                             <div className="location-map-row">
-                                <LinkButton target={{ kind: 'eventPlace', source: place.source, label: ctx.labels.map }} href={place.mapUrl} className="theme-btn" ctx={ctx} />
+                                <LinkButton
+                                    target={{ kind: 'eventPlace', source: place.source, otherSession: place.otherSession, label: ctx.labels.map }}
+                                    href={place.mapUrl}
+                                    className="theme-btn"
+                                    ctx={ctx}
+                                />
                             </div>
                         </div>
                     );

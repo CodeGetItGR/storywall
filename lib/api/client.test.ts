@@ -144,6 +144,20 @@ describe('api request headers', () => {
         expect(sentContentType(fetchMock, 0)).toBe('application/json');
         expect(sentContentType(fetchMock, 1)).toBe('application/json');
     });
+
+    it('puts JSON with the given headers and no Authorization header', async () => {
+        const fetchMock = stubJsonResponse();
+
+        await api.publicPut('/api/public/feed/tok/he-or-she', { guess: 'HE' }, { headers: { 'X-Vote-Token': 'key' } });
+
+        const [path, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit & { headers: Record<string, string> }];
+        expect(path).toContain('/api/public/feed/tok/he-or-she');
+        expect(init.method).toBe('PUT');
+        expect(init.body).toBe('{"guess":"HE"}');
+        expect(init.headers['X-Vote-Token']).toBe('key');
+        expect(init.headers.Authorization).toBeUndefined();
+        expect(sentContentType(fetchMock, 0)).toBe('application/json');
+    });
 });
 
 describe('api.publicPostForm', () => {

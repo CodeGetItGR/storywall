@@ -47,7 +47,9 @@ export default function HeOrShePage() {
                     <GuessSection eventId={page.eventId} view={view} closesOn={page.closesOn} />
 
                     {/* Host */}
-                    {page.isHost && <HostSection eventId={page.eventId} view={view} results={page.results.data} />}
+                    {page.isHost && (
+                        <HostSection eventId={page.eventId} view={view} results={page.results.data} asksQuestions={page.asksQuestions} />
+                    )}
                 </div>
             ) : page.view.isError ? (
                 <PageErrorState

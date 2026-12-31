@@ -17,9 +17,11 @@ import {
 } from '@/lib/datetime';
 import { getLatestStartAt } from '@/lib/eventCoverage';
 import { getEventEndPresets } from '@/lib/eventEndPresets';
+import type { EventWriter } from '@/lib/eventWriter';
 
-// The date editor: today's start and end fields, their bounds, end presets, hints and checks.
-export function useSettingsScheduleForm({ event, onSaved }: { event: EventDetailResponseDto; onSaved: () => void }) {
+// The date editor: today's start and end fields, their bounds, end presets, hints and checks. Only an event needs an end:
+// with a writer, a start alone will do.
+export function useSettingsScheduleForm({ event, onSaved, writer }: { event: EventDetailResponseDto; onSaved: () => void; writer?: EventWriter }) {
     const t = useTranslations('ManagePage');
     const tCreateEvent = useTranslations('CreateEventPage');
     const locale = useLocale();
@@ -28,7 +30,10 @@ export function useSettingsScheduleForm({ event, onSaved }: { event: EventDetail
     const initialEndAt = toDatetimeLocalValue(event.schedule.endAt);
     const [startAt, setStartAt] = useState(initialStartAt);
     const [endAt, setEndAt] = useState(initialEndAt);
-    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved);
+    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved, writer);
+
+    const needsEnd = !writer;
+    const isComplete = Boolean(startAt && (endAt || !needsEnd));
 
     const nowAt = getCurrentDatetimeLocalValue();
     const eventHasStarted = Boolean(event.schedule.startAt && isDatetimeLocalBefore(initialStartAt, nowAt));
@@ -84,7 +89,7 @@ export function useSettingsScheduleForm({ event, onSaved }: { event: EventDetail
 
     function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
-        if (scheduleError || !startAt || !endAt) return;
+        if (scheduleError || !isComplete) return;
         void save(patch);
     }
 
@@ -96,6 +101,7 @@ export function useSettingsScheduleForm({ event, onSaved }: { event: EventDetail
         endAtMin,
         endAtPresets,
         eventHasStarted,
+        needsEnd,
         startHint,
         scheduleError,
         handleStartAtChange,
@@ -104,6 +110,6 @@ export function useSettingsScheduleForm({ event, onSaved }: { event: EventDetail
         handleSubmit,
         isSaving,
         errorMessage,
-        canSave: Boolean(startAt && endAt) && !scheduleError && Object.keys(patch).length > 0,
+        canSave: isComplete && !scheduleError && Object.keys(patch).length > 0,
     };
 }

@@ -38,6 +38,15 @@ export const SignedIn: Story = {
     parameters: { app: { user: storyUser, event: null, member: null } },
 };
 
+export const PhoneMenuSignedIn: Story = {
+    tags: ['visual-mobile-only'],
+    globals: { viewport: { value: 'mobile' } },
+    parameters: { app: { user: storyUser, event: null, member: null } },
+    play: async ({ canvasElement, globals }) => {
+        await userEvent.click(within(canvasElement).getByRole('button', { name: copyFor(globals).SiteShared.menuButton }));
+    },
+};
+
 export const PhoneMenuOpen: Story = {
     tags: ['visual-mobile-only'],
     globals: { viewport: { value: 'mobile' } },

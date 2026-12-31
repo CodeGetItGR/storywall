@@ -40,6 +40,11 @@ describe('photo uploads', () => {
         expect(send).toHaveBeenCalledOnce();
         const refused = vi.fn(async () => Promise.reject(refusal(409, 5213)));
         expect(await uploadCheckedPhoto(new File(['x'], 'b.jpg', { type: 'image/jpeg' }), refused)).toEqual({ image: null, problem: 'full' });
+        const paused = vi.fn().mockRejectedValue(refusal(409, 5242));
+        expect(await uploadCheckedPhoto(new File(['x'], 'd.jpg', { type: 'image/jpeg' }), paused)).toEqual({
+            image: null,
+            problem: 'invitationTrialUploadsPaused',
+        });
         const offline = vi.fn(async () => Promise.reject(new Error('offline')));
         expect(await uploadCheckedPhoto(new File(['x'], 'c.jpg', { type: 'image/jpeg' }), offline)).toEqual({ image: null, problem: 'failed' });
     });

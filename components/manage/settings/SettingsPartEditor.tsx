@@ -9,6 +9,7 @@ import { SettingsScheduleForm } from '@/components/manage/settings/SettingsSched
 import { SettingsDescriptionForm, SettingsLocationForm, SettingsTitleForm } from '@/components/manage/settings/SettingsTextForms';
 import { Modal } from '@/components/ui/modal';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 import type { SettingsPart } from '@/lib/settingsPreview';
 
 type SettingsPartEditorProps = {
@@ -18,12 +19,17 @@ type SettingsPartEditorProps = {
     isDesktop: boolean;
     canUploadCover: boolean;
     onCloseAction: () => void;
+    // Where the part is saved instead of the event.
+    writer?: EventWriter;
 };
 
 // The editor for one part of the preview: a panel beside it on desktop, a bottom sheet on phones.
-export function SettingsPartEditor({ event, part, label, isDesktop, canUploadCover, onCloseAction }: SettingsPartEditorProps) {
+export function SettingsPartEditor({ event, part, label, isDesktop, canUploadCover, onCloseAction, writer }: SettingsPartEditorProps) {
     const t = useTranslations('ManagePage.rsvpReport');
     const headingId = useId();
+    const fields = part && (
+        <SettingsPartForm key={part} event={event} part={part} label={label} canUploadCover={canUploadCover} onSavedAction={onCloseAction} writer={writer} />
+    );
 
     if (isDesktop) {
         if (!part) return null;
@@ -45,7 +51,7 @@ export function SettingsPartEditor({ event, part, label, isDesktop, canUploadCov
                 </div>
 
                 {/* Fields */}
-                <SettingsPartForm key={part} event={event} part={part} label={label} canUploadCover={canUploadCover} onSavedAction={onCloseAction} />
+                {fields}
             </section>
         );
     }
@@ -60,7 +66,7 @@ export function SettingsPartEditor({ event, part, label, isDesktop, canUploadCov
                 </h2>
 
                 {/* Fields */}
-                {part && <SettingsPartForm key={part} event={event} part={part} label={label} canUploadCover={canUploadCover} onSavedAction={onCloseAction} />}
+                {fields}
             </Modal.Body>
         </Modal>
     );
@@ -72,19 +78,20 @@ type SettingsPartFormProps = {
     label: string;
     canUploadCover: boolean;
     onSavedAction: () => void;
+    writer?: EventWriter;
 };
 
-function SettingsPartForm({ event, part, label, canUploadCover, onSavedAction }: SettingsPartFormProps) {
+function SettingsPartForm({ event, part, label, canUploadCover, onSavedAction, writer }: SettingsPartFormProps) {
     switch (part) {
         case 'cover':
-            return <SettingsCoverForm event={event} canUpload={canUploadCover} onSavedAction={onSavedAction} />;
+            return <SettingsCoverForm event={event} canUpload={canUploadCover} onSavedAction={onSavedAction} writer={writer} />;
         case 'title':
-            return <SettingsTitleForm event={event} label={label} onSavedAction={onSavedAction} />;
+            return <SettingsTitleForm event={event} label={label} onSavedAction={onSavedAction} writer={writer} />;
         case 'date':
-            return <SettingsScheduleForm event={event} label={label} onSavedAction={onSavedAction} />;
+            return <SettingsScheduleForm event={event} label={label} onSavedAction={onSavedAction} writer={writer} />;
         case 'location':
-            return <SettingsLocationForm event={event} label={label} onSavedAction={onSavedAction} />;
+            return <SettingsLocationForm event={event} label={label} onSavedAction={onSavedAction} writer={writer} />;
         case 'description':
-            return <SettingsDescriptionForm event={event} label={label} onSavedAction={onSavedAction} />;
+            return <SettingsDescriptionForm event={event} label={label} onSavedAction={onSavedAction} writer={writer} />;
     }
 }

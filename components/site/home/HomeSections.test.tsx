@@ -14,6 +14,7 @@ import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
 import { siteHeaderLinks } from '@/lib/site/links';
 import { sitePackages } from '@/lib/site/packages';
 import { sitePrices } from '@/lib/site/prices';
+import { tryDesigns } from '@/lib/site/tryDesign';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 import { LandingMotionProvider } from '@/providers/LandingMotionProvider';
@@ -49,6 +50,7 @@ function mount({ locale = 'el', config = SITE_CONFIG, reviews = [], themes = [TH
                         prices={prices}
                         reviews={landingReviewsFor(reviews, locale)}
                         themes={themes}
+                        tryDesigns={tryDesigns(config, locale)}
                     />
                 </LandingMotionProvider>
             </NextIntlClientProvider>

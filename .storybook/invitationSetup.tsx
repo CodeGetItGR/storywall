@@ -115,7 +115,7 @@ const READY_TEXTS = [
 ];
 
 // The theme's public answer, for the look of a section the host adds.
-function themeAnswer({ document, theme, imageUrls, pageTone, slotTones }: ReadyTheme): InvitationThemePublicDto {
+export function themeAnswer({ document, theme, imageUrls, pageTone, slotTones }: ReadyTheme): InvitationThemePublicDto {
     return { slug: 'story', name: 'Story', eventType: 'WEDDING', design: theme, document, assetUrls: imageUrls, pageTone, slotTones };
 }
 

@@ -7,11 +7,13 @@ import { useFeedEditSession } from '@/hooks/useFeedEditSession';
 import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, EventThemeDto, FeedLayoutDto } from '@/lib/api/types';
+import { testEventWriter } from '@/lib/eventWriter.testUtils';
 import { setFeedBlockVisible } from '@/lib/feedEditing';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { defaultFeedLayout, feedLayoutKeys, WALL_THEME_ID } from '@/lib/feedLayout';
 import { hasThemeDesign } from '@/lib/feedThemeLook';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import type { SaveStatus } from '@/lib/invitation/draftAutosave';
 import type { InvitationEventData } from '@/lib/invitation/eventLinks';
 import { SAMPLE_DOCUMENT, SAMPLE_SECTIONS, SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -739,6 +741,83 @@ describe('useFeedEditSession with a source (KAN-280)', () => {
         hideRsvp(result.current);
         await act(() => result.current.save());
         expect(result.current).toMatchObject({ failed: true, conflict: false });
+    });
+
+    // A design with no event yet: everything goes to its source as it changes.
+    describe('that saves by itself', () => {
+        const autosaving = (status: SaveStatus = 'saved', overrides: Partial<FeedEditSource> = {}) =>
+            source({ autosave: { status, retry: vi.fn() }, event: testEventWriter({ saveEvent: vi.fn().mockResolvedValue(titled) }), ...overrides });
+        const open = (first: FeedEditSource, onDone = vi.fn()) => {
+            const view = renderHook(({ from }) => useFeedEditSession(titled, onDone, null, 'Title', from), { wrapper, initialProps: { from: first } });
+            return { ...view, onDone };
+        };
+        const sent = (from: FeedEditSource) => vi.mocked(from.save).mock.calls.map(([request]) => request);
+
+        it('sends each change at once, undo too, and nothing for opening', () => {
+            const from = autosaving();
+            const { result } = open(from);
+            expect(from.save).not.toHaveBeenCalled();
+            const before = result.current.document;
+            hideRsvp(result.current);
+            expect(sent(from)).toEqual([{ revision: 7, themeSlug: 'rose', document: result.current.document }]);
+            act(() => result.current.undo());
+            expect(sent(from)).toHaveLength(2);
+            expect(sent(from)[1].document).toEqual(before);
+            expect(result.current.saving).toBe(false);
+            expect(mocks.put).not.toHaveBeenCalled();
+        });
+
+        it('sends the typed title to its writer, never to the event, and undo sends the first one back', () => {
+            const from = autosaving();
+            const { result } = open(from);
+            act(() => result.current.eventText.titleText.onChange('Our big day'));
+            expect(from.event?.saveEvent).toHaveBeenLastCalledWith({ title: 'Our big day' });
+            act(() => result.current.undo());
+            expect(from.event?.saveEvent).toHaveBeenLastCalledWith({ title: 'Our day' });
+            expect(mocks.patch).not.toHaveBeenCalled();
+        });
+
+        it('leaves for a link at once when all is saved, and asks while something is not', () => {
+            const first = autosaving();
+            const { result, rerender } = open(first);
+            hideRsvp(result.current);
+            act(() => result.current.leaveTo('/login'));
+            expect(mocks.push).toHaveBeenCalledWith('/login');
+            for (const status of ['unsaved', 'saving', 'error'] as const) {
+                rerender({ from: autosaving(status) });
+                act(() => result.current.leaveTo('/login'));
+                expect(result.current.leaving).toBe(true);
+                act(() => result.current.stay());
+            }
+            expect(mocks.push).toHaveBeenCalledOnce();
+        });
+
+        it('leaves the phone Back to the browser, but for a save that failed', () => {
+            const { result, rerender, onDone } = open(autosaving());
+            expect(lastOverlay().open).toBe(false);
+            rerender({ from: autosaving('unsaved') });
+            expect(lastOverlay().open).toBe(false);
+            rerender({ from: autosaving('error') });
+            expect(lastOverlay().open).toBe(true);
+            act(() => lastOverlay().onClose());
+            expect(result.current.leaving).toBe(true);
+            expect(onDone).not.toHaveBeenCalled();
+        });
+
+        it('shows the conflict its source found, and reloads through it', async () => {
+            const from = autosaving('conflict');
+            const { result } = open(from);
+            expect(result.current.conflict).toBe(true);
+            await act(() => result.current.reload());
+            expect(from.reload).toHaveBeenCalledOnce();
+        });
+
+        it('holds back nothing when a change could not be sent', async () => {
+            const { result } = open(autosaving('saved', { save: vi.fn().mockRejectedValue(new ApiError(500, {})) }));
+            hideRsvp(result.current);
+            await act(async () => {});
+            expect(result.current).toMatchObject({ failed: false, conflict: false });
+        });
     });
 
     describe('that edits the design too (one theme editor)', () => {

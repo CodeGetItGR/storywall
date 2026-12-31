@@ -10,6 +10,7 @@ import { useGiftAccount } from '@/hooks/useGiftAccount';
 import { useInvitationReadyTexts } from '@/hooks/useInvitationReadyTexts';
 import { useInvitationSetupRoleQuestion } from '@/hooks/useInvitationSetupRoleQuestion';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
+import { usePaidEventExtras } from '@/hooks/usePaidEventExtras';
 import type { EventDetailResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import { readyTextLanguage } from '@/lib/invitation/readyTexts';
 
@@ -32,6 +33,8 @@ export function InvitationSetup({ event, hasSwitch, onClose }: InvitationSetupPr
     const { isLoading: rolesLoading, role } = useInvitationSetupRoleQuestion(event);
     // Asked for now, so the text step opens with its list already there.
     useInvitationReadyTexts(event.eventType, readyTextLanguage(useLocale()), true);
+    // Not waited for: they join the last step once their prices are here.
+    const priced = usePaidEventExtras(event, true);
     const isLoaded = layout.isLoaded && !sessions.isLoading && !account.isLoading && !rolesLoading;
     // Only for the first time: what couldn't be loaded may be tried again under an open wizard, which keeps what was typed.
     const [isOpen, setIsOpen] = useState(isLoaded);
@@ -48,6 +51,7 @@ export function InvitationSetup({ event, hasSwitch, onClose }: InvitationSetupPr
             role={role}
             hasSwitch={hasSwitch}
             onClose={onClose}
+            priced={priced}
         />
     );
 }

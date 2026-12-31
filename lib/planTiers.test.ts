@@ -159,5 +159,10 @@ describe('lite plans', () => {
         expect(qrPagePlans([wishbook, start]).map((plan) => plan.code)).toEqual(['START']);
         expect(qrPagePlans([start, story]).map((plan) => plan.code)).toEqual(['START', 'STORY']);
         expect(qrPagePlans([wishbook])).toEqual([]);
+        // The combinations with the invitation are sold on its own pages.
+        const combined = ['INVITATION_QR', 'INVITATION_QR_BOOK'].map((product) =>
+            makePlan({ code: product, product, moduleKeys: ['gallery', 'save_my_date'], requirements: qr.requirements }),
+        );
+        expect(qrPagePlans([qr, ...combined, bundle, start]).map((plan) => plan.code)).toEqual(['QR', 'BUNDLE', 'START']);
     });
 });

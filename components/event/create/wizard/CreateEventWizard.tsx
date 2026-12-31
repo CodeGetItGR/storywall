@@ -16,9 +16,9 @@ import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormConte
 
 // One wizard, two shells: the pop-up (CreateEventDialog) and the page (CreateEventWizardPage).
 // `leading` is the shell's own button: close in the pop-up, back on the page. It sits on the type
-// step's photo; later steps show the wizard's own Back instead.
+// step's photo, or on the plan step when that comes first; later steps show the wizard's own Back instead.
 export function CreateEventWizard({ leading }: { leading: ReactNode }) {
-    const { step, formId, handleSubmit } = useCreateEventForm();
+    const { step, formId, handleSubmit, trial } = useCreateEventForm();
     const scrollRef = useRef<HTMLDivElement>(null);
     useScrollTopOnChange(scrollRef, step);
     const isType = step === 'type';
@@ -28,7 +28,7 @@ export function CreateEventWizard({ leading }: { leading: ReactNode }) {
             {/* Progress (on the photo on the type step, so it scrolls away with it there) */}
             {!isType && (
                 <div className="shrink-0 px-4 pt-3 pb-3">
-                    <CreateEventWizardProgress leading={<CreateEventWizardBackButton />} />
+                    <CreateEventWizardProgress leading={trial && step === 'plan' ? leading : <CreateEventWizardBackButton />} />
                 </div>
             )}
 

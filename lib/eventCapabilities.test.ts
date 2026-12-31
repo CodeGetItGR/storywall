@@ -248,6 +248,14 @@ describe('isLiteEventRouteAllowed', () => {
         }
     });
 
+    it('allows Boy or Girl? on an invitation that has it', () => {
+        const path = '/events/e1/tools/he-or-she';
+        const reveal = { ...event_('INVITATION'), modules: [module_('save_my_date'), module_('he_or_she')] };
+        expect(isLiteEventRouteAllowed(path, reveal)).toBe(true);
+        expect(isLiteEventRouteAllowed(path, event_('INVITATION'))).toBe(false);
+        expect(isLiteEventRouteAllowed(path, { ...event_('QR'), modules: [module_('gallery'), module_('he_or_she')] })).toBe(false);
+    });
+
     it('blocks a module the plan lacks', () => {
         expect(isLiteEventRouteAllowed('/events/e1/tools/wishbook', event_('QR'))).toBe(false);
     });

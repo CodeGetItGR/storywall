@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useCreateEventFieldLabels } from '@/hooks/useCreateEventFieldLabels';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -30,13 +30,14 @@ export function useSettingsPreview(event: EventDetailResponseDto, canWrite: bool
         description: t('settings.fields.description'),
     };
 
-    function canEdit(part: SettingsPart): boolean {
-        return part === 'cover' ? canUploadCover : canWrite;
-    }
+    const canEdit = useCallback((part: SettingsPart): boolean => (part === 'cover' ? canUploadCover : canWrite), [canUploadCover, canWrite]);
 
-    function openEditor(part: SettingsPart) {
-        if (canEdit(part)) setOpenPart(part);
-    }
+    const openEditor = useCallback(
+        (part: SettingsPart) => {
+            if (canEdit(part)) setOpenPart(part);
+        },
+        [canEdit],
+    );
 
     function closeEditor() {
         setOpenPart(null);

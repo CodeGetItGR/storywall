@@ -92,7 +92,7 @@ export function SiteMobileMenu({ links, products }: { links: SiteLink[]; product
                     ))}
 
                 {/* Account and language */}
-                <SiteAccountLink className={cn(ROW, 'font-bold')} onClick={close} placement="mobile_menu" />
+                <SiteAccountLink accountClassName={ROW} className={cn(ROW, 'font-bold')} onClick={close} placement="mobile_menu" />
                 <SiteLanguageLinks className="pt-3.5 text-[14px]" />
             </nav>
         </>

@@ -20,6 +20,12 @@ describe('robots', () => {
         }
     });
 
+    it('keeps every crawler and link preview out of trying a design', () => {
+        vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production');
+        const rules = robots().rules;
+        for (const group of Array.isArray(rules) ? rules : [rules]) expect(group.disallow).toContain('/try');
+    });
+
     it('lets crawlers reach the invitation catalogue and theme pages', () => {
         vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production');
         const rules = robots().rules;

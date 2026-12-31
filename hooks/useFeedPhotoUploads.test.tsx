@@ -56,6 +56,20 @@ describe('useFeedPhotoUploads', () => {
         expect(result.current.issue).toBeNull();
     });
 
+    it('is followed from the pick until the photo has its place', async () => {
+        const base = defaultFeedLayout();
+        const store = createInvitationEditorStore({ ...base, sections: [...base.sections, couple] });
+        const placed = () => (store.getState().document.sections.find(({ id }) => id === 'couple') as Couple).data.partnerA.photo;
+        const seen: unknown[] = [];
+        const track = <T,>(upload: Promise<T>) => {
+            void upload.then(() => seen.push(placed()));
+            return upload;
+        };
+        const { result } = renderHook(() => useFeedPhotoUploads({ eventId: 'e1', store, remember: vi.fn(), track }));
+        await act(() => result.current.upload(slot, jpeg()));
+        expect(seen).toEqual([{ source: 'media', mediaId: 'img-new' }]);
+    });
+
     it('refuses a file of another type without sending it', async () => {
         const { result } = setup();
         await act(() => result.current.upload(slot, new File(['x'], 'a.gif', { type: 'image/gif' })));

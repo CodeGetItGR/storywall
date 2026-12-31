@@ -44,7 +44,7 @@ export function HeroStrip({ hrefs }: { hrefs: Record<string, string | null> }) {
             className="absolute -bottom-6.25 left-1/2 z-2 flex h-12.5 w-[min(898px,100%_-_40px)] -translate-x-1/2 items-center justify-start rounded-full bg-white px-2 py-0 shadow-[0_22px_34px_-18px_rgba(60,40,20,.28),0_2px_6px_rgba(0,0,0,.04)] min-[901px]:-bottom-7.5 min-[901px]:h-14.5"
             role="group"
         >
-            <div className="size-full overflow-hidden mask-[linear-gradient(90deg,transparent_0,#000_7%,#000_93%,transparent_100%)] motion-reduce:[scrollbar-width:none] motion-reduce:overflow-x-auto">
+            <div className="size-full overflow-hidden mask-[linear-gradient(90deg,transparent_0,#000_7%,#000_93%,transparent_100%)] motion-reduce:[scrollbar-width:none]! motion-reduce:overflow-x-auto [&::-webkit-scrollbar]:hidden">
                 <SlidingStrip className="flex h-full w-max" seconds={48}>
                     {set(false)}
                     {set(true)}

@@ -13,8 +13,8 @@ export type SiteBundle = { now: SitePrice; before: string | null; saving: string
 export type SitePrices = { products: Partial<Record<SiteProduct, SitePrice>>; bundle: SiteBundle | null };
 
 type Amount = { amountMinor: number; currency: string };
-// One price a plan is on sale at, with any running sale taken off.
-type Offer = Amount & { product: SiteProduct; eventType: EventTypeConvention };
+// One price a plan is on sale at, with any running sale taken off. moduleKeys: what the plan gives right now.
+export type SiteOffer = Amount & { product: SiteProduct | null; eventType: EventTypeConvention; moduleKeys: string[] };
 
 // The pages say every product stays online for 12 months, so only that length's price stands next to it.
 export const SITE_MONTHS = 12;
@@ -41,20 +41,22 @@ export function sitePrices(config: AppConfigResponseDto | null, locale: Locale):
     return { products, bundle: products.ALL ? siteBundle(offers, products.ALL, locale) : null };
 }
 
-function siteOffers(config: AppConfigResponseDto): Offer[] {
+// Every 12-month price on sale, over the event types that are on.
+export function siteOffers(config: AppConfigResponseDto): SiteOffer[] {
     const enabledTypes = new Set(config.eventTypes.filter((type) => type.isEnabled).map((type) => type.eventTypeKey));
     return publicAssignablePlans(config.planTiers, 'EVENT').flatMap((plan) => {
         const { eventTypeKey: eventType, priceCurrency: currency } = plan;
         // A feature switched off in admin is not something the plan can promise.
-        const product = planProduct({ product: plan.product, moduleKeys: enabledModuleKeys(plan.moduleKeys, config.modules) });
-        if (!product || !currency || !eventType || !enabledTypes.has(eventType)) return [];
+        const moduleKeys = enabledModuleKeys(plan.moduleKeys, config.modules);
+        const product = planProduct({ product: plan.product, moduleKeys });
+        if (!currency || !eventType || !enabledTypes.has(eventType)) return [];
         return liveInitialOptions(plan)
             .filter((option) => option.months === SITE_MONTHS)
-            .map((option) => ({ product, eventType, amountMinor: promotedOptionAmountMinor(option, plan), currency }));
+            .map((option) => ({ product, eventType, moduleKeys, amountMinor: promotedOptionAmountMinor(option, plan), currency }));
     });
 }
 
-function cheapest<T extends Amount>(offers: T[]): T | null {
+export function cheapest<T extends Amount>(offers: T[]): T | null {
     return offers.reduce<T | null>((lowest, offer) => (!lowest || offer.amountMinor < lowest.amountMinor ? offer : lowest), null);
 }
 
@@ -73,7 +75,7 @@ export function sitePrice(offers: Amount[], locale: Locale): SitePrice | null {
 
 // Every number comes from one event type, the one with the cheapest "all four", so the sums add up. When
 // several share that price, one that sells both the invitation and Social Feed goes first.
-function siteBundle(offers: Offer[], now: SitePrice, locale: Locale): SiteBundle {
+function siteBundle(offers: SiteOffer[], now: SitePrice, locale: Locale): SiteBundle {
     const candidates = offers
         .filter((offer) => offer.product === 'ALL' && offer.amountMinor === now.amountMinor && offer.currency === now.currency)
         .map(({ eventType }) => {
