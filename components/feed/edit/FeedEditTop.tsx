@@ -51,6 +51,7 @@ import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedModuleTiles } from '@/hooks/useFeedModuleTiles';
 import { useEditPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
+import { useFeedPricedExtras } from '@/hooks/useFeedPricedExtras';
 import { useFeedReadyTexts } from '@/hooks/useFeedReadyTexts';
 import { useFeedSectionContent } from '@/hooks/useFeedSectionContent';
 import { useFeedSectionName } from '@/hooks/useFeedSectionName';
@@ -253,7 +254,17 @@ export function FeedEditTop({
         eventData,
     });
     const invitationItems = useFeedInvitationAddItems(sectionPreviews, event.eventType);
-    const tiles = useFeedModuleTiles(session.document, event, addingInvitation && features.addons);
+    const asksPrices = addingInvitation && features.addons;
+    const extras = useFeedPricedExtras({
+        event,
+        source,
+        store: session.store,
+        document: session.document,
+        actions,
+        onShown: selection.selectAdded,
+        asksPrices,
+    });
+    const tiles = useFeedModuleTiles(session.document, event, asksPrices, extras.items);
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && features.invitationThemes);
     const readyTexts = useFeedReadyTexts(session.store, sheet.section, design, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
@@ -545,6 +556,7 @@ export function FeedEditTop({
                             <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
                         )
                     }
+                    extras={extras}
                     onAdd={actions.add}
                     elementKinds={actions.elementKinds}
                     onAddElement={actions.addElement}

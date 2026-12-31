@@ -11,7 +11,6 @@ import { ERROR_CODES, getErrorCode, getFieldErrors } from '@/lib/api/errors';
 import type { CoverageOptionResponseDto, PlanTierResponseDto } from '@/lib/api/types';
 import {
     eventChanges,
-    missingFromPlan,
     movedReception,
     savingAgainstSingles,
     settledMapsUrl,
@@ -24,6 +23,7 @@ import {
 import type { ReceptionMove } from '@/lib/createEventWizardDraft';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 import { isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
+import type { PricedExtraId } from '@/lib/invitationExtras';
 import { isUnpaid, loadPublishedTrial } from '@/lib/invitationTrial/publishedTrial';
 import type { TrialDetails } from '@/lib/invitationTrial/types';
 import { routes } from '@/lib/routes';
@@ -34,7 +34,14 @@ import {
     useCreateEventTrialContext,
 } from '@/providers/createEvent/CreateEventTrialContext';
 
-type Selection = { typed: TypedDetails; plan: PlanTierResponseDto; option: CoverageOptionResponseDto; initialSessionTitle?: string };
+type Selection = {
+    typed: TypedDetails;
+    plan: PlanTierResponseDto;
+    option: CoverageOptionResponseDto;
+    // The extras ticked.
+    extras: readonly PricedExtraId[];
+    initialSessionTitle?: string;
+};
 
 type Input = {
     createEvent: ReturnType<typeof useCreateEvent>;
@@ -101,7 +108,9 @@ export function useCreateEventTrial({ createEvent, startMove, onError, onDetails
 
     // The event made from the invitation: the same one however often it is asked for.
     const create = useCallback(
-        async (now: CreateEventTrial, { typed, plan, option, initialSessionTitle }: Selection): Promise<string | null> => {
+        async (now: CreateEventTrial, { typed, plan, option, extras, initialSessionTitle }: Selection): Promise<string | null> => {
+            // Paid for, so guests find it.
+            if (extras.includes('wishbook')) now.showGuestBook();
             const details = withReceptionTitle(withTypedDetails(now.details, typed), now.texts.reception);
             if (!(await save(now, details))) return null;
             try {
@@ -184,7 +193,6 @@ export function useCreateEventTrialView(
         () =>
             trial && {
                 isLocked: trial.published !== null,
-                missing: plan ? missingFromPlan(plan, trial.used) : [],
                 saving: trial.published ? null : savingAgainstSingles(plans, plan, option),
                 isSavingDetails,
             },

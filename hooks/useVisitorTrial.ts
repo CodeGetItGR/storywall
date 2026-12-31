@@ -1,5 +1,6 @@
 'use client';
 
+import { produce } from 'immer';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
@@ -10,6 +11,7 @@ import { useTrialUploadConsent } from '@/hooks/useTrialUploadConsent';
 import type { EventDetailResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import type { EventWriter } from '@/lib/eventWriter';
 import type { FeedLayoutView } from '@/lib/feedLayout';
+import type { LayoutRecipe } from '@/lib/invitationSetup/extras';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { standInEvent } from '@/lib/invitationTrial/standInEvent';
 import { trialCopyStart, type TrialStart } from '@/lib/invitationTrial/trialStart';
@@ -35,6 +37,7 @@ export type VisitorTrial = Pick<TrialCopyState, 'id' | 'owned' | 'remembered' | 
     details: TrialDetails;
     plans: TrialStart['plans'];
     setExtras: (extras: TrialExtra[]) => void;
+    changeDocument: (recipe: LayoutRecipe) => void;
     // The setup guide's: a step waits until it is saved.
     writer: EventWriter;
     // Edit mode's and its settings': it saves by itself.
@@ -105,6 +108,7 @@ export function useVisitorTrial({ start, onStored, onLost, reload }: VisitorTria
     const publishing = useMemo(
         () => ({
             setExtras: (extras: TrialExtra[]) => copy.change({ details: { ...copy.store.getState().content.details, extras } }),
+            changeDocument: (recipe: LayoutRecipe) => copy.change({ document: produce(copy.store.getState().content.document, recipe) }),
             saveDetails: (details: TrialDetails) => {
                 copy.change({ details });
                 return copy.settle();

@@ -19,6 +19,8 @@ export type CreateEventWizardDraft = {
     // The product the host chose, kept when the type changes; null until one is chosen.
     product?: SiteProduct | null;
     planCode: string;
+    // Publishing a design: the extras it had picked when planCode was saved, joined.
+    designPicks?: string;
     durationPicks: Record<string, string>;
     title: string;
     startAt: string;
@@ -71,6 +73,7 @@ function parse(raw: Record<string, unknown>): CreateEventWizardDraft {
         eventType: textOrNull(raw.eventType) as EventTypeConvention | null,
         product: parseSiteProduct(textOrNull(raw.product)),
         planCode: text(raw.planCode),
+        ...(typeof raw.designPicks === 'string' && { designPicks: raw.designPicks }),
         durationPicks: parsePicks(raw.durationPicks),
         title: text(raw.title),
         startAt: text(raw.startAt),

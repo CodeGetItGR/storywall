@@ -6,8 +6,8 @@ import type { StoryAppContext } from '@/.storybook/appContext';
 import { storyAppConfig, storyEvent, storyUser } from '@/.storybook/fixtures';
 import { storyTheme } from '@/components/admin/saveMyDate/themes/invitationThemeStoryData';
 import { newQueryClient, settle, stubBrowser, TestApp } from '@/components/feed/edit/feedEditTopTestKit';
-import { eventPlan } from '@/lib/__fixtures__/eventPlans';
-import type { EventDetailResponseDto, EventPatchDto, EventRequestDto, EventSessionPatchDto } from '@/lib/api/types';
+import { eventPlan, eventPlanOptions } from '@/lib/__fixtures__/eventPlans';
+import type { EventDetailResponseDto, EventPatchDto, EventRequestDto, EventSessionPatchDto, PlanTierResponseDto } from '@/lib/api/types';
 import { FEED_TOUR_SEEN_KEY } from '@/lib/feedEditTour';
 import { browserStorage, markEditorTourSeen } from '@/lib/invitation/editorTour';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
@@ -27,13 +27,31 @@ export const publicTheme = (eventType = 'WEDDING'): InvitationThemePublicDto => 
     assetUrls: {},
 });
 
+// The invitation 75, with QR 119, with the guest book 109, with both 129, all four 139.
+const INVITATION = ['save_my_date', 'schedule', 'rsvp', 'wishlist'];
+const MIXES: [string, string[], number][] = [
+    ['INVITATION', [], 7500],
+    ['INVITATION_QR', ['gallery'], 11900],
+    ['INVITATION_BOOK', ['wishbook'], 10900],
+    ['INVITATION_QR_BOOK', ['gallery', 'wishbook'], 12900],
+    ['ALL', ['gallery', 'wishbook', 'posts'], 13900],
+];
+export const PRICED_PLANS: PlanTierResponseDto[] = MIXES.map(([product, more, price]) =>
+    eventPlan(product, [...INVITATION, ...more], { product, initialOptions: eventPlanOptions(product, [[12, price]]) }),
+);
+
 type StoredTrial = InvitationTrialDto & { key: string };
 // An event made from an invitation, and what it is billed by.
 type StoredEvent = { event: EventDetailResponseDto; planTierCode: string; coverageOptionId: string; eventStatus: string };
 type Refusal = { status: number; errorCode?: number; errors?: Record<string, string> };
 type Call = { method: string; path: string; key: string | null; body: unknown };
 
-export function fakeTrialServer({ eventType = 'WEDDING' } = {}) {
+type ServerOptions = { eventType?: string; plans?: PlanTierResponseDto[] };
+
+export function fakeTrialServer({
+    eventType = 'WEDDING',
+    plans = [eventPlan('INV', ['save_my_date', 'rsvp', 'schedule', 'wishlist', 'gallery'])],
+}: ServerOptions = {}) {
     stubBrowser();
     const trials = new Map<string, StoredTrial>();
     const calls: Call[] = [];
@@ -43,7 +61,7 @@ export function fakeTrialServer({ eventType = 'WEDDING' } = {}) {
         user: null as string | null,
         themeIsHidden: false,
         appConfig: storyAppConfig,
-        plans: [eventPlan('INV', ['save_my_date', 'rsvp', 'schedule', 'wishlist', 'gallery'])],
+        plans,
     };
     const events = new Map<string, StoredEvent>();
     let owners: Record<string, string | null> = {};

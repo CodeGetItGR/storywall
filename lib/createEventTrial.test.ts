@@ -4,7 +4,6 @@ import { eventPlan, eventPlanOptions, TABLE_PLANS } from '@/lib/__fixtures__/eve
 import type { EventDetailResponseDto, PlanTierResponseDto } from '@/lib/api/types';
 import {
     eventChanges,
-    missingFromPlan,
     movedReception,
     openingDetails,
     savingAgainstSingles,
@@ -116,11 +115,6 @@ describe('usedModules', () => {
 
     it('counts the gift, whose account needs its tool', () => {
         expect(usedModules(document(section('gift')))).toEqual(['wishlist']);
-    });
-
-    it('says what a cheaper plan lacks', () => {
-        expect(missingFromPlan(INV_QR, ['gallery', 'wishbook', 'rsvp'])).toEqual(['wishbook']);
-        expect(missingFromPlan(ALL, ['gallery', 'wishbook'])).toEqual([]);
     });
 });
 

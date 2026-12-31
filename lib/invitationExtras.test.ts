@@ -48,6 +48,21 @@ describe('invitationExtras', () => {
         ]);
     });
 
+    it('stays on a full package made by hand, also one with fewer tools than the others', () => {
+        const [invitation] = COMBINATION_PLANS;
+        const small = eventPlan('START', ['save_my_date', 'posts', 'gallery'], { maxMembers: 100, initialOptions: eventPlanOptions('START', [[12, 12900]]) });
+        const large = eventPlan('STORY', ['save_my_date', 'posts', 'gallery', 'wishbook'], {
+            maxMembers: 300,
+            initialOptions: eventPlanOptions('STORY', [[12, 17900]]),
+        });
+        const plans = [invitation, small, large];
+        expect(invitationExtras(plans, ['socialFeed'])?.plan).toBe(small);
+        expect(invitationExtras(plans, ['socialFeed'], { keep: large })).toMatchObject({ plan: large, baseMinor: 7500, totalMinor: 17900 });
+        expect(invitationExtras(plans, ['socialFeed'], { keep: large })?.extras).toEqual([
+            { id: 'socialFeed', state: 'picked', amountMinor: 10400, currency: 'EUR' },
+        ]);
+    });
+
     it('says the total, and what it saves against the prices shown', () => {
         // 75 + 44 + 34 = 153, sold for 129.
         expect(invitationExtras(COMBINATION_PLANS, ['qr', 'wishbook'])).toMatchObject({ totalMinor: 12900, savingMinor: 2400, currency: 'EUR' });
@@ -114,6 +129,27 @@ describe('invitationExtras', () => {
             savingMinor: 0,
         });
         expect(invitationExtras(COMBINATION_PLANS, [], { keep: large })?.plan.code).toBe('WEDDING_INVITATION');
+    });
+
+    it('never names less than a tap adds, when two together have no price of their own', () => {
+        const plans = COMBINATION_PLANS.filter((plan) => plan.product !== 'INVITATION_QR_BOOK').map((plan) =>
+            plan.product === 'ALL' ? { ...plan, initialOptions: eventPlanOptions(plan.code, [[12, 19900]]) } : plan,
+        );
+        expect(tags(plans)).toEqual([
+            ['qr', 'offered', 4400],
+            ['wishbook', 'offered', 3400],
+            ['socialFeed', 'offered', 12400],
+        ]);
+        // 119 now, 199 with the guest book too.
+        expect(tags(plans, ['qr'])![1]).toEqual(['wishbook', 'offered', 8000]);
+        expect(invitationExtras(plans, ['qr', 'wishbook'])?.totalMinor).toBe(19900);
+    });
+
+    it('is not mixed with a plan sold for lengths the invitation is not, which stays on sale by itself', () => {
+        const alone = eventPlan('SMALL', ['save_my_date'], { initialOptions: eventPlanOptions('SMALL', [[6, 5000], [12, 7500]]) });
+        const start = eventPlan('START', ['save_my_date', 'posts'], { initialOptions: eventPlanOptions('START', [[12, 9900], [24, 14900]]) });
+        expect(tags([alone, start])).toEqual([['socialFeed', 'offered', 2400]]);
+        expect(invitationVariants([alone, start])).toEqual([alone]);
     });
 
     it('is nothing where the invitation alone has no price', () => {
@@ -192,17 +228,37 @@ describe('upgradeExtras', () => {
 
     it('keeps what the event has, and sells nothing it has', () => {
         const offers = [offer('WEDDING_INVITATION_BOOK', 100), offer('WEDDING_INVITATION_QR_BOOK', 1000), offer('WEDDING_ALL_100', 2000)];
-        expect(upgradeExtras(plan('WEDDING_INVITATION_QR').moduleKeys, offers, COMBINATION_PLANS).map(({ id, planCode }) => [id, planCode])).toEqual([
-            ['wishbook', 'WEDDING_INVITATION_QR_BOOK'],
-            ['socialFeed', 'WEDDING_ALL_100'],
+        expect(upgradeExtras(plan('WEDDING_INVITATION_QR').moduleKeys, offers, COMBINATION_PLANS)).toMatchObject([
+            { id: 'wishbook', planCode: 'WEDDING_INVITATION_QR_BOOK' },
+            { id: 'socialFeed', planCode: 'WEDDING_ALL_100' },
         ]);
         expect(upgradeExtras(plan('WEDDING_ALL_100').moduleKeys, [offer('WEDDING_ALL_200', 3000)], COMBINATION_PLANS)).toEqual([]);
+    });
+
+    it('offers nothing beside a plan that has Social Feed, also one made by hand without the guest book', () => {
+        const story = eventPlan('STORY', ['save_my_date', 'posts', 'gallery', 'wishbook', 'playlist']);
+        expect(upgradeExtras(['save_my_date', 'posts', 'gallery'], [offer('STORY', 5000)], [story])).toEqual([]);
     });
 
     it('leaves out an extra that only Social Feed brings', () => {
         expect(upgradeExtras(plan('WEDDING_INVITATION').moduleKeys, [offer('WEDDING_ALL_100', 6400)], COMBINATION_PLANS).map(({ id }) => id)).toEqual([
             'socialFeed',
         ]);
+    });
+
+    it('offers the add-on of a tool where it costs no more than the bigger plan', () => {
+        const addon = (code: string, grantsModuleKey: string, priceAmountMinor: number) => ({ code, grantsModuleKey, priceAmountMinor, priceCurrency: 'EUR' });
+        const offers = [offer('WEDDING_INVITATION_QR', 4400), offer('WEDDING_INVITATION_BOOK', 3400), offer('WEDDING_ALL_100', 6400)];
+        const owned = plan('WEDDING_INVITATION').moduleKeys;
+        const addons = [addon('BOOK', 'wishbook', 1900), addon('PHOTOS', 'gallery', 5000), addon('POSTS', 'posts', 100)];
+        expect(upgradeExtras(owned, offers, COMBINATION_PLANS, addons)).toEqual([
+            { id: 'qr', amountMinor: 4400, currency: 'EUR', planCode: 'WEDDING_INVITATION_QR', optionId: 'WEDDING_INVITATION_QR-0' },
+            { id: 'wishbook', amountMinor: 1900, currency: 'EUR', addonCode: 'BOOK' },
+            { id: 'socialFeed', amountMinor: 6400, currency: 'EUR', planCode: 'WEDDING_ALL_100', optionId: 'WEDDING_ALL_100-0' },
+        ]);
+        // Its add-on stays where no bigger plan has it.
+        expect(upgradeExtras(owned, [], COMBINATION_PLANS, addons).map(({ id }) => id)).toEqual(['qr', 'wishbook']);
+        expect(upgradeExtras(plan('WEDDING_QR').moduleKeys, [], COMBINATION_PLANS, addons)).toEqual([]);
     });
 
     it('leaves out a plan it knows nothing about, and an event without the invitation', () => {

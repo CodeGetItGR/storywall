@@ -60,6 +60,7 @@ const INV_QR = plan(
         [12, 9900],
     ],
 );
+const INV_BOOK = plan('INV_BOOK', ['wishbook'], [[12, 10900]]);
 const appConfig = { ...(storyWizardAppConfig as unknown as AppConfigResponseDto), modules: [] };
 
 const { publish } = en.InvitationEditor;
@@ -207,20 +208,76 @@ describe('publishing a design', () => {
 describe('the extras and the plan', () => {
     const gallery = feedModuleSection('gallery', () => 'g');
 
-    it('opens on the cheapest plan with the extras, and says what a cheaper one leaves out', async () => {
+    const qr = () => within(dialog()).getByRole('checkbox', { name: `${en.PlanNames.products.QR}, +24€` });
+
+    it('opens with the extras of the design ticked, and pays for what is left ticked', async () => {
         const trial = seed();
         trial.document = { ...(trial.document as object), sections: [gallery] } as never;
         await open();
         await publishIt();
-        expect(dialog()).toHaveTextContent('99€');
-        expect(dialog()).not.toHaveTextContent("Doesn't include");
-        const cheaper = within(dialog()).getByRole('radio', { name: 'INV' });
-        fireEvent.click(cheaper);
-        expect(dialog()).toHaveTextContent(/Doesn't include: .*It won't show on the invitation/);
+        expect(within(dialog()).getByRole('group', { name: en.PricedExtras.heading })).toBeInTheDocument();
+        expect(qr()).toBeChecked();
+        expect(within(dialog()).getByRole('status')).toHaveTextContent('99€');
+        expect(within(dialog()).queryByRole('button', { name: wizard.plan.compare })).toBeNull();
+        fireEvent.click(qr());
+        expect(qr()).not.toBeChecked();
+        expect(within(dialog()).getByRole('status')).toBeEmptyDOMElement();
         await go();
         expect(payButton()).toHaveTextContent('75');
         await pay();
         expect(created()[0]).toMatchObject({ planTierCode: 'INV', coverageOptionId: 'INV-12' });
+    }, 30_000);
+
+    it('keeps what is ticked here on the design, so another Publish has it too', async () => {
+        seed();
+        const extras = () => server.trials.get('t-1')!.details.extras;
+        await open();
+        await publishIt();
+        fireEvent.click(qr());
+        expect(qr()).toBeChecked();
+        await waitFor(() => expect(extras()).toEqual(['qr']), { timeout: 5000 });
+        await press(wizard.close);
+        await publishIt();
+        expect(qr()).toBeChecked();
+        fireEvent.click(qr());
+        await waitFor(() => expect(extras()).toEqual([]), { timeout: 5000 });
+    }, 30_000);
+
+    it('puts the guest book on the invitation when it is first picked here', async () => {
+        seed();
+        server.state.plans = [INV, INV_BOOK];
+        await open();
+        await publishIt();
+        fireEvent.click(within(dialog()).getByRole('checkbox', { name: new RegExp(en.PlanNames.products.WISHBOOK) }));
+        await go();
+        const tools = () => (server.trials.get('t-1')!.document as { sections: { data: { module?: string } }[] }).sections.flatMap(({ data }) => data.module ?? []);
+        expect(tools()).not.toContain('wishbook');
+        await pay();
+        expect(created()[0]).toMatchObject({ planTierCode: 'INV_BOOK' });
+        expect(tools().filter((module) => module === 'wishbook')).toHaveLength(1);
+    }, 30_000);
+
+    it('keeps an untick after a reload, and forgets it once the design has other extras', async () => {
+        seed({ extras: ['qr'] });
+        await open();
+        await publishIt();
+        expect(qr()).toBeChecked();
+        fireEvent.click(qr());
+        await waitFor(() => expect(server.trials.get('t-1')!.details.extras).toEqual([]));
+        cleanup();
+        const address = `${window.location.pathname}${window.location.search}`;
+        await open(storyUser, address);
+        await screen.findByRole('group', { name: en.PricedExtras.heading }, { timeout: 5000 });
+        expect(qr()).not.toBeChecked();
+        cleanup();
+        seed({ extras: [] });
+        await open(storyUser, address);
+        await screen.findByRole('group', { name: en.PricedExtras.heading }, { timeout: 5000 });
+        cleanup();
+        seed({ extras: ['qr'] });
+        await open(storyUser, address);
+        await screen.findByRole('group', { name: en.PricedExtras.heading }, { timeout: 5000 });
+        expect(qr()).toBeChecked();
     }, 30_000);
 });
 

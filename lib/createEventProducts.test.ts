@@ -2,7 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { COMBINATION_PLANS, eventPlan, eventPlanOptions, PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { guestChips } from '@/lib/createEventPlanChoice';
-import { groupOfPlan, groupPrice, groupSizes, planAfterGroup, planGroups, resolveCreateEventPlan } from '@/lib/createEventProducts';
+import {
+    boughtPlan,
+    extrasAfterTap,
+    groupOfPlan,
+    groupPrice,
+    groupSizes,
+    planAfterGroup,
+    planGroups,
+    resolveCreateEventPlan,
+    wizardGroups,
+} from '@/lib/createEventProducts';
 import { defaultSelectedPlan } from '@/lib/planTiers';
 
 const codes = (plans: { code: string }[]) => plans.map((plan) => plan.code);
@@ -33,6 +43,14 @@ describe('planGroups', () => {
         expect(resolveCreateEventPlan(COMBINATION_PLANS, { planCode: '', product: null })?.code).toBe('WEDDING_FEED_100');
     });
 
+    it.each([
+        ['INVITATION_QR', 'WEDDING_INVITATION'],
+        ['INVITATION_QR_BOOK', 'WEDDING_INVITATION_BOOK'],
+    ] as const)('stays on the invitation when its mix is no longer sold: %s', (product, code) => {
+        const plans = COMBINATION_PLANS.filter((plan) => plan.product !== 'INVITATION_QR' && plan.product !== 'INVITATION_QR_BOOK' && plan.product !== 'ALL');
+        expect(resolveCreateEventPlan(plans, { planCode: 'WEDDING_' + product, product })?.code).toBe(code);
+    });
+
     it('leaves out what is not on sale', () => {
         expect(planGroups([eventPlan('QR', ['gallery'])]).map((group) => group.id)).toEqual(['QR']);
         expect(planGroups([])).toEqual([]);
@@ -46,6 +64,88 @@ describe('planGroups', () => {
             [null, ['OTHER']],
         ]);
         expect(new Set(groups.map((group) => group.id)).size).toBe(3);
+    });
+});
+
+describe('wizardGroups', () => {
+    it('sells the invitation with its extras as one, first, and the rest as before', () => {
+        const groups = wizardGroups(COMBINATION_PLANS);
+        expect(groups.map((group) => group.id)).toEqual(['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'QR_WISHBOOK']);
+        expect(groups[0].base?.code).toBe('WEDDING_INVITATION');
+        expect(codes(groups[0].plans)).toEqual([
+            'WEDDING_INVITATION',
+            'WEDDING_INVITATION_QR',
+            'WEDDING_INVITATION_BOOK',
+            'WEDDING_INVITATION_QR_BOOK',
+            'WEDDING_ALL_100',
+            'WEDDING_ALL_200',
+            'WEDDING_ALL_300',
+        ]);
+        expect(groups.slice(1).every((group) => group.base === null)).toBe(true);
+    });
+
+    it('changes nothing where the invitation alone is not sold', () => {
+        const plans = COMBINATION_PLANS.filter((plan) => plan.product !== 'INVITATION');
+        expect(wizardGroups(plans)).toEqual(planGroups(plans).map((group) => ({ ...group, base: null })));
+    });
+
+    it('leaves a mix no tick can reach on its own', () => {
+        const plans = COMBINATION_PLANS.filter((plan) => plan.product === 'INVITATION' || plan.product === 'INVITATION_QR_BOOK');
+        expect(wizardGroups(plans).map((group) => group.id)).toEqual(['INVITATION', 'INVITATION_QR_BOOK']);
+    });
+});
+
+const byCode = (plans: typeof COMBINATION_PLANS, code: string) => plans.find((plan) => plan.code === code);
+const repriced = (code: string, durations: [number, number][]) =>
+    COMBINATION_PLANS.map((plan) => (plan.code === code ? { ...plan, initialOptions: eventPlanOptions(code, durations) } : plan));
+
+describe('boughtPlan', () => {
+    const bought = (plans: typeof COMBINATION_PLANS, code: string) => {
+        const plan = byCode(plans, code);
+        const { plan: found, option } = boughtPlan(plans, plan, plan?.initialOptions[0] ?? null);
+        return [found?.code, option?.id];
+    };
+
+    it.each(['WEDDING_INVITATION', 'WEDDING_INVITATION_QR', 'WEDDING_ALL_200', 'WEDDING_FEED_200', 'WEDDING_QR'])('keeps %s', (code) => {
+        expect(bought(COMBINATION_PLANS, code)).toEqual([code, `${code}-12`]);
+    });
+
+    it('takes the full package when the mix costs more', () => {
+        expect(bought(repriced('WEDDING_INVITATION_QR_BOOK', [[12, 15000]]), 'WEDDING_INVITATION_QR_BOOK')).toEqual([
+            'WEDDING_ALL_100',
+            'WEDDING_ALL_100-12',
+        ]);
+    });
+
+    it('leaves a plan sold for other lengths as it is', () => {
+        const plans = repriced('WEDDING_INVITATION_QR', [
+            [3, 5000],
+            [12, 11900],
+        ]);
+        expect(bought(plans, 'WEDDING_INVITATION_QR')).toEqual(['WEDDING_INVITATION_QR', 'WEDDING_INVITATION_QR-3']);
+        expect(groupOfPlan(wizardGroups(plans), 'WEDDING_INVITATION_QR')?.id).toBe('INVITATION_QR');
+    });
+
+    it('has nothing to say without a plan', () => {
+        expect(boughtPlan(COMBINATION_PLANS, undefined, null)).toEqual({ plan: undefined, option: null });
+    });
+});
+
+describe('extrasAfterTap', () => {
+    it('ticks and unticks', () => {
+        expect(extrasAfterTap(COMBINATION_PLANS, [], 'qr', [], 12)).toEqual(['qr']);
+        expect(extrasAfterTap(COMBINATION_PLANS, ['qr', 'wishbook'], 'qr', [], 12)).toEqual(['wishbook']);
+    });
+
+    it('brings back what was ticked before Social Feed', () => {
+        expect(extrasAfterTap(COMBINATION_PLANS, ['socialFeed'], 'socialFeed', ['qr', 'wishbook'], 12)).toEqual(['qr', 'wishbook']);
+        expect(extrasAfterTap(COMBINATION_PLANS, ['socialFeed'], 'socialFeed', [], 12)).toEqual([]);
+    });
+
+    it('drops them all when they would lead straight back to Social Feed', () => {
+        const plans = repriced('WEDDING_INVITATION_QR_BOOK', [[12, 15000]]);
+        expect(extrasAfterTap(plans, ['socialFeed'], 'socialFeed', ['qr', 'wishbook'], 12)).toEqual([]);
+        expect(extrasAfterTap(plans, ['socialFeed'], 'socialFeed', ['qr'], 12)).toEqual(['qr']);
     });
 });
 

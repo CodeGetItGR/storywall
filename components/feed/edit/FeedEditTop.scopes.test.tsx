@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { storyEvent, storyHostMember, storyModules, storyPhotos } from '@/.storybook/fixtures';
+import { storyAppConfig, storyEvent, storyHostMember, storyModules, storyPhotos } from '@/.storybook/fixtures';
 import { storyTheme } from '@/components/admin/saveMyDate/themes/invitationThemeStoryData';
 import {
     barButtons,
@@ -12,14 +12,17 @@ import {
     editRow,
     renderFeedEditTop,
     rowButtons,
+    settle,
     sheetControls,
     stubServer,
     tap,
     tapBar,
 } from '@/components/feed/edit/feedEditTopTestKit';
+import { COMBINATION_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { FeedEditSource } from '@/lib/feedEditSource';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { routes } from '@/lib/routes';
 import { readThemeFeed } from '@/lib/themeFeed';
 import { themeFeedStart } from '@/lib/themeFeedSections';
 import en from '@/messages/en.json';
@@ -83,7 +86,13 @@ describe('edit mode for a host', () => {
 
     it('offers the same tools, sheets, tiles and requests', async () => {
         const server = stubServer(CATALOGUE);
-        await renderFeedEditTop({ event, layout, app: { event, member: storyHostMember }, onSocialFeed: vi.fn(), rowAction: <button type="button">Extra</button> });
+        await renderFeedEditTop({
+            event,
+            layout,
+            app: { event, member: storyHostMember },
+            onSocialFeed: vi.fn(),
+            rowAction: <button type="button">Extra</button>,
+        });
         expect(rowButtons()).toMatchInlineSnapshot(`
           [
             "Save",
@@ -200,6 +209,7 @@ describe('edit mode for a host', () => {
           [
             "GET /api/events/evt-story/billing",
             "GET /api/events/evt-story/theme-presets",
+            "GET /api/events/evt-story/upgrade-options",
             "GET /api/invitation-fonts/files",
             "GET /api/invitation-texts",
             "GET /api/invitation-themes",
@@ -224,6 +234,70 @@ describe('edit mode for a host', () => {
         `);
         expect(screen.queryByRole('navigation', { name: en.FeedEditor.bar })).toBeNull();
     }, 60_000);
+});
+
+describe('the extras a host can still buy', () => {
+    const [invitation] = COMBINATION_PLANS;
+    const event = storyEvent({ modules: storyModules(['save_my_date', 'rsvp', 'schedule']) });
+    const upgrade = (planTierCode: string, payableAmountMinor: number) => ({
+        planTierCode,
+        currency: 'EUR',
+        options: [{ coverageOptionId: `${planTierCode}-12`, months: 12, payableAmountMinor }],
+    });
+    const open = async (member = storyHostMember) => {
+        const server = stubServer({
+            ...CATALOGUE,
+            '/billing': { eventStatus: 'ACTIVE', planTierCode: invitation.code, plan: invitation, orders: [], addons: [] },
+            '/upgrade-options': [upgrade('WEDDING_INVITATION_BOOK', 3400), upgrade('WEDDING_ALL_100', 6400)],
+        });
+        const appConfig = {
+            ...storyAppConfig,
+            planTiers: COMBINATION_PLANS,
+            modules: ['wishbook', 'quiz_polls'].map((moduleKey) => ({ moduleKey, isEnabled: true, sortOrder: 0 })),
+            // Sold on this plan as add-ons too.
+            paidServices: ['wishbook', 'quiz_polls'].map((grantsModuleKey) => ({
+                id: grantsModuleKey,
+                code: grantsModuleKey,
+                kind: 'MODULE_UNLOCK',
+                isAssignable: true,
+                isPublic: true,
+                grantsModuleKey,
+                planTierIds: [invitation.id],
+                sortOrder: 0,
+            })),
+        } as unknown as typeof storyAppConfig;
+        await renderFeedEditTop({ event, app: { event, member, appConfig } });
+        await tapBar(sections.add);
+        await settle();
+        return server;
+    };
+    const links = () =>
+        [...document.querySelectorAll('[role="dialog"] a[href]')].map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
+
+    it('opens the payment for the difference, and sells nothing twice', async () => {
+        await open();
+        expect(screen.getByRole('heading', { name: en.PricedExtras.heading })).toBeInTheDocument();
+        expect(links()).toEqual([
+            [en.Modules.quiz_polls.name, routes.events.settingsAddons(event.id, { add: 'quiz_polls' })],
+            [
+                `${en.PlanNames.products.WISHBOOK}, +34€`,
+                routes.events.checkoutReview(event.id, 'upgrade', { code: 'WEDDING_INVITATION_BOOK', option: 'WEDDING_INVITATION_BOOK-12' }),
+            ],
+            [
+                `${en.PlanNames.products.FEED}, +64€`,
+                routes.events.checkoutReview(event.id, 'upgrade', { code: 'WEDDING_ALL_100', option: 'WEDDING_ALL_100-12' }),
+            ],
+        ]);
+        expect(screen.queryByRole('checkbox')).toBeNull();
+    }, 30_000);
+
+    it('asks no prices for a co-host, who sees the sheet as it was', async () => {
+        const server = await open({ ...storyHostMember, id: 'mem-cohost' });
+        expect(screen.queryByRole('heading', { name: en.PricedExtras.heading })).toBeNull();
+        expect(screen.getByRole('heading', { name: en.FeedEditor.premium })).toBeInTheDocument();
+        expect(links().map(([name]) => name)).toEqual([en.Modules.wishbook.name, en.Modules.quiz_polls.name]);
+        expect(server.asked().filter((call) => call.endsWith('/upgrade-options'))).toEqual([]);
+    }, 30_000);
 });
 
 describe("a host's tour of edit mode", () => {

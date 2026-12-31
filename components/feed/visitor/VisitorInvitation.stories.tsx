@@ -8,7 +8,7 @@ import { goToSetupStep, SLOW, themeAnswer } from '@/.storybook/invitationSetup';
 import { LIGHT_THEME, THEME_FONTS } from '@/.storybook/readyInvitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { VisitorInvitation } from '@/components/feed/visitor/VisitorInvitation';
-import { eventPlan } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlan } from '@/lib/__fixtures__/eventPlans';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey } from '@/lib/invitationTrial/keys';
 import type { InvitationTrialDto } from '@/lib/invitationTrial/types';
@@ -85,6 +85,33 @@ export const GuideFirstStep: Story = {
     play: async () => {
         await waitForOpen('dialog');
     },
+};
+
+// The invitation sold alone and with each of its extras.
+const PRICED = COMBINATION_PLANS.map((plan) => ({ ...plan, moduleKeys: [...plan.moduleKeys, 'schedule', 'rsvp'] }));
+
+// Ticks one of the extras that cost more, in the guide's last step.
+async function pickPriced(globals: Globals, product: 'QR' | 'FEED') {
+    await goToSetupStep(globals, 4);
+    const { PricedExtras, PlanNames } = copyFor(globals);
+    const premium = await screen.findByRole('region', { name: PricedExtras.heading }, SLOW);
+    premium.scrollIntoView({ block: 'end' });
+    await userEvent.click(within(premium).getByRole('checkbox', { name: new RegExp(`^${PlanNames.products[product]}`) }));
+}
+
+// The guide's last step, down at the extras that cost more, with one picked.
+export const GuidePricedExtras: Story = {
+    args: NEW,
+    beforeEach({ msw }) {
+        msw.use(http.get('*/api/plan-tiers', () => HttpResponse.json(PRICED)));
+    },
+    play: ({ globals }) => pickPriced(globals, 'QR'),
+};
+
+// Social Feed brings the other two.
+export const GuidePricedIncluded: Story = {
+    ...GuidePricedExtras,
+    play: ({ globals }) => pickPriced(globals, 'FEED'),
 };
 
 // After the guide: edit mode with Publish, and how long it is kept.

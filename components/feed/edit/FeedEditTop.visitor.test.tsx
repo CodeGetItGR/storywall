@@ -1,7 +1,9 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useMemo, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { storyTheme } from '@/components/admin/saveMyDate/themes/invitationThemeStoryData';
+import { FeedEditTop } from '@/components/feed/edit/FeedEditTop';
 import {
     barButtons,
     blockNames,
@@ -11,18 +13,24 @@ import {
     editRow,
     renderFeedEditTop,
     rowButtons,
+    settle,
     sheetControls,
     stubServer,
     tap,
     tapBar,
+    TestApp,
 } from '@/components/feed/edit/feedEditTopTestKit';
+import { COMBINATION_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { testEventWriter } from '@/lib/eventWriter.testUtils';
 import type { FeedEditSource } from '@/lib/feedEditSource';
-import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import { FEED_TOUR_SEEN_KEY } from '@/lib/feedEditTour';
+import { feedModuleSection, moduleOfBlock } from '@/lib/feedModuleBlocks';
+import { browserStorage, markEditorTourSeen } from '@/lib/invitation/editorTour';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { standInEvent } from '@/lib/invitationTrial/standInEvent';
+import type { TrialExtra } from '@/lib/invitationTrial/types';
 import { readThemeFeed } from '@/lib/themeFeed';
 import { themeFeedStart } from '@/lib/themeFeedSections';
 import en from '@/messages/en.json';
@@ -167,7 +175,7 @@ describe.each([
               "tools": "Submit | Delete | Hide section | Drag to move",
             },
             "Wedding schedule": {
-              "settings": "Done | 18:00Ceremony | Event schedule | Add photo | Size (px) | Color | Size (px) | Color | Line width (px) | Color",
+              "settings": "Done | 18:00Ceremony | Change | Add photo | Size (px) | Color | Size (px) | Color | Line width (px) | Color",
               "tools": "Delete | Hide section | Drag to move",
             },
             "Wishbook": {
@@ -218,7 +226,7 @@ describe('what a visitor changes of the event itself', () => {
         const { source, asked } = await open();
         await tap(block('Wedding schedule'));
         await tapBar(sectionSettings.open);
-        await tap(screen.getByRole('button', { name: eventLock.schedule }));
+        await tap(screen.getByRole('button', { name: eventLock.change }));
         const date = window.document.querySelector<HTMLInputElement>('input[type="date"]')!;
         expect(date.value).toBe('2099-07-04');
         fireEvent.change(date, { target: { value: '2099-08-01' } });
@@ -230,7 +238,157 @@ describe('what a visitor changes of the event itself', () => {
     it('opens the place in place from its map button', async () => {
         await open();
         await tap(block('Places').querySelector('.link-button-tool')!);
-        await tap(screen.getByRole('button', { name: eventLock.schedule }));
+        await tap(screen.getByRole('button', { name: eventLock.change }));
         expect(screen.getByDisplayValue('Saint Nicholas')).toBeInTheDocument();
     });
+});
+
+describe('the extras with a price', () => {
+    const product = en.PlanNames.products;
+    const extra = (name: string) => screen.getByRole('checkbox', { name: (label) => label.startsWith(`${name}, `) });
+    const qr = () => extra(product.QR);
+    const wishbook = () => extra(product.WISHBOOK);
+    const socialFeed = () => extra(product.FEED);
+    const tile = (name: string) => screen.queryByRole('button', { name });
+    const openAdd = () => tapBar(sections.add);
+    const picked: TrialExtra[][] = [];
+
+    // The trial keeps what is picked, as the visitor's page does.
+    function Trial({ shown, base }: { shown: string[]; base: FeedEditSource }) {
+        const [extras, setExtras] = useState<TrialExtra[]>([]);
+        const [layout] = useState(() => ({
+            ...base.layout,
+            document: {
+                ...document,
+                sections: document.sections.filter((section) => section.type !== 'feedModule' || shown.includes(String(moduleOfBlock(section)))),
+            },
+        }));
+        const source = useMemo<FeedEditSource>(
+            () => ({
+                ...base,
+                layout,
+                priced: {
+                    kind: 'trial',
+                    plans: COMBINATION_PLANS,
+                    extras,
+                    setExtras: (next) => {
+                        picked.push(next);
+                        setExtras(next);
+                    },
+                },
+            }),
+            [base, extras, layout],
+        );
+        return (
+            <FeedEditTop
+                event={event}
+                scope="visitor"
+                source={source}
+                guest={{ cover: null, rsvp: null }}
+                onDone={vi.fn()}
+                cover={null}
+                rsvp={null}
+            />
+        );
+    }
+
+    const open = async (...shown: string[]) => {
+        stubServer(PUBLIC_ANSWERS);
+        picked.length = 0;
+        markEditorTourSeen(browserStorage(), FEED_TOUR_SEEN_KEY);
+        render(
+            <TestApp app={{ event: null, member: null, user: null }}>
+                <Trial shown={shown} base={visitorSource()} />
+            </TestApp>,
+        );
+        await settle();
+        await openAdd();
+    };
+
+    it('come after the tiles, under their own heading, and are never tiles too', async () => {
+        await open();
+        expect(screen.getByRole('heading', { name: en.PricedExtras.heading })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: en.FeedEditor.premium })).toBeNull();
+        expect(screen.getAllByRole('checkbox').map((row) => row.getAttribute('aria-label'))).toEqual([
+            `${product.QR}, +44€`,
+            `${product.WISHBOOK}, +34€`,
+            `${product.FEED}, +64€`,
+        ]);
+        expect(tile(en.Modules.wishlist.name)).not.toBeNull();
+        expect(tile(en.Modules.wishbook.name)).toBeNull();
+        expect(within(screen.getByRole('dialog')).queryAllByRole('button', { name: en.Modules.gallery.name })).toHaveLength(1);
+    }, 30_000);
+
+    it('picks QR photos in place, and stays picked when the sheet opens again', async () => {
+        await open();
+        await tap(qr());
+        expect(qr()).toBeChecked();
+        await closeSheet();
+        await openAdd();
+        expect(qr()).toBeChecked();
+        await tap(qr());
+        expect(qr()).not.toBeChecked();
+        expect(picked).toEqual([['qr'], []]);
+    }, 30_000);
+
+    it("takes guests' photos off the page with QR photos, and undo brings both back", async () => {
+        await open('gallery');
+        expect(qr()).toBeChecked();
+        await tap(qr());
+        expect(qr()).not.toBeChecked();
+        expect(blockNames()).not.toContain(en.Modules.gallery.name);
+        await closeSheet();
+        await tapBar(undo);
+        expect(blockNames()).toContain(en.Modules.gallery.name);
+        await openAdd();
+        expect(qr()).toBeChecked();
+        await closeSheet();
+        await tapBar(redo);
+        await openAdd();
+        expect(qr()).not.toBeChecked();
+    }, 30_000);
+
+    it('adds the guest book as a section, and takes it out again', async () => {
+        await open();
+        await tap(wishbook());
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(blockNames()).toContain(en.Modules.wishbook.name);
+        await openAdd();
+        expect(wishbook()).toBeChecked();
+        await tap(wishbook());
+        expect(wishbook()).not.toBeChecked();
+        expect(blockNames()).not.toContain(en.Modules.wishbook.name);
+        await closeSheet();
+        await tapBar(undo);
+        await openAdd();
+        expect(wishbook()).toBeChecked();
+        expect(picked).toEqual([]);
+    }, 30_000);
+
+    it('shows a hidden guest book again instead of a second one', async () => {
+        await open('wishbook');
+        await closeSheet();
+        const book = () => blocks().find((item) => item.getAttribute('aria-label') === en.Modules.wishbook.name)!;
+        await tap(book());
+        await tap(within(book()).getByRole('button', { name: en.InvitationEditor.sections.hide }));
+        await openAdd();
+        expect(wishbook()).not.toBeChecked();
+        await tap(wishbook());
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(blockNames().filter((name) => name === en.Modules.wishbook.name)).toHaveLength(1);
+        await openAdd();
+        expect(wishbook()).toBeChecked();
+    }, 30_000);
+
+    it('includes QR photos in Social Feed, and leaves the guest book to be added', async () => {
+        await open();
+        await tap(socialFeed());
+        expect(socialFeed()).toBeChecked();
+        expect(qr()).toHaveAccessibleName(`${product.QR}, ${en.PricedExtras.included}`);
+        expect(qr()).toBeChecked();
+        await tap(qr());
+        expect(picked).toEqual([['socialFeed']]);
+        expect(wishbook()).toHaveAccessibleName(`${product.WISHBOOK}, ${en.PricedExtras.included}`);
+        expect(wishbook()).not.toBeChecked();
+    }, 30_000);
 });

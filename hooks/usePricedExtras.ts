@@ -11,13 +11,14 @@ import {
     pricedExtraItems,
     type UpgradeExtra,
 } from '@/lib/invitationExtras';
+import { trialExtras } from '@/lib/invitationTrial/details';
 import type { TrialExtra } from '@/lib/invitationTrial/types';
 import { routes } from '@/lib/routes';
 
 export type PricedExtrasSource =
     // A design being tried: a tap picks one, and everything is paid at Publish.
     | { kind: 'trial'; plans: readonly PlanTierResponseDto[]; extras: readonly TrialExtra[]; setExtras: (extras: TrialExtra[]) => void }
-    // A paid event: a tap opens the payment for the difference.
+    // A paid event: a tap opens its payment, for the difference or for the add-on.
     | { kind: 'paid'; eventId: string; offers: readonly UpgradeExtra[] };
 
 export type PricedExtraView = Pick<PricedExtraItem, 'id' | 'checked' | 'isLocked'> & {
@@ -31,8 +32,6 @@ export type PricedExtraView = Pick<PricedExtraItem, 'id' | 'checked' | 'isLocked
 
 type SetBlock = (module: 'wishbook' | 'gallery', shown: boolean) => void;
 
-const ORDER: readonly TrialExtra[] = ['qr', 'socialFeed'];
-
 // The extras that cost more, for the guide and the "Add section" sheet; empty where none is sold. document: the design as it
 // is on the screen now. setBlock: adds the tool's section to it, or takes it out.
 export function usePricedExtras(source: PricedExtrasSource | null, document: InvitationDocument, setBlock: SetBlock) {
@@ -40,13 +39,16 @@ export function usePricedExtras(source: PricedExtrasSource | null, document: Inv
     const items = useMemo<(PricedExtraItem & { href: string | null })[]>(() => {
         if (!source) return [];
         if (source.kind === 'paid')
-            return source.offers.map(({ id, amountMinor, currency, planCode, optionId }) => ({
-                id,
-                amountMinor,
-                currency,
+            return source.offers.map((offer) => ({
+                id: offer.id,
+                amountMinor: offer.amountMinor,
+                currency: offer.currency,
                 checked: false,
                 isLocked: false,
-                href: routes.events.checkoutReview(source.eventId, 'upgrade', { code: planCode, option: optionId }),
+                href:
+                    'addonCode' in offer
+                        ? routes.events.settingsAddons(source.eventId, { add: offer.addonCode })
+                        : routes.events.checkoutReview(source.eventId, 'upgrade', { code: offer.planCode, option: offer.optionId }),
             }));
         const view = invitationExtras(source.plans, pickedExtras(document, source.extras));
         return view ? pricedExtraItems(view, document).map((item) => ({ ...item, href: null })) : [];
@@ -60,7 +62,7 @@ export function usePricedExtras(source: PricedExtrasSource | null, document: Inv
                 setBlock('wishbook', !item.checked);
                 return;
             }
-            source.setExtras(ORDER.filter((entry) => (entry === id ? !item.checked : source.extras.includes(entry))));
+            source.setExtras(trialExtras(item.checked ? source.extras.filter((entry) => entry !== id) : [...source.extras, id]));
             // Guests' photos can't stay on the page without it.
             if (id === 'qr' && item.checked) setBlock('gallery', false);
         },

@@ -53,6 +53,14 @@ describe('premiumTiles', () => {
         ]);
     });
 
+    it('leaves out a tool that is offered with a price, to add or to buy', () => {
+        const tools = { document: withoutRsvp, modules: [on('gallery')], offers: [offer('wishbook'), offer('quiz_polls')], canAdd: true };
+        expect(premiumTiles({ ...tools, priced: ['wishbook', 'gallery'] })).toEqual([
+            { module: 'quiz_polls', action: 'buy', addonCode: 'ADD_quiz_polls' },
+        ]);
+        expect(premiumTiles({ ...tools, priced: ['wishbook'] }).map(({ module }) => module)).toEqual(['quiz_polls', 'gallery']);
+    });
+
     it('shows one row of four first', () => {
         expect(VISIBLE_TILES).toBe(4);
         expect(PREMIUM_TILE_MODULES).toEqual(['rsvp', 'wishbook', 'he_or_she', 'quiz_polls', 'schedule', 'wishlist', 'gallery']);

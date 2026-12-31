@@ -8,6 +8,7 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { usePreviewCreateEventCode } from '@/hooks/useBilling';
+import { useCampaignPriceClock } from '@/hooks/useCampaignPriceClock';
 import { useCreateEventGift } from '@/hooks/useCreateEventGift';
 import { type CreateEventFlowMode, useCreateEventStepNavigation } from '@/hooks/useCreateEventStepNavigation';
 import { useCreateEventTrial, useCreateEventTrialView } from '@/hooks/useCreateEventTrial';
@@ -37,7 +38,7 @@ import type {
 import { navigateToCheckout } from '@/lib/billing';
 import { checkoutAttribution } from '@/lib/campaignAttribution';
 import { getInitialSessionTitleKey } from '@/lib/createEventCatalog';
-import { resolveCreateEventPlan } from '@/lib/createEventProducts';
+import { boughtPlan, resolveCreateEventPlan } from '@/lib/createEventProducts';
 import { usesSaveMyDateThemes } from '@/lib/createEventSaveMyDateTheme';
 import {
     adjacentCreateEventStep,
@@ -66,6 +67,7 @@ import { eventWindowFromLocalStart, formatDate, getScheduleDatetimeLocalBounds, 
 import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
+import { extrasOfPlan, invitationExtras } from '@/lib/invitationExtras';
 import { trialPlans } from '@/lib/invitationTrial/plans';
 import { eventOwnPlan } from '@/lib/ownPlan';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
@@ -103,6 +105,9 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // The wizard picks up where the host left off; a link's own type, plan, duration or code wins.
     const draft = useCreateEventWizardDraft(isWizard, requestedTypeSlug, publishing?.id);
     const saved = draft.initial;
+    // The plan saved for a design counts while its extras are the ones it was saved with: others picked since open on theirs.
+    const designPicks = publishing?.extras.join() ?? null;
+    const [savedPlanCode] = useState(() => (designPicks === null || saved?.designPicks === designPicks ? saved?.planCode : null));
     // The wizard asks a guest or an unverified account to sign in before review; once shown, the step
     // stays in the count for the run (spec 3.1).
     const needsSignIn = isWizard && needsAccountStep(user ? { emailVerified: user.emailVerified, role: user.role } : null);
@@ -117,7 +122,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const [linkedPlanCode] = useState(() => {
         const inLink = searchParams.get(CREATE_EVENT_PLAN_PARAM);
         // A saved plan of another product gives way to the link's product.
-        const savedCode = !linkedProduct || saved?.product === linkedProduct ? saved?.planCode : null;
+        const savedCode = !linkedProduct || saved?.product === linkedProduct ? savedPlanCode : null;
         return inLink ?? savedCode ?? '';
     });
     // The product asked for by the link, else the one saved. A picked plan replaces it (see keptProduct).
@@ -207,32 +212,43 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const planTiersQuery = usePlanTiersForEventType(selectedEventType, (isAuthenticated || isWizard) && Boolean(appConfig), isWizard);
     // A plan with no duration on sale can't be bought, so it isn't offered.
     const configModules = appConfig?.modules;
-    const plansOnSale = useMemo(
+    const typePlans = useMemo(
         () => withEnabledModules(planTiersQuery.data ?? [], configModules ?? []).filter((plan) => liveInitialOptions(plan).length > 0),
         [configModules, planTiersQuery.data],
     );
+    // Again when a campaign starts or ends, which can change what an invitation with extras is bought as.
+    const plansOnSale = useCampaignPriceClock(typePlans) ?? typePlans;
     // A design is published on a plan that fits it; once it is an event, only on that event's own.
     const isTypeOnSale = eventTypes.some((type) => type.eventTypeKey === selectedEventType);
     const ownBilling = published?.billing ?? null;
-    const eventPlans = useMemo(() => {
+    const offeredPlans = useMemo(() => {
         if (!isTrial) return plansOnSale;
         if (!ownBilling) return isTypeOnSale ? trialPlans(plansOnSale) : [];
         const ownPlan = eventOwnPlan(planTiersQuery.data ?? [], ownBilling);
         return withEnabledModules(ownPlan ? [ownPlan] : [], configModules ?? []).filter((plan) => liveInitialOptions(plan).length > 0);
     }, [configModules, isTrial, isTypeOnSale, ownBilling, planTiersQuery.data, plansOnSale]);
-    const selectedPlan = publishing
-        ? (eventPlans.find((plan) => plan.code === selectedPlanCode) ?? trialPlan(eventPlans, publishing.used))
+    // The event's own plan may not be on sale, so it keeps a clock of its own.
+    const eventPlans = useCampaignPriceClock(offeredPlans) ?? offeredPlans;
+    // A design opens on the plan of what was picked in its guide and editor.
+    const askedPlan = publishing
+        ? (eventPlans.find((plan) => plan.code === selectedPlanCode) ??
+          invitationExtras(eventPlans, publishing.extras)?.plan ??
+          trialPlan(eventPlans, publishing.used))
         : resolveCreateEventPlan(eventPlans, { planCode: selectedPlanCode, product: requestedProduct });
-    const shownDurations = useMemo(() => {
+    const pickedDurations = useMemo(() => {
         if (!isTrial) return durationPicks.picks;
         const own = ownBilling ? { [ownBilling.planTierCode]: ownBilling.coverageOptionId } : {};
         return trialDurations(eventPlans, { ...own, ...durationPicks.picks });
     }, [durationPicks.picks, eventPlans, isTrial, ownBilling]);
+    const askedOption = askedPlan ? resolveInitialOption(askedPlan, pickedDurations[askedPlan.code]) : null;
+    // The old page sells every plan by itself, and the plan of an event can't change.
+    const { plan: selectedPlan, option: selectedOption } =
+        isWizard && !published ? boughtPlan(eventPlans, askedPlan, askedOption) : { plan: askedPlan, option: askedOption };
+    const shownDurations = selectedPlan && selectedOption ? { ...pickedDurations, [selectedPlan.code]: selectedOption.id } : pickedDurations;
     // The product to stay on for another event type and after a reload: the picked plan's, else the one asked for. A
     // plan the wizard chose by itself says nothing about what the host wants.
     const keptProduct = selectedPlan && selectedPlan.code === selectedPlanCode ? planProduct(selectedPlan) : requestedProduct;
     const selectedCode = selectedPlan?.code ?? selectedPlanCode;
-    const selectedOption = selectedPlan ? resolveInitialOption(selectedPlan, shownDurations[selectedPlan.code]) : null;
     // A code counts only for the type, plan and duration it was priced for, also when they change by themselves (a plan
     // that leaves the sale).
     const codeSelection = [selectedEventType, selectedCode, selectedOption?.id].join(':');
@@ -469,6 +485,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             eventType: eventType ?? (requestedTypeSlug ? selectedEventType : null),
             product: keptProduct,
             planCode: isTrial ? selectedCode : selectedPlanCode,
+            ...(designPicks !== null && { designPicks }),
             durationPicks: durationPicks.picks,
             title,
             startAt,
@@ -486,6 +503,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     }, [
         accountStepShown,
         checkoutCode,
+        designPicks,
         durationPicks.picks,
         eventType,
         gift.details.value,
@@ -591,7 +609,13 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             if (isTrial) {
                 if (!selectedPlan) return null;
                 setIsCheckoutPending(true);
-                const eventId = await prepareTrial({ typed, plan: selectedPlan, option: selectedOption, initialSessionTitle });
+                const eventId = await prepareTrial({
+                    typed,
+                    plan: selectedPlan,
+                    option: selectedOption,
+                    extras: extrasOfPlan(eventPlans, selectedPlan),
+                    initialSessionTitle,
+                });
                 if (!eventId) setIsCheckoutPending(false);
                 return eventId;
             }
@@ -750,6 +774,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             isTrial,
             mapsUrl,
             prepareTrial,
+            eventPlans,
             refreshSaveMyDateThemes,
             saveDraftFeedTheme,
             saveGiftToDraft,

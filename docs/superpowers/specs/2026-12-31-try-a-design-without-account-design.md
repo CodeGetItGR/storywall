@@ -90,7 +90,8 @@ One editor, not a copy. The admin theme editor already runs it on a made-up even
 | Social Feed | the all-four price less the invitation's | picks it. It brings everything, so the other two then read "Included" |
 
 - They come after the free sections, under "Premium · Extra options", in the guide's last step and in the editor's "Add section" sheet.
-- An extra with no price in the price table isn't offered. Nobody pays more than the full package: when what is picked costs more apart, they get the full package.
+- An extra with no price in the price table isn't offered. Where two extras together have no price of their own, the second one's tag is what it really adds.
+- A paid host is offered a tool's add-on instead of a bigger plan where the add-on costs no more. An event on a plan made by hand keeps the add-ons it was always offered. Nobody pays more than the full package: when what is picked costs more apart, they get the full package.
 - **Everyone sees them:** people trying a design, people creating an event the ordinary way (at the plan step), and hosts who already paid. For a host a tap opens today's upgrade payment for the difference. Only the event's first host can pay, so only they see them, and not on an unpaid event, whose plan can't change.
 - Premium sections or tools added later go in the same list (`PRICED_EXTRAS` in `lib/invitationExtras.ts`).
 - Behind it each mix is still a plan of its own in the price table, so storage, extensions and refunds work as they do today.
@@ -175,7 +176,7 @@ One editor, not a copy. The admin theme editor already runs it on a made-up even
 - One button for the design that is showing, under its picture. The small pictures only choose a design, as today.
 - The showcase changes design by itself every 3.8 seconds. It stops as soon as someone touches it, points at it or reaches it with the keyboard, so the button always opens the design they saw.
 - **Price:** the lowest 12-month price of a plan that includes the invitation, for that design's event type, with any sale taken off. "From" shows only when there is more than one price, as on the rest of the page. Unknown price: no price line.
-- **At Publish** the plan step opens on that same plan at 12 months, so the visitor first sees the price from the button, unless they ticked an extra it does not include. Shorter durations may cost less. After a price change the landing page can be up to 5 minutes behind; the plan step always shows the current price.
+- **At Publish** the plan step opens on that same plan at 12 months, so the visitor first sees the price from the button, unless they picked a priced extra, which is ticked there with its price. Shorter durations may cost less. After a price change the landing page can be up to 5 minutes behind; the plan step always shows the current price.
 - **No button** when no plan with the invitation is on sale for that event type, or when hosts cannot pick designs for it yet (parties, social events and reunions, until their designs are ready).
 - The other "Try it free" buttons on the pages keep opening the create wizard.
 - On staging, the gallery and design pages' "Try it free" open this flow too. Nothing links to the old editor any more; its code goes in a later release.
@@ -300,7 +301,7 @@ Written before the code.
 - The same documents, good and broken, get the same answer from the trial and the event.
 - Moving a trial: design, photos, cover with its position and zoom, reception and deadline arrive. A failure at any point leaves no event and an unchanged trial.
 - The same request twice, and twice at once, gives one event, also at the limit of unpaid events. With another plan it is refused.
-- An extra the chosen plan does not include is left out of the invitation.
+- An extra unticked at Publish isn't on the event, so guests don't see its section. A guest book first ticked at Publish gets its section when the event is made, so what is paid for shows.
 - Each combination gives exactly its products' tools and its own storage. Without a price it is not sold. Existing price tables, plans and sold events stay as they are.
 - A vote from the link: saved with its name, changed by the same browser, refused after closing, on a hidden event, or without the tool. The counts are not sent before a vote. Members' voting is unchanged.
 - The gift account moves whole, with today's IBAN check.

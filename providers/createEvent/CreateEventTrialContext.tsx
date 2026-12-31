@@ -3,7 +3,8 @@
 import { createContext, useContext } from 'react';
 
 import type { EventBillingResponseDto, EventDetailResponseDto, EventTypeConvention } from '@/lib/api/types';
-import type { TrialDetails } from '@/lib/invitationTrial/types';
+import type { PricedExtraId } from '@/lib/invitationExtras';
+import type { TrialDetails, TrialExtra } from '@/lib/invitationTrial/types';
 
 // The event an invitation became, as the server has it.
 export type PublishedTrial = { event: EventDetailResponseDto; billing: EventBillingResponseDto };
@@ -14,6 +15,12 @@ export type CreateEventTrial = {
     eventType: EventTypeConvention;
     // The tools its design uses (usedModules).
     used: string[];
+    // The extras that cost more it has (pickedExtras).
+    extras: PricedExtraId[];
+    // Keeps on the design what is ticked in the wizard, but for the guest book, which is a section of it.
+    setExtras: (extras: TrialExtra[]) => void;
+    // Puts the guest book on the invitation when it isn't there. The next save sends it.
+    showGuestBook: () => void;
     details: TrialDetails;
     // On the signed-in account. Review and Pay wait for it.
     owned: boolean;
@@ -38,9 +45,6 @@ export type CreateEventTrial = {
         newer: string;
         reception: string;
         noPlans: string;
-        notInPlan: (list: string, count: number) => string;
-        // amount: already formatted.
-        saving: (amount: string) => string;
         // The design couldn't be moved to the account.
         failed: string;
         retry: string;
@@ -52,8 +56,6 @@ export type CreateEventTrial = {
 export type CreateEventTrialView = {
     // The event exists, on this plan.
     isLocked: boolean;
-    // The tools the design uses and the selected plan lacks.
-    missing: string[];
     // What all four leaves off the single prices.
     saving: { amountMinor: number; currency: string } | null;
     isSavingDetails: boolean;

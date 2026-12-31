@@ -255,8 +255,8 @@ export function canTryDesign(type: EventTypeConvention, config: AppConfigRespons
 Spec: "Priced extras" and "Extras and the plan". The rules are in `lib/invitationExtras.ts`, the words and rows in `hooks/usePricedExtras.ts`, a paid host's offers in `hooks/usePaidEventExtras.ts`.
 
 - [x] Rules, saved picks (`TrialDetails.extras`), words, icon
-- [ ] Server: `details.extras` on a trial, allowed values `qr` and `socialFeed`
-- [ ] Plan step: the invitation with its extras and total, for a trial and the ordinary wizard
-- [ ] Guide: the priced extras after the free ones, for a visitor and a paid host
-- [ ] "Add section": the same rows, and the visitor's words on the lock note
+- [x] Server: `details.extras` on a trial, allowed values `qr` and `socialFeed`
+- [x] Plan step: the invitation with its extras and total, for a trial and the ordinary wizard
+- [x] Guide: the priced extras after the free ones, for a visitor and a paid host
+- [x] "Add section": the same rows, and the visitor's words on the lock note
 - [ ] Try it on this computer, then every check

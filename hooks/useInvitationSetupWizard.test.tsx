@@ -32,6 +32,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/api/client')>();
     return { ...actual, api: { ...actual.api, get: mocks.get, put: mocks.put, patch: mocks.patch, post: mocks.post, del: mocks.del } };
 });
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useOverlayHistory', () => ({
     useOverlayHistory: (open: boolean, onClose: () => void) => {
         mocks.overlay(open, onClose);

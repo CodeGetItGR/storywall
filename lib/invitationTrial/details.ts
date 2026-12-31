@@ -1,5 +1,5 @@
 import type { EventPatchDto, EventSessionPatchDto, EventSessionRequestDto } from '@/lib/api/types';
-import type { TrialDetails, TrialReception } from '@/lib/invitationTrial/types';
+import type { TrialDetails, TrialExtra, TrialReception } from '@/lib/invitationTrial/types';
 
 export const EMPTY_TRIAL_DETAILS: TrialDetails = {
     title: null,
@@ -17,6 +17,13 @@ export const EMPTY_TRIAL_DETAILS: TrialDetails = {
     setupMark: null,
     extras: [],
 };
+
+const TRIAL_EXTRAS: readonly TrialExtra[] = ['qr', 'socialFeed'];
+
+// Those a trial keeps beside its design, once each: the guest book is a section of it.
+export function trialExtras(ids: readonly string[]): TrialExtra[] {
+    return TRIAL_EXTRAS.filter((id) => ids.includes(id));
+}
 
 const EMPTY_RECEPTION: TrialReception = { title: null, startAt: null, locationName: null, locationAddress: null, mapsUrl: null };
 

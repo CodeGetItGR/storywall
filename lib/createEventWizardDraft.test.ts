@@ -126,6 +126,15 @@ describe('createEventWizardDraft', () => {
         expect(readCreateEventWizardDraft()).not.toBeNull();
     });
 
+    it('keeps what the design had picked, which only a design has', () => {
+        writeCreateEventWizardDraft({ ...DRAFT, designPicks: 'qr,wishbook' }, 't-1');
+        expect(readCreateEventWizardDraft('t-1')?.designPicks).toBe('qr,wishbook');
+        writeCreateEventWizardDraft({ ...DRAFT, designPicks: '' }, 't-1');
+        expect(readCreateEventWizardDraft('t-1')?.designPicks).toBe('');
+        writeCreateEventWizardDraft(DRAFT);
+        expect(readCreateEventWizardDraft()).not.toHaveProperty('designPicks');
+    });
+
     it('clears them all, and nothing else', () => {
         writeCreateEventWizardDraft(DRAFT);
         writeCreateEventWizardDraft(DRAFT, 't-1');

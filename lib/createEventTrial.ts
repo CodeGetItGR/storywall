@@ -44,12 +44,7 @@ function cheapest(plans: readonly PlanTierResponseDto[]): PlanTierResponseDto | 
 
 // The cheapest for 12 months that includes everything used; the cheapest of all when none does.
 export function trialPlan(plans: readonly PlanTierResponseDto[], used: readonly string[]): PlanTierResponseDto | undefined {
-    return cheapest(plans.filter((plan) => missingFromPlan(plan, used).length === 0)) ?? cheapest(plans);
-}
-
-// What the design uses and the plan lacks: it is left out of the invitation at Pay.
-export function missingFromPlan(plan: Pick<PlanTierResponseDto, 'moduleKeys'>, used: readonly string[]): string[] {
-    return used.filter((key) => !plan.moduleKeys.includes(key));
+    return cheapest(plans.filter((plan) => used.every((key) => plan.moduleKeys.includes(key)))) ?? cheapest(plans);
 }
 
 // The tools behind what the invitation shows. The gift account is kept only with its tool.

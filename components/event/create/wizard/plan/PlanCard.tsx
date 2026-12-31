@@ -7,13 +7,13 @@ import type { PlanCardView } from '@/hooks/useCreateEventWizardPlanStep';
 
 type PlanCardProps = {
     card: PlanCardView;
-    // What it saves against the single products.
-    saving?: ReactNode;
+    // The invitation's extras, under its length.
+    extras?: ReactNode;
     onDurationChange: (optionId: string) => void;
 };
 
 // The selected plan: badge, name and price, what it adds, and how long it stays online.
-export function PlanCard({ card, saving, onDurationChange }: PlanCardProps) {
+export function PlanCard({ card, extras, onDurationChange }: PlanCardProps) {
     const t = useTranslations('CreateEventPage.wizard.plan');
     const tPricing = useTranslations('LandingPage.pricing');
     const durationLabelId = useId();
@@ -41,7 +41,6 @@ export function PlanCard({ card, saving, onDurationChange }: PlanCardProps) {
                             {card.listPrice}
                         </s>
                     )}
-                    {saving}
                 </div>
             </div>
 
@@ -68,6 +67,9 @@ export function PlanCard({ card, saving, onDurationChange }: PlanCardProps) {
                     labelledBy={durationLabelId}
                 />
             </div>
+
+            {/* Extras */}
+            {extras}
         </div>
     );
 }

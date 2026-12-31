@@ -5,10 +5,11 @@ import { useId } from 'react';
 
 import { CREATE_EVENT_WIZARD_HEADING_ID } from '@/components/event/create/wizard/createEventWizardIds';
 import { PlanCard } from '@/components/event/create/wizard/plan/PlanCard';
+import { PlanExtras } from '@/components/event/create/wizard/plan/PlanExtras';
 import { PlanProducts } from '@/components/event/create/wizard/plan/PlanProducts';
 import { PlanSizeChips } from '@/components/event/create/wizard/plan/PlanSizeChips';
 import { PlansSheet } from '@/components/event/create/wizard/plan/PlansSheet';
-import { PlanTrialMissing, PlanTrialNoPlans, PlanTrialSaving } from '@/components/event/create/wizard/plan/PlanTrialNotes';
+import { PlanTrialNoPlans } from '@/components/event/create/wizard/plan/PlanTrialNotes';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useCreateEventPlansSheet } from '@/hooks/useCreateEventPlansSheet';
 import { useCreateEventWizardPlanStep } from '@/hooks/useCreateEventWizardPlanStep';
@@ -20,7 +21,8 @@ export function PlanStep() {
     const t = useTranslations('CreateEventPage.wizard.plan');
     const tPage = useTranslations('CreateEventPage');
     const sizesHeadingId = useId();
-    const { isLoading, isEmpty, heading, sizesHeading, sizesLabel, canCompare, products, chips, card, ...step } = useCreateEventWizardPlanStep();
+    const { isLoading, isEmpty, heading, sizesHeading, sizesLabel, canCompare, products, chips, card, extras, ...step } =
+        useCreateEventWizardPlanStep();
     // Publishing a design made before there was an event.
     const { trial } = useCreateEventForm();
     const sheet = useCreateEventPlansSheet();
@@ -67,14 +69,20 @@ export function PlanStep() {
                         </div>
                     )}
 
-                    {/* Not included */}
-                    {trial && trial.missing.length > 0 && <PlanTrialMissing missing={trial.missing} />}
-
                     {/* Plan */}
                     {card && (
                         <PlanCard
                             card={card}
-                            saving={trial?.saving && <PlanTrialSaving saving={trial.saving} />}
+                            extras={
+                                extras && (
+                                    <PlanExtras
+                                        extras={extras}
+                                        onToggle={step.onToggleExtra}
+                                        onSelectSize={step.onSelectPlan}
+                                        onSizeKeyDown={step.onChipKeyDown}
+                                    />
+                                )
+                            }
                             onDurationChange={step.onDurationChange}
                         />
                     )}

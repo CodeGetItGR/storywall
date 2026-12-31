@@ -11049,7 +11049,9 @@
             "note": "This comes from your event. Change it in the event's settings.",
             "settings": "Event settings",
             "rsvp": "RSVP",
-            "schedule": "Event schedule"
+            "schedule": "Event schedule",
+            "visitorNote": "This comes from the details you gave.",
+            "change": "Change"
         },
         "photos": {
             "upload": "Upload photo",
@@ -11419,7 +11421,6 @@
         "keptNote": "We keep the invitation for 7 days after your last change. It opens only in this browser.",
         "notRemembered": "If you close this page, your invitation will be lost.",
         "publishFailed": "Something went wrong and you haven't been charged. Your invitation is saved. Try again.",
-        "notInPlan": "Doesn't include: {list}. {count, plural, one {It} other {They}} won't show on the invitation.",
         "gone": {
             "title": "We can't open this invitation",
             "signedOut": "If you have an account, sign in. Without one, invitations are deleted 7 days after the last change.",

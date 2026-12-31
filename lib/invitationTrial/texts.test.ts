@@ -55,18 +55,6 @@ const TEXTS: [key: string, el: string, en: string, values?: Values][] = [
         'Κάτι δεν πήγε καλά και δεν χρεωθήκατε. Η πρόσκλησή σας είναι αποθηκευμένη. Δοκιμάστε ξανά.',
         "Something went wrong and you haven't been charged. Your invitation is saved. Try again.",
     ],
-    [
-        'InvitationTrial.notInPlan',
-        'Δεν περιλαμβάνει: QR. Δεν θα εμφανιστεί στην πρόσκληση.',
-        "Doesn't include: QR. It won't show on the invitation.",
-        { count: 1, list: 'QR' },
-    ],
-    [
-        'InvitationTrial.notInPlan',
-        'Δεν περιλαμβάνει: A, B. Δεν θα εμφανιστούν στην πρόσκληση.',
-        "Doesn't include: A, B. They won't show on the invitation.",
-        { count: 2, list: 'A, B' },
-    ],
     ['PlanNames.products.INVITATION_QR', 'Προσκλητήριο + QR', 'Invitation + QR'],
     ['PlanNames.products.INVITATION_BOOK', 'Προσκλητήριο + ευχολόγιο', 'Invitation + guest book'],
     ['PlanNames.products.INVITATION_QR_BOOK', 'Προσκλητήριο + QR + ευχολόγιο', 'Invitation + QR + guest book'],

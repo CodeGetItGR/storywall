@@ -185,11 +185,14 @@ export function useInvitationSetupSaves({ draft, account, writer }: SavesInput) 
         }
     }, [account?.note, deadline, giftAccount, saveEvent, saved.account, saved.event, setSaved, target]);
 
+    // around: saves something of its own together with these.
     const saveExtras = useCallback(
-        () =>
+        (around: (save: () => Promise<void>) => Promise<void> = (save) => save()) =>
             run(async () => {
-                await saveTools();
-                await saveLayout();
+                await around(async () => {
+                    await saveTools();
+                    await saveLayout();
+                });
                 setSaved((current) => ({ ...current, ticked }));
             }),
         [run, saveLayout, saveTools, setSaved, ticked],

@@ -146,6 +146,14 @@ export function dropExtras(ids: readonly SetupExtraId[], context: PlaceContext, 
     };
 }
 
+// Takes a tool's blocks out: they hold nothing of the host's.
+export function dropToolBlocks(module: FeedModuleKey): LayoutRecipe {
+    return (draft) => {
+        const blocks = (draft.sections as InvitationSection[]).filter((section) => moduleOfBlock(section) === module);
+        for (const { id } of blocks) deleteFeedBlock(id, HOST_BLOCKS)(draft);
+    };
+}
+
 // Whether taking the section out would lose something the host wrote. RSVP and a tool's block hold nothing themselves,
 // and the couple's names come from the event.
 export function holdsHostWork(section: InvitationSection, context: SetupContext, names: Names): boolean {

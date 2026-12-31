@@ -1,5 +1,6 @@
 import type { TypedGiftAccount } from '@/hooks/useInvitationGift';
 import type { StoredPhoto } from '@/hooks/usePhotoSlotUploads';
+import type { PricedExtrasSource } from '@/hooks/usePricedExtras';
 import type { FeedLayoutSaveRequestDto } from '@/lib/api/types';
 import type { EventWriter } from '@/lib/eventWriter';
 import type { FeedLayoutView } from '@/lib/feedLayout';
@@ -34,6 +35,8 @@ export type FeedEditSource = {
     autosave?: { status: SaveStatus; retry: () => void };
     // Opens the setup guide on the date and the places, for the reception's; absent: there is no guide.
     openPlaces?: () => void;
+    // The extras with a price it offers in the Add section sheet, while there is no event to buy them for.
+    priced?: PricedExtrasSource;
     // Follows a photo from the pick to its place on the page, so leaving can wait for it.
     track?: <T>(upload: Promise<T>) => Promise<T>;
 };

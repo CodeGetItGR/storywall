@@ -9,6 +9,7 @@ import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { usePlanShortName } from '@/hooks/usePlanName';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 import { compareLine, joinFeatureNames, planBefore } from '@/lib/createEventPlanChoice';
+import { groupOfPlan } from '@/lib/createEventProducts';
 import { leaveWizardEntry, pushWizardEntry } from '@/lib/createEventWizardHistory';
 import { CREATE_EVENT_SHEET_PARAM, PLANS_SHEET, withWizardParams } from '@/lib/createEventWizardUrl';
 import { pickedLandingDuration, planLimitsLine } from '@/lib/landingPricing';
@@ -34,7 +35,9 @@ export function useCreateEventPlansSheet() {
     const isOpen = searchParams.get(CREATE_EVENT_SHEET_PARAM) === PLANS_SHEET;
     // A tapped row; null until then, so the sheet shows the plan picked on the step.
     const [tapped, setPending] = useState<string | null>(null);
-    const pending = tapped ?? selectedCode;
+    // The invitation is one row, whatever is ticked with it on the step.
+    const selectedRow = groupOfPlan(groups, selectedCode)?.base?.code ?? selectedCode;
+    const pending = tapped ?? selectedRow;
 
     // Copy rows 37-39: "{features}", "{features} and more", "Everything in {plan}, plus {features}",
     // and the reused "Everything in {plan}".
@@ -53,12 +56,12 @@ export function useCreateEventPlansSheet() {
     const sheetGroups: PlansSheetGroup[] = useMemo(() => {
         const toGroup = (group: PlanGroupView): PlansSheetGroup => {
             // The sizes of a price table include the same things, so the product says them once and a row is its size.
-            const isTable = group.plans.length > 1 && group.plans.every((plan) => parseSiteProduct(plan.product));
+            const isTable = !group.base && group.plans.length > 1 && group.plans.every((plan) => parseSiteProduct(plan.product));
             const isOnlyProduct = groups.length === 1 && !isTable;
-            const rows = group.plans.flatMap((plan): PlansSheetRow[] => {
+            const rows = (group.base ? [group.base] : group.plans).flatMap((plan): PlansSheetRow[] => {
                 const card = options.get(plan.code)?.presentation;
                 if (!card) return [];
-                const name = planName(plan);
+                const name = group.base ? group.name : planName(plan);
                 const price = isOnlyProduct
                     ? tPage('typeStartingPrice', { price: pickedLandingDuration(card, card.defaultDurationId).price })
                     : (priceLabel({ plans: [plan] }) ?? '');
@@ -85,10 +88,10 @@ export function useCreateEventPlansSheet() {
         leaveWizardEntry('sheet', withWizardParams(new URL(window.location.href), { [CREATE_EVENT_SHEET_PARAM]: null }));
     }, []);
     const choose = useCallback(() => {
-        onSelectPlan(pending);
+        onSelectPlan(pending === selectedRow ? selectedCode : pending);
         setPending(null);
         close();
-    }, [close, onSelectPlan, pending]);
+    }, [close, onSelectPlan, pending, selectedCode, selectedRow]);
 
     const pendingName = options.get(pending)?.presentation.name ?? '';
     return { isOpen, open, close, choose, pending, setPending, pendingName, groups: sheetGroups };

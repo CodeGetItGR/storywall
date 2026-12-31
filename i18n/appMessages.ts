@@ -22,9 +22,8 @@ export const APP_OMITTED_NAMESPACES = [
 ] as const;
 
 // Parts of an omitted namespace that the app still reads: the partner application form,
-// shown on the vendor page ("Become a partner"), and what all four products together save, on the plan step of
-// publishing a design.
-export const APP_KEPT_PARTS = ['ForBusinessPage.apply', 'SiteInvitation.extras.bundle'] as const;
+// shown on the vendor page ("Become a partner").
+export const APP_KEPT_PARTS = ['ForBusinessPage.apply'] as const;
 
 export function pickAppMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
     const picked = { ...messages };

@@ -5,11 +5,14 @@ import { storyUser } from '@/.storybook/fixtures';
 import TryDesignPage from '@/app/(main)/try/PageClient';
 import { barButtons, blocks, editRow, rowButtons, settle, tap, tapBar } from '@/components/feed/edit/feedEditTopTestKit';
 import { router } from '@/components/feed/visitor/navigationMock.testUtils';
-import { fakeTrialServer, opened, press, visit } from '@/components/feed/visitor/visitorTestKit';
+import { fakeTrialServer, opened, press, PRICED_PLANS, visit } from '@/components/feed/visitor/visitorTestKit';
 import { eventPlan } from '@/lib/__fixtures__/eventPlans';
 import { ERROR_CODES } from '@/lib/api/errors';
+import { feedModuleSection } from '@/lib/feedModuleBlocks';
+import type { InvitationDocument } from '@/lib/invitation/document';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey, trialKey } from '@/lib/invitationTrial/keys';
+import type { TrialExtra } from '@/lib/invitationTrial/types';
 import en from '@/messages/en.json';
 
 vi.mock('next/navigation', async () => (await import('@/components/feed/visitor/navigationMock.testUtils')).navigationMock);
@@ -83,13 +86,13 @@ describe('the guide again', () => {
         const places = blocks().find((block) => block.getAttribute('aria-label') === 'Places')!;
         const [ceremony, second] = places.querySelectorAll('.link-button-tool');
         await tap(ceremony);
-        await press(en.InvitationEditor.eventLock.schedule);
+        await press(en.InvitationEditor.eventLock.change);
         expect(guide()).toBeNull();
         expect(screen.getByDisplayValue('Saint Nicholas')).toBeInTheDocument();
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
         await settle(100);
         await tap(second);
-        await press(en.InvitationEditor.eventLock.schedule);
+        await press(en.InvitationEditor.eventLock.change);
         expect(await screen.findByRole('dialog', { name: en.InvitationSetup.guide }, { timeout: 5000 })).toBeInTheDocument();
         expect(screen.getByDisplayValue('The Estate')).toBeInTheDocument();
     }, 30_000);
@@ -366,6 +369,153 @@ describe('the guide', () => {
         await settle(100);
         expect(screen.getByText(notRemembered)).toBeInTheDocument();
         expect(screen.queryByText(keptNote)).toBeNull();
+    }, 30_000);
+});
+
+describe('the extras that cost more, in the guide', () => {
+    const { heading, included } = en.PricedExtras;
+    const { QR, WISHBOOK, FEED } = en.PlanNames.products;
+    const premium = () => screen.getByRole('region', { name: heading });
+    const tile = (name: string) => within(premium()).getByRole('checkbox', { name: new RegExp(`^${name}`) });
+    const tileOf = (name: string) => screen.getByRole('checkbox', { name });
+    const isTicked = (name: string) => tile(name).getAttribute('aria-checked') === 'true';
+    const pick = async (name: string) => {
+        fireEvent.click(tile(name));
+        await settle(50);
+    };
+    const toExtras = async () => {
+        for (let skips = 0; skips < 4; skips++) await press('Skip');
+    };
+    const stored = () => server.trials.get('t-1')!;
+    const sections = () => (stored().document as InvitationDocument).sections;
+    const tools = () => sections().flatMap((item) => (item.type === 'feedModule' && item.visible ? [item.data.module] : []));
+    // The guide opens again, on what is stored.
+    const reopen = async () => {
+        cleanup();
+        // Closing sends what was left to save.
+        await settle(100);
+        stored().details.setupMark = null;
+        server.calls.length = 0;
+        await open('/try/t-1');
+        await toExtras();
+    };
+    // Started from the design, so it is laid out as the guide makes one.
+    const openStored = async (extras: TrialExtra[] = [], plans = PRICED_PLANS) => {
+        server = fakeTrialServer({ plans });
+        await open(NEW);
+        await nameCouple();
+        stored().details.extras = extras;
+        await reopen();
+    };
+
+    it('come after the free ones with their prices, the guest book only there', async () => {
+        await openStored();
+        const priced = within(premium()).getAllByRole('checkbox');
+        expect(priced.map((item) => item.textContent)).toEqual([`${QR} +44€`, `${WISHBOOK} +34€`, `${FEED} +64€`]);
+        expect(priced.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false']);
+        expect(screen.getAllByRole('checkbox').slice(-3)).toEqual(priced);
+        expect(screen.queryByRole('checkbox', { name: en.Modules.wishbook.name })).toBeNull();
+    }, 30_000);
+
+    it('are stored once, with the rest, when the step is finished', async () => {
+        await openStored();
+        await pick(QR);
+        await pick(WISHBOOK);
+        expect([isTicked(QR), isTicked(WISHBOOK), isTicked(FEED)]).toEqual([true, true, false]);
+        expect(server.sent('PUT', /t-1$/)).toEqual([]);
+        await press('Continue');
+        await waitFor(() => expect(screen.getByText(en.InvitationSetup.ready)).toBeInTheDocument());
+        const [first] = server.sent('PUT', /t-1$/);
+        expect(first.body).toMatchObject({ details: { extras: ['qr'] } });
+        expect(tools()).toContain('wishbook');
+        expect(stored().details.extras).toEqual(['qr']);
+    }, 30_000);
+
+    it('are stored with the form of another extra too', async () => {
+        await openStored();
+        await pick(QR);
+        fireEvent.click(tileOf(en.InvitationEditor.sectionNames.faq));
+        await settle(50);
+        await press(en.InvitationEditor.tour.done);
+        await waitFor(() => expect(stored().details.extras).toEqual(['qr']));
+    }, 30_000);
+
+    it('waits for the picks to be stored when nothing else changed, and keeps none that were refused', async () => {
+        await openStored();
+        // What the step itself takes out is saved first.
+        await press('Continue');
+        await reopen();
+        await pick(QR);
+        server.refuse('PUT /api/invitation-trials/t-1', { status: 409, errorCode: ERROR_CODES.INVITATION_TRIAL_PLAN_CHOSEN });
+        await press('Continue');
+        expect(within(guide()!).getByRole('alert')).toHaveTextContent(en.ApiErrors.invitationTrialPlanChosen);
+        expect(isTicked(QR)).toBe(true);
+        await press('Skip');
+        await settle(1500);
+        expect(stored().details.extras).toEqual([]);
+    }, 30_000);
+
+    it('are left as they were by Skip, and by closing without saving after a warning', async () => {
+        await openStored(['qr']);
+        expect(isTicked(QR)).toBe(true);
+        await pick(QR);
+        await pick(FEED);
+        await press(en.FeedPage.close);
+        const leave = screen.getByRole('button', { name: en.InvitationEditor.leave });
+        fireEvent.click(leave);
+        await settle(1500);
+        expect(stored().details.extras).toEqual(['qr']);
+        await reopen();
+        expect(isTicked(QR)).toBe(true);
+        await pick(QR);
+        await press('Skip');
+        await settle(1500);
+        expect(stored().details.extras).toEqual(['qr']);
+    }, 30_000);
+
+    it('come with Social Feed, where only the guest book is still to be added', async () => {
+        await openStored(['socialFeed']);
+        expect([isTicked(QR), isTicked(WISHBOOK), isTicked(FEED)]).toEqual([true, false, true]);
+        expect(tile(QR)).toHaveTextContent(included);
+        expect(tile(WISHBOOK)).toHaveTextContent(included);
+        expect(tile(QR)).toHaveAttribute('aria-disabled', 'true');
+        await pick(QR);
+        expect(isTicked(QR)).toBe(true);
+        await pick(WISHBOOK);
+        expect(isTicked(WISHBOOK)).toBe(true);
+        expect(tile(WISHBOOK)).toHaveTextContent(included);
+        await press('Continue');
+        expect(tools()).toContain('wishbook');
+    }, 30_000);
+
+    it('take the guest book out again', async () => {
+        await openStored();
+        await pick(WISHBOOK);
+        await press('Continue');
+        expect(tools()).toContain('wishbook');
+        await reopen();
+        expect(isTicked(WISHBOOK)).toBe(true);
+        await pick(WISHBOOK);
+        await press('Continue');
+        expect(tools()).not.toContain('wishbook');
+    }, 30_000);
+
+    it("take the guests' photos off the page with the QR", async () => {
+        await openStored();
+        stored().document = { ...(stored().document as InvitationDocument), sections: [...sections(), feedModuleSection('gallery')] };
+        await reopen();
+        expect(isTicked(QR)).toBe(true);
+        await pick(QR);
+        expect(isTicked(QR)).toBe(false);
+        await press('Continue');
+        expect(tools()).not.toContain('gallery');
+    }, 30_000);
+
+    it('are not there where none is sold: the guest book the plan has stays with the free ones', async () => {
+        const plan = eventPlan('INV', ['save_my_date', 'rsvp', 'schedule', 'wishbook'], { product: 'INVITATION' });
+        await openStored([], [plan]);
+        expect(screen.queryByText(heading)).toBeNull();
+        expect(screen.getByRole('checkbox', { name: en.Modules.wishbook.name })).toBeInTheDocument();
     }, 30_000);
 });
 
