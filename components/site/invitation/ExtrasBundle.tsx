@@ -1,14 +1,13 @@
+import { ExtrasBundlePrice } from '@/components/site/invitation/ExtrasBundlePrice';
 import type { InvitationText } from '@/components/site/invitation/richText';
+import { SiteAnchor } from '@/components/site/shared/SiteAnchor';
 import { SITE_FOCUS, SITE_SERIF } from '@/components/site/shared/siteStyles';
 import { landingClickAttributes } from '@/lib/landingTracking';
 import { routes } from '@/lib/routes';
-import type { SiteBundle } from '@/lib/site/prices';
 import { cn } from '@/lib/utils';
 
 // All four products in one package, at its real price.
-export function ExtrasBundle({ bundle, t }: { bundle: SiteBundle; t: InvitationText }) {
-    const { before, now, saving } = bundle;
-
+export function ExtrasBundle({ t }: { t: InvitationText }) {
     return (
         <>
             <span
@@ -30,19 +29,8 @@ export function ExtrasBundle({ bundle, t }: { bundle: SiteBundle; t: InvitationT
                     </div>
                     {/* Price */}
                     <div className="flex flex-wrap items-center gap-6">
-                        <p className="flex flex-col items-end gap-1">
-                            {before && <s className="text-[17px] leading-[1.5] text-[#767676]">{before}</s>}
-                            <span className={cn(SITE_SERIF, 'text-[20px] leading-none text-[#555]')}>
-                                {now.from && `${t('price.from')} `}
-                                <b className="text-[46px] text-[#141414]">{now.label}</b>
-                            </span>
-                            {saving && (
-                                <span className="rounded-[8px] bg-[#e6f6ef] px-2.5 py-1.25 text-[14px] leading-none font-bold text-[#23804a]">
-                                    {t('extras.bundle.saving', { amount: saving })}
-                                </span>
-                            )}
-                        </p>
-                        <a
+                        <ExtrasBundlePrice from={t('price.from')} saving={t.raw('extras.bundle.saving') as string} />
+                        <SiteAnchor
                             className={cn(
                                 'inline-flex min-h-13 items-center gap-1 rounded-full bg-[#141414] px-6.5 text-[16px] font-semibold whitespace-nowrap text-white hover:underline',
                                 SITE_FOCUS,
@@ -51,7 +39,7 @@ export function ExtrasBundle({ bundle, t }: { bundle: SiteBundle; t: InvitationT
                             {...landingClickAttributes({ event: 'plan', plan: 'ALL' })}
                         >
                             {t('extras.bundle.get')} <span aria-hidden="true">›</span>
-                        </a>
+                        </SiteAnchor>
                     </div>
                 </div>
             </div>

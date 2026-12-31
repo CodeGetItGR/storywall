@@ -1,11 +1,14 @@
 'use client';
 
 import { NewsletterSubscribeForm } from '@/components/newsletter/NewsletterSubscribeForm';
-import { useAppNewsletterConfig } from '@/hooks/useAppConfig';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import type { SiteSettings } from '@/lib/site/settings';
+
+type SiteNewsletterProps = { heading: string; headingClassName: string; settings: SiteSettings | null };
 
 // The whole block, heading included, disappears while the newsletter is switched off.
-export function SiteNewsletter({ heading, headingClassName }: { heading: string; headingClassName: string }) {
-    const config = useAppNewsletterConfig();
+export function SiteNewsletter({ heading, headingClassName, settings }: SiteNewsletterProps) {
+    const config = useSiteSettings(settings)?.newsletter;
     if (!config) return null;
 
     return (

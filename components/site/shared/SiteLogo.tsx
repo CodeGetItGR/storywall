@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
+import { SiteAnchor } from '@/components/site/shared/SiteAnchor';
 import { SITE_FOCUS } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
 import { getPublicLandingPath } from '@/i18n/publicLocale';
@@ -14,7 +15,7 @@ export function SiteLogo({ page, placement }: { page: SitePageKey; placement: 'f
     const isHeader = placement === 'header';
 
     return (
-        <a
+        <SiteAnchor
             aria-label={t('homeLabel')}
             className={cn('block w-fit shrink-0', isHeader && 'mr-auto min-[901px]:mr-0', SITE_FOCUS)}
             href={page === 'home' ? '#top' : getPublicLandingPath(locale)}
@@ -29,6 +30,6 @@ export function SiteLogo({ page, placement }: { page: SitePageKey; placement: 'f
                 src="/site/shared/storywall.webp"
                 width={540}
             />
-        </a>
+        </SiteAnchor>
     );
 }

@@ -1,6 +1,7 @@
 import { HeroPhones } from '@/components/site/invitation/HeroPhones';
 import { HeroStrip } from '@/components/site/invitation/HeroStrip';
 import { HeroWord } from '@/components/site/invitation/HeroWord';
+import { InvitationPriceText } from '@/components/site/invitation/InvitationPriceText';
 import { INVITATION_RICH, type InvitationText } from '@/components/site/invitation/richText';
 import { SecondarySpark } from '@/components/site/shared/SecondarySpark';
 import { SiteButton } from '@/components/site/shared/SiteButton';
@@ -10,12 +11,11 @@ import type { Locale } from '@/i18n/config';
 import { landingClickAttributes } from '@/lib/landingTracking';
 import { routes } from '@/lib/routes';
 import { INVITATION_DEMO_HREF, type MarqueeItem } from '@/lib/site/invitationPage';
-import type { SitePrice } from '@/lib/site/prices';
 import { cn } from '@/lib/utils';
 
-type InvitationHeroProps = { locale: Locale; marquee: MarqueeItem[]; price: SitePrice | null; t: InvitationText };
+type InvitationHeroProps = { locale: Locale; marquee: MarqueeItem[]; t: InvitationText };
 
-export function InvitationHero({ locale, marquee, price, t }: InvitationHeroProps) {
+export function InvitationHero({ locale, marquee, t }: InvitationHeroProps) {
     return (
         <section className="relative bg-[linear-gradient(100deg,#fff1d4_0%,#fdf1e2_50%,#fbe4e4_100%)] pb-17.5 min-[901px]:mx-auto min-[901px]:mt-1 min-[901px]:min-h-158 min-[901px]:w-[min(var(--site-w),100%-32px)] min-[901px]:rounded-[40px] min-[901px]:pb-0">
             {/* Words */}
@@ -61,13 +61,7 @@ export function InvitationHero({ locale, marquee, price, t }: InvitationHeroProp
                 {/* Price */}
                 <p className="mt-5 text-[18px] leading-[1.4] font-medium text-[#4a4a4f]">
                     {t('hero.free')}
-                    {price && (
-                        <>
-                            {' · '}
-                            {price.from && `${t('price.from')} `}
-                            <b className="ml-0.5 text-[24px] leading-none text-[#141414]">{price.label}</b>
-                        </>
-                    )}
+                    <InvitationPriceText amountClassName="ml-0.5 text-[24px] leading-none text-[#141414]" before=" · " from={t('price.from')} />
                 </p>
             </div>
             {/* Two invitations */}

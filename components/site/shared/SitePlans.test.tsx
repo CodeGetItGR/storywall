@@ -2,71 +2,85 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { TestSiteSelection } from '@/components/site/shared/__fixtures__/TestSiteSelection';
 import { SitePlans } from '@/components/site/shared/SitePlans';
 import type { Locale } from '@/i18n/config';
-import type { SitePrice, SitePrices } from '@/lib/site/prices';
+import type { AppConfigResponseDto } from '@/lib/api/types';
+import { SITE_CONFIG, SITE_CONFIG_WITH_BIRTHDAYS } from '@/lib/site/__fixtures__/siteConfig';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
-const price = (label: string, from = true): SitePrice => ({ amountMinor: 1, currency: 'EUR', label, from });
+type Setup = { config?: AppConfigResponseDto; eventType?: string; locale?: Locale };
 
-const ALL_PRICES: SitePrices = {
-    products: {
-        INVITATION: price('75€'),
-        FEED: price('89€'),
-        QR: price('59€'),
-        WISHBOOK: price('49€', false),
-        QR_WISHBOOK: price('99€'),
-        ALL: price('139€', false),
-    },
-    bundle: { now: price('139€', false), before: '164€', saving: '25€', feedUpgrade: '64€' },
-};
-
-function mount(prices: SitePrices, locale: Locale = 'el') {
+function mount({ config = SITE_CONFIG_WITH_BIRTHDAYS, eventType, locale = 'el' }: Setup = {}) {
     return render(
         <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en}>
-            <SitePlans prices={prices} size="home" />
+            <TestSiteSelection config={config} eventType={eventType}>
+                <SitePlans size="home" />
+            </TestSiteSelection>
         </NextIntlClientProvider>,
     );
 }
 
+const selling = (...products: string[]) => ({
+    ...SITE_CONFIG,
+    planTiers: SITE_CONFIG.planTiers.filter(({ product }) => products.includes(product ?? '')),
+});
 const card = (name: string) => screen.getByRole('heading', { level: 3, name }).closest('article') as HTMLElement;
 
 afterEach(cleanup);
 
 describe('SitePlans', () => {
-    it('opens the create screen with the product of each card', () => {
-        mount(ALL_PRICES);
-        const products = screen.getAllByRole('link').map((link) => new URL(link.getAttribute('href') as string, 'http://x'));
-        expect(products.map((url) => url.pathname)).toEqual(Array(5).fill('/events/new'));
-        expect(products.map((url) => url.searchParams.get('product'))).toEqual(['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'ALL']);
+    it('opens the create screen with the product of each card and the event type', () => {
+        mount({ eventType: 'birthday' });
+        const links = screen.getAllByRole('link').map((link) => new URL(link.getAttribute('href') as string, 'http://x'));
+        expect(links.map((url) => url.pathname)).toEqual(Array(5).fill('/events/new'));
+        expect(links.map((url) => url.searchParams.get('product'))).toEqual(['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'ALL']);
+        expect(new Set(links.map((url) => url.searchParams.get('type')))).toEqual(new Set(['birthday']));
     });
 
-    it('says "from" only while prices differ', () => {
-        mount(ALL_PRICES, 'en');
-        expect(within(card('INVITATION')).getByText('from')).toBeInTheDocument();
-        expect(within(card('GUEST BOOK')).queryByText('from')).toBeNull();
-        expect(within(card('ALL FOUR TOGETHER')).queryByText('from')).toBeNull();
+    it("shows each event type's own prices, weddings first", () => {
+        mount();
+        expect(within(card('ΠΡΟΣΚΛΗΤΗΡΙΟ')).getByText('75€')).toBeInTheDocument();
+        cleanup();
+        mount({ eventType: 'birthday' });
+        expect(within(card('ΠΡΟΣΚΛΗΤΗΡΙΟ')).getByText('29,99€')).toBeInTheDocument();
+        expect(within(card('QR PHOTO UPLOAD')).getByText('14,99€')).toBeInTheDocument();
+    });
+
+    it('says "from" only where the price goes up with the guests', () => {
+        mount({ eventType: 'birthday', locale: 'en' });
+        expect(within(card('INVITATION')).queryByText('from')).toBeNull();
+        expect(within(card('SOCIAL FEED')).getByText('from')).toBeInTheDocument();
+        expect(within(card('ALL FOUR TOGETHER')).getByText('from')).toBeInTheDocument();
+    });
+
+    it('says what Social Feed brings with it, and about how much the QR album holds', () => {
+        mount({ eventType: 'birthday' });
+        expect(within(card('SOCIAL FEED')).getByText('Μαζί QR Photo Upload και ευχολόγιο')).toBeInTheDocument();
+        expect(within(card('QR PHOTO UPLOAD')).getByText('Περίπου 2.680 φωτογραφίες και 51 βίντεο')).toBeInTheDocument();
+        cleanup();
+        mount({ locale: 'en' });
+        expect(within(card('QR PHOTO UPLOAD')).getByText('About 17,920 photos and 341 videos')).toBeInTheDocument();
     });
 
     it('strikes the separate price only when there is one', () => {
-        const { container, unmount } = mount(ALL_PRICES);
+        const { container } = mount();
         expect(container.querySelector('s')).toHaveTextContent('164€');
         expect(screen.getByText('Η καλύτερη τιμή')).toBeInTheDocument();
-        unmount();
-        const { container: plain } = mount({ ...ALL_PRICES, bundle: { ...ALL_PRICES.bundle!, before: null } });
+        cleanup();
+        const { container: plain } = mount({ config: selling('INVITATION', 'ALL') });
         expect(plain.querySelector('s')).toBeNull();
         expect(screen.queryByText('Η καλύτερη τιμή')).toBeNull();
     });
 
-    it('has no card for a product without a price', () => {
-        mount({ products: { QR: price('59€') }, bundle: null });
+    it('has no card for a product that is not on sale', () => {
+        mount({ config: selling('QR') });
         expect(screen.getAllByRole('article')).toHaveLength(1);
         expect(card('QR PHOTO UPLOAD')).toBeInTheDocument();
     });
 
     it('is left out when nothing is on sale', () => {
-        const { container } = mount({ products: {}, bundle: null });
-        expect(container).toBeEmptyDOMElement();
+        expect(mount({ config: selling() }).container).toBeEmptyDOMElement();
     });
 });

@@ -1,19 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HomeSections } from '@/components/site/home/HomeSections';
-import { SitePlans } from '@/components/site/shared/SitePlans';
-import { appConfigKeys } from '@/hooks/useAppConfig';
+import { TestSiteSelection } from '@/components/site/shared/__fixtures__/TestSiteSelection';
 import { getForBusinessPath } from '@/i18n/publicLocale';
 import type { AppConfigResponseDto, AppLandingReviewDto } from '@/lib/api/types';
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
-import { landingReviewsFor } from '@/lib/reviews';
-import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
+import { SITE_CONFIG, SITE_CONFIG_WITH_BIRTHDAYS } from '@/lib/site/__fixtures__/siteConfig';
 import { siteHeaderLinks } from '@/lib/site/links';
-import { sitePackages } from '@/lib/site/packages';
-import { sitePrices } from '@/lib/site/prices';
+import { siteReviews } from '@/lib/site/reviews';
 import { tryDesigns } from '@/lib/site/tryDesign';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
@@ -30,31 +26,33 @@ const REVIEW: AppLandingReviewDto = {
     locale: 'el',
 };
 const NOTHING_ON_SALE = { ...SITE_CONFIG, planTiers: [] };
-const ONLY_APART = { ...SITE_CONFIG, planTiers: SITE_CONFIG.planTiers.filter(({ code }) => code !== 'ALL') };
+const ONLY_APART = { ...SITE_CONFIG, planTiers: SITE_CONFIG.planTiers.filter(({ product }) => product !== 'ALL') };
 
-type Options = { locale?: 'el' | 'en'; config?: AppConfigResponseDto; reviews?: AppLandingReviewDto[]; themes?: InvitationThemeCardDto[] };
+const ONLY_QR = { ...SITE_CONFIG, planTiers: SITE_CONFIG.planTiers.filter(({ product }) => product === 'QR') };
+
+type Options = {
+    locale?: 'el' | 'en';
+    config?: AppConfigResponseDto;
+    eventType?: string;
+    reviews?: AppLandingReviewDto[];
+    themes?: InvitationThemeCardDto[];
+};
 
 // The HTML the server sends, as a page.
-function mount({ locale = 'el', config = SITE_CONFIG, reviews = [], themes = [THEME] }: Options = {}) {
-    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    client.setQueryData(appConfigKeys.all, { ...config, translations: { eventTypes: {} } });
-    const prices = sitePrices(config, locale);
+function mount({ locale = 'el', config = SITE_CONFIG, eventType, reviews = [], themes = [THEME] }: Options = {}) {
     const page = document.createElement('div');
     page.innerHTML = renderToString(
-        <QueryClientProvider client={client}>
-            <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en} timeZone="Europe/Athens">
+        <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en} timeZone="Europe/Athens">
+            <TestSiteSelection config={config} eventType={eventType}>
                 <LandingMotionProvider>
                     <HomeSections
-                        packages={sitePackages(config, locale)}
-                        plans={<SitePlans prices={prices} size="home" />}
-                        prices={prices}
-                        reviews={landingReviewsFor(reviews, locale)}
+                        reviews={siteReviews({ ...config, landingReviews: reviews }, locale)}
                         themes={themes}
                         tryDesigns={tryDesigns(config, locale)}
                     />
                 </LandingMotionProvider>
-            </NextIntlClientProvider>
-        </QueryClientProvider>,
+            </TestSiteSelection>
+        </NextIntlClientProvider>,
     );
     // Search data, not words on the page.
     page.querySelectorAll('script').forEach((script) => script.remove());
@@ -72,6 +70,7 @@ describe('HomeSections', () => {
         ['no designs', { themes: [] }],
         ['nothing on sale', { config: NOTHING_ON_SALE }],
         ['no plan with all four', { config: ONLY_APART }],
+        ['one product alone', { config: ONLY_QR }],
     ] as const)('has one place for every link of the header and of the page: %s', (_, options) => {
         const page = mount(options as Options);
         const ids = [...page.querySelectorAll('[id]')].map(({ id }) => id);
@@ -100,6 +99,28 @@ describe('HomeSections', () => {
         expect(combo).toContain('139€');
         expect(combo).toContain('164€');
         expect(combo).toContain('Εξοικονομείς 25€');
+    });
+
+    it('follows the event type from the first price to the last link', () => {
+        const page = mount({ config: SITE_CONFIG_WITH_BIRTHDAYS, eventType: 'birthday' });
+        const combo = sectionText(page, 'combo');
+        expect(combo).toContain('από 63,99€');
+        expect(combo).toContain('74,98€');
+        expect(combo).toContain('Εξοικονομείς 10,99€');
+        // The showcase has a wedding's design, at a wedding's price.
+        page.querySelector('#sxedia')!.remove();
+        expect(page.textContent).not.toMatch(/139€|75€/);
+        const create = hrefs(page).filter((href) => href!.startsWith('/events/new'));
+        expect(create.length).toBeGreaterThan(6);
+        for (const href of create) expect(href).toContain('type=birthday');
+        expect(hrefs(page)).toContain('/el/social-feed?type=birthday');
+    });
+
+    it('talks only about the products the event type sells', () => {
+        const page = mount({ config: ONLY_QR });
+        const products = hrefs(page).flatMap((href) => new URL(href!, 'http://x').searchParams.get('product') ?? []);
+        expect(new Set(products)).toEqual(new Set(['QR']));
+        expect(page.querySelector('#combo')).toBeNull();
     });
 
     it('shows no price while nothing is on sale', () => {

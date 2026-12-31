@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeQueryClient } from '@/lib/queryClient';
 import { absoluteUrl } from '@/lib/seo';
-import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
+import { SITE_CONFIG, SITE_CONFIG_WITH_BIRTHDAYS } from '@/lib/site/__fixtures__/siteConfig';
 import { SITE_PRODUCTS } from '@/lib/site/products';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
@@ -61,11 +61,14 @@ type SiteRoute = {
     title: string;
     crumb: string | null;
     price: string | null;
-    page: () => ReactNode | Promise<ReactNode>;
+    // search: what follows the "?" of the address.
+    page: (search?: Record<string, string>) => Promise<ReactNode>;
     metadata: () => Promise<Metadata>;
 };
 
 const inGreek = { params: Promise.resolve({ slug: 'el' }) };
+const asked = (search: Record<string, string> = {}) => ({ searchParams: Promise.resolve(search) });
+const askedInGreek = (search?: Record<string, string>) => ({ ...inGreek, ...asked(search) });
 
 const HOMES: SiteRoute[] = [
     {
@@ -76,7 +79,7 @@ const HOMES: SiteRoute[] = [
         title: 'StoryWall – Προσκλητήριο, φωτογραφίες & ευχές για κάθε γιορτή',
         crumb: null,
         price: null,
-        page: () => GreekHome(inGreek),
+        page: (search) => GreekHome(askedInGreek(search)),
         metadata: () => greekHomeMetadata(inGreek),
     },
     {
@@ -87,7 +90,7 @@ const HOMES: SiteRoute[] = [
         title: 'Digital Invitations, Guest Photos & Guest Book | StoryWall',
         crumb: null,
         price: null,
-        page: () => EnglishHome(),
+        page: (search) => EnglishHome(asked(search)),
         metadata: () => englishHomeMetadata(),
     },
 ];
@@ -101,7 +104,7 @@ const PRODUCTS: SiteRoute[] = [
         title: 'Ηλεκτρονικό προσκλητήριο με RSVP | StoryWall',
         crumb: 'Ηλεκτρονικό προσκλητήριο',
         price: '75.00',
-        page: () => GreekInvitation(inGreek),
+        page: (search) => GreekInvitation(askedInGreek(search)),
         metadata: () => greekInvitationMetadata(inGreek),
     },
     {
@@ -112,7 +115,7 @@ const PRODUCTS: SiteRoute[] = [
         title: 'Digital Invitations with RSVP Tracking | StoryWall',
         crumb: 'Digital invitation',
         price: '75.00',
-        page: () => EnglishInvitation(),
+        page: (search) => EnglishInvitation(asked(search)),
         metadata: () => englishInvitationMetadata(),
     },
     {
@@ -123,7 +126,7 @@ const PRODUCTS: SiteRoute[] = [
         title: 'Ιδιωτικό social για την εκδήλωσή σου | StoryWall',
         crumb: 'Social Feed',
         price: '89.00',
-        page: () => GreekSocialFeed(inGreek),
+        page: (search) => GreekSocialFeed(askedInGreek(search)),
         metadata: () => greekSocialFeedMetadata(inGreek),
     },
     {
@@ -134,7 +137,7 @@ const PRODUCTS: SiteRoute[] = [
         title: 'Private Social Feed for Weddings & Events | StoryWall',
         crumb: 'Social Feed',
         price: '89.00',
-        page: () => EnglishSocialFeed(),
+        page: (search) => EnglishSocialFeed(asked(search)),
         metadata: () => englishSocialFeedMetadata(),
     },
     {
@@ -145,7 +148,7 @@ const PRODUCTS: SiteRoute[] = [
         title: 'QR code για φωτογραφίες εκδήλωσης | StoryWall',
         crumb: 'QR Photo Upload',
         price: '59.00',
-        page: () => GreekQr(inGreek),
+        page: (search) => GreekQr(askedInGreek(search)),
         metadata: () => greekQrMetadata(inGreek),
     },
     {
@@ -156,21 +159,21 @@ const PRODUCTS: SiteRoute[] = [
         title: 'QR Code Photo Sharing for Events | StoryWall',
         crumb: 'QR Photo Upload',
         price: '59.00',
-        page: () => EnglishQr(),
+        page: (search) => EnglishQr(asked(search)),
         metadata: () => englishQrMetadata(),
     },
 ];
 
 const ALL = [...HOMES, ...PRODUCTS];
 
-async function serverHtml(route: SiteRoute): Promise<string> {
+async function serverHtml(route: SiteRoute, search?: Record<string, string>): Promise<string> {
     request.locale = route.locale;
     request.pathname = route.path;
     const errors: unknown[] = [];
     const { prelude } = await prerender(
         <QueryClientProvider client={makeQueryClient()}>
             <NextIntlClientProvider locale={route.locale} messages={route.locale === 'el' ? el : en}>
-                {await route.page()}
+                {await route.page(search)}
             </NextIntlClientProvider>
         </QueryClientProvider>,
         { onError: (error) => void errors.push(error) },
@@ -279,9 +282,36 @@ describe.each([
                     // Only the language switch changes language.
                     if (url.pathname !== twin) expect(url.pathname.startsWith('/el'), `${path} → ${href}`).toBe(locale === 'el');
                 } else expect(url.hash, `${path} → ${href}`).toBe('');
-                if (url.pathname === '/events/new' && url.search) expect(SITE_PRODUCTS).toContain(url.searchParams.get('product'));
+                const product = url.searchParams.get('product');
+                if (url.pathname === '/events/new' && product) expect(SITE_PRODUCTS).toContain(product);
             }
         }
+    });
+});
+
+describe.each(ALL)('$path with ?type=birthday', (route) => {
+    const birthday = { type: 'birthday' };
+
+    it('shows the prices of birthdays, and takes them along', async () => {
+        configGet.mockResolvedValue(SITE_CONFIG_WITH_BIRTHDAYS);
+        const html = await serverHtml(route, birthday);
+        expect(text(html)).toMatch(/29[.,]99/);
+        // Not one of a wedding's.
+        expect(text(html)).not.toMatch(/(?<![\d.,])(75|89|59|49|139)(?![\d.,])€|€(75|89|59|49|139)(?![\d.,])/);
+        const create = [...html.matchAll(/href="(\/events\/new[^"]*)"/g)].map(([, href]) => new URL(unescape(href), 'https://site'));
+        expect(create.length).toBeGreaterThan(0);
+        for (const { searchParams } of create) expect(searchParams.get('type')).toBe('birthday');
+        expect(html).toContain(`href="${route.twin}?type=birthday"`);
+    });
+
+    it('tells search what the plain page tells it', async () => {
+        configGet.mockResolvedValue(SITE_CONFIG_WITH_BIRTHDAYS);
+        expect(searchData(await serverHtml(route, birthday))).toEqual(searchData(await serverHtml(route)));
+    });
+
+    it('opens on weddings for a type that is not on sale', async () => {
+        configGet.mockResolvedValue(SITE_CONFIG_WITH_BIRTHDAYS);
+        expect(text(await serverHtml(route, { type: 'graduation' }))).toBe(text(await serverHtml(route)));
     });
 });
 
@@ -333,13 +363,13 @@ describe('the product pages', () => {
         ['social-feed', GreekSocialFeed, greekSocialFeedMetadata],
         ['qr-photo-upload', GreekQr, greekQrMetadata],
     ] as const)('%s lives only under /el', async (_, page, metadata) => {
-        const visit = { params: Promise.resolve({ slug: 'weddings' }) };
+        const visit = { params: Promise.resolve({ slug: 'weddings' }), ...asked() };
         await expect(page(visit)).rejects.toThrow('NEXT_NOT_FOUND');
         expect(await metadata(visit)).toEqual({});
     });
 
     it('sends /en/social-feed to the English page', async () => {
-        await expect(GreekSocialFeed({ params: Promise.resolve({ slug: 'en' }) })).rejects.toThrow('REDIRECT /social-feed');
+        await expect(GreekSocialFeed({ params: Promise.resolve({ slug: 'en' }), ...asked() })).rejects.toThrow('REDIRECT /social-feed');
     });
 
     it('quotes the invitation price in its questions', async () => {

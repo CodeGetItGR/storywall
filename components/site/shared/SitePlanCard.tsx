@@ -4,6 +4,7 @@ import { SiteButton } from '@/components/site/shared/SiteButton';
 import { SiteCheck } from '@/components/site/shared/SiteCheck';
 import { SiteProductIcon } from '@/components/site/shared/SiteProductIcon';
 import { SITE_SERIF } from '@/components/site/shared/siteStyles';
+import { useSiteSelection } from '@/hooks/useSiteSelection';
 import { landingClickAttributes } from '@/lib/landingTracking';
 import { routes } from '@/lib/routes';
 import type { SitePrice } from '@/lib/site/prices';
@@ -32,6 +33,12 @@ export function SitePlanCard({ before = null, price, product }: SitePlanCardProp
     const isBundle = product === 'ALL';
     const icons = SITE_PLAN_ICONS[product];
     const name = t(`cards.${product}.name`);
+    const { photoSpace } = useSiteSelection().prices;
+    const features = [
+        ...(t.raw(`cards.${product}.features`) as string[]),
+        ...(product === 'FEED' ? [t('feedIncludes')] : []),
+        ...(product === 'QR' && photoSpace ? [t('photoSpace', photoSpace)] : []),
+    ];
 
     return (
         <article
@@ -60,15 +67,15 @@ export function SitePlanCard({ before = null, price, product }: SitePlanCardProp
             </div>
             <h3 className="mb-3.5 text-[14px] leading-tight font-bold tracking-[.08em]">{name}</h3>
             {/* Price */}
-            <p className={cn(SITE_SERIF, 'flex items-baseline gap-2.5')}>
+            <p className={cn(SITE_SERIF, 'flex flex-wrap items-baseline gap-x-2 gap-y-1')}>
                 {price.from && <span className="text-[18px] text-[#777]">{t('from')}</span>}
-                <b className="text-[44px] leading-none">{price.label}</b>
+                <b className={cn('text-[44px] leading-none', !isBundle && 'lg:text-[32px]')}>{price.label}</b>
                 {before && <s className="text-[18px] text-[#9a9a9a]">{before}</s>}
             </p>
             <p className="mt-2 mb-4 text-[12.5px] text-[#777]">{t('online')}</p>
             {/* What it includes */}
             <ul className="mb-5.5 text-[14.5px] leading-[1.35]">
-                {(t.raw(`cards.${product}.features`) as string[]).map((feature) => (
+                {features.map((feature) => (
                     <li className="flex items-start gap-2.5 border-t border-black/7 py-1.5 first:border-t-0" key={feature}>
                         <SiteCheck className="mt-0.5" />
                         <span>{feature}</span>

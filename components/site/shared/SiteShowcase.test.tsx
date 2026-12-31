@@ -10,7 +10,7 @@ import el from '@/messages/el.json';
 const state = vi.hoisted(() => ({ onScreen: true, still: false, catalogue: true }));
 vi.mock('@/hooks/useSiteOnScreen', () => ({ useSiteOnScreen: () => state.onScreen }));
 vi.mock('@/hooks/useSiteMotionStill', () => ({ useSiteMotionStill: () => state.still }));
-vi.mock('@/lib/saveMyDateRelease', () => ({ showsSaveMyDate: () => state.catalogue }));
+vi.mock('@/lib/saveMyDateRelease', async (original) => ({ ...(await original<object>()), showsSaveMyDate: () => state.catalogue }));
 
 const theme = (eventType: string, name: string, cardThumbUrl: string | null = '/images/venue.png'): InvitationThemeCardDto => ({
     slug: name,

@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
+import { SiteAnchor } from '@/components/site/shared/SiteAnchor';
 import { SITE_FOCUS, SITE_TAP } from '@/components/site/shared/siteStyles';
 import { useSiteLanguageLinks } from '@/hooks/useSiteLanguageLinks';
 import { locales } from '@/i18n/config';
@@ -25,7 +26,7 @@ export function SiteLanguageLinks({ className }: { className?: string }) {
                     {candidate === locale ? (
                         <b className="font-semibold text-[#141414]">{t(`languages.${candidate}`)}</b>
                     ) : (
-                        <a
+                        <SiteAnchor
                             className={cn('relative hover:text-[#f26c6e]', SITE_FOCUS, SITE_TAP)}
                             data-locale={candidate}
                             href={publicTwinPath(pathname, candidate) ?? '/'}
@@ -33,7 +34,7 @@ export function SiteLanguageLinks({ className }: { className?: string }) {
                             onClick={handleClick}
                         >
                             {t(`languages.${candidate}`)}
-                        </a>
+                        </SiteAnchor>
                     )}
                 </Fragment>
             ))}

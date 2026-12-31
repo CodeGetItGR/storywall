@@ -16,6 +16,7 @@ import { landingSectionAttributes } from '@/lib/landingTracking';
 import { routes } from '@/lib/routes';
 import { SOCIAL_PROFILES } from '@/lib/seo';
 import { siteCompanyLinks, siteOccasionLinks, type SitePageKey, siteProductLinks } from '@/lib/site/links';
+import type { SiteSettings } from '@/lib/site/settings';
 import { cn } from '@/lib/utils';
 
 const LEGAL_LINKS = [
@@ -37,10 +38,12 @@ type SiteFooterProps = {
     // Where "packages and pricing" goes.
     packagesHref: string;
     page: SitePageKey;
+    // Null: the server couldn't read them (useSiteSettings).
+    settings: SiteSettings | null;
 };
 
-// A server component: which pages are live is read there. The company details and the newsletter come from the config.
-export function SiteFooter({ liveOccasions, packagesHref, page }: SiteFooterProps) {
+// A server component: which pages are live is read there.
+export function SiteFooter({ liveOccasions, packagesHref, page, settings }: SiteFooterProps) {
     const t = useTranslations('SiteShared');
     const locale = useLocale() as Locale;
     const columns = [
@@ -69,8 +72,8 @@ export function SiteFooter({ liveOccasions, packagesHref, page }: SiteFooterProp
                     <div className="col-span-2 min-w-0 min-[901px]:col-span-1">
                         <SiteLogo page={page} placement="footer" />
                         <p className="mt-3 max-w-65 text-[#555]">{t('footer.tagline')}</p>
-                        <SiteFooterContact />
-                        <SiteNewsletter heading={t('footer.newsletter')} headingClassName={HEADING} />
+                        <SiteFooterContact settings={settings} />
+                        <SiteNewsletter heading={t('footer.newsletter')} headingClassName={HEADING} settings={settings} />
                         <ul className="mt-5 flex flex-wrap gap-x-4.5 gap-y-1.5">
                             {SOCIAL_PROFILES.map(({ key, href }) => (
                                 <li key={key}>
@@ -89,7 +92,7 @@ export function SiteFooter({ liveOccasions, packagesHref, page }: SiteFooterProp
 
                 {/* Company, legal, movement */}
                 <div className="mt-7 flex flex-col gap-2.5 border-t border-[#eee2d8] pt-4 text-[12.5px] text-[#888]">
-                    <SiteFooterCompany />
+                    <SiteFooterCompany settings={settings} />
                     <div className="flex flex-wrap items-center gap-x-4.5 gap-y-1.5">
                         {LEGAL_LINKS.map(({ key, href }) => (
                             <AppLink className={SMALL_LINK} href={localizeLegalHref(href, locale)} key={key}>

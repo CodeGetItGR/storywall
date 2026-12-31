@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { SiteAccountLink } from '@/components/site/shared/SiteAccountLink';
+import { SiteAnchor } from '@/components/site/shared/SiteAnchor';
 import { SiteCreateButton } from '@/components/site/shared/SiteCreateButton';
 import { SiteLanguageLinks } from '@/components/site/shared/SiteLanguageLinks';
 import { SiteLogo } from '@/components/site/shared/SiteLogo';
@@ -31,14 +32,14 @@ export function SiteHeader({ packagesHref, page }: { packagesHref: string; page:
                     className="ml-auto hidden items-center gap-3.5 text-[12.5px] whitespace-nowrap min-[901px]:flex min-[1061px]:gap-5.5 min-[1061px]:text-[13px]"
                 >
                     {links.map(({ key, href }) => (
-                        <a
+                        <SiteAnchor
                             className={linkClass}
                             href={href ?? undefined}
                             key={key}
                             {...landingClickAttributes({ event: 'nav', placement: 'header', target: key })}
                         >
                             {t(`links.${key}`)}
-                        </a>
+                        </SiteAnchor>
                     ))}
                     <SiteAccountLink className={cn('font-bold', linkClass)} placement="header" />
                     <SiteCreateButton />
