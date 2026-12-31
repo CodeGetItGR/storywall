@@ -17,6 +17,7 @@ import type {
     ProjectedCoverageDto,
     ThemePresetDto,
 } from '@/lib/api/types';
+import type { CreateEventTrialView } from '@/providers/createEvent/CreateEventTrialContext';
 
 export type CreateEventStep = 'type' | 'plan' | 'details' | 'theme' | 'account' | 'overview';
 
@@ -134,6 +135,8 @@ export interface CreateEventFormValue {
     // Creates the event unpaid and opens its invitation. Offered on a product with the invitation, never for a gift.
     canDesignFirst: boolean;
     designFirst: () => Promise<void>;
+    // Publishing a design made before there was an event; null in an ordinary run.
+    trial: CreateEventTrialView | null;
 
     isSubmitPending: boolean;
     isEmailVerified: boolean;

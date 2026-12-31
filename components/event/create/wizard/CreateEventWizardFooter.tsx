@@ -25,6 +25,9 @@ export function CreateEventWizardFooter() {
                 </>
             )}
 
+            {/* Error */}
+            {action.showError && <EventOverviewError />}
+
             {/* Button */}
             <CreateEventWizardButton
                 type={action.submitsForm ? 'submit' : 'button'}

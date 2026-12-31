@@ -2,16 +2,20 @@
 
 import { VisitorDesign } from '@/components/feed/visitor/VisitorDesign';
 import { VisitorDesignMissing } from '@/components/feed/visitor/VisitorDesignMissing';
+import { VisitorPublished } from '@/components/feed/visitor/VisitorPublish';
 import { VisitorTrialGone } from '@/components/feed/visitor/VisitorTrialGone';
 import { InvitationEditorError, InvitationEditorLoading } from '@/components/saveMyDate/editor/InvitationEditorStatus';
 import { useTrialOpening } from '@/hooks/useTrialOpening';
+import { useTrialWizard } from '@/hooks/useTrialWizard';
 import type { TrialVisit } from '@/lib/invitationTrial/openTrial';
 
 type VisitorInvitationProps = TrialVisit & { onStored: (id: string) => void; onPublish: () => void };
 
 // What an address of /try shows. Mount it once per visit (useTrialVisit).
 export function VisitorInvitation({ id, design, onStored, onPublish }: VisitorInvitationProps) {
-    const { opened, round, reload, lose } = useTrialOpening({ id, design });
+    const { isOpen: isPublishing } = useTrialWizard(id);
+    const { opened, round, reload, lose } = useTrialOpening({ id, design, isPublishing });
+    if (opened?.state === 'published' && isPublishing && id) return <VisitorPublished id={id} eventId={opened.eventId} />;
 
     switch (opened?.state) {
         case 'ready':

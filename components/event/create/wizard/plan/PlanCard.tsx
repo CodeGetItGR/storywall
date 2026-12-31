@@ -1,12 +1,19 @@
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { PlanHighlights } from '@/components/event/create/wizard/plan/PlanHighlights';
 import { DurationPicker } from '@/components/plan/DurationPicker';
 import type { PlanCardView } from '@/hooks/useCreateEventWizardPlanStep';
 
+type PlanCardProps = {
+    card: PlanCardView;
+    // What it saves against the single products.
+    saving?: ReactNode;
+    onDurationChange: (optionId: string) => void;
+};
+
 // The selected plan: badge, name and price, what it adds, and how long it stays online.
-export function PlanCard({ card, onDurationChange }: { card: PlanCardView; onDurationChange: (optionId: string) => void }) {
+export function PlanCard({ card, saving, onDurationChange }: PlanCardProps) {
     const t = useTranslations('CreateEventPage.wizard.plan');
     const tPricing = useTranslations('LandingPage.pricing');
     const durationLabelId = useId();
@@ -34,6 +41,7 @@ export function PlanCard({ card, onDurationChange }: { card: PlanCardView; onDur
                             {card.listPrice}
                         </s>
                     )}
+                    {saving}
                 </div>
             </div>
 

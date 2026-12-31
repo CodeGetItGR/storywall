@@ -15,6 +15,8 @@ vi.mock('next/navigation', async () => (await import('@/components/feed/visitor/
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 // jsdom draws no canvas: the photo goes as picked.
 vi.mock('browser-image-compression', () => ({ default: async (file: File) => file }));
+// What Publish opens has its own tests (VisitorPublish.test.tsx). Here it is the button that saves at once.
+vi.mock('@/components/event/create/wizard/CreateEventDialog', () => ({ default: () => null }));
 
 const NEW = '/try?design=olive&lang=en';
 const { gone, keptNote, notRemembered } = en.InvitationTrial;

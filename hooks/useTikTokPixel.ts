@@ -15,6 +15,7 @@ import {
     trackTikTokPageview,
     trackTikTokPurchase,
 } from '@/lib/tiktokPixel';
+import { isTryDesignPath } from '@/lib/tryDesignAddress';
 import { AuthContext } from '@/providers/AuthProvider';
 
 export type TikTokPixelOptions = {
@@ -31,18 +32,20 @@ export type TikTokPixelOptions = {
 // and consent to advertising; once loaded, the script stays until the next full page load.
 export function useTikTokPixel({ user, purchase = null, pageViews = true }: TikTokPixelOptions): boolean {
     const { consent } = useCookieConsent();
-    const enabled = Boolean(tiktokPixelId()) && consent?.ads === true;
+    const pathname = usePathname();
+    // Never while someone designs without an account, sign-up and payment included (/try).
+    const isOff = isTryDesignPath(pathname ?? '');
+    const enabled = !isOff && Boolean(tiktokPixelId()) && consent?.ads === true;
     const userKey = user === undefined ? undefined : (user?.userId ?? 'signed-out');
     const userEmail = user?.email ?? null;
     const [identifiedKey, setIdentifiedKey] = useState<string | null>(null);
     const ready = enabled && userKey !== undefined && identifiedKey === userKey;
     const revoked = useRef(false);
     const reportedOrderId = useRef<string | null>(null);
-    const pathname = usePathname();
 
     // Start on the first grant; pass every later change of mind on.
     useEffect(() => {
-        if (!consent) return;
+        if (!consent || isOff) return;
         if (enabled) {
             if (revoked.current) grantTikTokPixelConsent();
             revoked.current = false;
@@ -51,7 +54,7 @@ export function useTikTokPixel({ user, purchase = null, pageViews = true }: TikT
             revokeTikTokPixelConsent();
             revoked.current = true;
         }
-    }, [consent, enabled]);
+    }, [consent, enabled, isOff]);
 
     useEffect(() => {
         if (!enabled || userKey === undefined) return;

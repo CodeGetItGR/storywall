@@ -55,6 +55,8 @@ export type TrialCopy = {
     // Moves it to the signed-in account; true when it is the account's, or not stored yet.
     claim: () => Promise<boolean>;
     load: () => Promise<InvitationTrialDto>;
+    // The one the server holds after the last save.
+    revision: () => number;
 };
 
 export function trialWork(dto: InvitationTrialDto, document: InvitationDocument): TrialWork {
@@ -307,5 +309,6 @@ export function createTrialCopy({ revision: loadedRevision, ...loaded }: TrialCo
         upload: (image) => track(upload(image)),
         claim,
         load,
+        revision: () => revision,
     };
 }

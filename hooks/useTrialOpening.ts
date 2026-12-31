@@ -74,7 +74,8 @@ async function open(queryClient: QueryClient, visit: TrialVisit, signedIn: boole
 }
 
 // Opens what the address names, once. Signing in on the page opens nothing again: the screens keep what they have.
-export function useTrialOpening({ id, design }: TrialVisit) {
+// isPublishing: the wizard is open over it.
+export function useTrialOpening({ id, design, isPublishing }: TrialVisit & { isPublishing: boolean }) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const { isAuthenticated, isBootstrapping } = useAuth();
@@ -97,13 +98,14 @@ export function useTrialOpening({ id, design }: TrialVisit) {
         };
     }, [design, id, isAuthenticated, isBootstrapping, opened, queryClient, settle]);
 
-    // It became an event: its host goes on there, from any tab.
+    // It became an event: its host goes on there, from any tab, or first pays for it in the wizard.
     const eventId = opened?.state === 'published' ? opened.eventId : null;
     useEffect(() => {
         if (!eventId) return;
         if (id) forgetTrialKey(id);
+        if (isPublishing) return;
         router.replace(routes.events.feed(eventId, { view: 'invitation' }));
-    }, [eventId, id, router]);
+    }, [eventId, id, isPublishing, router]);
 
     const reload = useCallback(async () => settle(null), [settle]);
     const lose = useCallback(

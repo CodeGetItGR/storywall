@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePreviewCreateEventCode } from '@/hooks/useBilling';
 import { useCreateEventGift } from '@/hooks/useCreateEventGift';
 import { type CreateEventFlowMode, useCreateEventStepNavigation } from '@/hooks/useCreateEventStepNavigation';
+import { useCreateEventTrial, useCreateEventTrialView } from '@/hooks/useCreateEventTrial';
 import { useCreateEventWizardDraft } from '@/hooks/useCreateEventWizardDraft';
 import { type DraftFeedThemeEvent, useDraftFeedThemeSave } from '@/hooks/useDraftFeedThemeSave';
 import { useDurationPicks } from '@/hooks/useDurationPicks';
@@ -58,12 +59,14 @@ import {
     stepBefore,
     visibleCreateEventSteps,
 } from '@/lib/createEventSteps';
+import { openingDetails, trialDurations, trialPlan, trialPlans, typedDetailsOf, typedDetailsOfEvent } from '@/lib/createEventTrial';
 import { needsAccountStep } from '@/lib/createEventWizardAccount';
 import { CREATE_EVENT_STEP_PARAM, hasWizardLinkParams } from '@/lib/createEventWizardUrl';
 import { eventWindowFromLocalStart, formatDate, getScheduleDatetimeLocalBounds, isDatetimeLocalAfter, isDatetimeLocalBefore } from '@/lib/datetime';
 import { getLatestStartAt, projectCoverage } from '@/lib/eventCoverage';
 import { normalizeEventTypeSlug } from '@/lib/eventTypeSlug';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
+import { eventOwnPlan } from '@/lib/ownPlan';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 import { withEnabledModules } from '@/lib/planModules';
 import { liveInitialOptions, planAsksDate, planAsksVenue, resolveInitialOption } from '@/lib/planTiers';
@@ -73,6 +76,7 @@ import { parseSiteProduct, planProduct, type SiteProduct } from '@/lib/site/prod
 import { checkoutAdTracking } from '@/lib/tiktokClickId';
 import { getCurrentTimezone, getSupportedTimezones } from '@/lib/timezones';
 import type { CreateEventFormValue, CreateEventStep } from '@/providers/createEvent/CreateEventFormContext';
+import { type PublishedTrial, useCreateEventTrialContext } from '@/providers/createEvent/CreateEventTrialContext';
 
 export const CREATE_EVENT_FORM_ID = 'create-event-form';
 
@@ -90,16 +94,22 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // resolves, so an in-flight or failed fetch must not read as "verified".
     const isEmailVerified = user?.emailVerified === true;
     const createEvent = useCreateEvent();
-    const [requestedTypeSlug] = useState(() => normalizeEventTypeSlug(searchParams.get(CREATE_EVENT_TYPE_PARAM)));
+    // The design being published, when that is what the wizard is open for: its type and design are given.
+    const publishing = useCreateEventTrialContext();
+    const isTrial = publishing !== null;
+    const published = publishing?.published ?? null;
+    const [requestedTypeSlug] = useState(() => (isTrial ? null : normalizeEventTypeSlug(searchParams.get(CREATE_EVENT_TYPE_PARAM))));
     // The wizard picks up where the host left off; a link's own type, plan, duration or code wins.
-    const draft = useCreateEventWizardDraft(isWizard, requestedTypeSlug);
+    const draft = useCreateEventWizardDraft(isWizard, requestedTypeSlug, publishing?.id);
     const saved = draft.initial;
     // The wizard asks a guest or an unverified account to sign in before review; once shown, the step
     // stays in the count for the run (spec 3.1).
-    const needsAccount = isWizard && needsAccountStep(user ? { emailVerified: user.emailVerified, role: user.role } : null);
+    const needsSignIn = isWizard && needsAccountStep(user ? { emailVerified: user.emailVerified, role: user.role } : null);
+    // A design has to be on the account too.
+    const needsAccount = needsSignIn || (isTrial && !publishing.owned);
     const [accountStepShown, setAccountStepShown] = useState(() => saved?.accountStepShown ?? false);
     // Set during render, not in an effect, so the step never renders once without being counted.
-    if (needsAccount && !isBootstrapping && !accountStepShown) setAccountStepShown(true);
+    if (needsSignIn && !isBootstrapping && !accountStepShown) setAccountStepShown(true);
     const showAccountStep = isWizard && (accountStepShown || (needsAccount && !isBootstrapping));
     // A link may pick the product, the plan and its duration (?product=, ?plan=, ?option=); one not on sale falls back.
     const [linkedProduct] = useState(() => parseSiteProduct(searchParams.get(CREATE_EVENT_PRODUCT_PARAM)));
@@ -120,15 +130,24 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const toErrorMessage = useApiErrorMessage();
     const consent = useWithdrawalConsent();
 
-    const [title, setTitle] = useState(() => saved?.title ?? '');
+    // A design brings its own title, date and place.
+    const [opened] = useState(() => {
+        if (!publishing) return saved;
+        const own = published ? typedDetailsOfEvent(published.event) : typedDetailsOf(publishing.details);
+        return openingDetails(own, saved, isTrial && (published !== null || searchParams.get(CREATE_EVENT_STEP_PARAM) === 'details'));
+    });
+    const [title, setTitle] = useState(() => opened?.title ?? '');
     // The type picked here; until then, the one the link asked for (see resolveCreateEventType).
     const [eventType, setEventType] = useState<EventTypeConvention | null>(() => (requestedTypeSlug ? null : (saved?.eventType ?? null)));
-    const [startAt, setStartAt] = useState(() => saved?.startAt ?? '');
-    const [timezone, setTimezone] = useState(() => saved?.timezone || getCurrentTimezone());
-    const [locationName, setLocationName] = useState(() => saved?.locationName ?? '');
-    const [locationAddress, setLocationAddress] = useState(() => saved?.locationAddress ?? '');
-    const [mapsUrl, setMapsUrl] = useState(() => saved?.mapsUrl ?? '');
-    const [error, setError] = useState<string | null>(null);
+    const [startAt, setStartAt] = useState(() => opened?.startAt ?? '');
+    const [timezone, setTimezone] = useState(() => opened?.timezone || getCurrentTimezone());
+    const [locationName, setLocationName] = useState(() => opened?.locationName ?? '');
+    const [locationAddress, setLocationAddress] = useState(() => opened?.locationAddress ?? '');
+    const [mapsUrl, setMapsUrl] = useState(() => opened?.mapsUrl ?? '');
+    // Another tab made the event on another plan than the one reviewed here.
+    const [error, setError] = useState<string | null>(() =>
+        publishing && published && saved?.planCode && saved.planCode !== published.billing.planTierCode ? publishing.texts.planChosen : null,
+    );
     const [selectedPlanCode, setSelectedPlanCode] = useState(linkedPlanCode);
     const [themePresetId, setThemePresetId] = useState<string | null>(() => saved?.themePresetId ?? null);
     // The Save my date theme picked on the wizard's Theme step (KAN-345); null until the host picks one.
@@ -165,36 +184,54 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // Public config should already contain only enabled rows. Keep the picker
     // fail-closed if a stale or malformed response includes a disabled type.
     const eventTypes = appConfig?.eventTypes.filter((eventType) => eventType.isEnabled) ?? [];
-    const step = resolveCreateEventStep(
+    const requestedStep = resolveCreateEventStep(
         // A link to a product opens on the plan step, so the host sees it, wherever the saved run had got to.
         searchParams.get('step') ?? (isWizard && !linkedProduct ? (saved?.step ?? null) : null),
         eventTypes.map((type) => type.eventTypeKey),
         requestedTypeSlug,
     );
+    const step = isTrial && requestedStep === 'type' ? 'plan' : requestedStep;
     const modules = appConfig?.modules ?? [];
     const media = appConfig?.media ?? null;
 
     const fieldErrors = getFieldErrors(createEvent.error);
-    const selectedEventType = resolveCreateEventType(
+    const resolvedEventType = resolveCreateEventType(
         eventTypes.map((type) => type.eventTypeKey),
         eventType,
         requestedTypeSlug,
     );
+    const selectedEventType = publishing?.eventType ?? resolvedEventType;
     // Not before the config: the type isn't known until then, and WEDDING's plans would be fetched for nothing.
     // The wizard shows plans before sign-up; the old flow only ever runs signed in.
     const planTiersQuery = usePlanTiersForEventType(selectedEventType, (isAuthenticated || isWizard) && Boolean(appConfig), isWizard);
     // A plan with no duration on sale can't be bought, so it isn't offered.
     const configModules = appConfig?.modules;
-    const eventPlans = useMemo(
+    const plansOnSale = useMemo(
         () => withEnabledModules(planTiersQuery.data ?? [], configModules ?? []).filter((plan) => liveInitialOptions(plan).length > 0),
         [configModules, planTiersQuery.data],
     );
-    const selectedPlan = resolveCreateEventPlan(eventPlans, { planCode: selectedPlanCode, product: requestedProduct });
+    // A design is published on a plan that fits it; once it is an event, only on that event's own.
+    const isTypeOnSale = eventTypes.some((type) => type.eventTypeKey === selectedEventType);
+    const ownBilling = published?.billing ?? null;
+    const eventPlans = useMemo(() => {
+        if (!isTrial) return plansOnSale;
+        if (!ownBilling) return isTypeOnSale ? trialPlans(plansOnSale) : [];
+        const ownPlan = eventOwnPlan(planTiersQuery.data ?? [], ownBilling);
+        return withEnabledModules(ownPlan ? [ownPlan] : [], configModules ?? []).filter((plan) => liveInitialOptions(plan).length > 0);
+    }, [configModules, isTrial, isTypeOnSale, ownBilling, planTiersQuery.data, plansOnSale]);
+    const selectedPlan = publishing
+        ? (eventPlans.find((plan) => plan.code === selectedPlanCode) ?? trialPlan(eventPlans, publishing.used))
+        : resolveCreateEventPlan(eventPlans, { planCode: selectedPlanCode, product: requestedProduct });
+    const shownDurations = useMemo(() => {
+        if (!isTrial) return durationPicks.picks;
+        const own = ownBilling ? { [ownBilling.planTierCode]: ownBilling.coverageOptionId } : {};
+        return trialDurations(eventPlans, { ...own, ...durationPicks.picks });
+    }, [durationPicks.picks, eventPlans, isTrial, ownBilling]);
     // The product to stay on for another event type and after a reload: the picked plan's, else the one asked for. A
     // plan the wizard chose by itself says nothing about what the host wants.
     const keptProduct = selectedPlan && selectedPlan.code === selectedPlanCode ? planProduct(selectedPlan) : requestedProduct;
     const selectedCode = selectedPlan?.code ?? selectedPlanCode;
-    const selectedOption = selectedPlan ? resolveInitialOption(selectedPlan, durationPicks.picks[selectedPlan.code]) : null;
+    const selectedOption = selectedPlan ? resolveInitialOption(selectedPlan, shownDurations[selectedPlan.code]) : null;
     // A code counts only for the type, plan and duration it was priced for, also when they change by themselves (a plan
     // that leaves the sale).
     const codeSelection = [selectedEventType, selectedCode, selectedOption?.id].join(':');
@@ -203,14 +240,15 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const checkoutCodePreview = liveCode?.preview ?? null;
     // A branded partner's code asks for the partner credit before checkout.
     const partnerBranding = usePartnerBrandingConsent(checkoutCodePreview?.partnerBranding ?? null);
-    const gift = useCreateEventGift(selectedPlan, saved?.gift ?? null);
+    // A design is never bought as a gift.
+    const gift = useCreateEventGift(isTrial ? undefined : selectedPlan, isTrial ? null : (saved?.gift ?? null));
     // As a wall preset's pick does, a new pick clears the error a withdrawn theme left.
     const onPickSaveMyDateTheme = useCallback((slug: string) => {
         setSaveMyDateThemeSlug(slug);
         setError(null);
     }, []);
     // A Save my date plan in the wizard picks a Save my date theme instead of a wall preset (KAN-345).
-    const usesSmdThemes = usesSaveMyDateThemes({ isWizard, plan: selectedPlan });
+    const usesSmdThemes = !isTrial && usesSaveMyDateThemes({ isWizard, plan: selectedPlan });
     const saveMyDateThemes = useWizardSaveMyDateThemes({
         uses: usesSmdThemes,
         eventType: selectedEventType,
@@ -218,7 +256,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         onPick: onPickSaveMyDateTheme,
     });
     const { save: saveDraftFeedTheme, refreshThemes: refreshSaveMyDateThemes } = useDraftFeedThemeSave(selectedEventType);
-    const planHasTheme = !usesSmdThemes && (selectedPlan?.moduleKeys.includes('theme') ?? false);
+    const planHasTheme = !isTrial && !usesSmdThemes && (selectedPlan?.moduleKeys.includes('theme') ?? false);
     const themePresetsQuery = useThemePresetsForType(planHasTheme ? selectedEventType : null, isWizard);
     const themePresets = planHasTheme ? themePresetsQuery.data : undefined;
     const themeStepAvailable = usesSmdThemes
@@ -229,13 +267,6 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // the plan needs.
     const asksDate = isWizard || planAsksDate(selectedPlan);
     const asksVenue = isWizard || planAsksVenue(selectedPlan);
-    // The old page leaves the details step out when the plan asks for no date, and asks for the title on
-    // the overview step.
-    const detailsStepShown = asksDate;
-    const steps = useMemo(
-        () => visibleCreateEventSteps(themeStepAvailable, showAccountStep, detailsStepShown),
-        [detailsStepShown, showAccountStep, themeStepAvailable],
-    );
     const { reset: resetGift, saveToDraft: saveGiftToDraft } = gift;
     const initialSessionTitleKey = getInitialSessionTitleKey(selectedEventType);
     const initialSessionTitle = t.has(initialSessionTitleKey) ? t(initialSessionTitleKey) : undefined;
@@ -267,12 +298,22 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const trimmedLocationName = locationName.trim();
     const trimmedLocationAddress = locationAddress.trim();
 
-    const canReachPlan = eventTypes.length > 0;
+    const canReachPlan = isTrial || eventTypes.length > 0;
     const canReachDetails = canReachPlan && Boolean(selectedCode && selectedOption);
     // What was typed for another plan stays in the form, and counts only on a plan that asks for it.
     const hasRequiredDate = !asksDate || Boolean(startAt && isTimezoneValid && !scheduleError);
     const hasRequiredVenue = !asksVenue || Boolean(trimmedLocationName && trimmedLocationAddress);
     const canSubmitDetails = Boolean(trimmedTitle && hasRequiredDate && hasRequiredVenue && gift.isValid);
+    // Publishing a design asks only for what is missing or refused, and for all of it once the step was opened.
+    const [detailsOpened, setDetailsOpened] = useState(false);
+    if (isTrial && step === 'details' && !detailsOpened) setDetailsOpened(true);
+    // The old page leaves the details step out when the plan asks for no date, and asks for the title on
+    // the overview step.
+    const detailsStepShown = isTrial ? detailsOpened || step === 'details' || !canSubmitDetails : asksDate;
+    const steps = useMemo(() => {
+        const shown = visibleCreateEventSteps(themeStepAvailable, showAccountStep, detailsStepShown);
+        return isTrial ? shown.filter((entry) => entry !== 'type') : shown;
+    }, [detailsStepShown, isTrial, showAccountStep, themeStepAvailable]);
     // Without a details step, the title is asked on the overview step itself.
     const canReachOverview = canReachDetails && (!detailsStepShown || canSubmitDetails);
     // While the account still needs signing in, review isn't reachable yet: the account step is.
@@ -392,6 +433,32 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         setError(null);
     }, []);
 
+    const onOtherPlan = useCallback(
+        ({ billing }: PublishedTrial) => {
+            setSelectedPlanCode(billing.planTierCode);
+            durationPicks.pickDuration(billing.planTierCode, billing.coverageOptionId);
+        },
+        [durationPicks],
+    );
+    const {
+        saveDetails: saveTrialDetails,
+        isSavingDetails,
+        prepare: prepareTrial,
+        receptionMove,
+    } = useCreateEventTrial({
+        createEvent,
+        startMove: saved?.receptionMove ?? null,
+        onError: setError,
+        onDetailsRefused: goToDetails,
+        onMapsUrl: setMapsUrl,
+        onOtherPlan,
+    });
+    const trialView = useCreateEventTrialView(plansOnSale, selectedPlan, selectedOption, isSavingDetails);
+    const typed = useMemo(
+        () => ({ title, startAt, timezone, locationName, locationAddress, mapsUrl }),
+        [locationAddress, locationName, mapsUrl, startAt, timezone, title],
+    );
+
     const { save: saveDraft, clear: clearDraft } = draft;
     useEffect(() => {
         if (!isWizard) return;
@@ -400,7 +467,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             step,
             eventType: eventType ?? (requestedTypeSlug ? selectedEventType : null),
             product: keptProduct,
-            planCode: selectedPlanCode,
+            planCode: isTrial ? selectedCode : selectedPlanCode,
             durationPicks: durationPicks.picks,
             title,
             startAt,
@@ -413,6 +480,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             gift: { isGift: gift.isGift, details: gift.details.value },
             checkoutCode,
             accountStepShown,
+            ...(receptionMove && { receptionMove }),
         });
     }, [
         accountStepShown,
@@ -421,15 +489,18 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         eventType,
         gift.details.value,
         gift.isGift,
+        isTrial,
         isWizard,
         keptProduct,
         locationAddress,
         locationName,
         mapsUrl,
+        receptionMove,
         requestedTypeSlug,
         run,
         saveDraft,
         saveMyDateThemeSlug,
+        selectedCode,
         selectedEventType,
         selectedPlanCode,
         startAt,
@@ -516,6 +587,13 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     const prepareDraft = useCallback(
         async (onReady?: (eventId: string) => void): Promise<string | null> => {
             if (!selectedOption) return null;
+            if (isTrial) {
+                if (!selectedPlan) return null;
+                setIsCheckoutPending(true);
+                const eventId = await prepareTrial({ typed, plan: selectedPlan, option: selectedOption, initialSessionTitle });
+                if (!eventId) setIsCheckoutPending(false);
+                return eventId;
+            }
             // A host can't move a draft to another plan, so a plan picked since the draft was created gets its own
             // draft (as a changed event type does). The old one stays among the host's events, unpaid.
             const existingDraft = createdDraftSelection?.planCode === selectedCode ? createdDraftSelection : null;
@@ -668,7 +746,9 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             createdDraftSelection,
             goToStep,
             initialSessionTitle,
+            isTrial,
             mapsUrl,
+            prepareTrial,
             refreshSaveMyDateThemes,
             saveDraftFeedTheme,
             saveGiftToDraft,
@@ -676,7 +756,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             selectedCode,
             selectedEventType,
             selectedOption,
-            selectedPlan?.moduleKeys,
+            selectedPlan,
             selectedThemePresetId,
             startAt,
             themePresetsQuery,
@@ -685,6 +765,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             trimmedLocationAddress,
             trimmedLocationName,
             trimmedTitle,
+            typed,
             updateDraft,
             usesSmdThemes,
         ],
@@ -694,6 +775,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     // server that leaves `product` out of a plan can't do this yet.
     const canDesignFirst =
         isWizard &&
+        !isTrial &&
         step === 'overview' &&
         isEmailVerified &&
         canSubmitDetails &&
@@ -725,8 +807,8 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             setError(null);
             setStartPassed(false);
             if (step === 'details') {
-                if (canSubmitDetails) goToNextStep();
-                else focusFirstInvalidField(CREATE_EVENT_FORM_ID);
+                if (!canSubmitDetails) focusFirstInvalidField(CREATE_EVENT_FORM_ID);
+                else if (await saveTrialDetails(typed)) goToNextStep();
                 return;
             }
             if (step !== 'overview') return;
@@ -747,11 +829,12 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
                     termsVersion: consent.termsVersion!,
                 });
                 // Back from checkout then opens the draft instead of an emptied wizard.
-                if (run) rememberCreateEventCheckout(run, eventId);
+                if (run) rememberCreateEventCheckout(run, eventId, { designed: isTrial });
                 // The run is done: the next wizard starts fresh, and Back from checkout opens the draft.
                 if (isWizard) clearDraft();
                 trackFlow({ name: 'Checkout Open', from: 'wizard', plan: selectedCode });
-                navigateToCheckout(eventId, checkout);
+                if (isTrial) navigateToCheckout(eventId, checkout, undefined, routes.events.feed(eventId, { view: 'invitation' }));
+                else navigateToCheckout(eventId, checkout);
             } catch (checkoutError) {
                 setIsCheckoutPending(false);
                 trackFlow({ name: 'Checkout Error', from: 'wizard', code: flowErrorCode(checkoutError) });
@@ -770,15 +853,18 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
             consent,
             goToNextStep,
             isEmailVerified,
+            isTrial,
             isWizard,
             partnerBranding,
             planTiersQuery,
             prepareDraft,
             run,
+            saveTrialDetails,
             selectedCode,
             selectedOption,
             step,
             toErrorMessage,
+            typed,
         ],
     );
 
@@ -811,7 +897,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         selectedCode,
         selectedPlan,
         selectedOption,
-        durationPicks: durationPicks.picks,
+        durationPicks: shownDurations,
         onSelectPlan,
         onSelectPlanDuration,
         isPlansLoading: planTiersQuery.isLoading,
@@ -875,6 +961,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
 
         canDesignFirst,
         designFirst,
+        trial: trialView,
 
         isSubmitPending: createEvent.isPending || updateDraft.isPending || gift.isSaving || isCheckoutPending,
         isEmailVerified,

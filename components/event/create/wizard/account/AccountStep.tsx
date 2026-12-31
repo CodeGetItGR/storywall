@@ -2,6 +2,7 @@
 
 import { AccountChangeEmail } from '@/components/event/create/wizard/account/AccountChangeEmail';
 import { AccountChoose } from '@/components/event/create/wizard/account/AccountChoose';
+import { AccountClaim } from '@/components/event/create/wizard/account/AccountClaim';
 import { AccountCode } from '@/components/event/create/wizard/account/AccountCode';
 import { AccountSignIn } from '@/components/event/create/wizard/account/AccountSignIn';
 import { AccountSignUp } from '@/components/event/create/wizard/account/AccountSignUp';
@@ -14,11 +15,13 @@ import type { AccountView } from '@/lib/createEventWizardAccount';
 
 // The account step: picks the screen from the `account` param.
 export function AccountStep() {
-    const { view, open, show, onSignedIn, isFinishingSignIn } = useCreateEventWizardAccount();
+    const { view, open, show, onSignedIn, isFinishingSignIn, claiming } = useCreateEventWizardAccount();
     const { user } = useAuth();
     const preview = useCreateEventWizardAccountPreview();
     const oauth = useLoginForm({ inviteToken: null, entry: 'create', initialEmail: '', onSignedIn });
 
+    // Signed in: the design being published is on its way to the account.
+    if (claiming) return <AccountClaim {...claiming} />;
     // Signed in but unverified: only the code screens apply.
     if (user && (view === 'code' || view === 'email')) return <AccountCodeScreens view={view} show={show} />;
     if (view === 'signup') return <AccountSignUp onSignedIn={onSignedIn} isFinishing={isFinishingSignIn} />;

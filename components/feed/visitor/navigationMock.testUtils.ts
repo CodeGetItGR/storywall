@@ -9,12 +9,16 @@ const follow = (listener: () => void) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
 };
-const originalReplace = window.history.replaceState.bind(window.history);
-window.history.replaceState = (...entry) => {
-    originalReplace(...entry);
-    // After the caller's own work, as Next does.
-    queueMicrotask(() => act(() => listeners.forEach((listener) => listener())));
-};
+const tell = () => act(() => listeners.forEach((listener) => listener()));
+for (const change of ['replaceState', 'pushState'] as const) {
+    const original = window.history[change].bind(window.history);
+    window.history[change] = (...entry) => {
+        original(...entry);
+        // After the caller's own work, as Next does.
+        queueMicrotask(tell);
+    };
+}
+window.addEventListener('popstate', tell);
 export const router = { push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() };
 export const navigationMock = {
     useRouter: () => router,

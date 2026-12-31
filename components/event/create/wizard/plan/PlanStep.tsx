@@ -8,9 +8,11 @@ import { PlanCard } from '@/components/event/create/wizard/plan/PlanCard';
 import { PlanProducts } from '@/components/event/create/wizard/plan/PlanProducts';
 import { PlanSizeChips } from '@/components/event/create/wizard/plan/PlanSizeChips';
 import { PlansSheet } from '@/components/event/create/wizard/plan/PlansSheet';
+import { PlanTrialMissing, PlanTrialNoPlans, PlanTrialSaving } from '@/components/event/create/wizard/plan/PlanTrialNotes';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useCreateEventPlansSheet } from '@/hooks/useCreateEventPlansSheet';
 import { useCreateEventWizardPlanStep } from '@/hooks/useCreateEventWizardPlanStep';
+import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
 // Step 2: what to buy (when this event type sells more than one product), its size, the plan that fits, and a way to
 // see every plan.
@@ -19,6 +21,8 @@ export function PlanStep() {
     const tPage = useTranslations('CreateEventPage');
     const sizesHeadingId = useId();
     const { isLoading, isEmpty, heading, sizesHeading, sizesLabel, canCompare, products, chips, card, ...step } = useCreateEventWizardPlanStep();
+    // Publishing a design made before there was an event.
+    const { trial } = useCreateEventForm();
     const sheet = useCreateEventPlansSheet();
 
     return (
@@ -29,7 +33,9 @@ export function PlanStep() {
             </h1>
 
             {isLoading && <LoadingState label={tPage('loadingPlans')} className="rounded-xl bg-white p-6" />}
-            {!isLoading && isEmpty && <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-600">{tPage('noPlans')}</p>}
+            {!isLoading && isEmpty && (
+                <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-600">{trial ? <PlanTrialNoPlans /> : tPage('noPlans')}</p>
+            )}
 
             {!isLoading && !isEmpty && (
                 <>
@@ -62,7 +68,16 @@ export function PlanStep() {
                     )}
 
                     {/* Plan */}
-                    {card && <PlanCard card={card} onDurationChange={step.onDurationChange} />}
+                    {card && (
+                        <PlanCard
+                            card={card}
+                            saving={trial?.saving && <PlanTrialSaving saving={trial.saving} />}
+                            onDurationChange={step.onDurationChange}
+                        />
+                    )}
+
+                    {/* Not included */}
+                    {trial && trial.missing.length > 0 && <PlanTrialMissing missing={trial.missing} />}
 
                     {/* Compare */}
                     {canCompare && (

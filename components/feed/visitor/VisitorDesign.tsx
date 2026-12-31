@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { UploadConsentDialog } from '@/components/feed/visitor/UploadConsentDialog';
 import { VisitorEditor } from '@/components/feed/visitor/VisitorEditor';
 import { VisitorGuide } from '@/components/feed/visitor/VisitorGuide';
+import { VisitorPublish } from '@/components/feed/visitor/VisitorPublish';
 import { useVisitorTrial } from '@/hooks/useVisitorTrial';
 import { opensByItself } from '@/lib/invitationSetup/opening';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
@@ -22,13 +23,17 @@ export function VisitorDesign({ onPublish, ...input }: VisitorDesignProps) {
     const closeGuide = useCallback(() => setGuideOpen(false), []);
 
     return (
-        <SignedOutEventProvider>
-            <FeedEditorFlagProvider enabled>
-                {/* Guide, or editor */}
-                {guideOpen ? <VisitorGuide trial={trial} onClose={closeGuide} /> : <VisitorEditor trial={trial} onPublish={onPublish} />}
-                {/* Before the first photo */}
-                {trial.consent && <UploadConsentDialog {...trial.consent} />}
-            </FeedEditorFlagProvider>
-        </SignedOutEventProvider>
+        <>
+            <SignedOutEventProvider>
+                <FeedEditorFlagProvider enabled>
+                    {/* Guide, or editor */}
+                    {guideOpen ? <VisitorGuide trial={trial} onClose={closeGuide} /> : <VisitorEditor trial={trial} onPublish={onPublish} />}
+                    {/* Before the first photo */}
+                    {trial.consent && <UploadConsentDialog {...trial.consent} />}
+                </FeedEditorFlagProvider>
+            </SignedOutEventProvider>
+            {/* Plan, account and payment */}
+            <VisitorPublish trial={trial} onLost={input.onLost} />
+        </>
     );
 }

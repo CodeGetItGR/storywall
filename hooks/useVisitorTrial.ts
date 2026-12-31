@@ -40,6 +40,12 @@ export type VisitorTrial = Pick<TrialCopyState, 'id' | 'owned' | 'remembered' | 
     // Waits for the photos and the last save; false: not everything is saved.
     flush: () => Promise<boolean>;
     claim: () => Promise<boolean>;
+    saveDetails: (details: TrialDetails) => Promise<boolean>;
+    // Why flush or saveDetails said false; 'newer' after changes somewhere else.
+    saveError: () => unknown | 'newer';
+    revision: TrialCopy['revision'];
+    // The event it became, if it did.
+    findEvent: () => Promise<string | null>;
     reload: () => Promise<void>;
     track: TrialCopy['track'];
     consent: ReturnType<typeof useTrialUploadConsent>['dialog'];
@@ -94,6 +100,19 @@ export function useVisitorTrial({ start, onStored, onLost, reload }: VisitorTria
         return [trialWriter(copy, { ...input, wait: true }), trialWriter(copy, { ...input, wait: false })];
     }, [copy, eventOf, upload]);
 
+    const publishing = useMemo(
+        () => ({
+            saveDetails: (details: TrialDetails) => {
+                copy.change({ details });
+                return copy.settle();
+            },
+            saveError: () => (copy.store.getState().status === 'conflict' ? 'newer' : copy.store.getState().error),
+            revision: copy.revision,
+            findEvent: async () => (await copy.load()).eventId,
+        }),
+        [copy],
+    );
+
     return {
         id,
         owned: state.owned,
@@ -108,6 +127,7 @@ export function useVisitorTrial({ start, onStored, onLost, reload }: VisitorTria
         editWriter,
         flush: copy.settle,
         claim: copy.claim,
+        ...publishing,
         reload,
         track: copy.track,
         consent: dialog,

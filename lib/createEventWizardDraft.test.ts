@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    clearAllCreateEventWizardDrafts,
     clearCreateEventWizardDraft,
     CREATE_WIZARD_DRAFT_KEY,
     CREATE_WIZARD_DRAFT_MAX_AGE_MS,
@@ -50,7 +51,8 @@ describe('createEventWizardDraft', () => {
 
     it('reads a draft saved before products, or with an unknown one, as no product', () => {
         const { product: _omitted, ...older } = DRAFT;
-        const stored = (value: object) => window.localStorage.setItem(CREATE_WIZARD_DRAFT_KEY, JSON.stringify({ ...value, version: 1, savedAt: Date.now() }));
+        const stored = (value: object) =>
+            window.localStorage.setItem(CREATE_WIZARD_DRAFT_KEY, JSON.stringify({ ...value, version: 1, savedAt: Date.now() }));
         stored(older);
         expect(readCreateEventWizardDraft()).toEqual({ ...DRAFT, product: null });
         stored({ ...older, product: 'CAKE' });
@@ -110,5 +112,26 @@ describe('createEventWizardDraft', () => {
     it('tells a draft with nothing typed from one with answers', () => {
         expect(isCreateEventWizardDraftEmpty({ ...DRAFT, title: '', startAt: '', locationName: '', locationAddress: '' })).toBe(true);
         expect(isCreateEventWizardDraftEmpty(DRAFT)).toBe(false);
+    });
+
+    it('keeps the answers of each invitation being published apart', () => {
+        writeCreateEventWizardDraft(DRAFT);
+        writeCreateEventWizardDraft({ ...DRAFT, title: 'Anna', receptionMove: { id: 's2', patch: { startAt: '2027-05-01T18:00:00.000Z' } } }, 't-1');
+        expect(Object.keys(window.localStorage).sort()).toEqual(['storywall.createEventWizard', 'storywall.createEventWizard.t-1']);
+        expect(readCreateEventWizardDraft()?.title).toBe('Eleni');
+        expect(readCreateEventWizardDraft('t-1')).toMatchObject({ title: 'Anna', receptionMove: { id: 's2' } });
+        expect(readCreateEventWizardDraft('t-2')).toBeNull();
+        clearCreateEventWizardDraft('t-1');
+        expect(readCreateEventWizardDraft('t-1')).toBeNull();
+        expect(readCreateEventWizardDraft()).not.toBeNull();
+    });
+
+    it('clears them all, and nothing else', () => {
+        writeCreateEventWizardDraft(DRAFT);
+        writeCreateEventWizardDraft(DRAFT, 't-1');
+        writeCreateEventWizardDraft(DRAFT, 't-2');
+        window.localStorage.setItem('storywall.invitationTrials', '{}');
+        clearAllCreateEventWizardDrafts();
+        expect(Object.keys(window.localStorage)).toEqual(['storywall.invitationTrials']);
     });
 });
