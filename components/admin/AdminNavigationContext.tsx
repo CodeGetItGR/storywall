@@ -3,6 +3,7 @@
 import {
     BarChart3,
     Bug,
+    CalendarCog,
     CalendarDays,
     CaseSensitive,
     ChartNoAxesCombined,
@@ -45,6 +46,8 @@ import { adminHomeTab, canOpenAdminTab, movedSaveMyDateHashTarget, resolveAdminT
 import { COLLABORATIONS_HASH_ROOT, isCollaborationsHash } from '@/lib/adminCollaborationsRouting';
 import { DEMO_EVENTS_HASH_ROOT, isDemoEventsHash } from '@/lib/adminDemoEventsRouting';
 import { EVENTS_HASH_ROOT, isEventsHash } from '@/lib/adminEvents';
+import { EVENT_TYPES_HASH_ROOT, isEventTypesHash } from '@/lib/adminEventTypesRouting';
+import { goToAdminHash } from '@/lib/adminHashNavigation';
 import { isOrdersHash, ORDERS_HASH_ROOT } from '@/lib/adminOrders';
 import { isOutreachHash, OUTREACH_HASH_ROOT } from '@/lib/adminOutreachRouting';
 import { isPartnerApplicationsHash, PARTNER_APPLICATIONS_HASH_ROOT } from '@/lib/adminPartnerApplicationsRouting';
@@ -52,7 +55,7 @@ import { isPlansHash, PLANS_HASH_ROOT } from '@/lib/adminPlansRouting';
 import { CAMPAIGNS_HASH_ROOT, isRecordHash } from '@/lib/adminRecordRouting';
 import { isWithdrawalsHash, WITHDRAWALS_HASH_ROOT } from '@/lib/adminWithdrawalsRouting';
 import type { PlatformRole } from '@/lib/api/types';
-import { pushPageEntry, replacePageUrl } from '@/lib/overlayHistory';
+import { replacePageUrl } from '@/lib/overlayHistory';
 
 export type AdminTab =
     | 'metrics'
@@ -60,6 +63,7 @@ export type AdminTab =
     | 'visitors'
     | 'moduleUsage'
     | 'costTracking'
+    | 'eventTypes'
     | 'plans'
     | 'paidServices'
     | 'outreach'
@@ -152,6 +156,7 @@ const TAB_TO_HASH: Record<AdminTab, string> = {
     visitors: '#visitors',
     moduleUsage: '#module-usage',
     costTracking: '#cost-tracking',
+    eventTypes: EVENT_TYPES_HASH_ROOT,
     plans: PLANS_HASH_ROOT,
     paidServices: '#paid-services',
     outreach: OUTREACH_HASH_ROOT,
@@ -203,12 +208,13 @@ function isRetiredCampaignHash(hash: string): boolean {
     return hash === '#campaign-overview' || isRecordHash('#discount-campaigns', hash);
 }
 
-// `#plans/...`, `#collaborations/...`, `#withdrawals/...`, `#events/...` and `#orders/...` carry their own sub-route, parsed by
-// the section itself; legacy `#event-plans`, `#modules`, `#event-types` land
-// on Plans too so old links keep working.
+// `#event-types/...`, `#plans/...`, `#collaborations/...`, `#withdrawals/...`, `#events/...` and `#orders/...` carry their
+// own sub-route, parsed by the section itself; legacy `#event-plans` and `#modules` land on Plans too so old links keep
+// working.
 function hashTab(): AdminTab | null {
     if (typeof window === 'undefined') return null;
     const hash = window.location.hash;
+    if (isEventTypesHash(hash)) return 'eventTypes';
     if (isPlansHash(hash)) return 'plans';
     if (isPartnerApplicationsHash(hash)) return 'partnerApplications';
     if (isOutreachHash(hash)) return 'outreach';
@@ -225,13 +231,6 @@ function hashTab(): AdminTab | null {
 // A section the role can't open (or no section at all) lands on the role's home.
 function currentHashTab(role: PlatformRole): AdminTab {
     return resolveAdminTab(role, hashTab() ?? adminHomeTab(role));
-}
-
-// Each section is its own Back step. Re-selecting the section already shown
-// adds no entry, so Back never lands on the same view twice.
-function navigateToHash(hash: string) {
-    if (window.location.hash !== hash) pushPageEntry(hash);
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
 // `role` decides which sections exist: MARKETING sees the marketing group and Phones.
@@ -264,9 +263,10 @@ export function AdminNavigationProvider({ children, role = 'ADMIN' }: { children
     const setTab = useCallback(
         (nextTab: AdminTab) => {
             const target = resolveAdminTab(role, nextTab);
+            // A section with unsaved changes asks first, and moves on by itself if the admin leaves.
+            if (!goToAdminHash(TAB_TO_HASH[target])) return;
             setFocus(null);
             setTabState(target);
-            navigateToHash(TAB_TO_HASH[target]);
         },
         [role],
     );
@@ -275,10 +275,9 @@ export function AdminNavigationProvider({ children, role = 'ADMIN' }: { children
     // has to re-prefill the destination form, not be swallowed as "unchanged".
     const sendTo = useCallback(
         (nextTab: AdminTab, nextFocus: AdminFocus) => {
-            if (!canOpenAdminTab(role, nextTab)) return;
+            if (!canOpenAdminTab(role, nextTab) || !goToAdminHash(TAB_TO_HASH[nextTab])) return;
             setTabState(nextTab);
             setFocus({ ...nextFocus });
-            navigateToHash(TAB_TO_HASH[nextTab]);
         },
         [role],
     );
@@ -290,6 +289,7 @@ export function AdminNavigationProvider({ children, role = 'ADMIN' }: { children
             { key: 'visitors', label: t('visitors'), icon: Footprints },
             { key: 'moduleUsage', label: t('moduleUsage'), icon: LayoutGrid },
             { key: 'costTracking', label: t('costTracking'), icon: ChartNoAxesCombined },
+            { key: 'eventTypes', label: t('eventTypes'), icon: CalendarCog },
             { key: 'plans', label: t('plans'), icon: CalendarDays },
             { key: 'paidServices', label: t('paidServices'), icon: PackagePlus },
             { key: 'outreach', label: t('outreach'), icon: Send },

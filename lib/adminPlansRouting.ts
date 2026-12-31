@@ -10,7 +10,6 @@ export const PLANS_HASH_ROOT = '#plans';
 const LEGACY_HASHES: Record<string, PlansView> = {
     '#event-plans': { view: 'eventType', key: null },
     '#modules': { view: 'settingsModules', key: null },
-    '#event-types': { view: 'settingsEventTypes', key: null },
 };
 
 export function isPlansHash(hash: string): boolean {

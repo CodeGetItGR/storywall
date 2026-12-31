@@ -20,7 +20,6 @@ describe('parsePlansHash', () => {
     it('maps legacy hashes', () => {
         expect(parsePlansHash('#event-plans')).toEqual({ view: 'eventType', key: null });
         expect(parsePlansHash('#modules')).toEqual({ view: 'settingsModules', key: null });
-        expect(parsePlansHash('#event-types')).toEqual({ view: 'settingsEventTypes', key: null });
     });
 
     it('parses and formats the landing categories view', () => {
@@ -48,7 +47,8 @@ describe('isPlansHash', () => {
         expect(isPlansHash('#plans')).toBe(true);
         expect(isPlansHash('#plans/WEDDING')).toBe(true);
         expect(isPlansHash('#modules')).toBe(true);
-        expect(isPlansHash('#event-types')).toBe(true);
+        // The Event types page has this address now.
+        expect(isPlansHash('#event-types')).toBe(false);
         expect(isPlansHash('#event-plans')).toBe(true);
         expect(isPlansHash('#metrics')).toBe(false);
         expect(isPlansHash('#plansx')).toBe(false);
