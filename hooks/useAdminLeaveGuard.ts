@@ -21,11 +21,11 @@ export function useAdminLeaveGuard(hasChanges: boolean, dropAction: () => void) 
             return;
         }
         const here = window.location.hash;
-        // Back has already changed the address by the time the page hears of it: put it back, then ask.
-        function handleHashChange(event: HashChangeEvent) {
+        // Back has already changed the address by the time the page hears of it: put it back, then ask. Popstate comes
+        // before hashchange, which the console's sections listen to, so they never see the other address.
+        function handlePopState() {
             const next = window.location.hash;
             if (next === here) return;
-            event.stopImmediatePropagation();
             pushPageEntry(here);
             setWanted(next);
         }
@@ -33,11 +33,10 @@ export function useAdminLeaveGuard(hasChanges: boolean, dropAction: () => void) 
             setWanted(hash);
             return false;
         });
-        // Before the console's own listeners, which would change the page.
-        window.addEventListener('hashchange', handleHashChange, { capture: true });
+        window.addEventListener('popstate', handlePopState);
         return () => {
             removeGuard();
-            window.removeEventListener('hashchange', handleHashChange, { capture: true });
+            window.removeEventListener('popstate', handlePopState);
         };
     }, [hasChanges]);
 
