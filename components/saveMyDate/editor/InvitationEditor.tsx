@@ -17,6 +17,7 @@ import { ThemeAssetsPanel } from '@/components/saveMyDate/editor/ThemeAssetsPane
 import { EditorTour } from '@/components/saveMyDate/editor/tour/EditorTour';
 import { HostTypographySettings } from '@/components/saveMyDate/editor/typography/HostTypographySettings';
 import { useInvitationEditor } from '@/hooks/useInvitationEditor';
+import { usePhotoProblemText } from '@/hooks/usePhotoProblemText';
 import type { EditableDraft } from '@/lib/invitation/drafts';
 import { invitationLinkPrefix } from '@/lib/invitation/publication';
 import { themeColors } from '@/lib/invitation/textEditing';
@@ -38,6 +39,7 @@ type InvitationEditorProps = {
 export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading = false }: InvitationEditorProps) {
     const t = useTranslations('InvitationEditor');
     const editor = useInvitationEditor(draft, uploadedFonts);
+    const describePhotoProblem = usePhotoProblemText();
 
     const assets = (
         <div className="flex flex-col gap-4">
@@ -54,7 +56,7 @@ export function InvitationEditor({ draft, uploadedFonts, onReload, isReloading =
             {editor.photos.problem && (
                 <EditorNotice
                     tone="error"
-                    message={t(`photos.errors.${editor.photos.problem}`)}
+                    message={describePhotoProblem(editor.photos.problem)}
                     actionLabel={t('close')}
                     onAction={editor.photos.dismissProblem}
                 />

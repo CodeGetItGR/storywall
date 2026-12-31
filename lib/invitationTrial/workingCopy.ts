@@ -1,13 +1,15 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
+import { getAccessToken } from '@/lib/auth/tokenStore';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { createDraftAutosave, type DraftAutosave, type SaveStatus } from '@/lib/invitation/draftAutosave';
-import { isLostDraftError, isStaleRevision, sameDocument } from '@/lib/invitation/drafts';
+import { isLostDraftError, isStaleRevision, isTransientSaveError, sameDocument } from '@/lib/invitation/drafts';
 import type { SetupMarker } from '@/lib/invitationSetup/opening';
 import { invitationTrials, type TrialImageDto, type TrialImageUpload } from '@/lib/invitationTrial/api';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
-import { forgetTrialKey, moveTrialExpiry, saveTrialKey, trialKey } from '@/lib/invitationTrial/keys';
+import { forgetTrialKey, moveTrialExpiry, saveTrialKey } from '@/lib/invitationTrial/keys';
+import { trialRefusal } from '@/lib/invitationTrial/refusals';
 import type { InvitationTrialDto, TrialDetails } from '@/lib/invitationTrial/types';
 
 // What a visitor designs: the one copy the setup guide, the settings and the editor all change and save through, so they
@@ -88,15 +90,21 @@ function withoutOldFraming(work: TrialWork): TrialWork {
     return { ...work, document: { ...work.document, sections } };
 }
 
-// The server says why in words of its own, wherever it was asked.
-const REFUSALS: unknown[] = [
-    ERROR_CODES.INVITATION_TRIAL_LIMIT,
-    ERROR_CODES.INVITATION_TRIALS_OFF,
-    ERROR_CODES.INVITATION_TRIAL_UPLOADS_PAUSED,
-    ERROR_CODES.INVITATION_TRIAL_PLAN_CHOSEN,
-];
-export const isTrialRefusal = (error: unknown) => REFUSALS.includes(getErrorCode(error));
 const isPublished = (error: unknown) => getErrorCode(error) === ERROR_CODES.INVITATION_TRIAL_PUBLISHED;
+
+// The account's trial that holds what one of these lost starts sent. The server can't tell a repeated start, and a second
+// one would count as another unfinished invitation. Without an account there is no key to open it with: it expires.
+async function findStarted(starts: readonly TrialWork[]): Promise<{ dto: InvitationTrialDto; content: TrialWork } | null> {
+    if (!getAccessToken()) return null;
+    for (const { id, themeSlug } of await invitationTrials.list()) {
+        const candidates = starts.filter((start) => start.themeSlug === themeSlug);
+        if (candidates.length === 0) continue;
+        const dto = await invitationTrials.load(id);
+        const content = candidates.find((start) => !dto.eventId && sameDocument(comparable(dto), comparable(start)));
+        if (content) return { dto, content };
+    }
+    return null;
+}
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 export function createTrialCopy({ revision: loadedRevision, ...loaded }: TrialCopyStart): TrialCopy {
@@ -109,6 +117,8 @@ export function createTrialCopy({ revision: loadedRevision, ...loaded }: TrialCo
     let lastSent: TrialWork | null = null;
     let autosave: DraftAutosave | null = null;
     let creating: Promise<void> | null = null;
+    // Sent to be stored, and never answered.
+    const lostStarts: TrialWork[] = [];
     let claiming: Promise<boolean> | null = null;
     const requests = new Set<Promise<unknown>>();
     const uploads = new Set<Promise<unknown>>();
@@ -147,8 +157,18 @@ export function createTrialCopy({ revision: loadedRevision, ...loaded }: TrialCo
         if (!now().id) {
             // The new id is set before a claim that waited for this request goes on.
             creating ??= send(async () => {
+                const found = lostStarts.length > 0 ? await findStarted(lostStarts) : null;
+                if (found) {
+                    revision = found.dto.revision;
+                    stored = found.content;
+                    set({ id: found.dto.id, owned: true, remembered: true });
+                    return;
+                }
                 const content = withoutOldFraming(now().content);
-                const dto = await invitationTrials.create(content);
+                const dto = await invitationTrials.create(content).catch((error: unknown) => {
+                    if (isTransientSaveError(error)) lostStarts.push(content);
+                    throw error;
+                });
                 const remembered = !dto.token || saveTrialKey(dto.id, { token: dto.token, themeSlug: content.themeSlug, expiresAt: dto.expiresAt });
                 revision = dto.revision;
                 stored = content;
@@ -252,7 +272,8 @@ export function createTrialCopy({ revision: loadedRevision, ...loaded }: TrialCo
         claiming ??= (async () => {
             await Promise.allSettled(requests);
             const { id, owned } = now();
-            if (!id || owned || !trialKey(id)) return !id || owned;
+            if (!id || owned) return true;
+            // Also without its key: another tab may have moved it to this account, and taken the key.
             try {
                 const dto = await invitationTrials.claim(id);
                 forgetTrialKey(id);
@@ -288,7 +309,7 @@ export function createTrialCopy({ revision: loadedRevision, ...loaded }: TrialCo
             set(({ imageUrls }) => ({ error: null, uploadsAccepted: true, imageUrls: { ...imageUrls, [saved.mediaId]: saved.url } }));
             return saved;
         } catch (error) {
-            if (isTrialRefusal(error)) set({ error });
+            if (trialRefusal(error)) set({ error });
             await noteLost(error);
             throw error;
         }

@@ -255,6 +255,30 @@ describe('the guide', () => {
         expect(screen.getAllByRole('textbox')[0]).toHaveValue('Anna');
     }, 30_000);
 
+    it.each([
+        [ERROR_CODES.INVITATION_TRIAL_LIMIT, en.ApiErrors.invitationTrialLimit],
+        [ERROR_CODES.INVITATION_TRIALS_OFF, en.ApiErrors.invitationTrialsOff],
+    ])('says why nothing new can be started on a step that saves the design (%s)', async (errorCode, text) => {
+        await open(NEW, storyUser);
+        for (let skips = 0; skips < 3; skips++) await press('Skip');
+        server.refuse('POST /api/invitation-trials', { status: 409, errorCode });
+        fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Come and dance' } });
+        await press('Continue');
+        expect(within(guide()!).getByRole('alert')).toHaveTextContent(text);
+    }, 30_000);
+
+    it("says that photos are paused at an extra's photo", async () => {
+        await open(NEW, storyUser);
+        for (let skips = 0; skips < 4; skips++) await press('Skip');
+        fireEvent.click(screen.getByRole('checkbox', { name: /couple/i }));
+        await settle(100);
+        server.refuse('POST /api/invitation-trials/t-1/images', { status: 409, errorCode: ERROR_CODES.INVITATION_TRIAL_UPLOADS_PAUSED });
+        const [input] = document.querySelectorAll<HTMLInputElement>('input[type="file"]');
+        fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+        await settle(150);
+        expect(within(guide()!).getByRole('alert')).toHaveTextContent(en.ApiErrors.invitationTrialUploadsPaused);
+    }, 30_000);
+
     it('says the work is lost with the page when the browser keeps nothing', async () => {
         vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
             throw new Error('blocked');

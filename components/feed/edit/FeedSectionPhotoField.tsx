@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { FeedPhotoButton } from '@/components/feed/edit/FeedPhotoButton';
 import { SettingsHint } from '@/components/saveMyDate/editor/settings/SettingsControls';
+import { usePhotoProblemText } from '@/hooks/usePhotoProblemText';
 import type { PhotoProblem } from '@/lib/invitation/photoUpload';
 
 type FeedSectionPhotoFieldProps = {
@@ -15,13 +16,13 @@ type FeedSectionPhotoFieldProps = {
 
 // Adds a photo in a Save my date section.
 export function FeedSectionPhotoField({ uploading, problem, onPhoto }: FeedSectionPhotoFieldProps) {
-    const t = useTranslations('InvitationEditor.photos.errors');
+    const describe = usePhotoProblemText();
     const tFeed = useTranslations('FeedEditor');
 
     return (
         <div className="flex flex-col gap-1.5">
             <FeedPhotoButton label={tFeed('addPhoto')} uploading={uploading} onPick={onPhoto} />
-            {problem && <SettingsHint tone="error">{t(problem)}</SettingsHint>}
+            {problem && <SettingsHint tone="error">{describe(problem)}</SettingsHint>}
         </div>
     );
 }

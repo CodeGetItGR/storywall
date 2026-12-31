@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
-import { isTrialRefusal } from '@/lib/invitationTrial/workingCopy';
+import { trialRefusal } from '@/lib/invitationTrial/refusals';
 import { cn } from '@/lib/utils';
 
 type VisitorKeptNoteProps = {
@@ -20,7 +20,7 @@ const NOTE = 'rounded-xl bg-white px-3 py-2 text-center font-sans text-[13px] le
 export function VisitorKeptNote({ signedOut, remembered, error }: VisitorKeptNoteProps) {
     const t = useTranslations('InvitationTrial');
     const describe = useApiErrorMessage();
-    const refusal = isTrialRefusal(error) ? describe(error) : null;
+    const refusal = trialRefusal(error) ? describe(error) : null;
     if (!signedOut && !refusal) return null;
 
     return (

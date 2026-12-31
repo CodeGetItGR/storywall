@@ -25,12 +25,14 @@ import {
 import { setPartnerNames } from '@/lib/invitationSetup/extras';
 import { mergeSetupChanges } from '@/lib/invitationSetup/mergeLayout';
 import { replaceDocument } from '@/lib/invitationSetup/sectionEdits';
+import { trialRefusal } from '@/lib/invitationTrial/refusals';
 
-// The layout couldn't be saved: said in the editor's own words, not the server's.
+// The layout couldn't be saved: said in the editor's own words, not the server's. Before there is an event, the server's
+// reason for taking nothing is said instead.
 class LayoutSaveError extends Error {
     readonly photoLimit: boolean;
     constructor(cause: unknown) {
-        super();
+        super(undefined, { cause });
         // More photos than an unpaid event may use.
         this.photoLimit = isDraftPhotoLimit(cause);
     }
@@ -76,8 +78,8 @@ export function useInvitationSetupSaves({ draft, account, writer }: SavesInput) 
             } catch (cause) {
                 const fields = getFieldErrors(cause);
                 if (describe) setError(describe(cause));
-                else if (cause instanceof LayoutSaveError) setError(cause.photoLimit ? tPhotos('draftFull') : t('saveFailed'));
-                else setError((fields && Object.values(fields)[0]) ?? toErrorMessage(cause));
+                else if (cause instanceof LayoutSaveError && !trialRefusal(cause.cause)) setError(cause.photoLimit ? tPhotos('draftFull') : t('saveFailed'));
+                else setError((fields && Object.values(fields)[0]) ?? toErrorMessage(cause instanceof LayoutSaveError ? cause.cause : cause));
                 return false;
             } finally {
                 inFlight.current = false;

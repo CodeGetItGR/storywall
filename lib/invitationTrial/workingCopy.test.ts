@@ -2,17 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES } from '@/lib/api/errors';
+import { clearSession, setSession } from '@/lib/auth/tokenStore';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { AUTOSAVE_DEBOUNCE_MS } from '@/lib/invitation/draftAutosave';
 import { invitationTrials } from '@/lib/invitationTrial/api';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey, trialForTheme, trialKey } from '@/lib/invitationTrial/keys';
-import type { InvitationTrialDto } from '@/lib/invitationTrial/types';
+import type { InvitationTrialDto, InvitationTrialSummaryDto } from '@/lib/invitationTrial/types';
 import { createTrialCopy, type TrialCopyStart } from '@/lib/invitationTrial/workingCopy';
 
 vi.mock('@/lib/invitationTrial/api', () => ({
-    invitationTrials: { create: vi.fn(), load: vi.fn(), save: vi.fn(), claim: vi.fn(), uploadImage: vi.fn() },
+    invitationTrials: { list: vi.fn(), create: vi.fn(), load: vi.fn(), save: vi.fn(), claim: vi.fn(), uploadImage: vi.fn() },
 }));
 
 const api = vi.mocked(invitationTrials);
@@ -132,6 +133,56 @@ describe('a visitor invitation that is not stored yet', () => {
         expect(state().error).toMatchObject({ status: 409 });
         expect(await copy.flush()).toBe(true);
         expect(state()).toMatchObject({ status: 'saved', id: 't-1', error: null });
+    });
+
+    describe('when the answer to the first save was lost', () => {
+        const signIn = () => setSession({ accessToken: 'token', userId: 'u-1' } as Parameters<typeof setSession>[0]);
+        const listed = (id: string, themeSlug = 'olive') => ({ id, themeSlug }) as InvitationTrialSummaryDto;
+        afterEach(() => clearSession());
+
+        it("goes on with the account's one that has what was sent, and saves what changed since", async () => {
+            signIn();
+            api.create.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+            api.list.mockResolvedValue([listed('t-other'), listed('t-sea', 'sea'), listed('t-1')]);
+            api.load.mockImplementation(async (id) =>
+                answer({ id, owned: true, token: null, revision: 3, ...titled(id === 't-1' ? 'A' : 'Another') }),
+            );
+            const { copy, state } = open(NEW);
+            copy.change(titled('A'));
+            const saved = copy.flush();
+            await vi.advanceTimersByTimeAsync(0);
+            copy.change(titled('B'));
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(await saved).toBe(true);
+            expect(api.create).toHaveBeenCalledOnce();
+            expect(state()).toMatchObject({ id: 't-1', owned: true, status: 'saved' });
+            expect(api.save).toHaveBeenLastCalledWith('t-1', expect.objectContaining({ revision: 3, ...titled('B') }));
+        });
+
+        it('starts it when the account has none with what was sent', async () => {
+            signIn();
+            api.create.mockRejectedValueOnce(refused(503));
+            api.list.mockResolvedValue([listed('t-other')]);
+            api.load.mockResolvedValue(answer({ id: 't-other', ...titled('Another') }));
+            const { copy, state } = open(NEW);
+            copy.change(titled('A'));
+            const saved = copy.flush();
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(await saved).toBe(true);
+            expect(api.list).toHaveBeenCalledOnce();
+            expect(api.create).toHaveBeenCalledTimes(2);
+            expect(state().id).toBe('t-1');
+        });
+
+        it('asks for no list without an account', async () => {
+            api.create.mockRejectedValueOnce(refused(503));
+            const { copy } = open(NEW);
+            copy.change(titled('A'));
+            const saved = copy.flush();
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(await saved).toBe(true);
+            expect(api.list).not.toHaveBeenCalled();
+        });
     });
 
     it('keeps the closed guide without creating anything, and sends it with the next change', async () => {
@@ -325,6 +376,24 @@ describe('moving it to an account', () => {
         const { copy, state } = open(STORED);
         expect(await copy.claim()).toBe(false);
         expect(trialKey('t-1')).toBeNull();
+        expect(state().lost).toBe('gone');
+    });
+
+    // Another tab moved it, and took the key both tabs shared.
+    it('asks the server when this browser has no key any more', async () => {
+        forgetTrialKey('t-1');
+        api.claim.mockResolvedValue(answer({ owned: true, token: null }));
+        const { copy, state } = open(STORED);
+        expect(await copy.claim()).toBe(true);
+        expect(api.claim).toHaveBeenCalledWith('t-1');
+        expect(state().owned).toBe(true);
+    });
+
+    it("is gone when there is no key and it is not the account's", async () => {
+        forgetTrialKey('t-1');
+        api.claim.mockRejectedValue(refused(404));
+        const { copy, state } = open(STORED);
+        expect(await copy.claim()).toBe(false);
         expect(state().lost).toBe('gone');
     });
 
