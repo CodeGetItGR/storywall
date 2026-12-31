@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 
+import { useInvitationSections } from '@/hooks/useInvitationSections';
 import { usePreviewSessionLabels } from '@/hooks/usePreviewSessionLabels';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventTypeConvention } from '@/lib/api/types';
@@ -17,13 +18,15 @@ export function useThemeDemo(theme: InvitationThemePublicDto, startAt: string) {
     const eventType = theme.eventType as EventTypeConvention;
     const sectionCopy = useSectionCopy();
     const labels = usePreviewSessionLabels(eventType);
+    const offered = useInvitationSections(eventType);
     return useMemo(
         () =>
             themeOnSampleEvent(theme, {
                 moduleKeys: DEMO_MODULES,
                 sectionCopy,
+                offered,
                 event: { eventType, title: '', startAt: '', sampleStartAt: startAt, timezone: '', locationName: '', locationAddress: '', labels },
             }),
-        [theme, eventType, sectionCopy, labels, startAt],
+        [theme, eventType, sectionCopy, offered, labels, startAt],
     );
 }

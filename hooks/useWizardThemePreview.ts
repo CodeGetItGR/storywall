@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useInvitationSections } from '@/hooks/useInvitationSections';
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import { usePreviewSessionLabels } from '@/hooks/usePreviewSessionLabels';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
@@ -29,6 +30,7 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
         enabled: slug !== null,
     });
     const labels = usePreviewSessionLabels(selectedEventType);
+    const offered = useInvitationSections(selectedEventType);
     const moduleKeys = selectedPlan?.moduleKeys;
 
     const state = useMemo((): WizardThemePreviewState => {
@@ -46,7 +48,7 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
                 locationAddress: asksVenue ? locationAddress : '',
                 labels,
             };
-            return { status: 'ready', ...themeOnSampleEvent(query.data, { moduleKeys: moduleKeys ?? [], sectionCopy, event }) };
+            return { status: 'ready', ...themeOnSampleEvent(query.data, { moduleKeys: moduleKeys ?? [], sectionCopy, offered, event }) };
         } catch {
             return { status: 'failed' };
         }
@@ -57,6 +59,7 @@ export function useWizardThemePreview(slug: string | null): { state: WizardTheme
         selectedEventType,
         moduleKeys,
         sectionCopy,
+        offered,
         title,
         asksDate,
         asksVenue,

@@ -1,7 +1,7 @@
 import type { Draft } from 'immer';
 
 import type { EventModuleResponseDto, EventTypeConvention } from '@/lib/api/types';
-import { feedAddList } from '@/lib/feedAddList';
+import { feedAddList, type OfferedSections } from '@/lib/feedAddList';
 import { type FeedFrame, feedFrame } from '@/lib/feedLayout';
 import { isFeedTypeOn } from '@/lib/feedPinned';
 import { type InvitationDocument, MAX_SECTIONS } from '@/lib/invitation/document';
@@ -261,8 +261,13 @@ export function insertFeedSection(section: InvitationSection, place: FeedAddPlac
 
 // The feed's Add section list (lib/feedAddList): the event type's own list, minus what is on the page or covered by
 // a module the event has.
-export function addableFeedSectionTypes(document: InvitationDocument, eventType: string, modules: readonly EventModuleResponseDto[]): NewSectionType[] {
-    return feedAddList(document, eventType, modules);
+export function addableFeedSectionTypes(
+    document: InvitationDocument,
+    eventType: string,
+    modules: readonly EventModuleResponseDto[],
+    offered: OfferedSections = null,
+): NewSectionType[] {
+    return feedAddList(document, eventType, modules, offered);
 }
 
 // The event's own fields each feed block shows, edited on the event as the Settings page does.

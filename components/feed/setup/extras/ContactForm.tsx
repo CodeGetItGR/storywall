@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 
 import { SetupField } from '@/components/feed/setup/SetupFields';
 import { useInvitationSetupSection } from '@/hooks/useInvitationSetupSection';
-import { isCouple } from '@/lib/invitationSetup/config';
+import { hasContactEach } from '@/lib/invitationSetup/extraPlaces';
 import type { SetupFormProps } from '@/lib/invitationSetup/forms';
 import { instagramLink, type SetupContactField, shownInstagram } from '@/lib/invitationSetup/sectionEdits';
 
@@ -15,7 +15,7 @@ type Partner = 'partnerA' | 'partnerB';
 export function ContactForm({ wizard }: SetupFormProps) {
     const { context, values } = wizard.draft;
     const { names } = values;
-    if (!isCouple(context.eventType)) return <OneContact wizard={wizard} />;
+    if (!hasContactEach(context.eventType, context.offered)) return <OneContact wizard={wizard} />;
 
     return (
         <div className="flex flex-col gap-5">

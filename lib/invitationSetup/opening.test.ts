@@ -36,8 +36,9 @@ describe('setupConfig', () => {
         // A wedding's parents are asked with the couple.
         expect(setupConfig('WEDDING')?.extras).toContain('couple');
         expect(setupConfig('WEDDING')?.extras).not.toContain('parents');
-        expect(setupConfig('GENDER_REVEAL')?.extras).toContain('heOrShe');
-        expect(setupConfig('BABY_SHOWER')?.extras).not.toContain('heOrShe');
+        // Which of them an event really has is up to its modules and its type's sections (lib/invitationSetup/extras).
+        expect(setupConfig('WEDDING')?.extras).not.toContain('heOrShe');
+        expect(setupConfig('GENDER_REVEAL')?.extras).toEqual(expect.arrayContaining(['heOrShe', 'dressCode']));
         expect(setupConfig('GRADUATION')).toMatchObject({ steps: ['names', 'place', 'graduates', 'text', 'extras'], receptionTime: null });
     });
 });

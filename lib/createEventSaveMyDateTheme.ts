@@ -1,4 +1,5 @@
 import type { EventModuleResponseDto, EventResponseDto } from '@/lib/api/types';
+import type { OfferedSections } from '@/lib/feedAddList';
 import type { StarterEvent } from '@/lib/feedStarterSections';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
@@ -25,7 +26,11 @@ export function pickedSaveMyDateTheme(picked: string | null, slugs: readonly str
 }
 
 // The draft as its feed will start once paid: an unpaid draft's modules aren't available yet, so the plan's stand in.
-export function planStarterEvent(event: Pick<EventResponseDto, 'id' | 'eventType' | 'createdAt'>, moduleKeys: readonly string[]): StarterEvent {
+export function planStarterEvent(
+    event: Pick<EventResponseDto, 'id' | 'eventType' | 'createdAt'>,
+    moduleKeys: readonly string[],
+    offered: OfferedSections = null,
+): StarterEvent {
     const modules = moduleKeys.map(
         (moduleKey): EventModuleResponseDto => ({
             id: `${event.id}-${moduleKey}`,
@@ -37,5 +42,5 @@ export function planStarterEvent(event: Pick<EventResponseDto, 'id' | 'eventType
             isAvailable: true,
         }),
     );
-    return { eventType: event.eventType, createdAt: event.createdAt, modules };
+    return { eventType: event.eventType, createdAt: event.createdAt, modules, offered };
 }

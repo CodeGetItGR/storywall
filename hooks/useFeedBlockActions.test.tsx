@@ -26,7 +26,10 @@ const event = {
 const OFF = { rsvpMoves: false };
 
 const onAdded = vi.fn();
-afterEach(() => onAdded.mockClear());
+afterEach(() => {
+    onAdded.mockClear();
+    settings.offered = null;
+});
 
 function setup(extra: InvitationSection[] = [dressCode], on = event, theme: FeedThemeSwitchTarget | null = null) {
     const base = defaultFeedLayout();
@@ -38,6 +41,9 @@ function setup(extra: InvitationSection[] = [dressCode], on = event, theme: Feed
     return { store, ...hook };
 }
 
+// The sections the type has come from the server's settings.
+const settings = vi.hoisted(() => ({ offered: null as string[] | null }));
+vi.mock('@/hooks/useInvitationSections', () => ({ useInvitationSections: () => settings.offered }));
 // New sections' headings and hints read next-intl, which these tests do not provide: the real Greek messages stand in (KAN-294).
 vi.mock('@/hooks/useSectionCopy', async () => {
     const { sectionCopy } = await import('@/lib/invitation/__fixtures__/sectionStart');
@@ -51,6 +57,11 @@ vi.mock('@/hooks/useSectionHinter', async () => {
 });
 
 describe('useFeedBlockActions', () => {
+    it('offers the sections an admin gave the event type', () => {
+        settings.offered = ['invitation', 'faq'];
+        expect(setup([]).result.current.addable).toEqual(['invitation', 'faq']);
+    });
+
     it('hides and shows a block', () => {
         const { store, result } = setup();
         act(() => result.current.toggleVisible('feed-feedRsvp'));

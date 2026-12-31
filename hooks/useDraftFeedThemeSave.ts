@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 
 import { fetchFeedLayout } from '@/hooks/useFeedLayout';
 import { useFeedStarterPrompt } from '@/hooks/useFeedStarterPrompt';
+import { useInvitationSections } from '@/hooks/useInvitationSections';
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import { api } from '@/lib/api/client';
@@ -21,6 +22,7 @@ export function useDraftFeedThemeSave(eventType: EventTypeConvention) {
     const queryClient = useQueryClient();
     const sectionCopy = useSectionCopy();
     const promptText = useFeedStarterPrompt(eventType);
+    const offered = useInvitationSections(eventType);
 
     const save = useCallback(
         (event: DraftFeedThemeEvent, moduleKeys: readonly string[], slug: string) =>
@@ -42,9 +44,10 @@ export function useDraftFeedThemeSave(eventType: EventTypeConvention) {
                     },
                     sectionCopy,
                     promptText,
+                    offered,
                 },
             }),
-        [promptText, queryClient, sectionCopy],
+        [offered, promptText, queryClient, sectionCopy],
     );
 
     // A withdrawn theme leaves the list: it is read again for the Theme step.

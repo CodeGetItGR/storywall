@@ -1,6 +1,6 @@
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
-import { feedAddList } from '@/lib/feedAddList';
+import { feedAddList, type OfferedSections, offeredSections } from '@/lib/feedAddList';
 import type { FeedAddPlace } from '@/lib/feedEditing';
 import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection, moduleOfBlock } from '@/lib/feedModuleBlocks';
@@ -39,7 +39,8 @@ export const EVERY_SECTION_SINCE = '2026-12-21T00:00:00Z';
 // A module that covers a section: with it, the section isn't added (as lib/feedAddList's Add list).
 const COVERED_BY: Partial<Record<NewSectionType, string>> = { gift: 'wishlist' };
 
-export type StarterEvent = Pick<EventDetailResponseDto, 'eventType' | 'modules' | 'createdAt'>;
+// offered: the sections its type has, when the server says (lib/feedAddList).
+export type StarterEvent = Pick<EventDetailResponseDto, 'eventType' | 'modules' | 'createdAt'> & { offered?: OfferedSections };
 
 // The types a new event of this type starts with; empty for an older event or one without Save my date.
 export function starterSectionTypes(event: StarterEvent): NewSectionType[] {
@@ -47,7 +48,10 @@ export function starterSectionTypes(event: StarterEvent): NewSectionType[] {
     if (Number.isNaN(created) || created < Date.parse(STARTER_SECTIONS_SINCE)) return [];
     const modules = event.modules ?? [];
     if (!isModuleAvailable(modules, SAVE_MY_DATE_MODULE_KEY)) return [];
+    // This list has its own order; the type's sections only take away from it.
+    const offered = event.offered ? offeredSections(event.eventType, event.offered) : null;
     return (LISTS[event.eventType] ?? BIRTHDAY).filter((type) => {
+        if (offered && !offered.includes(type)) return false;
         const covering = COVERED_BY[type];
         return !(covering && isModuleAvailable(modules, covering));
     });
@@ -108,7 +112,7 @@ export function isNewEvent(createdAt: string | null | undefined): boolean {
 
 function readySections(event: StarterEvent, text: SectionCopy): InvitationSection[] {
     const modules = event.modules ?? [];
-    const offered = new Set<SectionType>(feedAddList({ sections: [] }, event.eventType, modules));
+    const offered = new Set<SectionType>(feedAddList({ sections: [] }, event.eventType, modules, event.offered));
     if (offered.has('coupleContact')) offered.delete('contact');
     return READY_ORDER.flatMap((step): InvitationSection[] => {
         if (typeof step === 'object') return isModuleAvailable(modules, step.module) ? [toolBlock(step.module)] : [];
@@ -137,7 +141,7 @@ export function everySection(event: StarterEvent, text: SectionCopy): Invitation
     const modules = event.modules ?? [];
     if (!isModuleAvailable(modules, SAVE_MY_DATE_MODULE_KEY)) return [];
     if (isReadyInvitation(event)) return readySections(event, text);
-    const types = feedAddList({ sections: [] }, event.eventType, modules).filter((type) => !MULTI_INSTANCE_SECTION_TYPES.has(type));
+    const types = feedAddList({ sections: [] }, event.eventType, modules, event.offered).filter((type) => !MULTI_INSTANCE_SECTION_TYPES.has(type));
     const tools = PREMIUM_TILE_MODULES.filter((module): module is FeedModuleKey => module !== 'rsvp' && isModuleAvailable(modules, module));
     return [
         ...types.map((type) => createSection(type, event.eventType, starterIds(type), text)),

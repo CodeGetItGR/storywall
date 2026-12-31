@@ -26,7 +26,8 @@ export type SetupConfig = {
     // In order. The last one is always the extras. setupSteps adds the host's own questions around them.
     steps: readonly SetupStepId[];
     // In the order the grid shows them. What a new event's invitation starts without (lib/feedStarterSections): each needs
-    // its tile here, or the host only finds it under +.
+    // its tile here, or it is there from the start. A tile shows only when the event can have it, so the list also holds
+    // what an admin can switch on for the type (Event types, Modules).
     extras: readonly SetupExtraId[];
     // The title is two names, "A & B", which the couple's sections repeat. Otherwise it is one name, kept whole.
     couple: boolean;
@@ -46,25 +47,37 @@ const WEDDING: SetupConfig = {
 
 const BAPTISM: SetupConfig = {
     steps: STEPS,
-    extras: ['rsvp', 'program', 'contact', 'parents', 'godparents', 'stay', 'gift', 'gallery', 'faq', 'wishbook', 'quizPolls'],
+    extras: [
+        'rsvp',
+        'program',
+        'contact',
+        'parents',
+        'godparents',
+        'stay',
+        'gift',
+        'dressCode',
+        'gallery',
+        'faq',
+        'wishbook',
+        'quizPolls',
+        'heOrShe',
+    ],
     couple: false,
     receptionTime: '14:00',
 };
 
-// And baby showers.
+// And baby showers and gender reveals.
 const BIRTHDAY: SetupConfig = {
     steps: STEPS,
-    extras: ['rsvp', 'program', 'contact', 'stay', 'gift', 'gallery', 'faq', 'wishbook'],
+    extras: ['rsvp', 'program', 'contact', 'stay', 'gift', 'dressCode', 'gallery', 'faq', 'wishbook', 'heOrShe'],
     couple: false,
     receptionTime: null,
 };
 
-const GENDER_REVEAL: SetupConfig = { ...BIRTHDAY, extras: [...BIRTHDAY.extras, 'heOrShe'] };
-
 // Its graduates take the cover photo's place at the top.
 const GRADUATION: SetupConfig = { ...BIRTHDAY, steps: ['names', 'place', 'graduates', 'text', 'extras'] };
 
-const SETUPS: Readonly<Record<string, SetupConfig>> = { WEDDING, BAPTISM, BIRTHDAY, BABY_SHOWER: BIRTHDAY, GENDER_REVEAL, GRADUATION };
+const SETUPS: Readonly<Record<string, SetupConfig>> = { WEDDING, BAPTISM, BIRTHDAY, BABY_SHOWER: BIRTHDAY, GENDER_REVEAL: BIRTHDAY, GRADUATION };
 
 // null: the wizard isn't there for this event type.
 export function setupConfig(eventType: string): SetupConfig | null {

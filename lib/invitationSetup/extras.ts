@@ -2,7 +2,7 @@ import { current, type Draft, produce } from 'immer';
 
 import type { EventModuleResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
-import { feedAddList } from '@/lib/feedAddList';
+import { feedAddList, type OfferedSections } from '@/lib/feedAddList';
 import { deleteFeedBlock, insertFeedSection, setFeedBlockVisible } from '@/lib/feedEditing';
 import { newFeedBlock } from '@/lib/feedLayout';
 import { feedModuleSection, moduleOfBlock } from '@/lib/feedModuleBlocks';
@@ -21,8 +21,9 @@ import { placeOf } from '@/lib/invitationSetup/extraPlaces';
 // The setup wizard's extras in the invitation: which there are, which are ticked, and what a tick adds or takes out.
 
 // Where the wizard works: the event's type and tools, and the host's language for a new section's headings.
-export type SetupContext = { eventType: string; modules: readonly EventModuleResponseDto[]; copy: SectionCopy };
-type PlaceContext = Pick<SetupContext, 'eventType' | 'modules'>;
+// offered: the sections its type has, when the server says (lib/feedAddList).
+export type SetupContext = { eventType: string; modules: readonly EventModuleResponseDto[]; offered?: OfferedSections; copy: SectionCopy };
+type PlaceContext = Pick<SetupContext, 'eventType' | 'modules' | 'offered'>;
 
 type DocumentDraft = Draft<InvitationDocument>;
 export type LayoutRecipe = (draft: DocumentDraft) => void;
@@ -44,15 +45,18 @@ export function extraModule(id: SetupExtraId, { eventType, modules }: PlaceConte
 export function extraSections(document: InvitationDocument, id: SetupExtraId, context: PlaceContext): InvitationSection[] {
     const tool = extraModule(id, context);
     const blocks = tool ? document.sections.filter((section) => moduleOfBlock(section) === tool) : [];
-    return [...blocks, ...placeOf(id, context.eventType).types.flatMap((type) => document.sections.filter((section) => section.type === type))];
+    return [
+        ...blocks,
+        ...placeOf(id, context.eventType, context.offered).types.flatMap((type) => document.sections.filter((section) => section.type === type)),
+    ];
 }
 
 // Whether the event can have the extra at all: it has its tool, its type is offered the section, or the invitation holds it.
 export function isExtraAvailable(document: InvitationDocument, id: SetupExtraId, context: PlaceContext): boolean {
     if (id === 'rsvp') return has(context.modules, 'rsvp');
     if (extraModule(id, context) || extraSections(document, id, context).length > 0) return true;
-    const offered: readonly SectionType[] = feedAddList({ sections: [] }, context.eventType, context.modules);
-    return placeOf(id, context.eventType).types.some((type) => offered.includes(type));
+    const offered: readonly SectionType[] = feedAddList({ sections: [] }, context.eventType, context.modules, context.offered);
+    return placeOf(id, context.eventType, context.offered).types.some((type) => offered.includes(type));
 }
 
 // The section the extra's form fills in: null when it isn't there yet, or the tool holds it.
@@ -64,10 +68,10 @@ export function extraFormSection<T extends SectionType>(document: InvitationDocu
 // Only comes and goes: the schedule, whose stops are the event's own, a tool guests fill in, and an invitation that holds
 // just an older kind of the section, which the form would add a second of.
 export function isToggleOnly(document: InvitationDocument, id: SetupExtraId, context: PlaceContext): boolean {
-    if (id === 'program' || placeOf(id, context.eventType).types.length === 0) return true;
+    if (id === 'program' || placeOf(id, context.eventType, context.offered).types.length === 0) return true;
     if (extraModule(id, context)) return false;
     const sections = extraSections(document, id, context);
-    return sections.length > 0 && !sections.some((section) => section.type === placeOf(id, context.eventType).types[0]);
+    return sections.length > 0 && !sections.some((section) => section.type === placeOf(id, context.eventType, context.offered).types[0]);
 }
 
 // --- What is ticked -----------------------------------------------------------------------------------------------
@@ -114,7 +118,7 @@ function newExtraSection(id: SetupExtraId, context: SetupContext): InvitationSec
     if (id === 'rsvp') return newFeedBlock('feedRsvp');
     const tool = extraModule(id, context);
     if (tool) return feedModuleSection(tool);
-    return createSection(placeOf(id, context.eventType).types[0] as NewSectionType, context.eventType, undefined, context.copy);
+    return createSection(placeOf(id, context.eventType, context.offered).types[0] as NewSectionType, context.eventType, undefined, context.copy);
 }
 
 // Shows the extra: its own section, else an older kind the invitation holds, else a new one, in the order a new event's
