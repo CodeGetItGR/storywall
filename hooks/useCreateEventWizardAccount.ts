@@ -8,6 +8,8 @@ import { useCreateEventWizardAccountView } from '@/hooks/useCreateEventWizardAcc
 import { useFlowEvent } from '@/hooks/useFlowEvent';
 import { localeCookieChanged } from '@/hooks/useNavigateAfterSignIn';
 import { accountDestination } from '@/lib/createEventWizardAccount';
+import { readCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { withWizardParams } from '@/lib/createEventWizardUrl';
 import { routes } from '@/lib/routes';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 import { useCreateEventTrialContext } from '@/providers/createEvent/CreateEventTrialContext';
@@ -18,7 +20,7 @@ import { useCreateEventTrialContext } from '@/providers/createEvent/CreateEventT
 export function useCreateEventWizardAccount() {
     const router = useRouter();
     const { user, isBootstrapping, isRefreshingSession } = useAuth();
-    const { step, goToStep } = useCreateEventForm();
+    const { step, goToStep, selectedPlan, selectedOption, checkoutCode } = useCreateEventForm();
     const accountView = useCreateEventWizardAccountView();
     // Not until the page has re-rendered for the new session (see isRefreshingSession).
     const destination =
@@ -51,13 +53,21 @@ export function useCreateEventWizardAccount() {
     // Passed to the forms: after a sign-in, only the language needs handling here.
     // The design is saved and on the account before the page goes.
     const flush = trial?.flush;
+    const trialId = trial?.id;
+    const planCode = selectedPlan?.code;
+    const optionId = selectedOption?.id;
     const onSignedIn = useCallback(async () => {
         if (flush && claim) {
             const saved = await flush();
             if (!(await claim()) || !saved) return;
         }
-        if (localeCookieChanged()) window.location.reload();
-    }, [claim, flush]);
+        if (!localeCookieChanged()) return;
+        // A browser that stores nothing has only the address to keep the design's plan in.
+        if (trialId && !readCreateEventWizardDraft(trialId)) {
+            const picked = { plan: planCode, option: optionId, code: checkoutCode };
+            window.location.replace(withWizardParams(new URL(window.location.href), picked));
+        } else window.location.reload();
+    }, [checkoutCode, claim, flush, optionId, planCode, trialId]);
 
     // Signed in while a sign-up or sign-in screen still shows: the step is about to move on, so its
     // button stays busy and can't send the form twice.

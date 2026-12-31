@@ -9,8 +9,10 @@ const auth = vi.hoisted(() => ({
 }));
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 const view = vi.hoisted(() => ({ current: { view: 'choose', open: vi.fn(), show: vi.fn(), back: vi.fn() } }));
-const form = vi.hoisted(() => ({ current: { step: 'account', goToStep: vi.fn() } }));
-const trial = vi.hoisted(() => ({ current: null as null | { owned: boolean; flush: ReturnType<typeof vi.fn>; claim: ReturnType<typeof vi.fn> } }));
+const form = vi.hoisted(() => ({
+    current: { step: 'account', goToStep: vi.fn(), selectedPlan: { code: 'INV_QR' }, selectedOption: { id: 'INV_QR-6' }, checkoutCode: 'SAVE 10' },
+}));
+const trial = vi.hoisted(() => ({ current: null as null | { id?: string; owned: boolean; flush: ReturnType<typeof vi.fn>; claim: ReturnType<typeof vi.fn> } }));
 const localeCookieChanged = vi.hoisted(() => vi.fn(() => false));
 const useFlowEvent = vi.hoisted(() => vi.fn());
 
@@ -134,6 +136,23 @@ describe('useCreateEventWizardAccount', () => {
             await act(async () => result.current.onSignedIn());
             expect(order).toEqual(['flush', 'claim']);
             expect(localeCookieChanged).toHaveBeenCalledTimes(looked);
+        });
+
+        it('keeps the plan, duration and code in the address of the reload when the browser stores nothing', async () => {
+            const location = { href: 'http://localhost/try/t-1?create=1&step=account', reload: vi.fn(), replace: vi.fn() };
+            vi.stubGlobal('location', location);
+            localeCookieChanged.mockReturnValueOnce(true).mockReturnValueOnce(true);
+            trial.current = { id: 't-1', owned: false, flush: vi.fn(async () => true), claim: vi.fn(async () => true) };
+            const { result } = renderHook(() => useCreateEventWizardAccount());
+            await act(async () => result.current.onSignedIn());
+            expect(location.replace).toHaveBeenCalledWith('/try/t-1?create=1&step=account&plan=INV_QR&option=INV_QR-6&code=SAVE+10');
+            expect(location.reload).not.toHaveBeenCalled();
+
+            window.localStorage.setItem('storywall.createEventWizard.t-1', JSON.stringify({ version: 1, savedAt: Date.now() }));
+            await act(async () => result.current.onSignedIn());
+            expect(location.reload).toHaveBeenCalledOnce();
+            window.localStorage.clear();
+            vi.unstubAllGlobals();
         });
     });
 });
