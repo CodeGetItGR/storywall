@@ -44,7 +44,7 @@ export function EventTypesTableRow({
             {/* Prices, or why there are none */}
             {table && prices && <EventTypePriceCells prices={prices} currency={table.currency} />}
             {!prices && (
-                <td colSpan={5} className="text-right">
+                <td colSpan={5} className="sm:text-right">
                     {state && <EventTypeStatePill state={state} />}
                 </td>
             )}
