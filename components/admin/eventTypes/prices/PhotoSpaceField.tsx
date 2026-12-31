@@ -1,19 +1,21 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { PriceFieldTip } from '@/components/admin/eventTypes/PriceFieldTip';
 import { PriceFormInput } from '@/components/admin/eventTypes/prices/PriceFormInput';
 import { useAppMediaConfig } from '@/hooks/useAppConfig';
 import type { PricesTabState } from '@/hooks/usePricesTab';
 import { gbToBytes } from '@/lib/adminEvents';
-import { mediaEstimate } from '@/lib/planComparison';
+import { numberFormat } from '@/lib/format';
+import { mediaAbout } from '@/lib/planComparison';
 
 export function PhotoSpaceField({ tab }: { tab: PricesTabState }) {
     const t = useTranslations('AdminPage.eventTypesPage.prices');
+    const { format } = numberFormat(useLocale());
     const media = useAppMediaConfig();
     const bytes = gbToBytes(tab.form.storage);
-    const fits = media && bytes ? mediaEstimate(bytes, media) : null;
+    const fits = media && bytes ? mediaAbout(bytes, media) : null;
 
     return (
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_132px] items-center gap-4">
@@ -23,7 +25,7 @@ export function PhotoSpaceField({ tab }: { tab: PricesTabState }) {
                 {tab.tips.storage ? (
                     <PriceFieldTip id="price-tip-storage" tip={tab.tips.storage} />
                 ) : (
-                    fits && <p className="text-[13px] text-ink-muted">{t('fits', { photos: fits.images, videos: fits.videos })}</p>
+                    fits && <p className="text-[13px] text-ink-muted">{t('fits', { photos: format(fits.photos), videos: format(fits.videos) })}</p>
                 )}
             </div>
             <PriceFormInput field="storage" label={t('photoSpace')} tab={tab} />
