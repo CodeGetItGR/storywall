@@ -7,7 +7,7 @@ import type { PlanCardView } from '@/hooks/useCreateEventWizardPlanStep';
 
 type PlanCardProps = {
     card: PlanCardView;
-    // The invitation's extras, under its length.
+    // Under its length: the invitation's extras, or what everything ticked costs.
     extras?: ReactNode;
     onDurationChange: (optionId: string) => void;
 };
@@ -33,15 +33,17 @@ export function PlanCard({ card, extras, onDurationChange }: PlanCardProps) {
                     <span className="text-[26px] font-extrabold tracking-[0.08em] text-ink max-[359px]:text-xl">{card.name}</span>
                     <span className="text-sm text-[#6f6257]">{card.summary}</span>
                 </div>
-                <div className="flex shrink-0 flex-col items-end">
-                    <span className="font-editorial text-[44px] leading-none tracking-[-0.04em] text-[#c4472b]">{card.price}</span>
-                    {card.listPrice && (
-                        <s className="text-sm text-[#6f6257]">
-                            <span className="sr-only">{tPricing('listPrice')} </span>
-                            {card.listPrice}
-                        </s>
-                    )}
-                </div>
+                {card.price && (
+                    <div className="flex shrink-0 flex-col items-end">
+                        <span className="font-editorial text-[44px] leading-none tracking-[-0.04em] text-[#c4472b]">{card.price}</span>
+                        {card.listPrice && (
+                            <s className="text-sm text-[#6f6257]">
+                                <span className="sr-only">{tPricing('listPrice')} </span>
+                                {card.listPrice}
+                            </s>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Highlights */}

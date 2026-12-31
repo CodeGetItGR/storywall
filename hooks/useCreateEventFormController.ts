@@ -73,6 +73,7 @@ import { eventOwnPlan } from '@/lib/ownPlan';
 import { forgetPendingFeedTheme, rememberPendingFeedTheme } from '@/lib/pendingFeedTheme';
 import { withEnabledModules } from '@/lib/planModules';
 import { liveInitialOptions, planAsksDate, planAsksVenue, resolveInitialOption } from '@/lib/planTiers';
+import { priceTablePlans, soldPart } from '@/lib/productPicks';
 import { routes } from '@/lib/routes';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 import { parseSiteProduct, planProduct, type SiteProduct } from '@/lib/site/products';
@@ -229,21 +230,25 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
     }, [configModules, isTrial, isTypeOnSale, ownBilling, planTiersQuery.data, plansOnSale]);
     // The event's own plan may not be on sale, so it keeps a clock of its own.
     const eventPlans = useCampaignPriceClock(offeredPlans) ?? offeredPlans;
+    // Of a product this event type sells only part of, the rest is what the step opens on.
+    const asked = useMemo(() => soldPart(eventPlans, isTrial ? null : requestedProduct), [eventPlans, isTrial, requestedProduct]);
     // A design opens on the plan of what was picked in its guide and editor.
     const askedPlan = publishing
         ? (eventPlans.find((plan) => plan.code === selectedPlanCode) ??
           invitationExtras(eventPlans, publishing.extras)?.plan ??
           trialPlan(eventPlans, publishing.used))
-        : resolveCreateEventPlan(eventPlans, { planCode: selectedPlanCode, product: requestedProduct });
+        : resolveCreateEventPlan(eventPlans, { planCode: selectedPlanCode, product: asked.product });
     const pickedDurations = useMemo(() => {
         if (!isTrial) return durationPicks.picks;
         const own = ownBilling ? { [ownBilling.planTierCode]: ownBilling.coverageOptionId } : {};
         return trialDurations(eventPlans, { ...own, ...durationPicks.picks });
     }, [durationPicks.picks, eventPlans, isTrial, ownBilling]);
     const askedOption = askedPlan ? resolveInitialOption(askedPlan, pickedDurations[askedPlan.code]) : null;
+    // What is ticked is bought as it is where every price comes from a price table.
+    const isTicked = useMemo(() => priceTablePlans(plansOnSale) !== null, [plansOnSale]);
     // The old page sells every plan by itself, and the plan of an event can't change.
     const { plan: selectedPlan, option: selectedOption } =
-        isWizard && !published ? boughtPlan(eventPlans, askedPlan, askedOption) : { plan: askedPlan, option: askedOption };
+        isWizard && !published && !isTicked ? boughtPlan(eventPlans, askedPlan, askedOption) : { plan: askedPlan, option: askedOption };
     const shownDurations = selectedPlan && selectedOption ? { ...pickedDurations, [selectedPlan.code]: selectedOption.id } : pickedDurations;
     // The product to stay on for another event type and after a reload: the picked plan's, else the one asked for. A
     // plan the wizard chose by itself says nothing about what the host wants.
@@ -926,6 +931,7 @@ export function useCreateEventFormController({ mode = 'legacy' }: { mode?: Creat
         onSelectPlanDuration,
         isPlansLoading: planTiersQuery.isLoading,
         canContinuePlan: Boolean(selectedCode && selectedOption),
+        missingProducts: asked.missing,
 
         title,
         titleError: fieldErrors?.title,

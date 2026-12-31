@@ -5,6 +5,7 @@ import { PlanStep } from '@/components/event/create/wizard/plan/PlanStep';
 import { COMBINATION_PLANS, eventPlan, eventPlanOptions, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 import type { PricedExtraId } from '@/lib/invitationExtras';
+import type { SingleProduct } from '@/lib/site/combinations';
 import { type CreateEventTrial, CreateEventTrialContext } from '@/providers/createEvent/CreateEventTrialContext';
 
 const form = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
@@ -83,6 +84,7 @@ function setup(
         onSelectPlan,
         onSelectPlanDuration,
         isPlansLoading: false,
+        missingProducts: [],
         selectedEventType: 'WEDDING',
     };
     render(<PlanStep />);
@@ -221,7 +223,7 @@ describe('PlanStep with several products', () => {
 
     it('names the guests of price table sizes that do not rise in order, so no two buttons read the same', () => {
         const [, small, large] = TABLE_PLANS;
-        setup(small.code, cards([{ ...large, sortOrder: 0 }, { ...small, sortOrder: 1 }, TABLE_PLANS[4]]));
+        setup(small.code, cards([{ ...large, sortOrder: 0 }, { ...small, sortOrder: 1 }, eventPlan('OLD', ['rsvp'], { sortOrder: 9 })]));
         const labels = within(screen.getByRole('radiogroup', { name: 'PlanNames.products.FEED' }))
             .getAllByRole('radio')
             .map((button) => button.textContent);
@@ -230,6 +232,9 @@ describe('PlanStep with several products', () => {
 });
 
 const keepOnDesign = vi.fn();
+const showGuestBook = vi.fn();
+// A plan made by hand, still on sale: the step lists the plans as before.
+const BESIDE_AN_OLD_PLAN = [...COMBINATION_PLANS, eventPlan('OLD', ['rsvp'], { sortOrder: 99 })];
 // The step with a form that keeps what is picked.
 function live(
     plans: PlanTierResponseDto[],
@@ -239,12 +244,13 @@ function live(
         trial,
         extras = [],
         storage = {},
-    }: { months?: number; trial?: object; extras?: PricedExtraId[]; storage?: Record<string, string> } = {},
+        missing = [],
+    }: { months?: number; trial?: object; extras?: PricedExtraId[]; storage?: Record<string, string>; missing?: SingleProduct[] } = {},
 ) {
     marketing.current = cards(plans, storage);
     const step = () => (
         <CreateEventTrialContext.Provider
-            value={trial ? ({ extras, setExtras: keepOnDesign, showGuestBook: vi.fn(), texts: {} } as unknown as CreateEventTrial) : null}
+            value={trial ? ({ extras, setExtras: keepOnDesign, showGuestBook, texts: {} } as unknown as CreateEventTrial) : null}
         >
             <PlanStep />
         </CreateEventTrialContext.Provider>
@@ -265,6 +271,7 @@ function live(
         onSelectPlan: (code: string) => update(code),
         onSelectPlanDuration: update,
         isPlansLoading: false,
+        missingProducts: missing,
         selectedEventType: 'WEDDING',
         trial: trial ?? null,
     };
@@ -278,14 +285,14 @@ const rows = () =>
         .map((row) => [row.getAttribute('aria-label')?.split('.').at(-1), row.getAttribute('aria-checked')]);
 const tap = (product: string) => fireEvent.click(within(list()).getByRole('checkbox', { name: new RegExp(`products\\.${product},`) }));
 const total = () => screen.queryByRole('status')?.textContent ?? '';
-const repriced = (product: string, durations: [number, number][], plans = COMBINATION_PLANS) =>
+const repriced = (product: string, durations: [number, number][], plans = BESIDE_AN_OLD_PLAN) =>
     plans.map((plan) => (plan.product === product ? { ...plan, initialOptions: eventPlanOptions(plan.code, durations) } : plan));
 
 describe('PlanStep with the invitation and its extras', () => {
     it('is one product, with a price on each extra and no total until one is ticked', () => {
-        live(COMBINATION_PLANS, 'WEDDING_INVITATION');
+        live(BESIDE_AN_OLD_PLAN, 'WEDDING_INVITATION');
         const products = within(screen.getAllByRole('radiogroup')[0]).getAllByRole('radio');
-        expect(products).toHaveLength(5);
+        expect(products).toHaveLength(6);
         expect(products[0]).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByText('75€')).toBeInTheDocument();
         expect(rows()).toEqual([
@@ -299,7 +306,7 @@ describe('PlanStep with the invitation and its extras', () => {
     });
 
     it('buys the plan of what is ticked, adds it up and says what two together save', () => {
-        live(COMBINATION_PLANS, 'WEDDING_INVITATION');
+        live(BESIDE_AN_OLD_PLAN, 'WEDDING_INVITATION');
         tap('QR');
         expect(selected()).toBe('WEDDING_INVITATION_QR');
         expect(total()).toBe('PriceBreakdown.total119€');
@@ -315,7 +322,7 @@ describe('PlanStep with the invitation and its extras', () => {
     });
 
     it('includes the others in Social Feed, which cannot be tapped, and brings back what was ticked before', () => {
-        live(COMBINATION_PLANS, 'WEDDING_INVITATION_QR');
+        live(BESIDE_AN_OLD_PLAN, 'WEDDING_INVITATION_QR');
         tap('FEED');
         expect(selected()).toBe('WEDDING_ALL_100');
         expect(rows()).toEqual([
@@ -339,7 +346,7 @@ describe('PlanStep with the invitation and its extras', () => {
     });
 
     it('asks the guests only with Social Feed, and keeps the size', () => {
-        live(COMBINATION_PLANS, 'WEDDING_INVITATION');
+        live(BESIDE_AN_OLD_PLAN, 'WEDDING_INVITATION');
         const sizes = () => screen.queryByRole('radiogroup', { name: 'CreateEventPage.wizard.plan.heading' });
         expect(sizes()).toBeNull();
         tap('FEED');
@@ -351,7 +358,7 @@ describe('PlanStep with the invitation and its extras', () => {
     });
 
     it('takes the plan of the new length, with the size kept', () => {
-        const plans = COMBINATION_PLANS.map((plan) => {
+        const plans = BESIDE_AN_OLD_PLAN.map((plan) => {
             const [year] = plan.initialOptions;
             return {
                 ...plan,
@@ -373,13 +380,13 @@ describe('PlanStep with the invitation and its extras', () => {
 
     it('keeps what is ticked on the design, with what was ticked before Social Feed', () => {
         keepOnDesign.mockClear();
-        live(COMBINATION_PLANS, 'WEDDING_INVITATION', { trial: { isLocked: false, saving: null } });
+        live(BESIDE_AN_OLD_PLAN, 'WEDDING_INVITATION', { trial: { isLocked: false, saving: null } });
         for (const product of ['QR', 'WISHBOOK', 'FEED', 'FEED', 'QR']) tap(product);
         expect(keepOnDesign.mock.calls.map(([extras]) => extras)).toEqual([['qr'], ['qr'], ['qr', 'socialFeed'], ['qr'], []]);
     });
 
     it('says the storage of what is bought, not of the invitation alone', () => {
-        live(COMBINATION_PLANS, 'WEDDING_INVITATION', { storage: { WEDDING_INVITATION_QR: '50 GB' } });
+        live(BESIDE_AN_OLD_PLAN, 'WEDDING_INVITATION', { storage: { WEDDING_INVITATION_QR: '50 GB' } });
         expect(screen.getByText('25 GB')).toBeInTheDocument();
         tap('QR');
         expect(screen.getByText('50 GB')).toBeInTheDocument();
@@ -407,7 +414,7 @@ describe('PlanStep with the invitation and its extras', () => {
     });
 
     it('starts on the invitation alone when its button is tapped, whatever the guests were', () => {
-        live(COMBINATION_PLANS, 'WEDDING_FEED_200');
+        live(BESIDE_AN_OLD_PLAN, 'WEDDING_FEED_200');
         expect(screen.queryByRole('group', { name: 'PricedExtras.heading' })).toBeNull();
         fireEvent.click(within(screen.getAllByRole('radiogroup')[0]).getAllByRole('radio')[0]);
         expect(selected()).toBe('WEDDING_INVITATION');
@@ -415,16 +422,19 @@ describe('PlanStep with the invitation and its extras', () => {
 
     it('is the plan as before where the invitation alone is not sold', () => {
         live(
-            COMBINATION_PLANS.filter((plan) => plan.product !== 'INVITATION'),
+            BESIDE_AN_OLD_PLAN.filter((plan) => plan.product !== 'INVITATION'),
             'WEDDING_INVITATION_QR',
         );
         expect(screen.queryByRole('group', { name: 'PricedExtras.heading' })).toBeNull();
-        expect(within(screen.getAllByRole('radiogroup')[0]).getAllByRole('radio')).toHaveLength(8);
+        expect(within(screen.getAllByRole('radiogroup')[0]).getAllByRole('radio')).toHaveLength(9);
     });
 
     it('has nothing to compare while publishing a design, and brings back its own picks', () => {
-        const plans = COMBINATION_PLANS.filter((plan) => plan.moduleKeys.includes('save_my_date'));
-        live(plans, 'WEDDING_ALL_100', { trial: { isLocked: false, saving: { amountMinor: 2500, currency: 'EUR' } }, extras: ['qr', 'socialFeed'] });
+        const plans = BESIDE_AN_OLD_PLAN.filter((plan) => plan.moduleKeys.includes('save_my_date'));
+        live(plans, 'WEDDING_ALL_100', {
+            trial: { isLocked: false, plansOnSale: BESIDE_AN_OLD_PLAN, saving: { amountMinor: 2500, currency: 'EUR' } },
+            extras: ['qr', 'socialFeed'],
+        });
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CreateEventPage.wizard.plan.headingLite');
         expect(screen.queryByRole('button', { name: 'CreateEventPage.wizard.plan.compare' })).toBeNull();
         expect(total()).toContain('PricedExtras.saving{"amount":"25€"}');
@@ -443,5 +453,124 @@ describe('PlanStep with the invitation and its extras', () => {
         expect(screen.queryByRole('checkbox')).toBeNull();
         fireEvent.click(screen.getByRole('radio', { name: 'Durations.months{"count":6}' }));
         expect(form.current.durationPicks).toMatchObject({ [`WEDDING_${product}`]: `WEDDING_${product}-6` });
+    });
+});
+
+describe('PlanStep where every price comes from a price table', () => {
+    const HEADING = 'CreateEventPage.wizard.plan.headingLite';
+    const products = () => within(screen.getByRole('group', { name: HEADING })).getAllByRole('checkbox');
+    const ticks = () =>
+        products().map((row) => [row.getAttribute('aria-label')?.replace('PlanNames.products.', ''), row.getAttribute('aria-checked')]);
+    const tick = (product: string) => fireEvent.click(products().find((row) => row.getAttribute('aria-label')?.includes(`.${product},`))!);
+    const slider = () => screen.queryByRole('slider') as HTMLInputElement | null;
+
+    it('has a tick and a price of its own for each product, and the total of the one it opens on', () => {
+        live(COMBINATION_PLANS, 'WEDDING_INVITATION');
+        expect(ticks()).toEqual([
+            ['INVITATION, 75€', 'true'],
+            ['FEED, PricedExtras.from{"price":"89€"}', 'false'],
+            ['QR, 59€', 'false'],
+            ['WISHBOOK, 49€', 'false'],
+        ]);
+        expect(total()).toBe('PricedExtras.total75€');
+        // The price is said once, and nothing else asks what to buy.
+        expect(screen.getAllByText('75€')).toHaveLength(2);
+        expect(screen.queryByRole('radiogroup')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'CreateEventPage.wizard.plan.compare' })).toBeNull();
+        expect(slider()).toBeNull();
+    });
+
+    it('takes the discount off what is ticked together', () => {
+        live(COMBINATION_PLANS, 'WEDDING_INVITATION');
+        tick('QR');
+        expect(selected()).toBe('WEDDING_INVITATION_QR');
+        expect(total()).toBe('PricedExtras.discount−15€PricedExtras.total119€');
+        tick('WISHBOOK');
+        expect(selected()).toBe('WEDDING_INVITATION_QR_BOOK');
+        expect(total()).toBe('PricedExtras.discount−54€PricedExtras.total129€');
+        tick('INVITATION');
+        expect(selected()).toBe('WEDDING_QR_WISHBOOK');
+        expect(total()).toBe('PricedExtras.discount−29€PricedExtras.total79€');
+    });
+
+    it('includes QR photos and the guest book in Social Feed, and brings back what was ticked before', () => {
+        live(COMBINATION_PLANS, 'WEDDING_INVITATION_QR');
+        tick('FEED');
+        expect(selected()).toBe('WEDDING_ALL_100');
+        expect(ticks()).toEqual([
+            ['INVITATION, 75€', 'true'],
+            ['FEED, 89€', 'true'],
+            ['QR, PricedExtras.included', 'true'],
+            ['WISHBOOK, PricedExtras.included', 'true'],
+        ]);
+        expect(total()).toBe('PricedExtras.discount−25€PricedExtras.total139€');
+        tick('QR');
+        expect(selected()).toBe('WEDDING_ALL_100');
+        expect(products()[2]).toHaveAttribute('aria-disabled', 'true');
+        tick('FEED');
+        expect(selected()).toBe('WEDDING_INVITATION_QR');
+    });
+
+    it('asks how many guests Social Feed is for, each number at its own price', () => {
+        live(COMBINATION_PLANS, 'WEDDING_INVITATION');
+        tick('FEED');
+        expect(slider()).toHaveAccessibleName('CreateEventPage.wizard.plan.heading');
+        expect([slider()!.value, slider()!.max, slider()!.getAttribute('aria-valuetext')]).toEqual(['0', '2', 'PlanNames.guests{"count":100}']);
+        fireEvent.change(slider()!, { target: { value: '2' } });
+        expect(selected()).toBe('WEDDING_ALL_300');
+        expect(ticks()[1]).toEqual(['FEED, 149€', 'true']);
+        expect(total()).toBe('PricedExtras.discount−25€PricedExtras.total199€');
+        // Said by the slider, so not on the card too.
+        expect(screen.queryByText(/Up to 300 guests/)).toBeNull();
+        tick('INVITATION');
+        expect(selected()).toBe('WEDDING_FEED_300');
+        expect(slider()!.value).toBe('2');
+    });
+
+    it('says the number of guests on the card when there is only one', () => {
+        live(
+            COMBINATION_PLANS.filter(({ maxMembers }) => maxMembers === null || maxMembers === 100),
+            'WEDDING_FEED_100',
+        );
+        expect(slider()).toBeNull();
+        expect(screen.getByText('Up to 100 guests · 25 GB')).toBeInTheDocument();
+    });
+
+    it('keeps the last product ticked', () => {
+        live(COMBINATION_PLANS, 'WEDDING_QR');
+        expect(products()[2]).toHaveAttribute('aria-disabled', 'true');
+        tick('QR');
+        expect(selected()).toBe('WEDDING_QR');
+        tick('WISHBOOK');
+        expect(products()[2]).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('says what was asked for and is not sold for this event', () => {
+        const plans = COMBINATION_PLANS.filter(({ product }) => product !== 'FEED' && product !== 'ALL');
+        live(plans, 'WEDDING_INVITATION', { missing: ['FEED'] });
+        expect(screen.getByText('CreateEventPage.wizard.plan.missing{"product":"PlanNames.products.FEED"}')).toBeInTheDocument();
+        expect(products()).toHaveLength(3);
+    });
+
+    it('publishes a design with the invitation, and keeps the picks on it', () => {
+        keepOnDesign.mockClear();
+        showGuestBook.mockClear();
+        const plans = COMBINATION_PLANS.filter((plan) => plan.moduleKeys.includes('save_my_date'));
+        live(plans, 'WEDDING_INVITATION', { trial: { isLocked: false, plansOnSale: COMBINATION_PLANS, saving: null } });
+        expect(products()[0]).toHaveAttribute('aria-disabled', 'true');
+        for (const product of ['INVITATION', 'QR', 'WISHBOOK', 'FEED', 'INVITATION', 'FEED', 'QR']) tick(product);
+        expect(selected()).toBe('WEDDING_INVITATION_BOOK');
+        expect(keepOnDesign.mock.calls.map(([extras]) => extras)).toEqual([['qr'], ['qr'], ['qr', 'socialFeed'], ['qr'], []]);
+        expect(showGuestBook.mock.calls.map(([shown]) => shown)).toEqual([false, true, true, true]);
+    });
+
+    it("brings back the design's own picks when Social Feed is taken out", () => {
+        const plans = COMBINATION_PLANS.filter((plan) => plan.moduleKeys.includes('save_my_date'));
+        live(plans, 'WEDDING_ALL_100', {
+            trial: { isLocked: false, plansOnSale: COMBINATION_PLANS, saving: null },
+            extras: ['qr', 'socialFeed'],
+        });
+        tick('FEED');
+        expect(selected()).toBe('WEDDING_INVITATION_QR');
     });
 });

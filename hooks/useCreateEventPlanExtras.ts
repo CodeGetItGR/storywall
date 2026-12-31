@@ -17,8 +17,18 @@ import { bySortOrder } from '@/lib/sortOrder';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 import { useCreateEventTrialContext } from '@/providers/createEvent/CreateEventTrialContext';
 
-export type PlanExtraRowView = Omit<PricedExtraView, 'href'>;
-export type PlanExtrasTotalView = { label: string; amount: string; saving: string | null };
+// isFixed: ticked, and it can't be taken out.
+export type PlanTickRowView<Id extends string> = Omit<PricedExtraView, 'href' | 'id'> & { id: Id; isFixed?: boolean };
+export type PlanExtraRowView = PlanTickRowView<PricedExtraId>;
+export type PlanExtrasTotalView = {
+    label: string;
+    amount: string;
+    // The price before a sale.
+    listAmount?: string | null;
+    saving: string | null;
+    // What buying them together takes off.
+    discount?: { label: string; amount: string } | null;
+};
 
 // The invitation with its extras, on the plan step: what is ticked, what it adds up to and how many guests Social Feed is
 // for. null for any other product. The plan picked is all there is to it: what is ticked is read from it, and a tap picks

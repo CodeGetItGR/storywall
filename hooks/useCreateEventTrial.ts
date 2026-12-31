@@ -188,6 +188,7 @@ export function useCreateEventTrialView(
         () =>
             trial && {
                 isLocked: trial.published !== null,
+                plansOnSale: plans,
                 saving: trial.published ? null : savingAgainstSingles(plans, plan, option),
                 isSavingDetails,
             },
