@@ -50,7 +50,11 @@ function cards(plans: PlanTierResponseDto[], storage: Record<string, string> = {
             price: `${priceAmountMinor / 100}€`,
             listPrice: null,
         }));
-        return { ...rest, config: plan, presentation: { ...presentation, storage: storage[plan.code] ?? presentation.storage, durations, defaultDurationId: durations[0].id } };
+        return {
+            ...rest,
+            config: plan,
+            presentation: { ...presentation, storage: storage[plan.code] ?? presentation.storage, durations, defaultDurationId: durations[0].id },
+        };
     };
     const lite = plans.filter((plan) => plan.requirements?.takesGuests === false);
     return { full: plans.filter((plan) => !lite.includes(plan)).map(card), lite: lite.map(card) };
@@ -239,7 +243,9 @@ function live(
 ) {
     marketing.current = cards(plans, storage);
     const step = () => (
-        <CreateEventTrialContext.Provider value={trial ? ({ extras, setExtras: keepOnDesign, showGuestBook: vi.fn(), texts: {} } as unknown as CreateEventTrial) : null}>
+        <CreateEventTrialContext.Provider
+            value={trial ? ({ extras, setExtras: keepOnDesign, showGuestBook: vi.fn(), texts: {} } as unknown as CreateEventTrial) : null}
+        >
             <PlanStep />
         </CreateEventTrialContext.Provider>
     );

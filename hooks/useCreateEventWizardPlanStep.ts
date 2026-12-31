@@ -107,7 +107,9 @@ export function useCreateEventWizardPlanStep() {
                 key,
                 name: key === 'save_my_date' ? planNameCopy.product('INVITATION') : moduleCopy(key).name,
             })),
-            durations: option.presentation.durations.filter(({ months }) => !invitation || invitation.lengths.includes(months)).map(({ id, months }) => ({ id, months })),
+            durations: option.presentation.durations
+                .filter(({ months }) => !invitation || invitation.lengths.includes(months))
+                .map(({ id, months }) => ({ id, months })),
             durationId: duration.id,
         };
     }, [durationPicks, group?.plans, invitation, isFull, moduleCopy, options, planName, planNameCopy, selectedCode, selectedEventType]);
