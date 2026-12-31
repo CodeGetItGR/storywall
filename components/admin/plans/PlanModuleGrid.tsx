@@ -73,7 +73,6 @@ export function PlanModuleGrid({
                                         row={row}
                                         moduleName={moduleName(row.moduleKey)}
                                         failedPlanIds={grid.failedPlanIds}
-                                        readOnlyPlanIds={grid.readOnlyPlanIds}
                                         onCellClickAction={grid.handleCellClick}
                                     />
                                 ))}

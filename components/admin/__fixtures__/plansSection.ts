@@ -72,7 +72,7 @@ export function plansSectionFixture(plans: PlanTierResponseDto[]): PlansSectionS
     return {
         orderedEventTypes: EVENT_TYPES,
         allPlans: plans,
-        plansForType: plans,
+        handMadePlans: handMade,
         plansUpdatedAt: 1,
         visiblePlans: handMade,
         statusFilter: 'ALL',

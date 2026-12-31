@@ -86,6 +86,18 @@ describe('EventTypePlansPane', () => {
         expect(screen.queryByRole('columnheader', { name: 'Durations' })).toBeNull();
     });
 
+    it('has only plans made by hand in the table of modules', async () => {
+        openPane({ WEDDING: priceTableFixture() });
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Show hidden plans' }));
+        const table = (await screen.findByRole('columnheader', { name: 'Modules' })).closest('table')!;
+        const plans = within(table)
+            .getAllByRole('columnheader')
+            .slice(1)
+            .map((header) => header.textContent);
+        expect(plans).toContain('Basic');
+        expect(plans.filter((name) => /QR|Wishbook|Social Feed|Invitation|INVITATION|FEED/.test(name ?? ''))).toEqual([]);
+    });
+
     it('lets an old plan made by hand be duplicated, and a former size only be read', async () => {
         const table = priceTableFixture({
             oldPlans: [oldPlanFixture('BASIC'), oldPlanFixture('WEDDING_FEED_50', { product: 'FEED', guests: 50 })],

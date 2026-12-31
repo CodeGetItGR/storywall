@@ -81,7 +81,7 @@ export function EventTypePlansPane({ eventType, section }: { eventType: Platform
             )}
 
             {/* Modules */}
-            <PlanModuleGrid eventType={eventType} plans={section.plansForType} modules={section.modules} unlocks={section.unlocks} />
+            <PlanModuleGrid eventType={eventType} plans={section.handMadePlans} modules={section.modules} unlocks={section.unlocks} />
 
             <PlanCreateForm
                 key={pane.duplicatePlan?.id ?? `new-plan-${eventType.eventTypeKey}`}
