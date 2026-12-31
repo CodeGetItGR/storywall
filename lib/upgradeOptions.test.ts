@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { eventPlan } from '@/lib/__fixtures__/eventPlans';
+import { eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { PriceBreakdown, UpgradeCoverageOptionDto, UpgradeOptionResponseDto } from '@/lib/api/types';
-import { firstUpgradeWith, hasMoreThan, linkedUpgradeDuration, pickedUpgradeDuration, takesMoreGuests, upgradeDurations } from '@/lib/upgradeOptions';
+import {
+    firstUpgradeWith,
+    hasMoreThan,
+    linkedUpgradeDuration,
+    pickedUpgradeDuration,
+    takesMoreGuests,
+    upgradeDurations,
+    upgradeGroups,
+} from '@/lib/upgradeOptions';
 
 function makeDuration(overrides: Partial<UpgradeCoverageOptionDto> = {}): UpgradeCoverageOptionDto {
     return {
@@ -76,6 +84,33 @@ describe('firstUpgradeWith', () => {
         expect(firstUpgradeWith(offer('ALL_100'), plans, (plan) => hasMoreThan(plan.maxMembers, 100))).toBeUndefined();
         expect(firstUpgradeWith(offer('GONE'), plans, () => true)).toBeUndefined();
         expect(firstUpgradeWith([], plans, () => true)).toBeUndefined();
+    });
+});
+
+describe('upgradeGroups', () => {
+    const targets = (...codes: string[]) =>
+        codes.map((planTierCode) => ({ entry: { ...entry, planTierCode }, plan: TABLE_PLANS.find(({ code }) => code === planTierCode) ?? null }));
+    const listed = (...codes: string[]) =>
+        upgradeGroups(targets(...codes)).map(({ id, sizes }) => [id, ...sizes.map((size) => size.entry.planTierCode)]);
+
+    it('puts the numbers of guests of one product on one card, from the smallest, in the order given', () => {
+        expect(listed('WEDDING_ALL_300', 'WEDDING_FEED_200', 'WEDDING_ALL_200', 'WEDDING_FEED_300')).toEqual([
+            ['ALL', 'WEDDING_ALL_200', 'WEDDING_ALL_300'],
+            ['FEED', 'WEDDING_FEED_200', 'WEDDING_FEED_300'],
+        ]);
+    });
+
+    it('keeps every other plan on a card of its own, one the site does not know too', () => {
+        expect(listed('WEDDING_QR', 'GONE', 'WEDDING_FEED_100')).toEqual([
+            ['WEDDING_QR', 'WEDDING_QR'],
+            ['GONE', 'GONE'],
+            ['FEED', 'WEDDING_FEED_100'],
+        ]);
+        const old = ['OLD_A', 'OLD_B'].map((code, index) => ({
+            entry: { ...entry, planTierCode: code },
+            plan: eventPlan(code, ['posts'], { maxMembers: 100 * (index + 1) }),
+        }));
+        expect(upgradeGroups(old)).toHaveLength(2);
     });
 });
 

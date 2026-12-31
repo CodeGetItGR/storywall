@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,9 +12,13 @@ afterEach(cleanup);
 
 const t = messages.EventPlanSettingsPage;
 const noop = vi.fn();
+const onGuests = vi.fn();
 const row: BillingUpgradeRowData = {
+    id: 'PREMIUM_PLUS',
     code: 'PREMIUM_PLUS',
     name: 'Premium Plus',
+    stops: [],
+    guests: 250,
     durations: [{ id: 'cov-3', months: 3 }],
     durationId: 'cov-3',
     monthsAdded: 3,
@@ -32,7 +36,12 @@ function renderRow(overrides: Partial<BillingUpgradeRowData> = {}) {
     return render(
         <NextIntlClientProvider locale="en" messages={messages}>
             <ul>
-                <BillingUpgradeRow row={{ ...row, ...overrides }} eventTypeKey="WEDDING" onDurationChangeAction={noop} />
+                <BillingUpgradeRow
+                    row={{ ...row, ...overrides }}
+                    eventTypeKey="WEDDING"
+                    onDurationChangeAction={noop}
+                    onGuestsChangeAction={onGuests}
+                />
             </ul>
         </NextIntlClientProvider>,
     );
@@ -45,6 +54,17 @@ describe('BillingUpgradeRow', () => {
         expect(screen.getByText('+3 months of coverage')).toBeInTheDocument();
         expect(screen.getByRole('list', { name: t.upgrade.whatChanges })).toHaveTextContent('50 GB storage');
         expect(screen.getByRole('link', { name: row.buttonAriaLabel })).toHaveAttribute('href', '/checkout');
+    });
+
+    it('asks for how many guests where there is more than one number', () => {
+        renderRow();
+        expect(screen.queryByRole('slider')).toBeNull();
+        cleanup();
+        renderRow({ id: 'FEED', name: 'Social Feed', stops: [200, 300], guests: 200 });
+        const slider = screen.getByRole('slider', { name: 'Social Feed' });
+        expect(slider).toHaveAttribute('aria-valuetext', 'Up to 200 guests');
+        fireEvent.change(slider, { target: { value: '1' } });
+        expect(onGuests).toHaveBeenCalledWith('FEED', 300);
     });
 
     it('crosses out the full price only when a code applies', () => {

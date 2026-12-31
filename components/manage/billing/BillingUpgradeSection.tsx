@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { useCallback, useState } from 'react';
 
 import { IncidentPausedNote } from '@/components/incident/IncidentPausedNote';
 import { BillingUpgradeRow } from '@/components/manage/billing/BillingUpgradeRow';
@@ -20,7 +21,9 @@ export function BillingUpgradeSection({
 }) {
     const t = useTranslations('EventPlanSettingsPage');
     const { picks, pickDuration } = useDurationPicks();
-    const rows = useBillingUpgradeRows({ eventId, targets, currentPlan, extraStorageBytes, picks });
+    const [guests, setGuests] = useState<Record<string, number>>({});
+    const pickGuests = useCallback((rowId: string, picked: number) => setGuests((current) => ({ ...current, [rowId]: picked })), []);
+    const rows = useBillingUpgradeRows({ eventId, targets, currentPlan, extraStorageBytes, picks, guests });
 
     if (rows.length === 0) return null;
 
@@ -38,10 +41,11 @@ export function BillingUpgradeSection({
             <ul className="flex flex-col gap-3">
                 {rows.map((row) => (
                     <BillingUpgradeRow
-                        key={row.code}
+                        key={row.id}
                         row={row}
                         eventTypeKey={currentPlan?.eventTypeKey ?? null}
                         onDurationChangeAction={pickDuration}
+                        onGuestsChangeAction={pickGuests}
                     />
                 ))}
             </ul>

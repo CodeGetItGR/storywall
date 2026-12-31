@@ -8,8 +8,11 @@ import { BillingUpgradeRow } from '@/components/manage/billing/BillingUpgradeRow
 import type { BillingUpgradeRow as BillingUpgradeRowData } from '@/hooks/useBillingUpgradeRows';
 
 const row: BillingUpgradeRowData = {
+    id: 'PREMIUM_PLUS',
     code: 'PREMIUM_PLUS',
     name: 'Premium Plus',
+    stops: [],
+    guests: 250,
     durations: [
         { id: 'cov-3', months: 3 },
         { id: 'cov-6', months: 6 },
@@ -38,7 +41,7 @@ const meta = {
         withAppContext,
     ],
     parameters: { app: { member: storyHostMember } },
-    args: { row, eventTypeKey: 'WEDDING', onDurationChangeAction: fn() },
+    args: { row, eventTypeKey: 'WEDDING', onDurationChangeAction: fn(), onGuestsChangeAction: fn() },
 } satisfies Meta<typeof BillingUpgradeRow>;
 
 export default meta;
@@ -51,6 +54,23 @@ export const Card: Story = {
         const copy = copyFor(globals).EventPlanSettingsPage;
         await expect(canvas.getByText(copy.upgrade.whatChanges)).toBeVisible();
         await expect(canvas.getByRole('link', { name: row.buttonAriaLabel })).toBeVisible();
+    },
+};
+
+// Social Feed from a price table: how many guests is picked on the card.
+export const PicksGuests: Story = {
+    args: {
+        row: {
+            ...row,
+            id: 'FEED',
+            code: 'WEDDING_FEED_300',
+            name: 'Social Feed',
+            stops: [200, 300, 400, 500],
+            guests: 300,
+            durations: [{ id: 'cov-12', months: 12 }],
+            durationId: 'cov-12',
+            chips: ['100 GB storage'],
+        },
     },
 };
 
