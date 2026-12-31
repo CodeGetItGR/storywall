@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PlanStep } from '@/components/event/create/wizard/plan/PlanStep';
-import { eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 
 const form = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
@@ -159,6 +159,17 @@ describe('PlanStep with several products', () => {
         );
         expect(products()[5]).toHaveAttribute('aria-checked', 'true');
         expect(products().filter((button) => button.tabIndex === 0)).toHaveLength(1);
+    });
+
+    it('sells the combinations too once they have a price, without asking for guests', () => {
+        const { onSelectPlan } = setup('WEDDING_INVITATION_QR', cards(COMBINATION_PLANS));
+        const names = products().map((button) => button.textContent);
+        expect(names).toHaveLength(9);
+        expect(names[5]).toContain('PlanNames.products.INVITATION_QR');
+        expect(products()[5]).toHaveAttribute('aria-checked', 'true');
+        expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+        fireEvent.click(products()[7]);
+        expect(onSelectPlan).toHaveBeenLastCalledWith('WEDDING_INVITATION_QR_BOOK');
     });
 
     it('asks for the guests of that product under its own heading', () => {

@@ -48,11 +48,10 @@ export const routes = {
     demoUpload: (eventTypeSlug: string) => `/demo/${eventTypeSlug}/upload`,
     demoGallery: (eventTypeSlug: string) => `/demo/${eventTypeSlug}/tools/gallery`,
     invite: '/invite',
-    // The Save my date editor: a draft, or a new draft from a theme.
+    // The Save my date editor, on a draft.
     saveMyDateEditor: (draftId: string) => `/save-my-date/editor/${draftId}`,
     // The editor, going on to publish as soon as it opens (back from signing in or paying).
     saveMyDateEditorPublish: (draftId: string) => withQuery(`/save-my-date/editor/${draftId}`, { publish: 1 }),
-    saveMyDateEditorStart: (themeSlug: string) => withQuery('/save-my-date/editor', { theme: themeSlug }),
     // A design's live demo: today's invitation on a sample event.
     saveMyDateDemo: (themeSlug: string) => `/save-my-date/demo/${themeSlug}`,
     // The editor on a design, before signing in, in the language of the page that links to it; then on the started invitation.

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { invitationThemeKeys,type InvitationThemePage } from '@/lib/invitation/themeCatalogue';
+import { invitationThemeKeys, type InvitationThemePage } from '@/lib/invitation/themeCatalogue';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 
@@ -62,8 +62,21 @@ describe('ThemePageView', () => {
         expect(screen.getByText('Wedding')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'All designs' })).toHaveAttribute('href', '/invitations');
         expect(screen.getByRole('link', { name: 'Live demo' })).toHaveAttribute('href', '/save-my-date/demo/olive');
-        expect(screen.getByRole('link', { name: 'Try it free' }).getAttribute('href')).toContain('theme=olive');
+        expect(screen.getByRole('link', { name: 'Try it free' }).getAttribute('href')).toBe('/try?design=olive&lang=en');
         expect(apiGet).not.toHaveBeenCalled();
+    });
+
+    it('opens the design in the language of the page', () => {
+        renderPage({ locale: 'el' });
+        const link = screen.getByRole('link', { name: el.SaveMyDateStorefront.theme.tryFree });
+        expect(link).toHaveAttribute('href', '/try?design=olive&lang=el');
+        expect(link).toHaveAttribute('rel', 'nofollow');
+    });
+
+    it('offers only the demo of a design hosts cannot pick yet', () => {
+        renderPage({ theme: { ...OLIVE, eventType: 'PRIVATE_PARTY' } });
+        expect(screen.getByRole('link', { name: 'Live demo' })).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Try it free' })).toBeNull();
     });
 
     it("lists what's included, open by default", () => {

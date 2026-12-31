@@ -1,7 +1,7 @@
 import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
-import { eventPlan, PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlan, PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planDisplayName, planNameList, planShortName } from '@/lib/planNames';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
@@ -34,6 +34,16 @@ describe('planDisplayName', () => {
     it('does so in Greek too', () => {
         expect(names('el').slice(0, 2)).toEqual(['Ηλεκτρονικό προσκλητήριο', 'Social Feed, έως 100 καλεσμένοι']);
         expect(names('el').slice(4, 8)).toEqual(['QR Photo Upload', 'Ψηφιακό ευχολόγιο', 'QR + ευχολόγιο', 'Και τα 4 μαζί, έως 100 καλεσμένοι']);
+    });
+
+    it('names a combination by what it brings together', () => {
+        const combinations = COMBINATION_PLANS.filter((plan) => !TABLE_PLANS.includes(plan));
+        expect(combinations.map((plan) => planDisplayName(plan, copyOf('en')))).toEqual([
+            'Invitation + QR',
+            'Invitation + guest book',
+            'Invitation + QR + guest book',
+        ]);
+        expect(planDisplayName(combinations[2], copyOf('el'))).toBe('Προσκλητήριο + QR + ευχολόγιο');
     });
 
     it('names no guests on a plan that takes none, or has no limit', () => {

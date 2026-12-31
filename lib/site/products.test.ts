@@ -28,6 +28,10 @@ describe('planProduct', () => {
         expect(planProduct({ moduleKeys: ['posts'], product: 'ALL' })).toBe('ALL');
     });
 
+    it.each(['INVITATION_QR', 'INVITATION_BOOK', 'INVITATION_QR_BOOK'])('knows the combination %s by the name the server gives it', (product) => {
+        expect(planProduct({ moduleKeys: ['save_my_date', 'gallery', 'wishbook'], product })).toBe(product);
+    });
+
     it('works it out from the modules when the server names none, or one the app does not know', () => {
         expect(planProduct({ moduleKeys: ['posts'], product: null })).toBe('FEED');
         expect(planProduct({ moduleKeys: ['gallery'], product: 'VIDEO' })).toBe('QR');

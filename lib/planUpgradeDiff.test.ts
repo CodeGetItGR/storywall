@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { COMBINATION_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 import { buildPlanUpgradeDiff } from '@/lib/planUpgradeDiff';
@@ -66,6 +67,15 @@ describe('buildPlanUpgradeDiff', () => {
         const diff = buildPlanUpgradeDiff(makePlan(), makePlan({ maxMembers: 500, moduleKeys: ['gallery', 'wishbook'] }));
 
         expect(diff.limitChanges).toEqual([]);
+    });
+
+    it('takes an invitation to a combination, and a combination to all four, without losing anything', () => {
+        const plan = (code: string) => COMBINATION_PLANS.find((entry) => entry.code === code)!;
+        const toCombination = buildPlanUpgradeDiff(plan('WEDDING_INVITATION'), plan('WEDDING_INVITATION_QR'));
+        expect(toCombination).toMatchObject({ addedModuleKeys: ['gallery'], removedModuleKeys: [], limitChanges: [] });
+        const toAll = buildPlanUpgradeDiff(plan('WEDDING_INVITATION_QR_BOOK'), plan('WEDDING_ALL_100'));
+        expect(toAll.removedModuleKeys).toEqual([]);
+        expect(toAll.limitChanges).toContainEqual({ key: 'members', current: 0, target: 100 });
     });
 
     it('counts every guest as added when the current plan takes none', () => {

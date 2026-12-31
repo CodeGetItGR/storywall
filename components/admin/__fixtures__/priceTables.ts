@@ -81,6 +81,13 @@ export function priceTableFixture(overrides: Partial<PriceTableResponseDto> = {}
     };
 }
 
+// A table whose server also sells the invitation in combinations. None has a price yet.
+export function combinationTableFixture(): PriceTableResponseDto {
+    const table = priceTableFixture();
+    const combinations = (['INVITATION_QR', 'INVITATION_BOOK', 'INVITATION_QR_BOOK'] as const).map((product) => emptyRowFixture(product));
+    return { ...table, rows: [...table.rows, ...combinations] };
+}
+
 export const NEW_PRICE_TABLE = priceTableFixture({
     status: 'NONE',
     rows: (['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'QR_WISHBOOK', 'ALL'] as const).map((product) => emptyRowFixture(product)),
