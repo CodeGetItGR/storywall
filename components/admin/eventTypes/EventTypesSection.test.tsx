@@ -59,8 +59,12 @@ const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { 
 const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
 const rowOf = async (name: string) => (await screen.findByRole('rowheader', { name: new RegExp(`^${name}`) })).closest('tr')!;
 
+// jsdom has no layout, so nothing to scroll.
+const scrollIntoView = vi.fn();
+
 beforeEach(() => {
     vi.clearAllMocks();
+    Element.prototype.scrollIntoView = scrollIntoView;
     api.post.mockResolvedValue(reviewFixture());
 });
 afterEach(() => {
@@ -69,6 +73,16 @@ afterEach(() => {
 });
 
 describe('the list', () => {
+    it('opens an event type at the top of its page, however far down the list it was', async () => {
+        openPage();
+        fireEvent.click(within(await rowOf('Wedding')).getByRole('button', { name: 'Wedding' }));
+        expect(await screen.findByRole('heading', { level: 1, name: 'Wedding' })).toBeInTheDocument();
+        expect(scrollIntoView).toHaveBeenCalledOnce();
+        fireEvent.click(button('Event types'));
+        await rowOf('Wedding');
+        expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    });
+
     it("shows each event type's prices, or why it has none", async () => {
         openPage();
         const wedding = await rowOf('Wedding');

@@ -10,10 +10,10 @@ import { useEventTypesSection } from '@/hooks/useEventTypesSection';
 
 export function EventTypesSection() {
     const t = useTranslations('AdminPage');
-    const { eventTypes, isLoading, error, retry, view, selected, open } = useEventTypesSection();
+    const { topRef, eventTypes, isLoading, error, retry, view, selected, open } = useEventTypesSection();
 
     return (
-        <div className="mx-auto max-w-7xl px-4 pt-5 pb-28 text-[15px] sm:px-6 lg:px-8 lg:pt-6">
+        <div ref={topRef} className="mx-auto max-w-7xl px-4 pt-5 pb-28 text-[15px] sm:px-6 lg:px-8 lg:pt-6">
             {isLoading && <LoadingState label={t('plans.loading')} className="min-h-48" />}
             {error && <LoadError error={error} onRetryAction={retry} />}
             {/* One event type */}
