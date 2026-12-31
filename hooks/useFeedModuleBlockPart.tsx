@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { FeedModuleBlock } from '@/components/feed/layout/FeedModuleBlock';
 import { FeedGalleryModule, FeedGiftModule, FeedWishbookModule } from '@/components/feed/modules/FeedModuleContentBlocks';
 import { FeedScheduleBlock } from '@/components/feed/sections/FeedScheduleBlock';
+import { GuestVotePicture } from '@/components/feed/sections/GuestVotePicture';
 import { useAuth } from '@/hooks/useAuth';
 import { useFeedScheduleCardPart } from '@/hooks/useFeedScheduleCardPart';
 import type { TypedGiftAccount } from '@/hooks/useInvitationGift';
@@ -12,6 +13,7 @@ import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { feedModuleToolHref, moduleOfBlock } from '@/lib/feedModuleBlocks';
 import { drawsScheduleCard, drawsScheduleTimeline } from '@/lib/feedSchedule';
+import { HE_OR_SHE_MODULE } from '@/lib/heOrShe';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { isTrialEvent } from '@/lib/invitationTrial/trialEvent';
 
@@ -46,6 +48,9 @@ export function useFeedModuleBlockPart(
             const available = isModuleAvailable(modules, key) && !hasNoPages;
             if (key === 'wishlist')
                 return <FeedGiftModule event={event} available={available} underTools={underTools} asGuest={asGuest} typed={typedGift} />;
+            // Where nobody joins, guests vote on the invitation itself.
+            if (key === HE_OR_SHE_MODULE && asGuest && !isModuleAvailable(modules, 'posts'))
+                return <GuestVotePicture eventType={eventType} underTools={underTools} />;
             return (
                 <FeedModuleBlock
                     module={key}

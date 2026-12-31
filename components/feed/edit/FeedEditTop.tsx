@@ -149,7 +149,7 @@ export function FeedEditTop({
     const features = feedEditFeatures(scope);
     const { blockName } = useFeedSectionName(event.eventType);
     const preview = useSettingsPreview(event, true, true);
-    const links = useFeedInPlaceLinks(!features.eventLinks, preview.openEditor);
+    const links = useFeedInPlaceLinks(!features.eventLinks, preview.openEditor, source?.openPlaces);
     const eventData = useMemo(() => feedEventData(event), [event]);
     // The title typed on the feed, held until Save (KAN-279). Not typed on an admin's theme feed (KAN-280), whose title
     // is the sample event's.
@@ -541,7 +541,9 @@ export function FeedEditTop({
                     open={addingInvitation}
                     items={invitationItems}
                     tiles={
-                        tiles.length > 0 && <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
+                        tiles.length > 0 && (
+                            <FeedPremiumTiles tiles={tiles} eventId={event.id} eventType={event.eventType} onAdd={actions.addModule} />
+                        )
                     }
                     onAdd={actions.add}
                     elementKinds={actions.elementKinds}

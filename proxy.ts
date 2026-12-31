@@ -154,8 +154,10 @@ function sharedLinkLocale(request: NextRequest): Locale | null {
     const { pathname } = request.nextUrl;
     if (!isSharedLinkPath(pathname) && !(isTryDesignPath(pathname) && showsTryDesign())) return null;
     if (request.cookies.get(localeCookieName)?.value) return null;
-    return readShareLocale(request.nextUrl.searchParams.get(SHARE_LOCALE_PARAM));
+    return linkLocale(request);
 }
+
+const linkLocale = (request: NextRequest): Locale | null => readShareLocale(request.nextUrl.searchParams.get(SHARE_LOCALE_PARAM));
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
@@ -193,7 +195,7 @@ export async function proxy(request: NextRequest) {
         requestHeaders.set(PUBLIC_LOCALE_HEADER, publicLocale);
         return NextResponse.next({ request: { headers: requestHeaders } });
     }
-    const shareLocale = sharedLinkLocale(request);
+    let shareLocale = sharedLinkLocale(request);
     // The page itself, in the link's language when it has one.
     const requestHeaders = new Headers(request.headers);
     if (shareLocale) requestHeaders.set(PUBLIC_LOCALE_HEADER, shareLocale);
@@ -210,6 +212,10 @@ export async function proxy(request: NextRequest) {
 
     if (session.kind === 'signed-out') {
         if (openToVisitors) {
+            // Without an account, a new design starts in the language of the page its link was on, whatever the browser
+            // holds from before: the invitation's first texts are written in it.
+            if (isTryDesignPath(pathname)) shareLocale = linkLocale(request);
+            if (shareLocale) requestHeaders.set(PUBLIC_LOCALE_HEADER, shareLocale);
             const response = signedOutPage();
             // A refresh token Spring refused is dead: drop it, as the login redirect below does.
             response.cookies.delete(AUTH_COOKIES.accessToken);

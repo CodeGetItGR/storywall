@@ -47,6 +47,8 @@ export type SetupWizardInput = {
     // Whether the feed has the Invitation | Social Feed switch.
     hasSwitch: boolean;
     onClose: () => void;
+    // The step it opens on; absent: the first.
+    startOn?: SetupStepId;
     // Where everything is saved when there is no event yet. Then nothing that takes an account is asked: no role, no
     // partner and no Quiz & Polls.
     writer?: EventWriter;
@@ -61,7 +63,7 @@ const PEOPLE = { sponsors: 'weddingSponsors', godparents: 'godparents' } as cons
 // Where the host is in the setup wizard, and what each button of its bar does there. The main button saves and moves
 // on; Back and the phone's Back go one level up, keeping what was typed; Skip puts the step back as saved.
 export function useInvitationSetupWizard(input: SetupWizardInput) {
-    const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose, writer } = input;
+    const { event, layout, sessions, account, canEditAccount, role: roleInput, hasSwitch, onClose, startOn, writer } = input;
     const draft = useInvitationSetupDraft({ event, layout, sessions, account });
     const saves = useInvitationSetupSaves({ draft, account, writer });
     const theme = useFeedThemeTarget(draft.saved.layout.themeSlug);
@@ -71,7 +73,13 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
     const partner = useInvitationSetupPartner({ event, isBusy, onChange: clearError });
     const schedule = useInvitationSetupSchedule(draft.saved.event, values);
     const room = useDraftPhotoRoom(event, store);
-    const photos = useFeedPhotoUploads({ eventId: event.id, store, remember: draft.remember, sendPhoto: writer?.sendPhoto, hasRoomIn: room?.hasRoomIn });
+    const photos = useFeedPhotoUploads({
+        eventId: event.id,
+        store,
+        remember: draft.remember,
+        sendPhoto: writer?.sendPhoto,
+        hasRoomIn: room?.hasRoomIn,
+    });
     const cover = useInvitationSetupCover({ eventId: event.id, saved: draft.saved.cover, setCover: draft.setCover, writer });
     const photosUploading = useStore(photos.uploads, (state) => Object.keys(state.uploads).length > 0);
     const uploading = cover.uploading || photosUploading;
@@ -86,7 +94,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         () => (config?.extras ?? []).filter((id) => !(isTrial && id === 'quizPolls') && isExtraAvailable(document, id, context)),
         [config, context, document, isTrial],
     );
-    const [index, setIndex] = useState(0);
+    const [index, setIndex] = useState(() => (startOn ? Math.max(0, steps.indexOf(startOn)) : 0));
     const [form, setForm] = useState<SetupExtraId | null>(null);
     // The extra last opened or ticked: the picture shows it, and its tile gets the focus back.
     const [current, setCurrent] = useState<SetupExtraId | null>(null);

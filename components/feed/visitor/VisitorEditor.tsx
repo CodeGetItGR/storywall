@@ -7,6 +7,7 @@ import { LazyFeedEditTop } from '@/components/feed/edit/LazyFeedEditTop';
 import { InvitationFooter } from '@/components/feed/InvitationFooter';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
+import { VisitorGuideButton } from '@/components/feed/visitor/VisitorGuideButton';
 import { VisitorKeptNote } from '@/components/feed/visitor/VisitorKeptNote';
 import { VisitorPublishButton } from '@/components/feed/visitor/VisitorPublishButton';
 import { InvitationEditorLoading } from '@/components/saveMyDate/editor/InvitationEditorStatus';
@@ -20,13 +21,18 @@ import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import { cn } from '@/lib/utils';
 
-type VisitorEditorProps = { trial: VisitorTrial; onPublish: () => void };
+type VisitorEditorProps = {
+    trial: VisitorTrial;
+    // The setup guide again; absent: the event type has none.
+    guide?: { open: () => void; openPlaces: () => void };
+    onPublish: () => void;
+};
 
 // The hosts' edit mode on a visitor's invitation, on the design's own background: it saves by itself, and Publish takes the
 // place of Save. An admin has no Publish: events they make go through the admin's own screens.
-export function VisitorEditor({ trial, onPublish }: VisitorEditorProps) {
+export function VisitorEditor({ trial, guide, onPublish }: VisitorEditorProps) {
     const { isAuthenticated, user } = useAuth();
-    const source = useVisitorEditSource(trial);
+    const source = useVisitorEditSource(trial, guide?.openPlaces);
     const page = useFeedPageThemeOverride(trial.event.id);
     const cover = (isHost: boolean) =>
         function VisitorCover(topArt: FeedTopArt | null, coverSection: InvitationSection, coverTop: FeedCoverTop) {
@@ -53,6 +59,8 @@ export function VisitorEditor({ trial, onPublish }: VisitorEditorProps) {
             <div className={cn(feedColumnClass(true), 'min-h-dvh pb-24')}>
                 {/* Kept for, and refusals */}
                 <VisitorKeptNote signedOut={!isAuthenticated} remembered={trial.remembered} error={trial.error} />
+                {/* Setup guide */}
+                {guide && <VisitorGuideButton onOpen={guide.open} />}
                 {/* Invitation */}
                 <LazyFeedEditTop
                     fallback={<InvitationEditorLoading />}

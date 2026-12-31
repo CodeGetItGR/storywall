@@ -438,10 +438,21 @@ describe('proxy trying a design', () => {
         expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe(cookies?.accessToken ?? null);
     });
 
-    it("keeps a visitor's saved language over the link's, and ignores an unknown one", async () => {
+    // Its first texts are written in this language, so a Greek page must not start an English invitation.
+    it("opens in its link's language for a visitor whose browser holds another one", async () => {
         const saved = request({}, 'http://localhost/try?design=olive&lang=el');
         saved.cookies.set(localeCookieName, 'en');
-        for (const req of [saved, request({}, 'http://localhost/try?design=olive&lang=fr')]) {
+        const res = await proxy(saved);
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('el');
+        expect(res.cookies.get(localeCookieName)?.value).toBe('el');
+    });
+
+    it("keeps an account's saved language over the link's, and ignores an unknown one", async () => {
+        const saved = request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/try?design=olive&lang=el');
+        saved.cookies.set(localeCookieName, 'en');
+        const unknown = request({}, 'http://localhost/try?design=olive&lang=fr');
+        unknown.cookies.set(localeCookieName, 'en');
+        for (const req of [saved, unknown, request({}, 'http://localhost/try?design=olive&lang=fr')]) {
             const res = await proxy(req);
             expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBeNull();
             expect(res.cookies.get(localeCookieName)).toBeUndefined();

@@ -130,7 +130,7 @@ describe.each([
           {
             "Boy or Girl?": {
               "settings": null,
-              "tools": "Open | Delete | Hide section | Drag to move",
+              "tools": "Boy | Girl | Delete | Hide section | Drag to move",
             },
             "Cover": {
               "settings": "Done | Cover photo | Couple's names",

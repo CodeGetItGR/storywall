@@ -52,6 +52,57 @@ afterEach(() => {
     ['t-1', 't-2'].forEach(forgetTrialKey);
 });
 
+describe('the guide again', () => {
+    const reception = { title: 'Reception', startAt: '2099-07-04T18:00:00Z', locationName: 'The Estate', locationAddress: null, mapsUrl: null };
+    const PLACES = {
+        ...DONE,
+        startAt: '2099-07-04T15:00:00Z',
+        endAt: '2099-07-05T01:00:00Z',
+        timezone: 'Europe/Athens',
+        locationName: 'Saint Nicholas',
+        reception,
+    };
+
+    it('opens from the editor with what is saved, and closes back to it', async () => {
+        server.seed({ details: DONE });
+        keep();
+        await open('/try/t-1');
+        expect(guide()).toBeNull();
+        await press(en.InvitationSetup.guide);
+        expect(await screen.findByRole('dialog', { name: en.InvitationSetup.guide }, { timeout: 5000 })).toBeInTheDocument();
+        expect(screen.getByDisplayValue('Anna')).toBeInTheDocument();
+        await nameCouple();
+        expect(document.querySelector('input[type="date"]')).toBeInTheDocument();
+    }, 30_000);
+
+    it("opens on the place from the reception's map button, and the ceremony's opens its own sheet", async () => {
+        server.seed({ details: PLACES });
+        keep();
+        await open('/try/t-1');
+        const places = blocks().find((block) => block.getAttribute('aria-label') === 'Places')!;
+        const [ceremony, second] = places.querySelectorAll('.link-button-tool');
+        await tap(ceremony);
+        await press(en.InvitationEditor.eventLock.schedule);
+        expect(guide()).toBeNull();
+        expect(screen.getByDisplayValue('Saint Nicholas')).toBeInTheDocument();
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        await settle(100);
+        await tap(second);
+        await press(en.InvitationEditor.eventLock.schedule);
+        expect(await screen.findByRole('dialog', { name: en.InvitationSetup.guide }, { timeout: 5000 })).toBeInTheDocument();
+        expect(screen.getByDisplayValue('The Estate')).toBeInTheDocument();
+    }, 30_000);
+
+    it('is not offered for an event type without one', async () => {
+        server = fakeTrialServer({ eventType: 'PARTY' });
+        server.seed({ details: { ...EMPTY_TRIAL_DETAILS, title: 'Party' } });
+        keep();
+        await open('/try/t-1');
+        expect(blocks().length).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', { name: en.InvitationSetup.guide })).toBeNull();
+    }, 30_000);
+});
+
 describe('starting from a design', () => {
     it('opens the guide and stores nothing, then takes its own address with the first step on screen', async () => {
         await open(NEW);
@@ -258,14 +309,18 @@ describe('the guide', () => {
     it.each([
         [ERROR_CODES.INVITATION_TRIAL_LIMIT, en.ApiErrors.invitationTrialLimit],
         [ERROR_CODES.INVITATION_TRIALS_OFF, en.ApiErrors.invitationTrialsOff],
-    ])('says why nothing new can be started on a step that saves the design (%s)', async (errorCode, text) => {
-        await open(NEW, storyUser);
-        for (let skips = 0; skips < 3; skips++) await press('Skip');
-        server.refuse('POST /api/invitation-trials', { status: 409, errorCode });
-        fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Come and dance' } });
-        await press('Continue');
-        expect(within(guide()!).getByRole('alert')).toHaveTextContent(text);
-    }, 30_000);
+    ])(
+        'says why nothing new can be started on a step that saves the design (%s)',
+        async (errorCode, text) => {
+            await open(NEW, storyUser);
+            for (let skips = 0; skips < 3; skips++) await press('Skip');
+            server.refuse('POST /api/invitation-trials', { status: 409, errorCode });
+            fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Come and dance' } });
+            await press('Continue');
+            expect(within(guide()!).getByRole('alert')).toHaveTextContent(text);
+        },
+        30_000,
+    );
 
     it("says that photos are paused at an extra's photo", async () => {
         await open(NEW, storyUser);

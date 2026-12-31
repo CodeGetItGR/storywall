@@ -8,12 +8,15 @@ import { InvitationEditorLoading } from '@/components/saveMyDate/editor/Invitati
 import { useInvitationReadyTexts } from '@/hooks/useInvitationReadyTexts';
 import type { VisitorTrial } from '@/hooks/useVisitorTrial';
 import { readyTextLanguage } from '@/lib/invitation/readyTexts';
+import type { SetupStepId } from '@/lib/invitationSetup/config';
 import { trialGiftAccount } from '@/lib/invitationTrial/trialWriter';
 
 const SetupWizard = lazy(() => import('@/components/feed/setup/SetupWizard').then((module) => ({ default: module.SetupWizard })));
 
-// The hosts' setup guide on a visitor's invitation, before the editor.
-export function VisitorGuide({ trial, onClose }: { trial: VisitorTrial; onClose: () => void }) {
+type VisitorGuideProps = { trial: VisitorTrial; startOn?: SetupStepId; onClose: () => void };
+
+// The hosts' setup guide on a visitor's invitation: before the editor, and again from it.
+export function VisitorGuide({ trial, startOn, onClose }: VisitorGuideProps) {
     const { event, reload } = trial;
     // Asked for now, so the text step opens with its list already there.
     useInvitationReadyTexts(event.eventType, readyTextLanguage(useLocale()), true);
@@ -38,6 +41,7 @@ export function VisitorGuide({ trial, onClose }: { trial: VisitorTrial; onClose:
                     role={null}
                     hasSwitch={false}
                     onClose={onClose}
+                    startOn={startOn}
                     writer={trial.writer}
                 />
             </Suspense>

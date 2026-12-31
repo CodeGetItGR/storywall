@@ -7,7 +7,10 @@ import type { FeedEditSource } from '@/lib/feedEditSource';
 import { trialGiftAccount } from '@/lib/invitationTrial/trialWriter';
 
 // The hosts' edit mode on a visitor's invitation: every change goes to its one copy, which saves by itself.
-export function useVisitorEditSource({ layout, details, editWriter, status, flush, reload, track }: VisitorTrial): FeedEditSource {
+export function useVisitorEditSource(
+    { layout, details, editWriter, status, flush, reload, track }: VisitorTrial,
+    openPlaces?: () => void,
+): FeedEditSource {
     // Edit mode holds its own copy from here on.
     const [opened] = useState(layout);
     const giftAccount = useMemo(() => trialGiftAccount(details), [details]);
@@ -30,7 +33,8 @@ export function useVisitorEditSource({ layout, details, editWriter, status, flus
             giftAccount,
             autosave: { status, retry: () => void flush() },
             track,
+            openPlaces,
         }),
-        [editWriter, flush, giftAccount, opened, reload, status, track],
+        [editWriter, flush, giftAccount, openPlaces, opened, reload, status, track],
     );
 }
