@@ -92,6 +92,16 @@ export const Photo: Story = {
     play: async ({ globals }) => goToSetupStep(globals, 2),
 };
 
+// The same step with a photo: it moves and zooms in the theme's frame.
+export const PhotoToMove: Story = {
+    args: { event: WITH_PHOTO },
+    parameters: { app: { event: WITH_PHOTO, member: storyHostMember } },
+    play: async ({ globals }) => {
+        await goToSetupStep(globals, 2);
+        await screen.findByRole('button', { name: copyFor(globals).InvitationEditor.photos.move }, SLOW);
+    },
+};
+
 // Step 4: the ready texts and the host's own.
 export const Text: Story = {
     play: async ({ globals }) => goToSetupStep(globals, 3),

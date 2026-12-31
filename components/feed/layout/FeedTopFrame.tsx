@@ -158,8 +158,9 @@ export function FeedTopFrame({
             {/* Cover */}
             {parts.block(
                 frame.cover,
-                // The invitation's cover keeps its own top margin inside, so no strip of the page shows above it.
-                <div className={cn(mode === 'invitation' && 'group/cover relative flow-root')}>
+                // The invitation's cover keeps its own top margin inside, so no strip of the page shows above it. In edit mode
+                // it also has the room of the buttons over it (useFeedEditTopSpace).
+                <div className={cn(mode === 'invitation' && 'group/cover relative flow-root pt-(--feed-edit-top)')}>
                     {/* Mode switch */}
                     {mode === 'invitation' && coverRow}
                     <FeedCoverFrameContext.Provider value={framed}>

@@ -3,9 +3,9 @@ import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { act } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
+import { storyEvent, storyMedia, storyModules, storySession } from '@/.storybook/fixtures';
 import { SetupStage } from '@/components/feed/setup/SetupStage';
 import { useInvitationSetupPicture } from '@/hooks/useInvitationSetupPicture';
 import { useInvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
@@ -15,6 +15,7 @@ import { EVERY_SECTION_SINCE, everySection } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
+import type { SetupStepId } from '@/lib/invitationSetup/config';
 import en from '@/messages/en.json';
 import { SignedOutEventProvider } from '@/providers/SignedOutEventProvider';
 
@@ -56,13 +57,13 @@ const onTheme = (document: InvitationDocument): FeedLayoutDto => ({
     revision: 1,
     document: { ...document, themeId: 'olive' },
     design: SAMPLE_THEME,
-    imageUrls: {},
+    imageUrls: { 'm-frame-art': '/frame.png', 'm-frame-mask': '/mask.png' },
     slotTones,
     updatedAt: '2026-12-22T10:00:00Z',
 });
 
 // The wizard on its last step, with RSVP the extra it is on.
-function usePicture(event: ReturnType<typeof wedding>, themed = false, current: 'rsvp' | 'gift' = 'rsvp') {
+function usePicture(event: ReturnType<typeof wedding>, themed = false, current: 'rsvp' | 'gift' = 'rsvp', step: SetupStepId = 'extras') {
     const start = readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, sectionCopy('en')) });
     const layout = themed ? readFeedLayout(onTheme(start.document), event.theme) : start;
     const wizard = useInvitationSetupWizard({
@@ -75,7 +76,7 @@ function usePicture(event: ReturnType<typeof wedding>, themed = false, current: 
         hasSwitch: true,
         onClose: () => undefined,
     });
-    return { wizard, picture: useInvitationSetupPicture({ ...wizard, step: 'extras', current }) };
+    return { wizard, picture: useInvitationSetupPicture({ ...wizard, step, current }) };
 }
 
 function Stage({ event }: { event: ReturnType<typeof wedding> }) {
@@ -143,4 +144,46 @@ it('grows to its full height at once, so it can scroll to the part the host is o
     setup();
     const box = screen.getByRole('region', { name: en.InvitationEditor.preview }).firstElementChild;
     expect(box?.classList).toContain('transition-none');
+});
+
+describe("the cover photo in the theme's frame", () => {
+    const { move, zoomIn, zoomOut } = en.InvitationEditor.photos;
+    const tools = () => [zoomIn, zoomOut, move].filter((name) => screen.queryByRole('button', { name }));
+    const media = storyMedia('m-9');
+    const onStep = (step: SetupStepId, coverMedia: typeof media | null = null) => {
+        const event = { ...wedding(null), createdAt: EVERY_SECTION_SINCE, coverMedia };
+        const { result } = renderHook(() => usePicture(event, true, 'rsvp', step), { wrapper: Providers });
+        const view = render(<SetupStage picture={result.current.picture} />, { wrapper: Providers });
+        const draw = () => view.rerender(<SetupStage picture={result.current.picture} />);
+        return { draft: () => result.current.wizard.draft, draw };
+    };
+
+    it('moves and zooms once it is uploaded, and the picture follows', () => {
+        const { draft, draw } = onStep('photo');
+        expect(tools()).toEqual([]);
+        act(() => draft().setCover({ url: 'blob:1', media: null }));
+        draw();
+        expect(tools()).toEqual([]);
+        act(() => draft().setCover({ url: 'blob:1', media }));
+        draw();
+        expect(tools()).toEqual([zoomIn, zoomOut, move]);
+        expect(screen.getByRole('button', { name: move }).closest('[inert]')).toBeNull();
+
+        act(() => screen.getByRole('button', { name: zoomIn }).click());
+        const cover = draft().document.sections.find((section) => section.type === 'feedCover');
+        expect(cover?.data).toMatchObject({ framePhoto: { coverMediaId: 'm-9', zoom: expect.any(Number) } });
+        draw();
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: zoomOut }).disabled).toBe(false);
+    });
+
+    it("moves the event's own photo too", () => {
+        onStep('photo', media);
+        expect(tools()).toEqual([zoomIn, zoomOut, move]);
+    });
+
+    it('only looks on the other steps', () => {
+        onStep('names', media);
+        expect(tools()).toEqual([]);
+        expect(document.querySelector('[inert]')).toBeTruthy();
+    });
 });

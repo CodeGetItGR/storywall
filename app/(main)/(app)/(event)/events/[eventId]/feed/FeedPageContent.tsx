@@ -298,13 +298,8 @@ export function FeedPageContent() {
                     cancelRef={cancelPill}
                     startOn={startOn}
                     onSocialFeed={feedMode.mode ? showSocialFeed : undefined}
-                    // While edit mode loads, room for its row.
-                    fallback={
-                        <>
-                            <div className="h-14 sm:h-15" />
-                            {feedTop}
-                        </>
-                    }
+                    // While edit mode loads, room for its row, on the cover's own background.
+                    fallback={<div className="[--feed-edit-top:3.5rem] sm:[--feed-edit-top:3.75rem]">{feedTop}</div>}
                     {...topParts}
                 />
             ) : (

@@ -26,14 +26,14 @@ export function VisitorInvitation({ id, design, onStored, onPublish }: VisitorIn
             return <VisitorDesignMissing />;
         case 'failed':
             return (
-                <div className="h-dvh">
+                <div className="h-full">
                     <InvitationEditorError light onRetry={reload} />
                 </div>
             );
         // Loading, or on the way to the event it became.
         default:
             return (
-                <div className="h-dvh">
+                <div className="h-full">
                     <InvitationEditorLoading light />
                 </div>
             );

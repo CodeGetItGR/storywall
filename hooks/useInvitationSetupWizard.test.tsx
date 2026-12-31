@@ -16,6 +16,7 @@ import type { EventWriter } from '@/lib/eventWriter';
 import { testEventWriter } from '@/lib/eventWriter.testUtils';
 import { readFeedLayout } from '@/lib/feedLayout';
 import { everySection, starterSections } from '@/lib/feedStarterSections';
+import { type CoverFrameMedia, setCoverFramePosition } from '@/lib/feedThemeFrame';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { DRAFT_REVISION_STALE_ERROR_CODE } from '@/lib/invitation/drafts';
@@ -216,6 +217,73 @@ describe('the main button', () => {
         act(() => wizard().draft.setCover({ url: 'blob:1', media: storyMedia('m-9') }));
         await next();
         expect(patches()).toEqual([{ coverMediaId: 'm-9' }]);
+        expect(wizard().draft.dirty).toBe(false);
+    });
+});
+
+describe("the cover photo's place in the theme's frame", () => {
+    const framePhoto = (document: InvitationDocument) => document.sections.flatMap((section) => (section.type === 'feedCover' ? [section.data.framePhoto] : []))[0];
+    const movePhoto = (wizard: ReturnType<typeof setup>['wizard'], media: CoverFrameMedia, imageX: number) => {
+        const { store } = wizard().draft;
+        const cover = store.getState().document.sections.find(({ type }) => type === 'feedCover')!;
+        act(() => store.getState().edit((draft) => setCoverFramePosition(draft, cover.id, media, { imageX, imageY: 50 })));
+    };
+
+    it('is saved after a new photo, which it is kept for', async () => {
+        const { wizard, next, skipTo } = setup();
+        const media = storyMedia('m-9');
+        const order: string[] = [];
+        skipTo(2);
+        act(() => wizard().draft.setCover({ url: 'blob:1', media }));
+        movePhoto(wizard, media, 20);
+        mocks.patch.mockImplementationOnce(async (_url: string, patch: EventPatchDto) => {
+            order.push('photo');
+            return answer(wedding(), patch);
+        });
+        mocks.put.mockImplementationOnce(async () => {
+            order.push('place');
+            return { revision: 1 };
+        });
+        await next();
+        expect(order).toEqual(['photo', 'place']);
+        expect(framePhoto(sentLayouts()[0].document)).toMatchObject({ coverMediaId: 'm-9', imageX: 20 });
+        expect(wizard()).toMatchObject({ index: 3, error: null, draft: { dirty: false } });
+    });
+
+    it('is saved alone when only the photo moved', async () => {
+        const media = storyMedia('m-1');
+        const { wizard, next, skipTo } = setup({ event: wedding({ coverMedia: media }) });
+        skipTo(2);
+        movePhoto(wizard, media, 80);
+        expect(wizard().draft.dirty).toBe(true);
+        await next();
+        expect(patches()).toEqual([]);
+        expect(framePhoto(sentLayouts()[0].document)).toMatchObject({ coverMediaId: 'm-1', imageX: 80 });
+        expect(wizard().draft.dirty).toBe(false);
+    });
+
+    it('goes back to the saved one with Skip, and nothing else does', async () => {
+        const media = storyMedia('m-1');
+        const { wizard, next, skipTo } = setup({ event: wedding({ coverMedia: media }) });
+        skipTo(2);
+        movePhoto(wizard, media, 80);
+        await next();
+        act(() => wizard().back());
+        movePhoto(wizard, media, 10);
+        act(() => wizard().draft.store.getState().sync(setSetupText('Join us', wizard().draft.context)));
+        act(() => wizard().skip());
+        const { document } = wizard().draft;
+        expect(framePhoto(document)).toMatchObject({ imageX: 80 });
+        expect(text(document)).toBe('Join us');
+    });
+
+    it('is taken away with Skip when none was saved', () => {
+        const media = storyMedia('m-1');
+        const { wizard, skipTo } = setup({ event: wedding({ coverMedia: media }) });
+        skipTo(2);
+        movePhoto(wizard, media, 80);
+        act(() => wizard().skip());
+        expect(framePhoto(wizard().draft.document)).toBeUndefined();
         expect(wizard().draft.dirty).toBe(false);
     });
 });
