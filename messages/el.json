@@ -1225,7 +1225,8 @@
                 "bestFit": "Ιδανικό για εσάς",
                 "everythingInPlus": "Όλα όσα περιλαμβάνει το {plan}, και επιπλέον",
                 "compare": "Σύγκριση όλων των πλάνων",
-                "continue": "Συνέχεια"
+                "continue": "Συνέχεια",
+                "missing": "Δεν διατίθεται για αυτή την εκδήλωση: {product}."
             },
             "plans": {
                 "title": "Όλα τα πλάνα",
@@ -7438,12 +7439,16 @@
             "INVITATION_QR_BOOK": "Προσκλητήριο + QR + ευχολόγιο",
             "ALL": "Και τα 4 μαζί"
         },
-        "sized": "{product}, έως {count} καλεσμένοι"
+        "sized": "{product}, έως {count} καλεσμένοι",
+        "guests": "Έως {count} καλεσμένοι"
     },
     "PricedExtras": {
         "heading": "Premium · Επιπλέον επιλογές",
         "included": "Περιλαμβάνεται",
-        "saving": "Γλιτώνεις {amount}"
+        "saving": "Γλιτώνεις {amount}",
+        "from": "Από {price}",
+        "discount": "Έκπτωση",
+        "total": "Σύνολο"
     },
     "PlanUsage": {
         "currentPlan": "Τωρινό πλάνο: {plan}",

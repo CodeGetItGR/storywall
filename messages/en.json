@@ -1098,7 +1098,8 @@
                 "bestFit": "Best fit for you",
                 "everythingInPlus": "Everything in {plan}, plus",
                 "compare": "Compare all plans",
-                "continue": "Continue"
+                "continue": "Continue",
+                "missing": "Not available for this event: {product}."
             },
             "plans": {
                 "title": "All plans",
@@ -7309,12 +7310,16 @@
             "INVITATION_QR_BOOK": "Invitation + QR + guest book",
             "ALL": "All four together"
         },
-        "sized": "{product}, up to {count} guests"
+        "sized": "{product}, up to {count} guests",
+        "guests": "Up to {count} guests"
     },
     "PricedExtras": {
         "heading": "Premium · Extra options",
         "included": "Included",
-        "saving": "You save {amount}"
+        "saving": "You save {amount}",
+        "from": "From {price}",
+        "discount": "Discount",
+        "total": "Total"
     },
     "PlanUsage": {
         "currentPlan": "Current plan: {plan}",
