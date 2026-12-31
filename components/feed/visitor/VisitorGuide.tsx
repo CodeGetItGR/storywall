@@ -29,7 +29,7 @@ export function VisitorGuide({ trial, startOn, onClose }: VisitorGuideProps) {
     return (
         <div className="h-dvh">
             {/* Behind the guide */}
-            <InvitationEditorLoading />
+            <InvitationEditorLoading light />
             {/* Guide */}
             <Suspense fallback={null}>
                 <SetupWizard

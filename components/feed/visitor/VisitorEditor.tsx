@@ -63,7 +63,7 @@ export function VisitorEditor({ trial, guide, onPublish }: VisitorEditorProps) {
                 {guide && <VisitorGuideButton onOpen={guide.open} />}
                 {/* Invitation */}
                 <LazyFeedEditTop
-                    fallback={<InvitationEditorLoading />}
+                    fallback={<InvitationEditorLoading light />}
                     event={trial.event}
                     scope="visitor"
                     source={source}
