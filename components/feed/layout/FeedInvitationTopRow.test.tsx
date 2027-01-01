@@ -40,6 +40,15 @@ describe('FeedInvitationTopRow', () => {
         expect(container.firstChild).not.toHaveClass('hidden');
     });
 
+    it('puts the install offer between the pencil and the switch, on phones too', () => {
+        const { container, rerender } = render(
+            <FeedInvitationTopRow pencil={<i>pencil</i>} modeSwitch={<div>switch</div>} install={<p>install</p>} />,
+        );
+        expect(container.textContent).toBe('pencilinstallswitch');
+        rerender(<FeedInvitationTopRow pencil={<i>pencil</i>} modeSwitch={null} install={<p>install</p>} />);
+        expect(container.firstChild).not.toHaveClass('hidden');
+    });
+
     it('draws nothing with neither', () => {
         const { container } = render(<FeedInvitationTopRow pencil={null} modeSwitch={null} />);
         expect(container.firstChild).toBeNull();

@@ -682,16 +682,11 @@
     min-height: 180px;
 }
 
-/* A feed with a design on it (components/feed/layout/FeedDesignTop.tsx). The app's own buttons stand in a row of their own
-   over the cover, whose edge lies behind them. */
+/* A feed with a design on it (components/feed/layout/FeedDesignTop.tsx). The app's own buttons lie over the top of the
+   cover and take no room, as on every other theme. */
 .dz_row {
     position: relative;
     z-index: 10;
-}
-.dz_row > * {
-    position: relative;
-    top: 0;
-    padding-block: 16px 12px;
 }
 /* What the app draws between a design's sections meets them as they meet each other: it fades in over the empty end of the
    one before, and ends with 80 px that the next one lies over */

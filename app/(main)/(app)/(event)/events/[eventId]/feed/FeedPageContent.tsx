@@ -227,7 +227,14 @@ export function FeedPageContent() {
                 graduatePhotoTool={coverTop.graduatePhotoTool}
             />
         ),
-        coverRow: <FeedInvitationTopRow pencil={invitationPencil} modeSwitch={modeSwitch} />,
+        coverRow: (
+            <FeedInvitationTopRow
+                pencil={invitationPencil}
+                modeSwitch={modeSwitch}
+                // Not while the host edits: edit mode has a row of its own there.
+                install={!editMode.editing && <InstallAppBanner inRow />}
+            />
+        ),
         // Under the stories, which bring their own space (FeedTopFrame); signed-out visitors get it under the cover (KAN-246).
         dateRow: <EventInfoSection event={event} placeHref={feedPlaceHref(event)} className="mt-1 w-full px-4" />,
         bar: <FeedTopBar event={event} isHost={isHost} countdown={headerCountdown ? null : countdown} />,
@@ -291,8 +298,8 @@ export function FeedPageContent() {
             {isHost && pendingTheme.showNotice && !editMode.editing && (
                 <PendingThemeNotice onPick={editMode.canEdit ? pickTheme : undefined} onDismiss={dismissThemeNotice} />
             )}
-            {/* Install */}
-            <InstallAppBanner />
+            {/* Install: the invitation has it over its cover, beside the switch */}
+            {!invitation && <InstallAppBanner />}
             {/* Invitation blocks, stories and RSVP */}
             {editMode.editing ? (
                 <LazyFeedEditTop

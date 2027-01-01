@@ -158,7 +158,7 @@ function DesignedTop({
             {/* Uploaded fonts: built only from validated names and urls, so safe to inline */}
             {view.fontFaces && <style>{view.fontFaces}</style>}
             <div ref={page} role="group" aria-label={event.title} className="outline-none">
-                {/* Edit pencil and mode switch, in a row of their own that the cover's top flows into */}
+                {/* Edit pencil, install offer and mode switch, over the top of the cover */}
                 {coverRow && <div className="dz_row">{coverRow}</div>}
 
                 <DesignRoot
