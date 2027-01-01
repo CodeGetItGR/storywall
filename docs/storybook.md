@@ -120,7 +120,7 @@ Reports are public and are deleted when the PR closes.
 
 To compare locally, run `npm run visual -- --base origin/staging --serve`. Run `npx playwright-core install chromium` once first. Windows renders differently from CI, so a local run only compares with itself, and CI decides.
 
-A capture that differs is taken again, up to twice. It counts as changed only when every attempt differs. A difference of 1% of the picture or more stops after one retake that comes out exactly the same.
+A capture that differs is taken again, up to twice. It counts as changed only when every attempt differs.
 
 CI runs the same steps through `scripts/visual/ci.ts`: one job builds Storybook, 6 jobs each capture and compare a share of the stories, and one job joins them into the report.
 

@@ -6,6 +6,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { goToSetupStep, SLOW, themeAnswer } from '@/.storybook/invitationSetup';
 import { LIGHT_THEME, THEME_FONTS } from '@/.storybook/readyInvitation';
+import { waitForAssets } from '@/.storybook/waitForAssets';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { VisitorInvitation } from '@/components/feed/visitor/VisitorInvitation';
 import { COMBINATION_PLANS, eventPlan } from '@/lib/__fixtures__/eventPlans';
@@ -88,6 +89,13 @@ export const GuideFirstStep: Story = {
     },
 };
 
+// The page moves while the design and its fonts arrive, and as a click adds to it. Scrolling last, once all that is over,
+// leaves it in the same place every time.
+async function endAt(element: HTMLElement, block: ScrollLogicalPosition) {
+    await waitForAssets();
+    element.scrollIntoView({ block });
+}
+
 // The invitation sold alone and with each of its extras.
 const PRICED = COMBINATION_PLANS.map((plan) => ({ ...plan, moduleKeys: [...plan.moduleKeys, 'schedule', 'rsvp'] }));
 
@@ -96,8 +104,8 @@ async function pickPriced(globals: Globals, product: 'QR' | 'FEED') {
     await goToSetupStep(globals, 4);
     const { PricedExtras, PlanNames } = copyFor(globals);
     const premium = await screen.findByRole('region', { name: PricedExtras.heading }, SLOW);
-    premium.scrollIntoView({ block: 'end' });
     await userEvent.click(within(premium).getByRole('checkbox', { name: new RegExp(`^${PlanNames.products[product]}`) }));
+    await endAt(premium, 'end');
 }
 
 // The guide's last step, down at the extras that cost more, with one picked.
@@ -133,6 +141,7 @@ export const NotSaved: Story = {
         await userEvent.click(await within(section).findByRole('button', { name: copy.sections.hide }, SLOW));
         await userEvent.click(publish);
         await screen.findByRole('button', { name: copy.retry }, SLOW);
+        await endAt(section, 'center');
     },
 };
 
