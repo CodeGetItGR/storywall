@@ -53,7 +53,7 @@ export const WithCoverPhoto: Story = { args: { event: withPhoto, written: true }
 export const Guest: Story = { tags: ['visual-mobile-only'], parameters: guest(wedding) };
 
 // The host's Edit pencil and the switch lie over the top of the cover: over the page's own colour here.
-export const CoverRow: Story = { args: { coverRow: true } };
+export const CoverRow: Story = { args: { only: 'feedCover', coverRow: true } };
 
 // Social Feed keeps its own look.
 export const SocialFeed: Story = { tags: ['visual-mobile-only'], args: { mode: 'feed' } };

@@ -8,6 +8,7 @@
 - Put the story next to its component: `components/<domain>/Foo.tsx` → `components/<domain>/Foo.stories.tsx`.
 - Title stories by area: `UI/…`, `Common/…`, then the domain folder name (`Feed/…`, `Manage/…`, `Admin/…`).
 - One story per meaningful state: default, empty, loading, error, long content, disabled. Don't add stories that only change a prop nobody sees.
+- Draw a whole page once per look. A story about one part of it draws only that part: a page thousands of pixels tall takes many times longer to capture than one section, and any change on it marks the whole picture as changed.
 - Use `fn()` from `storybook/test` for callback props, so they show in the Actions panel.
 - Stateful demos go in a small named component in the story file (the `react/jsx-no-bind` rule bans inline arrows in JSX).
 
@@ -119,11 +120,19 @@ Reports are public and are deleted when the PR closes.
 
 To compare locally, run `npm run visual -- --base origin/staging --serve`. Run `npx playwright-core install chromium` once first. Windows renders differently from CI, so a local run only compares with itself, and CI decides.
 
+A capture that differs is taken again, up to twice. It counts as changed only when every attempt differs. A difference of 1% of the picture or more stops after one retake that comes out exactly the same.
+
 CI runs the same steps through `scripts/visual/ci.ts`: one job builds Storybook, 6 jobs each capture and compare a share of the stories, and one job joins them into the report.
 
 The report page is built from `scripts/visual/report/` (`src/`, `index.html` and `vite.config.ts`). After changing any of these, `scripts/visual/config.ts`, or the React or Vite version, run `npm run visual:page` and commit `scripts/visual/report/dist/index.html`. The check fails if that file is out of date. If it conflicts in a merge, run `npm run visual:page` instead of resolving it by hand.
 
 The code is in `scripts/visual/`, and the design is in `docs/superpowers/specs/2026-11-06-visual-regression-tool-design.md`.
+
+## Accessibility scan
+
+The `accessibility` job of the same workflow scans every story with Storybook's accessibility addon (axe), once per story: in Greek, on a phone, or on a computer for a `visual-desktop-only` story. It uses the Storybook the visual check has already built and runs next to the captures. Nothing waits for it, and the captures run with the scan off.
+
+It only reports for now: the problems are in the run's summary, and the full list is in the `accessibility` artifact. Failing on them is KAN-174. To run it on your computer: `npm run visual:ci -- accessibility --storybook storybook-static --out visual-output/accessibility`.
 
 ## App screens on the landing pages
 

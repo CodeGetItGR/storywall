@@ -4,6 +4,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { storyWizardAppConfig } from '@/.storybook/fixtures';
 import { withSiteSelection } from '@/.storybook/siteSelection';
 import { STORY_BAPTISM_THEMES, STORY_WEDDING_THEMES } from '@/components/saveMyDate/storefront/storefrontStoryData';
+import { HomeReviews } from '@/components/site/home/HomeReviews';
 import { HomeSections } from '@/components/site/home/HomeSections';
 import { SiteShell } from '@/components/site/shared/SiteShell';
 import { SITE_CONFIG, SITE_CONFIG_WITH_BIRTHDAYS } from '@/lib/site/__fixtures__/siteConfig';
@@ -47,7 +48,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { tags: [] };
 
-export const WithReviews: Story = { args: { reviews: REVIEWS }, tags: ['visual-desktop-only'] };
+// The reviews alone: the rest of the page is in Default.
+export const WithReviews: Story = {
+    args: { reviews: REVIEWS },
+    tags: ['visual-desktop-only'],
+    render: ({ reviews }) => <HomeReviews reviews={reviews} />,
+};
 
 // The birthday's prices all the way down the page.
 export const Birthday: Story = { parameters: { site: { config: SITE_CONFIG_WITH_BIRTHDAYS, eventType: 'birthday' } }, tags: ['visual-desktop-only'] };
