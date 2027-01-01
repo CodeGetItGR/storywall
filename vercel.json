@@ -4,8 +4,7 @@
     "deploymentEnabled": {
       "**": false,
       "main": true,
-      "staging": true,
-      "claude/invitation-design-packs": true
+      "staging": true
     }
   }
 }
