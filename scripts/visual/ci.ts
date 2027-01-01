@@ -9,6 +9,7 @@
 //   capture-base --share 0/6 --plan <file> --storybook <dir> --out <dir>    capture one share of the base build's stories
 //   compare-share --share 0/6 --plan <file> --base <sha> --base-records <file> --base-storybook <dir>
 //                                                                           compare one share with the base into visual-output/report
+//   accessibility --storybook <dir> --out <dir>                            scan every story for accessibility problems, report only
 //   join-report --plan <file> --storybook <dir> --base <sha> --timings <file>  join the share reports into manifest.json
 //   join --storybook <dir> --dir <dir> --sha <sha> [--timings <file>]       join the shares' records into captures.json
 //   base-state --sha <sha> --cache-hit [true|false|<empty>]                 write state=saved|pending|missing and run-id to $GITHUB_OUTPUT
@@ -19,6 +20,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSy
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { scanStories, scanTargets, summarize } from './accessibility';
 import { baseState, findPendingBaselineRun, runStatus, waitForRun } from './baseline';
 import { captureAll, captureTarget } from './capture';
 import { findMissingStories } from './missingStories';
@@ -41,6 +43,7 @@ import {
     withBaseRecheck,
     withStorybook,
 } from './steps';
+import type { StoryIndex } from './stories';
 import type { CaptureRecord } from './types';
 
 const { values: args, positionals } = parseArgs({
@@ -151,6 +154,17 @@ async function compareShare() {
     });
 }
 
+// Lists the problems in the run's summary and in accessibility.json. It fails only when nothing can be scanned (KAN-174).
+async function accessibility() {
+    const storybookDir = required('storybook');
+    const index = readJson<StoryIndex>(join(storybookDir, 'index.json'));
+    const scans = await withStorybook(storybookDir, (browser, origin) => scanStories(browser, origin, scanTargets(index)));
+    writeJson(join(required('out'), 'accessibility.json'), scans);
+    const summary = summarize(scans);
+    print(summary);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+}
+
 function joinReport() {
     const baseSha = required('base');
     const added = git('diff', '--diff-filter=A', '--name-only', baseSha, 'HEAD').split('\n').filter(Boolean);
@@ -222,6 +236,7 @@ const steps: Record<string, () => unknown> = {
     capture: () => captureShare('head'),
     'capture-base': () => captureShare('base'),
     'compare-share': compareShare,
+    accessibility,
     'join-report': joinReport,
     join: joinRecords,
     'base-state': baseStateStep,
