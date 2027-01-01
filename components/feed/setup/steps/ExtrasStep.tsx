@@ -35,7 +35,7 @@ export function ExtrasStep({ wizard }: SetupFormProps) {
             </div>
 
             {/* Extras that cost more */}
-            {priced.items.length > 0 && <PricedExtraTiles heading={priced.heading} items={priced.items} total={priced.total} onTap={tapPriced} />}
+            {priced.items.length > 0 && <PricedExtraTiles heading={priced.heading} items={priced.items} onTap={tapPriced} />}
         </>
     );
 }

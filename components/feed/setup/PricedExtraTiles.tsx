@@ -4,19 +4,18 @@ import { useCallback, useId } from 'react';
 
 import { EXTRA_TILE, GROUP_TITLE, PICKED } from '@/components/feed/setup/setupStyles';
 import { SetupTileFace } from '@/components/feed/setup/SetupTileFace';
-import type { PricedExtrasTotalView, PricedExtraView } from '@/hooks/usePricedExtras';
+import type { PricedExtraView } from '@/hooks/usePricedExtras';
 import type { PricedExtraId } from '@/lib/invitationExtras';
 import { cn } from '@/lib/utils';
 
 type PricedExtraTilesProps = {
     heading: string;
     items: PricedExtraView[];
-    total: PricedExtrasTotalView | null;
     onTap: (id: PricedExtraId) => void;
 };
 
 // The extras that cost more, under the free ones. Three in a row, so a long name and its price fit on a phone.
-export function PricedExtraTiles({ heading, items, total, onTap }: PricedExtraTilesProps) {
+export function PricedExtraTiles({ heading, items, onTap }: PricedExtraTilesProps) {
     const titleId = useId();
     return (
         <section aria-labelledby={titleId} className="mt-5 lg:mt-6">
@@ -31,14 +30,6 @@ export function PricedExtraTiles({ heading, items, total, onTap }: PricedExtraTi
                     <PricedExtraTile key={item.id} item={item} onTap={onTap} />
                 ))}
             </div>
-
-            {/* Discount */}
-            {total?.discount && (
-                <p className="mt-3 flex justify-between gap-3 border-t border-black/8 pt-3 text-[15px] text-ink">
-                    <span>{total.discount.label}</span>
-                    <span className="tabular-nums">{total.discount.amount}</span>
-                </p>
-            )}
         </section>
     );
 }
