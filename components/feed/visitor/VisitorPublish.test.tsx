@@ -11,10 +11,12 @@ import { ERROR_CODES } from '@/lib/api/errors';
 import type { AppConfigResponseDto, EventRequestDto } from '@/lib/api/types';
 import { navigateToCheckout } from '@/lib/billing';
 import { writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { FEED_TOUR_SEEN_KEY } from '@/lib/feedEditTour';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey } from '@/lib/invitationTrial/keys';
 import type { TrialDetails } from '@/lib/invitationTrial/types';
+import { routes } from '@/lib/routes';
 import en from '@/messages/en.json';
 
 vi.mock('next/navigation', async () => (await import('@/components/feed/visitor/navigationMock.testUtils')).navigationMock);
@@ -203,6 +205,45 @@ describe('publishing a design', () => {
         expect(window.location.search).toBe('');
         expect(screen.getByRole('button', { name: publish })).toBeInTheDocument();
         expect(router.replace).not.toHaveBeenCalled();
+    }, 30_000);
+});
+
+describe('the end of the guide', () => {
+    const { adminNote, saveToAccount } = en.InvitationTrial;
+    const { see, guide } = en.InvitationSetup;
+    const finishGuide = async (user: typeof storyUser | null = null) => {
+        seed({ setupMark: null }, user && user.userId);
+        if (!user) saveTrialKey('t-1', { token: 'key-t-1', themeSlug: 'olive', expiresAt: '2099-01-01T00:00:00Z' });
+        await open(user);
+        for (let step = 0; step < 4; step++) await press(en.InvitationEditor.tour.skip);
+        await press('Continue');
+        await screen.findByRole('button', { name: see });
+    };
+
+    it('publishes from there, and closing the plans shows the editor without its tour', async () => {
+        await finishGuide();
+        expect(screen.getByRole('button', { name: publish })).toHaveFocus();
+        window.localStorage.removeItem(FEED_TOUR_SEEN_KEY);
+        await publishIt();
+        expect(screen.queryByRole('dialog', { name: guide })).toBeNull();
+        await settle(1500);
+        expect(screen.getAllByRole('dialog')).toHaveLength(1);
+        await press(wizard.close);
+        await waitFor(() => expect(window.location.search).toBe(''));
+        expect(await screen.findByRole('button', { name: publish })).toBeInTheDocument();
+    }, 30_000);
+
+    it('keeps it on an account without paying', async () => {
+        await finishGuide();
+        await press(saveToAccount);
+        expect(router.push.mock.calls).toEqual([[routes.auth.login({ next: '/try/t-1' })]]);
+    }, 30_000);
+
+    it('has no Publish for an admin, and no account to offer to one who has it', async () => {
+        await finishGuide({ ...storyUser, role: 'ADMIN' });
+        expect(screen.queryByRole('button', { name: publish })).toBeNull();
+        expect(screen.getByText(adminNote)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: saveToAccount })).toBeNull();
     }, 30_000);
 });
 

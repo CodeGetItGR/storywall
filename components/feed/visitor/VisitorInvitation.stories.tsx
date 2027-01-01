@@ -4,6 +4,7 @@ import { fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
+import { storyUser } from '@/.storybook/fixtures';
 import { goToSetupStep, SLOW, themeAnswer } from '@/.storybook/invitationSetup';
 import { LIGHT_THEME, THEME_FONTS } from '@/.storybook/readyInvitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
@@ -115,10 +116,39 @@ export const GuidePricedIncluded: Story = {
     play: ({ globals }) => pickPriced(globals, 'FEED'),
 };
 
+// The end of the guide: publish, see it, or keep it on an account.
+export const GuideEnd: Story = {
+    args: NEW,
+    play: async ({ globals }) => {
+        await goToSetupStep(globals, 5);
+        await findPublish(globals);
+    },
+};
+
 // After the guide: edit mode with Publish, and how long it is kept.
 export const EditorWithPublish: Story = {
     play: async ({ globals }) => {
         await findPublish(globals);
+    },
+};
+
+// On an account: how long it is kept there.
+export const EditorOnAccount: Story = {
+    parameters: { app: { user: storyUser } },
+    beforeEach({ msw }) {
+        msw.use(http.get('*/api/invitation-trials/:id', () => HttpResponse.json({ ...stored, owned: true })));
+    },
+    play: async ({ globals }) => {
+        await findPublish(globals);
+    },
+};
+
+// An admin can't publish.
+export const EditorForAdmin: Story = {
+    ...EditorOnAccount,
+    parameters: { app: { user: { ...storyUser, role: 'ADMIN' } } },
+    play: async ({ globals }) => {
+        await screen.findByText(copyFor(globals).InvitationTrial.adminNote, {}, SLOW);
     },
 };
 

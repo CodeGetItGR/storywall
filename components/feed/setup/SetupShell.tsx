@@ -7,6 +7,7 @@ import { SetupBar } from '@/components/feed/setup/SetupBar';
 import { SetupIcon } from '@/components/feed/setup/SetupIcon';
 import { SetupNextField } from '@/components/feed/setup/SetupNextField';
 import { SetupProgress } from '@/components/feed/setup/SetupProgress';
+import { SetupReadyButton } from '@/components/feed/setup/SetupReadyButton';
 import { SetupSheetBody } from '@/components/feed/setup/SetupSheetBody';
 import { SetupStage } from '@/components/feed/setup/SetupStage';
 import { ERROR_TEXT } from '@/components/feed/setup/setupStyles';
@@ -33,13 +34,15 @@ type SetupShellProps = {
     line?: string | null;
     // What everything picked costs, on the step that has prices.
     total?: PricedExtrasTotalView | null;
+    // The last screen's buttons, in place of the one that shows the invitation (SetupWizard).
+    end?: (see: () => void) => ReactNode;
     children: ReactNode;
 };
 
 // The setup wizard's screen: the picture over the sheet that asks, and the bar; side by side on a wide screen. The
 // preview leaves only the picture and the bar. After the last step the sheet only says it is ready. While the phone keyboard is
 // open the sheet is only the field being typed in, and the picture has the rest.
-export function SetupShell({ wizard, picture, icon, title, line, total, children }: SetupShellProps) {
+export function SetupShell({ wizard, picture, icon, title, line, total, end, children }: SetupShellProps) {
     const t = useTranslations('InvitationSetup');
     const tEditor = useTranslations('InvitationEditor');
     const root = useRef<HTMLDivElement>(null);
@@ -66,15 +69,13 @@ export function SetupShell({ wizard, picture, icon, title, line, total, children
                     {/* Ready */}
                     <h2 className={SETUP_TITLE}>{t('ready')}</h2>
                     {showsSwitchTip && <SetupSwitchTip id={tipId} />}
-                    <button
-                        type="button"
-                        data-setup-see=""
-                        aria-describedby={showsSwitchTip ? tipId : undefined}
-                        onClick={close}
-                        className="min-h-13.5 w-full rounded-full bg-[linear-gradient(120deg,#ff8fb3,#ff9a7d_55%,#ffc27a)] px-8.5 text-[17px] font-bold text-ink focus-ring transition-transform active:scale-[0.985] lg:w-auto"
-                    >
-                        {t('see')}
-                    </button>
+                    {end ? (
+                        end(close)
+                    ) : (
+                        <SetupReadyButton main aria-describedby={showsSwitchTip ? tipId : undefined} onClick={close}>
+                            {t('see')}
+                        </SetupReadyButton>
+                    )}
                 </div>
             ) : (
                 <div

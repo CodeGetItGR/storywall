@@ -20,7 +20,7 @@ export function useInvitationSetupFocus(root: RefObject<HTMLElement | null>, { i
         if (was.index === index && was.form === form && was.ready === ready) return;
         before.current = { index, form, ready };
         const find = (selector: string) => root.current?.querySelector<HTMLElement>(selector) ?? null;
-        const target = ready ? find('[data-setup-see]') : !form && was.form && current ? find(`[data-setup-tile="${current}"]`) : null;
+        const target = ready ? find('[data-setup-main]') : !form && was.form && current ? find(`[data-setup-tile="${current}"]`) : null;
         (target ?? find(SETUP_TITLE))?.focus({ preventScroll: true });
     }, [current, form, index, ready, root]);
 }

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
 
 import { SetupArea, SetupField } from '@/components/feed/setup/SetupFields';
+import { SetupMapLink } from '@/components/feed/setup/SetupMapLink';
 import { SetupAddRow, SetupRemoveRow } from '@/components/feed/setup/SetupRowButtons';
 import { setupItemFieldId, setupItemRowId, type SetupListRow, useInvitationSetupList } from '@/hooks/useInvitationSetupList';
 import { useInvitationSetupStay } from '@/hooks/useInvitationSetupStay';
@@ -39,12 +40,13 @@ export function StayForm({ wizard }: SetupFormProps) {
 // How to reach a place to stay: each is optional, and the invitation shows the ones filled in.
 function StayContact({ wizard, id, ensure }: SetupFormProps & { id: string; ensure: (id: string) => void }) {
     const t = useTranslations('InvitationEditor.sectionSettings');
-    const { stay, website, setPhone, setEmail, setWebsite, isLink } = useInvitationSetupStay(wizard.draft, id, ensure);
+    const { stay, website, mapLink, setPhone, setEmail, setWebsite, setMapLink, isLink } = useInvitationSetupStay(wizard.draft, id, ensure);
     const checkWebsite = useCallback((value: string) => (isLink(value) ? null : t('invalidLink')), [isLink, t]);
     const part = (field: string) => setupItemPath('accommodation', id, field);
 
     return (
         <div className="grid grid-cols-2 gap-x-2.5 gap-y-3">
+            <SetupMapLink part={part('mapUrl')} value={mapLink} onChange={setMapLink} className="col-span-2" />
             <SetupField type="tel" label={t('contactLinks.phone')} part={part('phone')} value={stay?.phone ?? ''} onChange={setPhone} maxLength={300} />
             <SetupField type="email" label={t('contactLinks.email')} part={part('email')} value={stay?.email ?? ''} onChange={setEmail} maxLength={300} />
             <SetupField

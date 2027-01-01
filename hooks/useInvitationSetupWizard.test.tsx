@@ -482,7 +482,7 @@ describe('when and where', () => {
         const { wizard, next, skipTo } = setup();
         skipTo(1);
         mocks.post.mockRejectedValueOnce(new ApiError(500, {}));
-        act(() => wizard().draft.change({ ceremony: { name: 'Chapel', address: '' }, reception: { time: '21:00', name: 'Garden', address: '' } }));
+        act(() => wizard().draft.change({ ceremony: { name: 'Chapel', address: '', mapLink: '' }, reception: { time: '21:00', name: 'Garden', address: '', mapLink: '' } }));
         await next();
         expect(wizard().index).toBe(1);
         expect(wizard().draft.dirty).toBe(true);
@@ -509,7 +509,7 @@ describe('an event that is not a wedding', () => {
         const { wizard, next, skipTo } = setup({ event: wedding({ eventType: 'GRADUATION', title: 'Graduation' }), sessions: [main, party] });
         skipTo(1);
         expect(wizard().asksReception).toBe(false);
-        act(() => wizard().draft.change({ ceremony: { name: 'Hall', address: '' } }));
+        act(() => wizard().draft.change({ ceremony: { name: 'Hall', address: '', mapLink: '' } }));
         await next();
         expect(patches()).toMatchObject([{ locationName: 'Hall' }]);
         expect(mocks.del).not.toHaveBeenCalled();
@@ -953,7 +953,7 @@ describe('with a writer', () => {
         act(() => wizard().draft.change({ names: ['Maria', 'John'] }));
         await next();
         expect(writer.saveEvent).toHaveBeenLastCalledWith({ title: 'Maria & John' });
-        act(() => wizard().draft.change({ date: '2090-07-03', time: '18:00', ceremony: { name: 'Church', address: '' }, reception: { time: '21:00', name: 'Villa', address: '' } }));
+        act(() => wizard().draft.change({ date: '2090-07-03', time: '18:00', ceremony: { name: 'Church', address: '', mapLink: '' }, reception: { time: '21:00', name: 'Villa', address: '', mapLink: '' } }));
         await next();
         expect(writer.saveEvent).toHaveBeenLastCalledWith(expect.objectContaining({ locationName: 'Church', startAt: expect.any(String) }));
         expect(vi.mocked(writer.saveEvent).mock.lastCall?.[0]).not.toHaveProperty('endAt');
@@ -967,7 +967,7 @@ describe('with a writer', () => {
 
         act(() => wizard().back());
         act(() => wizard().back());
-        act(() => wizard().draft.change({ reception: { time: '22:00', name: 'Villa', address: '' } }));
+        act(() => wizard().draft.change({ reception: { time: '22:00', name: 'Villa', address: '', mapLink: '' } }));
         await next();
         expect(writer.updateSession).toHaveBeenCalledWith('ses-new', expect.objectContaining({ startAt: expect.any(String) }));
         act(() => wizard().back());
