@@ -21,12 +21,13 @@ import {
     visibleThemes,
 } from '@/lib/invitation/themeCatalogue';
 import type { InvitationThemePublicDto } from '@/lib/invitation/themePreview';
+import { SHOWCASE_EVENT_TYPES } from '@/lib/site/showcase';
 
 describe('hosts’ themes', () => {
-    it('are offered for the six event types with themes, and no others', () => {
-        expect(HOST_THEME_EVENT_TYPES).toEqual(['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION']);
-        expect(hasHostThemes('GRADUATION')).toBe(true);
-        expect(hasHostThemes('SOCIAL_EVENT')).toBe(false);
+    it('are offered for every event type, and nothing else', () => {
+        expect([...HOST_THEME_EVENT_TYPES].sort()).toEqual([...SHOWCASE_EVENT_TYPES].sort());
+        expect(hasHostThemes('SOCIAL_EVENT')).toBe(true);
+        expect(hasHostThemes('SOMETHING_NEW')).toBe(false);
         expect(hasHostThemes(null)).toBe(false);
     });
 

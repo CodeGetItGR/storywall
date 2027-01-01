@@ -74,7 +74,7 @@ describe('ThemePageView', () => {
     });
 
     it('offers only the demo of a design hosts cannot pick yet', () => {
-        renderPage({ theme: { ...OLIVE, eventType: 'PRIVATE_PARTY' } });
+        renderPage({ theme: { ...OLIVE, eventType: 'CORPORATE' } });
         expect(screen.getByRole('link', { name: 'Live demo' })).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Try it free' })).toBeNull();
     });

@@ -23,7 +23,7 @@ export function useInvitationSetupPriced({ priced, document, setBlock, writer }:
         () => (priced?.kind === 'trial' ? { ...priced, extras: picked, setExtras: setPicked } : priced),
         [picked, priced],
     );
-    const { heading, items, onPick } = usePricedExtras(source, document, setBlock);
+    const { heading, items, total, onPick } = usePricedExtras(source, document, setBlock);
     const dirty = !samePicks(picked, stored);
 
     // Saves the picks together with the rest of the step.
@@ -45,5 +45,5 @@ export function useInvitationSetupPriced({ priced, document, setBlock, writer }:
     );
     const restore = useCallback(() => setPicked(stored), [stored]);
 
-    return { heading, items, onPick, dirty, saveWith, restore };
+    return { heading, items, total, onPick, dirty, saveWith, restore };
 }

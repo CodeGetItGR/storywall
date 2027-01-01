@@ -2,12 +2,12 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import type { PlanTierResponseDto } from '@/lib/api/types';
-import { planDisplayName, type PlanNameCopy, planNameList, planShortName } from '@/lib/planNames';
+import { planDisplayName, type PlanNameCopy, planNameCopy, planNameList, planShortName } from '@/lib/planNames';
 
 // The messages plan names are built from.
 export function usePlanNameCopy(): PlanNameCopy {
     const t = useTranslations('PlanNames');
-    return useMemo(() => ({ product: (product) => t(`products.${product}`), sized: (product, count) => t('sized', { product, count }) }), [t]);
+    return useMemo(() => planNameCopy(t), [t]);
 }
 
 type NamedPlan = Pick<PlanTierResponseDto, 'name' | 'maxMembers' | 'product'>;

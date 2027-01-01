@@ -6,6 +6,8 @@ import { useId } from 'react';
 import { CREATE_EVENT_WIZARD_HEADING_ID } from '@/components/event/create/wizard/createEventWizardIds';
 import { PlanCard } from '@/components/event/create/wizard/plan/PlanCard';
 import { PlanExtras } from '@/components/event/create/wizard/plan/PlanExtras';
+import { PlanExtrasTotal } from '@/components/event/create/wizard/plan/PlanExtrasTotal';
+import { PlanPicks } from '@/components/event/create/wizard/plan/PlanPicks';
 import { PlanProducts } from '@/components/event/create/wizard/plan/PlanProducts';
 import { PlanSizeChips } from '@/components/event/create/wizard/plan/PlanSizeChips';
 import { PlansSheet } from '@/components/event/create/wizard/plan/PlansSheet';
@@ -15,13 +17,13 @@ import { useCreateEventPlansSheet } from '@/hooks/useCreateEventPlansSheet';
 import { useCreateEventWizardPlanStep } from '@/hooks/useCreateEventWizardPlanStep';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
 
-// Step 2: what to buy (when this event type sells more than one product), its size, the plan that fits, and a way to
-// see every plan.
+// Step 2: what to buy, for how many guests, and what it costs. While an older plan is on sale for the event type: its
+// products, their sizes, the plan that fits, and a way to see every plan.
 export function PlanStep() {
     const t = useTranslations('CreateEventPage.wizard.plan');
     const tPage = useTranslations('CreateEventPage');
     const sizesHeadingId = useId();
-    const { isLoading, isEmpty, heading, sizesHeading, sizesLabel, canCompare, products, chips, card, extras, ...step } =
+    const { isLoading, isEmpty, heading, missing, picks, sizesHeading, sizesLabel, canCompare, products, chips, card, extras, ...step } =
         useCreateEventWizardPlanStep();
     // Publishing a design made before there was an event.
     const { trial } = useCreateEventForm();
@@ -41,6 +43,12 @@ export function PlanStep() {
 
             {!isLoading && !isEmpty && (
                 <>
+                    {/* Not sold for this event */}
+                    {missing && <p className="rounded-xl bg-[#f6f1ec] p-4 text-sm text-ink">{missing}</p>}
+
+                    {/* Products to tick */}
+                    {picks && <PlanPicks picks={picks} labelledBy={CREATE_EVENT_WIZARD_HEADING_ID} />}
+
                     {/* Products */}
                     {products.length > 0 && (
                         <PlanProducts
@@ -74,13 +82,17 @@ export function PlanStep() {
                         <PlanCard
                             card={card}
                             extras={
-                                extras && (
-                                    <PlanExtras
-                                        extras={extras}
-                                        onToggle={step.onToggleExtra}
-                                        onSelectSize={step.onSelectPlan}
-                                        onSizeKeyDown={step.onChipKeyDown}
-                                    />
+                                picks ? (
+                                    <PlanExtrasTotal total={picks.total} />
+                                ) : (
+                                    extras && (
+                                        <PlanExtras
+                                            extras={extras}
+                                            onToggle={step.onToggleExtra}
+                                            onSelectSize={step.onSelectPlan}
+                                            onSizeKeyDown={step.onChipKeyDown}
+                                        />
+                                    )
                                 )
                             }
                             onDurationChange={step.onDurationChange}

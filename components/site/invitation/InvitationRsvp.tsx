@@ -2,6 +2,7 @@ import { INVITATION_RICH, type InvitationText } from '@/components/site/invitati
 import { RsvpOneList } from '@/components/site/invitation/RsvpOneList';
 import { RsvpPhones } from '@/components/site/invitation/RsvpPhones';
 import { RsvpScattered } from '@/components/site/invitation/RsvpScattered';
+import { SiteAnchor } from '@/components/site/shared/SiteAnchor';
 import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import { SITE_FOCUS, SITE_SERIF, SITE_WRAP } from '@/components/site/shared/siteStyles';
 import type { Locale } from '@/i18n/config';
@@ -26,13 +27,13 @@ export function InvitationRsvp({ locale, t }: { locale: Locale; t: InvitationTex
             </h2>
             <p className="mx-auto mt-5.5 max-w-155 text-[17px] leading-[1.5] text-[#6e6e73] min-[901px]:text-[19px]">{t('rsvp.intro')}</p>
             <p className="mt-5.5 flex flex-wrap justify-center gap-x-5.5 gap-y-2.5 text-[16px] font-semibold text-[#e8615f] min-[901px]:gap-x-6.5">
-                <a
+                <SiteAnchor
                     className={LINK}
                     href={routes.events.new({ product: 'INVITATION' })}
                     {...landingClickAttributes({ event: 'create', placement: 'rsvp' })}
                 >
                     {t('rsvp.try')} <span aria-hidden="true">›</span>
-                </a>
+                </SiteAnchor>
                 <a className={LINK} href={INVITATION_DEMO_HREF} {...landingClickAttributes({ event: 'demo', placement: 'rsvp' })}>
                     {t('rsvp.demo')} <span aria-hidden="true">›</span>
                 </a>

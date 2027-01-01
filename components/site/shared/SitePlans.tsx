@@ -1,25 +1,23 @@
+'use client';
+
 import { useTranslations } from 'next-intl';
 
 import { SitePlanCard } from '@/components/site/shared/SitePlanCard';
 import { SiteGradient, SiteSectionHead } from '@/components/site/shared/SiteSectionHead';
+import { useSiteSelection } from '@/hooks/useSiteSelection';
 import { landingSectionAttributes } from '@/lib/landingTracking';
+import { SINGLE_PRODUCTS } from '@/lib/site/combinations';
 import { SITE_SECTION } from '@/lib/site/links';
-import { hasPackages, PACKAGE_PRODUCTS } from '@/lib/site/packages';
-import type { SitePrices } from '@/lib/site/prices';
 import { cn } from '@/lib/utils';
 
-type SitePlansProps = {
-    prices: SitePrices;
-    // The space around it: the home page's, or a product page's.
-    size: 'home' | 'product';
-};
-
-// One card per product on sale, and all four together. Left out while nothing is.
-export function SitePlans({ prices, size }: SitePlansProps) {
-    const { products, bundle } = prices;
+// One card per product the picked event type sells, and all four together. Left out while nothing is on sale.
+// size: the space around it, the home page's or a product page's.
+export function SitePlans({ size }: { size: 'home' | 'product' }) {
+    const { eventType, prices } = useSiteSelection();
+    const { bundle, products } = prices;
     const t = useTranslations('SiteShared.plans');
-    if (!hasPackages(prices)) return null;
-    const singles = PACKAGE_PRODUCTS.flatMap((product) => {
+    if (!eventType) return null;
+    const singles = SINGLE_PRODUCTS.flatMap((product) => {
         const price = products[product];
         return price ? [{ product, price }] : [];
     });

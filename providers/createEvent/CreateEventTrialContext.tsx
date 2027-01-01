@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react';
 
-import type { EventBillingResponseDto, EventDetailResponseDto, EventTypeConvention } from '@/lib/api/types';
+import type { EventBillingResponseDto, EventDetailResponseDto, EventTypeConvention, PlanTierResponseDto } from '@/lib/api/types';
 import type { PricedExtraId } from '@/lib/invitationExtras';
 import type { TrialDetails, TrialExtra } from '@/lib/invitationTrial/types';
 
@@ -56,6 +56,8 @@ export type CreateEventTrial = {
 export type CreateEventTrialView = {
     // The event exists, on this plan.
     isLocked: boolean;
+    // Every plan of its event type on sale, also those it can't be published on.
+    plansOnSale: readonly PlanTierResponseDto[];
     // What all four leaves off the single prices.
     saving: { amountMinor: number; currency: string } | null;
     isSavingDetails: boolean;

@@ -1,10 +1,10 @@
 'use client';
 
 import { useInvalidate } from '@refinedev/core';
-import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useSetPlanModules, useUpdatePlanTier } from '@/hooks/useAdmin';
+import { useConfigFieldErrors } from '@/hooks/useConfigFieldErrors';
 import { useConfigValueLabels } from '@/hooks/useConfigValueLabels';
 import { useUpdatePlanModuleConfig } from '@/hooks/usePlanModuleConfigs';
 import { type LimitDraft, membersValue, NEW_PLAN_LIMITS, planLimitsOf } from '@/lib/adminPlanLimits';
@@ -13,7 +13,6 @@ import { bringerOf, storedModules } from '@/lib/includedModules';
 import {
     type ConfigChange,
     type ConfigObject,
-    isValidNumberDraft,
     knownConfigFields,
     knownDraftFromConfig,
     limitedKeysFromDraft,
@@ -44,7 +43,6 @@ export type PendingCellSave = {
 };
 
 export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: EditableCell; plan: PlanTierResponseDto; onSavedAction: () => void }) {
-    const t = useTranslations('AdminPage');
     const updateConfig = useUpdatePlanModuleConfig();
     const setPlanModules = useSetPlanModules();
     const updatePlan = useUpdatePlanTier();
@@ -64,22 +62,8 @@ export function usePlanModuleCellDraft({ cell, plan, onSavedAction }: { cell: Ed
 
     const fields = useMemo(() => knownConfigFields(cell.moduleKey), [cell.moduleKey]);
 
-    const fieldErrors = useMemo(() => {
-        const errors: Record<string, string> = {};
-        for (const field of fields) {
-            if (field.type !== 'number') continue;
-            // Unlimited counts have no number to check; "Up to" and required fields need a valid one.
-            if (!field.required && !limitedKeys.includes(field.key)) continue;
-            if (!isValidNumberDraft(field, knownDraft[field.key] ?? '')) {
-                errors[field.key] = field.storage
-                    ? t('plans.grid.cell.invalidStorage')
-                    : field.max === undefined
-                      ? t('plans.grid.cell.invalidNumber', { min: field.min ?? 0 })
-                      : t('plans.grid.cell.invalidNumberRange', { min: field.min ?? 0, max: field.max });
-            }
-        }
-        return errors;
-    }, [fields, knownDraft, limitedKeys, t]);
+    const readErrors = useConfigFieldErrors();
+    const fieldErrors = useMemo(() => readErrors(fields, knownDraft, limitedKeys), [fields, knownDraft, limitedKeys, readErrors]);
 
     // Keys without a control here are sent back as they are.
     const configAfter = useMemo(

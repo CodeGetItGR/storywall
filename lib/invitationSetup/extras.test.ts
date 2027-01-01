@@ -80,6 +80,22 @@ describe('which extras there are', () => {
         expect(extras.every((id) => isExtraAvailable(fresh(), id, context()))).toBe(true);
     });
 
+    it('follows the sections an admin gave the type', () => {
+        const at = (type: string, offered: string[] | null) => ({ ...context(['save_my_date'], type), offered });
+        const has = (id: 'dressCode' | 'faq', where: SetupContext) => isExtraAvailable(defaultFeedLayout(), id, where);
+        expect(has('dressCode', at('BIRTHDAY', null))).toBe(false);
+        expect(has('dressCode', at('BIRTHDAY', ['dressCode']))).toBe(true);
+        expect(has('faq', at('BIRTHDAY', ['dressCode']))).toBe(false);
+    });
+
+    it('gives a couple the one contact when each having their own is switched off', () => {
+        const at = { ...context(), offered: ['invitation', 'contact'] };
+        const document = produce(defaultFeedLayout(), showExtra('contact', at));
+        expect(document.sections.map(({ type }) => type)).toContain('contact');
+        expect(document.sections.map(({ type }) => type)).not.toContain('coupleContact');
+        expect(tickedExtras(document, ['contact'], at, { ...NEW, finished: true })).toEqual(['contact']);
+    });
+
     // A birthday's invitation has no Gift section of its own.
     it('offers a birthday the gift with the gift tool only, and a gender reveal its game', () => {
         const offered = (keys: string[], type: string) => {

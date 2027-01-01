@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
-import { INVITATION_DEMO_HREF, invitationExtras, marqueeItems, screenPlace, stripThemes } from '@/lib/site/invitationPage';
-import type { SitePrices } from '@/lib/site/prices';
-
-const price = (label: string, from = false) => ({ amountMinor: 1, currency: 'EUR', label, from });
-const PRICES: SitePrices = { products: {}, bundle: { now: price('€139'), before: '€164', saving: '€25', feedUpgrade: '€70' } };
+import { INVITATION_DEMO_HREF, marqueeItems, screenPlace, stripThemes } from '@/lib/site/invitationPage';
 
 describe('marqueeItems', () => {
     it('alternates occasions and what the invitation does, starting with weddings', () => {
@@ -21,28 +17,6 @@ describe('marqueeItems', () => {
         expect(hrefs([])).toEqual([]);
         expect(hrefs(['WEDDING'])).toEqual([['weddings', '/weddings']]);
         expect(hrefs(['WEDDING', 'GENDER_REVEAL']).map(([key]) => key)).toEqual(['weddings', 'genderReveals']);
-    });
-});
-
-describe('invitationExtras', () => {
-    const addons = { qr: price('€59'), wishbook: price('€49', true) };
-
-    it('prices Social Feed as the step up to all four, and the others as add-ons', () => {
-        const extras = invitationExtras(PRICES, addons, { socialFeed: '/social-feed', qr: null, wishbook: null });
-        expect(extras).toEqual([
-            { key: 'socialFeed', amount: '+€70', from: false, href: '/social-feed' },
-            { key: 'qr', amount: '+€59', from: false, href: null },
-            { key: 'wishbook', amount: '+€49', from: true, href: null },
-        ]);
-    });
-
-    it('has no amounts when the server gives none', () => {
-        const extras = invitationExtras({ products: {}, bundle: null }, { qr: null, wishbook: null }, {});
-        expect(extras.map(({ amount, href }) => [amount, href])).toEqual([
-            [null, null],
-            [null, null],
-            [null, null],
-        ]);
     });
 });
 

@@ -16,6 +16,7 @@ import { CollaborationsSection } from '@/components/admin/collaborations/Collabo
 import { CostTrackingPanel } from '@/components/admin/CostTrackingPanel';
 import { DemoEventsSection } from '@/components/admin/demoEvents/DemoEventsSection';
 import { EventsSection } from '@/components/admin/events/EventsSection';
+import { EventTypesSection } from '@/components/admin/eventTypes/EventTypesSection';
 import { FunnelPanel } from '@/components/admin/funnel/FunnelPanel';
 import { InviartCollectionsPanel } from '@/components/admin/inviart/InviartCollectionsPanel';
 import { ModerationPanel } from '@/components/admin/moderation/ModerationPanel';
@@ -53,6 +54,7 @@ export function AdminConsole() {
     if (tab === 'campaigns') return <CampaignsPanel canEditDiscount={role === 'ADMIN'} />;
     if (tab === 'moduleUsage') return <ModuleUsagePanel />;
     if (tab === 'paidServices') return <PaidServicesCatalogPanel />;
+    if (tab === 'eventTypes') return <EventTypesSection />;
     if (tab === 'plans') return <PlansSection />;
     if (tab === 'discountCodes') return <AdminDiscountCodesPanel />;
     if (tab === 'guestOffer') return <AdminGuestOfferPanel />;

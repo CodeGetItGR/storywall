@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { siteFaqItems } from '@/lib/site/faq';
+import { quotesPrice, siteFaqItems } from '@/lib/site/faq';
 
 const ITEMS = [
     { q: 'How much?', a: '{price}. You design it for free.' },
@@ -17,5 +17,9 @@ describe('siteFaqItems', () => {
 
     it('drops the price sentence alone when there is no price', () => {
         expect(siteFaqItems(ITEMS, null)[0].a).toBe('You design it for free.');
+    });
+
+    it('knows which answers quote it', () => {
+        expect(ITEMS.map(({ a }) => quotesPrice(a))).toEqual([true, false]);
     });
 });

@@ -332,6 +332,29 @@ describe('the product in the wizard', () => {
         expect(open('&type=wedding&product=CAKE').result.current.selectedCode).toBe(today);
     });
 
+    it('says what the event type does not sell of a link, until something else is picked', () => {
+        const noFeed = COMBINATION_PLANS.filter((plan) => plan.product !== 'FEED' && plan.product !== 'ALL');
+        plansEnabled.data = noFeed;
+        const { result } = open('&type=wedding&product=ALL');
+        expect(result.current).toMatchObject({ selectedCode: 'WEDDING_INVITATION', missingProducts: ['FEED'] });
+        act(() => result.current.onSelectPlan('WEDDING_QR'));
+        expect(result.current).toMatchObject({ selectedCode: 'WEDDING_QR', missingProducts: [] });
+    });
+
+    it('says it too when the event type changes, and forgets it with one that sells it', () => {
+        plansEnabled.data = COMBINATION_PLANS;
+        const { result, rerender } = open('&type=wedding&product=FEED');
+        expect(result.current).toMatchObject({ selectedCode: 'WEDDING_FEED_100', missingProducts: [] });
+        plansEnabled.data = COMBINATION_PLANS.filter((plan) => plan.product === 'INVITATION');
+        act(() => result.current.onSelectEventType('BAPTISM'));
+        rerender();
+        expect(result.current.missingProducts).toEqual(['FEED']);
+        plansEnabled.data = COMBINATION_PLANS;
+        act(() => result.current.onSelectEventType('WEDDING'));
+        rerender();
+        expect(result.current).toMatchObject({ selectedCode: 'WEDDING_FEED_100', missingProducts: [] });
+    });
+
     it('keeps the saved size only when the link asks for the same product', () => {
         writeCreateEventWizardDraft({ ...savedDraft, eventType: 'WEDDING', product: 'ALL', planCode: 'WEDDING_ALL_300' });
         expect(open('&type=wedding&product=ALL').result.current.selectedCode).toBe('WEDDING_ALL_300');
@@ -463,6 +486,14 @@ describe('the invitation and its extras in the wizard', () => {
         });
     });
 
+    it('buys what is ticked as it is where every price comes from a price table', () => {
+        plansEnabled.data = COMBINATION_PLANS.map((plan) =>
+            plan.code === 'WEDDING_INVITATION_QR_BOOK' ? { ...plan, initialOptions: eventPlanOptions(plan.code, [[12, 15000]]) } : plan,
+        );
+        const { result } = open('&type=wedding&product=INVITATION_QR_BOOK');
+        expect(result.current).toMatchObject({ selectedCode: 'WEDDING_INVITATION_QR_BOOK', selectedPlan: { code: 'WEDDING_INVITATION_QR_BOOK' } });
+    });
+
     it('keeps every length of a plan the invitation is not sold as long as', () => {
         plansEnabled.data = repriced('WEDDING_INVITATION_QR', [
             [3, 9000],
@@ -493,6 +524,11 @@ describe('the invitation and its extras in the wizard', () => {
             [['wishbook', 'socialFeed'], 'WEDDING_ALL_100'],
         ])('opens on the plan of what was picked, for 12 months: %j', (extras, code) => {
             expect(design(...extras)).toMatchObject({ selectedCode: code, selectedOption: { months: 12 } });
+        });
+
+        it('knows every plan on sale, for the price of each product alone', () => {
+            expect(design('qr').trial?.plansOnSale.map(({ code }) => code)).toContain('WEDDING_QR');
+            expect(design('qr').eventPlans.map(({ code }) => code)).not.toContain('WEDDING_QR');
         });
 
         it('opens on the cheapest that fits where the invitation alone is not sold', () => {

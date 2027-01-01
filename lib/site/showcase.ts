@@ -27,6 +27,17 @@ export function showcaseOccasions(themes: readonly InvitationThemeCardDto[]): Sh
 // Positions in the list of occasions and in that occasion's designs.
 export type ShowcasePick = { occasion: number; theme: number };
 
+// The page's own event type first, when it has a design.
+export function firstShowcasePick(occasions: readonly ShowcaseOccasion[], eventType: EventTypeConvention | null): ShowcasePick {
+    return {
+        occasion: Math.max(
+            0,
+            occasions.findIndex((occasion) => occasion.eventType === eventType),
+        ),
+        theme: 0,
+    };
+}
+
 // The next design the showcase shows by itself: the next event type, at the design after the last one seen there.
 // seen: how many designs of each event type were shown, by its position.
 export function nextShowcasePick(

@@ -1098,7 +1098,8 @@
                 "bestFit": "Best fit for you",
                 "everythingInPlus": "Everything in {plan}, plus",
                 "compare": "Compare all plans",
-                "continue": "Continue"
+                "continue": "Continue",
+                "missing": "Not available for this event: {product}."
             },
             "plans": {
                 "title": "All plans",
@@ -2669,7 +2670,9 @@
             "groom": "Groom",
             "bride": "Bride",
             "dad": "Dad",
-            "mum": "Mum"
+            "mum": "Mum",
+            "he": "He",
+            "she": "She"
         },
         "send": "Send",
         "yourAnswer": "Your answer: {answer}",
@@ -3250,7 +3253,7 @@
             "visitors": "Visitors",
             "moduleUsage": "Module usage",
             "costTracking": "Cost tracking",
-            "plans": "Plans",
+            "plans": "Old plans",
             "paidServices": "Paid services",
             "inviart": "INVIART",
             "discountCodes": "Discount codes",
@@ -3278,7 +3281,8 @@
             "phones": "Phones",
             "campaigns": "Campaigns",
             "outreach": "Partner outreach",
-            "outreachRequests": "Requests"
+            "outreachRequests": "Requests",
+            "eventTypes": "Event types"
         },
         "inviart": {
             "title": "INVIART collections",
@@ -4001,7 +4005,9 @@
                 "SHOP_CATEGORY_CREATED": "Shop category created",
                 "SHOP_CATEGORY_UPDATED": "Shop category changed",
                 "SHOP_CATEGORY_DELETED": "Shop category deleted",
-                "SHOP_CATEGORY_COLLECTIONS_CHANGED": "Shop category collections changed"
+                "SHOP_CATEGORY_COLLECTIONS_CHANGED": "Shop category collections changed",
+                "PRICE_SETTINGS_SAVED": "Shared prices changed",
+                "EVENT_TYPE_MODULES_SAVED": "Event type modules changed"
             }
         },
         "errorEvents": {
@@ -4589,7 +4595,7 @@
         },
         "plans": {
             "loading": "Loading plans...",
-            "sectionTitle": "Plans",
+            "sectionTitle": "Old plans",
             "noEventTypes": "No event types yet.",
             "rail": {
                 "eventTypes": "Event types",
@@ -4738,15 +4744,6 @@
                 "notIncluded": "Not included",
                 "unlockOnce": "+{price} once",
                 "unlockMonthly": "+{price}/mo",
-                "applicability": {
-                    "label": "Availability for this event type",
-                    "UNSUPPORTED": "Unsupported",
-                    "DEFAULT_ON": "Supported",
-                    "confirmTitle": "Change {module} for {eventType}?",
-                    "confirmBody": "{before} → {after}",
-                    "unsupportedWarning": "The module is removed from every event of this type.",
-                    "confirm": "Apply"
-                },
                 "cell": {
                     "title": "{module} · {plan}",
                     "includedSwitch": "Included in plan",
@@ -4825,19 +4822,12 @@
                 "paidEvents": "This also changes {count, plural, one {# paid event} other {# paid events}}."
             },
             "priceTable": {
-                "edit": "Edit prices",
-                "addUp": "Add up the prices",
-                "copy": "Copy to other event types",
                 "putOnSale": "Put on sale",
-                "addSize": "Add size",
                 "oldPlans": "Old plans",
                 "restore": "Restore old plans",
                 "restoreBody": "The new plans go off sale and the old ones return. Paid events do not change.",
                 "discardBody": "The prices you typed will be lost.",
-                "goesOnSale": "Goes on sale",
                 "goesOffSale": "Goes off sale",
-                "changes": "Changes",
-                "offSale": "Off sale",
                 "saved": "The new prices are on sale.",
                 "columns": {
                     "product": "Product",
@@ -4850,22 +4840,18 @@
                 "notices": {
                     "codes": "{count, plural, one {# discount code works} other {# discount codes work}} only on old plans.",
                     "addons": "{count, plural, one {# add-on works} other {# add-ons work}} only on old plans.",
-                    "noUpgrade": "{count, plural, one {# paid event} other {# paid events}} will have no upgrade.",
-                    "noPrice": "{product} has no price.",
-                    "noExtension": "No price for 12 more months: {products}.",
-                    "allNotCheaper": "{product}: costs no less than buying them apart."
+                    "noUpgrade": "{count, plural, one {# paid event} other {# paid events}} will have no upgrade."
                 },
                 "refusals": {
                     "noPrices": "Add at least one price.",
-                    "storageMissing": "Add storage for {plan}.",
-                    "guestsInvalid": "Add a different number of guests for each size.",
-                    "mustCostMore": "{plan} must cost more than {other}.",
-                    "needsMoreStorage": "{plan} needs at least as much storage as {other}.",
+                    "mustCostMore": "{plan} must cost at least 5€ more than {other}.",
                     "campaignTooLow": "The campaign “{campaign}” makes {plan} too cheap to charge. The minimum is {amount}.",
                     "productNotAvailable": "{product} can't be sold for this event type.",
                     "noOldPlans": "There are no old plans to restore.",
                     "oldPlanNotSellable": "{plan} can't go back on sale.",
-                    "nothingToCopy": "There are no prices to copy."
+                    "incomplete": "Fill this in.",
+                    "tooManySizes": "At most 10 prices. Use bigger steps.",
+                    "moreGuestsCostMore": "More guests must cost more, also for all four."
                 }
             },
             "restore": "Restore",
@@ -4907,20 +4893,9 @@
             "imageRemoveTitle": "Remove the card image?",
             "imageRemoveBody": "The card goes back to its default look.",
             "moduleCopy": {
-                "title": "Module names",
-                "custom": "Custom",
-                "default": "Default",
-                "empty": "No modules are on for this event type.",
                 "loading": "Loading modules…",
-                "name": "Name",
-                "description": "Description",
-                "cardLabel": "Plan card line",
-                "cardLabelHint": "Leave empty to use the name.",
                 "english": "English",
-                "greek": "Greek",
-                "reset": "Reset to default",
-                "resetTitle": "Reset {module} to default?",
-                "resetBody": "The default name and description show again everywhere for this event type."
+                "greek": "Greek"
             }
         },
         "appReviews": {
@@ -5427,7 +5402,6 @@
             "moduleAlreadyGranted": "This module is already on for this event. Refresh the page.",
             "moduleCopyIncomplete": "Fill in both English and Greek.",
             "moduleCopyTooLong": "Too long. Shorten it and try again.",
-            "moduleCopyModuleUnsupported": "This module isn't on for this event type.",
             "moduleNotAvailable": "This event type doesn't support that module.",
             "eventAlreadySuspended": "This event is already suspended. Refresh the page.",
             "eventAlreadyClosed": "This event is already closed. Refresh the page.",
@@ -6833,6 +6807,184 @@
                 "areas": "Pick at least one area.",
                 "schedule": "The end must be after the start."
             }
+        },
+        "eventTypesPage": {
+            "title": "Event types",
+            "byType": "By event type",
+            "byTypeHint": "Open one to change its prices and modules.",
+            "same": "Same for every event",
+            "sameHint": "A change here reaches every event type.",
+            "saves": "saves {amount}",
+            "guests": "{count} guests",
+            "products": {
+                "INVITATION": "Invitation",
+                "FEED": "Social Feed",
+                "QR": "QR Photo Upload",
+                "WISHBOOK": "Wishbook",
+                "QR_WISHBOOK": "QR + Wishbook",
+                "INVITATION_QR": "Invitation + QR",
+                "INVITATION_BOOK": "Invitation + Wishbook",
+                "INVITATION_QR_BOOK": "Invitation + QR + Wishbook",
+                "ALL": "All four"
+            },
+            "states": {
+                "ON_SALE": "On sale",
+                "NOT_ON_SALE": "Not on sale",
+                "OLD_PLANS": "Old plans",
+                "HIDDEN": "Hidden"
+            },
+            "tabs": {
+                "prices": {
+                    "name": "Prices",
+                    "hint": "Products, guests, photo space",
+                    "showsIn": "Price pages, create event, upgrades",
+                    "affects": "New purchases. Paid events keep what they bought."
+                },
+                "modules": {
+                    "name": "Modules",
+                    "hint": "What each product includes",
+                    "on": "Every event of this type can use it, paid ones too.",
+                    "off": "New events don't get it. Events that have it keep it."
+                }
+            },
+            "facts": {
+                "showsIn": "Shows in",
+                "affects": "Affects",
+                "on": "On",
+                "off": "Off"
+            },
+            "leave": {
+                "title": "Leave without saving?",
+                "body": "Your changes on this tab will be lost.",
+                "stay": "Stay",
+                "confirm": "Leave"
+            },
+            "shared": {
+                "edit": "Edit",
+                "ofThePrice": "of the price",
+                "result": "What it does to each event type",
+                "blocks": {
+                    "wishbook": "Wishbook",
+                    "discounts": "Discounts",
+                    "extension": "12 more months"
+                },
+                "hints": {
+                    "wishbook": "Its price on its own.",
+                    "discounts": "When products are bought together.",
+                    "extension": "To keep an event for another year."
+                },
+                "fields": {
+                    "wishbookAmountMinor": "Wishbook",
+                    "twoPercent": "Any 2 products",
+                    "threePercent": "Any 3 products",
+                    "withFeedPercent": "Invitation + Social Feed",
+                    "extensionPercent": "Part of the price"
+                }
+            },
+            "tips": {
+                "worksFrom": "Works from {min}.",
+                "worksBetween": "Works from {min} to {max}.",
+                "worksUpTo": "Works up to {max}%.",
+                "empty": "Empty: not sold.",
+                "atLeast": "At least {min}.",
+                "atMost": "At most {max}.",
+                "atLeastBecause": "At least {min}, because of {types}.",
+                "atMostBecause": "At most {max}, because of {types}.",
+                "noneWorks": "Doesn't work with the other numbers."
+            },
+            "prices": {
+                "about": {
+                    "INVITATION": "With this event's own designs.",
+                    "QR": "No guest limit. The photo space is the limit.",
+                    "WISHBOOK": "One price for every event.",
+                    "FEED": "Includes QR Photo Upload and Wishbook. The price goes up with the guests."
+                },
+                "photoSpace": "Photo space",
+                "fits": "About {photos} photos and {videos} videos",
+                "from": "From",
+                "every": "Every",
+                "to": "Up to",
+                "guestsUnit": "guests",
+                "guests": "Guests",
+                "endsAt": "Ends at {count}",
+                "fields": {
+                    "from": "Guests at the first price",
+                    "every": "Guests in each step",
+                    "add": "Added in each step",
+                    "to": "Most guests"
+                },
+                "startFrom": "Start from another event type",
+                "together": "When bought together",
+                "togetherHint": "Prices are added up, the discount comes off, and the result ends in ,99.",
+                "allTitle": "Invitation + Social Feed (all four), −{percent}%",
+                "addedUp": "Added up",
+                "willChange": "{count, plural, one {# price} other {# prices}} will change",
+                "willGoOnSale": "{count, plural, one {# price} other {# prices}} will go on sale",
+                "keepSpace": "{count, plural, one {# paid event keeps the space it bought} other {# paid events keep the space they bought}}."
+            },
+            "modules": {
+                "always": "Always there:",
+                "turnedOn": "On: {names}.",
+                "turnedOff": "Off: {names}.",
+                "inProduct": "{name} ({product})",
+                "settings": "Settings",
+                "rename": "Rename modules",
+                "cards": {
+                    "invitation": {
+                        "name": "Invitation",
+                        "about": "What a host can add to the invitation.",
+                        "showsIn": "Invitation editor, setup guide"
+                    },
+                    "socialFeed": {
+                        "name": "Social Feed",
+                        "about": "What hosts and guests can use.",
+                        "showsIn": "The feed and its menu"
+                    }
+                },
+                "names": {
+                    "title": "Module names",
+                    "more": "Description and short name",
+                    "empty": "Empty: the usual name.",
+                    "field": "{module}, {field}, {language}",
+                    "name": "Name",
+                    "description": "Description",
+                    "cardLabel": "Short name",
+                    "discardBody": "The names you typed will be lost."
+                },
+                "about": {
+                    "sections": {
+                        "coupleNames": "Both names, written large.",
+                        "coupleProfiles": "Their photos, words and parents.",
+                        "weddingSponsors": "Names and photos.",
+                        "ourStoryProposal": "How it happened, with photos.",
+                        "coupleContact": "The couple's phones.",
+                        "baby": "The child's name and photo.",
+                        "parentsPhoto": "Names and photo.",
+                        "godparents": "Names and photo.",
+                        "graduates": "Everyone who graduates.",
+                        "countdown": "Days left until the event.",
+                        "locations": "Where it happens, with maps.",
+                        "gallery": "Photos the host adds.",
+                        "dressCode": "What to wear, with colours.",
+                        "accommodation": "Where guests can sleep.",
+                        "faq": "Questions guests ask.",
+                        "contact": "Who to call."
+                    },
+                    "modules": {
+                        "rsvp": "Guests say if they're coming and how many.",
+                        "stories": "Moments that stay for a short time.",
+                        "playlist": "Guests suggest songs and vote.",
+                        "member_roles": "Guests pick a role, like best man.",
+                        "co_hosts": "Others who help manage the event.",
+                        "vendors": "The professionals, shown on the event.",
+                        "wishlist": "The hosts' bank details for a monetary gift.",
+                        "quiz_polls": "A quiz about the hosts, and polls.",
+                        "theme": "A picture and a colour for the event.",
+                        "he_or_she": "Guests guess before the reveal."
+                    }
+                },
+                "discardSettings": "Your changes to the settings will be lost."
+            }
         }
     },
     "SectionStart": {
@@ -7158,12 +7310,16 @@
             "INVITATION_QR_BOOK": "Invitation + QR + guest book",
             "ALL": "All four together"
         },
-        "sized": "{product}, up to {count} guests"
+        "sized": "{product}, up to {count} guests",
+        "guests": "Up to {count} guests"
     },
     "PricedExtras": {
         "heading": "Premium · Extra options",
         "included": "Included",
-        "saving": "You save {amount}"
+        "saving": "You save {amount}",
+        "from": "From {price}",
+        "discount": "Discount",
+        "total": "Total"
     },
     "PlanUsage": {
         "currentPlan": "Current plan: {plan}",
@@ -13105,7 +13261,9 @@
                     "name": "ALL FOUR TOGETHER",
                     "features": ["Digital invitation", "Social Feed", "QR Photo Upload", "Digital guest book"]
                 }
-            }
+            },
+            "feedIncludes": "QR Photo Upload and guest book included",
+            "photoSpace": "About {photos} photos and {videos} videos"
         },
         "showcase": {
             "home": {

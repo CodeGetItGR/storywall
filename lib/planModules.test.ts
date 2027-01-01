@@ -1,7 +1,7 @@
 import { MailOpen, Palette } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 
-import { getModuleMeta, hasModuleCopyOverride, moduleCopyDraft, moduleCopyPatch, resolveModuleCopy } from '@/lib/planModules';
+import { getModuleMeta, isModuleCopyChanged, moduleCopyDraft, moduleCopyPatch, resolveModuleCopy } from '@/lib/planModules';
 
 describe('getModuleMeta', () => {
     it('names the theme module when the registry has no row for it', () => {
@@ -54,8 +54,13 @@ describe('moduleCopyPatch', () => {
         expect(moduleCopyPatch(draft)).toEqual({ incomplete: { field: 'cardLabel', locale: 'el' } });
     });
 
-    it('tells a row with any override apart from a default one', () => {
-        expect(hasModuleCopyOverride({ name: null, description: null, cardLabel: null })).toBe(false);
-        expect(hasModuleCopyOverride({ description: { en: 'a', el: 'b' } })).toBe(true);
+    it('knows what was typed from what is saved, apart from spaces around it', () => {
+        const saved = { name: { en: 'Capsule', el: 'Κάψουλα' } };
+        const draft = moduleCopyDraft(saved);
+        expect(isModuleCopyChanged(saved, draft)).toBe(false);
+        draft.name.en = ' Capsule ';
+        expect(isModuleCopyChanged(saved, draft)).toBe(false);
+        draft.name.en = 'Time capsule';
+        expect(isModuleCopyChanged(saved, draft)).toBe(true);
     });
 });

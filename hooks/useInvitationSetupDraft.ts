@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { useFeedLayout } from '@/hooks/useFeedLayout';
 import { useFeedUploadedMedia } from '@/hooks/useFeedUploadedMedia';
 import { useInvitationEditorStore } from '@/hooks/useInvitationEditorStore';
+import { useInvitationSections } from '@/hooks/useInvitationSections';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto, EventGiftAccountResponseDto, EventSessionResponseDto, MediaResponseDto } from '@/lib/api/types';
 import { withoutFramedPhotos } from '@/lib/feedThemeFrame';
@@ -43,7 +44,11 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 // (useInvitationSetupSaves); a step can also go back to it.
 export function useInvitationSetupDraft({ event, layout, sessions, account }: SetupDraftInput) {
     const copy = useSectionCopy();
-    const context = useMemo<SetupContext>(() => ({ eventType: event.eventType, modules: event.modules, copy }), [event.eventType, event.modules, copy]);
+    const offered = useInvitationSections(event.eventType);
+    const context = useMemo<SetupContext>(
+        () => ({ eventType: event.eventType, modules: event.modules, offered, copy }),
+        [event.eventType, event.modules, offered, copy],
+    );
 
     // The server's side.
     const [saved, setSaved] = useState(() => {

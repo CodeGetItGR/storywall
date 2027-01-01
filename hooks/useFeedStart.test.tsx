@@ -5,6 +5,7 @@ import { useFeedStart } from '@/hooks/useFeedStart';
 import type { EventModuleResponseDto } from '@/lib/api/types';
 
 vi.mock('@/hooks/useFeedStarterPrompt', () => ({ useFeedStarterPrompt: () => undefined }));
+vi.mock('@/hooks/useInvitationSections', () => ({ useInvitationSections: () => null }));
 vi.mock('@/hooks/useSectionCopy', () => {
     const copy = () => '';
     return { useSectionCopy: () => copy };

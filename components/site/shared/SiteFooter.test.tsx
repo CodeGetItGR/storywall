@@ -16,14 +16,23 @@ vi.mock('@/lib/api/client', () => ({ api: { publicGet: () => new Promise(() => {
 
 const COMPANY: AppCompanyDto = { name: 'Δοκιμή ΙΚΕ', supportEmail: 'help@example.com', vatNumber: '123456789', gemiNumber: '987654321000' };
 
-function mount({ company, page = 'home', locale = 'el' }: { company?: AppCompanyDto | null; page?: SitePageKey; locale?: Locale } = {}) {
+type Setup = {
+    company?: AppCompanyDto | null;
+    // The server couldn't read them, and the browser could.
+    fromBrowser?: boolean;
+    page?: SitePageKey;
+    locale?: Locale;
+};
+
+function mount({ company, fromBrowser = false, page = 'home', locale = 'el' }: Setup = {}) {
     const client = new QueryClient();
-    if (company !== undefined) client.setQueryData(appConfigKeys.all, { company, newsletter: { enabled: false } });
+    if (fromBrowser) client.setQueryData(appConfigKeys.all, { company, newsletter: { enabled: false } });
+    const settings = fromBrowser || company === undefined ? null : { company, newsletter: null };
     return render(
         <QueryClientProvider client={client}>
             <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en}>
                 <LandingMotionProvider>
-                    <SiteFooter liveOccasions={['WEDDING']} packagesHref="#paketa" page={page} />
+                    <SiteFooter liveOccasions={['WEDDING']} packagesHref="#paketa" page={page} settings={settings} />
                 </LandingMotionProvider>
             </NextIntlClientProvider>
         </QueryClientProvider>,
@@ -36,8 +45,8 @@ afterEach(() => {
 });
 
 describe('SiteFooter', () => {
-    it('shows the company details', () => {
-        mount({ company: COMPANY });
+    it.each([false, true])('shows the company details (asked for by the browser: %s)', (fromBrowser) => {
+        mount({ company: COMPANY, fromBrowser });
         expect(screen.getByText('© 2026 StoryWall · Δοκιμή ΙΚΕ · ΑΦΜ 123456789 · ΓΕΜΗ 987654321000')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'help@example.com' })).toHaveAttribute('href', 'mailto:help@example.com');
     });

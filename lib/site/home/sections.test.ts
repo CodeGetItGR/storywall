@@ -3,25 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const live = vi.hoisted(() => ({ pages: true }));
 vi.mock('@/lib/newLandingRelease', () => ({ showsNewLanding: () => live.pages }));
 
-import { homeProducts, homeProfessions, productPageHref } from '@/lib/site/home/sections';
-import type { SitePrice } from '@/lib/site/prices';
-
-const price: SitePrice = { amountMinor: 7500, currency: 'EUR', label: '75€', from: true };
+import { homeProfessions, productPageHref } from '@/lib/site/home/sections';
 
 beforeEach(() => {
     live.pages = true;
-});
-
-describe('homeProducts', () => {
-    it('names the four products in order, each with its own price', () => {
-        const products = homeProducts({ products: { INVITATION: price }, bundle: null });
-        expect(products.map(({ key, price: its }) => [key, its?.label ?? null])).toEqual([
-            ['invitation', '75€'],
-            ['socialFeed', null],
-            ['qr', null],
-            ['wishbook', null],
-        ]);
-    });
 });
 
 describe('productPageHref', () => {

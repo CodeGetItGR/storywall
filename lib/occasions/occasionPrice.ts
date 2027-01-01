@@ -3,6 +3,7 @@ import type { AppConfigResponseDto, EventTypeConvention } from '@/lib/api/types'
 import { promotedOptionAmountMinor } from '@/lib/billing';
 import { resolveLandingCategoryPlans } from '@/lib/landingCategories';
 import { formatLandingOptionPrice } from '@/lib/landingPricing';
+import { planDisplayName, type PlanNameCopy } from '@/lib/planNames';
 import { liveInitialOptions, splitLitePlans } from '@/lib/planTiers';
 
 // Values for an occasion's price sentences ({range, select, …} in its copy): 'span' for two or more
@@ -13,14 +14,20 @@ export type OccasionPriceValues = { range: 'span' | 'single' | 'none'; from: str
 const NO_PRICES: OccasionPriceValues = { range: 'none', from: '', fromName: '', to: '', toName: '' };
 
 // The cheapest and dearest price the occasion's pricing section sells, across its full plans and every duration.
-export function occasionPriceValues(config: AppConfigResponseDto | null, eventType: EventTypeConvention, locale: Locale): OccasionPriceValues {
+// names: the messages plan names are built from (planNameCopy).
+export function occasionPriceValues(
+    config: AppConfigResponseDto | null,
+    eventType: EventTypeConvention,
+    locale: Locale,
+    names: PlanNameCopy,
+): OccasionPriceValues {
     if (!config) return NO_PRICES;
     const { plans } = resolveLandingCategoryPlans(config.planTiers, [eventType], config.memberRolesByEventType);
     const prices = splitLitePlans(plans)
         .full.flatMap((plan) =>
             liveInitialOptions(plan).flatMap((option) => {
                 const price = formatLandingOptionPrice(plan, option, locale);
-                return price ? [{ amountMinor: promotedOptionAmountMinor(option, plan), name: plan.name, price }] : [];
+                return price ? [{ amountMinor: promotedOptionAmountMinor(option, plan), name: planDisplayName(plan, names), price }] : [];
             }),
         )
         .sort((left, right) => left.amountMinor - right.amountMinor);

@@ -4,30 +4,33 @@ import { describe, expect, it } from 'vitest';
 
 import { STORY_WEDDING_THEMES } from '@/components/saveMyDate/storefront/storefrontStoryData';
 import { InvitationView } from '@/components/site/invitation/InvitationView';
+import { TestSiteSelection } from '@/components/site/shared/__fixtures__/TestSiteSelection';
 import type { Locale } from '@/i18n/config';
 import type { AppConfigResponseDto } from '@/lib/api/types';
 import type { InvitationThemeCardDto } from '@/lib/invitation/themeCatalogue';
-import { SITE_CONFIG } from '@/lib/site/__fixtures__/siteConfig';
-import { invitationExtras, marqueeItems } from '@/lib/site/invitationPage';
+import { SITE_CONFIG, SITE_CONFIG_WITH_BIRTHDAYS } from '@/lib/site/__fixtures__/siteConfig';
+import { openingSale } from '@/lib/site/eventType';
+import { marqueeItems } from '@/lib/site/invitationPage';
 import { siteProductLinks } from '@/lib/site/links';
-import { sitePrices } from '@/lib/site/prices';
+import { sitePrices, siteSales } from '@/lib/site/prices';
 import { tryDesigns } from '@/lib/site/tryDesign';
 import el from '@/messages/el.json';
 import en from '@/messages/en.json';
 import { LandingMotionProvider } from '@/providers/LandingMotionProvider';
 
-type Setup = { config?: AppConfigResponseDto | null; locale?: Locale; themes?: InvitationThemeCardDto[] };
+type Setup = { config?: AppConfigResponseDto; eventType?: string | null; locale?: Locale; themes?: InvitationThemeCardDto[] };
+const NOTHING_ON_SALE = { ...SITE_CONFIG, planTiers: [] };
 
-function View({ config, locale, themes }: Required<Setup>) {
+function View({ config, locale, themes }: Omit<Required<Setup>, 'eventType'>) {
     const t = useTranslations('SiteInvitation');
-    const prices = sitePrices(config, locale);
+    const { products } = sitePrices(openingSale(siteSales(config)), locale);
     const hrefs = Object.fromEntries(siteProductLinks(locale).map(({ href, key }) => [key, href]));
     return (
         <InvitationView
-            extras={invitationExtras(prices, { qr: null, wishbook: null }, hrefs)}
+            hrefs={hrefs}
             locale={locale}
             marquee={marqueeItems(locale, ['WEDDING'])}
-            prices={prices}
+            openingPrice={products.INVITATION ?? null}
             t={t}
             themes={themes}
             tryDesigns={tryDesigns(config, locale)}
@@ -35,12 +38,14 @@ function View({ config, locale, themes }: Required<Setup>) {
     );
 }
 
-function page({ config = SITE_CONFIG, locale = 'el', themes = STORY_WEDDING_THEMES }: Setup = {}) {
+function page({ config = SITE_CONFIG, eventType = null, locale = 'el', themes = STORY_WEDDING_THEMES }: Setup = {}) {
     const html = renderToStaticMarkup(
         <NextIntlClientProvider locale={locale} messages={locale === 'el' ? el : en}>
-            <LandingMotionProvider>
-                <View config={config} locale={locale} themes={themes} />
-            </LandingMotionProvider>
+            <TestSiteSelection config={config} eventType={eventType}>
+                <LandingMotionProvider>
+                    <View config={config} locale={locale} themes={themes} />
+                </LandingMotionProvider>
+            </TestSiteSelection>
         </NextIntlClientProvider>,
     );
     const root = document.createElement('div');
@@ -84,11 +89,34 @@ describe('the invitation page', () => {
         const showcase = page().querySelector('#sxedia')!;
         const link = showcase.querySelector('a[rel="nofollow"]')!;
         expect(link.getAttribute('href')).toBe(`/try?design=${STORY_WEDDING_THEMES[0].slug}&lang=el`);
-        expect(showcase.textContent).toContain('από 75€');
+        expect(showcase.textContent).toContain('75€');
     });
 
-    it('keeps the box and leaves out every price and the package without a config', () => {
-        const root = page({ config: null });
+    it('shows one event type everywhere, and keeps the opening one in the search data', () => {
+        const root = page({ config: SITE_CONFIG_WITH_BIRTHDAYS, eventType: 'birthday' });
+        expect(root.querySelector('section')!.textContent).toContain('29,99€');
+        expect(root.querySelector('#times')!.textContent).toContain('29,99€');
+        expect(root.querySelector('#faq')!.textContent).toContain('29,99€. Το φτιάχνεις');
+        const extras = root.querySelector('#premium')!;
+        expect([...extras.querySelectorAll('article')].map((card) => card.textContent!.match(/(από )?\+[\d,]+€/)?.[0])).toEqual([
+            'από +34€',
+            '+10€',
+            '+15€',
+        ]);
+        expect(extras.textContent).toContain('63,99€');
+        root.querySelectorAll('a[href^="/events/new"]').forEach((link) => expect(link.getAttribute('href')).toContain('type=birthday'));
+        expect(root.querySelector('#faq script')!.textContent).toContain('75€. Το φτιάχνεις');
+    });
+
+    it('offers only the extras the event type sells', () => {
+        const planTiers = SITE_CONFIG.planTiers.filter(({ product }) => product === 'INVITATION' || product === 'QR');
+        const extras = page({ config: { ...SITE_CONFIG, planTiers } }).querySelector('#premium')!;
+        expect(extras.querySelectorAll('article')).toHaveLength(1);
+        expect(extras.textContent).not.toContain(el.SiteInvitation.extras.bundle.heading);
+    });
+
+    it('keeps the box and leaves out every price and the package while nothing is on sale', () => {
+        const root = page({ config: NOTHING_ON_SALE });
         expect(root.textContent).not.toContain('€');
         expect(root.querySelector('#times a')).not.toBeNull();
         expect(byText(root, el.SiteInvitation.extras.bundle.get)).toBeUndefined();

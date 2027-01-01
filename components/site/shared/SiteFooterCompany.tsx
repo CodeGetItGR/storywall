@@ -2,12 +2,13 @@
 
 import { useTranslations } from 'next-intl';
 
-import { useAppCompany } from '@/hooks/useAppConfig';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import type { SiteSettings } from '@/lib/site/settings';
 
 // © and who runs the site. A detail the server does not have is left out, with its dot.
-export function SiteFooterCompany() {
+export function SiteFooterCompany({ settings }: { settings: SiteSettings | null }) {
     const t = useTranslations('SiteShared.footer');
-    const company = useAppCompany();
+    const company = useSiteSettings(settings)?.company;
     const parts = [
         t('copyright'),
         company?.name,

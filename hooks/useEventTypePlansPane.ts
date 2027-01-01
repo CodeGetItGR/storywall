@@ -79,8 +79,6 @@ export function useEventTypePlansPane(plans: PlanTierResponseDto[], selectEventT
         duplicatePlan,
         selectedPlan,
         savedMessage,
-        showSaved: setSavedMessage,
-        openPlan: setSelectedPlanId,
         openCreate,
         closeCreate,
         closeEditor,

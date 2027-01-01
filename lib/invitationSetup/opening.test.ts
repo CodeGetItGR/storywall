@@ -13,6 +13,7 @@ import {
     setupMarker,
     withoutSetupParam,
 } from '@/lib/invitationSetup/opening';
+import { SHOWCASE_EVENT_TYPES } from '@/lib/site/showcase';
 
 const event = (over: object = {}) => ({ id: 'e-1', eventType: 'WEDDING' as const, createdAt: EVERY_SECTION_SINCE, brandingSettings: {}, ...over });
 
@@ -22,12 +23,16 @@ afterEach(() => {
 });
 
 describe('setupConfig', () => {
-    it.each(['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION'])('ends with the extras on %s', (type) => {
+    it.each(SHOWCASE_EVENT_TYPES)('ends with the extras on %s', (type) => {
         expect(setupConfig(type)?.steps.at(-1)).toBe('extras');
     });
 
-    it('is not there for events that cannot have an invitation', () => {
-        expect(['PRIVATE_PARTY', 'SOCIAL_EVENT', 'REUNION'].map(setupConfig)).toEqual([null, null, null]);
+    it('is not there for a type it does not know', () => {
+        expect(setupConfig('SOMETHING_NEW')).toBeNull();
+    });
+
+    it('is the one of a birthday for the types without their own', () => {
+        for (const type of ['PRIVATE_PARTY', 'SOCIAL_EVENT', 'REUNION']) expect(setupConfig(type)).toBe(setupConfig('BIRTHDAY'));
     });
 
     it('asks each type for its own things', () => {
@@ -36,8 +41,9 @@ describe('setupConfig', () => {
         // A wedding's parents are asked with the couple.
         expect(setupConfig('WEDDING')?.extras).toContain('couple');
         expect(setupConfig('WEDDING')?.extras).not.toContain('parents');
-        expect(setupConfig('GENDER_REVEAL')?.extras).toContain('heOrShe');
-        expect(setupConfig('BABY_SHOWER')?.extras).not.toContain('heOrShe');
+        // Which of them an event really has is up to its modules and its type's sections (lib/invitationSetup/extras).
+        expect(setupConfig('WEDDING')?.extras).not.toContain('heOrShe');
+        expect(setupConfig('GENDER_REVEAL')?.extras).toEqual(expect.arrayContaining(['heOrShe', 'dressCode']));
         expect(setupConfig('GRADUATION')).toMatchObject({ steps: ['names', 'place', 'graduates', 'text', 'extras'], receptionTime: null });
     });
 });
@@ -64,7 +70,7 @@ describe('guideAsksRole', () => {
     it.each([
         ['a host it never asked, once another closed it', closedBy('m-2')],
         ['an older event', old],
-        ['an event type without the guide', { eventType: 'PRIVATE_PARTY' }],
+        ['an event type without the guide', { eventType: 'SOMETHING_NEW' }],
         ['an event without an invitation', { modules: storyModules(['rsvp']) }],
     ])('is false for %s', (_name, over) => {
         expect(asked(over)).toBe(false);
@@ -83,7 +89,7 @@ describe('opensByItself', () => {
 
     it('stays away from older events and other types', () => {
         expect(opensByItself(event({ createdAt: '2026-12-20T23:59:59Z' }))).toBe(false);
-        expect(opensByItself(event({ eventType: 'PRIVATE_PARTY' }))).toBe(false);
+        expect(opensByItself(event({ eventType: 'SOMETHING_NEW' }))).toBe(false);
         expect(opensByItself(event({ createdAt: 'nonsense' }))).toBe(false);
     });
 

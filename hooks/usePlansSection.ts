@@ -71,7 +71,7 @@ export function usePlansSection() {
 
     const plansForType = useMemo(() => allPlans.filter((plan) => plan.eventTypeKey === selectedEventTypeKey), [allPlans, selectedEventTypeKey]);
 
-    // The plans of a price table are listed there, not among the ones made by hand.
+    // The plans an event type's prices made are not listed here.
     const handMadePlans = useMemo(() => plansForType.filter((plan) => !plan.product), [plansForType]);
 
     const visiblePlans = useMemo(
@@ -94,12 +94,12 @@ export function usePlansSection() {
         return counts;
     }, [handMadePlans]);
 
-    // The rail filters types by key and by whether any of their plans match.
+    // The rail filters types by key and by whether any of their plans made by hand match, and counts only those.
     const railEventTypes = useMemo(
         () =>
             orderedEventTypes
                 .map((type) => {
-                    const typePlans = allPlans.filter((plan) => plan.eventTypeKey === type.eventTypeKey);
+                    const typePlans = allPlans.filter((plan) => plan.eventTypeKey === type.eventTypeKey && !plan.product);
                     return { type, liveCount: typePlans.filter((plan) => visibilityOf(plan) === 'LIVE').length, plans: typePlans };
                 })
                 .filter(({ type, plans }) => {
@@ -124,7 +124,7 @@ export function usePlansSection() {
         orderedEventTypes,
         railEventTypes,
         allPlans,
-        plansForType,
+        handMadePlans,
         plansUpdatedAt: plansQuery.dataUpdatedAt,
         visiblePlans: move.arrange(visiblePlans),
         statusFilter,

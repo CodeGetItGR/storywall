@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils';
 type SiteFaqProps = {
     // The home page's button under the intro.
     action?: ReactNode;
+    // Drawn in place of an item's own answer, by its position. Search data always keeps the item's own.
+    answers?: Record<number, ReactNode>;
     heading: ReactNode;
     intro?: ReactNode;
     items: FaqEntry[];
@@ -20,10 +22,12 @@ type SiteFaqProps = {
 
 // The questions with every answer in the page's HTML, and the same ones as search data. A page that draws this adds no
 // FAQ data of its own.
-export function SiteFaq({ action, heading, intro, items, size }: SiteFaqProps) {
+export function SiteFaq({ action, answers = {}, heading, intro, items, size }: SiteFaqProps) {
     const t = useTranslations('SiteShared');
     const isHome = size === 'home';
-    const list = items.map((item, index) => <SiteFaqItem index={index} item={item} key={item.q} size={size} />);
+    const list = items.map((item, index) => (
+        <SiteFaqItem answer={answers[index] ?? item.a} index={index} key={item.q} question={item.q} size={size} />
+    ));
 
     return (
         <section {...landingSectionAttributes('faq')} id={SITE_SECTION.faq}>

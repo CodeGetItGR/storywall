@@ -43,6 +43,14 @@ describe('starterSectionTypes (KAN-295)', () => {
         expect(starterSectionTypes(event('BABY_SHOWER', { modules }))).toEqual(['invitation', 'date', 'gallery', 'contact']);
     });
 
+    it("leaves out what the type doesn't have, and adds nothing of its own to it", () => {
+        expect(starterSectionTypes(event('WEDDING', { offered: ['invitation', 'date', 'gallery', 'faq', 'dressCode'] }))).toEqual([
+            'invitation',
+            'date',
+            'gallery',
+        ]);
+    });
+
     it('gives nothing to an event created before the release', () => {
         expect(starterSectionTypes(event('WEDDING', { createdAt: '2026-11-29T23:59:59Z' }))).toEqual([]);
         expect(starterSectionTypes(event('WEDDING', { createdAt: STARTER_SECTIONS_SINCE }))).not.toEqual([]);
@@ -160,7 +168,7 @@ describe('everySection', () => {
     });
 
     it('gives a type without a guide every section', () => {
-        const own = fresh('REUNION', 'rsvp', 'wishbook');
+        const own = fresh('CORPORATE', 'rsvp', 'wishbook');
         expect(starterSections(own, sectionCopy('el'))).toEqual(everySection(own, sectionCopy('el')));
     });
 

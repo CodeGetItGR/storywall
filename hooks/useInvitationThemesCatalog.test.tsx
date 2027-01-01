@@ -5,7 +5,7 @@ import type { ChangeEvent, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useInvitationThemesCatalog } from '@/hooks/useInvitationThemesCatalog';
-import type { AdminInvitationThemeDto, AdminInvitationThemeSummaryDto } from '@/lib/adminInvitationThemes';
+import { type AdminInvitationThemeDto, type AdminInvitationThemeSummaryDto, INVITATION_THEME_EVENT_TYPES } from '@/lib/adminInvitationThemes';
 import messages from '@/messages/en.json';
 
 const server = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
@@ -64,7 +64,7 @@ describe('useInvitationThemesCatalog', () => {
         await waitFor(() => expect(result.current.themes).toHaveLength(2));
         await waitFor(() => expect(result.current.eventTypeLabels).toEqual({ WEDDING: 'Wedding', BAPTISM: 'Baptism' }));
         expect(result.current.eventTypeFilterOptions.map((option) => option.label)).toEqual(['All', 'Wedding', 'Baptism']);
-        expect(result.current.createEventTypes.map((option) => option.key)).toEqual(['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION']);
+        expect(result.current.createEventTypes.map((option) => option.key)).toEqual([...INVITATION_THEME_EVENT_TYPES]);
 
         act(() => result.current.setStatus('DRAFT'));
         expect(result.current.visibleThemes.map((theme) => theme.id)).toEqual(['t2']);
@@ -106,7 +106,11 @@ describe('useInvitationThemesCatalog', () => {
     });
 
     it('drops a theme in its new place at once and saves the sort orders that changed', async () => {
-        const wedding = [summary({}), summary({ id: 'w2', name: 'Two', slug: 'two', sortOrder: 1 }), summary({ id: 'w3', name: 'Three', slug: 'three', sortOrder: 2 })];
+        const wedding = [
+            summary({}),
+            summary({ id: 'w2', name: 'Two', slug: 'two', sortOrder: 1 }),
+            summary({ id: 'w3', name: 'Three', slug: 'three', sortOrder: 2 }),
+        ];
         server.get.mockImplementation((path: string) => Promise.resolve(path === '/api/admin/platform-event-types' ? [] : wedding));
         server.patch.mockResolvedValue(undefined);
         const { result } = renderHook(useInvitationThemesCatalog, { wrapper });

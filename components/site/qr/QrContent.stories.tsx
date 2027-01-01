@@ -10,11 +10,11 @@ const meta = {
     title: 'Site/QR photos/Page',
     component: QrContent,
     decorators: [withAppContext],
-    args: { locale: 'el' },
+    args: { eventType: null, locale: 'el' },
     parameters: { layout: 'fullscreen', app: { user: null, event: null, member: null } },
     render: (_, { globals }) => (
         <Suspense>
-            <QrContent locale={globals.locale as Locale} />
+            <QrContent eventType={null} locale={globals.locale as Locale} />
         </Suspense>
     ),
 } satisfies Meta<typeof QrContent>;

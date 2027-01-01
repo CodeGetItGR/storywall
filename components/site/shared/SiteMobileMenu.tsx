@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { SiteAccountLink } from '@/components/site/shared/SiteAccountLink';
+import { SiteAnchor } from '@/components/site/shared/SiteAnchor';
 import { SiteLanguageLinks } from '@/components/site/shared/SiteLanguageLinks';
 import { SiteProductIcon } from '@/components/site/shared/SiteProductIcon';
 import { SITE_FOCUS } from '@/components/site/shared/siteStyles';
@@ -63,7 +64,7 @@ export function SiteMobileMenu({ links, products }: { links: SiteLink[]; product
                 </button>
                 <div className={cn(showsProducts ? 'flex' : 'hidden', 'flex-col border-b border-[#f1ece6] pt-1.5 pb-2 pl-1')}>
                     {liveProducts.map(({ key, href }) => (
-                        <a
+                        <SiteAnchor
                             className={cn('flex min-h-11 items-center gap-3 py-1.5 text-[15.5px] text-[#333]', SITE_FOCUS)}
                             href={href}
                             key={key}
@@ -72,7 +73,7 @@ export function SiteMobileMenu({ links, products }: { links: SiteLink[]; product
                         >
                             <SiteProductIcon product={key} />
                             {t(`products.${key}`)}
-                        </a>
+                        </SiteAnchor>
                     ))}
                 </div>
 
@@ -80,7 +81,7 @@ export function SiteMobileMenu({ links, products }: { links: SiteLink[]; product
                 {links
                     .filter(({ key }) => key !== 'products')
                     .map(({ key, href }) => (
-                        <a
+                        <SiteAnchor
                             className={ROW}
                             href={href ?? undefined}
                             key={key}
@@ -88,7 +89,7 @@ export function SiteMobileMenu({ links, products }: { links: SiteLink[]; product
                             {...landingClickAttributes({ event: 'nav', placement: 'mobile_menu', target: key })}
                         >
                             {t(`links.${key}`)}
-                        </a>
+                        </SiteAnchor>
                     ))}
 
                 {/* Account and language */}

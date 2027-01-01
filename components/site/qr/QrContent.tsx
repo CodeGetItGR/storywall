@@ -10,23 +10,22 @@ import { QrHero } from '@/components/site/qr/QrHero';
 import { QrTry } from '@/components/site/qr/QrTry';
 import { SiteFaq } from '@/components/site/shared/SiteFaq';
 import { SitePageFrame } from '@/components/site/shared/SitePageFrame';
-import { SitePlansSection } from '@/components/site/shared/SitePlansSection';
+import { SitePlans } from '@/components/site/shared/SitePlans';
 import { SiteGradient } from '@/components/site/shared/SiteSectionHead';
 import type { Locale } from '@/i18n/config';
 import { liveOccasionsInConfig } from '@/lib/occasions/occasions';
 import { loadSiteConfig } from '@/lib/site/loadSiteConfig';
 import { packagesButtonHref, sitePackages } from '@/lib/site/packages';
-import { sitePrices } from '@/lib/site/prices';
+import { siteSales } from '@/lib/site/prices';
 import type { FaqEntry } from '@/lib/structuredData';
 
-export async function QrContent({ locale }: { locale: Locale }) {
+export async function QrContent({ eventType, locale }: { eventType: string | null; locale: Locale }) {
     const t = await getTranslations({ locale, namespace: 'SiteQr' });
     const config = await loadSiteConfig();
-    const price = sitePrices(config, locale).products.QR ?? null;
-    const live = liveOccasionsInConfig(config).map(({ eventType }) => eventType);
+    const live = liveOccasionsInConfig(config).map((occasion) => occasion.eventType);
 
     return (
-        <SitePageFrame locale={locale} page="qr" price={price}>
+        <SitePageFrame eventType={eventType} locale={locale} page="qr">
             {/* Hero */}
             <QrHero live={live} locale={locale} />
             {/* For every event */}
@@ -42,7 +41,7 @@ export async function QrContent({ locale }: { locale: Locale }) {
             {/* Comparison */}
             <QrCompare locale={locale} />
             {/* Plans */}
-            <SitePlansSection locale={locale} size="product" />
+            <SitePlans size="product" />
             {/* Questions */}
             <SiteFaq
                 heading={t.rich('faq.heading', { g: (chunks) => <SiteGradient>{chunks}</SiteGradient> })}
@@ -50,7 +49,7 @@ export async function QrContent({ locale }: { locale: Locale }) {
                 size="product"
             />
             {/* Closing */}
-            <QrClosing locale={locale} packagesHref={packagesButtonHref('qr', locale, sitePackages(config, locale))} />
+            <QrClosing locale={locale} packagesHref={packagesButtonHref('qr', locale, sitePackages(config && siteSales(config)))} />
         </SitePageFrame>
     );
 }

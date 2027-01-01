@@ -1,6 +1,7 @@
 import type { EventDetailResponseDto, EventSessionResponseDto, EventTypeConvention } from '@/lib/api/types';
 import { planStarterEvent } from '@/lib/createEventSaveMyDateTheme';
 import { datetimeLocalValueToIso } from '@/lib/datetime';
+import type { OfferedSections } from '@/lib/feedAddList';
 import { defaultFeedLayout, type FeedLayoutView } from '@/lib/feedLayout';
 import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
 import { planFeedThemeSwitch } from '@/lib/feedThemes';
@@ -87,6 +88,8 @@ export type ThemeOnSampleInput = {
     moduleKeys: readonly string[];
     // The starting sections' headings, in the viewer's language.
     sectionCopy: SectionCopy;
+    // The sections the event type has.
+    offered?: OfferedSections;
     event: Omit<WizardPreviewInput, 'themeDocument'>;
 };
 
@@ -95,7 +98,7 @@ export type ThemeOnSampleInput = {
 export function themeOnSampleEvent(dto: InvitationThemePublicDto, input: ThemeOnSampleInput): { event: EventDetailResponseDto; layout: FeedLayoutView } {
     // Any moment from EVERY_SECTION_SINCE on gives the starter sections an event created now gets; a fixed one
     // keeps the layout the same on every render.
-    const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: input.event.eventType as EventTypeConvention, createdAt: EVERY_SECTION_SINCE }, input.moduleKeys);
+    const starter = planStarterEvent({ id: WIZARD_PREVIEW_EVENT_ID, eventType: input.event.eventType as EventTypeConvention, createdAt: EVERY_SECTION_SINCE }, input.moduleKeys, input.offered);
     const start = defaultFeedLayout({ sections: starterSections(starter, input.sectionCopy) });
     return {
         event: wizardPreviewEvent({ ...input.event, themeDocument: readThemePreview(dto).document }),

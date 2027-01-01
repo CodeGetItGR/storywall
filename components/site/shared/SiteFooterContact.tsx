@@ -3,13 +3,14 @@
 import { useTranslations } from 'next-intl';
 
 import { SITE_FOCUS } from '@/components/site/shared/siteStyles';
-import { useAppCompany } from '@/hooks/useAppConfig';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import type { SiteSettings } from '@/lib/site/settings';
 import { cn } from '@/lib/utils';
 
 // The support address, from the server's settings. Nothing at all while it is not set.
-export function SiteFooterContact() {
+export function SiteFooterContact({ settings }: { settings: SiteSettings | null }) {
     const t = useTranslations('SiteShared.footer');
-    const email = useAppCompany()?.supportEmail;
+    const email = useSiteSettings(settings)?.company?.supportEmail;
     if (!email) return null;
 
     return (

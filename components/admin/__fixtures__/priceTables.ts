@@ -1,23 +1,77 @@
 import type {
-    PriceTableNoticeDto,
+    PriceLineDto,
+    PriceSettingsDto,
     PriceTableOldPlanDto,
     PriceTableProduct,
     PriceTableRefusalDto,
     PriceTableResponseDto,
     PriceTableReviewDto,
     PriceTableRowDto,
+    TypedPricesDto,
 } from '@/lib/api/types';
 
 export const GB = 1024 ** 3;
 
-// Made-up prices, in the shapes of the server's own examples (price-tables-fe-integration.md).
+// Made-up prices, in the shapes of the server's own examples (price-tables-fe-integration.md). Every package is what the
+// server works out for these numbers.
+export const PRICE_SETTINGS: PriceSettingsDto = {
+    version: 1,
+    prices: { wishbookAmountMinor: 1_999, twoPercent: 10, threePercent: 15, withFeedPercent: 15, extensionPercent: 60 },
+};
+
+export const WEDDING_PRICES: TypedPricesDto = {
+    invitationAmountMinor: 6_999,
+    qrAmountMinor: 2_999,
+    storageBytes: 100 * GB,
+    feed: { from: 100, firstAmountMinor: 5_999, every: 100, addAmountMinor: 500, to: 500 },
+};
+
+export const NO_PRICES: TypedPricesDto = {
+    invitationAmountMinor: null,
+    qrAmountMinor: null,
+    storageBytes: null,
+    feed: { from: null, firstAmountMinor: null, every: null, addAmountMinor: null, to: null },
+};
+
+function lineFixture(
+    product: PriceTableProduct,
+    guests: number | null,
+    sumAmountMinor: number,
+    percent: number,
+    priceAmountMinor: number,
+): PriceLineDto {
+    // 60% of the price, ending in ,99.
+    const extensionPriceAmountMinor = Math.round((priceAmountMinor * 0.6 + 1) / 100) * 100 - 1;
+    return { product, guests, sumAmountMinor, percent, priceAmountMinor, extensionPriceAmountMinor };
+}
+
+export const WEDDING_LINES: PriceLineDto[] = [
+    lineFixture('INVITATION', null, 6_999, 0, 6_999),
+    lineFixture('QR', null, 2_999, 0, 2_999),
+    lineFixture('WISHBOOK', null, 1_999, 0, 1_999),
+    lineFixture('QR_WISHBOOK', null, 4_998, 10, 4_499),
+    lineFixture('INVITATION_QR', null, 9_998, 10, 8_999),
+    lineFixture('INVITATION_BOOK', null, 8_998, 10, 8_099),
+    lineFixture('INVITATION_QR_BOOK', null, 11_997, 15, 10_199),
+    lineFixture('FEED', 100, 5_999, 0, 5_999),
+    lineFixture('FEED', 200, 6_499, 0, 6_499),
+    lineFixture('FEED', 300, 6_999, 0, 6_999),
+    lineFixture('FEED', 400, 7_499, 0, 7_499),
+    lineFixture('FEED', 500, 7_999, 0, 7_999),
+    lineFixture('ALL', 100, 12_998, 15, 10_999),
+    lineFixture('ALL', 200, 13_498, 15, 11_499),
+    lineFixture('ALL', 300, 13_998, 15, 11_899),
+    lineFixture('ALL', 400, 14_498, 15, 12_299),
+    lineFixture('ALL', 500, 14_998, 15, 12_699),
+];
+
 export function rowFixture(product: PriceTableProduct, overrides: Partial<PriceTableRowDto> = {}): PriceTableRowDto {
     const guests = overrides.guests ?? null;
     return {
         product,
         guests,
         code: `WEDDING_${product}${guests === null ? '' : `_${guests}`}`,
-        storageBytes: 15 * GB,
+        storageBytes: 100 * GB,
         priceAmountMinor: 3_000,
         extensionPriceAmountMinor: 1_500,
         lastPriceAmountMinor: null,
@@ -36,6 +90,12 @@ export function emptyRowFixture(product: PriceTableProduct, guests: number | nul
         extensionPriceAmountMinor: null,
         status: 'NO_PRICE',
     });
+}
+
+export function rowsOf(lines: PriceLineDto[], overrides: Partial<PriceTableRowDto> = {}): PriceTableRowDto[] {
+    return lines.map(({ product, guests, priceAmountMinor, extensionPriceAmountMinor }) =>
+        rowFixture(product, { guests, priceAmountMinor, extensionPriceAmountMinor, ...overrides }),
+    );
 }
 
 export function oldPlanFixture(code: string, overrides: Partial<PriceTableOldPlanDto> = {}): PriceTableOldPlanDto {
@@ -63,16 +123,8 @@ export function priceTableFixture(overrides: Partial<PriceTableResponseDto> = {}
         status: 'ON_SALE',
         currency: 'EUR',
         months: 12,
-        rows: [
-            rowFixture('INVITATION', { storageBytes: 5 * GB, paidEvents: 4 }),
-            rowFixture('FEED', { guests: 100, priceAmountMinor: 5_000, paidEvents: 7 }),
-            rowFixture('FEED', { guests: 200, priceAmountMinor: 7_000, storageBytes: 25 * GB, paidEvents: 2 }),
-            rowFixture('QR', { paidEvents: 1 }),
-            emptyRowFixture('WISHBOOK'),
-            rowFixture('QR_WISHBOOK', { priceAmountMinor: 4_490 }),
-            rowFixture('ALL', { guests: 100, priceAmountMinor: 7_500, paidEvents: 3 }),
-            rowFixture('ALL', { guests: 200, priceAmountMinor: 123_450, storageBytes: 25 * GB }),
-        ],
+        prices: WEDDING_PRICES,
+        rows: rowsOf(WEDDING_LINES),
         oldPlans: [oldPlanFixture('BASIC', { paidEvents: 12 }), oldPlanFixture('PLUS', { paidEvents: 5 }), oldPlanFixture('PRO', { paidEvents: 2 })],
         canRestore: true,
         discountCodes: [],
@@ -81,15 +133,9 @@ export function priceTableFixture(overrides: Partial<PriceTableResponseDto> = {}
     };
 }
 
-// A table whose server also sells the invitation in combinations. None has a price yet.
-export function combinationTableFixture(): PriceTableResponseDto {
-    const table = priceTableFixture();
-    const combinations = (['INVITATION_QR', 'INVITATION_BOOK', 'INVITATION_QR_BOOK'] as const).map((product) => emptyRowFixture(product));
-    return { ...table, rows: [...table.rows, ...combinations] };
-}
-
 export const NEW_PRICE_TABLE = priceTableFixture({
     status: 'NONE',
+    prices: NO_PRICES,
     rows: (['INVITATION', 'FEED', 'QR', 'WISHBOOK', 'QR_WISHBOOK', 'ALL'] as const).map((product) => emptyRowFixture(product)),
     oldPlans: [oldPlanFixture('BASIC', { onSale: true, assignable: true, replacedAt: null })],
     canRestore: false,
@@ -99,6 +145,7 @@ export function refusalFixture(code: PriceTableRefusalDto['code'], overrides: Pa
     return {
         code,
         eventType: 'WEDDING',
+        field: null,
         product: null,
         guests: null,
         otherProduct: null,
@@ -113,65 +160,31 @@ export function refusalFixture(code: PriceTableRefusalDto['code'], overrides: Pa
     };
 }
 
-export function noticeFixture(code: PriceTableNoticeDto['code'], overrides: Partial<PriceTableNoticeDto> = {}): PriceTableNoticeDto {
-    return { code, product: null, guests: null, count: null, ...overrides };
-}
-
 export function reviewFixture(overrides: Partial<PriceTableReviewDto> = {}): PriceTableReviewDto {
     return {
         eventType: 'WEDDING',
         version: 'v1',
-        replacesTable: false,
+        replacesTable: true,
         goesOnSale: [],
         goesOffSale: [],
         changed: [],
         refusals: [],
-        notices: [],
+        paidEventsWithoutUpgrade: 0,
         discountCodes: [],
         addons: [],
+        lines: WEDDING_LINES,
+        ranges: [
+            { field: 'INVITATION', min: 2_999, max: null, refusedBy: [] },
+            { field: 'QR', min: 1_499, max: 4_299, refusedBy: [] },
+            { field: 'FEED_FIRST', min: 5_499, max: null, refusedBy: [] },
+            { field: 'FEED_STEP', min: 118, max: null, refusedBy: [] },
+        ],
         ...overrides,
     };
 }
 
-// A first save: everything goes on sale, and the old plans go off.
-export const FIRST_REVIEW = reviewFixture({
-    goesOnSale: [
-        { code: 'WEDDING_INVITATION', name: null, product: 'INVITATION', guests: null, storageBytes: 5 * GB, priceAmountMinor: 3_000, paidEvents: 0 },
-        { code: 'WEDDING_FEED_100', name: null, product: 'FEED', guests: 100, storageBytes: 15 * GB, priceAmountMinor: 5_000, paidEvents: 0 },
-        { code: 'WEDDING_ALL_100', name: null, product: 'ALL', guests: 100, storageBytes: 15 * GB, priceAmountMinor: 7_000, paidEvents: 0 },
-    ],
-    goesOffSale: [
-        { code: 'BASIC', name: 'Basic', product: null, guests: 50, storageBytes: 2 * GB, priceAmountMinor: 4_900, paidEvents: 12 },
-        { code: 'PLUS', name: 'Plus', product: null, guests: 250, storageBytes: 20 * GB, priceAmountMinor: 9_900, paidEvents: 5 },
-        { code: 'PRO', name: 'Pro', product: null, guests: 2_000, storageBytes: 100 * GB, priceAmountMinor: 17_900, paidEvents: 1 },
-    ],
-    notices: [
-        noticeFixture('NO_PRICE', { product: 'WISHBOOK' }),
-        noticeFixture('NO_EXTENSION_PRICE', { product: 'INVITATION' }),
-        noticeFixture('NO_EXTENSION_PRICE', { product: 'ALL', guests: 100 }),
-        noticeFixture('ALL_NOT_CHEAPER', { guests: 100 }),
-        noticeFixture('PAID_EVENTS_WITHOUT_UPGRADE', { count: 6 }),
-    ],
+// Codes and add-ons left on plans that are off sale.
+export const OLD_PLANS_ONLY = {
     discountCodes: [{ id: 'code-1', code: 'MARIA10', name: 'Partner rate', collaboratorId: 'partner-1', planCodes: ['BASIC', 'PLUS'] }],
     addons: [{ id: 'addon-1', code: 'EXTRA_WISHES', name: 'Extra wishes', collaboratorId: null, planCodes: ['PRO'] }],
-});
-
-// An edit: a price and a storage change, and a table the server would refuse.
-export const REFUSED_REVIEW = reviewFixture({
-    replacesTable: true,
-    changed: [
-        {
-            code: 'WEDDING_QR',
-            product: 'QR',
-            guests: null,
-            paidEvents: 3,
-            before: { storageBytes: 15 * GB, priceAmountMinor: 3_000, extensionPriceAmountMinor: 1_500 },
-            after: { storageBytes: 20 * GB, priceAmountMinor: 3_490, extensionPriceAmountMinor: null },
-        },
-    ],
-    refusals: [
-        refusalFixture('MUST_COST_MORE', { product: 'ALL', guests: 100, otherProduct: 'FEED', otherGuests: 100 }),
-        refusalFixture('NEEDS_MORE_STORAGE', { product: 'ALL', guests: 100, otherProduct: 'FEED', otherGuests: 100 }),
-        refusalFixture('PRICE_TOO_LOW', { product: 'QR', kind: 'EXTENSION', minimumAmountMinor: 50, currency: 'EUR' }),
-    ],
-});
+};

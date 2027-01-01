@@ -339,7 +339,6 @@ export type ApiErrorMessageKey =
     | 'moduleAlreadyGranted'
     | 'moduleCopyIncomplete'
     | 'moduleCopyTooLong'
-    | 'moduleCopyModuleUnsupported'
     | 'withdrawalNotPrimaryHost'
     | 'oauthEmailUnverified'
     | 'wishAudioTooLarge'
@@ -610,7 +609,6 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.MODULE_ALREADY_GRANTED]: 'moduleAlreadyGranted',
     [ERROR_CODES.MODULE_COPY_INCOMPLETE]: 'moduleCopyIncomplete',
     [ERROR_CODES.MODULE_COPY_TOO_LONG]: 'moduleCopyTooLong',
-    [ERROR_CODES.MODULE_COPY_MODULE_UNSUPPORTED]: 'moduleCopyModuleUnsupported',
     [ERROR_CODES.EVENT_HOST_ALREADY_CO_HOST]: 'eventHostAlreadyCoHost',
     [ERROR_CODES.EVENT_HOST_LAST_HOST]: 'eventHostLastHost',
     [ERROR_CODES.EVENT_HOST_ALREADY_PRIMARY]: 'eventHostAlreadyPrimary',

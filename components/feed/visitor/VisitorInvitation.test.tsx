@@ -6,7 +6,7 @@ import TryDesignPage from '@/app/(main)/try/PageClient';
 import { barButtons, blocks, editRow, rowButtons, settle, tap, tapBar } from '@/components/feed/edit/feedEditTopTestKit';
 import { router } from '@/components/feed/visitor/navigationMock.testUtils';
 import { fakeTrialServer, opened, press, PRICED_PLANS, visit } from '@/components/feed/visitor/visitorTestKit';
-import { eventPlan } from '@/lib/__fixtures__/eventPlans';
+import { COMBINATION_PLANS, eventPlan } from '@/lib/__fixtures__/eventPlans';
 import { ERROR_CODES } from '@/lib/api/errors';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import type { InvitationDocument } from '@/lib/invitation/document';
@@ -415,6 +415,21 @@ describe('the extras that cost more, in the guide', () => {
         expect(priced.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false']);
         expect(screen.getAllByRole('checkbox').slice(-3)).toEqual(priced);
         expect(screen.queryByRole('checkbox', { name: en.Modules.wishbook.name })).toBeNull();
+    }, 30_000);
+
+    it('have their own prices and one total where every price comes from a price table', async () => {
+        await openStored([], COMBINATION_PLANS);
+        const tagsOf = () =>
+            within(premium())
+                .getAllByRole('checkbox')
+                .map((item) => item.textContent);
+        expect(tagsOf()).toEqual([`${QR} 59€`, `${WISHBOOK} 49€`, `${FEED} From 89€`]);
+        await pick(QR);
+        const { discount, total, included } = en.PricedExtras;
+        expect(within(premium()).getByRole('status')).toHaveTextContent(`${discount}−15€${total}119€`);
+        await pick(FEED);
+        expect(tagsOf()).toEqual([`${QR} ${included}`, `${WISHBOOK} ${included}`, `${FEED} From 89€`]);
+        expect(within(premium()).getByRole('status')).toHaveTextContent(`${discount}−25€${total}From 139€`);
     }, 30_000);
 
     it('are stored once, with the rest, when the step is finished', async () => {

@@ -17,6 +17,7 @@ import type {
     ProjectedCoverageDto,
     ThemePresetDto,
 } from '@/lib/api/types';
+import type { SingleProduct } from '@/lib/site/combinations';
 import type { CreateEventTrialView } from '@/providers/createEvent/CreateEventTrialContext';
 
 export type CreateEventStep = 'type' | 'plan' | 'details' | 'theme' | 'account' | 'overview';
@@ -67,6 +68,8 @@ export interface CreateEventFormValue {
     onSelectPlanDuration: (code: string, optionId: string) => void;
     isPlansLoading: boolean;
     canContinuePlan: boolean;
+    // What was asked for and isn't sold for this event type.
+    missingProducts: readonly SingleProduct[];
 
     // Details step
     title: string;

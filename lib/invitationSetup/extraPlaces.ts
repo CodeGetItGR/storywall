@@ -1,3 +1,4 @@
+import type { OfferedSections } from '@/lib/feedAddList';
 import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import type { FeedModuleKey, InvitationSection, SectionType } from '@/lib/invitation/sections';
 import { isCouple, setupConfig, type SetupExtraId } from '@/lib/invitationSetup/config';
@@ -32,10 +33,16 @@ const PLACES: Record<SetupExtraId, ExtraPlace> = {
 };
 
 const ONE_CONTACT: ExtraPlace = { types: ['contact'] };
+const ONE_CONTACT_FOR_A_COUPLE: ExtraPlace = { types: ['contact', 'coupleContact'] };
 
-// A couple has a contact each, any other event has one.
-export function placeOf(id: SetupExtraId, eventType: string): ExtraPlace {
-    return id === 'contact' && !isCouple(eventType) ? ONE_CONTACT : PLACES[id];
+// A couple has a contact each, unless an admin switched that section off for its type. Any other event has one.
+export function hasContactEach(eventType: string, offered: OfferedSections = null): boolean {
+    return isCouple(eventType) && (!offered || offered.includes('coupleContact'));
+}
+
+export function placeOf(id: SetupExtraId, eventType: string, offered: OfferedSections = null): ExtraPlace {
+    if (id !== 'contact' || hasContactEach(eventType, offered)) return PLACES[id];
+    return isCouple(eventType) ? ONE_CONTACT_FOR_A_COUPLE : ONE_CONTACT;
 }
 
 // Whether the wizard has a tile for the section on an event of this type.

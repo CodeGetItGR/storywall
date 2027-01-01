@@ -3,7 +3,9 @@ import { moduleOfBlock } from '@/lib/feedModuleBlocks';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import type { FeedModuleKey } from '@/lib/invitation/sections';
 import { getOptionPriceDetails, liveInitialOptions } from '@/lib/planTiers';
+import { productPicks, type SoldPlan } from '@/lib/productPicks';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
+import { isIncluded, pickedPrice, SINGLE_PRODUCTS, type SingleProduct } from '@/lib/site/combinations';
 import { parseSiteProduct, planProduct } from '@/lib/site/products';
 
 // The invitation is one plan, and a few extras cost more (owner, 2026-12-31). Behind it each mix is a plan of its own in
@@ -21,6 +23,12 @@ export const PRICED_EXTRAS: readonly PricedExtraRule[] = [
     { id: 'socialFeed', module: 'posts', bringsAll: true },
 ];
 
+// What each is bought alone as.
+export const EXTRA_PRODUCT: Record<PricedExtraId, SingleProduct> = { qr: 'QR', wishbook: 'WISHBOOK', socialFeed: 'FEED' };
+
+export const extrasOfProducts = (products: readonly SingleProduct[]): PricedExtraId[] =>
+    PRICED_EXTRAS.map(({ id }) => id).filter((id) => products.includes(EXTRA_PRODUCT[id]));
+
 // The length the landing page's button names its price for.
 const DEFAULT_MONTHS = 12;
 
@@ -28,9 +36,12 @@ export type PricedExtra = {
     id: PricedExtraId;
     // included: it comes with something else that is picked.
     state: 'offered' | 'picked' | 'included';
-    // What it adds to the invitation alone. Never less than what a tap on it adds now.
+    // What it adds to the invitation alone. Never less than what a tap on it adds now. From a price table: what it costs
+    // alone.
     amountMinor: number;
     currency: string;
+    // The lowest of its prices.
+    from?: boolean;
 };
 
 export type InvitationExtras = {
@@ -269,6 +280,34 @@ export function upgradeExtras(
     });
 }
 
+// --- From a price table ---------------------------------------------------------------------------------------------------
+
+export type ExtrasTotal = { discountMinor: number; totalMinor: number; currency: string; from: boolean };
+
+// The invitation's extras where everything comes from a price table: each at its own price, and what they and the
+// invitation cost together. The total is null until one is picked. How many guests Social Feed is for is picked at
+// Publish, so until then its price is the lowest.
+export function tableExtras(sold: readonly SoldPlan[], asked: readonly PricedExtraId[]): { extras: PricedExtra[]; total: ExtrasTotal | null } {
+    const wanted: SingleProduct[] = ['INVITATION', ...asked.map((id) => EXTRA_PRODUCT[id])];
+    const onSale = productPicks(sold, wanted, null);
+    const picked = SINGLE_PRODUCTS.filter(
+        (product) => wanted.includes(product) && !isIncluded(product, wanted) && onSale.some((entry) => entry.product === product),
+    );
+    const extras = onSale.flatMap(({ product, state, amountMinor, currency, from }): PricedExtra[] =>
+        extrasOfProducts([product]).map((id) => ({ id, state, amountMinor, currency, from })),
+    );
+    const price = picked.length > 1 ? pickedPrice(sold, picked, null) : null;
+    return {
+        extras: inOrder(extras.map(({ id }) => id)).map((id) => extras.find((extra) => extra.id === id)!),
+        total: price && {
+            discountMinor: price.discountMinor,
+            totalMinor: price.sold.amountMinor,
+            currency: price.sold.currency,
+            from: onSale.some((entry) => picked.includes(entry.product) && entry.from),
+        },
+    };
+}
+
 // --- As the guide and the "Add section" sheet list them ------------------------------------------------------------------
 
 export type PricedExtraItem = {
@@ -276,18 +315,20 @@ export type PricedExtraItem = {
     // null: it comes with something else that is picked.
     amountMinor: number | null;
     currency: string;
+    from?: boolean;
     checked: boolean;
     // It is in already, with nothing of its own to add to the page.
     isLocked: boolean;
 };
 
 // The guest book is a section: it is checked while it is on the page, also when it comes with Social Feed.
-export function pricedExtraItems({ extras }: InvitationExtras, document: InvitationDocument): PricedExtraItem[] {
+export function pricedExtraItems({ extras }: Pick<InvitationExtras, 'extras'>, document: InvitationDocument): PricedExtraItem[] {
     const onPage = pickedExtras(document, []);
-    return extras.map(({ id, state, amountMinor, currency }) => ({
+    return extras.map(({ id, state, amountMinor, currency, from }) => ({
         id,
         amountMinor: state === 'included' ? null : amountMinor,
         currency,
+        ...(from !== undefined && { from }),
         checked: id === 'wishbook' ? onPage.includes(id) : state !== 'offered',
         isLocked: id !== 'wishbook' && state === 'included',
     }));

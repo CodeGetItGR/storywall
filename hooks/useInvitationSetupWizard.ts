@@ -380,7 +380,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
         step,
         isLast,
         extras: freeExtras,
-        priced: { heading: pricedExtras.heading, items: pricedItems },
+        priced: { heading: pricedExtras.heading, items: pricedItems, total: pricedExtras.total },
         form,
         current,
         typedParents,

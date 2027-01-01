@@ -4,19 +4,19 @@ import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react
 
 import { useSiteMotionStill } from '@/hooks/useSiteMotionStill';
 import { useSiteOnScreen } from '@/hooks/useSiteOnScreen';
-import { nextShowcasePick, type ShowcaseOccasion, type ShowcasePick } from '@/lib/site/showcase';
+import { useSiteSelection } from '@/hooks/useSiteSelection';
+import { firstShowcasePick, nextShowcasePick, type ShowcaseOccasion, type ShowcasePick } from '@/lib/site/showcase';
 
 const AUTO_STEP_MS = 3800;
 
 export const SHOWCASE_DEVICES = ['phone', 'tablet', 'laptop'] as const;
 export type ShowcaseDevice = (typeof SHOWCASE_DEVICES)[number];
 
-const FIRST_PICK: ShowcasePick = { occasion: 0, theme: 0 };
-
-// What the showcase shows. It changes by itself while it is on screen, until the visitor picks something.
+// What the showcase shows, from the page's event type on. It changes by itself while it is on screen, until the visitor picks something.
 export function useSiteShowcase(occasions: readonly ShowcaseOccasion[]) {
     const stageRef = useRef<HTMLDivElement>(null);
-    const [{ pick }, setTurn] = useState<{ pick: ShowcasePick; seen: number[] }>({ pick: FIRST_PICK, seen: [] });
+    const { eventType } = useSiteSelection();
+    const [{ pick }, setTurn] = useState<{ pick: ShowcasePick; seen: number[] }>(() => ({ pick: firstShowcasePick(occasions, eventType), seen: [] }));
     const [device, setDevice] = useState<ShowcaseDevice>('phone');
     const [hasPicked, setHasPicked] = useState(false);
     const isOnScreen = useSiteOnScreen(stageRef);

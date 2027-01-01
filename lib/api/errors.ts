@@ -257,7 +257,6 @@ export const ERROR_CODES = {
     PARTNER_BRANDING_NOTICE_OUTDATED: 5153,
     ADMIN_STORAGE_GRANT_BELOW_USAGE: 5154,
     MODULE_ALREADY_GRANTED: 5155,
-    MODULE_COPY_MODULE_UNSUPPORTED: 5156,
     EVENT_HOST_ALREADY_CO_HOST: 5157,
     EVENT_HOST_LAST_HOST: 5158,
     EVENT_HOST_ALREADY_PRIMARY: 5159,
@@ -428,7 +427,7 @@ export function getQuotaExceededDetails(error: unknown): QuotaExceededDetails | 
     return undefined;
 }
 
-// 3056/3057/5156 name the module copy field (and locale) the backend refused.
+// 3056/3057 name the module copy field (and locale) the backend refused.
 export function getModuleCopyErrorTarget(error: unknown): { field: string; locale?: string } | undefined {
     if (!(error instanceof ApiError)) return undefined;
     const details = error.problem?.details;

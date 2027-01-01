@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 
+import { SiteAnchor } from '@/components/site/shared/SiteAnchor';
 import { SITE_FOCUS } from '@/components/site/shared/siteStyles';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +38,7 @@ type SiteButtonProps = ComponentProps<'a'> &
 
 export function SiteButton({ arrow = false, children, className, size, spark = false, variant, ...props }: SiteButtonProps) {
     return (
-        <a className={cn(siteButton({ size, variant }), className)} {...props}>
+        <SiteAnchor className={cn(siteButton({ size, variant }), className)} {...props}>
             {spark && (
                 <svg aria-hidden="true" className="size-3.75 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M10 2l1.8 5.6L17.5 9l-5.7 1.6L10 16l-1.8-5.4L2.5 9l5.7-1.4z" />
@@ -50,6 +51,6 @@ export function SiteButton({ arrow = false, children, className, size, spark = f
                     &gt;
                 </span>
             )}
-        </a>
+        </SiteAnchor>
     );
 }

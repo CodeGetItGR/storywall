@@ -2609,12 +2609,11 @@ export interface PlatformEventTypeModuleResponseDto {
 
 /** PATCH /api/admin/event-types/{eventTypeKey}/modules/{moduleKey} — omitted fields unchanged. */
 export interface PlatformEventTypeModulePatchDto {
-  applicability?: ModuleApplicability;
   defaultConfig?: Record<string, unknown>;
   sortOrder?: number;
   /** Copy overrides (added 2026-10-09). Omitted = unchanged, `null` = back to the default.
    *  name/cardLabel max 40 chars per locale, description max 160 (after trimming).
-   *  Errors: 3056 MODULE_COPY_INCOMPLETE, 3057 MODULE_COPY_TOO_LONG, 5156 MODULE_COPY_MODULE_UNSUPPORTED. */
+   *  Errors: 3056 MODULE_COPY_INCOMPLETE, 3057 MODULE_COPY_TOO_LONG. */
   name?: LocalizedLabel | null;
   description?: LocalizedLabel | null;
   cardLabel?: LocalizedLabel | null;

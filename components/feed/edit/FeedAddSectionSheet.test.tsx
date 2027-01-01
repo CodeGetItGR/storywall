@@ -126,7 +126,7 @@ describe('FeedAddSectionSheet', () => {
             isLocked: false,
             href: null,
         } as const;
-        renderSheet({ types: [], tiles: <span>tiles</span>, extras: { heading: en.PricedExtras.heading, items: [qr], onPick } });
+        renderSheet({ types: [], tiles: <span>tiles</span>, extras: { heading: en.PricedExtras.heading, items: [qr], total: null, onPick } });
         const headings = screen.getAllByRole('heading', { level: 3 });
         expect(headings.map((heading) => heading.textContent)).toEqual([en.PricedExtras.heading]);
         const row = screen.getByRole('checkbox', { name: 'QR photos, +44€' });
@@ -135,12 +135,12 @@ describe('FeedAddSectionSheet', () => {
         fireEvent.click(row);
         expect(onPick).toHaveBeenCalledWith('qr');
         cleanup();
-        renderSheet({ types: [], extras: { heading: en.PricedExtras.heading, items: [qr], onPick } });
+        renderSheet({ types: [], extras: { heading: en.PricedExtras.heading, items: [qr], total: null, onPick } });
         expect(screen.queryByText(en.InvitationEditor.sections.nothingToAdd)).toBeNull();
     });
 
     it('is as it was where no extra has a price', () => {
-        renderSheet({ types: [], tiles: <span>tiles</span>, extras: { heading: en.PricedExtras.heading, items: [], onPick: vi.fn() } });
+        renderSheet({ types: [], tiles: <span>tiles</span>, extras: { heading: en.PricedExtras.heading, items: [], total: null, onPick: vi.fn() } });
         expect(screen.getByRole('heading', { name: en.FeedEditor.premium })).toBeTruthy();
         expect(screen.queryByRole('heading', { name: en.PricedExtras.heading })).toBeNull();
     });

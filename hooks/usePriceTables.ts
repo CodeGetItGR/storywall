@@ -1,12 +1,12 @@
 'use client';
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminKeys } from '@/hooks/useAdmin';
 import { useRefreshPlans } from '@/hooks/useAdminCoverageOptions';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import type { PriceTableCopyRequestDto, PriceTableRequestDto, PriceTableResponseDto, PriceTableReviewDto } from '@/lib/api/types';
+import type { PriceSettingsDto, PriceSettingsReviewDto, PriceTableRequestDto, PriceTableResponseDto, PriceTableReviewDto } from '@/lib/api/types';
 
 function priceTableQuery(eventTypeKey: string) {
     return {
@@ -22,10 +22,14 @@ export function usePriceTable(eventTypeKey: string) {
     return useQuery(priceTableQuery(eventTypeKey));
 }
 
-// The table as it is on the server now, past any cached one.
-export function readPriceTable(queryClient: QueryClient, eventTypeKey: string): Promise<PriceTableResponseDto> {
-    return queryClient.fetchQuery(priceTableQuery(eventTypeKey));
+// One per event type, in the order given.
+export function usePriceTablesOf(eventTypeKeys: string[]) {
+    return useQueries({ queries: eventTypeKeys.map(priceTableQuery) });
 }
+
+// A review is of one version and one set of prices, and is asked again each time they are typed. The last answer stays on
+// screen until the next one.
+const REVIEW_OPTIONS = { placeholderData: keepPreviousData, staleTime: 0, gcTime: 0, retry: false, refetchOnWindowFocus: false } as const;
 
 // A saved table makes, changes and hides plans, so the plan list and the public plans are read again.
 function useShowSavedTables() {
@@ -38,10 +42,13 @@ function useShowSavedTables() {
     };
 }
 
-// POST .../review: what a save would do. Writes nothing.
-export function useReviewPriceTable(eventTypeKey: string) {
-    return useMutation({
-        mutationFn: (request: PriceTableRequestDto) => api.post<PriceTableReviewDto>(endpoints.admin.priceTables.review(eventTypeKey), request),
+// POST .../review: what a save would do. Writes nothing. `request` null: nothing to ask.
+export function usePriceTableReview(eventTypeKey: string, request: PriceTableRequestDto | null) {
+    return useQuery({
+        queryKey: adminKeys.priceTableReview(eventTypeKey, request),
+        queryFn: () => api.post<PriceTableReviewDto>(endpoints.admin.priceTables.review(eventTypeKey), request),
+        enabled: request !== null,
+        ...REVIEW_OPTIONS,
     });
 }
 
@@ -53,25 +60,42 @@ export function useSavePriceTable(eventTypeKey: string) {
     });
 }
 
-export function useReviewPriceTableCopy(eventTypeKey: string) {
-    return useMutation({
-        mutationFn: (request: PriceTableCopyRequestDto) =>
-            api.post<PriceTableReviewDto[]>(endpoints.admin.priceTables.copyReview(eventTypeKey), request),
-    });
-}
-
-export function useCopyPriceTable(eventTypeKey: string) {
-    const showSaved = useShowSavedTables();
-    return useMutation({
-        mutationFn: (request: PriceTableCopyRequestDto) => api.post<PriceTableResponseDto[]>(endpoints.admin.priceTables.copy(eventTypeKey), request),
-        onSuccess: showSaved,
-    });
-}
-
 export function useRestoreOldPlans(eventTypeKey: string) {
     const showSaved = useShowSavedTables();
     return useMutation({
         mutationFn: (version: string) => api.post<PriceTableResponseDto>(endpoints.admin.priceTables.restoreOldPlans(eventTypeKey), { version }),
         onSuccess: (table) => showSaved([table]),
+    });
+}
+
+// GET /api/admin/price-settings: the numbers every event type shares.
+export function usePriceSettings() {
+    return useQuery({
+        queryKey: adminKeys.priceSettings,
+        queryFn: () => api.get<PriceSettingsDto>(endpoints.admin.priceSettings.current),
+        staleTime: 0,
+    });
+}
+
+export function usePriceSettingsReview(request: PriceSettingsDto | null) {
+    return useQuery({
+        queryKey: adminKeys.priceSettingsReview(request),
+        queryFn: () => api.post<PriceSettingsReviewDto>(endpoints.admin.priceSettings.review, request),
+        enabled: request !== null,
+        ...REVIEW_OPTIONS,
+    });
+}
+
+// Prices every event type's packages again, so each table is read again too.
+export function useSavePriceSettings() {
+    const queryClient = useQueryClient();
+    const refreshPlans = useRefreshPlans();
+    return useMutation({
+        mutationFn: (request: PriceSettingsDto) => api.put<PriceSettingsDto>(endpoints.admin.priceSettings.current, request),
+        onSuccess: (settings) => {
+            queryClient.setQueryData(adminKeys.priceSettings, settings);
+            void queryClient.invalidateQueries({ queryKey: ['admin', 'price-tables'] });
+            refreshPlans();
+        },
     });
 }

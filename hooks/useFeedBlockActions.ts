@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAddedElements } from '@/hooks/useAddedElements';
 import { useDeleteSectionConfirm } from '@/hooks/useDeleteSectionConfirm';
+import { useInvitationSections } from '@/hooks/useInvitationSections';
 import { useSectionCopy } from '@/hooks/useSectionCopy';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import {
@@ -43,9 +44,10 @@ export function useFeedBlockActions(
 ) {
     const edit = useCallback<SectionEdit>((recipe) => store.getState().edit(recipe), [store]);
     const remove = useDeleteSectionConfirm(edit, document);
+    const offered = useInvitationSections(event.eventType);
     const addable = useMemo(
-        () => addableFeedSectionTypes(document, event.eventType, event.modules ?? []),
-        [document, event.eventType, event.modules],
+        () => addableFeedSectionTypes(document, event.eventType, event.modules ?? [], offered),
+        [document, event.eventType, event.modules, offered],
     );
     // At the section limit nothing more fits, so + is off. Otherwise the sheet opens even with
     // an empty list: the Premium tiles may still be there.

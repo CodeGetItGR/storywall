@@ -537,12 +537,16 @@ export const endpoints = {
         priceTables: {
             byEventType: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}`,
             review: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/review`,
-            copy: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/copy`,
-            copyReview: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/copy/review`,
             restoreOldPlans: (eventTypeKey: string) => `/api/admin/price-tables/${encodeURIComponent(eventTypeKey)}/restore-old-plans`,
+        },
+        // The numbers every event type shares.
+        priceSettings: {
+            current: '/api/admin/price-settings',
+            review: '/api/admin/price-settings/review',
         },
         eventTypes: {
             modules: (eventTypeKey: string) => `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules`,
+            moduleChoices: (eventTypeKey: string) => `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules/choices`,
             module: (eventTypeKey: string, moduleKey: string) =>
                 `/api/admin/event-types/${encodeURIComponent(eventTypeKey)}/modules/${encodeURIComponent(moduleKey)}`,
         },

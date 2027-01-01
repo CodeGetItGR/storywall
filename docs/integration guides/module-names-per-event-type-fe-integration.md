@@ -87,7 +87,6 @@ Checked before anything is written. A rejected patch changes nothing, including 
 | Each locale | present and non-blank after trimming |
 | `name`, `cardLabel` | ≤ 40 characters per locale, counted after trimming (UTF-16 length, the same as an input's `maxLength`) |
 | `description` | ≤ 160 characters per locale, same counting |
-| Row | must be `DEFAULT_ON` after the patch is applied |
 
 ### Errors
 
@@ -95,22 +94,17 @@ Checked before anything is written. A rejected patch changes nothing, including 
 |---|---|---|---|
 | `3056` MODULE_COPY_INCOMPLETE | 400 | A locale is missing or blank, or a key other than `en`/`el` is sent | `field` (`name`/`description`/`cardLabel`), `locale` (the missing, blank or unknown key) |
 | `3057` MODULE_COPY_TOO_LONG | 400 | A locale exceeds the cap | `field`, `locale`, `maxLength` |
-| `5156` MODULE_COPY_MODULE_UNSUPPORTED | 409 | Override set on an `UNSUPPORTED` row, or in the same patch that makes the row `UNSUPPORTED` | `field` |
 | `404` RESOURCE_NOT_FOUND | 404 | Unknown type/module pair | |
 | `4001` FORBIDDEN | 403 | Not an admin | |
 
-Use `details.field` + `details.locale` to put the message under the right input. All three have
+Use `details.field` + `details.locale` to put the message under the right input. Both have
 localized `detail` messages (en/el, `error.module_copy.*`).
 
-## 3. Unsupported rows: reject on write, keep on read
+## 3. Modules the type doesn't have
 
-Spec §2 left this to the BE. The BE does both:
-
-- **Write: reject.** Setting an override on an `UNSUPPORTED` row returns 409 `5156`. Clearing one
-  with `null` is always allowed. The admin UI should list only supported modules (spec FE §5 already does).
-- **Applicability flip: keep but ignore.** If a row that has overrides is later switched to
-  `UNSUPPORTED`, the stored overrides stay and the admin GET still returns them. `/api/config`
-  stops serving them. Switching the row back to `DEFAULT_ON` serves them again.
+A module can be renamed while it is off for the type: the name waits for it. The admin GET returns every
+row. `/api/config` only has the names of the modules the type has. Which those are is picked on the
+event type's Modules tab (`PUT .../modules/choices`), not with this PATCH.
 
 ## 4. Voice pack: two keys removed
 

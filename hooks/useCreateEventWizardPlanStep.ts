@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 
+import { type PlanPicksView, useCreateEventPicks } from '@/hooks/useCreateEventPicks';
 import { type PlanExtraRowView, type PlanExtrasTotalView, useCreateEventPlanExtras } from '@/hooks/useCreateEventPlanExtras';
 import { useCreateEventPlanGroups } from '@/hooks/useCreateEventPlanGroups';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
@@ -20,7 +21,8 @@ export type PlanCardView = {
     code: string;
     name: string;
     summary: string;
-    price: string;
+    // null: the total under it says it.
+    price: string | null;
     listPrice: string | null;
     isFull: boolean;
     previousName: string | null;
@@ -43,7 +45,8 @@ export type PlanExtrasView = {
 // durations.
 export function useCreateEventWizardPlanStep() {
     const t = useTranslations('CreateEventPage.wizard.plan');
-    const { media, selectedCode, durationPicks, onSelectPlan, onSelectPlanDuration, isPlansLoading, selectedEventType, trial } = useCreateEventForm();
+    const { media, selectedCode, durationPicks, onSelectPlan, onSelectPlanDuration, isPlansLoading, missingProducts, selectedEventType, trial } =
+        useCreateEventForm();
     const planGroups = useCreateEventPlanGroups();
     const { groups, options, isFull, priceLabel } = planGroups;
     const moduleCopy = useModuleCopy(selectedEventType);
@@ -51,12 +54,14 @@ export function useCreateEventWizardPlanStep() {
     const planName = usePlanShortName();
     // With the guests, so two sizes offered by name never read the same.
     const fullPlanName = usePlanName();
-    const group = groupOfPlan(groups, selectedCode);
+    // Where every price comes from a price table: products to tick, in place of the buttons, the sizes and the extras.
+    const picks = useCreateEventPicks(options);
+    const group = picks ? undefined : groupOfPlan(groups, selectedCode);
     const selectedPlan = options.get(selectedCode)?.config;
     // The invitation, whose card lists the extras to tick.
     const invitation = useCreateEventPlanExtras(group, planGroups);
     // With one product there is nothing to choose between, so its buttons are left out.
-    const hasProducts = groups.length > 1;
+    const hasProducts = !picks && groups.length > 1;
 
     const products: PlanProductView[] = useMemo(
         () =>
@@ -94,14 +99,16 @@ export function useCreateEventWizardPlanStep() {
         const duration = pickedLandingDuration(option.presentation, lengthId);
         // The storage is the event's, which an extra can raise.
         const { storage } = (options.get(selectedCode) ?? option).presentation;
+        // The guests are said once: by the slider when there is one.
+        const audience = picks && picks.stops.length > 1 ? null : option.presentation.audience;
         return {
             code: option.config.code,
             // The guests are on the line below.
             name: invitation ? planNameCopy.product('INVITATION') : planName(option.config),
-            summary: planCardSummary(option.config, option.presentation.audience, storage),
-            price: duration.price,
-            listPrice: duration.listPrice,
-            isFull: isFull(option.config.code),
+            summary: planCardSummary(option.config, audience, storage),
+            price: picks ? null : duration.price,
+            listPrice: picks ? null : duration.listPrice,
+            isFull: !picks && isFull(option.config.code),
             previousName: previous ? planName(previous) : null,
             highlights: planHighlights(option.config, previous, selectedEventType).map((key) => ({
                 key,
@@ -112,7 +119,7 @@ export function useCreateEventWizardPlanStep() {
                 .map(({ id, months }) => ({ id, months })),
             durationId: duration.id,
         };
-    }, [durationPicks, group?.plans, invitation, isFull, moduleCopy, options, planName, planNameCopy, selectedCode, selectedEventType]);
+    }, [durationPicks, group?.plans, invitation, isFull, moduleCopy, options, picks, planName, planNameCopy, selectedCode, selectedEventType]);
 
     const onSelectProduct = useCallback(
         (id: string) => {
@@ -136,7 +143,7 @@ export function useCreateEventWizardPlanStep() {
 
     const guestQuestion = t('heading');
     // With one product, the step asks for the guests at once (not for a plan that takes none).
-    const asksGuestsFirst = !hasProducts && !invitation && !sizes.byName && asksGuestCount(selectedPlan);
+    const asksGuestsFirst = !picks && !hasProducts && !invitation && !sizes.byName && asksGuestCount(selectedPlan);
 
     const extras: PlanExtrasView | null =
         invitation && invitation.rows.length > 0
@@ -156,6 +163,9 @@ export function useCreateEventWizardPlanStep() {
         isLoading: isPlansLoading || !media,
         isEmpty: options.size === 0,
         heading: asksGuestsFirst ? guestQuestion : t('headingLite'),
+        // What was asked for and isn't sold for this event type.
+        missing: missingProducts.length > 0 ? t('missing', { product: missingProducts.map(planNameCopy.product).join(', ') }) : null,
+        picks: picks satisfies PlanPicksView | null,
         products,
         // The invitation asks for the guests on its card.
         chips: invitation ? [] : sizes.chips,
@@ -165,7 +175,7 @@ export function useCreateEventWizardPlanStep() {
         sizesLabel: sizes.byName ? (group?.name ?? null) : null,
         // The compare sheet lists every plan; with only one there is nothing to compare. A design is published on the
         // invitation.
-        canCompare: !trial && compared > 1,
+        canCompare: !picks && !trial && compared > 1,
         card,
         extras,
         onToggleExtra: (id: PricedExtraId) => invitation?.onToggle(id),

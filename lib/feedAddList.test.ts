@@ -102,6 +102,26 @@ describe('feedAddList', () => {
         expect(feedAddList(layout, 'WEDDING', [on('schedule')])).toContain('gift');
     });
 
+    // What an admin picked for the type (Event types, Modules).
+    it("offers the type's own sections once the server says which they are, in the same order", () => {
+        expect(feedAddList(layout, 'BIRTHDAY', [], ['photo', 'dressCode', 'invitation', 'countdown', 'gift'])).toEqual([
+            'invitation',
+            'countdown',
+            'dressCode',
+            'gift',
+            'photo',
+        ]);
+        expect(feedAddList(layout, 'BIRTHDAY', [on('wishlist')], ['invitation', 'gift'])).toEqual(['invitation']);
+        expect(feedAddList(layout, 'WEDDING', [], ['invitation', 'fromANewerServer'])).toEqual(['invitation']);
+    });
+
+    it('keeps every type in the order it had before the server said', () => {
+        for (const type of ['WEDDING', 'BAPTISM', 'BIRTHDAY', 'BABY_SHOWER', 'GENDER_REVEAL', 'GRADUATION']) {
+            const before = feedAddList(layout, type, []);
+            expect(feedAddList(layout, type, [], [...before].reverse())).toEqual(before);
+        }
+    });
+
     it('offers nothing once the page is full', () => {
         const full = { ...layout, sections: Array.from({ length: MAX_SECTIONS }, () => createSection('blank', 'WEDDING')) };
         expect(feedAddList(full, 'WEDDING', [])).toEqual([]);

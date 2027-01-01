@@ -3,43 +3,35 @@
 import { useTranslations } from 'next-intl';
 
 import { AdminDrawer } from '@/components/admin/AdminDrawer';
+import { LoadError } from '@/components/admin/eventTypes/LoadError';
 import { PlanCreateForm } from '@/components/admin/PlanCreateForm';
 import { PlanEditorCard } from '@/components/admin/PlanEditorCard';
 import { PlanEditorTitle } from '@/components/admin/PlanEditorTitle';
 import { EventTypePlansHeader } from '@/components/admin/plans/EventTypePlansHeader';
 import { EventTypePlansTable } from '@/components/admin/plans/EventTypePlansTable';
 import { PlanModuleGrid } from '@/components/admin/plans/PlanModuleGrid';
-import { PlanRequestError } from '@/components/admin/plans/PlanRequestError';
 import { PlanStatusFilter } from '@/components/admin/plans/PlanStatusFilter';
-import { PriceTableActions } from '@/components/admin/priceTable/PriceTableActions';
-import { QuietButton } from '@/components/admin/priceTable/PriceTableButtons';
-import { PriceTableSection } from '@/components/admin/priceTable/PriceTableSection';
+import { OldPlansOnlyBanners } from '@/components/admin/priceTable/OldPlansOnlyBanners';
+import { OldPlansSection } from '@/components/admin/priceTable/OldPlansSection';
+import { PriceTableRestoreModal } from '@/components/admin/priceTable/PriceTableRestoreModal';
 import { TablePlanView } from '@/components/admin/priceTable/TablePlanView';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useEventTypePlansPane } from '@/hooks/useEventTypePlansPane';
+import { useOldPlansPane } from '@/hooks/useOldPlansPane';
 import type { PlansSectionState } from '@/hooks/usePlansSection';
-import { usePriceTablePane } from '@/hooks/usePriceTablePane';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
 import type { PlatformEventTypeResponseDto } from '@/lib/api/types';
 
 export function EventTypePlansPane({ eventType, section }: { eventType: PlatformEventTypeResponseDto; section: PlansSectionState }) {
     const t = useTranslations('AdminPage');
-    const tError = useTranslations('PageErrorState');
     const pane = useEventTypePlansPane(section.allPlans, section.selectEventType);
-    const priceTable = usePriceTablePane(eventType.eventTypeKey, section.plansUpdatedAt);
-
-    function handleRetry() {
-        void priceTable.retry();
-    }
+    const oldPlans = useOldPlansPane(eventType.eventTypeKey, section.plansUpdatedAt);
+    const isOnSale = oldPlans.table?.status === 'ON_SALE';
 
     return (
         <div className="min-w-0 flex-1 space-y-5">
             {/* Header */}
-            <EventTypePlansHeader
-                eventType={eventType}
-                onCreateAction={pane.openCreate}
-                actions={priceTable.table && <PriceTableActions pane={priceTable} />}
-            />
+            <EventTypePlansHeader eventType={eventType} onCreateAction={pane.openCreate} />
 
             {/* Save/create confirmation */}
             {pane.savedMessage && (
@@ -48,28 +40,25 @@ export function EventTypePlansPane({ eventType, section }: { eventType: Platform
                 </p>
             )}
 
-            {/* Price table */}
-            {priceTable.isLoading && <LoadingState label={t('plans.loading')} className="justify-start py-6" />}
-            {priceTable.error && (
-                <div className="flex flex-wrap items-center gap-3">
-                    <PlanRequestError error={priceTable.error} />
-                    <QuietButton onClick={handleRetry}>{tError('retry')}</QuietButton>
-                </div>
-            )}
-            {priceTable.table && (
-                <PriceTableSection
-                    pane={priceTable}
-                    table={priceTable.table}
-                    eventTypes={section.orderedEventTypes}
-                    allPlans={section.allPlans}
-                    onOpenPlanAction={pane.openPlan}
-                    onDuplicateClickAction={pane.handleDuplicateClick}
-                    onSavedAction={pane.showSaved}
-                />
+            {oldPlans.isLoading && <LoadingState label={t('plans.loading')} className="justify-start py-6" />}
+            {oldPlans.error && <LoadError error={oldPlans.error} onRetryAction={oldPlans.retry} />}
+
+            {/* Its prices are on sale: the plans it had before them, and the codes and add-ons left on those */}
+            {oldPlans.table && isOnSale && (
+                <>
+                    <OldPlansOnlyBanners table={oldPlans.table} eventPlans={section.allPlans} />
+                    <OldPlansSection
+                        table={oldPlans.table}
+                        onRestoreAction={oldPlans.openRestore}
+                        onEditClickAction={pane.handleEditClick}
+                        onDuplicateClickAction={pane.handleDuplicateClick}
+                    />
+                    <PriceTableRestoreModal open={oldPlans.isRestoreOpen} table={oldPlans.table} onCloseAction={oldPlans.closeRestore} />
+                </>
             )}
 
-            {/* Plans made by hand. While a price table is on sale they are its old plans */}
-            {!priceTable.isLoading && priceTable.table?.status !== 'ON_SALE' && (
+            {/* Plans made by hand */}
+            {!oldPlans.isLoading && !isOnSale && (
                 <section className="rounded-xl border border-border bg-card">
                     <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
                         <PlanStatusFilter value={section.statusFilter} counts={section.statusCounts} onChangeAction={section.setStatusFilter} />
@@ -92,7 +81,7 @@ export function EventTypePlansPane({ eventType, section }: { eventType: Platform
             )}
 
             {/* Modules */}
-            <PlanModuleGrid eventType={eventType} plans={section.plansForType} modules={section.modules} unlocks={section.unlocks} />
+            <PlanModuleGrid eventType={eventType} plans={section.handMadePlans} modules={section.modules} unlocks={section.unlocks} />
 
             <PlanCreateForm
                 key={pane.duplicatePlan?.id ?? `new-plan-${eventType.eventTypeKey}`}

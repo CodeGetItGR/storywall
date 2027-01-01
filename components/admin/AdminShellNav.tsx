@@ -21,6 +21,7 @@ const TAB_GROUP: Record<AdminTab, 'overview' | 'catalog' | 'marketing' | 'operat
     visitors: 'overview',
     moduleUsage: 'overview',
     costTracking: 'overview',
+    eventTypes: 'catalog',
     plans: 'catalog',
     paidServices: 'catalog',
     outreach: 'marketing',

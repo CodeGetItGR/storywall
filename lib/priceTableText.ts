@@ -1,5 +1,5 @@
 import { ERROR_CODES, getErrorCode, getErrorDetail } from '@/lib/api/errors';
-import type { PlanProblemDto, PriceTableNoticeDto, PriceTableProduct, PriceTableRefusalDto } from '@/lib/api/types';
+import type { PlanProblemDto, PriceTableProduct, PriceTableRefusalDto } from '@/lib/api/types';
 
 // What a price table's codes need to become sentences. `t` reads AdminPage.plans.
 export type PriceTableTextContext = {
@@ -23,10 +23,10 @@ function refusalLine(refusal: PriceTableRefusalDto, ctx: PriceTableTextContext):
             return [t('priceTable.refusals.noPrices')];
         case 'PRODUCT_NOT_AVAILABLE':
             return [t('priceTable.refusals.productNotAvailable', { product: plan })];
-        case 'STORAGE_MISSING':
-            return [t('priceTable.refusals.storageMissing', { plan })];
-        case 'GUESTS_INVALID':
-            return [t('priceTable.refusals.guestsInvalid')];
+        case 'INCOMPLETE':
+            return [t('priceTable.refusals.incomplete')];
+        case 'TOO_MANY_SIZES':
+            return [t('priceTable.refusals.tooManySizes')];
         case 'PRICE_TOO_LOW': {
             const what = refusal.kind === 'EXTENSION' ? `${plan}, ${t('priceTable.columns.extension')}` : plan;
             return [`${what}: ${t('problems.priceTooLow', { months: MONTHS, amount })}`];
@@ -34,15 +34,13 @@ function refusalLine(refusal: PriceTableRefusalDto, ctx: PriceTableTextContext):
         case 'CAMPAIGN_PRICE_TOO_LOW':
             return [t('priceTable.refusals.campaignTooLow', { campaign: refusal.campaignName ?? '', plan, amount })];
         case 'MUST_COST_MORE':
+            // Next to itself: a size for more guests that isn't dearer.
+            if (refusal.product === refusal.otherProduct) return [t('priceTable.refusals.moreGuestsCostMore')];
             return [t('priceTable.refusals.mustCostMore', { plan, other })];
-        case 'NEEDS_MORE_STORAGE':
-            return [t('priceTable.refusals.needsMoreStorage', { plan, other })];
         case 'NO_OLD_PLANS':
             return [t('priceTable.refusals.noOldPlans')];
         case 'OLD_PLAN_NOT_SELLABLE':
             return [t('priceTable.refusals.oldPlanNotSellable', { plan }), ...ctx.problemLines(refusal.problems ?? [])];
-        case 'NOTHING_TO_COPY':
-            return [t('priceTable.refusals.nothingToCopy')];
         default:
             // A code this version doesn't know yet still stops the save, so it has to show.
             return [refusal.code];
@@ -53,20 +51,6 @@ export function priceTableRefusalLines(refusals: PriceTableRefusalDto[], ctx: Pr
     return [...new Set(refusals.flatMap((refusal) => refusalLine(refusal, ctx)))];
 }
 
-// None of these stops a save. A code this version doesn't know is left out.
-export function priceTableNoticeLines(notices: PriceTableNoticeDto[], ctx: PriceTableTextContext): string[] {
-    const { t, planName } = ctx;
-    const lines = notices.flatMap(({ code, product, guests, count }) => {
-        if (code === 'NO_PRICE' && product) return [t('priceTable.notices.noPrice', { product: planName(product, guests) })];
-        if (code === 'ALL_NOT_CHEAPER') return [t('priceTable.notices.allNotCheaper', { product: planName('ALL', guests) })];
-        if (code === 'PAID_EVENTS_WITHOUT_UPGRADE' && count !== null) return [t('priceTable.notices.noUpgrade', { count })];
-        return [];
-    });
-    const noExtension = notices.flatMap(({ code, product, guests }) => (code === 'NO_EXTENSION_PRICE' && product ? [planName(product, guests)] : []));
-    if (noExtension.length > 0) lines.push(t('priceTable.notices.noExtension', { products: noExtension.join('; ') }));
-    return [...new Set(lines)];
-}
-
 // 409 5236: the event types that changed since they were read. Null for any other error.
 export function staleEventTypes(error: unknown): string[] | null {
     if (getErrorCode(error) !== ERROR_CODES.PRICE_TABLE_STALE) return null;
@@ -75,7 +59,7 @@ export function staleEventTypes(error: unknown): string[] | null {
 }
 
 // Why a price table request was refused. Empty when the server gives no reason of its own.
-// `eventTypeName`: a copy can be refused for several event types, so each reason starts with its own.
+// `eventTypeName`: the shared prices can be refused for several event types, so each reason starts with its own.
 export function priceTableErrorLines(error: unknown, ctx: PriceTableTextContext, eventTypeName?: (eventTypeKey: string) => string): string[] {
     if (staleEventTypes(error)) return [ctx.t('priceTable.stale')];
     if (getErrorCode(error) !== ERROR_CODES.PRICE_TABLE_REFUSED) return [];

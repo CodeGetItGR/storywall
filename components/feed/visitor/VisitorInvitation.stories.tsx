@@ -60,7 +60,8 @@ const meta = {
             http.get('*/api/invitation-trials/:id', ({ params }) =>
                 params.id === stored.id ? HttpResponse.json(stored) : HttpResponse.json({ status: 404 }, { status: 404 }),
             ),
-            http.put('*/api/invitation-trials/:id', () => HttpResponse.json({ status: 503 }, { status: 503 })),
+            // Refused, not failing: a failing server is tried again, and "not saved" comes and goes.
+            http.put('*/api/invitation-trials/:id', () => HttpResponse.json({ status: 400 }, { status: 400 })),
             http.get('*/api/invitation-themes', () => HttpResponse.json([])),
             http.get('*/api/invitation-typography-presets', () => HttpResponse.json([])),
             http.get('*/api/invitation-themes/:slug', () => HttpResponse.json(theme)),

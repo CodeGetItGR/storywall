@@ -11,9 +11,11 @@ import {
     pickedExtras,
     type PricedExtraId,
     pricedExtraItems,
+    tableExtras,
     toggleExtra,
     upgradeExtras,
 } from '@/lib/invitationExtras';
+import { priceTablePlans } from '@/lib/productPicks';
 
 const codeOf = (plans: PlanTierResponseDto[], picked: PricedExtraId[], months?: number) => invitationExtras(plans, picked, { months })?.plan.code;
 const tags = (plans: PlanTierResponseDto[], picked: PricedExtraId[] = []) =>
@@ -333,5 +335,45 @@ describe('pricedExtraItems', () => {
             ['socialFeed', 6400, true, false],
         ]);
         expect(items(['wishbook', 'socialFeed'], page(block('wishbook')))[1]).toMatchObject({ amountMinor: null, checked: true });
+    });
+});
+
+describe('tableExtras', () => {
+    const sold = priceTablePlans(COMBINATION_PLANS)!;
+    const own = (...asked: PricedExtraId[]) => {
+        const { extras, total } = tableExtras(sold, asked);
+        return { tags: extras.map(({ id, state, amountMinor, from }) => [id, state, amountMinor, from]), total };
+    };
+
+    it('gives each its own price, and no total for the invitation alone', () => {
+        expect(own()).toEqual({
+            tags: [
+                ['qr', 'offered', 5900, false],
+                ['wishbook', 'offered', 4900, false],
+                ['socialFeed', 'offered', 8900, true],
+            ],
+            total: null,
+        });
+    });
+
+    it('adds up what is picked with the invitation', () => {
+        expect(own('qr').total).toEqual({ discountMinor: 1500, totalMinor: 11900, currency: 'EUR', from: false });
+        expect(own('qr', 'wishbook').total).toMatchObject({ discountMinor: 5400, totalMinor: 12900 });
+    });
+
+    it('has the lowest price for Social Feed: how many guests is asked at Publish', () => {
+        expect(own('qr', 'socialFeed')).toEqual({
+            tags: [
+                ['qr', 'included', 5900, false],
+                ['wishbook', 'included', 4900, false],
+                ['socialFeed', 'picked', 8900, true],
+            ],
+            total: { discountMinor: 2500, totalMinor: 13900, currency: 'EUR', from: true },
+        });
+    });
+
+    it('leaves out what the event type does not sell, also when the design has it', () => {
+        const noFeed = priceTablePlans(COMBINATION_PLANS.filter(({ product }) => product !== 'FEED' && product !== 'ALL'))!;
+        expect(tableExtras(noFeed, ['socialFeed'])).toMatchObject({ extras: [{ id: 'qr' }, { id: 'wishbook' }], total: null });
     });
 });

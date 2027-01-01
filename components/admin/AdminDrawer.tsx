@@ -15,8 +15,11 @@ interface AdminDrawerProps {
     closeLabel: string;
     footer?: ReactNode;
     children: ReactNode;
-    /** `modal` centers a large surface on desktop (full screen on phones) for editors too dense for a side panel. */
-    size?: 'default' | 'wide' | 'modal';
+    /**
+     * `split` has room for fields next to what they do. `modal` centers a large surface on desktop (full screen on
+     * phones) for editors too dense for a side panel.
+     */
+    size?: 'default' | 'wide' | 'split' | 'modal';
     /**
      * While true (e.g. a save in flight), ×, Esc and the overlay don't close the drawer, and the × is
      * hidden. Checked before requestClose, which would otherwise drop the drawer's history entry and
@@ -38,6 +41,8 @@ interface AdminDrawerProps {
     /** False when the owner keeps the drawer in the URL (a hash route) and so owns its Back step. */
     dismissOnBack?: boolean;
 }
+
+const WIDTHS = { default: 'w-[min(440px,100vw)]', wide: 'w-[min(680px,100vw)]', split: 'w-[min(960px,100vw)]' };
 
 const DrawerFooterSlotContext = createContext<HTMLDivElement | null>(null);
 
@@ -106,7 +111,7 @@ export function AdminDrawer({
                                   'data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0',
                               ]
                             : [
-                                  size === 'wide' ? 'w-[min(680px,100vw)]' : 'w-[min(440px,100vw)]',
+                                  WIDTHS[size],
                                   'border-l border-border',
                                   'data-ending-style:translate-x-full data-ending-style:opacity-0 data-starting-style:translate-x-full data-starting-style:opacity-0',
                               ],
