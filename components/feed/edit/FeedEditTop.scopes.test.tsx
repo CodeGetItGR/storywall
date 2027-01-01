@@ -136,7 +136,7 @@ describe('edit mode for a host', () => {
               "tools": "link: Google Calendar | link: Outlook Calendar | link: Yahoo Calendar | Apple Calendar | Delete | Hide section | Drag to move",
             },
             "Dress code": {
-              "settings": "Done | #b8dfd3 | Remove color #b8dfd3 | #efe7ec | Remove color #efe7ec | Add color | Add photo | Members only",
+              "settings": "Done | #b8dfd3 | Remove color #b8dfd3 | #efe7ec | Remove color #efe7ec | More colors | Add photo | Members only",
               "tools": "Delete | Hide section | Drag to move",
             },
             "Gift - Bank account": {
@@ -414,7 +414,7 @@ describe("edit mode for an admin's theme", () => {
               "tools": "link: Google Calendar | link: Outlook Calendar | link: Yahoo Calendar | Apple Calendar | Delete | Hide section | Drag to move",
             },
             "Dress code": {
-              "settings": "Done | #b8dfd3 | Remove color #b8dfd3 | #efe7ec | Remove color #efe7ec | Add color | Add photo | Members only | list: Background effect",
+              "settings": "Done | #b8dfd3 | Remove color #b8dfd3 | #efe7ec | Remove color #efe7ec | More colors | Add photo | Members only | list: Background effect",
               "tools": "Delete | Hide section | Drag to move",
             },
             "FAQ": {

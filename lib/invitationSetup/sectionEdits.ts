@@ -214,7 +214,6 @@ export const DRESS_COLORS = [
     '#ffffff',
     '#e6d5c3',
     '#c9ae8c',
-    '#8a6f56',
     '#7d8a6a',
     '#b7c4b1',
     '#e8b7b7',
