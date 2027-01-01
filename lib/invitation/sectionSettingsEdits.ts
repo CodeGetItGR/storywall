@@ -1,5 +1,6 @@
 import type { Draft } from 'immer';
 
+import { isSameColor } from '@/lib/colorCircles';
 import type { ContactLinkKey } from '@/lib/invitation/contactLinks';
 import { applyDateLanguage, type DateLanguage } from '@/lib/invitation/dateDisplay';
 import { moveById } from '@/lib/invitation/listEdits';
@@ -183,9 +184,15 @@ export function setWelcomeEnabled(id: string, enabled: boolean): DocumentRecipe 
 // Dress code colours.
 export const MAX_DRESS_CODE_COLORS = 12;
 
+// The colours with one more: each once, up to the most a section holds.
+export function withDressCodeColor(colors: readonly string[], color: string): string[] {
+    const isFull = colors.length >= MAX_DRESS_CODE_COLORS;
+    return isFull || colors.some((item) => isSameColor(item, color)) ? [...colors] : [...colors, color];
+}
+
 export function addDressCodeColor(id: string, color: string): DocumentRecipe {
     return editSectionData(id, 'dressCode', (data) => {
-        if (data.colors.length < MAX_DRESS_CODE_COLORS) data.colors.push(color);
+        data.colors = withDressCodeColor(data.colors, color);
     });
 }
 

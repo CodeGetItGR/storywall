@@ -274,9 +274,15 @@ describe('links and colours', () => {
     it('adds up to twelve dress code colours and removes one', () => {
         const id = SAMPLE_SECTIONS.dressCode.id;
         let doc = documentWith(SAMPLE_SECTIONS.dressCode);
-        for (let i = 0; i < 20; i += 1) doc = run(doc, addDressCodeColor(id, '#123456'));
+        for (let i = 0; i < 20; i += 1) doc = run(doc, addDressCodeColor(id, `#1234${10 + i}`));
         expect(sectionOf(doc, 'dressCode').data.colors).toHaveLength(MAX_DRESS_CODE_COLORS);
         expect(sectionOf(run(doc, removeDressCodeColor(id, 0)), 'dressCode').data.colors).toHaveLength(MAX_DRESS_CODE_COLORS - 1);
+    });
+
+    it('adds a dress code colour once, however its code is written', () => {
+        const { id } = SAMPLE_SECTIONS.dressCode;
+        const doc = run(documentWith(SAMPLE_SECTIONS.dressCode), addDressCodeColor(id, '#B8DFD3'));
+        expect(sectionOf(doc, 'dressCode').data.colors).toEqual(['#b8dfd3', '#efe7ec']);
     });
 });
 

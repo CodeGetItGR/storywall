@@ -315,13 +315,16 @@ describe('Invitation editor: section settings', { timeout: EDITOR_FLOW_TIMEOUT_M
         openSettings('Dress code');
 
         const sheet = await screen.findByRole('dialog', { name: 'Dress code' });
-        fireEvent.click(within(sheet).getByRole('button', { name: 'Add color' }));
+        fireEvent.click(within(sheet).getByRole('button', { name: 'More colors' }));
+        const mixer = await screen.findByRole('dialog', { name: 'More colors' });
+        fireEvent.keyDown(within(mixer).getByRole('slider', { name: 'Hue' }), { key: 'ArrowRight', keyCode: 39, which: 39 });
+        fireEvent.click(within(mixer).getByRole('button', { name: 'Done' }));
         expect(within(sheet).getAllByRole('button', { name: /^Remove color/ })).toHaveLength(3);
 
         fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
         await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Dress code' })).not.toBeInTheDocument());
         await save();
         const dressCode = storedSection('s-dressCode');
-        expect(dressCode.type === 'dressCode' && dressCode.data.colors).toEqual(['#b8dfd3', '#efe7ec', '#efe7ec']);
+        expect(dressCode.type === 'dressCode' && dressCode.data.colors).toEqual(['#b8dfd3', '#efe7ec', expect.stringMatching(/^#[0-9A-F]{6}$/)]);
     });
 });
