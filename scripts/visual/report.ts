@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { comparePngs, type ImageDiff, isChanged } from './compare';
-import { CONCURRENCY, MAX_RETAKEN_CAPTURES, RETAKES } from './config';
+import { CLEAR_CHANGE_PERCENT, CONCURRENCY, MAX_RETAKEN_CAPTURES, RETAKES } from './config';
 import { fingerprint } from './fingerprint';
 import { decodePng, diffImage, makePreview, rawToWebp } from './images';
 import { runPool } from './pool';
@@ -64,6 +64,7 @@ export async function compareCaptures(input: CompareInput): Promise<Comparison> 
     });
 
     // A capture that differs is retaken, and counts as changed only if every attempt differs.
+    // A clear change that a retake repeats exactly is settled: another retake would show the same again.
     // A retake that fails ends as failed, because the story is broken, not different.
     // One unit of the limit covers a capture's retakes and its base recheck together.
     async function compareWithRetakes(
@@ -79,8 +80,10 @@ export async function compareCaptures(input: CompareInput): Promise<Comparison> 
         for (let attempt = 0; attempt < attempts && isChanged(diff); attempt += 1) {
             const retaken = await retake(targetOf(head));
             if (retaken.status !== 'ok') return retaken;
+            const repeated = retaken.hash === record.hash;
             record = retaken;
             diff = await comparePngs(before, readFileSync(pngPath(headDir, head.id)));
+            if (repeated && diff.percent >= CLEAR_CHANGE_PERCENT) break;
         }
         if (!isChanged(diff)) {
             process.stdout.write(`Cleared by a retake: ${head.id}\n`);

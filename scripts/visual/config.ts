@@ -20,6 +20,9 @@ export const CHANNEL_TOLERANCE = 2;
 export const PIXEL_BUDGET = 10;
 // A capture that differs is taken again this many times before it counts.
 export const RETAKES = 2;
+// A difference this large is settled once a retake repeats it exactly. A smaller one can be a flicker that happens to
+// repeat, so it gets every retake.
+export const CLEAR_CHANGE_PERCENT = 1;
 // Retakes stop after this many captures. That many differences means a real change,
 // and retaking every capture would overrun the job.
 export const MAX_RETAKEN_CAPTURES = 50;
