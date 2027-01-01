@@ -193,6 +193,17 @@ export const GiftAccount: Story = {
 
 export const DressCode: Story = { play: open((copy) => sectionNames(copy).dressCode) };
 
+// "+" mixes any other colour: it opens on the last one picked.
+export const DressCodeMixer: Story = {
+    play: async ({ globals }) => {
+        const copy = copyFor(globals);
+        await openExtra(globals, (words) => sectionNames(words).dressCode);
+        await pressSetup('#8fa6bf', 'checkbox');
+        await pressSetup(copy.InvitationEditor.moreColors);
+        await expect(await within(document.body).findByRole('dialog', { name: copy.InvitationEditor.moreColors }, SLOW)).toBeVisible();
+    },
+};
+
 export const OurStory: Story = { play: open((copy) => copy.InvitationSetup.ourStory) };
 
 export const Gallery: Story = { play: open((copy) => sectionNames(copy).gallery) };

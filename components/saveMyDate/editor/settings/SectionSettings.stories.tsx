@@ -75,6 +75,17 @@ export const Locations: Story = {
 
 export const DressCode: Story = { args: { sectionId: 's-dressCode' } };
 
+// The last circle mixes a new colour.
+export const DressCodeMixer: Story = {
+    args: { sectionId: 's-dressCode' },
+    play: async ({ globals }) => {
+        const copy = copyFor(globals).InvitationEditor;
+        const sheet = await openSheet();
+        await userEvent.click(sheet.getByRole('button', { name: copy.moreColors }));
+        await expect(await within(document.body).findByRole('dialog', { name: copy.moreColors })).toBeVisible();
+    },
+};
+
 // A section with a button in it.
 export const Buttons: Story = { args: { sectionId: 's-blank-1' } };
 

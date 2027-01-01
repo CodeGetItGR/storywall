@@ -22,13 +22,15 @@ type ColorMixerProps = {
     live: boolean;
     onChange: (color: string) => void;
     onPicked?: () => void;
+    // The "+" circle's size, where the circles beside it have their own.
+    className?: string;
 };
 
 // react-colorful sets its own size in a style tag it adds, so only an inline size wins.
 const PICKER_SIZE = { width: '100%', height: 180 };
 
 // The white "+" after the circles, and the mixer it opens: a colour square with a hue bar, the colour and its code.
-export function ColorMixer({ value, start, surface, disabled, live, onChange, onPicked }: ColorMixerProps) {
+export function ColorMixer({ value, start, surface, disabled, live, onChange, onPicked, className }: ColorMixerProps) {
     const t = useTranslations('InvitationEditor');
     const mixer = useColorMixer(value, start, onChange, { live, onPicked });
 
@@ -39,7 +41,7 @@ export function ColorMixer({ value, start, surface, disabled, live, onChange, on
                 aria-label={t('moreColors')}
                 title={t('moreColors')}
                 disabled={disabled}
-                className={cn(CIRCLE_CLASS, 'grid place-items-center bg-white text-ink', surface === 'light' && 'border-line-strong')}
+                className={cn(CIRCLE_CLASS, 'grid place-items-center bg-white text-ink', surface === 'light' && 'border-line-strong', className)}
             >
                 <Plus className="h-4 w-4" aria-hidden="true" />
             </Popover.Trigger>

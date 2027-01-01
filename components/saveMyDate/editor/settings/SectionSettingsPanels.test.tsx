@@ -341,20 +341,38 @@ describe('Empty rows in a settings list (KAN-294)', () => {
 });
 
 describe('DressCodeSettings', () => {
-    it('adds a colour like the last one, and removes one', () => {
+    const copy = en.InvitationEditor;
+
+    it('adds a colour mixed in the last circle, once Done is tapped', async () => {
         const { scope, edited } = scopeFor('dressCode');
-        const { rerender } = renderIn(<DressCodeSettings scope={scope} />);
+        renderIn(<DressCodeSettings scope={scope} />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Add color' }));
-        expect(edited().data.colors).toEqual(['#b8dfd3', '#efe7ec', '#efe7ec']);
+        const more = screen.getByRole('button', { name: copy.moreColors });
+        expect(screen.getAllByRole('button').at(-1)).toBe(more);
+        fireEvent.click(more);
+        fireEvent.keyDown(await screen.findByRole('slider', { name: 'Hue' }), { key: 'ArrowRight', keyCode: 39, which: 39 });
+        expect(scope.edit).not.toHaveBeenCalled();
 
-        rerender(
-            <NextIntlClientProvider locale="en" messages={en}>
-                <DressCodeSettings scope={{ ...scope, section: edited() }} />
-            </NextIntlClientProvider>,
-        );
-        fireEvent.click(screen.getAllByRole('button', { name: 'Remove color #b8dfd3' })[0]);
-        expect(edited().data.colors).toEqual(['#efe7ec', '#efe7ec']);
+        fireEvent.click(screen.getByRole('button', { name: copy.sectionSettings.done }));
+        const { colors } = edited().data;
+        expect(colors).toHaveLength(3);
+        expect(colors[2]).toMatch(/^#[0-9A-F]{6}$/);
+        expect(colors[2].toLowerCase()).not.toBe('#efe7ec');
+    });
+
+    it('takes no more than twelve colours', () => {
+        const { scope } = scopeFor('dressCode');
+        const colors = Array.from({ length: 12 }, (_, index) => `#0000${10 + index}`);
+        const section = { ...scope.section, data: { ...scope.section.data, colors } };
+        renderIn(<DressCodeSettings scope={{ ...scope, section }} />);
+        expect(screen.getByRole('button', { name: copy.moreColors })).toBeDisabled();
+    });
+
+    it('removes a colour', () => {
+        const { scope, edited } = scopeFor('dressCode');
+        renderIn(<DressCodeSettings scope={scope} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Remove color #b8dfd3' }));
+        expect(edited().data.colors).toEqual(['#efe7ec']);
     });
 
     it('changes a colour', async () => {
