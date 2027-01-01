@@ -14,11 +14,14 @@ export type FieldPhoto = { slot: PhotoFieldSlot; src: string; place: PhotoPlace 
 
 const MAX_PHOTO_SIDE = 20_000;
 
-// Where a photo with no saved place is drawn: in the middle; a graduate's a little lower, for the face; the band's where
-// its older up-and-down position (bandY, as CSS counts it) puts it.
-export function startPhotoPlace(path: string, bandY?: number): PhotoPlace {
-    const imageY = path.startsWith('graduates.') ? 80 : 100 - (bandY ?? 50);
-    return { imageX: 50, imageY, zoom: 1, imageWidth: 0, imageHeight: 0 };
+// A graduate's tile on the feed's top shows a photo from its very top.
+export const TILE_START_Y = 0;
+
+// Where a photo with no saved place is drawn: in the middle; a graduate's card shows more of the top, for the face.
+// startY: where it is instead, as CSS counts it (a graduate's tile, or the band's older up-and-down position).
+export function startPhotoPlace(path: string, startY?: number): PhotoPlace {
+    const y = startY ?? (path.startsWith('graduates.') ? 20 : 50);
+    return { imageX: 50, imageY: 100 - y, zoom: 1, imageWidth: 0, imageHeight: 0 };
 }
 
 // How CSS crops a photo that fills its box (object-fit: cover), the same as photoFrameGeometry in a theme's frame.
@@ -43,8 +46,9 @@ function changePlace(draft: Draft<InvitationDocument>, slot: PhotoFieldSlot, cha
     const field = photoField(draft, slot.sectionId, slot.path);
     if (!field?.parent[field.name]) return;
     const name = photoPlaceName(field.name);
-    const bandY = field.parent.imageY as number | undefined;
-    const now = (field.parent[name] as PhotoPlace | undefined) ?? startPhotoPlace(slot.path, bandY);
+    const onTop = draft.sections.find((section) => section.id === slot.sectionId)?.type === 'feedCover';
+    const startY = onTop ? TILE_START_Y : (field.parent.imageY as number | undefined);
+    const now = (field.parent[name] as PhotoPlace | undefined) ?? startPhotoPlace(slot.path, startY);
     field.parent[name] = { ...now, ...(size && savedSize(size)), ...change };
 }
 

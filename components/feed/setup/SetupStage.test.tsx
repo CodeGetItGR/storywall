@@ -289,6 +289,6 @@ describe("the graduates' photos", () => {
         const button = screen.getByRole('button', { name: en.InvitationEditor.photos.zoomIn });
         expect(button.closest('[inert]')).toBeNull();
         act(() => button.click());
-        expect(cover().data).toMatchObject({ graduates: [{ photoPlace: { imageY: 80, zoom: 1.15 } }, {}] });
+        expect(cover().data).toMatchObject({ graduates: [{ photoPlace: { imageY: 100, zoom: 1.15 } }, {}] });
     });
 });

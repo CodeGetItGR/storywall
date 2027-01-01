@@ -1,4 +1,3 @@
-
 import { BannerTitle } from '@/components/feed/BannerTitle';
 import { GraduateTile } from '@/components/feed/graduates/GraduateTile';
 import { LoneGraduateInfo } from '@/components/feed/graduates/LoneGraduateInfo';

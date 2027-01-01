@@ -32,7 +32,7 @@ export function GraduateTile({ graduate, look, rowLength, showName, media, photo
         <div className="h-full w-full overflow-hidden">
             {photo.src ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo.src} alt={photo.alt} style={photo.style} className="block h-full w-full object-cover object-[50%_20%]" />
+                <img src={photo.src} alt={photo.alt} style={photo.style} className="block h-full w-full object-cover object-top" />
             ) : (
                 <div className="flex h-full w-full items-center justify-center bg-[color-mix(in_oklab,var(--color-primary)_62%,black)] pb-6">
                     {!hasCamera && (

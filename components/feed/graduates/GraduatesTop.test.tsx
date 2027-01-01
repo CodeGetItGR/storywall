@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GraduatesEmptyTop } from '@/components/feed/graduates/GraduatesEmptyTop';
 import { GraduatesTop } from '@/components/feed/graduates/GraduatesTop';
+import { graduateMoveTool, graduatePhotoSlot } from '@/lib/feedGraduates';
 import { defaultFeedLayout, wallThemeDesign } from '@/lib/feedLayout';
+import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import { buildRenderContext } from '@/lib/invitation/render';
 import type { Graduate } from '@/lib/invitation/sections';
 import messages from '@/messages/en.json';
@@ -53,6 +55,16 @@ describe('GraduatesTop', () => {
         renderTop(graduates(2));
         expect(screen.getByRole('img', { name: 'Μαρία Παπαδοπούλου' }).getAttribute('src')).toBe('https://media.example/m-0.webp');
         expect(screen.getByRole('img', { name: 'Νίκος' })).toBeTruthy();
+    });
+
+    it('shows a photo never moved from its top, where the tools start too', () => {
+        const places: unknown[] = [];
+        const fieldPhoto = ({ place }: { place: unknown }) => (places.push(place), null);
+        const [graduate] = graduates(1);
+        renderTop([graduate], { photoTool: (_, photo) => photo });
+        graduateMoveTool({ fieldPhoto } as unknown as CanvasTools, graduatePhotoSlot('cover', graduate.id), graduate, 'x.jpg');
+        expect(screen.getByRole('img').className).toContain('object-top');
+        expect(places).toEqual([expect.objectContaining({ imageX: 50, imageY: 100, zoom: 1 })]);
     });
 
     it('draws a photo where the host left it', () => {

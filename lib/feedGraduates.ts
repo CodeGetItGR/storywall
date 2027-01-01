@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { EventTypeConvention } from '@/lib/api/types';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { photoPlaceStyle, startPhotoPlace } from '@/lib/invitation/fieldPhotoPlace';
+import { photoPlaceStyle, startPhotoPlace, TILE_START_Y } from '@/lib/invitation/fieldPhotoPlace';
 import { type PhotoFieldSlot, photoFieldSlot } from '@/lib/invitation/photoSlots';
 import { type RenderContext, resolveImage } from '@/lib/invitation/render';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
@@ -183,7 +183,7 @@ export type GraduatePhotoTool = (graduate: Graduate, photo: ReactNode, src: stri
 
 // Moves and zooms a graduate's photo on the top, where the tools can.
 export function graduateMoveTool(tools: CanvasTools | undefined, slot: PhotoFieldSlot, graduate: Graduate, src: string | undefined): ReactNode {
-    return src && tools?.fieldPhoto?.({ slot, src, place: graduate.photoPlace ?? startPhotoPlace(slot.path) });
+    return src && tools?.fieldPhoto?.({ slot, src, place: graduate.photoPlace ?? startPhotoPlace(slot.path, TILE_START_Y) });
 }
 
 // The round buttons under a Graduation event's top (KAN-306): the Graduates sheet's with two or more graduates (one
