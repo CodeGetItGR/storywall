@@ -2,7 +2,6 @@
 
 import { useCallback, useId } from 'react';
 
-import { PricedExtrasTotal } from '@/components/feed/setup/PricedExtrasTotal';
 import { EXTRA_TILE, GROUP_TITLE, PICKED } from '@/components/feed/setup/setupStyles';
 import { SetupTileFace } from '@/components/feed/setup/SetupTileFace';
 import type { PricedExtrasTotalView, PricedExtraView } from '@/hooks/usePricedExtras';
@@ -33,8 +32,13 @@ export function PricedExtraTiles({ heading, items, total, onTap }: PricedExtraTi
                 ))}
             </div>
 
-            {/* Total */}
-            <PricedExtrasTotal total={total} />
+            {/* Discount */}
+            {total?.discount && (
+                <p className="mt-3 flex justify-between gap-3 border-t border-black/8 pt-3 text-[15px] text-ink">
+                    <span>{total.discount.label}</span>
+                    <span className="tabular-nums">{total.discount.amount}</span>
+                </p>
+            )}
         </section>
     );
 }

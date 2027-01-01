@@ -41,7 +41,14 @@ export function SetupWizard(input: SetupWizardInput) {
                     <Form wizard={wizard} />
                 </SetupShell>
             ) : (
-                <SetupShell wizard={wizard} picture={picture} icon={setupStepIcon(step, input.event.eventType)} title={names.step(step)} line={names.line(step)}>
+                <SetupShell
+                    wizard={wizard}
+                    picture={picture}
+                    icon={setupStepIcon(step, input.event.eventType)}
+                    title={names.step(step)}
+                    line={names.line(step)}
+                    total={step === 'extras' ? wizard.priced.total : undefined}
+                >
                     <Step wizard={wizard} />
                 </SetupShell>
             )}
