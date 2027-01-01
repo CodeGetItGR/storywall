@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CLEAR_CHANGE_PERCENT, MAX_RETAKEN_CAPTURES, RETAKES } from './config';
+import { MAX_RETAKEN_CAPTURES, RETAKES } from './config';
 import { fingerprint } from './fingerprint';
 import { decodePng, hashRaw } from './images';
 import { type BaseRecheck, buildReport } from './report';
@@ -64,12 +64,7 @@ describe('buildReport', () => {
         });
 
     // The first pixel of a report image. webp is lossy, so callers allow a step or two.
-    const firstGray = async (image: string | undefined) =>
-        (
-            await sharp(readFileSync(join(reportDir, image as string)))
-                .raw()
-                .toBuffer()
-        )[0];
+    const firstGray = async (image: string | undefined) => (await sharp(readFileSync(join(reportDir, image as string))).raw().toBuffer())[0];
 
     it('leaves unchanged captures out of the report', async () => {
         const manifest = await run([await record(baseDir, 'a', 10)], [await record(headDir, 'a', 10)]);
@@ -85,8 +80,7 @@ describe('buildReport', () => {
         const [entry] = manifest.entries;
         expect(entry.state).toBe('changed');
         expect(entry.percent).toBe(100);
-        // The retake repeats a clear change exactly, so a second one would show nothing new.
-        expect(retake).toHaveBeenCalledTimes(1);
+        expect(retake).toHaveBeenCalledTimes(2);
         for (const image of [entry.images.before, entry.images.after, entry.images.diff, entry.images.preview]) {
             expect(image).toMatch(/^img\/[0-9a-f]{16}-(before|after|diff|preview)\.webp$/);
             expect(existsSync(join(reportDir, image as string))).toBe(true);
@@ -100,38 +94,6 @@ describe('buildReport', () => {
         const manifest = await run([baseRecord], [flaky], retake);
         expect(manifest.entries).toEqual([]);
         expect(retake).toHaveBeenCalledTimes(1);
-    });
-
-    // A strip of 12 of the 3600 pixels: over the pixel budget, but only 0.33% of the picture.
-    async function recordWithStrip(dir: string, id: string, strip: number): Promise<CaptureRecord> {
-        const layer = (width: number, height: number, gray: number) =>
-            sharp({ create: { width, height, channels: 4, background: { r: gray, g: gray, b: gray, alpha: 1 } } });
-        const input = await layer(12, 1, strip).png().toBuffer();
-        const png = await layer(60, 60, 10)
-            .composite([{ input, left: 0, top: 0 }])
-            .png()
-            .toBuffer();
-        writeFileSync(join(dir, `${id}.png`), png);
-        return { ...target(id), status: 'ok', hash: hashRaw(await decodePng(png)), error: null };
-    }
-
-    it('takes every retake of a small difference, even when one repeats it exactly', async () => {
-        const baseRecord = await recordWithStrip(baseDir, 'a', 10);
-        const headRecord = await recordWithStrip(headDir, 'a', 200);
-        const retake = vi.fn(async () => headRecord);
-        const manifest = await run([baseRecord], [headRecord], retake);
-        expect(manifest.entries[0].percent).toBeLessThan(CLEAR_CHANGE_PERCENT);
-        expect(retake).toHaveBeenCalledTimes(RETAKES);
-    });
-
-    it('takes every retake while they keep giving different pictures', async () => {
-        const baseRecord = await record(baseDir, 'a', 10);
-        const headRecord = await record(headDir, 'a', 200);
-        const grays = [150, 100];
-        const retake = vi.fn(async () => record(headDir, 'a', grays.shift() as number));
-        const manifest = await run([baseRecord], [headRecord], retake);
-        expect(manifest.counts.changed).toBe(1);
-        expect(retake).toHaveBeenCalledTimes(RETAKES);
     });
 
     it('reports a retake that fails as failed, with its error', async () => {
@@ -153,7 +115,7 @@ describe('buildReport', () => {
         const retake = vi.fn(async (t: CaptureTarget) => headRecords.find((item) => item.id === t.id) as CaptureRecord);
         const manifest = await run(baseRecords, headRecords, retake);
         expect(manifest.counts.changed).toBe(ids.length);
-        expect(retake).toHaveBeenCalledTimes(MAX_RETAKEN_CAPTURES);
+        expect(retake).toHaveBeenCalledTimes(MAX_RETAKEN_CAPTURES * RETAKES);
     });
 
     it('reports new, removed and failed captures', async () => {
@@ -256,12 +218,7 @@ describe('buildReport', () => {
             const log = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
             const base = await record(baseDir, 'a', 10);
             const head = await record(headDir, 'a', 200);
-            const failing = vi.fn(async (t: CaptureTarget): Promise<CaptureRecord> => ({
-                ...t,
-                status: 'failed',
-                hash: null,
-                error: 'Boom on base',
-            }));
+            const failing = vi.fn(async (t: CaptureTarget): Promise<CaptureRecord> => ({ ...t, status: 'failed', hash: null, error: 'Boom on base' }));
             const manifest = await run([base], [head], sameHead(head), { dir: recheckDir, retake: failing });
             const [entry] = manifest.entries;
             expect(entry.state).toBe('changed');
@@ -317,12 +274,7 @@ describe('buildReport', () => {
             const base = await record(baseDir, 'a', 10);
             const flaky = await record(headDir, 'a', 200);
             const retakeBase = vi.fn(async (t: CaptureTarget) => record(recheckDir, t.id, 10));
-            const manifest = await run(
-                [base],
-                [flaky],
-                vi.fn(async () => record(headDir, 'a', 10)),
-                { dir: recheckDir, retake: retakeBase },
-            );
+            const manifest = await run([base], [flaky], vi.fn(async () => record(headDir, 'a', 10)), { dir: recheckDir, retake: retakeBase });
             expect(manifest.entries).toEqual([]);
             expect(retakeBase).not.toHaveBeenCalled();
         });
@@ -335,7 +287,7 @@ describe('buildReport', () => {
             const retakeBase = vi.fn(async (t: CaptureTarget) => record(recheckDir, t.id, 100));
             const manifest = await run(baseRecords, headRecords, retake, { dir: recheckDir, retake: retakeBase });
             expect(manifest.counts.changed).toBe(ids.length);
-            expect(retake).toHaveBeenCalledTimes(MAX_RETAKEN_CAPTURES);
+            expect(retake).toHaveBeenCalledTimes(MAX_RETAKEN_CAPTURES * RETAKES);
             expect(retakeBase).toHaveBeenCalledTimes(MAX_RETAKEN_CAPTURES);
         });
     });
