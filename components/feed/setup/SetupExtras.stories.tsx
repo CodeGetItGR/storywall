@@ -6,6 +6,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { storyAppConfig, storyHostMember, storyModules } from '@/.storybook/fixtures';
 import { goToSetupStep, mockSetup, pressSetup, SavedInvitation, setupEvent, SLOW } from '@/.storybook/invitationSetup';
+import { LIGHT_THEME } from '@/.storybook/readyInvitation';
 import { InvitationSetup } from '@/components/feed/setup/InvitationSetup';
 import { COMBINATION_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { EventDetailResponseDto } from '@/lib/api/types';
@@ -113,6 +114,34 @@ export const CoupleFilled: Story = {
         const names = [...(await fields(dad)), ...(await fields(mom))];
         for (const [index, name] of ['Νίκος', 'Πέτρος', 'Ελένη', 'Σοφία'].entries()) await userEvent.type(names[index], name);
     },
+};
+
+// With a photo of each: they move and zoom in the picture, and nothing else in it can be pressed.
+const themeCouple = LIGHT_THEME.document.sections.find((section) => section.type === 'coupleProfiles');
+const withPhotos = ({ type, data }: InvitationSection, frameId?: string): InvitationSection[] => {
+    if (type !== 'coupleProfiles') return [];
+    const [partnerA, partnerB] = [data.partnerA, data.partnerB].map((partner, index) => ({
+        ...partner,
+        photo: { source: 'media' as const, mediaId: `m-${index + 1}` },
+        ...(frameId && { frame: { frameId, boxScale: 1, animation: 'none' as const } }),
+    }));
+    return [{ ...SAMPLE_SECTIONS.coupleProfiles, data: { ...data, partnerA, partnerB } } as InvitationSection];
+};
+export const CoupleWithPhotos: Story = {
+    args: { sections: withPhotos(themeCouple ?? SAMPLE_SECTIONS.coupleProfiles) },
+    play: async ({ globals }) => {
+        await openExtra(globals, (copy) => sectionNames(copy).coupleProfiles);
+        const copy = copyFor(globals).InvitationEditor.photos;
+        const zoomIn = await within(document.body).findAllByRole('button', { name: copy.zoomIn }, SLOW);
+        await expect(zoomIn).toHaveLength(2);
+        await userEvent.click(zoomIn[0]);
+        await expect(within(document.body).getAllByRole('button', { name: copy.zoomOut })[0]).toBeEnabled();
+    },
+};
+
+export const CoupleInFrames: Story = {
+    ...CoupleWithPhotos,
+    args: { sections: withPhotos(themeCouple ?? SAMPLE_SECTIONS.coupleProfiles, LIGHT_THEME.theme.frames[0]?.id) },
 };
 
 // Types each sponsor's name, with a new field for every one after the first.

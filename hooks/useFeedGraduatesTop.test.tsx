@@ -50,8 +50,8 @@ describe('useFeedGraduatesTop', () => {
         const { result } = setup();
         render(
             <>
-                {result.current.graduatePhotoTool(maria, <span role="img" aria-label="Μαρία" />)}
-                {result.current.graduatePhotoTool(nikos, <span>ΝΙ</span>)}
+                {result.current.graduatePhotoTool(maria, <span role="img" aria-label="Μαρία" />, '/maria.jpg')}
+                {result.current.graduatePhotoTool(nikos, <span>ΝΙ</span>, undefined)}
             </>,
         );
         const withPhoto = screen.getByTestId(`tools-graduates.g1.photo`);

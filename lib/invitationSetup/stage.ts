@@ -40,7 +40,10 @@ export function stageDocument(
     if (step === 'extras') return produce(document, setPartnerNames(names, names, context, { couple: true }));
     const missing = (STEP_SECTIONS[step] ?? []).filter((type) => !document.sections.some((section) => section.type === type));
     if (missing.length === 0) return document;
-    return { ...document, sections: [...document.sections, ...missing.map((type) => createSection(type, context.eventType, () => `setup-${type}`, context.copy))] };
+    return {
+        ...document,
+        sections: [...document.sections, ...missing.map((type) => createSection(type, context.eventType, () => `setup-${type}`, context.copy))],
+    };
 }
 
 export function stageContent({ sections, document, step, current, ticked, whole, context }: StageInput): StageContent {
@@ -70,14 +73,10 @@ export type StageFocus = 'start' | 'end' | number;
 // The room kept clear above and below a piece: the progress is above it, the sheet's edge below.
 export const STAGE_MARGIN = 32;
 
-// How a piece of the invitation sits in the picture: made smaller until it fits, but never too small to read, then in
-// the middle. One that still doesn't fit scrolls (owner, 2026-12-22), from the part the host is on.
-export function fitStage(
-    content: number,
-    room: number,
-    focus: StageFocus = 'start',
-    smallest = 0.75,
-): { scale: number; top: number; scroll: number } {
+// How a piece of the invitation sits in the picture: at its real size, so its text stays readable (owner, 2027-01-01),
+// in the middle. One that doesn't fit scrolls (owner, 2026-12-22), from the part the host is on. smallest: how small it
+// may get to fit first; only the cover does, to show whole.
+export function fitStage(content: number, room: number, focus: StageFocus = 'start', smallest = 1): { scale: number; top: number; scroll: number } {
     if (content <= 0 || room <= 0) return { scale: 1, top: 0, scroll: 0 };
     const scale = Math.max(smallest, Math.min(1, room / content));
     const spare = room - content * scale;

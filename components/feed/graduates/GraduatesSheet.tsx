@@ -44,8 +44,10 @@ function GraduateSheetRow({ graduate, media }: { graduate: Graduate; media: Grad
         <li className="flex items-center gap-3 py-3">
             {/* Photo */}
             {photo.src ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo.src} alt={photo.alt} className="h-12 w-12 shrink-0 rounded-full object-cover object-[50%_20%]" />
+                <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-full">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo.src} alt={photo.alt} style={photo.style} className="h-full w-full object-cover object-[50%_20%]" />
+                </span>
             ) : (
                 <span
                     aria-hidden="true"

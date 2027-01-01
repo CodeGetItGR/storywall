@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react';
 
 import type { FeedCoverTools } from '@/components/feed/layout/FeedTopFrame';
-import { graduatePhotoSlot, type GraduatePhotoTool } from '@/lib/feedGraduates';
+import { graduateMoveTool, graduatePhotoSlot, type GraduatePhotoTool } from '@/lib/feedGraduates';
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationEditorStore } from '@/lib/invitation/editorStore';
 import { addListItem } from '@/lib/invitation/listEdits';
@@ -35,12 +35,15 @@ export function useFeedGraduatesTop({
     }, [coverId, openSettings, store]);
 
     const graduatePhotoTool = useCallback<GraduatePhotoTool>(
-        (graduate, photo) => {
+        (graduate, photo, src) => {
             const slot = graduatePhotoSlot(coverId, graduate.id);
             const hasPhoto = Boolean(graduate.photo);
             const place = (
-                <div className="relative h-full w-full">
+                // Pinned to the tile: a tall photo would stretch it, and show another part than guests see.
+                <div className="absolute inset-0">
                     {photo}
+                    {/* Move and zoom */}
+                    {graduateMoveTool(canvasTools, slot, graduate, src)}
                     {/* Camera, or the upload of a new photo */}
                     {canvasTools?.photo?.(slot, hasPhoto)}
                 </div>

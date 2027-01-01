@@ -123,6 +123,18 @@ describe('planThemeSwitch', () => {
         expect(section(kept, 's-photo').data).toEqual(own.data);
     });
 
+    it("keeps where the host's own photo sits, never where the old theme's did", () => {
+        const photoPlace = { imageX: 10, imageY: 20, zoom: 2, imageWidth: 800, imageHeight: 600 };
+        const band = (mediaId: string) => ({
+            ...SAMPLE_SECTIONS.photo,
+            data: { photo: { source: 'media' as const, mediaId }, photoPlace, imageY: 30 },
+        });
+        const own = planThemeSwitch(doc([band('upload-1'), SAMPLE_SECTIONS.footer]), NEW_TEMPLATE, OLD_IMAGES);
+        expect(section(own, 's-photo').data).toMatchObject({ photoPlace });
+        const sample = planThemeSwitch(doc([band('m-photo'), SAMPLE_SECTIONS.footer]), NEW_TEMPLATE, OLD_IMAGES);
+        expect(section(sample, 's-photo').data).toEqual({ photo: { source: 'media', mediaId: 'n-photo' }, imageY: 30 });
+    });
+
     it("drops the old theme's sample photos the new theme has no place for", () => {
         const plan = planThemeSwitch(doc([SAMPLE_SECTIONS.baby, SAMPLE_SECTIONS.gallery, SAMPLE_SECTIONS.footer]), NEW_TEMPLATE, OLD_IMAGES);
 

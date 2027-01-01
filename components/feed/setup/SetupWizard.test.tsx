@@ -475,7 +475,7 @@ describe('the setup wizard', () => {
         expect(section('coupleProfiles').data.partnerA.familyNames.trim()).toBe('Anna');
     });
 
-    it("finds a lone second parent in the second field when the guide opens again", () => {
+    it('finds a lone second parent in the second field when the guide opens again', () => {
         setup({
             written: (sections) =>
                 sections.map((item) =>

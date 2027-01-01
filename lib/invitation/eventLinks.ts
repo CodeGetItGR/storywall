@@ -63,7 +63,14 @@ const FOLLOWING: EventLink = { source: 'event', enabled: true };
 
 // The sections whose event values are locked. The Photo section only carries the cover, which the host may take over.
 const LOCKED_SECTION_TYPES: ReadonlySet<SectionType> = new Set([
-    'top', 'coupleNames', 'baby', 'date', 'rsvp', 'program', 'programIcons', 'locations',
+    'top',
+    'coupleNames',
+    'baby',
+    'date',
+    'rsvp',
+    'program',
+    'programIcons',
+    'locations',
 ]);
 
 // Event types whose secondary session is the reception (lib/sessionLocations.ts).
@@ -148,7 +155,19 @@ function coverFrame<T extends { elements: readonly InvitationElement[] }>(sectio
     return section.elements.find((element): element is PhotoFrame => element.kind === 'photoFrame');
 }
 
-const DATE_WORDS = ['iso', 'day', 'number', 'month', 'monthName', 'monthGenitive', 'monthNumber', 'time', 'yearLabel', 'yearShort', 'periodLabel'] as const;
+const DATE_WORDS = [
+    'iso',
+    'day',
+    'number',
+    'month',
+    'monthName',
+    'monthGenitive',
+    'monthNumber',
+    'time',
+    'yearLabel',
+    'yearShort',
+    'periodLabel',
+] as const;
 const CEREMONY_FIELDS = ['ceremony', 'ceremonyAddress', 'ceremonyMap'] as const;
 const RECEPTION_FIELDS = ['reception', 'receptionAddress', 'receptionMap'] as const;
 
@@ -270,7 +289,13 @@ function applyProgram(section: Draft<SectionOf<'program'> | SectionOf<'programIc
         }));
         if (!sameValues(items, section.data.items)) section.data.items = items;
     }
-    if (!sameValues(oldIds, section.data.items.map((item) => item.id))) carryRowStyles(section, oldIds);
+    if (
+        !sameValues(
+            oldIds,
+            section.data.items.map((item) => item.id),
+        )
+    )
+        carryRowStyles(section, oldIds);
 }
 
 // The theme's sample sections by id: what a section held before anyone typed in it. The editor reads them from the
@@ -293,6 +318,7 @@ function samplePhoto(section: Draft<Section>, samples: SampleSections | null, fr
 function dropGoneCover(section: Draft<Section>, samples: SampleSections) {
     if (section.type === 'photo' && section.link?.enabled && section.data.photo?.source === 'event') {
         section.data.photo = samplePhoto(section, samples);
+        delete section.data.photoPlace;
     }
     const frame = section.type === 'top' ? coverFrame(section) : undefined;
     if (frame?.link?.enabled && frame.photo?.source === 'event') frame.photo = samplePhoto(section, samples, frame.id);
@@ -345,8 +371,13 @@ function applySection(section: Draft<Section>, event: InvitationEventData, langu
             applyPlaces(section, event);
             break;
         case 'photo':
-            if (section.link?.enabled && event.cover && !(section.data.photo?.source === 'event' && section.data.photo.mediaId === event.cover.mediaId)) {
+            if (
+                section.link?.enabled &&
+                event.cover &&
+                !(section.data.photo?.source === 'event' && section.data.photo.mediaId === event.cover.mediaId)
+            ) {
                 section.data.photo = { source: 'event', mediaId: event.cover.mediaId };
+                delete section.data.photoPlace;
             }
             break;
     }
@@ -587,7 +618,8 @@ export function editedTextLock(
     const sectionId = textSectionId(document, target);
     const section = document.sections.find((item) => item.id === sectionId);
     if (!section) return null;
-    if (isProgramSection(section)) return mode === 'admin' ? null : programRowLock(target.kind === 'field' ? { kind: 'field', path: target.path } : target);
+    if (isProgramSection(section))
+        return mode === 'admin' ? null : programRowLock(target.kind === 'field' ? { kind: 'field', path: target.path } : target);
     if (!event) return null;
     return textLock(section, target.kind === 'field' ? { kind: 'field', path: target.path } : target, event);
 }

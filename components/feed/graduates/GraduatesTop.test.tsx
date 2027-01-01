@@ -26,7 +26,7 @@ function graduates(count: number, withPhotos = true): Graduate[] {
     }));
 }
 
-function renderTop(list: Graduate[], extra: { photoTool?: (graduate: Graduate, photo: ReactNode) => ReactNode } = {}) {
+function renderTop(list: Graduate[], extra: { photoTool?: (graduate: Graduate, photo: ReactNode) => ReactNode; hasCamera?: boolean } = {}) {
     return render(
         <NextIntlClientProvider locale="en" messages={messages}>
             <GraduatesTop graduates={list} title="Δοκιμή αποφοίτησης" media={media} {...extra} />
@@ -53,6 +53,17 @@ describe('GraduatesTop', () => {
         renderTop(graduates(2));
         expect(screen.getByRole('img', { name: 'Μαρία Παπαδοπούλου' }).getAttribute('src')).toBe('https://media.example/m-0.webp');
         expect(screen.getByRole('img', { name: 'Νίκος' })).toBeTruthy();
+    });
+
+    it('draws a photo where the host left it', () => {
+        const [graduate] = graduates(1);
+        renderTop([{ ...graduate, photoPlace: { imageX: 30, imageY: 50, zoom: 2, imageWidth: 0, imageHeight: 0 } }]);
+        expect(screen.getByRole('img').style).toMatchObject({ objectPosition: '70% 50%', transform: 'scale(2)' });
+    });
+
+    it('keeps the initials of a graduate without a photo where the tools only move one', () => {
+        renderTop(graduates(1, false), { photoTool: (_, photo) => photo, hasCamera: false });
+        expect(screen.getByText('ΜΠ')).toBeTruthy();
     });
 
     it('shows initials and no image for a graduate without a photo', () => {

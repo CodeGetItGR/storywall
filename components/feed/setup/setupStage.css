@@ -24,3 +24,8 @@
 /* The answers are open: they are what the host is writing, and nothing in the picture can be pressed. */
 .setup-piece .smd-invitation .faq-a { max-height: none; padding: 0 14px 14px; transition: none; }
 .setup-piece .smd-invitation .faq-chevron { transform: rotate(180deg); }
+
+/* A frame that clips without scrolling lets its photo tools stick to the edge of the picture (FramePhotoTools staysInView). */
+.setup-piece .photo-frame-inner {
+    overflow: clip;
+}

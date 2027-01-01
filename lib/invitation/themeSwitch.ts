@@ -1,6 +1,7 @@
 import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import { newSectionId } from '@/lib/invitation/newSection';
+import { photoPlaceName } from '@/lib/invitation/photoSlots';
 import type { ImageRef } from '@/lib/invitation/primitives';
 import { type InvitationSection, MULTI_INSTANCE_SECTION_TYPES, resolveTextField, type SectionType } from '@/lib/invitation/sections';
 import type { SectionStyle } from '@/lib/invitation/sectionStyle';
@@ -207,11 +208,15 @@ function carry(value: unknown, template: unknown, images: Images): unknown {
     if (isRecord(value)) {
         const templateRecord = isRecord(template) ? template : {};
         const next: Record<string, unknown> = {};
+        const movedOut: string[] = [];
         for (const [key, child] of Object.entries(value)) {
             const carried = carry(child, templateRecord[key], images);
             if (carried !== DROP) next[key] = carried;
             else if (key === 'image') return value.kind === 'custom' ? { kind: 'auto' } : DROP;
+            // Another photo, or none: where the old one sat goes too.
+            if (isImageRef(child) && carried !== child) movedOut.push(photoPlaceName(key));
         }
+        for (const key of movedOut) delete next[key];
         return next;
     }
     return value;

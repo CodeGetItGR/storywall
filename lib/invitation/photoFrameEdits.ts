@@ -6,7 +6,7 @@ import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
 
 // The editor's rules for moving and zooming a photo, ported from the old editor
 // (save-my-date public/legacy media-runtime.js): the framed photo pans in both
-// directions and zooms 1x to 3x; the photo band only moves up and down.
+// directions and zooms 1x to 3x. Every other single photo does the same (fieldPhotoPlace.ts).
 
 type DocumentDraft = Draft<InvitationDocument>;
 
@@ -19,7 +19,7 @@ export const POSITION_KEY_STEP = 5;
 export type PhotoPosition = { imageX: number; imageY: number };
 type Box = { width: number; height: number };
 
-const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
+export const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export function clampFrameZoom(value: number): number {
@@ -37,11 +37,6 @@ export function pannedPosition(start: PhotoPosition, delta: { x: number; y: numb
         imageX: Math.round(clampPercent(start.imageX + (delta.x / dragRange(box.width)) * 100)),
         imageY: Math.round(clampPercent(start.imageY + (delta.y / dragRange(box.height)) * 100)),
     };
-}
-
-// The photo band's position after a drag of `deltaY` px: dragging down shows more of the top.
-export function draggedBandPosition(startY: number, deltaY: number, height: number): number {
-    return Math.round(clampPercent(startY - (deltaY / dragRange(height)) * 100));
 }
 
 export function steppedPercent(value: number, amount: number): number {
@@ -77,11 +72,6 @@ export function setFrameId(draft: DocumentDraft, elementId: string, frameId: str
 export function setFrameAnimation(draft: DocumentDraft, elementId: string, animation: FrameAnimation) {
     const frame = findFrame(draft, elementId);
     if (frame) frame.animation = animation;
-}
-
-export function setPhotoBandPosition(draft: DocumentDraft, sectionId: string, imageY: number) {
-    const section = draft.sections.find((item) => item.id === sectionId);
-    if (section?.type === 'photo') section.data.imageY = clampPercent(imageY);
 }
 
 export function isFrameAnimation(value: string): value is FrameAnimation {

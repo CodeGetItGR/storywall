@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import type { FeedCoverTools } from '@/components/feed/layout/FeedTopFrame';
+import { setupCanvasTools, setupGraduateTool } from '@/components/feed/setup/setupCanvasTools';
 import { useFeedTop } from '@/hooks/useFeedTop';
 import { useInvitationSetupNames } from '@/hooks/useInvitationSetupNames';
 import type { InvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
@@ -45,20 +46,30 @@ export function useInvitationSetupPicture({ draft, step, part, current, preview,
     const page = useMemo(() => feedPageTheme(event.theme, view.pageBackground, view.backdrop), [event.theme, view.pageBackground, view.backdrop]);
     // The cover reads the page's theme, as the feed's does.
     const coverEvent = useMemo(() => ({ ...event, theme: page.theme }), [event, page.theme]);
-    // The cover alone: the same frame with nothing under it.
+    const { edit } = store.getState();
     const shownView = useMemo(
-        () => (content.kind === 'whole' ? view : { ...view, ctx: { ...view.ctx, hint }, frame: { ...view.frame, middle: [] } }),
-        [content.kind, hint, view],
+        () =>
+            content.kind === 'whole'
+                ? view
+                : {
+                      ...view,
+                      // A section's own photos move and zoom in the picture. The cover has its own tools (coverTools).
+                      ctx: { ...view.ctx, hint, canvasTools: content.kind === 'sections' ? setupCanvasTools(edit) : undefined },
+                      // The cover alone: the same frame with nothing under it.
+                      frame: { ...view.frame, middle: [] },
+                  },
+        [content.kind, edit, hint, view],
     );
 
     // The photo step's own tools: the photo moves and zooms in the theme's frame, once it has the id its place is kept for.
-    const { edit } = store.getState();
     const isPhotoKnown = cover ? cover.media !== null : Boolean(event.coverMedia?.mediaUrl);
     const movesPhoto = step === 'photo' && content.kind === 'cover' && isPhotoKnown && coverFrame(view.frame.cover, view.ctx) !== null;
-    const coverTools = useMemo<FeedCoverTools | undefined>(
-        () => (movesPhoto ? { frame: { edit, fingerMoves: true } } : undefined),
-        [edit, movesPhoto],
-    );
+    const coverId = view.frame.cover?.id;
+    const coverTools = useMemo<FeedCoverTools | undefined>(() => {
+        if (movesPhoto) return { frame: { edit, fingerMoves: true } };
+        // A graduation's graduates take the cover photo's place.
+        return step === 'graduates' && !whole && coverId ? { graduatePhotoTool: setupGraduateTool(edit, coverId) } : undefined;
+    }, [coverId, edit, movesPhoto, step, whole]);
 
     return {
         event,

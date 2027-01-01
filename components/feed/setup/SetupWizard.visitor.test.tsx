@@ -21,7 +21,12 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/saveMyDate/invitation/invitationFonts', () => ({ INVITATION_FONT_CLASSES: '' }));
 
 const PUBLIC = /^GET \/api\/(invitation-themes(\/[\w-]+)?|invitation-fonts\/files|invitation-texts|invitation-typography-presets)(\?|$)/;
-const ANSWERS = { '/api/invitation-themes': [], '/api/invitation-fonts/files': [], '/api/invitation-texts': [], '/api/invitation-typography-presets': [] };
+const ANSWERS = {
+    '/api/invitation-themes': [],
+    '/api/invitation-fonts/files': [],
+    '/api/invitation-texts': [],
+    '/api/invitation-typography-presets': [],
+};
 
 const event = standInEvent({
     eventType: 'WEDDING',

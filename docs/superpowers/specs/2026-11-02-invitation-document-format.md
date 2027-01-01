@@ -102,6 +102,9 @@ Elements are what the editor's "Add" menu inserts. Their ids are unique across t
 
 `blank`, `photo` and `photoFrame` may appear more than once. Every other type appears at most once. `footer` is locked and always last.
 
+Each single photo (`photo?`, `babyPhoto?`) has an optional place beside it, `photoPlace?` or `babyPhotoPlace?`
+(`{imageX, imageY, zoom, imageWidth, imageHeight}`), once the host has moved or zoomed it. A new photo starts without one.
+
 | Type | `data` |
 | --- | --- |
 | top | `{}` |
@@ -123,7 +126,7 @@ Elements are what the editor's "Add" menu inserts. Their ids are unique across t
 | gallery | `title`, `images[]` (max 10), `layout` (grid/masonry/carousel/featured), `shape` (round/square/rectangle/roundedSquare) |
 | faq | `title`, `items[]` (`{id, question, answer}`), `faqStyle?` |
 | blank | `{}` (all of its content is elements) |
-| photo | `photo?`, `imageY` |
+| photo | `photo?`, `imageY` (how far down it shows until `photoPlace?` is there) |
 | coupleNames | `partnerAName`, `partnerBName` |
 | ourStoryProposal | `block1Title`, `block1Subtitle`, `block1Body`, `block2Title`, `block2Subtitle`, `block2Body` |
 | dressCode | `title`, `note`, `colors[]` (max 12) |

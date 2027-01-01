@@ -93,7 +93,7 @@ export const NotChosen: Story = {
     parameters: ADMIN,
 };
 
-// The photo band's move button, bottom left.
+// The same tools on the photo band.
 export const PhotoBand: Story = {
     args: { sections: ['s-photo'] },
     play: async ({ canvasElement, globals }) => {

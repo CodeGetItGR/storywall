@@ -56,8 +56,10 @@ const frameIn = (store: InvitationEditorStore) =>
 
 const bandIn = (store: InvitationEditorStore) => {
     const band = store.getState().document.sections.find((section) => section.type === 'photo');
-    return band?.type === 'photo' ? band.data.imageY : null;
+    return band?.type === 'photo' ? band.data : null;
 };
+const inFrame = () => within(document.querySelector<HTMLElement>('.photo-frame-el')!);
+const inBand = () => within(document.querySelector<HTMLElement>('.photo-section-inner')!);
 
 function drag(handle: HTMLElement, dx: number, dy: number) {
     act(() => {
@@ -89,26 +91,26 @@ afterEach(() => {
 describe('Frame photo tools', () => {
     it('zooms the framed photo in steps, each its own undo step', () => {
         const store = renderCanvas();
-        expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+        expect(inFrame().getByRole('button', { name: 'Zoom out' })).toBeDisabled();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+        fireEvent.click(inFrame().getByRole('button', { name: 'Zoom in' }));
+        fireEvent.click(inFrame().getByRole('button', { name: 'Zoom in' }));
         expect(frameIn(store).zoom).toBe(1.3);
         expect(store.getState().past).toHaveLength(2);
 
         act(() => store.getState().undo());
         expect(frameIn(store).zoom).toBe(1.15);
-        expect(screen.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+        expect(inFrame().getByRole('button', { name: 'Zoom out' })).toBeEnabled();
     });
 
     it('stops zooming in at 3x', () => {
         renderCanvas({ frame: { zoom: 3 } });
-        expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
+        expect(inFrame().getByRole('button', { name: 'Zoom in' })).toBeDisabled();
     });
 
     it('moves the photo with the move button, by drag or arrow keys', () => {
         const store = renderCanvas();
-        const move = within(document.querySelector<HTMLElement>('.photo-frame-el')!).getByRole('button', { name: 'Move photo' });
+        const move = inFrame().getByRole('button', { name: 'Move photo' });
 
         // A box too small to measure counts as 60px across.
         drag(move, 6, -12);
@@ -121,7 +123,7 @@ describe('Frame photo tools', () => {
 
     it('leaves a finger on the photo to the page', () => {
         const store = renderCanvas();
-        const surface = screen.getByTestId('frame-photo-surface');
+        const surface = inFrame().getByTestId('frame-photo-surface');
         act(() => {
             fireEvent.pointerDown(surface, { pointerId: 1, pointerType: 'touch', buttons: 1, clientX: 100, clientY: 100 });
             fireEvent.pointerMove(surface, { pointerId: 1, pointerType: 'touch', buttons: 1, clientX: 130, clientY: 100 });
@@ -133,14 +135,14 @@ describe('Frame photo tools', () => {
     it('zooms with the mouse wheel', () => {
         const store = renderCanvas();
         act(() => {
-            fireEvent.wheel(screen.getByTestId('frame-photo-surface'), { deltaY: -100 });
+            fireEvent.wheel(inFrame().getByTestId('frame-photo-surface'), { deltaY: -100 });
         });
         expect(frameIn(store).zoom).toBeGreaterThan(1);
     });
 
     it('counts every quick wheel notch', () => {
         const store = renderCanvas();
-        const surface = screen.getByTestId('frame-photo-surface');
+        const surface = inFrame().getByTestId('frame-photo-surface');
         act(() => {
             fireEvent.wheel(surface, { deltaY: -100 });
             fireEvent.wheel(surface, { deltaY: -100 });
@@ -150,7 +152,7 @@ describe('Frame photo tools', () => {
 
     it('leaves the wheel to the page at the zoom limits', () => {
         const store = renderCanvas();
-        const surface = screen.getByTestId('frame-photo-surface');
+        const surface = inFrame().getByTestId('frame-photo-surface');
         // fireEvent returns false when the event was cancelled.
         let scrolled = false;
         act(() => {
@@ -183,16 +185,24 @@ describe('Frame photo tools', () => {
     });
 });
 
-describe('Photo band move', () => {
-    it('moves the band photo up and down', () => {
+describe('The same tools on the photo band', () => {
+    it('moves it every way, from where it was', () => {
         const store = renderCanvas();
-        const band = within(document.querySelector<HTMLElement>('.photo-section-inner')!).getByRole('button', { name: 'Move photo' });
+        const { imageY } = bandIn(store)!;
+        const move = inBand().getByRole('button', { name: 'Move photo' });
 
-        fireEvent.keyDown(band, { key: 'ArrowUp' });
-        expect(bandIn(store)).toBe(55);
+        fireEvent.keyDown(move, { key: 'ArrowUp' });
+        expect(bandIn(store)?.photoPlace).toMatchObject({ imageX: 50, imageY: 100 - imageY - 5, zoom: 1 });
 
-        // Dragging down shows more of the top.
-        drag(band, 0, 12);
-        expect(bandIn(store)).toBe(35);
+        drag(move, 6, 12);
+        expect(bandIn(store)?.photoPlace).toMatchObject({ imageX: 60, imageY: 100 - imageY - 5 + 20 });
+    });
+
+    it('zooms it, and undoes each step', () => {
+        const store = renderCanvas();
+        fireEvent.click(inBand().getByRole('button', { name: 'Zoom in' }));
+        expect(bandIn(store)?.photoPlace).toMatchObject({ zoom: 1.15 });
+        act(() => store.getState().undo());
+        expect(bandIn(store)).not.toHaveProperty('photoPlace');
     });
 });

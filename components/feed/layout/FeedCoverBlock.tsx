@@ -39,6 +39,8 @@ type FeedCoverBlockProps = {
     onAddGraduate?: () => void;
     // Edit mode's photo tools on each graduate.
     graduatePhotoTool?: GraduatePhotoTool;
+    // Those tools add a photo too; the setup guide's only move one.
+    graduateCamera?: boolean;
 };
 
 const NO_GRADUATES: readonly Graduate[] = [];
@@ -57,6 +59,7 @@ export function FeedCoverBlock({
     graduatesCtx,
     onAddGraduate,
     graduatePhotoTool,
+    graduateCamera,
 }: FeedCoverBlockProps) {
     const t = useTranslations('FeedPage');
     const cover = useFeedCoverBlock(event, wishlist);
@@ -81,7 +84,13 @@ export function FeedCoverBlock({
     if (kind === 'graduates' && graduatesCtx) {
         return (
             <section className="relative isolate mt-3">
-                <GraduatesTop graduates={graduates} title={event.title} media={graduatesCtx} photoTool={graduatePhotoTool} />
+                <GraduatesTop
+                    graduates={graduates}
+                    title={event.title}
+                    media={graduatesCtx}
+                    photoTool={graduatePhotoTool}
+                    hasCamera={graduateCamera}
+                />
             </section>
         );
     }

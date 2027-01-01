@@ -68,7 +68,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Copy = ReturnType<typeof copyFor>;
 
-const at = (step: number): Story['play'] => async ({ globals }) => goToSetupStep(globals, step);
+const at =
+    (step: number): Story['play'] =>
+    async ({ globals }) =>
+        goToSetupStep(globals, step);
 const openExtra =
     (tile: (copy: Copy) => string): Story['play'] =>
     async ({ globals }) => {

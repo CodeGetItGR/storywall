@@ -224,7 +224,7 @@ describe('Invitation editor: photos', { timeout: EDITOR_FLOW_TIMEOUT_MS }, () =>
         expect(photo()).toHaveStyle({ objectPosition: `50% ${before}%` });
         fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
 
-        await waitFor(() => expect(storedSection('photo').data.imageY).toBe(before + 5), { timeout: 4000 });
+        await waitFor(() => expect(storedSection('photo').data.photoPlace).toMatchObject({ imageX: 50, imageY: 100 - before - 5, zoom: 1 }), { timeout: 4000 });
     });
 
     it('adds several photos to an empty gallery from the canvas and saves them in order', async () => {

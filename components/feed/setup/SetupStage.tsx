@@ -3,7 +3,7 @@
 import './setupStage.css';
 
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useCallback } from 'react';
+import { type ReactNode, useCallback, useRef } from 'react';
 
 import { ThemeFeedSurface } from '@/components/admin/saveMyDate/themes/ThemeFeedSurface';
 import { FeedGalleryPlaceholder } from '@/components/feed/edit/FeedGalleryPlaceholder';
@@ -16,6 +16,7 @@ import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useInvitationSetupFit } from '@/hooks/useInvitationSetupFit';
 import type { InvitationSetupPicture } from '@/hooks/useInvitationSetupPicture';
 import type { SetupPlacePart } from '@/hooks/useInvitationSetupWizard';
+import { useOnlyPressable } from '@/hooks/useOnlyPressable';
 import { coverGraduates } from '@/lib/feedGraduates';
 import type { FeedTopArt } from '@/lib/feedTopArt';
 import type { InvitationSection } from '@/lib/invitation/sections';
@@ -29,8 +30,8 @@ const RISE = 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-fr
 // Where each part of the place step is in its picture: the date, then the places, the reception last.
 const PART_FOCUS: Record<SetupPlacePart, StageFocus> = { date: 'start', ceremony: 1, reception: 'end' };
 
-// The setup wizard's live picture: the invitation as the feed draws it for a guest, with nothing in it to press but the
-// cover photo's move and zoom on the photo step. The signed-out event context keeps every host piece away; the flag
+// The setup wizard's live picture: the invitation as the feed draws it for a guest, with nothing in it to press but
+// its photos' move and zoom. The signed-out event context keeps every host piece away; the flag
 // draws the feed's invitation look. typing: the field being typed in while the phone keyboard is open.
 export function SetupStage({ picture, typing = null }: SetupStageProps) {
     return (
@@ -64,6 +65,8 @@ function StageContent({ picture, typing = null }: SetupStageProps) {
                 buttons={false}
                 graduates={coverGraduates(coverSection)}
                 graduatesCtx={coverTop.ctx}
+                graduatePhotoTool={coverTop.graduatePhotoTool}
+                graduateCamera={false}
             />
         ),
         [coverEvent],
@@ -84,7 +87,14 @@ function StageContent({ picture, typing = null }: SetupStageProps) {
 
     if (content.kind === 'cover') {
         return (
-            <FittedPiece key="cover" smallest={0.5} typing={typing} fades={!view.ctx.themeLook} pressable={Boolean(coverTools)}>
+            // The cover shows whole, however small; the graduates stay large enough to read
+            <FittedPiece
+                key="cover"
+                smallest={coverTools?.graduatePhotoTool ? 1 : 0.5}
+                typing={typing}
+                fades={!view.ctx.themeLook}
+                pressable={Boolean(coverTools)}
+            >
                 <FeedLookTop view={view} mode="invitation" cover={cover} coverTools={coverTools} stories={null} rsvp={null} />
             </FittedPiece>
         );
@@ -104,7 +114,13 @@ function StageContent({ picture, typing = null }: SetupStageProps) {
         return parts.invitation(section);
     };
     return (
-        <FittedPiece key={content.key} typing={typing} fades={!view.ctx.themeLook} focus={content.key === 'place' ? PART_FOCUS[part] : 'start'}>
+        <FittedPiece
+            key={content.key}
+            typing={typing}
+            fades={!view.ctx.themeLook}
+            focus={content.key === 'place' ? PART_FOCUS[part] : 'start'}
+            pressable
+        >
             <FeedLook ctx={view.ctx} lang={view.lang} fontFaces={view.fontFaces}>
                 {content.sections.map((section) => (
                     <div key={drawKey(section)} data-setup-section="">
@@ -121,7 +137,7 @@ const drawKey = (section: InvitationSection) => (section.type === 'gift' ? `${se
 
 // A piece of the invitation in the middle of the picture, clear of the progress above and the sheet's edge below. A
 // taller one scrolls by itself. fades: it fades out into the page at the edges, which a theme's own bands reach. pressable:
-// it has tools; without them nothing in it can be pressed.
+// it may have photo tools, and only those can be pressed.
 type FittedPieceProps = {
     children: ReactNode;
     focus?: StageFocus;
@@ -134,6 +150,8 @@ type FittedPieceProps = {
 function FittedPiece({ children, focus = 'start', smallest, typing, fades, pressable = false }: FittedPieceProps) {
     const t = useTranslations('InvitationEditor');
     const { roomRef, pieceRef, style, box, scrolls } = useInvitationSetupFit(focus, smallest, typing);
+    const boxRef = useRef<HTMLDivElement>(null);
+    useOnlyPressable(boxRef, '[data-photo-move]', pressable);
 
     return (
         <div
@@ -146,8 +164,9 @@ function FittedPiece({ children, focus = 'start', smallest, typing, fades, press
                 fades && 'scroll-fade',
             )}
         >
+            {/* Clipped, not hidden: the photo tools stick to the room's edge, not this box's. */}
             {/* No transition: the rise's duration would also slow the box's height, and the scroll set as it grows is lost. */}
-            <div inert={!pressable} style={box} className={`overflow-hidden transition-none ${RISE}`}>
+            <div ref={boxRef} inert={!pressable} style={box} className={cn('overflow-clip transition-none', RISE)}>
                 <div
                     ref={pieceRef}
                     style={style}

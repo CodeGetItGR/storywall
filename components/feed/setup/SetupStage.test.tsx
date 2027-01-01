@@ -14,6 +14,7 @@ import { readFeedLayout } from '@/lib/feedLayout';
 import { EVERY_SECTION_SINCE, everySection } from '@/lib/feedStarterSections';
 import { sectionCopy } from '@/lib/invitation/__fixtures__/sectionStart';
 import type { InvitationDocument } from '@/lib/invitation/document';
+import { photoFieldSlot, setSlotPhoto } from '@/lib/invitation/photoSlots';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { SetupStepId } from '@/lib/invitationSetup/config';
 import en from '@/messages/en.json';
@@ -63,7 +64,7 @@ const onTheme = (document: InvitationDocument): FeedLayoutDto => ({
 });
 
 // The wizard on its last step, with RSVP the extra it is on.
-function usePicture(event: ReturnType<typeof wedding>, themed = false, current: 'rsvp' | 'gift' = 'rsvp', step: SetupStepId = 'extras') {
+function usePicture(event: ReturnType<typeof wedding>, themed = false, current: 'rsvp' | 'gift' | 'couple' = 'rsvp', step: SetupStepId = 'extras') {
     const start = readFeedLayout(null, event.theme, { promptText: '', sections: everySection(event, sectionCopy('en')) });
     const layout = themed ? readFeedLayout(onTheme(start.document), event.theme) : start;
     const wizard = useInvitationSetupWizard({
@@ -225,5 +226,69 @@ describe("the cover photo in the theme's frame", () => {
         onStep('names', media);
         expect(tools()).toEqual([]);
         expect(document.querySelector('[inert]')).toBeTruthy();
+    });
+});
+
+describe("the couple's photos", () => {
+    const { move, zoomIn } = en.InvitationEditor.photos;
+    const photo = { source: 'media' as const, mediaId: 'm-frame-art' };
+    const onCouple = (hasPhoto: boolean) => {
+        const event = { ...wedding(null), createdAt: EVERY_SECTION_SINCE };
+        const { result } = renderHook(() => usePicture(event, true, 'couple'), { wrapper: Providers });
+        const couple = () => result.current.wizard.draft.document.sections.find((section) => section.type === 'coupleProfiles')!;
+        act(() => result.current.wizard.draft.setTicked(['couple']));
+        if (hasPhoto)
+            act(() =>
+                result.current.wizard.draft.store
+                    .getState()
+                    .edit(setSlotPhoto(photoFieldSlot(couple().id, 'partnerA.photo'), photo, { width: 800, height: 1200 })),
+            );
+        const view = render(<SetupStage picture={result.current.picture} />, { wrapper: Providers });
+        return { couple, draw: () => view.rerender(<SetupStage picture={result.current.picture} />) };
+    };
+
+    it('move and zoom in the picture, where a finger still scrolls', () => {
+        const { couple, draw } = onCouple(true);
+        const button = screen.getByRole('button', { name: zoomIn });
+        expect(button.closest('[inert]')).toBeNull();
+        expect(document.querySelector('[data-setup-section] h2')!.closest('[inert]')).toBeTruthy();
+        expect(screen.getByTestId('frame-photo-surface').classList).not.toContain('touch-none');
+        act(() => button.click());
+        expect(couple().data).toMatchObject({ partnerA: { photoPlace: { zoom: 1.15 } } });
+        draw();
+        act(() => void fireEvent.keyDown(screen.getByRole('button', { name: move }), { key: 'ArrowLeft' }));
+        expect(couple().data).toMatchObject({ partnerA: { photoPlace: { imageX: 45, zoom: 1.15 } } });
+    });
+
+    it('leave nothing to press before there is one', () => {
+        onCouple(false);
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+
+describe("the graduates' photos", () => {
+    it('move and zoom on the top, with initials where there is none', () => {
+        const event = { ...wedding(null), eventType: 'GRADUATION' as const, createdAt: EVERY_SECTION_SINCE };
+        const { result } = renderHook(() => usePicture(event, true, 'rsvp', 'graduates'), { wrapper: Providers });
+        const cover = () => result.current.wizard.draft.document.sections.find((section) => section.type === 'feedCover')!;
+        const graduate = { degree: '', university: '' };
+        act(() =>
+            result.current.wizard.draft.store.getState().edit((draft) => {
+                const own = draft.sections.find((section) => section.type === 'feedCover')!;
+                own.data = {
+                    ...own.data,
+                    graduates: [
+                        { ...graduate, id: 'g1', name: 'Anna', photo: { source: 'media', mediaId: 'm-frame-art' } },
+                        { ...graduate, id: 'g2', name: 'Nikos' },
+                    ],
+                } as typeof own.data;
+            }),
+        );
+        render(<SetupStage picture={result.current.picture} />, { wrapper: Providers });
+        expect(screen.getByText('N')).toBeTruthy();
+        const button = screen.getByRole('button', { name: en.InvitationEditor.photos.zoomIn });
+        expect(button.closest('[inert]')).toBeNull();
+        act(() => button.click());
+        expect(cover().data).toMatchObject({ graduates: [{ photoPlace: { imageY: 80, zoom: 1.15 } }, {}] });
     });
 });

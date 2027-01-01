@@ -18,7 +18,14 @@ export function CoverGraduate(props: GraduateProps) {
         <div className="grad-card grad-cover" style={scale}>
             {/* Photo */}
             <div className="grad-cover-photo">
-                <FamilyPhoto photo={graduate.photo} name={graduate.name} sectionId={section.id} path={`graduates.${graduate.id}.photo`} ctx={ctx} />
+                <FamilyPhoto
+                    photo={graduate.photo}
+                    place={graduate.photoPlace}
+                    name={graduate.name}
+                    sectionId={section.id}
+                    path={`graduates.${graduate.id}.photo`}
+                    ctx={ctx}
+                />
             </div>
             <span className="grad-cover-frame" aria-hidden="true" />
             {/* University */}

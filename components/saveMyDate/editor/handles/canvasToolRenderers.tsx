@@ -3,10 +3,10 @@ import { ColumnBreakTools, CustomItemTools } from '@/components/saveMyDate/edito
 import { DecorationPicker } from '@/components/saveMyDate/editor/handles/DecorationPicker';
 import { DecorationSizeHandle } from '@/components/saveMyDate/editor/handles/DecorationSizeHandle';
 import { ElementSizeHandle } from '@/components/saveMyDate/editor/handles/ElementSizeHandle';
+import { FieldPhotoTools } from '@/components/saveMyDate/editor/photos/FieldPhotoTools';
 import { FramePhotoTools } from '@/components/saveMyDate/editor/photos/FramePhotoTools';
 import { type FrameChoice, FrameSettingsTool } from '@/components/saveMyDate/editor/photos/FrameSettingsTool';
 import { GalleryEmptyTool } from '@/components/saveMyDate/editor/photos/gallery/GalleryEmptyTool';
-import { PhotoBandMoveTool } from '@/components/saveMyDate/editor/photos/PhotoBandMoveTool';
 import { PhotoSlotTool } from '@/components/saveMyDate/editor/photos/PhotoSlotTool';
 import { ContactLinkTool } from '@/components/saveMyDate/editor/popup/ContactLinkTool';
 import { LinkButtonTool } from '@/components/saveMyDate/editor/popup/LinkButtonTool';
@@ -64,7 +64,7 @@ export function canvasToolRenderers(
         ),
         framePhoto: (element) => <FramePhotoTools element={element} edit={edit} />,
         frameSettings: isAdmin ? (element) => <FrameSettingsTool element={element} frames={frames} edit={edit} /> : undefined,
-        photoBand: (sectionId, imageY) => <PhotoBandMoveTool sectionId={sectionId} imageY={imageY} edit={edit} />,
+        fieldPhoto: (photo) => <FieldPhotoTools photo={photo} edit={edit} />,
         decoration: isAdmin
             ? (sectionId, decoration) => <DecorationSizeHandle sectionId={sectionId} width={decoration.width} edit={edit} />
             : undefined,
