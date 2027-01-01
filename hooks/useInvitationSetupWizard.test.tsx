@@ -96,6 +96,8 @@ type SetupOptions = {
     canEditAccount?: boolean;
 };
 
+type WizardProps = { event: EventDetailResponseDto; role: SetupRoleInput | null; layout?: ReturnType<typeof opened> };
+
 function setup({
     event = wedding(),
     layout = opened(event),
@@ -127,21 +129,23 @@ function setup({
     });
     mocks.post.mockImplementation(async (_url: string, input: object) => ({ ...party, id: 'ses-new', ...input }));
     const { result, rerender, unmount } = renderHook(
-        (props: { event: EventDetailResponseDto; role: SetupRoleInput | null }) =>
-            useInvitationSetupWizard({ ...props, layout, sessions, account: null, canEditAccount, hasSwitch: true, onClose, writer }),
-        { wrapper, initialProps: { event, role } },
+        (props: WizardProps) =>
+            useInvitationSetupWizard({ layout, ...props, sessions, account: null, canEditAccount, hasSwitch: true, onClose, writer }),
+        { wrapper, initialProps: { event, role } as WizardProps },
     );
     const wizard = () => result.current;
     // The event as the feed reads it again meanwhile.
     const reread = (over: Partial<EventDetailResponseDto>) => rerender({ event: { ...event, ...over }, role });
     const reask = (now: SetupRoleInput | null) => rerender({ event, role: now });
+    // The invitation as the feed reads it again meanwhile.
+    const relayout = (now: ReturnType<typeof opened>) => rerender({ event, role, layout: now });
     const next = () => act(async () => wizard().next());
     const skipTo = (index: number) => {
         for (let step = wizard().index; step < index; step++) act(() => wizard().skip());
     };
     // The event this device goes by from then on.
     const cached = () => client.getQueryData<EventDetailResponseDto>(eventKeys.detail(event.id));
-    return { wizard, next, skipTo, reread, reask, unmount, cached, onClose, event };
+    return { wizard, next, skipTo, reread, reask, relayout, unmount, cached, onClose, event };
 }
 
 function deferred() {
@@ -164,6 +168,17 @@ beforeEach(() => {
     mocks.get.mockResolvedValue({});
     mocks.del.mockResolvedValue(undefined);
     mocks.put.mockImplementation(async (_url: string, { revision }: { revision: number }) => ({ revision: revision + 1 }));
+});
+
+describe('the picture links', () => {
+    it('follow the ones read again, while what the host typed stays', () => {
+        const layout = { ...opened(wedding()), media: () => '/bg?old' };
+        const { wizard, relayout } = setup({ layout });
+        act(() => wizard().draft.change({ names: ['Maria', 'John'] }));
+        relayout({ ...layout, media: () => '/bg?renewed' });
+        expect(wizard().draft.media('bg')).toBe('/bg?renewed');
+        expect(wizard().draft.values.names).toEqual(['Maria', 'John']);
+    });
 });
 
 describe('the main button', () => {

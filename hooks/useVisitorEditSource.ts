@@ -14,6 +14,8 @@ export function useVisitorEditSource(
 ): FeedEditSource {
     // Edit mode holds its own copy from here on.
     const [opened] = useState(layout);
+    // Its picture links are renewed meanwhile.
+    const { media } = layout;
     const giftAccount = useMemo(() => trialGiftAccount(details), [details]);
 
     const { extras } = details;
@@ -21,7 +23,7 @@ export function useVisitorEditSource(
 
     return useMemo<FeedEditSource>(
         () => ({
-            layout: opened,
+            layout: { ...opened, media },
             save: editWriter.saveLayout,
             // Saving goes on in the background: a conflict shows as the status.
             isStale: () => false,
@@ -40,6 +42,6 @@ export function useVisitorEditSource(
             track,
             openPlaces,
         }),
-        [editWriter, flush, giftAccount, openPlaces, opened, priced, reload, status, track],
+        [editWriter, flush, giftAccount, media, openPlaces, opened, priced, reload, status, track],
     );
 }
