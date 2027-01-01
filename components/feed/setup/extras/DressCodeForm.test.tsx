@@ -62,6 +62,15 @@ describe('DressCodeForm', () => {
         expect(circles()).toHaveLength(DRESS_COLORS.length);
     });
 
+    it('makes "+" the twelfth circle, with the host\'s own colours after it', () => {
+        open(['#8a6f56']);
+        const row = [...screen.getByRole('group').querySelectorAll('button')];
+        expect(row[11]).toBe(more());
+        expect(row[12]).toHaveAttribute('aria-label', '#8a6f56');
+        expect(row[12]).toHaveAttribute('aria-checked', 'true');
+        expect(row).toHaveLength(13);
+    });
+
     it('keeps a colour already picked when Done is tapped on it', async () => {
         open(['#a34a4a']);
         await openMixer();
@@ -70,7 +79,7 @@ describe('DressCodeForm', () => {
     });
 
     it('takes no more than twelve colours', () => {
-        open([...DRESS_COLORS]);
+        open([...DRESS_COLORS, '#123456']);
         expect(more()).toBeDisabled();
     });
 });

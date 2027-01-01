@@ -16,7 +16,7 @@ const NO_COLORS: readonly string[] = [];
 const MIXER_START = '#a34a4a';
 const CIRCLE_SIZE = 'aspect-square h-auto w-full max-w-14 justify-self-center';
 
-// The colours of the dress code: a tap adds or takes one off. The host's own follow the ready ones, and "+" mixes another.
+// The colours of the dress code: a tap adds or takes one off. "+" ends the ready ones and mixes any other; the host's own follow it.
 export function DressCodeForm({ wizard }: SetupFormProps) {
     const t = useTranslations('InvitationEditor.sectionNames');
     const { section, edit } = useInvitationSetupSection(wizard.draft, 'dressCode');
@@ -39,8 +39,8 @@ export function DressCodeForm({ wizard }: SetupFormProps) {
 
     return (
         <div role="group" aria-label={t('dressCode')} className="grid grid-cols-6 gap-3 p-1">
-            {/* Colours */}
-            {[...DRESS_COLORS, ...new Set(others)].map((color) => (
+            {/* Ready colours */}
+            {DRESS_COLORS.map((color) => (
                 <ColorButton key={color} color={color} checked={picked.includes(color)} onToggle={toggle} />
             ))}
 
@@ -54,6 +54,11 @@ export function DressCodeForm({ wizard }: SetupFormProps) {
                 onChange={add}
                 className={CIRCLE_SIZE}
             />
+
+            {/* The host's own colours */}
+            {[...new Set(others)].map((color) => (
+                <ColorButton key={color} color={color} checked onToggle={toggle} />
+            ))}
         </div>
     );
 }
