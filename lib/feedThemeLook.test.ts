@@ -32,6 +32,27 @@ describe('resolveAutoSlots', () => {
         expect(slots.get('gift')).toBe('top');
     });
 
+    it("gives the second of two neighbours on the same picture another of the theme's", () => {
+        const slots = resolveAutoSlots([on('faq', slot('top')), on('gift', slot('content')), on('contact', slot('content'))], THREE);
+        expect([...slots]).toEqual([['contact', 'top']]);
+    });
+
+    it('keeps the one after a changed neighbour where its theme has it', () => {
+        const slots = resolveAutoSlots([on('faq', slot('top')), on('gift', slot('top')), on('contact', slot('top'))], THREE);
+        expect([...slots]).toEqual([['gift', 'content']]);
+    });
+
+    it('sees two backgrounds with one picture as the same', () => {
+        const same = { ...THREE, backgrounds: { ...THREE.backgrounds, extra: THREE.backgrounds.content } };
+        const slots = resolveAutoSlots([on('faq', slot('content')), on('gift', slot('extra'))], same);
+        expect([...slots]).toEqual([['gift', 'top']]);
+    });
+
+    it('leaves neighbours on one plain colour, which join without a line', () => {
+        const plain = { ...SAMPLE_THEME, backgrounds: { ...SAMPLE_THEME.backgrounds, top: {}, content: {}, extra: {} } } as typeof SAMPLE_THEME;
+        expect(resolveAutoSlots([on('faq', slot('content')), on('gift', slot('content'))], plain).size).toBe(0);
+    });
+
     it('treats a block saved without a look as one with no background of its own', () => {
         const slots = resolveAutoSlots([on('faq', slot('content')), on('gift', { kind: 'color', color: 'transparent' })], SAMPLE_THEME);
         expect(slots.get('gift')).toBe('top');

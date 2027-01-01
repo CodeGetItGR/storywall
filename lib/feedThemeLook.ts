@@ -6,7 +6,7 @@ import type { ThemeDesign } from '@/lib/invitation/theme';
 
 // How an invitation draws the theme's own design (docs/superpowers/specs/2026-12-22-finished-look-design.md):
 // each section on the background its theme gives it (stored by lib/feedThemes), and the ones the theme says nothing
-// about on a background neither neighbour has.
+// about, or that would repeat their neighbour's picture, on a background neither neighbour has.
 
 const SLOTS: readonly ThemeSlot[] = ['content', 'top', 'extra'];
 
@@ -38,19 +38,32 @@ function distinctSlots(theme: ThemeDesign): readonly ThemeSlot[] {
     return pictured.length > 1 ? pictured : ['content', 'top'];
 }
 
-// The background of each "auto" section. drawn: the sections on the page, top to bottom.
+// Two sections on one picture each show it from its start, so a line shows where they meet. A plain colour has none.
+function samePicture(theme: ThemeDesign, a: string | undefined, b: string | undefined): boolean {
+    const idOf = (look: string | undefined) => {
+        const slot = SLOTS.find((name) => name === look);
+        const background = slot && theme.backgrounds[slot];
+        return (background?.desktop ?? background?.mobile)?.mediaId;
+    };
+    const id = idOf(a);
+    return id !== undefined && id === idOf(b);
+}
+
+// The background of each "auto" section, and of each section that would repeat the picture of the one above it: the themes
+// were designed with sections between them that this invitation may not have. drawn: the sections on the page, top to bottom.
 export function resolveAutoSlots(drawn: readonly InvitationSection[], theme: ThemeDesign): ReadonlyMap<string, ThemeSlot> {
     const slots = distinctSlots(theme);
     const resolved = new Map<string, ThemeSlot>();
     let previous: string | undefined;
     drawn.forEach((section, index) => {
         const known = knownLook(section);
-        if (known !== undefined) {
+        const repeats = samePicture(theme, known, previous);
+        const free = slots.filter((slot) => slot !== previous && !(repeats && samePicture(theme, slot, previous)));
+        if (known !== undefined && (!repeats || free.length === 0)) {
             previous = known;
             return;
         }
         const next = drawn[index + 1] && knownLook(drawn[index + 1]);
-        const free = slots.filter((slot) => slot !== previous);
         const slot = free.find((item) => item !== next) ?? free[0];
         resolved.set(section.id, slot);
         previous = slot;
