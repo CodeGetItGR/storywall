@@ -1,7 +1,7 @@
 // Steps shared by the local commands in run.ts and the CI steps in ci.ts.
 
 import { execFileSync, execSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import type { Browser } from 'playwright-core';
@@ -29,8 +29,35 @@ export const print = (line: string) => process.stdout.write(`${line}\n`);
 
 export const git = (...gitArgs: string[]) => execFileSync('git', gitArgs, { encoding: 'utf8' }).trim();
 
+// The build asks Google for the address of each font's files. Now and then Google answers with another copy of a font,
+// from this address, and its letters have slightly different edges. Every story in that font then looks changed.
+const OTHER_FONT_COPY = 'fonts.gstatic.com/l/font';
+const FONT_BUILDS = 3;
+
+const hasOtherFontCopy = (outDir: string) =>
+    readdirSync(outDir, { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.(js|css)$/.test(file))
+        .some((file) => readFileSync(join(outDir, file), 'utf8').includes(OTHER_FONT_COPY));
+
+// Builds again until every font comes from its usual address, so two builds can be compared.
+export function buildWithUsualFonts(build: () => void, outDir: string) {
+    for (let count = 1; count <= FONT_BUILDS; count += 1) {
+        build();
+        if (!hasOtherFontCopy(outDir)) return;
+        print(`Google sent another copy of a font. ${count < FONT_BUILDS ? 'Building again' : 'Keeping this build: some letters can look changed'}.`);
+    }
+}
+
 export function buildStorybook(cwd: string, outDir: string) {
-    execSync(`npx storybook build --quiet -o "${outDir}"`, { cwd, stdio: 'inherit', env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: '1' } });
+    buildWithUsualFonts(
+        () =>
+            execSync(`npx storybook build --quiet -o "${outDir}"`, {
+                cwd,
+                stdio: 'inherit',
+                env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: '1' },
+            }),
+        resolve(cwd, outDir),
+    );
     writeBuildCommit(cwd, outDir);
 }
 
