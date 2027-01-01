@@ -11,10 +11,12 @@ import { SetupSheetBody } from '@/components/feed/setup/SetupSheetBody';
 import { SetupStage } from '@/components/feed/setup/SetupStage';
 import { ERROR_TEXT } from '@/components/feed/setup/setupStyles';
 import { SetupSwitchTip } from '@/components/feed/setup/SetupSwitchTip';
+import { SetupTotal } from '@/components/feed/setup/SetupTotal';
 import { useInvitationSetupFocus } from '@/hooks/useInvitationSetupFocus';
 import type { InvitationSetupPicture } from '@/hooks/useInvitationSetupPicture';
 import { useInvitationSetupTyping } from '@/hooks/useInvitationSetupTyping';
 import type { InvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
+import type { PricedExtrasTotalView } from '@/hooks/usePricedExtras';
 import type { SetupStepId } from '@/lib/invitationSetup/config';
 import { cn } from '@/lib/utils';
 
@@ -29,13 +31,15 @@ type SetupShellProps = {
     icon: string;
     title: string;
     line?: string | null;
+    // What everything picked costs, on the step that has prices.
+    total?: PricedExtrasTotalView | null;
     children: ReactNode;
 };
 
 // The setup wizard's screen: the picture over the sheet that asks, and the bar; side by side on a wide screen. The
 // preview leaves only the picture and the bar. After the last step the sheet only says it is ready. While the phone keyboard is
 // open the sheet is only the field being typed in, and the picture has the rest.
-export function SetupShell({ wizard, picture, icon, title, line, children }: SetupShellProps) {
+export function SetupShell({ wizard, picture, icon, title, line, total, children }: SetupShellProps) {
     const t = useTranslations('InvitationSetup');
     const tEditor = useTranslations('InvitationEditor');
     const root = useRef<HTMLDivElement>(null);
@@ -45,6 +49,7 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
     useInvitationSetupFocus(root, wizard);
     const { typing, isLast, next, handlers } = useInvitationSetupTyping(root, ready || preview ? '' : (form ?? String(index)));
     const isTyping = typing !== null;
+    const hasTotal = total !== undefined;
 
     return (
         <div ref={root} {...handlers} className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -85,24 +90,35 @@ export function SetupShell({ wizard, picture, icon, title, line, children }: Set
                 >
                     {/* What the step asks */}
                     <form id={formId} onSubmit={submit} className={preview ? 'hidden' : 'contents'}>
-                        {/* Title */}
-                        <div className={cn('flex flex-none items-center gap-3', isTyping && 'hidden')}>
-                            <SetupIcon src={icon} alt={title} className="size-7.5" />
-                            <h2 data-setup-title="" tabIndex={-1} className={cn(SETUP_TITLE, 'min-w-0 flex-1 break-words')}>
-                                {title}
-                            </h2>
-                            {form && (
-                                <button
-                                    type="button"
-                                    onClick={removeExtra}
-                                    disabled={saving}
-                                    className="-my-2 min-h-11 rounded-md px-1 text-[15px] font-semibold text-ink-muted focus-ring disabled:opacity-50"
-                                >
-                                    {tEditor('sectionSettings.remove')}
-                                </button>
+                        {/* Header. The total is beside the title; on a phone the title needs the whole row, so it is beside the line. */}
+                        <div
+                            className={cn(
+                                'grid flex-none grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 lg:items-center lg:gap-x-3',
+                                isTyping && 'hidden',
                             )}
+                        >
+                            {/* Title */}
+                            <div className={cn('col-span-2 flex items-center gap-3', hasTotal && 'lg:col-span-1')}>
+                                <SetupIcon src={icon} alt={title} className="size-7.5" />
+                                <h2 data-setup-title="" tabIndex={-1} className={cn(SETUP_TITLE, 'min-w-0 flex-1 break-words')}>
+                                    {title}
+                                </h2>
+                                {form && (
+                                    <button
+                                        type="button"
+                                        onClick={removeExtra}
+                                        disabled={saving}
+                                        className="-my-2 min-h-11 rounded-md px-1 text-[15px] font-semibold text-ink-muted focus-ring disabled:opacity-50"
+                                    >
+                                        {tEditor('sectionSettings.remove')}
+                                    </button>
+                                )}
+                            </div>
+                            {line && <p className={cn('row-start-2 mt-1.5 text-[15px] text-ink-muted', !hasTotal && 'col-span-2')}>{line}</p>}
+
+                            {/* Total */}
+                            {hasTotal && <SetupTotal total={total} className="col-start-2 row-start-2 lg:row-start-1" />}
                         </div>
-                        {line && <p className={cn('mt-1.5 flex-none text-[15px] text-ink-muted', isTyping && 'hidden')}>{line}</p>}
                         {error && (
                             <p role="alert" className={cn(ERROR_TEXT, 'mt-1.5 flex-none', isTyping && 'hidden')}>
                                 {error}
