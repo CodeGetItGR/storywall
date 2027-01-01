@@ -26,7 +26,7 @@ export function PriceStopsTable({ tab }: { tab: PricesTabState }) {
             <div className="mt-1.5 overflow-x-auto">
                 <table className={cn('w-full border-collapse', PRICE_SIZE)}>
                     <thead>
-                        <tr className="text-xs text-ink-muted sm:text-[13px] [&>th]:py-1.5 [&>th]:font-medium [&>th+th]:pl-1.5 [&>th+th]:text-right sm:[&>th+th]:pl-2.5">
+                        <tr className="text-[13px] text-ink-muted max-sm:text-xs [&>th]:py-1.5 [&>th]:font-medium [&>th+th]:pl-1.5 [&>th+th]:text-right sm:[&>th+th]:pl-2.5">
                             <th scope="col" className="text-left">
                                 {t('prices.guests')}
                             </th>
