@@ -426,16 +426,15 @@ describe('the extras that cost more, in the guide', () => {
         expect(tagsOf()).toEqual([`${QR} 59€`, `${WISHBOOK} 49€`, `${FEED} From 89€`]);
         await pick(QR);
         const { discount, total, included } = en.PricedExtras;
-        // The total is above every extra, where it stays while they scroll; what it takes off is under the ones with a price.
+        // The total is above every extra, where it stays while they scroll.
         const totalLine = screen.getByRole('status');
-        expect(totalLine).toHaveTextContent(`${total} 119€`);
+        expect(totalLine).toHaveTextContent(`${total} 119€${discount} −15€`);
         expect(totalLine.compareDocumentPosition(screen.getAllByRole('checkbox')[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-        expect(premium()).toHaveTextContent(`${discount}−15€`);
         expect(premium()).not.toHaveTextContent(total);
+        expect(premium()).not.toHaveTextContent(discount);
         await pick(FEED);
         expect(tagsOf()).toEqual([`${QR} ${included}`, `${WISHBOOK} ${included}`, `${FEED} From 89€`]);
-        expect(totalLine).toHaveTextContent(`${total} From 139€`);
-        expect(premium()).toHaveTextContent(`${discount}−25€`);
+        expect(totalLine).toHaveTextContent(`${total} From 139€${discount} −25€`);
     }, 30_000);
 
     it('are stored once, with the rest, when the step is finished', async () => {

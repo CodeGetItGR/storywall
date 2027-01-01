@@ -94,6 +94,8 @@ export function SetupShell({ wizard, picture, icon, title, line, total, children
                         <div
                             className={cn(
                                 'grid flex-none grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 lg:items-center lg:gap-x-3',
+                                // Room under the price, which the extras scroll up to.
+                                hasTotal && 'pb-2.5 lg:pb-0',
                                 isTyping && 'hidden',
                             )}
                         >
@@ -114,10 +116,12 @@ export function SetupShell({ wizard, picture, icon, title, line, total, children
                                     </button>
                                 )}
                             </div>
-                            {line && <p className={cn('row-start-2 mt-1.5 text-[15px] text-ink-muted', !hasTotal && 'col-span-2')}>{line}</p>}
+                            {line && (
+                                <p className={cn('row-start-2 mt-1.5 text-[15px] text-ink-muted', hasTotal ? 'max-lg:mt-3' : 'col-span-2')}>{line}</p>
+                            )}
 
                             {/* Total */}
-                            {hasTotal && <SetupTotal total={total} className="col-start-2 row-start-2 lg:row-start-1" />}
+                            {hasTotal && <SetupTotal total={total} className="col-start-2 row-start-2 lg:row-span-2 lg:row-start-1" />}
                         </div>
                         {error && (
                             <p role="alert" className={cn(ERROR_TEXT, 'mt-1.5 flex-none', isTyping && 'hidden')}>
