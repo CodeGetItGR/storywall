@@ -81,10 +81,32 @@ type PublicCacheOptions = {
     signedLinks?: boolean;
 };
 
-// The window is part of the key Next saves a response under, so a copy is never read after its own window.
-function publicCacheHeaders(locale: string, { signedLinks = false }: PublicCacheOptions): Record<string, string> {
-    if (!signedLinks) return { 'Accept-Language': locale };
-    return { 'Accept-Language': locale, 'X-Cache-Window': String(Math.floor(Date.now() / (SIGNED_LINK_WINDOW_SECONDS * 1000))) };
+// The backend is down, restarting or refusing for now. Any other status is its answer.
+function isBackendFailure(res: Response): boolean {
+    return res.status >= 500 || res.status === 429;
+}
+
+// For responses that are the same for everyone, saved by Next. With signed links the window is part of the key Next
+// saves a response under, so a copy is not read after its own window. The one exception is a failing backend: the
+// window before is tried then, whose links still have ten minutes or more.
+async function publicCachedFetch(
+    path: string,
+    locale: string,
+    next: NextFetchRequestConfig,
+    { signedLinks = false }: PublicCacheOptions,
+): Promise<Response> {
+    const read = (headers: Record<string, string>) => fetch(`${API_BASE_URL}${path}`, { headers: { 'Accept-Language': locale, ...headers }, next });
+    if (!signedLinks) return read({});
+
+    const cacheWindow = Math.floor(Date.now() / (SIGNED_LINK_WINDOW_SECONDS * 1000));
+    const readWindow = (index: number) => read({ 'X-Cache-Window': String(index) });
+    const [current] = await Promise.allSettled([readWindow(cacheWindow)]);
+    if (current.status === 'fulfilled' && !isBackendFailure(current.value)) return current.value;
+
+    const previous = await readWindow(cacheWindow - 1).catch(() => null);
+    if (previous?.ok) return previous;
+    if (current.status === 'rejected') throw current.reason;
+    return current.value;
 }
 
 // Server-only: like serverPublicGet, but cached for `revalidateSeconds`. Every
@@ -93,10 +115,7 @@ function publicCacheHeaders(locale: string, { signedLinks = false }: PublicCache
 // across all visitors. Only for responses that are the same for everyone.
 export async function serverPublicCachedGet<T>(path: string, revalidateSeconds: number, options: PublicCacheOptions = {}): Promise<T> {
     const locale = await getServerLocale();
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-        headers: publicCacheHeaders(locale, options),
-        next: { revalidate: revalidateSeconds },
-    });
+    const res = await publicCachedFetch(path, locale, { revalidate: revalidateSeconds }, options);
 
     if (!res.ok) {
         throw new Error(`Server fetch failed for ${path} with status ${res.status}`);
@@ -108,10 +127,7 @@ export async function serverPublicCachedGet<T>(path: string, revalidateSeconds: 
 // Like serverPublicCachedGet, but a 404 resolves to null, for public pages a link may name that don't exist.
 export async function serverPublicCachedGetOrNull<T>(path: string, revalidateSeconds: number, options: PublicCacheOptions = {}): Promise<T | null> {
     const locale = await getServerLocale();
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-        headers: publicCacheHeaders(locale, options),
-        next: { revalidate: revalidateSeconds },
-    });
+    const res = await publicCachedFetch(path, locale, { revalidate: revalidateSeconds }, options);
 
     if (res.status === 404) return null;
     if (!res.ok) {
@@ -127,13 +143,12 @@ export async function serverPublicCachedGetOrNull<T>(path: string, revalidateSec
 // accident. The event types' pictures in it are signed links.
 export async function serverPublicConfigGet<T>(path: string, locale?: Locale): Promise<T> {
     const requestLocale = locale ?? (await getServerLocale());
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-        headers: publicCacheHeaders(requestLocale, { signedLinks: true }),
-        next: {
-            revalidate: PUBLIC_CONFIG_REVALIDATE_SECONDS,
-            tags: [PUBLIC_CONFIG_CACHE_TAG],
-        },
-    });
+    const res = await publicCachedFetch(
+        path,
+        requestLocale,
+        { revalidate: PUBLIC_CONFIG_REVALIDATE_SECONDS, tags: [PUBLIC_CONFIG_CACHE_TAG] },
+        { signedLinks: true },
+    );
 
     if (!res.ok) {
         throw new Error(`Server prefetch failed for ${path} with status ${res.status}`);
