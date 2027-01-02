@@ -56,6 +56,11 @@ export const setupReception: EventSessionResponseDto = storySession({
     locationAddress: 'Λεωφόρος Μαραθώνος 40',
 });
 
+// Reduced motion, which the visual check uses, leaves the picture a 1 ms transition. During it Chromium draws the piece at
+// full size, and then makes a photo's small copy from that bigger one or from its file, whichever it had first: the same
+// story came out with slightly different photos.
+const STILL_PICTURE = '@media (prefers-reduced-motion: reduce) { .setup-piece { transition-property: none; } }';
+
 type SavedProps = { event: EventDetailResponseDto; sections?: InvitationSection[]; theme?: ReadyTheme | null; children: ReactNode };
 
 // A new event's saved invitation, already in the cache when the wizard opens. sections: ones the host has filled in.
@@ -83,6 +88,7 @@ export function SavedInvitation({ event, sections = [], theme = LIGHT_THEME, chi
         <FeedEditorFlagProvider enabled>
             {/* The theme's fonts */}
             <style>{THEME_FONTS}</style>
+            <style>{STILL_PICTURE}</style>
             {children}
         </FeedEditorFlagProvider>
     );
