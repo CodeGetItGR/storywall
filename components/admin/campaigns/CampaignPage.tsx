@@ -82,7 +82,7 @@ export function CampaignPage({
                     {/* Platforms */}
                     {view.platforms.length > 0 && <CampaignPlatforms rows={view.platforms} measure={view.measure} />}
 
-                    {/* Visitors per day */}
+                    {/* Visitors or sales per day */}
                     <CampaignDailyChart rows={view.dailyRows} hasPrevious={data.previous !== null} />
 
                     {/* Language, device and landing page */}
