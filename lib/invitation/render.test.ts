@@ -485,6 +485,12 @@ describe('the theme look', () => {
         expect(sectionBackground(on({ kind: 'color', color: 'transparent' }), 1, look).hasThemeImage).toBe(true);
     });
 
+    it('draws a section on the background the look moved it to, not on its stored one', () => {
+        const section = on({ kind: 'theme', slot: 'content' });
+        const moved = { ...look, themeLook: { ...look.themeLook!, autoSlots: new Map([[section.id, 'top' as const]]) } };
+        expect(sectionBackground(section, 1, moved)).toEqual(sectionBackground(on({ kind: 'theme', slot: 'top' }), 1, look));
+    });
+
     it("keeps a theme's negative margins only as far as the space between texts", () => {
         const css = textStyleCss({ size: 24, marginTop: -4, marginBottom: -35 }, { role: 'body', contrast: 'normal' }, look);
         expect(css).toMatchObject({ marginTop: '-4px', marginBottom: '-14px' });

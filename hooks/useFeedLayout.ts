@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useFeedStart } from '@/hooks/useFeedStart';
+import { usePictureLinkRenewal } from '@/hooks/usePictureLinkRenewal';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
@@ -33,6 +34,7 @@ export function useFeedLayout(
         queryKey: feedLayoutKeys.detail(event.id),
         queryFn: () => fetchFeedLayout(event.id),
         enabled: enabled && given === undefined,
+        ...usePictureLinkRenewal(),
     });
     // A disabled query still hands back cached data, so the flag decides here too.
     const saved = !enabled ? null : given !== undefined ? given : (query.data ?? null);
