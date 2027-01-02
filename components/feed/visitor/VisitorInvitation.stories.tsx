@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { http, HttpResponse } from 'msw';
-import { fn, screen, userEvent, waitFor, within } from 'storybook/test';
+import { fn, screen, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
@@ -13,6 +13,7 @@ import { VisitorInvitation } from '@/components/feed/visitor/VisitorInvitation';
 import { COMBINATION_PLANS, eventPlan } from '@/lib/__fixtures__/eventPlans';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
+import { AUTOSAVE_SAFETY_MS } from '@/lib/invitation/draftAutosave';
 import type { SectionTextKey } from '@/lib/invitation/newSection';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey } from '@/lib/invitationTrial/keys';
@@ -117,9 +118,11 @@ export const GuideFirstStep: Story = {
 };
 
 // The page moves while the design and its fonts arrive, and as a click adds to it. Scrolling last, once all that is over,
-// leaves it in the same place every time.
+// leaves it in the same place every time. Even with motion reduced a new size is a transition, which takes the next frame,
+// and a busy computer draws that one late: each is ended here.
 async function endAt(element: HTMLElement, block: ScrollLogicalPosition) {
     await waitForAssets();
+    for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish();
     element.scrollIntoView({ block });
 }
 
@@ -186,8 +189,12 @@ export const EditorForAdmin: Story = {
     },
 };
 
-// The server didn't take the last change.
+// The server didn't take the last change. It is tried again every few seconds, and the row says it is saving meanwhile: not here.
 export const NotSaved: Story = {
+    beforeEach() {
+        const every = setInterval;
+        spyOn(window, 'setInterval').mockImplementation((run, ms, ...rest) => every(ms === AUTOSAVE_SAFETY_MS ? () => {} : run, ms, ...rest));
+    },
     play: async ({ globals }) => {
         const copy = copyFor(globals).InvitationEditor;
         const publish = await findPublish(globals);
