@@ -13,7 +13,7 @@ import { getSafeReturnPath, isCreateEventPath } from '@/lib/auth/returnPath';
 export type AuthEntry = 'create' | 'invite' | 'other';
 export type AuthMethod = 'email' | 'google' | 'apple';
 export type CheckoutSource = 'wizard' | 'draft';
-export type InviteState = 'open' | 'invalid' | 'expired' | 'used';
+export type InviteState = 'open' | 'invalid' | 'expired' | 'used' | 'full';
 
 export type FlowEvent =
     | { name: 'Auth Page'; page: 'login' | 'register'; from: AuthEntry }
@@ -72,11 +72,11 @@ export function flowErrorCode(error: unknown): string {
 
 // Mirrors the terminal states of the invite page.
 export function inviteState(
-    preview: { expired: boolean; alreadyUsed: boolean; vendorType?: unknown } | null | undefined,
+    preview: { expired: boolean; alreadyUsed: boolean; eventFull?: boolean; vendorType?: unknown } | null | undefined,
     isMissing: boolean,
 ): InviteState {
     if (isMissing || !preview) return 'invalid';
     if (preview.expired) return 'expired';
-    if (preview.alreadyUsed && !preview.vendorType) return 'used';
+    if (preview.alreadyUsed && !preview.vendorType) return preview.eventFull ? 'full' : 'used';
     return 'open';
 }

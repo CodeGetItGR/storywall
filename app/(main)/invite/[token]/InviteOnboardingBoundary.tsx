@@ -80,10 +80,12 @@ export default function InviteOnboardingBoundary({ token }: { token: string }) {
         // On a vendor link alreadyUsed means the event holds all its vendors: a vendor reopening their own link
         // still gets in, and a new one is told so by the join (409/5177), so the link is not closed here.
         if (preview.alreadyUsed && !preview.vendorType) {
+            // The event's own link closes when the event is full; a personal one when someone has used it.
+            const reason = preview.eventFull ? 'fullEvent' : 'alreadyUsedInvite';
             return (
                 <InviteTerminalState
-                    title={t('alreadyUsedInvite.title')}
-                    description={t('alreadyUsedInvite.description')}
+                    title={t(`${reason}.title`)}
+                    description={t(`${reason}.description`)}
                     action={
                         <AppLink
                             href={routes.login}

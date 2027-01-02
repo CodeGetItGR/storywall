@@ -777,6 +777,9 @@ interface EventInvitationPreviewDto {
    *  maxGuests, where accept returns 5035). A shared link used once but with room is false; it used
    *  to be true after the first use of any link. */
   alreadyUsed: boolean;
+  /** NEW 2026-12-29 — why `alreadyUsed` is true: this is the event's own link and the event is full. False on
+   *  every other invitation. */
+  eventFull: boolean;
   /** NEW 2026-10-19 — set on a vendor link: the role the opener joins as. Null on guest and co-host links.
    *  On a vendor link `alreadyUsed` means the event holds as many vendors as its plan allows (accept returns
    *  5177); a vendor link that no longer works (module off, type not allowed) is a 404, as an unknown token is.

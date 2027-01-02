@@ -67,6 +67,7 @@ describe('inviteState', () => {
         expect(inviteState(open, true)).toBe('invalid');
         expect(inviteState({ ...open, expired: true }, false)).toBe('expired');
         expect(inviteState({ ...open, alreadyUsed: true }, false)).toBe('used');
+        expect(inviteState({ ...open, alreadyUsed: true, eventFull: true }, false)).toBe('full');
         expect(inviteState(open, false)).toBe('open');
     });
 
