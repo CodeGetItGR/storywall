@@ -31,7 +31,7 @@ export function readAccount(account: EventGiftAccountResponseDto | null): SetupA
 
 type SetupDraftInput = {
     event: EventDetailResponseDto;
-    // As they were when the wizard opened: a refetch meanwhile doesn't change what the host is filling in.
+    // As they were when the wizard opened: a refetch meanwhile doesn't change what the host is filling in, only the picture links.
     layout: SetupLayout;
     sessions: EventSessionResponseDto[];
     account: EventGiftAccountResponseDto | null;
@@ -79,7 +79,11 @@ export function useInvitationSetupDraft({ event, layout, sessions, account }: Se
     const [deadline, setDeadline] = useState(() => readDeadline(event));
     const [giftAccount, setGiftAccount] = useState<SetupAccount>(() => readAccount(account));
     const [ticked, setTicked] = useState<readonly SetupExtraId[]>(saved.ticked);
-    const { media, remember } = useFeedUploadedMedia(saved.layout.media);
+    // The links read last: the ones the wizard opened with stop working while it is open.
+    const { media: savedMedia } = saved.layout;
+    const { media: freshMedia } = layout;
+    const pictures = useCallback((mediaId: string) => freshMedia(mediaId) ?? savedMedia(mediaId), [freshMedia, savedMedia]);
+    const { media, remember } = useFeedUploadedMedia(pictures);
 
     const change = useCallback((patch: Partial<SetupEventValues>) => setValues((current) => ({ ...current, ...patch })), []);
 

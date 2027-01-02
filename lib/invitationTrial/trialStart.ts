@@ -16,11 +16,16 @@ export type TrialStart = {
     from: { stored: InvitationTrialDto } | { theme: InvitationThemePublicDto };
 };
 
+// Image id to address, the cover's too. None once it became an event.
+export function trialImageUrls({ details, imageUrls, coverUrl }: Pick<InvitationTrialDto, 'details' | 'imageUrls' | 'coverUrl'>): Record<string, string> {
+    const coverImageId = details?.coverImageId;
+    return { ...imageUrls, ...(coverImageId && coverUrl && { [coverImageId]: coverUrl }) };
+}
+
 // The invitation as it opens, and the copy it is changed in. A new one starts as a new event's feed does on that design.
 export function trialCopyStart({ from }: TrialStart, feedStart: FeedStart): { layout: FeedLayoutView; copy: TrialCopyStart } {
     if ('stored' in from) {
         const { stored } = from;
-        const { coverImageId } = stored.details;
         const layout = readFeedLayout({ ...stored, updatedAt: '' }, null, feedStart);
         return {
             layout,
@@ -30,7 +35,7 @@ export function trialCopyStart({ from }: TrialStart, feedStart: FeedStart): { la
                 uploadsAccepted: stored.uploadsAccepted,
                 revision: stored.revision,
                 content: trialWork(stored, layout.document),
-                imageUrls: { ...stored.imageUrls, ...(coverImageId && stored.coverUrl && { [coverImageId]: stored.coverUrl }) },
+                imageUrls: trialImageUrls(stored),
             },
         };
     }

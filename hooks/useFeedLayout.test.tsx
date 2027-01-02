@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api/client';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
+import { presignedUrlRefreshMs } from '@/lib/presignedUrls';
 
 const get = vi.fn();
 vi.mock('@/lib/api/client', async (importOriginal) => ({
@@ -16,6 +17,8 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }));
 
 const event = { id: 'e-1', theme: null } as unknown as EventDetailResponseDto;
+
+const savedWith = (url: string) => ({ themeSlug: null, revision: 1, document: defaultFeedLayout(), design: null, imageUrls: { bg: url }, updatedAt: '' });
 
 function wrapper({ children }: { children: ReactNode }) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -97,6 +100,17 @@ describe('useFeedLayout', () => {
         const started = result.current.document.sections.filter((section) => section.id.startsWith('feed-start-'));
         expect(started.map((section) => section.type)).toEqual(['invitation', 'date', 'countdown', 'locations', 'gallery', 'contact']);
         expect(started.every((section) => section.visible)).toBe(true);
+    });
+
+    it('renews its picture links before they expire', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        let reads = 0;
+        get.mockImplementation(async () => ({ ...savedWith(`/bg?${++reads}`) }));
+        const { result } = renderHook(() => useFeedLayout(event, { enabled: true }), { wrapper });
+        await waitFor(() => expect(result.current.media('bg')).toBe('/bg?1'));
+        await act(() => vi.advanceTimersByTimeAsync(presignedUrlRefreshMs(undefined)));
+        expect(result.current.media('bg')).toBe('/bg?2');
+        vi.useRealTimers();
     });
 
     it('draws the default layout when the call fails', async () => {

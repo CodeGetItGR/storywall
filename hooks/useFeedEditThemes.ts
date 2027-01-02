@@ -1,10 +1,11 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { fetchInvitationTheme } from '@/hooks/useInvitationThemeCards';
+import { usePictureLinkRenewal } from '@/hooks/usePictureLinkRenewal';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { clearFeedBackground, feedHeld, holdWallPick, replaceFeedDocument, type WallPick } from '@/lib/feedEditTheme';
 import { type FeedLayoutView, wallThemeDesign } from '@/lib/feedLayout';
@@ -24,11 +25,13 @@ type ThemeLook = { theme: ThemeDesign; media: MediaResolver; pageTone: PhotoTone
 // planned document); its design and images are kept here per theme, like the old editor's. A wall preset is held
 // with the layout in the store's held values (with undo, KAN-329) and previewed in place of event.theme. Any pick
 // clears the page colour of a feed saved while the sheet still had colours.
+// freshMedia: the layout's picture links as read last; the ones edit mode opened with stop working while it is open.
 // saveInFlight: set while Save is on its way; a pick then is ignored, so Save writes what was on screen when tapped.
 export function useFeedEditThemes(
     event: Pick<EventDetailResponseDto, 'eventType' | 'theme' | 'modules' | 'createdAt'>,
     store: InvitationEditorStore,
     opened: FeedLayoutView,
+    freshMedia: MediaResolver,
     themeSlug: string,
     saveInFlight: RefObject<boolean>,
 ) {
@@ -133,9 +136,23 @@ export function useFeedEditThemes(
 
     const wallTheme = heldWall ? heldWall.theme : event.theme;
     const wallLook = useMemo(() => wallThemeDesign(wallTheme), [wallTheme]);
-    const look: ThemeLook = themeSlug
+    const shown: ThemeLook = themeSlug
         ? (looks[themeSlug] ?? { theme: opened.theme, media: opened.media, pageTone: opened.pageTone, slotTones: opened.slotTones })
         : { theme: wallLook, media: opened.media, pageTone: null, slotTones: null };
+    // A picked theme isn't in the saved layout, so its links are renewed on their own.
+    const { data: picked } = useQuery({
+        queryKey: invitationThemeKeys.publicTheme(themeSlug),
+        queryFn: () => fetchInvitationTheme(themeSlug),
+        enabled: Boolean(themeSlug) && themeSlug !== opened.themeSlug,
+        ...usePictureLinkRenewal(),
+    });
+    const pickedUrls = themeSlug && themeSlug !== opened.themeSlug ? picked?.assetUrls : undefined;
+    const { media: shownMedia } = shown;
+    const media = useCallback<MediaResolver>(
+        (mediaId) => freshMedia(mediaId) ?? pickedUrls?.[mediaId] ?? shownMedia(mediaId),
+        [freshMedia, pickedUrls, shownMedia],
+    );
+    const look: ThemeLook = { ...shown, media };
 
     return { ...look, look, heldWall, wallTheme, switching, isSwitching, pickInvitation, pickWall };
 }

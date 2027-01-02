@@ -97,7 +97,7 @@ export type ThemeSlot = 'top' | 'content' | 'extra';
 export type SlotTones = Partial<Record<ThemeSlot, PhotoTone | null>>;
 
 export type ThemeLook = {
-    // The background of each section left on "auto", by section id.
+    // The background of each section left on "auto", or moved off its neighbour's picture, by section id.
     autoSlots: ReadonlyMap<string, ThemeSlot>;
     // The colour the theme writes in on each background, for text with none of its own.
     slotText: Partial<Record<ThemeSlot, string>>;
@@ -236,11 +236,11 @@ function showsPage(ctx: RenderContext): boolean {
 // themed page, every section sits on the page's content background.
 function themeSlot(section: InvitationSection, index: number, ctx: RenderContext): ThemeSlot {
     if (showsPage(ctx)) return 'content';
+    const resolved = ctx.themeLook?.autoSlots.get(section.id);
+    if (resolved) return resolved;
     const { background } = section.style;
     if (background.kind === 'theme' && background.slot !== 'auto') return background.slot;
     if (section.type === 'top') return 'top';
-    const resolved = ctx.themeLook?.autoSlots.get(section.id);
-    if (resolved) return resolved;
     return index % 2 ? 'content' : 'top';
 }
 
