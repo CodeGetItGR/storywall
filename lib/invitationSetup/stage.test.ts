@@ -81,8 +81,8 @@ describe('namedPlaces', () => {
         names: ['', ''],
         date: '',
         time: '',
-        ceremony: { name: ' ', address: '' },
-        reception: { time: '21:00', name: '', address: 'Main street' },
+        ceremony: { name: ' ', address: '', mapLink: '' },
+        reception: { time: '21:00', name: '', address: 'Main street', mapLink: '' },
     };
 
     it('names an empty place after what happens there, and leaves one with an address', () => {

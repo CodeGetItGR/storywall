@@ -4,21 +4,49 @@ import { fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
+import { storyUser } from '@/.storybook/fixtures';
 import { goToSetupStep, SLOW, themeAnswer } from '@/.storybook/invitationSetup';
 import { LIGHT_THEME, THEME_FONTS } from '@/.storybook/readyInvitation';
 import { waitForOpen } from '@/.storybook/waitForOpen';
 import { VisitorInvitation } from '@/components/feed/visitor/VisitorInvitation';
 import { COMBINATION_PLANS, eventPlan } from '@/lib/__fixtures__/eventPlans';
+import { defaultFeedLayout } from '@/lib/feedLayout';
+import { EVERY_SECTION_SINCE, starterSections } from '@/lib/feedStarterSections';
+import type { SectionTextKey } from '@/lib/invitation/newSection';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey } from '@/lib/invitationTrial/keys';
-import type { InvitationTrialDto } from '@/lib/invitationTrial/types';
+import { standInEvent } from '@/lib/invitationTrial/standInEvent';
+import type { InvitationTrialDto, TrialDetails } from '@/lib/invitationTrial/types';
+import { wizardPreviewLayout } from '@/lib/wizardThemePreview';
+
+type Globals = Parameters<typeof copyFor>[0];
 
 const EXPIRES_AT = '2099-01-01T00:00:00Z';
+const TRIAL_ID = 'trial-1';
+const MODULES = ['save_my_date', 'rsvp', 'schedule', 'wishlist'];
 const theme = themeAnswer(LIGHT_THEME);
+// What the guide asked for: without a date and places, their sections are empty.
+const details: TrialDetails = {
+    ...EMPTY_TRIAL_DETAILS,
+    title: 'Μαρία & Γιάννης',
+    startAt: '2026-09-12T15:00:00Z',
+    locationName: 'Ιερός Ναός Αγίου Νικολάου',
+    locationAddress: 'Καλλιθέα',
+    setupMark: 'done',
+};
+
+// A new event's sections on the theme, as the visitor's first save keeps them. The theme's own file is not that: it has
+// its framed photo as a section of its own, beside the cover.
+function startedDocument(globals: Globals) {
+    const words = copyFor(globals).SectionStart.text;
+    const text = Object.assign((key: SectionTextKey) => words[key], { dateLanguage: globals.locale === 'en' ? ('en' as const) : ('el' as const) });
+    const event = standInEvent({ eventType: 'WEDDING', details, coverUrl: null, modules: MODULES, createdAt: EVERY_SECTION_SINCE });
+    return wizardPreviewLayout(theme, defaultFeedLayout({ sections: starterSections(event, text) })).document;
+}
 
 // An invitation a visitor went on with after the guide.
-const stored: InvitationTrialDto = {
-    id: 'trial-1',
+const storedTrial = (globals: Globals): InvitationTrialDto => ({
+    id: TRIAL_ID,
     token: null,
     eventId: null,
     eventType: 'WEDDING',
@@ -27,14 +55,14 @@ const stored: InvitationTrialDto = {
     owned: false,
     uploadsAccepted: false,
     themeSlug: 'story',
-    document: LIGHT_THEME.document,
+    document: startedDocument(globals),
     design: LIGHT_THEME.theme,
     imageUrls: LIGHT_THEME.imageUrls,
     coverUrl: null,
     pageTone: LIGHT_THEME.pageTone,
     slotTones: LIGHT_THEME.slotTones,
-    details: { ...EMPTY_TRIAL_DETAILS, title: 'Μαρία & Γιάννης', setupMark: 'done' },
-};
+    details,
+});
 
 // The visitor's whole screen, on staging's Γάμος 001 theme. Every story is captured on a phone and on a computer.
 const meta = {
@@ -51,14 +79,14 @@ const meta = {
         withAppContext,
     ],
     parameters: { layout: 'fullscreen', app: { user: null, event: null, member: null } },
-    args: { id: stored.id, design: null, onStored: fn(), onPublish: fn() },
-    beforeEach({ msw, args }) {
+    args: { id: TRIAL_ID, design: null, onStored: fn(), onPublish: fn() },
+    beforeEach({ msw, args, globals }) {
         // A kept key would open its invitation from the same design, in place of a new one.
-        if (args.id === stored.id) saveTrialKey(stored.id, { token: 'story', themeSlug: 'story', expiresAt: EXPIRES_AT });
-        else forgetTrialKey(stored.id);
+        if (args.id === TRIAL_ID) saveTrialKey(TRIAL_ID, { token: 'story', themeSlug: 'story', expiresAt: EXPIRES_AT });
+        else forgetTrialKey(TRIAL_ID);
         msw.use(
             http.get('*/api/invitation-trials/:id', ({ params }) =>
-                params.id === stored.id ? HttpResponse.json(stored) : HttpResponse.json({ status: 404 }, { status: 404 }),
+                params.id === TRIAL_ID ? HttpResponse.json(storedTrial(globals)) : HttpResponse.json({ status: 404 }, { status: 404 }),
             ),
             // Refused, not failing: a failing server is tried again, and "not saved" comes and goes.
             http.put('*/api/invitation-trials/:id', () => HttpResponse.json({ status: 400 }, { status: 400 })),
@@ -67,7 +95,7 @@ const meta = {
             http.get('*/api/invitation-themes/:slug', () => HttpResponse.json(theme)),
             http.get('*/api/invitation-fonts/files', () => HttpResponse.json([])),
             http.get('*/api/invitation-texts', () => HttpResponse.json([])),
-            http.get('*/api/plan-tiers', () => HttpResponse.json([eventPlan('INV', ['save_my_date', 'rsvp', 'schedule', 'wishlist'])])),
+            http.get('*/api/plan-tiers', () => HttpResponse.json([eventPlan('INV', MODULES)])),
             http.get('*/api/legal/*', () => HttpResponse.json({ version: '1' })),
         );
     },
@@ -75,7 +103,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-type Globals = Parameters<typeof copyFor>[0];
 
 const NEW = { id: null, design: 'story' };
 const findPublish = (globals: Globals) => screen.findByRole('button', { name: copyFor(globals).InvitationEditor.publish }, SLOW);
@@ -115,10 +142,39 @@ export const GuidePricedIncluded: Story = {
     play: ({ globals }) => pickPriced(globals, 'FEED'),
 };
 
+// The end of the guide: publish, see it, or keep it on an account.
+export const GuideEnd: Story = {
+    args: NEW,
+    play: async ({ globals }) => {
+        await goToSetupStep(globals, 5);
+        await findPublish(globals);
+    },
+};
+
 // After the guide: edit mode with Publish, and how long it is kept.
 export const EditorWithPublish: Story = {
     play: async ({ globals }) => {
         await findPublish(globals);
+    },
+};
+
+// On an account: how long it is kept there.
+export const EditorOnAccount: Story = {
+    parameters: { app: { user: storyUser } },
+    beforeEach({ msw, globals }) {
+        msw.use(http.get('*/api/invitation-trials/:id', () => HttpResponse.json({ ...storedTrial(globals), owned: true })));
+    },
+    play: async ({ globals }) => {
+        await findPublish(globals);
+    },
+};
+
+// An admin can't publish.
+export const EditorForAdmin: Story = {
+    ...EditorOnAccount,
+    parameters: { app: { user: { ...storyUser, role: 'ADMIN' } } },
+    play: async ({ globals }) => {
+        await screen.findByText(copyFor(globals).InvitationTrial.adminNote, {}, SLOW);
     },
 };
 
@@ -133,6 +189,8 @@ export const NotSaved: Story = {
         await userEvent.click(await within(section).findByRole('button', { name: copy.sections.hide }, SLOW));
         await userEvent.click(publish);
         await screen.findByRole('button', { name: copy.retry }, SLOW);
+        // The buttons stay at the top of the screen, which picking the section moved down the page.
+        window.scrollTo(0, 0);
     },
 };
 

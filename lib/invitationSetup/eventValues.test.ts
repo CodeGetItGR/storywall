@@ -6,6 +6,7 @@ import { feedEventData, feedEventDetails } from '@/lib/feedEventDetails';
 import {
     deadlinePatch,
     draftEvent,
+    hasBadMapLink,
     missingDatePart,
     namesPatch,
     newReceptionTime,
@@ -47,8 +48,8 @@ describe('readEventValues', () => {
             names: ['Μαρία', 'Γιάννης'],
             date: '2027-07-03',
             time: '18:00',
-            ceremony: { name: 'Church', address: 'Street 1' },
-            reception: { time: '21:30', name: 'Villa', address: 'Road 2' },
+            ceremony: { name: 'Church', address: 'Street 1', mapLink: 'https://maps.app.goo.gl/church' },
+            reception: { time: '21:30', name: 'Villa', address: 'Road 2', mapLink: 'https://maps.app.goo.gl/own' },
         });
     });
 
@@ -64,7 +65,7 @@ describe('readEventValues', () => {
         expect(readEventValues(empty, [{ ...party, deletedAt: '2026-01-01T00:00:00Z' }])).toMatchObject({
             date: '',
             time: '',
-            ceremony: { name: '', address: '' },
+            ceremony: { name: '', address: '', mapLink: '' },
             reception: null,
         });
     });
@@ -109,10 +110,10 @@ describe('placeStepPatch', () => {
     });
 
     it('sends a changed place with a new map link, and an emptied one', () => {
-        const patch = placeStepPatch(event, values({ ceremony: { name: 'Chapel', address: 'Street 1' } }), NOW);
+        const patch = placeStepPatch(event, values({ ceremony: { name: 'Chapel', address: 'Street 1', mapLink: '' } }), NOW);
         expect(patch).toMatchObject({ locationName: 'Chapel', locationAddress: 'Street 1' });
         expect(patch.mapsUrl).toContain('Chapel');
-        expect(placeStepPatch(event, values({ ceremony: { name: '', address: '' } }), NOW)).toEqual({ locationName: '', locationAddress: '', mapsUrl: '' });
+        expect(placeStepPatch(event, values({ ceremony: { name: '', address: '', mapLink: '' } }), NOW)).toEqual({ locationName: '', locationAddress: '', mapsUrl: '' });
     });
 
     it('says which half of the date is missing', () => {
@@ -120,6 +121,42 @@ describe('placeStepPatch', () => {
         expect(missingDatePart({ date: '', time: '18:00' })).toBe('date');
         expect(missingDatePart({ date: '', time: '' })).toBeNull();
         expect(missingDatePart({ date: '2027-07-03', time: '18:00' })).toBeNull();
+    });
+});
+
+describe("a place's map link", () => {
+    const own = 'https://maps.app.goo.gl/church';
+    const search = (name: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+    const at = (mapsUrl: string | null) => ({ ...event, location: { name: 'Church', address: 'Street 1', mapsUrl } });
+    const typed = (over: Partial<SetupEventValues['ceremony']>, from = at(own)) => {
+        const read = readEventValues(from, both);
+        return placeStepPatch(from, { ...read, ceremony: { ...read.ceremony, ...over } }, NOW).mapsUrl;
+    };
+
+    it("is empty in the field while it is only the search, whatever name that was made for", () => {
+        for (const mapsUrl of [null, search('Church, Street 1'), search('An older name')]) {
+            expect(readEventValues(at(mapsUrl), both).ceremony.mapLink).toBe('');
+            expect(placeStepPatch(at(mapsUrl), readEventValues(at(mapsUrl), both), NOW)).toEqual({});
+        }
+    });
+
+    it("stays when the name or the address changes, and the search follows them", () => {
+        expect(typed({ name: 'Chapel' })).toBe(own);
+        expect(typed({ name: 'Chapel' }, at(search('Church, Street 1')))).toBe(search('Chapel, Street 1'));
+    });
+
+    it('is saved on its own, with https:// put before a bare address', () => {
+        expect(typed({ mapLink: ' maps.app.goo.gl/new ' })).toBe('https://maps.app.goo.gl/new');
+        expect(typed({ mapLink: '' })).toBe(search('Church, Street 1'));
+        const next = values({ reception: { ...values().reception!, mapLink: 'https://maps.app.goo.gl/new' } });
+        expect(receptionChange(event, both, next, '')).toMatchObject({ kind: 'update', patch: { mapsUrl: 'https://maps.app.goo.gl/new' } });
+    });
+
+    it('can be seen not to be a link', () => {
+        expect(hasBadMapLink(values())).toBe(false);
+        expect(hasBadMapLink(values({ reception: null }))).toBe(false);
+        expect(hasBadMapLink(values({ ceremony: { name: '', address: '', mapLink: 'next to the sea' } }))).toBe(true);
+        expect(hasBadMapLink(values({ reception: { ...values().reception!, mapLink: 'next to the sea' } }))).toBe(true);
     });
 });
 
@@ -132,7 +169,7 @@ describe('receptionChange', () => {
     });
 
     it('creates one after the last session', () => {
-        const next = values({ reception: { time: '21:00', name: 'Villa', address: '' } }, [main]);
+        const next = values({ reception: { time: '21:00', name: 'Villa', address: '', mapLink: '' } }, [main]);
         expect(change(next, [main])).toEqual({
             kind: 'create',
             input: expect.objectContaining({
@@ -147,13 +184,13 @@ describe('receptionChange', () => {
     });
 
     it('creates one with no date yet', () => {
-        const next = values({ date: '', time: '', reception: { time: '21:00', name: '', address: '' } }, [main]);
+        const next = values({ date: '', time: '', reception: { time: '21:00', name: '', address: '', mapLink: '' } }, [main]);
         const result = change(next, [main]);
         expect(result.kind === 'create' && Object.keys(result.input).sort()).toEqual(['displayOrder', 'eventId', 'isSecondary', 'title']);
     });
 
     it('puts a time before the ceremony on the next day', () => {
-        const result = change(values({ reception: { time: '00:30', name: 'Villa', address: 'Road 2' } }));
+        const result = change(values({ reception: { ...values().reception!, time: '00:30' } }));
         expect(result).toEqual({ kind: 'update', id: 'ses-party', patch: { startAt: iso('2027-07-04T00:30'), endAt: iso('2027-07-04T05:30') } });
     });
 
@@ -163,7 +200,7 @@ describe('receptionChange', () => {
     });
 
     it('changes only the place when only the place changed', () => {
-        const result = change(values({ reception: { time: '21:30', name: 'Garden', address: 'Road 2' } }));
+        const result = change(values({ reception: { time: '21:30', name: 'Garden', address: 'Road 2', mapLink: '' } }));
         expect(result.kind === 'update' && result.patch).toMatchObject({ locationName: 'Garden', locationAddress: 'Road 2' });
         expect(result.kind === 'update' && result.patch).not.toHaveProperty('startAt');
     });
@@ -180,7 +217,7 @@ describe('draftEvent', () => {
     };
 
     it('shows what is typed', () => {
-        const { draft, details } = draw(values({ names: ['Άννα', 'Νίκος'], date: '2027-08-01', ceremony: { name: 'Chapel', address: '' } }));
+        const { draft, details } = draw(values({ names: ['Άννα', 'Νίκος'], date: '2027-08-01', ceremony: { name: 'Chapel', address: '', mapLink: '' } }));
         expect(draft.title).toBe('Άννα & Νίκος');
         expect(toDatetimeLocalValue(draft.schedule.startAt)).toBe('2027-08-01T18:00');
         expect(details.places.map((place) => [place.name, place.art])).toEqual([
@@ -190,7 +227,7 @@ describe('draftEvent', () => {
     });
 
     it('shows a reception being added and hides one being removed', () => {
-        const added = draw(values({ reception: { time: '21:00', name: 'Garden', address: '' } }, [main]), [main]);
+        const added = draw(values({ reception: { time: '21:00', name: 'Garden', address: '', mapLink: '' } }, [main]), [main]);
         expect(added.details.places.map((place) => place.name)).toEqual(['Church', 'Garden']);
         expect(draw(values({ reception: null })).details.places.map((place) => place.name)).toEqual(['Church']);
     });

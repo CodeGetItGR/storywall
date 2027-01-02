@@ -8,11 +8,13 @@ import { InvitationFooter } from '@/components/feed/InvitationFooter';
 import { FeedCoverBlock } from '@/components/feed/layout/FeedCoverBlock';
 import type { FeedCoverTop } from '@/components/feed/layout/FeedTopFrame';
 import { VisitorGuideButton } from '@/components/feed/visitor/VisitorGuideButton';
-import { VisitorKeptNote } from '@/components/feed/visitor/VisitorKeptNote';
+import { type TrialKept, VisitorKeptNote } from '@/components/feed/visitor/VisitorKeptNote';
 import { VisitorPublishButton } from '@/components/feed/visitor/VisitorPublishButton';
 import { InvitationEditorLoading } from '@/components/saveMyDate/editor/InvitationEditorStatus';
 import { useAuth } from '@/hooks/useAuth';
 import { useFeedPageThemeOverride } from '@/hooks/useFeedPageTheme';
+import { useSaveToAccount } from '@/hooks/useSaveToAccount';
+import { useTrialWizard } from '@/hooks/useTrialWizard';
 import { useVisitorEditSource } from '@/hooks/useVisitorEditSource';
 import type { VisitorTrial } from '@/hooks/useVisitorTrial';
 import { feedColumnClass } from '@/lib/feedColumn';
@@ -29,9 +31,12 @@ type VisitorEditorProps = {
 };
 
 // The hosts' edit mode on a visitor's invitation, on the design's own background: it saves by itself, and Publish takes the
-// place of Save. An admin has no Publish: events they make go through the admin's own screens.
+// place of Save. An admin has no Publish, and is told so: events they make go through the admin's own screens.
 export function VisitorEditor({ trial, guide, onPublish }: VisitorEditorProps) {
     const { isAuthenticated, user } = useAuth();
+    const isAdmin = user?.role === 'ADMIN';
+    const account = useSaveToAccount(trial);
+    const { isOpen: isPublishing } = useTrialWizard(trial.id);
     const source = useVisitorEditSource(trial, guide?.openPlaces);
     const page = useFeedPageThemeOverride(trial.event.id);
     const cover = (isHost: boolean) =>
@@ -53,10 +58,12 @@ export function VisitorEditor({ trial, guide, onPublish }: VisitorEditorProps) {
         };
     // There is no page to go back to.
     const stay = useCallback(() => {}, []);
+    const signedOutKept: TrialKept = trial.remembered ? 'browser' : 'page';
+    const signedInKept: TrialKept | null = isAdmin ? 'admin' : trial.owned ? 'account' : null;
     const above = (
         <>
             {/* Kept for, and refusals */}
-            <VisitorKeptNote signedOut={!isAuthenticated} remembered={trial.remembered} error={trial.error} />
+            <VisitorKeptNote kept={isAuthenticated ? signedInKept : signedOutKept} account={account} error={trial.error} />
             {/* Setup guide */}
             {guide && <VisitorGuideButton onOpen={guide.open} />}
         </>
@@ -74,12 +81,13 @@ export function VisitorEditor({ trial, guide, onPublish }: VisitorEditorProps) {
                         </>
                     }
                     above={above}
+                    tourWaits={isPublishing}
                     event={trial.event}
                     scope="visitor"
                     source={source}
                     guest={{ cover: cover(false), rsvp: null }}
                     onDone={stay}
-                    rowAction={user?.role === 'ADMIN' ? undefined : <VisitorPublishButton flush={trial.flush} onPublish={onPublish} />}
+                    rowAction={isAdmin ? undefined : <VisitorPublishButton flush={trial.flush} onPublish={onPublish} />}
                     cover={cover(true)}
                     rsvp={null}
                     endLine={<InvitationFooter />}
