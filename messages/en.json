@@ -11575,6 +11575,9 @@
     "InvitationTrial": {
         "keptNote": "We keep the invitation for 7 days after your last change. It opens only in this browser.",
         "notRemembered": "If you close this page, your invitation will be lost.",
+        "saveToAccount": "Save to my account",
+        "savedNote": "The invitation is in your account. If you don't publish it, it's deleted 30 days after your last change.",
+        "adminNote": "Admins can't publish from here.",
         "publishFailed": "Something went wrong and you haven't been charged. Your invitation is saved. Try again.",
         "gone": {
             "title": "We can't open this invitation",

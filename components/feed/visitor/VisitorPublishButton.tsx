@@ -2,9 +2,9 @@
 
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
 
 import { FEED_EDIT_ROW_BUTTON } from '@/components/feed/edit/FeedEditRow';
+import { useSavedFirst } from '@/hooks/useSavedFirst';
 import { cn } from '@/lib/utils';
 
 type VisitorPublishButtonProps = {
@@ -16,20 +16,12 @@ type VisitorPublishButtonProps = {
 // Publish in edit mode's row, in the preview too. It goes on only with everything saved.
 export function VisitorPublishButton({ flush, onPublish }: VisitorPublishButtonProps) {
     const t = useTranslations('InvitationEditor');
-    const [waiting, setWaiting] = useState(false);
-    const publish = useCallback(async () => {
-        setWaiting(true);
-        try {
-            if (await flush()) onPublish();
-        } finally {
-            setWaiting(false);
-        }
-    }, [flush, onPublish]);
+    const { run, waiting } = useSavedFirst(flush, onPublish);
 
     return (
         <button
             type="button"
-            onClick={publish}
+            onClick={run}
             disabled={waiting}
             aria-busy={waiting}
             className={cn(FEED_EDIT_ROW_BUTTON, 'border-transparent px-3.5 font-semibold text-white bg-gradient-brand')}

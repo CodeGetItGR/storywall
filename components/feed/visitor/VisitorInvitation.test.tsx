@@ -13,6 +13,7 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import { EMPTY_TRIAL_DETAILS } from '@/lib/invitationTrial/details';
 import { forgetTrialKey, saveTrialKey, trialKey } from '@/lib/invitationTrial/keys';
 import type { TrialExtra } from '@/lib/invitationTrial/types';
+import { routes } from '@/lib/routes';
 import en from '@/messages/en.json';
 
 vi.mock('next/navigation', async () => (await import('@/components/feed/visitor/navigationMock.testUtils')).navigationMock);
@@ -23,7 +24,7 @@ vi.mock('browser-image-compression', () => ({ default: async (file: File) => fil
 vi.mock('@/components/event/create/wizard/CreateEventDialog', () => ({ default: () => null }));
 
 const NEW = '/try?design=olive&lang=en';
-const { gone, keptNote, notRemembered } = en.InvitationTrial;
+const { adminNote, gone, keptNote, notRemembered, saveToAccount, savedNote } = en.InvitationTrial;
 const { publish, sections, undo, conflictTitle, conflictReload } = en.InvitationEditor;
 const DONE = { ...EMPTY_TRIAL_DETAILS, title: 'Anna & Nikos', setupMark: 'done' as const };
 
@@ -48,8 +49,10 @@ beforeEach(() => {
     server = fakeTrialServer();
     vi.clearAllMocks();
 });
-afterEach(() => {
+afterEach(async () => {
     cleanup();
+    // Leaving the page sends what is unsaved: without the server it would be tried again in the next test.
+    await settle(50);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     window.localStorage.clear();
@@ -259,7 +262,20 @@ describe('the editor', () => {
         cleanup();
         await openEditor({ ...storyUser, role: 'ADMIN' });
         expect(rowButtons()).not.toContain(publish);
+        expect(screen.getByText(adminNote)).toBeInTheDocument();
         expect(screen.queryByText(keptNote)).toBeNull();
+        expect(screen.queryByText(savedNote)).toBeNull();
+    }, 30_000);
+
+    it('goes to sign in and back to the same invitation, with everything saved first', async () => {
+        await openEditor();
+        await hideGallery();
+        server.refuse('PUT /api/invitation-trials/t-1', { status: 400 });
+        await press(saveToAccount);
+        expect(router.push).not.toHaveBeenCalled();
+        await press(saveToAccount);
+        expect(server.trials.get('t-1')!.revision).toBe(1);
+        expect(router.push.mock.calls).toEqual([[routes.auth.login({ next: '/try/t-1' })]]);
     }, 30_000);
 
     it('saves what undo brings back after an autosave', async () => {
@@ -308,6 +324,8 @@ describe('the editor', () => {
         expect(server.trials.get('t-1')!.owned).toBe(true);
         expect(trialKey('t-1')).toBeNull();
         expect(screen.queryByText(keptNote)).toBeNull();
+        expect(screen.getByText(savedNote)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: saveToAccount })).toBeNull();
         await press(publish);
         await tapBar(undo);
         await press(publish);

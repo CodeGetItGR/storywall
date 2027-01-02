@@ -25,7 +25,7 @@ export function VisitorDesign({ onPublish, ...input }: VisitorDesignProps) {
                 <FeedEditorFlagProvider enabled>
                     {/* Guide, or editor */}
                     {guide ? (
-                        <VisitorGuide trial={trial} startOn={guide.startOn} onClose={close} />
+                        <VisitorGuide trial={trial} startOn={guide.startOn} onClose={close} onPublish={onPublish} />
                     ) : (
                         <VisitorEditor trial={trial} guide={reopen} onPublish={onPublish} />
                     )}

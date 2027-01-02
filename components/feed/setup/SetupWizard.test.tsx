@@ -556,17 +556,25 @@ describe('the setup wizard', () => {
         await waitFor(() => expect(document.activeElement).toBe(question.closest('li')));
     });
 
-    it("saves a place to stay's phone, email and website", async () => {
+    it("saves a place to stay's map link, phone, email and website", async () => {
         setup();
         openExtra('Accommodation');
         type(screen.getByRole('textbox', { name: 'Place name' }), 'Hotel Aegli');
+        type(screen.getByRole('textbox', { name: 'Google Maps link' }), 'maps.app.goo.gl/aegli');
         type(screen.getByRole('textbox', { name: 'Phone' }), '2101234567');
         type(screen.getByRole('textbox', { name: 'Email' }), 'info@aegli.gr');
         type(screen.getByRole('textbox', { name: 'Website' }), 'aegli.gr');
         press('Done');
         await screen.findByRole('checkbox', { name: 'Accommodation' });
         expect(section('accommodation').data.items).toMatchObject([
-            { name: 'Hotel Aegli', address: '', phone: '2101234567', email: 'info@aegli.gr', website: 'https://aegli.gr' },
+            {
+                name: 'Hotel Aegli',
+                address: '',
+                mapUrl: 'https://maps.app.goo.gl/aegli',
+                phone: '2101234567',
+                email: 'info@aegli.gr',
+                website: 'https://aegli.gr',
+            },
         ]);
     });
 
@@ -725,7 +733,7 @@ describe('the setup wizard', () => {
             keyboard(true);
             type(screen.getByRole('textbox', { name: 'Place name' }), 'Hotel Aegli');
             expect(stage.typing?.part).toMatch(/^items\..+\.name$/);
-            for (const field of ['address', 'phone', 'email', 'website']) {
+            for (const field of ['address', 'mapUrl', 'phone', 'email', 'website']) {
                 press('Next');
                 expect(stage.typing?.part).toMatch(new RegExp(`^items\\..+\\.${field}$`));
             }

@@ -82,9 +82,16 @@ describe.each([
         // Date and place
         fireEvent.change(document.querySelector('input[type="date"]')!, { target: { value: '2099-07-04' } });
         fireEvent.change(document.querySelector('input[type="time"]')!, { target: { value: '18:00' } });
+        const mapLink = screen.getByRole('textbox', { name: 'Google Maps link' });
+        fireEvent.change(mapLink, { target: { value: 'next to the sea' } });
+        await press('Continue');
+        expect(screen.getByRole('alert')).toHaveTextContent("This link isn't valid.");
+        expect(writer.saveEvent).toHaveBeenCalledTimes(1);
+        fireEvent.change(mapLink, { target: { value: 'maps.app.goo.gl/own' } });
         await press('Continue');
         const place = vi.mocked(writer.saveEvent).mock.lastCall?.[0];
         expect(place).toHaveProperty('startAt');
+        expect(place).toHaveProperty('mapsUrl', 'https://maps.app.goo.gl/own');
         expect(place).not.toHaveProperty('endAt');
 
         // Photo and text

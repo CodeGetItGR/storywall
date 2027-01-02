@@ -60,7 +60,7 @@ describe('standInEvent', () => {
     it('opens empty before anything is typed', () => {
         const event = standInEvent({ ...input, details: EMPTY_TRIAL_DETAILS, coverUrl: null });
         expect(event).toMatchObject({ title: '', coverMedia: null, location: { name: null, address: null, mapsUrl: null } });
-        expect(readEventValues(event, event.sessions ?? [])).toEqual({ names: ['', ''], date: '', time: '', ceremony: { name: '', address: '' }, reception: null });
+        expect(readEventValues(event, event.sessions ?? [])).toEqual({ names: ['', ''], date: '', time: '', ceremony: { name: '', address: '', mapLink: '' }, reception: null });
     });
 
     it('draws no cover without its picture', () => {

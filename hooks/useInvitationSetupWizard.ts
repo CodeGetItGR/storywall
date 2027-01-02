@@ -25,7 +25,7 @@ import type { EventWriter } from '@/lib/eventWriter';
 import type { InvitationSection } from '@/lib/invitation/sections';
 import type { PricedExtraId } from '@/lib/invitationExtras';
 import { setupConfig, type SetupExtraId, type SetupStepId, setupSteps } from '@/lib/invitationSetup/config';
-import { newReceptionTime, receptionSession } from '@/lib/invitationSetup/eventValues';
+import { hasBadMapLink, newReceptionTime, receptionSession } from '@/lib/invitationSetup/eventValues';
 import {
     dropExtras,
     dropToolBlocks,
@@ -310,7 +310,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
             await finish();
             return;
         }
-        if (step === 'place' && schedule.problem) return;
+        if (step === 'place' && (schedule.problem || hasBadMapLink(values))) return;
         dropEmptyRows();
         const { run, saveNames, savePlaces, savePhoto, saveInvitation } = saves;
         const save = {
@@ -323,7 +323,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
             partner: () => run(partner.save, partner.describe),
         }[step];
         if (await save()) goOn();
-    }, [dropEmptyRows, finish, form, goOn, isBusy, partner, preview, role, saveWithPicks, saves, schedule.problem, step, uploading]);
+    }, [dropEmptyRows, finish, form, goOn, isBusy, partner, preview, role, saveWithPicks, saves, schedule.problem, step, uploading, values]);
 
     const submit = useCallback(
         (event: SubmitEvent<HTMLFormElement>) => {
@@ -360,7 +360,7 @@ export function useInvitationSetupWizard(input: SetupWizardInput) {
             else change({ reception: null });
             return;
         }
-        change({ reception: draft.savedValues.reception ?? { time: newReceptionTime(event.eventType, values.time), name: '', address: '' } });
+        change({ reception: draft.savedValues.reception ?? { time: newReceptionTime(event.eventType, values.time), name: '', address: '', mapLink: '' } });
     }, [change, draft.savedValues.reception, event.eventType, existingReception, values.reception, values.time]);
     const deleteReception = useCallback(() => {
         setAskReception(false);

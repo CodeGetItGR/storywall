@@ -111,7 +111,7 @@ One editor, not a copy. The admin theme editor already runs it on a made-up even
 - **The editor's tour** starts after the guide. Its "Save your changes" step is replaced by the existing "Publish your invitation" step.
 - **Publish** stays visible on phone and computer, also in the preview. It waits for photos still uploading and for the last save. If that fails, the visitor stays in the editor with the error.
 - **Language:** the button carries the landing page's language and `/try` opens in it, as shared links do. Otherwise a Greek page on an English browser would write English headings into the invitation.
-- **Admins** can try a design but get no Publish, because the wizard already sends them to the console.
+- **Admins** can try a design but get no Publish, because the wizard already sends them to the console. The editor and the guide's last screen say so (section 13).
 
 ## 4. Publish, account, pay
 
@@ -356,3 +356,19 @@ Changing plan after pressing Pay, extra Boy or Girl? questions without Social Fe
 6. The 20 short texts as written, and the policy texts on staging until the lawyer has checked them.
 
 Still open, and not needed for building: which combinations to sell and at what price (owner and designer).
+
+## 13. The guide's end and map links (owner, 2027-01-01)
+
+The guide ended on a screen with only "See the invitation", so Publish was easy to miss and nothing offered an account.
+
+- **Last screen of the guide, visitors:** Publish first, then "See the invitation", then a link to keep it on an account. Publish saves, closes the guide and opens the plan step over the editor, so closing the plans leaves the visitor there. The editor's tour waits until the plans close.
+- **Save to my account:** also under the 7-day note in the editor. It saves, goes to sign in or sign up, and comes back to the same invitation, which moves to the account as in section 4. Not shown when signed in, or when the browser can't keep the invitation (leaving the page would lose it).
+- **If the save fails:** Publish and the link open the editor, which says what wasn't saved and has Retry.
+- **On an account:** the editor says how long it is kept there. **An admin** is told they can't publish, in place of that note and of Publish.
+- **Map links, hosts and visitors:** the guide asks for a Google Maps link under the address of the ceremony, the reception and each place to stay, with the editor's existing texts. Optional. A pasted link stays when the name or the address changes. A search link we made shows as an empty field and follows the name and address.
+
+| Where | Greek | English |
+|---|---|---|
+| Link, guide's end and editor | Αποθήκευση στον λογαριασμό μου | Save to my account |
+| Editor, on an account | Η πρόσκληση είναι στον λογαριασμό σας. Αν δεν τη δημοσιεύσετε, διαγράφεται 30 ημέρες μετά την τελευταία αλλαγή. | The invitation is in your account. If you don't publish it, it's deleted 30 days after your last change. |
+| Admins, guide's end and editor | Οι διαχειριστές δεν μπορούν να δημοσιεύσουν από εδώ. | Admins can't publish from here. |
