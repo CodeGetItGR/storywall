@@ -7237,6 +7237,15 @@
             "feed": "Φωτογραφίες και αναρτήσεις"
         }
     },
+    "InvitationOpening": {
+        "open": "Άνοιγμα πρόσκλησης",
+        "hint": "Πατήστε για να ανοίξετε",
+        "skip": "Παράλειψη",
+        "again": "Ξανά το άνοιγμα",
+        "names": {
+            "envelope": "Φάκελος"
+        }
+    },
     "FeedModuleBlocks": {
         "galleryUpload": "Ανεβάστε φωτογραφίες",
         "galleryUploadFirst": "Ανεβάστε την πρώτη",

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
@@ -8,6 +8,7 @@ import { useFeedBar } from '@/hooks/useFeedBar';
 import { MD_MEDIA_QUERY } from '@/hooks/useMediaQuery';
 import type { EventDetailResponseDto, FeedLayoutDto } from '@/lib/api/types';
 import { feedBarSnapshot } from '@/lib/feedBar';
+import { isFeedClear } from '@/lib/feedClearStore';
 import { defaultFeedLayout, feedLayoutKeys } from '@/lib/feedLayout';
 import { saveFeedModePick } from '@/lib/feedModeStore';
 import { feedPageThemeFor, feedPageThemeSnapshot, publishFeedPageTheme } from '@/lib/feedPageTheme';
@@ -64,6 +65,19 @@ function followUrl(search: string) {
         nav.search = '';
     });
 }
+
+// How often an opening is put on the screen: one that is mounted twice starts over.
+const overlay = vi.hoisted(() => ({ mounts: vi.fn() }));
+vi.mock('@/components/openings/OpeningOverlay', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/components/openings/OpeningOverlay')>();
+    const { createElement, useEffect } = await import('react');
+    return {
+        OpeningOverlay: (props: Parameters<typeof actual.OpeningOverlay>[0]) => {
+            useEffect(() => overlay.mounts(), []);
+            return createElement(actual.OpeningOverlay, props);
+        },
+    };
+});
 
 // The banner wiring and the layout's frame are under test: every other section is stubbed out.
 vi.mock('@/hooks/useModuleCopy', () => {
@@ -138,13 +152,30 @@ vi.mock('@/components/feed/Header', () => ({
         </div>
     ),
 }));
-vi.mock('@/components/feed/InvitationFooter', () => ({ InvitationFooter: () => <div data-testid="footer" /> }));
+// A part of the page that loads its code only once drawn: it suspends while a test holds it back.
+const latePart = vi.hoisted(() => ({ wait: null as Promise<void> | null, asked: vi.fn() }));
+vi.mock('@/components/feed/InvitationFooter', () => ({
+    InvitationFooter: () => {
+        if (latePart.wait) {
+            latePart.asked();
+            throw latePart.wait;
+        }
+        return <div data-testid="footer" />;
+    },
+}));
 vi.mock('@/components/feed/PostModal', () => ({ PostModal: () => null }));
 vi.mock('@/components/feed/PublishQueueCards', () => ({ PublishQueueCards: () => null }));
 vi.mock('@/components/feed/RsvpPrompt', () => ({ RsvpPrompt: () => <div data-testid="rsvp" /> }));
-// The invitation's form for a guest, and the same form as a picture for a host.
+// The invitation's form for a guest, and the same form as a picture for a host. Its code can still be on its way.
+const lateForm = vi.hoisted(() => ({ wait: null as Promise<void> | null, asked: vi.fn() }));
 vi.mock('@/components/feed/rsvp/LazyInvitationRsvp', () => ({
-    LazyMemberInvitationRsvp: () => <div data-testid="rsvp-form" />,
+    LazyMemberInvitationRsvp: () => {
+        if (lateForm.wait) {
+            lateForm.asked();
+            throw lateForm.wait;
+        }
+        return <div data-testid="rsvp-form" />;
+    },
     LazyInvitationRsvpPicture: ({ note }: { note?: boolean }) => <div data-testid={note ? 'rsvp-host' : 'rsvp-picture'} />,
 }));
 vi.mock('@/hooks/useVendors', async (importOriginal) => ({
@@ -155,9 +186,9 @@ vi.mock('@/hooks/useVendors', async (importOriginal) => ({
 const fonts = vi.hoisted(() => ({ data: [] }));
 vi.mock('@/hooks/useAdminInvitationThemes', () => ({ useInvitationFonts: () => fonts }));
 vi.mock('@/components/feed/StoriesRow', () => ({ StoriesRow: () => null }));
-vi.mock('@/components/pwa/InstallAppBanner', () => ({ InstallAppBanner: () => null }));
+vi.mock('@/components/pwa/InstallAppBanner', () => ({ InstallAppBanner: () => <div data-testid="install-banner" /> }));
 vi.mock('@/components/story/StoryModal', () => ({ StoryModal: () => null }));
-vi.mock('@/components/vendors/VendorProfilePrompt', () => ({ VendorProfilePrompt: () => null }));
+vi.mock('@/components/vendors/VendorProfilePrompt', () => ({ VendorProfilePrompt: () => <div data-testid="vendor-prompt" /> }));
 vi.mock('@/components/feed/guestOffer/GuestOfferCard', () => ({ GuestOfferCard: () => null }));
 // The real viewer needs an IntersectionObserver, which jsdom doesn't have.
 vi.mock('@/components/feed/post/MediaViewer', () => ({ MediaViewer: () => <div data-testid="photo-viewer" /> }));
@@ -209,6 +240,8 @@ vi.stubGlobal(
 afterEach(cleanup);
 afterEach(() => {
     rsvpVisible.value = false;
+    latePart.wait = null;
+    lateForm.wait = null;
     giftAccount.data = undefined;
     window.localStorage.clear();
 });
@@ -329,7 +362,10 @@ function renderFeed(
     const wrap = (children: ReactNode) => (
         <QueryClientProvider client={queryClient}>
             <FeedEditorFlagProvider enabled={flag}>
-                <FeedPageProvider value={value}>{children}</FeedPageProvider>
+                <FeedPageProvider value={value}>
+                    {/* The route's own boundary (loading.tsx) */}
+                    <Suspense fallback={<div data-testid="route-loading" />}>{children}</Suspense>
+                </FeedPageProvider>
             </FeedEditorFlagProvider>
         </QueryClientProvider>
     );
@@ -351,6 +387,94 @@ function openSettings(block: HTMLElement) {
     fireEvent.click(block);
     fireEvent.click(screen.getByRole('button', { name: 'sectionSettings.open' }));
 }
+
+// Its whole life is under test in useInvitationOpening and OpeningOverlay; here, what the page does around it.
+describe('FeedPageContent opening (KAN-349)', { timeout: 15_000 }, () => {
+    const withOpening = (opening: string): FeedLayoutDto => {
+        const base = defaultFeedLayout();
+        return { ...savedLayout(), document: { ...base, overrides: { opening } } };
+    };
+    const NEW_WEDDING = { flag: true, modules: SMD, layout: withOpening('envelope') };
+    const dialog = () => screen.findByRole('dialog', { name: 'Baptism' }, { timeout: 10_000 });
+
+    it('shows a guest the opening over the invitation, and the button at its end', async () => {
+        overlay.mounts.mockClear();
+        renderFeed(null, NEW_WEDDING);
+        await dialog();
+        // The page is there under it, its install banner in place, so nothing moves as the opening ends.
+        await waitFor(() => expect(screen.getByTestId('footer')).toBeTruthy());
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+        expect(overlay.mounts).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('install-banner')).toBeTruthy();
+        expect(screen.queryByTestId('vendor-prompt')).toBeNull();
+
+        // jsdom has no animations, so Skip ends it at once.
+        fireEvent.click(screen.getByRole('button', { name: 'skip' }));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Baptism' })).toBeNull());
+        expect(screen.getByTestId('install-banner')).toBeTruthy();
+        expect(screen.getByTestId('vendor-prompt')).toBeTruthy();
+        expect(follows(screen.getByRole('button', { name: 'again' }), screen.getByTestId('footer'))).toBe(true);
+    });
+
+    // Parts of the page under it load their code only then (the RSVP form, edit mode).
+    it('stays on the screen while a part of the page is still loading', async () => {
+        overlay.mounts.mockClear();
+        latePart.asked.mockClear();
+        let arrive = () => {};
+        latePart.wait = new Promise<void>((resolve) => (arrive = resolve));
+        const { container } = renderFeed(null, NEW_WEDDING);
+        await waitFor(() => expect(latePart.asked).toHaveBeenCalled(), { timeout: 10_000 });
+        expect(screen.getByRole('dialog', { hidden: true })).toBeVisible();
+        expect(screen.queryByTestId('route-loading')).toBeNull();
+
+        latePart.wait = null;
+        await act(async () => arrive());
+        await waitFor(() => expect(screen.getByTestId('footer')).toBeVisible());
+        expect(overlay.mounts).toHaveBeenCalledTimes(1);
+        // The focus still ends on the page.
+        fireEvent.click(screen.getByRole('button', { name: 'skip' }));
+        const page = container.querySelector<HTMLElement>('.outline-none');
+        expect(page).toContainElement(screen.getByTestId('footer'));
+        await waitFor(() => expect(page).toHaveFocus());
+        expect(page).toHaveAttribute('tabindex', '-1');
+    });
+
+    // The layout's role question waits for this.
+    it('reports itself clear only once the opening has ended', async () => {
+        const { unmount } = renderFeed(null, NEW_WEDDING);
+        await dialog();
+        expect(isFeedClear('e-1')).toBe(false);
+        fireEvent.click(screen.getByRole('button', { name: 'skip' }));
+        await waitFor(() => expect(isFeedClear('e-1')).toBe(true));
+        unmount();
+        expect(isFeedClear('e-1')).toBe(false);
+    });
+
+    it.each([
+        ['a host', { ...NEW_WEDDING, isHost: true }],
+        ['an event with no opening', { ...NEW_WEDDING, layout: withOpening('none') }],
+    ])('reports itself clear at once for %s', (_who, options) => {
+        renderFeed(null, options);
+        expect(isFeedClear('e-1')).toBe(true);
+    });
+
+    it('leaves a host alone until they ask for it', async () => {
+        const { container } = renderFeed(null, { ...NEW_WEDDING, isHost: true });
+        // A click on an empty place mustn't focus the page, or the next Tab starts from the top.
+        expect((container.firstElementChild as HTMLElement).hasAttribute('tabindex')).toBe(false);
+        // Nor does a comment of the code end up on the page.
+        expect(container.textContent).not.toContain('//');
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'again' }));
+        await dialog();
+    });
+
+    it('has none, and no button, when the host wants none', () => {
+        renderFeed(null, { ...NEW_WEDDING, layout: withOpening('none') });
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'again' })).toBeNull();
+    });
+});
 
 describe('FeedPageContent theme illustration', () => {
     it('passes the theme illustration to the banner', () => {
@@ -519,6 +643,21 @@ describe('FeedPageContent layout', { timeout: 15_000 }, () => {
         fireEvent.click(socialFeed);
         expect(screen.getByTestId('header')).toBeTruthy();
         expect(screen.queryByTestId('footer')).toBeNull();
+    });
+
+    // Its code is asked for only once the guest's role is known, after the page.
+    it('leaves the invitation on the screen while the RSVP form loads', async () => {
+        lateForm.asked.mockClear();
+        let arrive = () => {};
+        lateForm.wait = new Promise<void>((resolve) => (arrive = resolve));
+        renderFeed(null, { description: 'Hello', flag: true, layout: savedLayout(dressCode), modules: SMD_RSVP, startAt: '2099-06-01T15:00:00Z' });
+        await waitFor(() => expect(lateForm.asked).toHaveBeenCalled(), LAZY_LOOK);
+        await waitFor(() => expect(screen.getByTestId('footer')).toBeVisible());
+        expect(screen.queryByTestId('skeleton')).toBeNull();
+
+        lateForm.wait = null;
+        await act(async () => arrive());
+        await waitFor(() => expect(screen.getByTestId('rsvp-form')).toBeVisible());
     });
 
     it('moves the footer to the last section guests get when the host hides one while editing, with nothing in it to press', async () => {

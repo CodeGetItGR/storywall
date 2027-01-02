@@ -293,6 +293,12 @@ describe('planFeedThemeSwitch with a feed version (KAN-280)', () => {
         expect(byType(next, 'contact')).toMatchObject({ visible: true, style: FEED_BLOCK_FALLBACK_STYLE });
     });
 
+    it("keeps the host's opening, with a feed version or without one (KAN-349)", () => {
+        const current = { ...defaultFeedLayout(), overrides: { opening: 'none' } };
+        expect(planFeedThemeSwitch(current, withFeed(), new Set()).overrides).toEqual({ backgroundColor: '#101820', opening: 'none' });
+        expect(planFeedThemeSwitch(current, target([]), new Set()).overrides.opening).toBe('none');
+    });
+
     it("carries the feed version's background colour", () => {
         const next = planFeedThemeSwitch(defaultFeedLayout(), withFeed(), new Set());
         expect(next.overrides.backgroundColor).toBe('#101820');

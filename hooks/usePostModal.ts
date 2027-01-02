@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 
 import { pushPageEntry } from '@/lib/overlayHistory';
 
-const POST_PARAM = 'post';
+export const POST_PARAM = 'post';
 // Older links can still carry these; closing the modal drops them too.
 const LEGACY_PARAMS = ['media', 'view'];
 

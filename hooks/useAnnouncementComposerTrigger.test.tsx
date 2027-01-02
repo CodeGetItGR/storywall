@@ -1,10 +1,12 @@
-import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAnnouncementComposerTrigger } from '@/hooks/useAnnouncementComposerTrigger';
 import { openAnnouncementComposerFromHref } from '@/lib/announcementComposer';
+import { reportFeedClear } from '@/lib/feedClearStore';
 
 const mocks = vi.hoisted(() => ({
+    pathname: '/events/e1/feed',
     search: 'compose=announcement',
     canAnnounce: true,
     vendorLoading: false,
@@ -13,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/events/e1/feed',
+    usePathname: () => mocks.pathname,
     useSearchParams: () => new URLSearchParams(mocks.search),
 }));
 vi.mock('@/lib/overlayHistory', () => ({
@@ -32,12 +34,21 @@ vi.mock('@/providers/EventProvider', () => ({
 }));
 vi.mock('@/hooks/useVendors', () => ({ useMyVendorRole: () => ({ isLoading: mocks.vendorLoading }) }));
 
+// Nothing in the way of the feed, unless a test says so.
+let coverFeed = () => {};
+
 beforeEach(() => {
+    coverFeed = reportFeedClear('e1');
+    mocks.pathname = '/events/e1/feed';
     mocks.search = 'compose=announcement';
     mocks.canAnnounce = true;
     mocks.vendorLoading = false;
     mocks.open.mockReset();
     mocks.replace.mockReset();
+});
+afterEach(() => {
+    cleanup();
+    coverFeed();
 });
 
 describe('useAnnouncementComposerTrigger', () => {
@@ -58,8 +69,49 @@ describe('useAnnouncementComposerTrigger', () => {
 
     it('waits for the vendor role before deciding', () => {
         mocks.vendorLoading = true;
-        renderHook(() => useAnnouncementComposerTrigger());
-        expect(mocks.replace).not.toHaveBeenCalled();
+        const { rerender } = renderHook(() => useAnnouncementComposerTrigger());
+        rerender();
+        expect(mocks.open).not.toHaveBeenCalled();
+        mocks.vendorLoading = false;
+        rerender();
+        expect(mocks.open).toHaveBeenCalledTimes(1);
+    });
+
+    // The invitation's opening would cover the composer, and its history entry would keep a param still in the address.
+    it('drops the param at once and opens the composer when the opening is over', () => {
+        coverFeed();
+        const { rerender } = renderHook(() => useAnnouncementComposerTrigger());
+        rerender();
+        expect(mocks.replace).toHaveBeenCalledWith('/events/e1/feed');
+        expect(mocks.open).not.toHaveBeenCalled();
+        act(() => {
+            coverFeed = reportFeedClear('e1');
+        });
+        expect(mocks.open).toHaveBeenCalledTimes(1);
+    });
+
+    it('forgets the request when its page is left first, and does not take it up again there', () => {
+        coverFeed();
+        const { rerender } = renderHook(() => useAnnouncementComposerTrigger());
+        rerender();
+        mocks.pathname = '/events/e2/feed';
+        rerender();
+        mocks.pathname = '/events/e1/tools';
+        rerender();
+        mocks.pathname = '/events/e1/feed';
+        rerender();
+        act(() => {
+            coverFeed = reportFeedClear('e1');
+        });
+        expect(mocks.open).not.toHaveBeenCalled();
+    });
+
+    it('waits for nothing away from the feed', () => {
+        coverFeed();
+        mocks.pathname = '/events/e1/tools';
+        const { rerender } = renderHook(() => useAnnouncementComposerTrigger());
+        rerender();
+        expect(mocks.open).toHaveBeenCalledTimes(1);
     });
 
     it('opens in place for a link to the page it is on', () => {

@@ -23,6 +23,9 @@ export const invitationDocumentSchema = z
                     .string()
                     .regex(/^#[0-9a-fA-F]{6}$/)
                     .optional(),
+                // The opening guests see first (lib/openings), or 'none' (KAN-347). Never refuse one this version doesn't
+                // know: a newer version of the app may have saved it.
+                opening: idSchema.optional(),
             })
             .strict(),
         sections: z.array(sectionSchema).max(MAX_SECTIONS),

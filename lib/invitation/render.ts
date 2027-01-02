@@ -379,7 +379,7 @@ export function sectionTextCtx(section: InvitationSection, index: number, ctx: R
 }
 
 // The colour the theme writes in on the section's background, in the shade that reads there.
-function themeLookTextColor(section: InvitationSection, index: number, ctx: RenderContext): string {
+export function themeLookTextColor(section: InvitationSection, index: number, ctx: RenderContext): string {
     if (ctx.hostTextColor) return ctx.textColor;
     const color = slotTextColor(section, index, ctx) ?? ctx.textColor;
     return sectionTextCtx(section, index, ctx).readable?.(color) ?? color;
