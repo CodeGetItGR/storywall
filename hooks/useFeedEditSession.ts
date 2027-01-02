@@ -45,7 +45,7 @@ export function useFeedEditSession(
     const eventLayout = useFeedLayout(event, { enabled: !source, forEditing: true });
     const guestStart = useFeedStart(event);
     const layout = source?.layout ?? eventLayout;
-    // What edit mode opened on. A refetch meanwhile changes neither what Save starts from nor what Cancel goes back to.
+    // What edit mode opened on. A refetch meanwhile changes neither what Save starts from nor what Cancel goes back to, only the picture links.
     // A saved framed photo section is left out (KAN-329): the next Save drops it.
     const [opened] = useState(() => {
         const document = withoutFramedPhotos(layout.document);
@@ -95,7 +95,7 @@ export function useFeedEditSession(
     }, [document, eventData, store]);
     // A second tap lands before isPending re-renders. Also tells Back, links and theme picks that a save is on its way.
     const inFlight = useRef(false);
-    const themes = useFeedEditThemes(event, store, opened, themeSlug, inFlight);
+    const themes = useFeedEditThemes(event, store, opened, layout.media, themeSlug, inFlight);
     const layoutDirty = !sameDocument(base.document, document) || themeSlug !== base.themeSlug;
     const contentDirty = content !== undefined && !sameDocument(base.content, content);
     const sent = useRef({ document: opened.document, themeSlug: opened.themeSlug ?? '' });

@@ -7,6 +7,7 @@ import { useStore } from 'zustand';
 import { useFeedStart } from '@/hooks/useFeedStart';
 import { usePreviewSessionLabels } from '@/hooks/usePreviewSessionLabels';
 import { useTrialClaim } from '@/hooks/useTrialClaim';
+import { useTrialPictureLinks } from '@/hooks/useTrialPictureLinks';
 import { useTrialUploadConsent } from '@/hooks/useTrialUploadConsent';
 import type { EventDetailResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import type { EventWriter } from '@/lib/eventWriter';
@@ -79,6 +80,7 @@ export function useVisitorTrial({ start, onStored, onLost, reload }: VisitorTria
     const { id, lost, content, imageUrls } = state;
     const { upload, dialog } = useTrialUploadConsent(copy);
     useTrialClaim(copy);
+    useTrialPictureLinks(copy);
     useEffect(() => {
         if (id) onStored(id);
     }, [id, onStored]);
@@ -94,7 +96,7 @@ export function useVisitorTrial({ start, onStored, onLost, reload }: VisitorTria
             document: content.document,
             themeSlug: content.themeSlug,
             revision: 0,
-            media: (mediaId) => base.media(mediaId) ?? imageUrls[mediaId],
+            media: (mediaId) => imageUrls[mediaId] ?? base.media(mediaId),
         }),
         [base, content.document, content.themeSlug, imageUrls],
     );

@@ -106,6 +106,24 @@ describe('useFeedEditSession', () => {
         expect(result.current.dirty).toBe(true);
     });
 
+    it('draws with the links the layout has now, not those it opened with', async () => {
+        client.setQueryData(feedLayoutKeys.detail('e-1'), { ...saved, imageUrls: { bg: '/bg?old' } });
+        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
+        hideRsvp(result.current);
+        act(() => void client.setQueryData(feedLayoutKeys.detail('e-1'), { ...saved, imageUrls: { bg: '/bg?renewed' } }));
+        await waitFor(() => expect(result.current.media('bg')).toBe('/bg?renewed'));
+        expect(result.current.dirty).toBe(true);
+    });
+
+    it("renews a picked theme's links while it isn't saved", async () => {
+        client.setQueryData(invitationThemeKeys.publicTheme('rose'), { ...publicTheme('rose'), assetUrls: { rose: '/rose?old' } });
+        const { result } = renderHook(() => useFeedEditSession(event, vi.fn()), { wrapper });
+        await act(() => result.current.pickInvitation('rose'));
+        expect(result.current.media('rose')).toBe('/rose?old');
+        act(() => void client.setQueryData(invitationThemeKeys.publicTheme('rose'), { ...publicTheme('rose'), assetUrls: { rose: '/rose?renewed' } }));
+        await waitFor(() => expect(result.current.media('rose')).toBe('/rose?renewed'));
+    });
+
     it('leaves at once on Cancel with nothing changed', () => {
         const onDone = vi.fn();
         const { result } = renderHook(() => useFeedEditSession(event, onDone), { wrapper });
