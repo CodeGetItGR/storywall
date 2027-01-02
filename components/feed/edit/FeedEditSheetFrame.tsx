@@ -22,22 +22,52 @@ type FeedEditSheetFrameProps = {
     // Another panel stands at the right of the screen (an admin's theme): this one opens beside it.
     besidePanel?: boolean;
     onClose: () => void;
+    initialFocus?: () => boolean;
+    finalFocus?: () => HTMLElement | null | false;
     children: ReactNode;
 };
 
 // Edit mode's settings surface: a panel at the right on desktop, a sheet over the lower screen on
 // phones; the feed above stays live either way.
-export function FeedEditSheetFrame({ open, title, heading, scrollRef, isDesktop, besidePanel = false, onClose, children }: FeedEditSheetFrameProps) {
+export function FeedEditSheetFrame({
+    open,
+    title,
+    heading,
+    scrollRef,
+    isDesktop,
+    besidePanel = false,
+    onClose,
+    initialFocus,
+    finalFocus,
+    children,
+}: FeedEditSheetFrameProps) {
     if (!isDesktop) {
         return (
-            <SectionSettingsSheet open={open} title={title} heading={heading} scrollRef={scrollRef} onClose={onClose}>
+            <SectionSettingsSheet
+                open={open}
+                title={title}
+                heading={heading}
+                scrollRef={scrollRef}
+                onClose={onClose}
+                initialFocus={initialFocus}
+                finalFocus={finalFocus}
+            >
                 {children}
             </SectionSettingsSheet>
         );
     }
 
     return (
-        <FeedEditPanel open={open} title={title} heading={heading} scrollRef={scrollRef} besidePanel={besidePanel} onClose={onClose}>
+        <FeedEditPanel
+            open={open}
+            title={title}
+            heading={heading}
+            scrollRef={scrollRef}
+            besidePanel={besidePanel}
+            onClose={onClose}
+            initialFocus={initialFocus}
+            finalFocus={finalFocus}
+        >
             {children}
         </FeedEditPanel>
     );
@@ -47,7 +77,7 @@ type FeedEditPanelProps = Omit<FeedEditSheetFrameProps, 'isDesktop' | 'besidePan
 
 // The desktop panel, fixed at the right of the screen. It is portalled to the body: the page shell
 // carries a transform, which would pin a fixed child to the shell and let it scroll away.
-function FeedEditPanel({ open, title, heading, scrollRef, besidePanel, onClose, children }: FeedEditPanelProps) {
+function FeedEditPanel({ open, title, heading, scrollRef, besidePanel, onClose, initialFocus, finalFocus, children }: FeedEditPanelProps) {
     const onOpenChange = useCallback((next: boolean) => !next && onClose(), [onClose]);
 
     return (
@@ -55,6 +85,8 @@ function FeedEditPanel({ open, title, heading, scrollRef, besidePanel, onClose, 
             <Dialog.Portal>
                 <Dialog.Popup
                     ref={scrollRef}
+                    initialFocus={initialFocus}
+                    finalFocus={finalFocus}
                     onKeyDown={letDragKeysThrough}
                     className={cn(
                         besidePanel ? 'right-89' : 'right-4',

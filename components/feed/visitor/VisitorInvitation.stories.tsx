@@ -180,6 +180,10 @@ export const EditorForAdmin: Story = {
 
 // The server didn't take the last change.
 export const NotSaved: Story = {
+    beforeEach({ msw }) {
+        // An error the save doesn't try again by itself for seconds, which would take the message away before the capture.
+        msw.use(http.put('*/api/invitation-trials/:id', () => HttpResponse.json({ status: 400 }, { status: 400 })));
+    },
     play: async ({ globals }) => {
         const copy = copyFor(globals).InvitationEditor;
         const publish = await findPublish(globals);

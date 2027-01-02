@@ -2,7 +2,7 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import type { ThemePresetDto } from '@/lib/api/types';
-import { clearFeedBackground, presetAsEventTheme, replaceFeedDocument } from '@/lib/feedEditTheme';
+import { clearFeedBackground, presetAsEventTheme, replaceFeedDocument, setFeedOpening } from '@/lib/feedEditTheme';
 import { defaultFeedLayout } from '@/lib/feedLayout';
 
 const preset: ThemePresetDto = {
@@ -29,6 +29,12 @@ describe('feedEditTheme', () => {
     it('clears the page colour', () => {
         const coloured = { ...defaultFeedLayout(), overrides: { backgroundColor: '#F5E6D3' } };
         expect('backgroundColor' in produce(coloured, clearFeedBackground).overrides).toBe(false);
+    });
+
+    it('sets how the invitation opens', () => {
+        const set = produce(defaultFeedLayout(), setFeedOpening('doors'));
+        expect(set.overrides.opening).toBe('doors');
+        expect(produce(set, setFeedOpening('none')).overrides.opening).toBe('none');
     });
 
     it('replaces the theme id, overrides and sections', () => {

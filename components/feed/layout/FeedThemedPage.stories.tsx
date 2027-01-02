@@ -165,6 +165,7 @@ function FeedColumn({ theme, document = AUTO_LAYOUT, children, mode, bar = false
         drawsMiddle: true,
         rsvpMoves: false,
         pageBackground: null,
+        opening: null,
         backdrop,
         defaultLook: null,
     };

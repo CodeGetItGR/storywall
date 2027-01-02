@@ -10,6 +10,7 @@ import { defaultFeedLayout } from '@/lib/feedLayout';
 import { feedModuleSection } from '@/lib/feedModuleBlocks';
 import { SAMPLE_SECTIONS } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
+import { OPENING_SINCE } from '@/lib/openings/openings';
 import { FeedEditorFlagProvider } from '@/providers/FeedEditorFlagProvider';
 
 const COVER = '/images/post-florals.png';
@@ -83,7 +84,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // With Save my date: the invitation, a members-only section locked in its place, the RSVP form and a module block.
-export const Invitation: Story = {};
+export const Invitation: Story = {
+    play: async ({ canvasElement }) => {
+        // The form loads after the page.
+        await within(canvasElement).findByRole('radiogroup');
+    },
+};
+
+// A new event's first visit: the envelope, closed, over the invitation (KAN-349). Its day is still to come, or no
+// opening would play.
+export const Opening: Story = {
+    args: { feed: feedOf({ createdAt: OPENING_SINCE, event: { ...feedOf({}).event, startAt: '2030-07-18T16:00:00Z' } }) },
+    play: async () => {
+        await waitForOpen('dialog');
+    },
+};
 
 // Without Save my date: today's one page. Its Save my date sections and module blocks stay saved but don't draw, as on
 // the member feed.

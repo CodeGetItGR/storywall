@@ -13,6 +13,7 @@ import { FeedEditBar } from '@/components/feed/edit/FeedEditBar';
 import { FeedEditBlock } from '@/components/feed/edit/FeedEditBlock';
 import { FeedEditHistory } from '@/components/feed/edit/FeedEditHistory';
 import { FeedEditInvitationSection } from '@/components/feed/edit/FeedEditInvitationSection';
+import { FeedEditOpening } from '@/components/feed/edit/FeedEditOpening';
 import { FeedEditRow } from '@/components/feed/edit/FeedEditRow';
 import { FeedEditThemeSheet } from '@/components/feed/edit/FeedEditThemeSheet';
 import { FeedPremiumTiles } from '@/components/feed/edit/FeedPremiumTiles';
@@ -50,6 +51,8 @@ import { useFeedInPlaceLinks } from '@/hooks/useFeedInPlaceLinks';
 import { useFeedInvitationAddItems } from '@/hooks/useFeedInvitationAddItems';
 import { useFeedModuleBlockPart } from '@/hooks/useFeedModuleBlockPart';
 import { useFeedModuleTiles } from '@/hooks/useFeedModuleTiles';
+import { useFeedOpening } from '@/hooks/useFeedOpening';
+import { useFeedOpeningPreview } from '@/hooks/useFeedOpeningPreview';
 import { useEditPageTheme } from '@/hooks/useFeedPageTheme';
 import { useFeedPhotoUploads } from '@/hooks/useFeedPhotoUploads';
 import { useFeedPricedExtras } from '@/hooks/useFeedPricedExtras';
@@ -181,7 +184,11 @@ export function FeedEditTop({
         hasRoomIn: room?.hasRoomIn,
         track: source?.track,
     });
-    const { previewing, toggle: togglePreview } = useFeedEditPreview();
+    const eye = useFeedEditPreview();
+    const openingPreview = useFeedOpeningPreview();
+    // The eye's preview, or the opening's: it opens onto the page as guests see it.
+    const previewing = eye.previewing || openingPreview.playing;
+    const { toggle: togglePreview } = eye;
     // Undo and redo (KAN-329): every edit until Save or Cancel. Not while previewing or saving.
     const historyOn = !previewing && !session.saving;
     const { undo: undoEdit, redo: redoEdit } = session;
@@ -273,6 +280,14 @@ export function FeedEditTop({
     });
     const tiles = useFeedModuleTiles(session.document, event, asksPrices, extras.items);
     const panels = useFeedEditPanels(sheet.openFor, sheet.close, actions.openAdd, startOn === 'theme' && features.invitationThemes);
+    const opening = useFeedOpening({
+        event,
+        title: eventText.titleText?.value ?? event.title,
+        session,
+        view,
+        preview: openingPreview,
+        inSheet: panels.themeOpen && !session.leaving && !session.saving,
+    });
     const readyTexts = useFeedReadyTexts(session.store, sheet.section, design, event.eventType);
     useCloseSheetOnPageTyping(sheet.section !== null, sheet.close);
     const sortableIds = view.frame.middle.map((section) => section.id);
@@ -550,17 +565,27 @@ export function FeedEditTop({
                     writer={source?.event}
                 />
 
-                {/* Theme */}
+                {/* Theme: steps aside while its opening plays */}
                 {features.invitationThemes && (
                     <FeedEditThemeSheet
                         event={event}
                         session={session}
                         wallThemes={features.wallThemes}
-                        open={panels.themeOpen}
+                        opening={opening.choices}
+                        open={panels.themeOpen && !openingPreview.playing}
                         isDesktop={preview.isDesktop}
                         onClose={panels.closeTheme}
                     />
                 )}
+
+                {/* The opening, as a guest sees it */}
+                <FeedEditOpening
+                    shown={opening.shown}
+                    words={opening.words}
+                    lang={view.lang}
+                    fontFaces={view.fontFaces}
+                    onEnd={openingPreview.stop}
+                />
 
                 {/* Add section */}
                 <FeedAddSectionSheet

@@ -169,6 +169,11 @@ describe('edit mode for a host', () => {
             "sunset",
             "WEDDING design",
             "WEDDING design",
+            "Envelope",
+            "Doors",
+            "Bow",
+            "Glass",
+            "No opening",
           ]
         `);
         await closeSheet();
