@@ -126,6 +126,8 @@ type FeedEditTopProps = Omit<FeedTopProps, 'view' | 'mode' | 'dateRow' | 'bar' |
     rowAction?: ReactNode;
     // Over the first section, before the top row: it scrolls away with the page (a visitor's note and guide button).
     above?: ReactNode;
+    // Something the page knows of is open over edit mode: the tour doesn't open by itself until it closes.
+    tourWaits?: boolean;
 };
 
 // The event's own fields are set on the event: a theme's feed version has none to set.
@@ -145,6 +147,7 @@ export function FeedEditTop({
     aside,
     rowAction,
     above,
+    tourWaits = false,
     graduatesRow,
     cover,
     rsvp,
@@ -298,7 +301,7 @@ export function FeedEditTop({
     // The feed editor's tour (KAN-339): its photos step names the photo tools on the page.
     const feedTour = useFeedEditTour({
         enabled: features.tour,
-        waiting: panels.themeOpen,
+        waiting: panels.themeOpen || tourWaits,
         sections: view.frame.middle,
         coverFrame: coverFrame(view.frame.cover, view.ctx) !== null,
         look: inLook,

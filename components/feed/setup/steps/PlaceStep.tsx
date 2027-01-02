@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { SetupField } from '@/components/feed/setup/SetupFields';
 import { SetupIcon } from '@/components/feed/setup/SetupIcon';
+import { SetupMapLink } from '@/components/feed/setup/SetupMapLink';
 import { ERROR_TEXT, GROUP_TITLE, PICKED } from '@/components/feed/setup/setupStyles';
 import { SetupTick } from '@/components/feed/setup/SetupTick';
 import { useInvitationSetupNames } from '@/hooks/useInvitationSetupNames';
@@ -84,6 +85,7 @@ export function PlaceStep({ wizard }: SetupFormProps) {
                 </h3>
                 <PlaceName place={ceremony} group={names.place} part="ceremony" onChange={setCeremony} className="col-start-2" />
                 <PlaceAddress place={ceremony} group={names.place} part="ceremonyAddress ceremony" onChange={setCeremony} className="col-start-2" />
+                <PlaceMapLink place={ceremony} group={names.place} part="ceremonyAddress ceremony" onChange={setCeremony} className="col-start-2" />
             </div>
 
             {/* Reception */}
@@ -109,6 +111,11 @@ function PlaceAddress({ place, onChange, ...field }: PlaceProps<{ address: strin
     const t = useTranslations('SectionStart.hints');
     const change = useCallback((address: string) => onChange({ address }), [onChange]);
     return <SetupField {...field} label={t('address')} value={place.address} onChange={change} maxLength={500} />;
+}
+
+function PlaceMapLink({ place, onChange, ...field }: PlaceProps<{ mapLink: string }>) {
+    const change = useCallback((mapLink: string) => onChange({ mapLink }), [onChange]);
+    return <SetupMapLink {...field} value={place.mapLink} onChange={change} />;
 }
 
 function ReceptionToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -152,6 +159,7 @@ function ReceptionFields({ reception, reveal, onChange }: ReceptionFieldsProps) 
             <PlaceName place={reception} group={t('reception')} part="reception" onChange={onChange} />
             <SetupField type="time" label={tCommon('time')} value={reception.time} onChange={setTime} required />
             <PlaceAddress place={reception} group={t('reception')} part="receptionAddress reception" onChange={onChange} className="lg:col-span-2" />
+            <PlaceMapLink place={reception} group={t('reception')} part="receptionAddress reception" onChange={onChange} className="lg:col-span-2" />
         </div>
     );
 }

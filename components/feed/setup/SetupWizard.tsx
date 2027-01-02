@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { SETUP_EXTRAS } from '@/components/feed/setup/setupForms';
 import { SetupShell } from '@/components/feed/setup/SetupShell';
@@ -13,8 +14,13 @@ import { useInvitationSetupNames } from '@/hooks/useInvitationSetupNames';
 import { useInvitationSetupPicture } from '@/hooks/useInvitationSetupPicture';
 import { type SetupWizardInput, useInvitationSetupWizard } from '@/hooks/useInvitationSetupWizard';
 
+type SetupWizardProps = SetupWizardInput & {
+    // What the last screen offers in place of its one button. see: closes the wizard, as that button does.
+    end?: (see: () => void) => ReactNode;
+};
+
 // The setup wizard, full screen over the feed.
-export function SetupWizard(input: SetupWizardInput) {
+export function SetupWizard({ end, ...input }: SetupWizardProps) {
     const t = useTranslations('InvitationSetup');
     const tEditor = useTranslations('InvitationEditor');
     const wizard = useInvitationSetupWizard(input);
@@ -37,13 +43,14 @@ export function SetupWizard(input: SetupWizardInput) {
         >
             {/* Step, or one extra's form */}
             {form && Form ? (
-                <SetupShell wizard={wizard} picture={picture} icon={SETUP_EXTRAS[form].icon} title={names.extra(form)}>
+                <SetupShell wizard={wizard} picture={picture} end={end} icon={SETUP_EXTRAS[form].icon} title={names.extra(form)}>
                     <Form wizard={wizard} />
                 </SetupShell>
             ) : (
                 <SetupShell
                     wizard={wizard}
                     picture={picture}
+                    end={end}
                     icon={setupStepIcon(step, input.event.eventType)}
                     title={names.step(step)}
                     line={names.line(step)}
