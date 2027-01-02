@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { captureTarget } from './capture';
 import type { BaseRecheck } from './report';
-import { withBaseRecheck, writeBuildCommit } from './steps';
+import { buildWithUsualFonts, withBaseRecheck, writeBuildCommit } from './steps';
 import type { CaptureTarget } from './types';
 
 vi.mock('./capture', async (importOriginal) => ({ ...(await importOriginal<typeof import('./capture')>()), captureTarget: vi.fn() }));
@@ -157,5 +157,51 @@ describe('writeBuildCommit', () => {
         } finally {
             rmSync(repo, { recursive: true, force: true });
         }
+    });
+});
+
+describe('buildWithUsualFonts', () => {
+    const USUAL = 'src:url(https://fonts.gstatic.com/s/sourcesans3/v20/abc.woff2)';
+    const ODD = 'src:url(https://fonts.gstatic.com/l/font?kit=abc&skey=1&v=v20)';
+    let root: string;
+
+    beforeEach(() => {
+        root = mkdtempSync(join(tmpdir(), 'visual-fonts-'));
+        vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        rmSync(root, { recursive: true, force: true });
+    });
+
+    // Each build writes the next answer from Google into the script that carries the font.
+    function builds(...answers: string[]) {
+        let count = 0;
+        return vi.fn(() => {
+            mkdirSync(join(root, 'assets'), { recursive: true });
+            writeFileSync(join(root, 'assets', 'SiteShell.js'), answers[Math.min(count, answers.length - 1)]);
+            count += 1;
+        });
+    }
+
+    it('builds once when Google sends its usual font files', () => {
+        const build = builds(USUAL);
+        buildWithUsualFonts(build, root);
+        expect(build).toHaveBeenCalledTimes(1);
+    });
+
+    it('builds again when Google sent another copy of a font', () => {
+        const build = builds(ODD, USUAL);
+        buildWithUsualFonts(build, root);
+        expect(build).toHaveBeenCalledTimes(2);
+    });
+
+    // A build the check can't use would block every PR, so after three it goes on and says so.
+    it('keeps the third build and says so when Google never sends the usual files', () => {
+        const build = builds(ODD);
+        buildWithUsualFonts(build, root);
+        expect(build).toHaveBeenCalledTimes(3);
+        expect(process.stdout.write).toHaveBeenLastCalledWith(expect.stringContaining('Keeping this build'));
     });
 });

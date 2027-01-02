@@ -104,7 +104,23 @@ export type StoryView = {
     deviceScaleFactor: number;
 };
 
-async function waitOrExplain(wait: Promise<unknown>, what: string) {
+// The accessibility scan changes no pixel and costs about a tenth of a capture, so it stays off here.
+// scripts/visual/accessibility.ts runs it on its own.
+export const storyUrl = (origin: string, { storyId, locale }: Pick<StoryView, 'storyId' | 'locale'>, scan = false) =>
+    `${origin}/iframe.html?id=${encodeURIComponent(storyId)}&viewMode=story&globals=locale:${locale}${scan ? '' : ';a11y.manual:!true'}`;
+
+// A fresh context per story, so nothing in localStorage leaks between stories.
+export const storyContext = (browser: Browser, { viewport, deviceScaleFactor, locale }: Omit<StoryView, 'storyId'>) =>
+    browser.newContext({
+        viewport,
+        deviceScaleFactor,
+        reducedMotion: 'reduce',
+        colorScheme: 'light',
+        timezoneId: 'Europe/Athens',
+        locale: BROWSER_LOCALES[locale],
+    });
+
+export async function waitOrExplain(wait: Promise<unknown>, what: string) {
     try {
         await wait;
     } catch (error) {
@@ -131,15 +147,7 @@ export async function onStory<Result>(
     view: StoryView,
     work: (page: Page) => Promise<Result | null>,
 ): Promise<{ result: Result } | StoryFailure> {
-    // A fresh context per capture, so nothing in localStorage leaks between stories.
-    const context = await browser.newContext({
-        viewport: view.viewport,
-        deviceScaleFactor: view.deviceScaleFactor,
-        reducedMotion: 'reduce',
-        colorScheme: 'light',
-        timezoneId: 'Europe/Athens',
-        locale: BROWSER_LOCALES[view.locale],
-    });
+    const context = await storyContext(browser, view);
     try {
         const page = await context.newPage();
         page.setDefaultTimeout(RENDER_TIMEOUT_MS);
@@ -147,7 +155,7 @@ export async function onStory<Result>(
         page.on('pageerror', (error) => pageErrors.push(error.message));
         await page.addInitScript(watchStory);
         await page.addInitScript(keepFramesRunning);
-        await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(view.storyId)}&viewMode=story&globals=locale:${view.locale}`);
+        await page.goto(storyUrl(origin, view));
         await waitOrExplain(
             page.waitForFunction(() => window.__visualStatus.state !== 'pending'),
             'the story to render',

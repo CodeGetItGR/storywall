@@ -224,6 +224,38 @@ jobs:
                   retention-days: 1
                   if-no-files-found: error
 
+    # The same build, scanned for accessibility problems. No job waits for it, so it never holds up the visual check.
+    # For now it only lists what it finds, in the run's summary (KAN-174).
+    accessibility:
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        container: mcr.microsoft.com/playwright:v1.55.0-noble
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+
+            - uses: actions/download-artifact@v8
+              with:
+                  name: visual-runtime
+                  path: visual-runtime
+
+            - uses: actions/download-artifact@v8
+              with:
+                  name: visual-storybook
+                  path: storybook-static
+
+            - run: node visual-runtime/ci.mjs accessibility --storybook storybook-static --out visual-output/accessibility
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: accessibility
+                  path: visual-output/accessibility
+                  retention-days: 7
+
     report:
         needs: [build, capture]
         runs-on: ubuntu-latest

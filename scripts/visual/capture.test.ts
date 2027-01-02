@@ -3,7 +3,7 @@ import { cpus } from 'node:os';
 
 import { describe, expect, it } from 'vitest';
 
-import { allFailedSoFar, MACHINE } from './capture';
+import { allFailedSoFar, MACHINE, storyUrl } from './capture';
 
 describe('allFailedSoFar', () => {
     it('is true when the first 20 captures all failed', () => {
@@ -20,6 +20,20 @@ describe('allFailedSoFar', () => {
 
     it('is false after the 20th capture, so it only decides once', () => {
         expect(allFailedSoFar(21, 21)).toBe(false);
+    });
+});
+
+describe('storyUrl', () => {
+    it('opens a story in its language, without the accessibility scan', () => {
+        expect(storyUrl('http://local', { storyId: 'ui-button--default', locale: 'el' })).toBe(
+            'http://local/iframe.html?id=ui-button--default&viewMode=story&globals=locale:el;a11y.manual:!true',
+        );
+    });
+
+    it('leaves the accessibility scan on when asked', () => {
+        expect(storyUrl('http://local', { storyId: 'ui-button--default', locale: 'en' }, true)).toBe(
+            'http://local/iframe.html?id=ui-button--default&viewMode=story&globals=locale:en',
+        );
     });
 });
 

@@ -167,7 +167,7 @@ export type ReadyPageProps = {
     // An event from before the finished look, with every section in its own order: its theme saved back then, or picked since.
     older?: 'saved' | 'picked';
     mode?: FeedPageMode;
-    // Draws only this section, on the background it has on the whole page.
+    // Draws only this section, on the background it has on the whole page. 'feedCover' draws the cover alone.
     only?: SectionType;
     // Draws only this tool's block.
     onlyTool?: FeedModuleKey;
@@ -247,7 +247,7 @@ export function ReadyPage({
                 event={shown}
                 layout={layout}
                 mode={mode}
-                bare={Boolean(only ?? onlyTool)}
+                bare={Boolean(only ?? onlyTool) && only !== 'feedCover'}
                 editing={editing}
                 rsvp={rsvp}
                 coverRow={coverRow}

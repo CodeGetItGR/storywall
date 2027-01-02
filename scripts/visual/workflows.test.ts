@@ -137,7 +137,7 @@ describe('visual-check workflow', () => {
         expect(check).not.toContain('origin/$BASE_REF');
     });
 
-    it.each(['build', 'capture', 'report'])('gives %s, which runs PR code, read access only and no secrets', (name) => {
+    it.each(['build', 'capture', 'accessibility', 'report'])('gives %s, which runs PR code, read access only and no secrets', (name) => {
         const block = job(check, name);
         expect(block).toMatch(/permissions:\n\s+contents: read\n/);
         expect(block).not.toMatch(/: write\b/);
@@ -157,9 +157,21 @@ describe('visual-check workflow', () => {
         expect(check).not.toMatch(/\n {4}compare:\n/);
     });
 
+    it('scans accessibility from the same build, next to the captures', () => {
+        const scan = job(check, 'accessibility');
+        expect(scan).toContain('needs: build');
+        expect(scan).toMatch(/name: visual-storybook\n\s+path: storybook-static\n/);
+        expect(scan).toContain('node visual-runtime/ci.mjs accessibility --storybook storybook-static --out visual-output/accessibility');
+    });
+
+    it('never waits for the accessibility scan', () => {
+        const waiting = jobNames(check).filter((name) => /^ {8}needs: .*\baccessibility\b/m.test(job(check, name)));
+        expect(waiting).toEqual([]);
+    });
+
     it('runs npm ci only in the build job', () => {
         expect(job(check, 'build')).toContain('run: npm ci');
-        for (const name of ['capture', 'report']) expect(job(check, name), name).not.toMatch(/\bnpm (ci|install|run)\b/);
+        for (const name of ['capture', 'accessibility', 'report']) expect(job(check, name), name).not.toMatch(/\bnpm (ci|install|run)\b/);
     });
 
     it('packs the runtime in build and runs every later step from it', () => {
@@ -167,13 +179,15 @@ describe('visual-check workflow', () => {
         expect(build).toContain('node scripts/visual/pack.mjs');
         expect(build).toContain('node visual-runtime/ci.mjs selfcheck');
         expect(build).toMatch(/name: visual-runtime\n\s+path: visual-runtime\n/);
-        for (const name of ['capture', 'report']) expect(job(check, name), name).toContain('node visual-runtime/ci.mjs');
+        for (const name of ['capture', 'accessibility', 'report']) expect(job(check, name), name).toContain('node visual-runtime/ci.mjs');
     });
 
     it('plans the shares from the newest timings', () => {
         const build = job(check, 'build');
         expect(build).toContain('restore-keys: visual-timings-');
-        expect(build).toContain('plan --storybook storybook-static --timings visual-output/timings/timings.json --out visual-runtime/share-plan.json');
+        expect(build).toContain(
+            'plan --storybook storybook-static --timings visual-output/timings/timings.json --out visual-runtime/share-plan.json',
+        );
         expect(job(check, 'capture')).toContain('--plan visual-runtime/share-plan.json');
         expect(job(check, 'report')).toContain('key: visual-timings-${{ github.run_id }}-${{ github.run_attempt }}');
     });
@@ -192,7 +206,9 @@ describe('visual-check workflow', () => {
     it('captures its share of the base only when the cache still has none', () => {
         const capture = job(check, 'capture');
         expect(capture).toContain("if: needs.build.outputs.base-state != 'saved' && steps.restore.outputs.cache-hit != 'true'");
-        expect(capture).toContain('capture-base --share "$SHARE" --plan visual-runtime/share-plan.json --storybook visual-output/base-storybook --out visual-output/base');
+        expect(capture).toContain(
+            'capture-base --share "$SHARE" --plan visual-runtime/share-plan.json --storybook visual-output/base-storybook --out visual-output/base',
+        );
     });
 
     it('stops with a clear error when the saved base is gone and there is no base build to capture from', () => {

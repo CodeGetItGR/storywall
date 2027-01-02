@@ -5,7 +5,8 @@ import { storyHostMember, storyMember } from '@/.storybook/fixtures';
 import { BAPTISM_THEME, DARK_THEME, LIGHT_THEME, ONE_VENUE, ReadyPage, readyWedding, TWO_VENUES } from '@/.storybook/readyInvitation';
 
 // A new event's invitation right after the host picks a theme: the real Γάμος 001, Γάμος 005 or Κύκνος
-// (docs/superpowers/specs/2026-12-22-finished-look-design.md).
+// (docs/superpowers/specs/2026-12-22-finished-look-design.md). Whole pages are thousands of pixels tall and slow to
+// capture, so a story about one part of the page draws only that part (`only`).
 
 const event = readyWedding({ sessions: TWO_VENUES });
 const asGuest = { app: { event, member: storyMember() } };
@@ -48,10 +49,17 @@ export const ThreeSponsorNames: Story = {
 };
 
 // The theme's frame before the event has a cover photo.
-export const WithoutCoverPhoto: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, event: readyWedding({ coverMedia: null, sessions: TWO_VENUES }) } };
+export const WithoutCoverPhoto: Story = {
+    tags: ['visual-mobile-only'],
+    args: { theme: DARK_THEME, only: 'feedCover', event: readyWedding({ coverMedia: null, sessions: TWO_VENUES }) },
+};
 
 // The ceremony and the reception at the same place.
-export const OneVenue: Story = { tags: ['visual-mobile-only'], args: { event: readyWedding({ sessions: ONE_VENUE }) }, parameters: asGuest };
+export const OneVenue: Story = {
+    tags: ['visual-mobile-only'],
+    args: { only: 'locations', event: readyWedding({ sessions: ONE_VENUE }) },
+    parameters: asGuest,
+};
 
 // A baptism: the parents in the theme's frames, and its drawing over the godparents.
 export const BaptismHost: Story = { tags: ['visual-mobile-only'], args: { theme: BAPTISM_THEME, event: baptism } };
@@ -59,10 +67,10 @@ export const BaptismHost: Story = { tags: ['visual-mobile-only'], args: { theme:
 export const BaptismWritten: Story = { args: { theme: BAPTISM_THEME, event: baptism, written: true }, parameters: { app: { event: baptism, member: storyMember() } } };
 
 // A guest's switch over the theme's cover: its background starts at the page's top, and the switch keeps the app's coral.
-export const CoverRowGuest: Story = { args: { theme: DARK_THEME, coverRow: true }, parameters: asGuest };
+export const CoverRowGuest: Story = { args: { theme: DARK_THEME, only: 'feedCover', coverRow: true }, parameters: asGuest };
 
 // Over the plain banner of an older event, for the host: the pencil is there on desktop only.
-export const CoverRowOlderEvent: Story = { args: { written: true, older: 'saved', coverRow: true } };
+export const CoverRowOlderEvent: Story = { args: { only: 'feedCover', written: true, older: 'saved', coverRow: true } };
 
 // Social Feed keeps the page's own background.
 export const SocialFeed: Story = { tags: ['visual-mobile-only'], args: { theme: DARK_THEME, mode: 'feed' } };
