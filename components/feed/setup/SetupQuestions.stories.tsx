@@ -83,7 +83,9 @@ const meta = {
     beforeEach({ msw, args }) {
         mockSetup(msw, args.event, args.event.sessions);
         msw.use(
-            http.get('*/api/events/:id/member-roles', () => (args.roles ? HttpResponse.json(args.roles) : HttpResponse.json({ status: 500 }, { status: 500 }))),
+            http.get('*/api/events/:id/member-roles', () =>
+                args.roles ? HttpResponse.json(args.roles) : HttpResponse.json({ status: 500 }, { status: 500 }),
+            ),
         );
     },
 } satisfies Meta<typeof SetupQuestionsStory>;

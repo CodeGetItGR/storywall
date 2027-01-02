@@ -1,7 +1,7 @@
 import { type Draft, produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
-import { type InvitationDocument,invitationDocumentSchema } from '@/lib/invitation/document';
+import { type InvitationDocument, invitationDocumentSchema } from '@/lib/invitation/document';
 import { createInvitationEditorStore } from '@/lib/invitation/editorStore';
 import type { InvitationElement } from '@/lib/invitation/elements';
 import {
@@ -114,7 +114,11 @@ function samplesOf(document: InvitationDocument): SampleSections {
     return new Map(document.sections.map((section) => [section.id, section]));
 }
 
-function synced(document: InvitationDocument, event: InvitationEventData = eventData(), samples: SampleSections | null = samplesOf(document)): InvitationDocument {
+function synced(
+    document: InvitationDocument,
+    event: InvitationEventData = eventData(),
+    samples: SampleSections | null = samplesOf(document),
+): InvitationDocument {
     return produce(document, syncWithEvent(event, samples));
 }
 
@@ -155,14 +159,19 @@ describe('event values', () => {
     });
 });
 
-
 describe('syncWithEvent', () => {
     it('links every section the event can feed and fills it in', () => {
         const document = synced(sampleDocument());
 
         expect(texts(document)).toEqual(['Άγγελος', '&', 'Αλεξάνδρα']);
         expect(find(document, 'coupleNames').data).toMatchObject({ partnerAName: 'Άγγελος', partnerBName: 'Αλεξάνδρα' });
-        expect(find(document, 'date').data).toMatchObject({ iso: '2027-08-29T19:30', day: 'Κυριακή', number: '29', monthName: 'Αύγουστος', time: '19:30' });
+        expect(find(document, 'date').data).toMatchObject({
+            iso: '2027-08-29T19:30',
+            day: 'Κυριακή',
+            number: '29',
+            monthName: 'Αύγουστος',
+            time: '19:30',
+        });
         expect(find(document, 'rsvp').data.deadline).toBe('Απαντήστε έως 5 Ιουλίου');
         expect(find(document, 'locations').data).toMatchObject({
             ceremony: 'Άγιος Νικόλαος',
@@ -215,7 +224,10 @@ describe('syncWithEvent', () => {
 
     it('gives a one-name top the whole title and a baby section the title', () => {
         const single: InvitationSection = { ...top, elements: [{ id: 'e-name', kind: 'text', role: 'title', text: 'Αλέξανδρος', style: {} }] };
-        const document = synced({ ...sampleDocument(), sections: [single, SAMPLE_SECTIONS.baby, SAMPLE_SECTIONS.footer] }, eventData({ title: 'Οδυσσέας', eventType: 'BAPTISM' }));
+        const document = synced(
+            { ...sampleDocument(), sections: [single, SAMPLE_SECTIONS.baby, SAMPLE_SECTIONS.footer] },
+            eventData({ title: 'Οδυσσέας', eventType: 'BAPTISM' }),
+        );
 
         expect(texts(document)).toEqual(['Οδυσσέας']);
         expect(find(document, 'baby').data.babyName).toBe('Οδυσσέας');
@@ -239,6 +251,18 @@ describe('syncWithEvent', () => {
         expect(photos[0].data).toMatchObject({ photo: { source: 'event', mediaId: 'm-cover' } });
         expect(photos[1].link).toBeUndefined();
         expect(photos[1].data).toMatchObject({ photo: { source: 'media', mediaId: 'm-photo' } });
+    });
+
+    it("starts the Photo section's new cover in the middle, and leaves a moved one where it is", () => {
+        const bare: InvitationSection = { ...top, elements: top.elements.filter((element) => element.kind !== 'photoFrame') };
+        const document = synced({ ...sampleDocument(), sections: [bare, SAMPLE_SECTIONS.photo, SAMPLE_SECTIONS.footer] });
+        const photoPlace = { imageX: 10, imageY: 20, zoom: 2, imageWidth: 800, imageHeight: 600 };
+        const moved = produce(document, (draft) => {
+            Object.assign(draft.sections[1].data, { photoPlace });
+        });
+        expect(find(resolveLinkedSections(moved, eventData()), 'photo').data.photoPlace).toEqual(photoPlace);
+        const cover = { ...eventData().cover!, mediaId: 'm-cover-2' };
+        expect(find(resolveLinkedSections(moved, eventData({ cover })), 'photo').data).not.toHaveProperty('photoPlace');
     });
 
     it('keeps the invitation photo, unlinked, when the event has no cover', () => {
@@ -678,7 +702,10 @@ describe("the feed's schedules", () => {
         const picked = withIcon(first);
         const again = resolveEventProgram(picked, eventData({ sessions: [...eventData().sessions!].reverse() }));
         expect(again).toBe(picked);
-        const renamed = resolveEventProgram(picked, eventData({ sessions: eventData().sessions!.map((item) => ({ ...item, title: `${item.title}!` })) }));
+        const renamed = resolveEventProgram(
+            picked,
+            eventData({ sessions: eventData().sessions!.map((item) => ({ ...item, title: `${item.title}!` })) }),
+        );
         expect(rows(renamed, 'programIcons').map((item) => ['icon' in item ? item.icon : null, item.label])).toEqual([
             [{ kind: 'preset', key: 'champagne' }, 'Μυστήριο!'],
             [{ kind: 'auto' }, 'Δεξίωση!'],

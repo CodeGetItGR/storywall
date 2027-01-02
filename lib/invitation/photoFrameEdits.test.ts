@@ -4,26 +4,19 @@ import { describe, expect, it } from 'vitest';
 import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
 import {
     clampFrameZoom,
-    draggedBandPosition,
     isFrameAnimation,
     pannedPosition,
     setFrameAnimation,
     setFrameId,
     setFramePosition,
     setFrameZoom,
-    setPhotoBandPosition,
     steppedPercent,
 } from '@/lib/invitation/photoFrameEdits';
 import { SAMPLE_DOCUMENT } from '@/lib/invitation/samples';
 
 const frameOf = (document: typeof SAMPLE_DOCUMENT) =>
     document.sections.flatMap((section) => section.elements).find((element) => element.kind === 'photoFrame') as PhotoFrameElement;
-const bandOf = (document: typeof SAMPLE_DOCUMENT) => {
-    const band = document.sections.find((section) => section.type === 'photo');
-    return band?.type === 'photo' ? band.data.imageY : null;
-};
 const FRAME_ID = frameOf(SAMPLE_DOCUMENT).id;
-const BAND_ID = SAMPLE_DOCUMENT.sections.find((section) => section.type === 'photo')!.id;
 
 describe('pannedPosition', () => {
     it('follows the pointer, a full edge to edge over 60% of the box', () => {
@@ -33,13 +26,6 @@ describe('pannedPosition', () => {
 
     it('measures a tiny box as 60px across', () => {
         expect(pannedPosition({ imageX: 50, imageY: 50 }, { x: 6, y: 6 }, { width: 0, height: 0 })).toEqual({ imageX: 60, imageY: 60 });
-    });
-});
-
-describe('draggedBandPosition', () => {
-    it('shows more of the top when dragged down, within 0 to 100', () => {
-        expect(draggedBandPosition(50, 60, 500)).toBe(30);
-        expect(draggedBandPosition(50, -1000, 500)).toBe(100);
     });
 });
 
@@ -76,11 +62,6 @@ describe('frame edits', () => {
     it('leaves the document alone for a frame that is gone', () => {
         const next = produce(SAMPLE_DOCUMENT, (draft) => setFrameZoom(draft, 'gone', 2));
         expect(next).toBe(SAMPLE_DOCUMENT);
-    });
-
-    it('moves the photo band', () => {
-        const next = produce(SAMPLE_DOCUMENT, (draft) => setPhotoBandPosition(draft, BAND_ID, 70));
-        expect(bandOf(next)).toBe(70);
     });
 
     it('knows the frame effects', () => {

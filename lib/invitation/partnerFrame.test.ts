@@ -16,8 +16,22 @@ const couple = (frameId?: string) => {
 describe('partnerFrameElement', () => {
     it("puts the partner's photo in the theme's frame", () => {
         const section = couple('fr-oval');
-        expect(partnerFrameElement(section, 'partnerA', themed)).toMatchObject({ kind: 'photoFrame', frameId: 'fr-oval', boxScale: 0.8, photo: framedPerson(section, 'partnerA').photo });
+        expect(partnerFrameElement(section, 'partnerA', themed)).toMatchObject({
+            kind: 'photoFrame',
+            frameId: 'fr-oval',
+            boxScale: 0.8,
+            photo: framedPerson(section, 'partnerA').photo,
+        });
         expect(framesPeople(section, themed)).toBe(true);
+    });
+
+    it('draws the photo where the host moved it, and in the middle until then', () => {
+        const section = couple('fr-oval');
+        expect(partnerFrameElement(section, 'partnerA', themed)).toMatchObject({ imageX: 50, imageY: 50, zoom: 1, imageWidth: 0, imageHeight: 0 });
+        const place = { imageX: 20, imageY: 90, zoom: 1.6, imageWidth: 800, imageHeight: 1200 };
+        const { data } = section as typeof SAMPLE_SECTIONS.coupleProfiles;
+        const moved = { ...section, data: { ...data, partnerA: { ...data.partnerA, photoPlace: place } } } as typeof section;
+        expect(partnerFrameElement(moved, 'partnerA', themed)).toMatchObject(place);
     });
 
     it("frames a baptism's parents the same way", () => {

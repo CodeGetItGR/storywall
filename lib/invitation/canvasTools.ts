@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { LinkElement } from '@/lib/invitation/addedElements';
 import type { ContactLinkTarget } from '@/lib/invitation/contactLinks';
 import type { InvitationElement } from '@/lib/invitation/elements';
+import type { FieldPhoto } from '@/lib/invitation/fieldPhotoPlace';
 import type { LinkButtonTarget } from '@/lib/invitation/linkButtons';
 import type { PhotoFrameElement } from '@/lib/invitation/photoFrame';
 import type { PhotoFieldSlot, PhotoSlot } from '@/lib/invitation/photoSlots';
@@ -32,8 +33,8 @@ export type CanvasTools = {
     framePhoto?: (element: PhotoFrameElement) => ReactNode;
     // Admins: which frame and its effect. When set, a frame with no art yet shows as an empty box.
     frameSettings?: (element: PhotoFrameElement) => ReactNode;
-    // Over the photo band's photo: move it up and down.
-    photoBand?: (sectionId: string, imageY: number) => ReactNode;
+    // Over a section's own photo (a person's, or the photo band's): move and zoom it.
+    fieldPhoto?: (photo: FieldPhoto) => ReactNode;
     // In a gallery with no photos to show: add some. An empty gallery is drawn only when this is set.
     gallery?: (sectionId: string, images: readonly ImageRef[]) => ReactNode;
     // On a contact icon in edit mode: opens the popup with that one link (KAN-326). With it, all six icons show.

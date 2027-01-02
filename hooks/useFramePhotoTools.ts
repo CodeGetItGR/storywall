@@ -20,13 +20,17 @@ import {
 type Edit = InvitationEditorState['edit'];
 type DocumentDraft = Parameters<Parameters<Edit>[0]>[0];
 
-// Where a move or zoom is written: on the frame element itself, or (the feed cover's frame, KAN-329) elsewhere.
+// Where a move or zoom is written: on the frame element itself, or elsewhere (the feed cover's frame, KAN-329; a
+// section's own photo, useFieldPhotoTools).
 export type FramePhotoWrites = {
     position: (draft: DocumentDraft, elementId: string, position: PhotoPosition) => void;
     zoom: (draft: DocumentDraft, elementId: string, zoom: number) => void;
 };
 
 const ON_ELEMENT: FramePhotoWrites = { position: setFramePosition, zoom: setFrameZoom };
+// What the tools read of a photo: a frame element, or a section's own photo.
+export type MovablePhoto = Pick<PhotoFrameElement, 'id' | 'imageX' | 'imageY' | 'zoom'>;
+
 type PanStart = PhotoPosition & { key: string; width: number; height: number };
 
 // How much one wheel notch (100px of scroll) zooms.
@@ -39,11 +43,11 @@ const ARROWS: Record<string, { x: number; y: number }> = {
     ArrowDown: { x: 0, y: 1 },
 };
 
-// Moving and zooming the photo inside a frame, as the old editor did. A mouse or
+// Moving and zooming a photo inside its frame or shape, as the old editor did. A mouse or
 // pen drags the photo itself; on a phone a swipe scrolls the page, so the move
 // button drags it and two fingers zoom. The wheel and the buttons zoom too.
 // fingerMoves: one finger drags the photo too, where the page has no need to scroll.
-export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit, writes: FramePhotoWrites = ON_ELEMENT, fingerMoves = false) {
+export function useFramePhotoTools(element: MovablePhoto, edit: Edit, writes: FramePhotoWrites = ON_ELEMENT, fingerMoves = false) {
     const surfaceRef = useRef<HTMLDivElement>(null);
     const latest = useRef(element);
     useEffect(() => {

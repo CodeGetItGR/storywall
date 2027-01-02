@@ -83,7 +83,10 @@ function PhotosStory({ section, theme = STORY_THEME, guest = false, uploading, i
         const built = backdrop ? onPageBackdrop(plain, backdrop.color) : plain;
         if (guest) return built;
         const onRemovePhoto = (slot: PhotoFieldSlot) => store.getState().edit(removeFieldPhoto(slot.sectionId, slot.path));
-        return { ...built, canvasTools: feedCanvasTools({ edit: store.getState().edit, onRemoveElement: noop, onRemovePhoto, fieldLinks: eventFieldLinks('e1') }) };
+        return {
+            ...built,
+            canvasTools: feedCanvasTools({ edit: store.getState().edit, onRemoveElement: noop, onRemovePhoto, fieldLinks: eventFieldLinks('e1') }),
+        };
     }, [backdrop, document, guest, store, theme]);
     const index = document.sections.findIndex((item) => item.id === section.id);
     const current = document.sections[index];
@@ -153,7 +156,11 @@ export const CoupleEmptyAsGuest: Story = {
 const framedPhoto = (mediaId: string | undefined) => {
     const photo = mediaId ? ({ source: 'media', mediaId } as const) : undefined;
     const section = createSection('photoFrame', 'WEDDING', () => 'framed');
-    return onPage({ ...section, style: FEED_BLOCK_FALLBACK_STYLE, elements: section.elements.map((element) => ({ ...element, frameId: 'fr-oval', photo })) } as Section);
+    return onPage({
+        ...section,
+        style: FEED_BLOCK_FALLBACK_STYLE,
+        elements: section.elements.map((element) => ({ ...element, frameId: 'fr-oval', photo })),
+    } as Section);
 };
 const PLAIN: ThemeDesign = {
     ...STORY_THEME,
@@ -169,7 +176,9 @@ export const FrameEmptyOnDarkPage: Story = { args: { section: framedPhoto(undefi
 export const FrameFilled: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN } };
 export const FrameFilledOnDarkPage: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN, darkPage: true } };
 export const FrameUploading: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN, uploading: frameKey } };
-export const FrameTooLarge: Story = { args: { section: framedPhoto(undefined), theme: PLAIN, issue: { problem: 'size', sectionId: null, key: frameKey } } };
+export const FrameTooLarge: Story = {
+    args: { section: framedPhoto(undefined), theme: PLAIN, issue: { problem: 'size', sectionId: null, key: frameKey } },
+};
 export const FrameAsGuest: Story = { args: { section: framedPhoto('m-framed'), theme: PLAIN, guest: true } };
 
 export const CoupleLongNames: Story = {
@@ -185,6 +194,17 @@ export const CoupleLongNames: Story = {
 export const ShapeCircle: Story = { args: { theme: shaped('circle') } };
 export const ShapeDiamond: Story = { args: { theme: shaped('diamond') } };
 export const ShapeDiamondEmpty: Story = { args: { theme: shaped('diamond'), section: noPhotos } };
+
+// Photos the host has moved and zoomed: in the theme's shape, in the wide band, and as guests see them.
+const moved = { imageX: 20, imageY: 80, zoom: 1.8, imageWidth: 0, imageHeight: 0 };
+const movedCouple = storySection('coupleProfiles', {
+    partnerA: { ...partnerA, photo: withPhoto, photoPlace: moved },
+    partnerB: { ...partnerB, photo: withPhoto },
+});
+export const CoupleMoved: Story = { args: { section: movedCouple, theme: shaped('circle') } };
+export const CoupleMovedAsGuest: Story = { args: { section: movedCouple, theme: shaped('circle'), guest: true } };
+export const PhotoBand: Story = { args: { section: storySection('photo', { photo: withPhoto }) } };
+export const PhotoBandMovedAsGuest: Story = { args: { section: storySection('photo', { photo: withPhoto, photoPlace: moved }), guest: true } };
 
 export const Baby: Story = { args: { section: storySection('baby', { babyPhoto: withPhoto }) } };
 export const BabyEmpty: Story = { args: { section: storySection('baby', { babyPhoto: undefined }) } };

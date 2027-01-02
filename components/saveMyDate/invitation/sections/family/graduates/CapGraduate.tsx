@@ -13,6 +13,7 @@ export function CapGraduate(props: GraduateProps) {
                 <div className="grad-cap-photo">
                     <FamilyPhoto
                         photo={graduate.photo}
+                        place={graduate.photoPlace}
                         name={graduate.name}
                         sectionId={section.id}
                         path={`graduates.${graduate.id}.photo`}

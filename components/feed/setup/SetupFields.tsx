@@ -76,7 +76,14 @@ export function SetupArea({ label, part, value, onChange, className, ...area }: 
     return (
         <label className={cn(FIELD_LABEL, className)}>
             {label}
-            <textarea rows={3} {...area} data-setup-part={part} value={value} onChange={change} className={cn(FIELD_INPUT, 'resize-none leading-snug')} />
+            <textarea
+                rows={3}
+                {...area}
+                data-setup-part={part}
+                value={value}
+                onChange={change}
+                className={cn(FIELD_INPUT, 'resize-none leading-snug')}
+            />
         </label>
     );
 }

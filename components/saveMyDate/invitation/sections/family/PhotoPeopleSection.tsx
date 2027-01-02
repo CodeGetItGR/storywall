@@ -30,14 +30,36 @@ export function PhotoPeopleSection({ section, contrast, ctx }: PhotoPeopleSectio
                 {/* Drawing over the godparents */}
                 {section.type === 'godparents' && drawing}
                 {/* Title */}
-                <SectionText section={section} path={list.titlePath} value={list.title} tag="h3" className="family-title" contrast={contrast} ctx={ctx} />
+                <SectionText
+                    section={section}
+                    path={list.titlePath}
+                    value={list.title}
+                    tag="h3"
+                    className="family-title"
+                    contrast={contrast}
+                    ctx={ctx}
+                />
                 {/* People */}
                 <div className={namesOnly ? 'family-godparents-list family-names-only' : 'family-godparents-list'}>
                     {people.map((person) => (
                         <div key={person.id} className="family-godparent">
-                            <FamilyPhoto photo={person.photo} name={person.name} sectionId={section.id} path={`${list.path}.${person.id}.photo`} ctx={ctx} />
+                            <FamilyPhoto
+                                photo={person.photo}
+                                place={person.photoPlace}
+                                name={person.name}
+                                sectionId={section.id}
+                                path={`${list.path}.${person.id}.photo`}
+                                ctx={ctx}
+                            />
                             {showsText(person.name, ctx) && (
-                                <SectionText section={section} path={`${list.path}.${person.id}.name`} value={person.name} tag="h2" contrast={contrast} ctx={ctx} />
+                                <SectionText
+                                    section={section}
+                                    path={`${list.path}.${person.id}.name`}
+                                    value={person.name}
+                                    tag="h2"
+                                    contrast={contrast}
+                                    ctx={ctx}
+                                />
                             )}
                         </div>
                     ))}

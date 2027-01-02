@@ -98,21 +98,22 @@ describe('fitStage', () => {
         expect(fitStage(200, 300)).toEqual({ scale: 1, top: 50, scroll: 0 });
     });
 
-    it('makes a tall one smaller', () => {
-        expect(fitStage(600, 450)).toEqual({ scale: 0.75, top: 0, scroll: 0 });
+    it('keeps a tall one at its real size, so its text stays readable, and scrolls from the top', () => {
+        expect(fitStage(600, 450)).toEqual({ scale: 1, top: 0, scroll: 0 });
     });
 
-    it('stops at the smallest size and scrolls from the top', () => {
-        expect(fitStage(3000, 300)).toEqual({ scale: 0.75, top: 0, scroll: 0 });
+    it('makes one that may get smaller fit, and stops at its smallest size', () => {
+        expect(fitStage(600, 450, 'start', 0.5)).toEqual({ scale: 0.75, top: 0, scroll: 0 });
+        expect(fitStage(3000, 300, 'start', 0.5)).toEqual({ scale: 0.5, top: 0, scroll: 0 });
     });
 
     it('starts from the part the host is on when it does not fit, and never past the end', () => {
-        expect(fitStage(1000, 300, 200).scroll).toBe(150);
-        expect(fitStage(1000, 300, 'end').scroll).toBe(450);
-        expect(fitStage(1000, 300, 900).scroll).toBe(450);
+        expect(fitStage(1000, 300, 200).scroll).toBe(200);
+        expect(fitStage(1000, 300, 'end').scroll).toBe(700);
+        expect(fitStage(1000, 300, 900).scroll).toBe(700);
     });
 
-    it('keeps a piece at its real size while the host types, and never starts above it', () => {
+    it('starts at the field the host types in, and never above the piece', () => {
         expect(fitStage(600, 300, 250, 1)).toEqual({ scale: 1, top: 0, scroll: 250 });
         expect(fitStage(600, 300, -80, 1).scroll).toBe(0);
     });
@@ -169,7 +170,7 @@ describe('findStagePart', () => {
 describe('stageEdges', () => {
     it('fills the picture around a piece that fits', () => {
         const sizes = { content: 375, width: 400, room: 364, roomWidth: 400 };
-        expect(stageEdges(sizes, fitStage(375, 300))).toEqual({ height: 364, above: 40, below: 40, side: 50 });
+        expect(stageEdges(sizes, fitStage(375, 300, 'start', 0.5))).toEqual({ height: 364, above: 40, below: 40, side: 50 });
     });
 
     it('leaves the margins around one that scrolls', () => {

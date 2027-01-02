@@ -16,6 +16,7 @@ export function PolaroidGraduate(props: GraduateProps) {
             {/* Photo */}
             <FamilyPhoto
                 photo={graduate.photo}
+                place={graduate.photoPlace}
                 name={graduate.name}
                 sectionId={section.id}
                 path={`graduates.${graduate.id}.photo`}

@@ -124,12 +124,21 @@ describe('feedCanvasTools', () => {
         expect(options.onRemovePhoto).toHaveBeenCalledWith(slot);
     });
 
+    it("moves and zooms a person's photo, in the theme's shape or frame", () => {
+        const { options } = showSection(oneOfTwo);
+        fireEvent.click(screen.getByRole('button', { name: photos.zoomIn }));
+        expect(options.edit).toHaveBeenCalledTimes(1);
+        fireEvent.keyDown(screen.getByRole('button', { name: photos.move }), { key: 'ArrowLeft' });
+        expect(options.edit).toHaveBeenCalledTimes(2);
+    });
+
     it('shows how far a replacement is, with no tools meanwhile', () => {
         const uploads = createPhotoUploadStore();
         uploads.getState().set(photoSlotKey(slot), { percent: 45 });
         showSection(oneOfTwo, { value: slots({ uploads }) });
         expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '45');
         expect(screen.queryByRole('button', { name: photos.change })).toBeNull();
+        expect(screen.queryByRole('button', { name: photos.move })).toBeNull();
     });
 
     it("says why a person's photo didn't upload, at that person only", () => {

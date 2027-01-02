@@ -14,6 +14,7 @@ export function StickerGraduate(props: GraduateProps) {
                 <div className="grad-sticker-photo">
                     <FamilyPhoto
                         photo={graduate.photo}
+                        place={graduate.photoPlace}
                         name={graduate.name}
                         sectionId={section.id}
                         path={`graduates.${graduate.id}.photo`}

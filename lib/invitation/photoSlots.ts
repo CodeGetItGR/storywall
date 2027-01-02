@@ -127,7 +127,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // Puts an uploaded photo in its slot. A slot that is gone by the time the upload
 // answers (deleted, or undone away) is left alone, as the old editor did, a gallery
 // photo deleted while its replacement uploads included. A frame
-// keeps the host's crop and learns the new photo's size.
+// keeps the host's crop and learns the new photo's size; in a section's own field a new photo starts where any does.
 export function setSlotPhoto(slot: PhotoSlot, photo: ImageRef, size: PhotoSize): DocumentRecipe {
     return (draft) => {
         if (slot.kind === 'frame') {
@@ -152,20 +152,27 @@ export function setSlotPhoto(slot: PhotoSlot, photo: ImageRef, size: PhotoSize):
             return;
         }
         const field = photoField(draft, slot.sectionId, slot.path);
-        if (field) field.parent[field.name] = photo;
+        if (!field) return;
+        field.parent[field.name] = photo;
+        delete field.parent[photoPlaceName(field.name)];
     };
 }
 
-// Takes the photo out of a photo field; its place stays, empty.
+// Takes the photo out of a photo field, which stays, empty.
 export function removeFieldPhoto(sectionId: string, path: string): DocumentRecipe {
     return (draft) => {
         const field = photoField(draft, sectionId, path);
-        if (field) delete field.parent[field.name];
+        if (!field) return;
+        delete field.parent[field.name];
+        delete field.parent[photoPlaceName(field.name)];
     };
 }
 
+// The field beside a photo field that keeps where the photo sits (lib/invitation/fieldPhotoPlace.ts).
+export const photoPlaceName = (photoField: string) => `${photoField}Place`;
+
 // What holds a photo field, and the field's name in it; null when either is gone.
-function photoField(document: InvitationDocument, sectionId: string, path: string): { parent: Record<string, unknown>; name: string } | null {
+export function photoField(document: InvitationDocument, sectionId: string, path: string): { parent: Record<string, unknown>; name: string } | null {
     const section = document.sections.find((item) => item.id === sectionId);
     if (!section || !isPhotoField(section.type, path)) return null;
     const segments = path.split('.');

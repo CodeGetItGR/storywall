@@ -10,7 +10,12 @@ import { cn } from '@/lib/utils';
 
 export function SetupAddRow({ label, onAdd, ref }: { label: string; onAdd: () => void; ref?: RefObject<HTMLButtonElement | null> }) {
     return (
-        <button ref={ref} type="button" onClick={onAdd} className="flex min-h-11 items-center gap-2.5 rounded-full pe-2 text-start font-semibold text-ink focus-ring">
+        <button
+            ref={ref}
+            type="button"
+            onClick={onAdd}
+            className="flex min-h-11 items-center gap-2.5 rounded-full pe-2 text-start font-semibold text-ink focus-ring"
+        >
             <span className="grid size-6.5 shrink-0 place-items-center rounded-full bg-[#fff0ec] text-[#d9503c]">
                 <Plus className="size-4" aria-hidden="true" />
             </span>

@@ -22,30 +22,31 @@ const text = textSchema;
 const size = z.number().min(6).max(400);
 const borderWidth = z.number().min(0).max(40);
 
-const decorationSchema = z
-    .object({ image: imageRefSchema, width: z.number().min(20).max(2000) })
-    .strict();
+const decorationSchema = z.object({ image: imageRefSchema, width: z.number().min(20).max(2000) }).strict();
 
 export type SectionDecoration = z.infer<typeof decorationSchema>;
 
+// Where a photo sits in its frame or shape, and the photo's own size (0 when unknown).
+const photoPlaceFields = {
+    imageX: z.number().min(0).max(100),
+    imageY: z.number().min(0).max(100),
+    zoom: z.number().min(0.1).max(10),
+    imageWidth: z.number().min(0).max(20_000),
+    imageHeight: z.number().min(0).max(20_000),
+};
+
+// Beside a section's own photo, once the host has moved or zoomed it (lib/invitation/fieldPhotoPlace.ts).
+const photoPlaceSchema = z.object(photoPlaceFields).strict();
+
+export type PhotoPlace = z.infer<typeof photoPlaceSchema>;
+
 // Where the event's cover photo sits inside the theme's frame on the feed's cover (KAN-326). coverMediaId says which photo
 // the position belongs to: a new cover photo starts centred.
-const coverFramePhotoSchema = z
-    .object({
-        coverMediaId: idSchema,
-        imageX: z.number().min(0).max(100),
-        imageY: z.number().min(0).max(100),
-        zoom: z.number().min(0.1).max(10),
-        imageWidth: z.number().min(0).max(20_000),
-        imageHeight: z.number().min(0).max(20_000),
-    })
-    .strict();
+const coverFramePhotoSchema = z.object({ coverMediaId: idSchema, ...photoPlaceFields }).strict();
 
 export type CoverFramePhoto = z.infer<typeof coverFramePhotoSchema>;
 
-const namedPhotoSchema = z
-    .object({ id: idSchema, name: text, photo: imageRefSchema.optional() })
-    .strict();
+const namedPhotoSchema = z.object({ id: idSchema, name: text, photo: imageRefSchema.optional(), photoPlace: photoPlaceSchema.optional() }).strict();
 
 // A graduate's fun facts: one line each (KAN-306).
 export const GRADUATE_MAX_FACTS = 3;
@@ -58,6 +59,7 @@ const graduateSchema = z
         degree: text,
         university: text,
         photo: imageRefSchema.optional(),
+        photoPlace: photoPlaceSchema.optional(),
         facts: z.array(shortTextSchema).max(GRADUATE_MAX_FACTS).optional(),
     })
     .strict();
@@ -80,9 +82,7 @@ const partnerContactSchema = z.object({ name: text, ...contactLinksSchema }).str
 
 const iconStyleSchema = z.object({ font: fontSchema.optional(), color: colorSchema.optional() }).strict();
 
-const partnerProfileSchema = z
-    .object({ name: text, role: text, familyLabel: text, familyNames: text })
-    .strict();
+const partnerProfileSchema = z.object({ name: text, role: text, familyLabel: text, familyNames: text }).strict();
 
 // The theme's frame a partner's photo sits in, in a new event's invitation: set by a theme switch.
 const partnerFrameSchema = photoFrameFieldsSchema.pick({ boxScale: true, animation: true }).extend({ frameId: idSchema }).strict();
@@ -90,10 +90,18 @@ const partnerFrameSchema = photoFrameFieldsSchema.pick({ boxScale: true, animati
 export type PartnerFrame = z.infer<typeof partnerFrameSchema>;
 
 const parentSchema = z
-    .object({ label: text, name: text, photo: imageRefSchema.optional(), frame: partnerFrameSchema.optional() })
+    .object({
+        label: text,
+        name: text,
+        photo: imageRefSchema.optional(),
+        photoPlace: photoPlaceSchema.optional(),
+        frame: partnerFrameSchema.optional(),
+    })
     .strict();
 
-const coupleProfileSchema = partnerProfileSchema.extend({ photo: imageRefSchema.optional(), frame: partnerFrameSchema.optional() }).strict();
+const coupleProfileSchema = partnerProfileSchema
+    .extend({ photo: imageRefSchema.optional(), photoPlace: photoPlaceSchema.optional(), frame: partnerFrameSchema.optional() })
+    .strict();
 
 const programStyleSchema = z
     .object({
@@ -114,8 +122,25 @@ const programStyleSchema = z
     .strict();
 
 export const PROGRAM_ICONS = [
-    'baptism', 'balloon', 'cake', 'champagne', 'church', 'cocktail', 'confetti', 'cross', 'cupcake',
-    'dance', 'dinner', 'disco', 'dove', 'flowers', 'gift', 'heart', 'music', 'rings', 'stars',
+    'baptism',
+    'balloon',
+    'cake',
+    'champagne',
+    'church',
+    'cocktail',
+    'confetti',
+    'cross',
+    'cupcake',
+    'dance',
+    'dinner',
+    'disco',
+    'dove',
+    'flowers',
+    'gift',
+    'heart',
+    'music',
+    'rings',
+    'stars',
 ] as const;
 
 const programIconSchema = z.discriminatedUnion('kind', [
@@ -123,14 +148,10 @@ const programIconSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('auto') }).strict(),
     z.object({ kind: z.literal('none') }).strict(),
     z.object({ kind: z.literal('preset'), key: z.enum(PROGRAM_ICONS) }).strict(),
-    z
-        .object({ kind: z.literal('custom'), image: imageRefSchema, mode: z.enum(['image', 'mask']), name: shortTextSchema })
-        .strict(),
+    z.object({ kind: z.literal('custom'), image: imageRefSchema, mode: z.enum(['image', 'mask']), name: shortTextSchema }).strict(),
 ]);
 
-export const DATE_DISPLAY_STYLES = [
-    'original', 'stacked', 'editorial', 'vertical', 'bullet', 'split', 'triple', 'calendar',
-] as const;
+export const DATE_DISPLAY_STYLES = ['original', 'stacked', 'editorial', 'vertical', 'bullet', 'split', 'triple', 'calendar'] as const;
 
 // The Graduates block's looks (KAN-302). A block saved before styles existed has none and draws as plain.
 export const GRADUATES_STYLES = ['plain', 'cap', 'stickers', 'polaroids', 'cover'] as const;
@@ -158,15 +179,9 @@ const pinnedPhotoSchema = z.object({ id: idSchema, image: z.object({ source: z.l
 
 export const SECTION_DATA_SCHEMAS = {
     top: z.object({}).strict(),
-    baby: z
-        .object({ babyName: text, babyPhoto: imageRefSchema.optional(), babyMessage: text })
-        .strict(),
-    parentsPhoto: z
-        .object({ parentsTitle: text, parentA: parentSchema, parentB: parentSchema, decoration: decorationSchema.optional() })
-        .strict(),
-    godparents: z
-        .object({ godparentsTitle: text, godparents: z.array(namedPhotoSchema).max(20), decoration: decorationSchema.optional() })
-        .strict(),
+    baby: z.object({ babyName: text, babyPhoto: imageRefSchema.optional(), babyPhotoPlace: photoPlaceSchema.optional(), babyMessage: text }).strict(),
+    parentsPhoto: z.object({ parentsTitle: text, parentA: parentSchema, parentB: parentSchema, decoration: decorationSchema.optional() }).strict(),
+    godparents: z.object({ godparentsTitle: text, godparents: z.array(namedPhotoSchema).max(20), decoration: decorationSchema.optional() }).strict(),
     parentsSimple: z
         .object({
             parentsTitle: text,
@@ -199,10 +214,7 @@ export const SECTION_DATA_SCHEMAS = {
         .object({
             // The line above the numbers ("Ραντεβού σε...").
             label: text,
-            numberStyle: z
-                .object({ font: fontSchema.optional(), size: size.optional(), color: colorSchema.optional() })
-                .strict()
-                .optional(),
+            numberStyle: z.object({ font: fontSchema.optional(), size: size.optional(), color: colorSchema.optional() }).strict().optional(),
         })
         .strict(),
     locations: z
@@ -287,18 +299,12 @@ export const SECTION_DATA_SCHEMAS = {
             title: text,
             subtitle: text,
             items: z
-                .array(
-                    z
-                        .object({ id: idSchema, time: shortTextSchema, label: text, description: text, icon: programIconSchema })
-                        .strict(),
-                )
+                .array(z.object({ id: idSchema, time: shortTextSchema, label: text, description: text, icon: programIconSchema }).strict())
                 .max(50),
             programStyle: programStyleSchema.optional(),
         })
         .strict(),
-    contact: z
-        .object({ title: text, ...contactLinksSchema, iconStyle: iconStyleSchema.optional() })
-        .strict(),
+    contact: z.object({ title: text, ...contactLinksSchema, iconStyle: iconStyleSchema.optional() }).strict(),
     gallery: z
         .object({
             title: text,
@@ -329,7 +335,8 @@ export const SECTION_DATA_SCHEMAS = {
         .strict(),
     blank: z.object({}).strict(),
     photo: z
-        .object({ photo: imageRefSchema.optional(), imageY: z.number().min(0).max(100) })
+        // imageY: how far down the photo shows, as CSS counts it, until the host moves it.
+        .object({ photo: imageRefSchema.optional(), photoPlace: photoPlaceSchema.optional(), imageY: z.number().min(0).max(100) })
         .strict(),
     coupleNames: z.object({ partnerAName: text, partnerBName: text }).strict(),
     ourStoryProposal: z
@@ -351,9 +358,7 @@ export const SECTION_DATA_SCHEMAS = {
             iconStyle: iconStyleSchema.optional(),
         })
         .strict(),
-    weddingSponsors: z
-        .object({ sponsorsTitle: text, sponsors: z.array(namedPhotoSchema).max(20), decoration: decorationSchema.optional() })
-        .strict(),
+    weddingSponsors: z.object({ sponsorsTitle: text, sponsors: z.array(namedPhotoSchema).max(20), decoration: decorationSchema.optional() }).strict(),
     graduates: z
         .object({
             title: text,
@@ -379,14 +384,10 @@ export const SECTION_DATA_SCHEMAS = {
             decoration: decorationSchema.optional(),
         })
         .strict(),
-    weddingSponsorsSimple: z
-        .object({ sponsorsTitle: text, sponsorsNames: text, decoration: decorationSchema.optional() })
-        .strict(),
+    weddingSponsorsSimple: z.object({ sponsorsTitle: text, sponsorsNames: text, decoration: decorationSchema.optional() }).strict(),
     // Like a custom section: its frames are photoFrame elements. It starts with one.
     photoFrame: z.object({}).strict(),
-    footer: z
-        .object({ text, textColor: colorSchema.optional(), font: fontSchema.optional(), link: linkSchema })
-        .strict(),
+    footer: z.object({ text, textColor: colorSchema.optional(), font: fontSchema.optional(), link: linkSchema }).strict(),
     // The feed's own blocks (customizable feed, KAN-242). They store no data: they draw the
     // event's live cover and title, details and countdown, and RSVP. Only their
     // style and text styles live in the document. The cover alone holds a Graduation event's
@@ -430,7 +431,15 @@ export const SECTION_TYPES = Object.keys(SECTION_DATA_SCHEMAS) as SectionType[];
 
 // Sections whose fields can follow the invitation's event.
 export const LINKABLE_SECTION_TYPES: ReadonlySet<SectionType> = new Set([
-    'top', 'coupleNames', 'baby', 'date', 'rsvp', 'program', 'programIcons', 'locations', 'photo',
+    'top',
+    'coupleNames',
+    'baby',
+    'date',
+    'rsvp',
+    'program',
+    'programIcons',
+    'locations',
+    'photo',
 ]);
 
 // Sections that may appear more than once in one invitation.

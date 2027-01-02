@@ -4,9 +4,9 @@ import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, us
 
 import { findStagePart, fitStage, partFocus, type SetupTyping, STAGE_MARGIN, stageEdges, type StageFocus } from '@/lib/invitationSetup/stage';
 
-// Makes a piece of the invitation small enough for the setup wizard's picture, as the piece and the screen change.
-// One that still doesn't fit scrolls. focus: where it starts then; a number is one of its sections. smallest: how small it
-// may get. typing: while the phone keyboard is open it is at its real size, at the part being filled in.
+// Places a piece of the invitation in the setup wizard's picture, as the piece and the screen change. It is at its real
+// size and scrolls when it doesn't fit. focus: where it starts then; a number is one of its sections. smallest: how small it
+// may get instead (the cover). typing: while the phone keyboard is open it is at its real size, at the part being filled in.
 export function useInvitationSetupFit(focus: StageFocus, smallest?: number, typing: SetupTyping | null = null) {
     const room = useRef<HTMLElement | null>(null);
     const piece = useRef<HTMLElement | null>(null);

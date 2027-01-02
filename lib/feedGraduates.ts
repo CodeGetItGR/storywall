@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import type { EventTypeConvention } from '@/lib/api/types';
+import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { type PhotoFieldSlot,photoFieldSlot } from '@/lib/invitation/photoSlots';
+import { photoPlaceStyle, startPhotoPlace, TILE_START_Y } from '@/lib/invitation/fieldPhotoPlace';
+import { type PhotoFieldSlot, photoFieldSlot } from '@/lib/invitation/photoSlots';
 import { type RenderContext, resolveImage } from '@/lib/invitation/render';
 import type { Graduate, InvitationSection } from '@/lib/invitation/sections';
 
@@ -120,9 +122,13 @@ export function graduateNameSize(name: string, rowLength: number): number {
 // fixed labels, for the alt of a photo with no name yet.
 export type GraduatePhotoContext = Pick<RenderContext, 'theme' | 'media' | 'labels'>;
 
-// A graduate's photo on the top: its URL (none without a photo) and its alt, the graduate's name.
-export function graduateTilePhoto(graduate: Graduate, ctx: GraduatePhotoContext): { src: string | undefined; alt: string } {
-    return { src: resolveImage(graduate.photo, ctx), alt: graduate.name.trim() || ctx.labels.photoAlt };
+// A graduate's photo on the top: its URL (none without a photo), its alt, the graduate's name, and where the host moved it.
+export function graduateTilePhoto(graduate: Graduate, ctx: GraduatePhotoContext): { src: string | undefined; alt: string; style?: CSSProperties } {
+    return {
+        src: resolveImage(graduate.photo, ctx),
+        alt: graduate.name.trim() || ctx.labels.photoAlt,
+        style: photoPlaceStyle(graduate.photoPlace),
+    };
 }
 
 // The first letters of a graduate's first and last names, for a tile without a photo.
@@ -172,8 +178,13 @@ export function graduatePhotoSlot(coverId: string, graduateId: string): PhotoFie
     return photoFieldSlot(coverId, `${GRADUATES_PATH}${graduateId}.photo`);
 }
 
-// Edit mode wraps a graduate's photo on the top (or its empty place) in the photo tools.
-export type GraduatePhotoTool = (graduate: Graduate, photo: ReactNode) => ReactNode;
+// Edit mode wraps a graduate's photo on the top (or its empty place) in the photo tools. src: the photo's URL.
+export type GraduatePhotoTool = (graduate: Graduate, photo: ReactNode, src: string | undefined) => ReactNode;
+
+// Moves and zooms a graduate's photo on the top, where the tools can.
+export function graduateMoveTool(tools: CanvasTools | undefined, slot: PhotoFieldSlot, graduate: Graduate, src: string | undefined): ReactNode {
+    return src && tools?.fieldPhoto?.({ slot, src, place: graduate.photoPlace ?? startPhotoPlace(slot.path, TILE_START_Y) });
+}
 
 // The round buttons under a Graduation event's top (KAN-306): the Graduates sheet's with two or more graduates (one
 // has the degree and university under the photo already), and the gift list's. A lone button sits in the middle of
