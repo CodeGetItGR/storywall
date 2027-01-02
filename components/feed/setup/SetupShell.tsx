@@ -83,7 +83,9 @@ export function SetupShell({ wizard, picture, icon, title, line, total, end, chi
                         preview
                             ? 'absolute inset-x-0 bottom-0 z-10'
                             : cn(
-                                  'relative z-10 -mt-6.5 flex flex-none flex-col overflow-hidden rounded-t-[28px] bg-white px-5.5 shadow-[0_-10px_34px_rgba(0,0,0,0.09)] lg:mt-0 lg:max-h-none lg:min-w-0 lg:flex-1 lg:justify-center lg:rounded-none lg:px-8.5 lg:pt-8.5',
+                                  'relative z-10 -mt-6.5 flex flex-none flex-col rounded-t-[28px] bg-white px-5.5 shadow-[0_-10px_34px_rgba(0,0,0,0.09)] lg:mt-0 lg:max-h-none lg:min-w-0 lg:flex-1 lg:justify-center lg:rounded-none lg:px-8.5 lg:pt-8.5',
+                                  // The total stands over the sheet's edge.
+                                  hasTotal ? 'lg:overflow-hidden' : 'overflow-hidden',
                                   isTyping ? 'pt-3 pb-2.5' : 'pt-6',
                                   !isTyping && (ASIDE.includes(step) ? 'max-h-[76%]' : 'max-h-[max(55%,min(70%,20rem))]'),
                               )
@@ -91,12 +93,10 @@ export function SetupShell({ wizard, picture, icon, title, line, total, end, chi
                 >
                     {/* What the step asks */}
                     <form id={formId} onSubmit={submit} className={preview ? 'hidden' : 'contents'}>
-                        {/* Header. The total is beside the title; on a phone the title needs the whole row, so it is beside the line. */}
+                        {/* Header */}
                         <div
                             className={cn(
-                                'grid flex-none grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 lg:items-center lg:gap-x-3',
-                                // Room under the price, which the extras scroll up to.
-                                hasTotal && 'pb-2.5 lg:pb-0',
+                                'grid flex-none grid-cols-[minmax(0,1fr)_auto] items-baseline lg:items-center lg:gap-x-3',
                                 isTyping && 'hidden',
                             )}
                         >
@@ -118,11 +118,11 @@ export function SetupShell({ wizard, picture, icon, title, line, total, end, chi
                                 )}
                             </div>
                             {line && (
-                                <p className={cn('row-start-2 mt-1.5 text-[15px] text-ink-muted', hasTotal ? 'max-lg:mt-3' : 'col-span-2')}>{line}</p>
+                                <p className={cn('col-span-2 row-start-2 mt-1.5 text-[15px] text-ink-muted', hasTotal && 'lg:col-span-1')}>{line}</p>
                             )}
 
                             {/* Total */}
-                            {hasTotal && <SetupTotal total={total} className="col-start-2 row-start-2 lg:row-span-2 lg:row-start-1" />}
+                            {hasTotal && <SetupTotal total={total} className="lg:col-start-2 lg:row-span-2 lg:row-start-1" />}
                         </div>
                         {error && (
                             <p role="alert" className={cn(ERROR_TEXT, 'mt-1.5 flex-none', isTyping && 'hidden')}>
